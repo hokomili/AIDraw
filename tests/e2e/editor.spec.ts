@@ -741,6 +741,7 @@ test('commits release coordinates and batched pointer samples without leaving lo
     { name: 'Rectangle release', title: 'Pixel rectangle', points: [[8, 2], [10, 3], [12, 5]], expected: ['8,2', '9,2', '10,2', '11,2', '12,2', '8,3', '12,3', '8,4', '12,4', '8,5', '9,5', '10,5', '11,5', '12,5'] },
     { name: 'Ellipse release', title: 'Pixel ellipse', points: [[4, 9], [10, 13]], extent: [4, 9, 10, 13] },
     { name: 'Batched pencil corner', title: 'Pixel-perfect pencil', points: [[1, 1], [1, 3], [3, 3]], expected: ['1,1', '1,2', '2,3', '3,3'] },
+    { name: 'Wrapped pencil endpoint', title: 'Pixel-perfect pencil', points: [[15, 8], [16, 8], [17, 8]], expected: ['15,8', '0,8', '1,8'], wrap: true },
     { name: 'Cancelled release', title: 'Pixel line', points: [[1, 2], [3, 2], [5, 2]], expected: [], cancel: true },
   ];
   for (const scenario of scenarios) {
@@ -748,6 +749,7 @@ test('commits release coordinates and batched pointer samples without leaving lo
     const canvas = page.getByRole('application', { name: /Pixel-art canvas/ });
     await expect(canvas).toBeVisible();
     await page.getByTitle(scenario.title, { exact: true }).click();
+    if (scenario.wrap) await page.getByRole('button', { name: 'Wrap edit', exact: true }).click();
     await expect(page.locator('.zoom-control output')).toHaveText('100%');
     const bounds = await canvas.boundingBox();
     if (!bounds) throw new Error('The pixel pointer regression has no canvas bounds.');
@@ -800,7 +802,7 @@ test('commits release coordinates and batched pointer samples without leaving lo
   }
 });
 
-test('retains complete tile-animation numeric drafts and commits once without losing focus', async () => {
+test('retains complete animation numeric drafts and commits once without losing focus', async () => {
   const page = await launch();
   await page.evaluate(async () => window.aidraw.newDocument({ kind: 'project', name: 'Tile animation numeric editing', width: 256, height: 16 }));
   await page.getByRole('tab', { name: 'Assets', exact: true }).click();
@@ -889,6 +891,39 @@ test('retains complete tile-animation numeric drafts and commits once without lo
   expect(afterConflict.revision).toBe(before.revision + 1);
   expect(afterConflict.frames).toEqual(before.frames);
   expect(afterConflict.tileset.name).toBe('Concurrent tileset');
+
+  await page.evaluate(async () => window.aidraw.newDocument({ kind: 'sprite', name: 'Palette cycle numeric focus', width: 16, height: 16 }));
+  await page.getByRole('button', { name: '+ Cycle', exact: true }).click();
+  const cycleDialog = page.getByRole('dialog', { name: 'Add palette cycle', exact: true });
+  const cycleName = cycleDialog.getByLabel('Name', { exact: true });
+  await cycleName.fill('QA numeric cycle');
+  const beforeCycle = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument);
+  for (const [label, value] of [['First index', '12'], ['Last index', '15'], ['Step (ms)', '200']]) {
+    const field = cycleDialog.getByLabel(label, { exact: true });
+    await field.focus();
+    await field.press(packagedE2ePrimaryShortcut('A'));
+    let draft = '';
+    for (const key of value) {
+      draft += key;
+      await field.pressSequentially(key);
+      await expect(field).toHaveValue(draft);
+      await expect(field).toBeFocused();
+      await expect(cycleName).toHaveValue('QA numeric cycle');
+    }
+  }
+  expect(await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument)).toEqual(beforeCycle);
+  await cycleDialog.getByRole('button', { name: 'Save cycle', exact: true }).click();
+  await expect(cycleDialog).toBeHidden();
+  const savedCycle = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument);
+  if (!savedCycle || savedCycle.kind !== 'pixel' || !beforeCycle) throw new Error('The palette-cycle document is unavailable.');
+  expect(savedCycle.revision).toBe(beforeCycle.revision + 1);
+  expect(savedCycle.paletteCycles).toHaveLength(1);
+  expect(savedCycle.paletteCycles[0]).toMatchObject({ name: 'QA numeric cycle', fromIndex: 12, toIndex: 15, stepMs: 200, direction: 'forward' });
+  await page.getByTitle('Undo').click();
+  await expect.poll(async () => page.evaluate(async () => {
+    const document = (await window.aidraw.bootstrap()).activeDocument;
+    return document?.kind === 'pixel' ? document.paletteCycles : undefined;
+  })).toEqual([]);
 });
 
 test('creates and edits an indexed pixel sprite', async () => {
