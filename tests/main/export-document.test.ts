@@ -28,6 +28,56 @@ import { decompressFrames, parseGIF } from 'gifuct-js';
 import UPNG from 'upng-js';
 
 describe('interchange exporters', () => {
+  it.each(['jpeg', 'webp'] as const)('retains fine grayscale detail at the default %s encoder quality', async (format) => {
+    const document = createPixelDocument('sprite', 'Lossy detail');
+    const sprite = document.pixelAssets[document.activeAssetId];
+    if (sprite.type !== 'sprite') throw new Error('Expected sprite.');
+    sprite.width = 96; sprite.height = 64;
+    for (let index = 1; index <= 16; index += 1) {
+      const gray = ((index - 1) * 17).toString(16).padStart(2, '0');
+      document.palette[index] = { id: `gray-${index}`, name: `Gray ${index}`, color: `#${gray}${gray}${gray}` };
+    }
+    const cells = Array.from({ length: sprite.width * sprite.height }, (_, offset) => {
+      const x = offset % sprite.width; const y = Math.floor(offset / sprite.width);
+      return { x, y, index: 1 + (x * 7 + y * 11) % 16 };
+    });
+    writePixels(Object.values(sprite.cels)[0], cells);
+    const original = structuredClone(document);
+    const artifact = await exportDocument(document, format);
+    const decoded = await loadImage(artifact.data);
+    expect([decoded.width, decoded.height]).toEqual([96, 64]);
+    const canvas = createCanvas(decoded.width, decoded.height); canvas.getContext('2d').drawImage(decoded, 0, 0);
+    const pixels = canvas.getContext('2d').getImageData(0, 0, decoded.width, decoded.height).data;
+    let squaredError = 0;
+    for (let index = 0; index < cells.length; index += 1) {
+      const expected = (cells[index].index - 1) * 17;
+      for (let channel = 0; channel < 3; channel += 1) squaredError += (pixels[index * 4 + channel] - expected) ** 2;
+      expect(pixels[index * 4 + 3]).toBe(255);
+    }
+    expect(Math.sqrt(squaredError / (cells.length * 3))).toBeLessThan(6);
+    expect(document).toEqual(original);
+  });
+
+  it('retains WebP alpha and reports JPEG black compositing separately from lossy color quality', async () => {
+    const document = createPixelDocument('sprite', 'Alpha export');
+    const sprite = document.pixelAssets[document.activeAssetId]; if (sprite.type !== 'sprite') throw new Error('Expected sprite.');
+    sprite.width = 48; sprite.height = 16;
+    document.palette[1].color = '#ffffff'; document.palette[2].color = '#ffffff80';
+    writePixels(Object.values(sprite.cels)[0], Array.from({ length: 48 * 16 }, (_, offset) => ({
+      x: offset % 48, y: Math.floor(offset / 48), index: offset % 48 < 16 ? 0 : offset % 48 < 32 ? 1 : 2,
+    })));
+    for (const format of ['webp', 'jpeg'] as const) {
+      const artifact = await exportDocument(document, format);
+      expect(artifact.report.warnings).toContain(format === 'jpeg'
+        ? 'JPEG uses lossy color compression at quality 92/100; transparency is flattened onto black.'
+        : 'WebP uses lossy color compression at quality 92/100; transparency is retained.');
+      const decoded = await loadImage(artifact.data); const canvas = createCanvas(48, 16); canvas.getContext('2d').drawImage(decoded, 0, 0);
+      const samples = [8, 24, 40].map((x) => [...canvas.getContext('2d').getImageData(x, 8, 1, 1).data]);
+      expect(samples.map((pixel) => pixel[3])).toEqual(format === 'webp' ? [0, 255, 128] : [255, 255, 255]);
+      if (format === 'jpeg') samples.forEach((pixel, index) => pixel.slice(0, 3).forEach((value) => expect(Math.abs(value - [0, 255, 128][index])).toBeLessThanOrEqual(2)));
+    }
+  });
+
   it('trims additive fidelity reasons to the aggregate utility envelope without displacing a valid legacy report', () => {
     const reason = { code: 'raster-fallback' as const, subjectType: 'object' as const, subjectId: 'object-1', subjectName: 'x'.repeat(200), detail: 'x'.repeat(1_024) };
     const report = boundedInterchangeExportReport([], [], Array.from({ length: 4_096 }, () => ({ ...reason })));

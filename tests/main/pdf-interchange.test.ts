@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { exportDocument } from '@main/export-document';
 import { renderDocument } from '@main/render-document';
 import { runImportUtilityRequest } from '@main/utility-import';
+import { loadPdfDocument } from '@main/pdf-runtime';
 
 const fixturePath = fileURLToPath(new URL('../fixtures/pdf/libreoffice-clipped-transparency.pdf', import.meta.url));
 const goldenPath = fileURLToPath(new URL('../fixtures/pdf/libreoffice-clipped-transparency-poppler.png', import.meta.url));
@@ -52,6 +53,46 @@ async function extractedPdfText(bytes: Buffer): Promise<string[]> {
 }
 
 describe('third-party PDF interchange', () => {
+  it('preserves translated SVG groups, clipped raster fallbacks and hidden children in PDF export', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-pdf-group-placement-'));
+    try {
+      const source = join(root, 'translated.svg');
+      await writeFile(source, `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120" viewBox="10 20 160 120">
+        <defs><linearGradient id="fill"><stop offset="0" stop-color="#e03020"/><stop offset="1" stop-color="#2030e0"/></linearGradient>
+          <clipPath id="clip"><rect x="78" y="18" width="42" height="22"/></clipPath></defs>
+        <g transform="translate(15 25)"><rect x="4" y="8" width="20" height="12" fill="#00cc00"/></g>
+        <path d="M70 10H130V46H70Z" fill="url(#fill)" clip-path="url(#clip)"/>
+        <g transform="translate(30 65) rotate(5)" opacity=".9"><rect width="45" height="25" fill="#e09010"/>
+          <rect x="50" width="25" height="25" fill="#ff00ff" visibility="hidden"/></g>
+      </svg>`);
+      const imported = await runImportUtilityRequest({ id: 'pdf-translated-svg', kind: 'import-document', filePath: source, pixelMode: false });
+      const original = imported.documents[0];
+      if (original.kind !== 'illustration') throw new Error('Expected illustration.');
+      expect(Object.values(original.objects).some((object) => !object.visible)).toBe(true);
+      const baseline = structuredClone(original);
+      const native = await renderDocument(original);
+      const white = createCanvas(native.width, native.height); const whiteContext = white.getContext('2d');
+      whiteContext.fillStyle = '#ffffff'; whiteContext.fillRect(0, 0, white.width, white.height); whiteContext.drawImage(native, 0, 0);
+      const exported = await exportDocument(original, 'pdf');
+      expect(original).toEqual(baseline);
+      expect(exported.report.rasterized.length).toBeGreaterThan(0);
+      const loading = await loadPdfDocument(exported.data);
+      try {
+        const page = await loading.promise.then((pdf) => pdf.getPage(1));
+        const viewport = page.getViewport({ scale: 1 });
+        const actual = createCanvas(viewport.width, viewport.height);
+        await page.render({ canvas: null, canvasContext: actual.getContext('2d') as unknown as CanvasRenderingContext2D, viewport }).promise;
+        const actualPixels = actual.getContext('2d').getImageData(0, 0, actual.width, actual.height).data;
+        const expectedPixels = whiteContext.getImageData(0, 0, white.width, white.height).data;
+        const difference = visualDifference(actualPixels, expectedPixels);
+        expect(difference.meanAbsoluteChannelDelta).toBeLessThan(1);
+        expect(difference.largeChannelDeltaRatio).toBeLessThan(0.005);
+        // The translated native rectangle remains native and lands at (9,13).
+        expect([...actual.getContext('2d').getImageData(12, 16, 1, 1).data]).toEqual([0, 204, 0, 255]);
+      } finally { await loading.destroy(); }
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+
   it('preserves LibreOffice clipped transparency in the raster fallback', async () => {
     const [fixtureBytes, goldenBytes] = await Promise.all([readFile(fixturePath), readFile(goldenPath)]);
     expect(sha256(fixtureBytes)).toBe('829ec316be8eddc2e35b9e88e232c3debc8776e573082f7bfe8c147d1c475e19');

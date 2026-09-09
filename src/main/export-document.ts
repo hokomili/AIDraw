@@ -356,9 +356,12 @@ async function raster(document: AIDrawDocument, format: 'png' | 'jpeg' | 'webp',
   const data = format === 'png'
     ? canvas.toBuffer('image/png')
     : format === 'jpeg'
-      ? canvas.toBuffer('image/jpeg', 0.92)
-      : canvas.toBuffer('image/webp', 0.92);
-  return { data, mimeType: mime, extension: format === 'jpeg' ? 'jpg' : format, report: { warnings: scaleWarnings(scale), rasterized: [] } };
+      ? canvas.toBuffer('image/jpeg', 92)
+      : canvas.toBuffer('image/webp', 92);
+  const warnings = scaleWarnings(scale);
+  if (format === 'jpeg') warnings.push('JPEG uses lossy color compression at quality 92/100; transparency is flattened onto black.');
+  if (format === 'webp') warnings.push('WebP uses lossy color compression at quality 92/100; transparency is retained.');
+  return { data, mimeType: mime, extension: format === 'jpeg' ? 'jpg' : format, report: { warnings, rasterized: [] } };
 }
 
 type PdfColor = { color: ReturnType<typeof rgb>; opacity: number };
@@ -452,11 +455,20 @@ async function rasterizedPdfObject(document: IllustrationDocument, layerId: stri
     if (object.type === 'group') for (const childId of object.childIds) visit(childId);
   };
   visit(objectId);
-  for (const object of Object.values(source.objects)) {
-    object.visible = closure.has(object.id);
-    if (object.type === 'group' && !closure.has(object.id)) object.childIds = object.childIds.filter((id) => !closure.has(id));
+  // Keep the ancestor chain so the native fallback includes inherited group
+  // transforms before clipping to the artboard (including SVG viewBox offsets).
+  let rootId = objectId;
+  const ancestors = new Set<string>([rootId]);
+  while (true) {
+    const parent = Object.values(source.objects).find((object) => object.type === 'group' && object.childIds.includes(rootId));
+    if (!parent || ancestors.has(parent.id)) break;
+    ancestors.add(parent.id); closure.add(parent.id); rootId = parent.id;
   }
-  layer.objectIds = [objectId];
+  for (const object of Object.values(source.objects)) {
+    object.visible = object.visible && closure.has(object.id);
+    if (object.type === 'group') object.childIds = closure.has(object.id) ? object.childIds.filter((id) => closure.has(id)) : [];
+  }
+  layer.objectIds = [rootId];
   return (await renderIllustration(source, layerId, false)).toBuffer('image/png');
 }
 
@@ -486,9 +498,10 @@ async function illustrationPdf(document: IllustrationDocument): Promise<ExportAr
   const drawFallback = async (name: string, png: Buffer) => {
     const image = await output.embedPng(png); page.drawImage(image, { x: 0, y: 0, width: document.artboard.width, height: document.artboard.height }); rasterized.push(name);
   };
-  const drawObject = async (layerId: string, objectId: string, visiting = new Set<string>(), invisibleText = false): Promise<void> => {
+  const drawObject = async (layerId: string, objectId: string, visiting = new Set<string>(), invisibleText = false, parentTranslation = { x: 0, y: 0 }): Promise<void> => {
     if (visiting.has(objectId)) return;
-    const object = document.objects[objectId]; if (!object?.visible) return;
+    const sourceObject = document.objects[objectId]; if (!sourceObject?.visible) return;
+    const object = { ...sourceObject, transform: { ...sourceObject.transform, x: sourceObject.transform.x + parentTranslation.x, y: sourceObject.transform.y + parentTranslation.y } };
     if (invisibleText && object.type !== 'text') return;
     if (!pdfObjectCanRemainNative(document, object)) {
       if (invisibleText) {
@@ -503,7 +516,7 @@ async function illustrationPdf(document: IllustrationDocument): Promise<ExportAr
     }
     if (object.type === 'group') {
       const next = new Set(visiting); next.add(objectId);
-      for (const childId of object.childIds) await drawObject(layerId, childId, next, invisibleText);
+      for (const childId of object.childIds) await drawObject(layerId, childId, next, invisibleText, { x: object.transform.x, y: object.transform.y });
       return;
     }
     if (object.type === 'image') { await drawPdfImage(output, page, document, object); return; }
