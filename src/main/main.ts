@@ -90,6 +90,9 @@ try {
 const cliInvocation = Boolean(cliCommand || cliParseError);
 const bridgeInvocation = process.argv.includes('--mcp-bridge');
 const startupCommand = selectStartupCommand(process.argv, cliInvocation, Boolean(cliParseError));
+// AIDraw's background engine can later show an editor. Chromium's headless
+// graphics mode cannot supply that native window; keep only our startup intent.
+app.commandLine.removeSwitch('headless');
 if (startupCommand === 'headless' || startupCommand === 'cli' || startupCommand === 'mcp-bridge') app.disableHardwareAcceleration();
 const macosBackgroundPresentation = new MacosBackgroundPresentation({
   enabled: process.platform === 'darwin',

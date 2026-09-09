@@ -381,10 +381,15 @@ describe('native drawing product boundary', () => {
       source('src/main/single-instance-request.ts'),
     ]);
     const presentationConstruction = main.indexOf('new MacosBackgroundPresentation({');
+    const startupIntent = main.indexOf('const startupCommand = selectStartupCommand(process.argv,');
+    const chromiumHeadlessRemoval = main.indexOf("app.commandLine.removeSwitch('headless')");
     const startupWindow = main.indexOf("app.commandLine.appendSwitch('no-startup-window')", presentationConstruction);
     const earlyProhibition = main.indexOf('macosBackgroundPresentation.prohibitBeforeReady()', presentationConstruction);
     const firstReady = main.indexOf('app.whenReady()');
     expect(presentationConstruction).toBeGreaterThan(0);
+    expect(startupIntent).toBeGreaterThan(0);
+    expect(chromiumHeadlessRemoval).toBeGreaterThan(startupIntent);
+    expect(chromiumHeadlessRemoval).toBeLessThan(presentationConstruction);
     expect(startupWindow).toBeGreaterThan(presentationConstruction);
     expect(earlyProhibition).toBeGreaterThan(startupWindow);
     expect(earlyProhibition).toBeLessThan(firstReady);

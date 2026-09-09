@@ -228,7 +228,15 @@ async function ownedProcesses(profile) {
     encoding: 'utf8',
     maxBuffer: 4 * 1024 * 1024,
   });
-  return parseFnd05OwnedProcesses(stdout, profile);
+  const rows = parseFnd05OwnedProcesses(stdout, profile);
+  const helperPids = new Set(rows.filter((entry) => entry.type !== 'browser').map((entry) => entry.pid));
+  for (const line of stdout.split(/\r?\n/)) {
+    const match = line.match(/^\s*(\d+)\s+(\d+)\s+(.+)$/);
+    if (match && helperPids.has(Number(match[1])) && /(?:^|\s)--headless(?:=|\s|$)/.test(match[3])) {
+      fail('An owned Chromium helper inherited AIDraw\'s headless startup switch', { pid: Number(match[1]) });
+    }
+  }
+  return rows;
 }
 
 function processShape(rows, ownerPid) {

@@ -2,6 +2,14 @@
 
 RC1 remains untagged. The user authorized continuing through fixes, native builds and independent acceptance until tagging is justified. This record preserves failed candidates and the reason for each correction; it is not a release certificate. Evidence lives in ignored `test-results/rc1-20260909/`.
 
+## Current macOS native blocker
+
+Fresh independent installed acceptance on `f7ac895` passed the complete automated command but failed FND-05: an intentional show after cold headless startup produced a normal native window and rich accessibility tree with uniformly beige pixels. The immutable report is `test-results/astra-high/rc1-final-mac-20260909t100000z-level3/report.md`, SHA-256 `902a66a2a7e6604426a3873dc1e0e9671afeef4d3e28809eaea131902ea00313` (29 PASS, 1 FAIL, 207 NOT_RUN). All owned engines and clients were closed and authority redacted; this is not Level 3 acceptance.
+
+Controlled comparisons on those same installed bytes distinguish the cause: an ordinary launch with `--disable-gpu` renders correctly, whereas adding Chromium's valued `--headless=new` to that ordinary launch reproduces the beige window without AIDraw's headless-promotion sequence. The two immutable diagnostic roots are `startup-rendering-diagnostic-r1/` and `startup-rendering-diagnostic-r2/`. Both ended gracefully with zero owned survivors. AIDraw now captures its application startup intent and removes `headless` from Chromium's command line before readiness, preserving the existing background presentation, hardware-acceleration choice and targeted single-instance behavior. Native lifecycle regression also rejects owned Chromium helpers inheriting that switch. Fresh package review and actual native-pixel validation remain required before claiming the correction works.
+
+The user closed Windows testing from this Mac-manager job; Windows will own its acceptance when ready. Existing hosted Mac/Linux success and Windows 23/25 failure belong to `f7ac895`, not a later corrected package. No all-platform RC certificate or scope waiver is implied.
+
 ## First candidate
 
 Clean commit `be21ddaa688122e7c049c4eba79d3499146dc926` updates version metadata to `0.1.0-rc.1`, patches all observed dependency advisories, and enables native candidate builds on `codex/rc1` before a tag. The publishing job is restricted to tag events. Mac source verification passes 242 files / 1,765 tests; both audits report zero vulnerabilities, with 639 registry signatures and 140 attestations verified.
