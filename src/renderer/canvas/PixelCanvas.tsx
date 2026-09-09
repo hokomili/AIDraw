@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
+import { usePointerState } from './use-pointer-state';
 import {
   decodeTiledGid,
   decodeTilemapChunk,
@@ -302,12 +303,12 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ width: 800, height: 600 });
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [start, setStart] = useState<PixelPoint>();
-  const [cursor, setCursor] = useState<PixelPoint>();
-  const [preview, setPreview] = useState<PixelPoint[]>([]);
-  const [bulkPreview, setBulkPreview] = useState<PixelIndexRun[]>([]);
-  const [selection, setSelection] = useState<PixelPoint[]>([]);
-  const [selectionOffset, setSelectionOffset] = useState<PixelPoint>();
+  const [start, setStart, startRef] = usePointerState<PixelPoint | undefined>(undefined);
+  const [cursor, setCursor, cursorRef] = usePointerState<PixelPoint | undefined>(undefined);
+  const [preview, setPreview, previewRef] = usePointerState<PixelPoint[]>([]);
+  const [bulkPreview, setBulkPreview, bulkPreviewRef] = usePointerState<PixelIndexRun[]>([]);
+  const [selection, setSelection, selectionRef] = usePointerState<PixelPoint[]>([]);
+  const [selectionOffset, setSelectionOffset, selectionOffsetRef] = usePointerState<PixelPoint | undefined>(undefined);
   const [lassoPath, setLassoPath] = useState<PixelPoint[]>([]);
   const lassoDraftRef = useRef<GridLassoDraft | undefined>(undefined);
   const selectionCombination = useRef<SelectionCombination>('replace');
@@ -317,16 +318,15 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const [fontLibraryOpen, setFontLibraryOpen] = useState(false);
   const [bitmapFontId, setBitmapFontId] = useState(document.bitmapFonts[0]?.id ?? '');
   const [clipboardAvailable, setClipboardAvailable] = useState(Boolean(localSelectionClipboard));
-  const [mapObjectGesture, setMapObjectGesture] = useState<MapObjectGesture>();
-  const mapObjectGestureRef = useRef<MapObjectGesture | undefined>(undefined);
-  const [stampPreview, setStampPreview] = useState<Array<PixelPoint & { index: number }>>([]);
+  const [mapObjectGesture, setMapObjectGesture, mapObjectGestureRef] = usePointerState<MapObjectGesture | undefined>(undefined);
+  const [stampPreview, setStampPreview, stampPreviewRef] = usePointerState<Array<PixelPoint & { index: number }>>([]);
   const [activeStampId, setActiveStampId] = useState<string>();
   const [stampCaptureOpen, setStampCaptureOpen] = useState(false);
   const [stampLibraryOpen, setStampLibraryOpen] = useState(false);
-  const [tileStampPreview, setTileStampPreview] = useState<Array<PixelPoint & { gid: number }>>([]);
+  const [tileStampPreview, setTileStampPreview, tileStampPreviewRef] = usePointerState<Array<PixelPoint & { gid: number }>>([]);
   const [activeTileStampId, setActiveTileStampId] = useState<string>();
-  const [lockPromise, setLockPromise] = useState<Promise<{ acquired: boolean; lockId?: string }>>();
-  const lockPromiseRef = useRef<Promise<{ acquired: boolean; lockId?: string }> | undefined>(undefined);
+  const [lockPromise, setLockPromise, lockPromiseRef] = usePointerState<Promise<{ acquired: boolean; lockId?: string }> | undefined>(undefined);
+  const panGestureRef = useRef<{ clientX: number; clientY: number; origin: PixelPoint } | undefined>(undefined);
   const gestureEpochRef = useRef(0);
   const mountedRef = useRef(true);
   const [frameId, setFrameId] = useState(sprite?.frameIds[0]);
@@ -494,11 +494,6 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   }) ?? [], [document.pixelAssets, tilemap]);
 
   useEffect(() => {
-    mapObjectGestureRef.current = mapObjectGesture;
-    lockPromiseRef.current = lockPromise;
-  }, [lockPromise, mapObjectGesture]);
-
-  useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
@@ -507,7 +502,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       const pendingLocks = [lockPromiseRef.current, mapObjectGestureRef.current?.lockPromise].filter((value): value is Promise<{ acquired: boolean; lockId?: string }> => Boolean(value));
       void releasePendingPixelLocks(pendingLocks, (lockId) => window.aidraw.releaseHumanLock(lockId));
     };
-  }, []);
+  }, [lockPromiseRef, mapObjectGestureRef]);
 
   useEffect(() => {
     if (selectedBitmapFontId && selectedBitmapFontId !== bitmapFontId) setBitmapFontId(selectedBitmapFontId);
@@ -1278,9 +1273,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const cancelGesture = (): Promise<void> => {
-    const pendingLocks = [lockPromise, mapObjectGesture?.lockPromise].filter((value): value is Promise<{ acquired: boolean; lockId?: string }> => Boolean(value));
+    const pendingLocks = [lockPromiseRef.current, mapObjectGestureRef.current?.lockPromise].filter((value): value is Promise<{ acquired: boolean; lockId?: string }> => Boolean(value));
     return cancelPixelGesture(() => {
       gestureEpochRef.current += 1;
+      panGestureRef.current = undefined;
       lockPromiseRef.current = undefined; mapObjectGestureRef.current = undefined;
       mapTileGesturePlanRef.current = undefined;
       wangTerrainGesturePlanRef.current = undefined;
@@ -1383,6 +1379,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const updatePreview = (from: PixelPoint, point: PixelPoint): void => {
+    const cursor = cursorRef.current;
+    const selection = selectionRef.current;
     if (tool === 'select') setPreview(rectangleFill(from, point));
     else if (['line', 'rectangle', 'ellipse'].includes(tool)) setPreview(withSymmetry(frameChanges(tool, from, point)));
     else {
@@ -1414,13 +1412,14 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const onPointerDown = async (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const selection = selectionRef.current;
     mapTileGesturePlanRef.current = undefined;
     wangTerrainGesturePlanRef.current = undefined;
     event.currentTarget.setPointerCapture(event.pointerId);
     const point = toPixel(event);
     const spritePoint = sprite && wrapEditing ? wrapPixelPoint(point, sprite.width, sprite.height) : point;
     if (tool === 'zoom') { setZoom(zoom * (event.shiftKey ? 0.5 : 2)); return; }
-    if (tool === 'hand' || event.button === 1) { setStart(point); setCursor(point); return; }
+    if (tool === 'hand' || event.button === 1) { panGestureRef.current = { clientX: event.clientX, clientY: event.clientY, origin: pan }; setStart(point); setCursor(point); return; }
     if (!sprite && !tilemap) return;
     if (tilemap && tool === 'tile-object') { await placeTileObject(event); return; }
     if (tilemap && tool === 'select') {
@@ -1514,11 +1513,15 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const start = startRef.current;
+    const mapObjectGesture = mapObjectGestureRef.current;
+    const selectionOffset = selectionOffsetRef.current;
     const point = toPixel(event);
     if (mapObjectGesture && tilemap) { const entry = visibleMapLayers.find((candidate) => candidate.layer.id === mapObjectGesture.layerId); if (entry) setMapObjectGesture({ ...mapObjectGesture, current: toLayerMapObjectPoint(event, entry) }); setCursor(point); return; }
     if (!start) { setCursor(point); return; }
-    if (tool === 'hand' || event.button === 1) {
-      setPan((current) => ({ x: current.x + event.movementX, y: current.y + event.movementY }));
+    if (panGestureRef.current) {
+      const gesture = panGestureRef.current;
+      setPan({ x: gesture.origin.x + event.clientX - gesture.clientX, y: gesture.origin.y + event.clientY - gesture.clientY });
     } else if (selectionOffset && tool === 'select') setSelectionOffset({ x: point.x - start.x, y: point.y - start.y });
     else if (tool === 'lasso') {
       try {
@@ -1543,10 +1546,21 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     setCursor(point);
   };
 
-  const finish = async () => {
+  const finish = async (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    onPointerMove(event);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    if (panGestureRef.current) { panGestureRef.current = undefined; setStart(undefined); return; }
+    const start = startRef.current;
+    const mapObjectGesture = mapObjectGestureRef.current;
+    const selectionOffset = selectionOffsetRef.current;
+    const lockPromise = lockPromiseRef.current;
+    const preview = previewRef.current;
+    const bulkPreview = bulkPreviewRef.current;
+    const stampPreview = stampPreviewRef.current;
+    const tileStampPreview = tileStampPreviewRef.current;
     const gestureEpoch = gestureEpochRef.current;
     if (mapObjectGesture && tilemap) {
-      const gesture = mapObjectGesture; setMapObjectGesture(undefined); const lock = await gesture.lockPromise; if (gestureEpoch !== gestureEpochRef.current || !lock?.acquired) return;
+      const gesture = mapObjectGesture; setMapObjectGesture(undefined); const lock = await gesture.lockPromise; if (gestureEpoch !== gestureEpochRef.current || !lock?.acquired) { if (lock?.lockId) await window.aidraw.releaseHumanLock(lock.lockId); return; }
       try {
         let sourceMap = tilemap;
         if (gesture.original.type === 'tile') {
@@ -1591,10 +1605,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       }
       return;
     }
-    if (points.length === 0 && pendingRuns.length === 0) { const emptyLock = await pendingLock; setLockPromise(undefined); if (gestureEpoch !== gestureEpochRef.current) return; if (emptyLock?.lockId) await window.aidraw.releaseHumanLock(emptyLock.lockId); return; }
+    if (points.length === 0 && pendingRuns.length === 0) { const emptyLock = await pendingLock; if (lockPromiseRef.current === pendingLock) setLockPromise(undefined); if (emptyLock?.lockId) await window.aidraw.releaseHumanLock(emptyLock.lockId); return; }
     const lock = await pendingLock;
-    setLockPromise(undefined);
-    if (gestureEpoch !== gestureEpochRef.current || !lock?.acquired) return;
+    if (lockPromiseRef.current === pendingLock) setLockPromise(undefined);
+    if (gestureEpoch !== gestureEpochRef.current || !lock?.acquired) { if (lock?.lockId) await window.aidraw.releaseHumanLock(lock.lockId); return; }
     try { if (sprite && activeFrameId) {
       const layerId = editableSpriteLayer(sprite, selectedEntityId)?.id;
       const cel = layerId ? celFor(sprite, layerId, activeFrameId) : undefined;
@@ -1905,7 +1919,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         style={{ width: size.width, height: size.height }}
         onPointerDown={(event) => void onPointerDown(event)}
         onPointerMove={onPointerMove}
-        onPointerUp={() => void finish()}
+        onPointerUp={(event) => void finish(event)}
         onPointerCancel={() => void cancelGesture()}
         onPointerLeave={() => !start && setCursor(undefined)}
         onKeyDown={(event) => { if (event.key === 'Escape' && (start || mapObjectGesture || lockPromise || selectionOffset)) { event.preventDefault(); event.stopPropagation(); void cancelGesture(); } }}

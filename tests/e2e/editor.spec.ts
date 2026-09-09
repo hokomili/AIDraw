@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chromium, type Browser, type Page } from 'playwright';
+import { chromium, type Browser, type Locator, type Page } from 'playwright';
 import type { ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { access, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
@@ -390,6 +390,284 @@ test('keeps a live object outliner synchronized with agent edits and human organ
   await page.getByLabel('Filter layers and objects').fill('ellipse');
   await expect(page.locator('.object-row').filter({ hasText: 'Live agent ellipse' })).toBeVisible();
   await expect(page.locator('.object-row').filter({ hasText: 'Renamed agent star' })).toHaveCount(0);
+});
+
+test('keeps inline text aligned with its canvas through focus, commit and cancellation', async () => {
+  const page = await launch();
+  const fixture = await page.evaluate(async () => {
+    const document = (await window.aidraw.bootstrap()).activeDocument;
+    if (!document || document.kind !== 'illustration') throw new Error('Illustration document unavailable.');
+    const layer = Object.values(document.layers).find((entry) => entry.type === 'vector');
+    if (!layer) throw new Error('Vector layer unavailable.');
+    const timestamp = new Date().toISOString();
+    const object = {
+      id: 'inline-caption', revision: 0, name: 'Inline caption', createdAt: timestamp, updatedAt: timestamp,
+      createdBy: 'inline-text-agent', layerId: layer.id, visible: true, locked: false, opacity: 1, blendMode: 'normal' as const,
+      transform: { x: 220, y: 220, scaleX: 1.1, scaleY: .9, rotation: 12, skewX: 0, skewY: 0 },
+      type: 'text' as const, text: 'Original caption', width: 280, height: 64, align: 'left' as const, lineHeight: 1.2,
+      ranges: [{ start: 0, end: 16, fontFamily: 'AIDraw Liberation Sans', fontSize: 32, fontWeight: 400, fontStyle: 'normal' as const, color: '#342947', letterSpacing: 0 }],
+    };
+    const result = await window.aidraw.applyTransaction({
+      id: 'tx-inline-caption', clientOperationId: 'inline-caption', documentId: document.id,
+      actor: { id: 'inline-text-agent', kind: 'agent', name: 'Inline text agent', color: '#2fa7a0' },
+      label: 'Seed editable caption', createdAt: timestamp,
+      operations: [{ kind: 'illustration.object.add', object }], playback: { mode: 'instant', speed: 1 },
+    });
+    return { status: result.status, object, artboard: document.artboard };
+  });
+  expect(fixture.status).toBe('committed');
+  const canvas = page.getByRole('application', { name: /Illustration canvas/ });
+  const row = page.locator('.object-row').filter({ hasText: 'Inline caption' });
+  await row.locator('.object-main').click();
+  await canvas.press('v');
+  const editor = page.getByRole('textbox', { name: 'Edit Inline caption text on canvas' });
+  const canonicalText = () => page.evaluate(async () => {
+    const document = (await window.aidraw.bootstrap()).activeDocument;
+    const object = document?.kind === 'illustration' ? document.objects['inline-caption'] : undefined;
+    if (object?.type !== 'text') throw new Error('The editable caption disappeared.');
+    return { revision: document!.revision, object };
+  });
+  const viewport = () => canvas.evaluate((element) => {
+    const bounds = element.getBoundingClientRect();
+    const parent = element.parentElement!;
+    return { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height, scrollLeft: parent.scrollLeft, scrollTop: parent.scrollTop };
+  });
+  const original = await canonicalText();
+  let committedText = fixture.object.text;
+  let committedRevision = original.revision;
+  for (const scenario of [{ zoom: 1, panX: 0, panY: 0 }, { zoom: .8, panX: -25, panY: 20 }]) {
+    if (scenario.zoom !== 1) {
+      await page.getByRole('button', { name: 'Zoom out', exact: true }).click();
+      await canvas.hover();
+      await page.mouse.wheel(-scenario.panX, -scenario.panY);
+      await expect(page.getByRole('slider', { name: 'Canvas zoom' })).toHaveValue('80');
+    }
+    const before = await viewport();
+    expect(before.scrollLeft).toBe(0);
+    expect(before.scrollTop).toBe(0);
+    const scale = Math.min((before.width - 128) / fixture.artboard.width, (before.height - 112) / fixture.artboard.height) * scenario.zoom;
+    const origin = { x: before.x + (before.width - fixture.artboard.width * scale) / 2 + scenario.panX, y: before.y + (before.height - fixture.artboard.height * scale) / 2 + scenario.panY };
+    const angle = fixture.object.transform.rotation * Math.PI / 180;
+    const corners = [[0, 0], [280, 0], [0, 64], [280, 64]].map(([x, y]) => ({
+      x: origin.x + scale * (220 + Math.cos(angle) * 1.1 * x - Math.sin(angle) * .9 * y),
+      y: origin.y + scale * (220 + Math.sin(angle) * 1.1 * x + Math.cos(angle) * .9 * y),
+    }));
+    const expected = { x: Math.min(...corners.map((point) => point.x)), y: Math.min(...corners.map((point) => point.y)), width: Math.max(...corners.map((point) => point.x)) - Math.min(...corners.map((point) => point.x)), height: Math.max(...corners.map((point) => point.y)) - Math.min(...corners.map((point) => point.y)) };
+    for (const commit of [true, false]) {
+      await canvas.press('Enter');
+      await expect(editor).toBeFocused();
+      await expect.poll(viewport).toEqual(before);
+      const actual = await editor.boundingBox();
+      if (!actual) throw new Error('The inline editor has no visible bounds.');
+      for (const key of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(actual[key] - expected[key]), `Inline editor ${key}`).toBeLessThan(1);
+      const draft = commit ? `Committed at ${scenario.zoom}` : 'Cancelled alternate caption';
+      await editor.fill(draft);
+      expect((await canonicalText()).object.text).toBe(committedText);
+      expect((await canonicalText()).revision).toBe(committedRevision);
+      await editor.press(commit ? packagedE2ePrimaryShortcut('Enter') : 'Escape');
+      await expect(editor).toHaveCount(0);
+      await expect(canvas).toBeFocused();
+      await expect.poll(viewport).toEqual(before);
+      if (commit) { committedText = draft; committedRevision += 1; }
+      await expect.poll(async () => {
+        const current = await canonicalText();
+        return { text: current.object.text, revision: current.revision, transform: current.object.transform };
+      }).toEqual({ text: committedText, revision: committedRevision, transform: fixture.object.transform });
+    }
+  }
+});
+
+test('commits release coordinates and batched pointer samples without leaving locks', async () => {
+  const page = await launch();
+  const credentials = await page.evaluate(async () => window.aidraw.getMcpConnection());
+  if (!credentials.url) throw new Error('The pointer regression MCP endpoint is unavailable.');
+  const client = await initializeDirectMcp(credentials, { clientInfo: { name: 'pointer-regression', version: '1.0' } });
+  let requestId = 2;
+  await callMcpTool(credentials.url, client.headers, requestId++, 'session_manage', { action: 'join', name: 'Pointer regression observer' });
+  const expectNoLocks = async () => {
+    await expect.poll(async () => {
+      const inspected = await callMcpTool(credentials.url!, client.headers, requestId++, 'session_manage', { action: 'inspect' });
+      const workspace = inspected.workspace as { humanOccupancy?: { locks?: unknown[] } } | undefined;
+      return workspace?.humanOccupancy?.locks?.length;
+    }).toBe(0);
+  };
+  const pointerSequence = async (canvas: Locator, points: Array<{ x: number; y: number }>, cancel = false) => {
+    await canvas.evaluate((element) => {
+      element.addEventListener('pointerdown', (event) => { (element as HTMLElement).dataset.regressionPointerId = String((event as PointerEvent).pointerId); }, { once: true });
+    });
+    await page.mouse.move(points[0].x, points[0].y);
+    await page.mouse.down();
+    try {
+      const captured = await canvas.evaluate((element, input) => {
+        const target = element as HTMLCanvasElement;
+        const pointerId = Number(target.dataset.regressionPointerId);
+        delete target.dataset.regressionPointerId;
+        const captured = target.hasPointerCapture(pointerId);
+        // Deliberately coalesce move/release into one renderer task. This is a
+        // synthetic regression of renderer state, not native input acceptance.
+        for (const point of input.points.slice(1, -1)) target.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId, pointerType: 'mouse', buttons: 1, pressure: .25, clientX: point.x, clientY: point.y }));
+        const end = input.points.at(-1)!;
+        target.dispatchEvent(new PointerEvent(input.cancel ? 'pointercancel' : 'pointerup', { bubbles: true, pointerId, pointerType: 'mouse', button: 0, buttons: 0, pressure: 0, clientX: end.x, clientY: end.y }));
+        return captured;
+      }, { points, cancel });
+      expect(captured).toBe(true);
+    } finally { await page.mouse.up(); }
+    await expectNoLocks();
+  };
+  const scenarios = [
+    { name: 'Horizontal release', title: 'Pixel line', points: [[1, 2], [5, 2]], expected: ['1,2', '2,2', '3,2', '4,2', '5,2'] },
+    { name: 'Diagonal release', title: 'Pixel line', points: [[1, 4], [4, 7]], expected: ['1,4', '2,5', '3,6', '4,7'] },
+    { name: 'Rectangle release', title: 'Pixel rectangle', points: [[8, 2], [10, 3], [12, 5]], expected: ['8,2', '9,2', '10,2', '11,2', '12,2', '8,3', '12,3', '8,4', '12,4', '8,5', '9,5', '10,5', '11,5', '12,5'] },
+    { name: 'Ellipse release', title: 'Pixel ellipse', points: [[4, 9], [10, 13]], extent: [4, 9, 10, 13] },
+    { name: 'Batched pencil corner', title: 'Pixel-perfect pencil', points: [[1, 1], [1, 3], [3, 3]], expected: ['1,1', '1,2', '2,3', '3,3'] },
+    { name: 'Cancelled release', title: 'Pixel line', points: [[1, 2], [3, 2], [5, 2]], expected: [], cancel: true },
+  ];
+  for (const scenario of scenarios) {
+    await page.evaluate(async (name) => window.aidraw.newDocument({ kind: 'sprite', name, width: 16, height: 16 }), scenario.name);
+    const canvas = page.getByRole('application', { name: /Pixel-art canvas/ });
+    await expect(canvas).toBeVisible();
+    await page.getByTitle(scenario.title, { exact: true }).click();
+    await expect(page.locator('.zoom-control output')).toHaveText('100%');
+    const bounds = await canvas.boundingBox();
+    if (!bounds) throw new Error('The pixel pointer regression has no canvas bounds.');
+    const scale = Math.max(1, Math.floor(Math.min((bounds.width - 120) / 16, (bounds.height - 100) / 16)));
+    const offsetX = Math.round((bounds.width - 16 * scale) / 2);
+    const offsetY = Math.round((bounds.height - 16 * scale) / 2);
+    const before = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument!.revision);
+    await pointerSequence(canvas, scenario.points.map(([x, y]) => ({ x: bounds.x + offsetX + (x + .5) * scale, y: bounds.y + offsetY + (y + .5) * scale })), scenario.cancel);
+    await expect.poll(async () => page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument!.revision)).toBe(before + (scenario.cancel ? 0 : 1));
+    const document = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument);
+    if (!document || document.kind !== 'pixel') throw new Error('The pixel pointer regression changed document kind.');
+    const sprite = document.pixelAssets[document.activeAssetId];
+    if (sprite.type !== 'sprite') throw new Error('The pixel pointer regression lost its sprite.');
+    const cel = Object.values(sprite.cels).find((entry) => entry.frameId === sprite.frameIds[0]);
+    if (!cel) throw new Error('The pixel pointer regression lost its cel.');
+    const cells = Array.from({ length: 256 }, (_, index) => ({ x: index % 16, y: Math.floor(index / 16) })).filter(({ x, y }) => readPixel(cel, x, y) !== 0);
+    if (scenario.expected) expect(cells.map(({ x, y }) => `${x},${y}`).sort(), scenario.name).toEqual([...scenario.expected].sort());
+    if (scenario.extent) expect([Math.min(...cells.map(({ x }) => x)), Math.min(...cells.map(({ y }) => y)), Math.max(...cells.map(({ x }) => x)), Math.max(...cells.map(({ y }) => y))]).toEqual(scenario.extent);
+  }
+  for (const stroke of [false, true]) {
+    await page.evaluate(async () => window.aidraw.newDocument({ kind: 'illustration', name: 'Illustration release', width: 800, height: 600 }));
+    const canvas = page.getByRole('application', { name: /Illustration canvas/ });
+    await expect(canvas).toBeVisible();
+    await page.getByTitle(stroke ? 'Pressure pen' : 'Rectangle', { exact: true }).click();
+    const bounds = await canvas.boundingBox();
+    if (!bounds) throw new Error('The illustration pointer regression has no canvas bounds.');
+    const scale = Math.min((bounds.width - 128) / 800, (bounds.height - 112) / 600);
+    const toScreen = ([x, y]: number[]) => ({ x: bounds.x + (bounds.width - 800 * scale) / 2 + x * scale, y: bounds.y + (bounds.height - 600 * scale) / 2 + y * scale });
+    const points = stroke ? [[100, 100], [200, 180], [300, 100]] : [[100, 100], [260, 180]];
+    await pointerSequence(canvas, points.map(toScreen));
+    await expect.poll(async () => page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument!.revision)).toBe(1);
+    const document = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument);
+    if (!document || document.kind !== 'illustration') throw new Error('The illustration pointer regression changed document kind.');
+    const objects = Object.values(document.objects);
+    expect(objects).toHaveLength(1);
+    const object = objects[0];
+    if (stroke) {
+      if (object.type !== 'vector-stroke') throw new Error('The pressure gesture did not create a vector stroke.');
+      expect(object.points).toHaveLength(3);
+      object.points.forEach((point, index) => { expect(point.x).toBeCloseTo(points[index][0], 3); expect(point.y).toBeCloseTo(points[index][1], 3); });
+      expect(object.points.at(-1)?.pressure).toBe(.25);
+    } else {
+      if (object.type !== 'shape') throw new Error('The rectangle gesture did not create a shape.');
+      expect(object.shape).toBe('rectangle');
+      expect(object.transform.x).toBeCloseTo(100, 3);
+      expect(object.transform.y).toBeCloseTo(100, 3);
+      expect(object.width).toBeCloseTo(160, 3);
+      expect(object.height).toBeCloseTo(80, 3);
+    }
+  }
+});
+
+test('retains complete tile-animation numeric drafts and commits once without losing focus', async () => {
+  const page = await launch();
+  await page.evaluate(async () => window.aidraw.newDocument({ kind: 'project', name: 'Tile animation numeric editing', width: 256, height: 16 }));
+  await page.getByRole('tab', { name: 'Assets', exact: true }).click();
+  const assets = page.locator('.assets-panel');
+  await assets.getByRole('button', { name: 'Tileset', exact: true }).click();
+  const canonical = () => page.evaluate(async () => {
+    const document = (await window.aidraw.bootstrap()).activeDocument;
+    if (!document || document.kind !== 'pixel') throw new Error('The animation document is unavailable.');
+    const tileset = Object.values(document.pixelAssets).find((asset) => asset.type === 'tileset');
+    if (!tileset) throw new Error('The animation tileset is unavailable.');
+    return { revision: document.revision, tileset, frames: tileset.tiles[0].animation };
+  });
+  await expect.poll(async () => (await canonical()).tileset.name).toBe('Tileset 1');
+  await assets.locator('.pixel-asset-list button').filter({ hasText: 'Tileset 1' }).click();
+  await page.getByRole('tab', { name: 'Layers', exact: true }).click();
+  const panel = page.locator('.tileset-panel');
+  for (const count of [1, 2]) {
+    await panel.getByRole('button', { name: 'Add animation frame for tile 0', exact: true }).click();
+    await expect.poll(async () => (await canonical()).frames.length).toBe(count);
+  }
+  const duration = panel.getByRole('spinbutton', { name: 'Animation frame 2 duration in milliseconds', exact: true });
+  let before = await canonical();
+  await duration.focus();
+  await duration.press(packagedE2ePrimaryShortcut('A'));
+  for (const [key, draft] of [['2', '2'], ['0', '20'], ['0', '200']]) {
+    await duration.pressSequentially(key);
+    await expect(duration).toHaveValue(draft);
+    await expect(duration).toBeFocused();
+    expect(await canonical()).toEqual(before);
+  }
+  await duration.press('Enter');
+  await expect.poll(async () => {
+    const current = await canonical(); return { revision: current.revision, frames: current.frames };
+  }).toEqual({ revision: before.revision + 1, frames: [before.frames[0], { tileId: 0, durationMs: 200 }] });
+  await expect(duration).toHaveValue('200');
+  await expect(duration).toBeFocused();
+  before = await canonical();
+  await duration.press('Enter');
+  await duration.fill('900');
+  await duration.press('Escape');
+  await expect(duration).toHaveValue('200');
+  await expect(duration).toBeFocused();
+  await duration.press('Tab');
+  expect(await canonical()).toEqual(before);
+
+  const tileId = panel.getByRole('spinbutton', { name: 'Animation frame 2 tile ID', exact: true });
+  await tileId.focus();
+  await tileId.press(packagedE2ePrimaryShortcut('A'));
+  await tileId.pressSequentially('12', { delay: 30 });
+  await expect(tileId).toHaveValue('12');
+  expect(await canonical()).toEqual(before);
+  await tileId.press('Tab');
+  await expect.poll(async () => {
+    const current = await canonical(); return { revision: current.revision, frame: current.frames[1] };
+  }).toEqual({ revision: before.revision + 1, frame: { tileId: 12, durationMs: 200 } });
+  before = await canonical();
+  await duration.fill('');
+  await duration.press('Tab');
+  await expect(duration).toHaveValue('200');
+  expect(await canonical()).toEqual(before);
+  await duration.fill('99999');
+  await duration.press('Enter');
+  await expect.poll(async () => (await canonical()).frames[1].durationMs).toBe(60_000);
+  await expect(duration).toBeFocused();
+  before = await canonical();
+  await duration.fill('300');
+  const concurrent = await page.evaluate(async () => {
+    const document = (await window.aidraw.bootstrap()).activeDocument;
+    if (!document || document.kind !== 'pixel') throw new Error('The concurrent animation document is unavailable.');
+    const tileset = Object.values(document.pixelAssets).find((asset) => asset.type === 'tileset');
+    if (!tileset) throw new Error('The concurrent animation tileset is unavailable.');
+    return window.aidraw.applyTransaction({
+      id: 'tx-concurrent-animation', clientOperationId: 'concurrent-animation', documentId: document.id,
+      actor: { id: 'animation-agent', kind: 'agent', name: 'Animation agent', color: '#2fa7a0' },
+      label: 'Concurrent tileset rename', createdAt: new Date().toISOString(),
+      operations: [{ kind: 'pixel.asset.replace', asset: { ...tileset, name: 'Concurrent tileset' }, expectedRevision: tileset.revision }],
+      playback: { mode: 'instant', speed: 1 },
+    });
+  });
+  expect(concurrent.status).toBe('committed');
+  await expect.poll(async () => (await canonical()).tileset.name).toBe('Concurrent tileset');
+  await expect(duration).toHaveValue('300');
+  await duration.press('Enter');
+  await expect(page.getByText(/Revision conflict for/).last()).toBeVisible();
+  const afterConflict = await canonical();
+  expect(afterConflict.revision).toBe(before.revision + 1);
+  expect(afterConflict.frames).toEqual(before.frames);
+  expect(afterConflict.tileset.name).toBe('Concurrent tileset');
 });
 
 test('creates and edits an indexed pixel sprite', async () => {

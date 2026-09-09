@@ -457,7 +457,17 @@ function resolveGlyph(font: BitmapFont, character: string): BitmapGlyph {
 
 export function measureBitmapText(font: BitmapFont, text: string, options: BitmapTextOptions = {}): { width: number; height: number; lineWidths: number[] } {
   const scale = Math.max(1, Math.min(16, Math.trunc(options.scale ?? 1))); const spacing = Math.max(0, Math.min(32, Math.trunc(options.letterSpacing ?? 0)));
-  const lines = text.split('\n'); const lineWidths = lines.map((line) => { const characters = [...line]; return characters.length ? characters.reduce((sum, character, index) => sum + resolveGlyph(font, character).advance * scale + (index ? spacing * scale : 0), 0) - scale : 0; });
+  const lines = text.split('\n');
+  const lineWidths = lines.map((line) => {
+    let cursor = 0;
+    let width = 0;
+    for (const character of line) {
+      const glyph = resolveGlyph(font, character);
+      width = Math.max(width, (cursor + glyph.width) * scale);
+      cursor += glyph.advance + spacing;
+    }
+    return width;
+  });
   const lineHeight = (font.lineHeight + Math.max(0, Math.min(64, Math.trunc(options.lineSpacing ?? 0)))) * scale;
   return { width: Math.max(0, ...lineWidths), height: Math.max(scale, lines.length * lineHeight - Math.max(0, Math.min(64, Math.trunc(options.lineSpacing ?? 0))) * scale), lineWidths };
 }

@@ -10,6 +10,11 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 - Patch fast-uri, xmldom, js-yaml, Hono and Vitest security advisories while retaining the signed registry dependency policy.
 - Keep AIDraw's background-engine startup flag out of Chromium's headless graphics mode so an editor attached later paints normally on macOS. Preserve silent startup, targeted show, detach/reattach and graceful engine shutdown.
 - Keep animation frame controls and the status-bar zoom control visible at 200% text size with persistent macOS scrollbars, allowing their strips to grow above the existing minimum heights.
+- Finalize canvas drags at their release coordinates and retain pointer samples before preview painting, including indexed shapes, selection, strokes and panning.
+- Anchor the inline text editor to its canvas origin and preserve viewport position when text editing gains or returns focus.
+- Measure bitmap text using each glyph's width and advance so custom fonts retain correct alignment, spacing and overlapping glyph bounds.
+- Keep complete tile-animation numeric drafts in place while typing; Enter or leaving a field submits one revision-checked edit, and Escape restores the current value.
+- Publish image-filter ranges, units and neutral values through MCP discovery, and return a JSON-RPC parse error with HTTP 400 and no-store caching for malformed authenticated JSON.
 - Correct Windows package-path canonicalization and PowerShell ACL-helper parsing, argument transport and runtime module selection while preserving fixed-volume, ancestor and protected-directory checks.
 - Reduce regional-render eligibility overhead without changing rendering or performance budgets, and retain exact reviewed native rendering references for macOS arm64, Windows x64 and Linux x64.
 - Correct Linux installer binary selection and run native package, regression, security, checksum, license and provenance gates before release-candidate acceptance.

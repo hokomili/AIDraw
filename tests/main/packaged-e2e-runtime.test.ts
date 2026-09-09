@@ -67,9 +67,9 @@ describe('packaged Level 2 platform routing', () => {
   });
 
   it('records the current split after retiring ordinary and retained generation cases', () => {
-    expect(PACKAGED_E2E_SELF_CONTAINED_CASES).toBe(25);
+    expect(PACKAGED_E2E_SELF_CONTAINED_CASES).toBe(28);
     expect(PACKAGED_E2E_RETAINED_CASES).toBe(13);
-    expect(PACKAGED_E2E_SELF_CONTAINED_CASES + PACKAGED_E2E_RETAINED_CASES).toBe(38);
+    expect(PACKAGED_E2E_SELF_CONTAINED_CASES + PACKAGED_E2E_RETAINED_CASES).toBe(41);
   });
 
   it('keeps spawn behavior and primary shortcuts native on both desktop platforms', () => {

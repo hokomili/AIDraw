@@ -400,6 +400,27 @@ describe('authenticated stateful MCP contract', () => {
     const imageSchema = findDiscoverySchema(addOperationSchema?.properties?.object, (candidate) => candidate.properties?.type?.const === 'image');
     expect(imageSchema).toMatchObject({ required: expect.arrayContaining(['assetId', 'width', 'height']), additionalProperties: false });
     expect(imageSchema?.properties?.filters).toMatchObject({ default: [] });
+    const filterSchemas = [imageSchema?.properties?.filters, shapeSchema?.properties?.filters];
+    let filterDiscoveryId = 300;
+    for (const kind of ['illustration.image.filters.replace', 'illustration.object.filters.replace', 'illustration.layer.filters.replace']) {
+      const help = await callTool(started.url, headers, filterDiscoveryId++, 'aidraw_help', { topic: 'operations', operation: kind });
+      const detail = help.operation as { inputSchema: DiscoverySchema };
+      filterSchemas.push(detail.inputSchema.properties?.filters);
+    }
+    for (const filters of filterSchemas) {
+      expect(filters).toMatchObject({ type: 'array', maxItems: 64 });
+      const validateFilters = new Ajv2020({ strict: false }).compile(filters as object);
+      for (const [type, minimum, maximum, unit] of [
+        ['brightness', -1, 1, 'additive'], ['contrast', -1, 1, 'additive'], ['saturation', -1, 1, 'additive'],
+        ['hue', -180, 180, 'degrees'], ['blur', 0, 40, 'pixels'],
+      ] as const) {
+        const filter = findDiscoverySchema(filters?.items, (candidate) => candidate.properties?.type?.const === type || Boolean(candidate.properties?.type?.enum?.includes(type)));
+        expect(filter?.properties?.value).toMatchObject({ minimum, maximum, description: expect.stringContaining(unit) });
+        expect(filter?.properties?.value?.description).toContain('0 is neutral');
+        for (const value of [minimum, 0, maximum]) expect(validateFilters([{ type, value }]), `${type} ${value} is advertised`).toBe(true);
+        for (const value of [minimum - .01, maximum + .01]) expect(validateFilters([{ type, value }]), `${type} ${value} is outside advertised bounds`).toBe(false);
+      }
+    }
     expect(imageSchema?.properties?.crop?.description).toContain('derives source dimensions from the embedded asset');
     const groupSchema = findDiscoverySchema(addOperationSchema?.properties?.object, (candidate) => candidate.properties?.type?.const === 'group');
     expect(groupSchema?.properties?.childIds).toMatchObject({ default: [] });
@@ -652,6 +673,34 @@ describe('authenticated stateful MCP contract', () => {
     expect(unsupported.status).toBe(400);
     expect(unsupported.headers.get('cache-control')).toBe('no-store');
     expectTransportDiagnostic(await unsupported.json(), 'unsupported_protocol_version', 'missing or unsupported', `exact negotiated ${LATEST_PROTOCOL_VERSION}`);
+  });
+
+  it('rejects malformed JSON as an uncached parse error without retiring a healthy session', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-json-')); temporaryPaths.push(root);
+    const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), '1.0.0'); documents.initialize();
+    const host = new McpHost(documents, '1.0.0', join(root, 'port.json')); hosts.push(host);
+    const started = await host.start('parse-error-token');
+    const client = await initializeClient(started.url, 'parse-error-token', 'parse-error-client');
+    const before = documents.snapshot();
+    for (const body of ['{"jsonrpc":', '{"private": "do-not-echo-this-value", broken}', ' \n ']) {
+      for (const initialized of [false, true]) {
+        const headers: Record<string, string> = { ...client.headers };
+        if (!initialized) delete headers['mcp-session-id'];
+        const rejected = await fetch(started.url, { method: 'POST', headers, body });
+        expect(rejected.status).toBe(400);
+        expect(rejected.headers.get('cache-control')).toBe('no-store');
+        expect(rejected.headers.get('content-type')).toContain('application/json');
+        expect(await rejected.json()).toEqual({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error: invalid JSON.' } });
+        expect(documents.snapshot()).toEqual(before);
+      }
+    }
+    const listed = await fetch(started.url, {
+      method: 'POST', headers: client.headers,
+      body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }),
+    });
+    expect(listed.status).toBe(200);
+    expect((parseMcp(await listed.text()).result?.tools as unknown[]).length).toBe(9);
+    expect((await fetch(started.url, { method: 'DELETE', headers: client.headers })).status).toBe(200);
   });
 
   it('teaches a cold tools-only client to join, observe, mutate, and follow a human approval job without private leakage', async () => {
@@ -2021,6 +2070,29 @@ describe('authenticated stateful MCP contract', () => {
     current = documents.getDocument(document.id); if (!current || current.kind !== 'illustration') throw new Error('Expected illustration'); expect(current.objects['semantic-a'].filters).toEqual([{ type: 'hue', value: 24 }, { type: 'brightness', value: 0.15 }]);
     expect(await callTool(started.url, client.headers, 14, 'canvas_apply', { documentId: document.id, clientOperationId: 'semantic-layer-filters', label: 'Adjust vector layer', playback: { mode: 'instant', speed: 1 }, operations: [{ kind: 'illustration.layer.filters.replace', layerId: layer.id, expectedRevision: current.layers[layer.id].revision, filters: [{ type: 'contrast', value: 0.2 }, { type: 'blur', value: 1.5 }] }] })).toMatchObject({ status: 'committed' });
     current = documents.getDocument(document.id); if (!current || current.kind !== 'illustration') throw new Error('Expected illustration'); expect(current.layers[layer.id].filters).toEqual([{ type: 'contrast', value: 0.2 }, { type: 'blur', value: 1.5 }]);
+    let filterRequestId = 15;
+    for (const [type, minimum, maximum] of [['brightness', -1, 1], ['contrast', -1, 1], ['saturation', -1, 1], ['hue', -180, 180], ['blur', 0, 40]] as const) {
+      for (const value of [minimum, maximum]) {
+        const filters = [{ type, value }];
+        const operationId = `semantic-filter-bound-${filterRequestId}`;
+        expect(await callTool(started.url, client.headers, filterRequestId++, 'canvas_apply', {
+          documentId: document.id, clientOperationId: operationId, label: 'Apply an advertised filter boundary', playback: { mode: 'instant', speed: 1 },
+          operations: [{ kind: 'illustration.object.filters.replace', objectId: 'semantic-a', expectedRevision: current.objects['semantic-a'].revision, filters }],
+        })).toMatchObject({ status: 'committed' });
+        current = documents.getDocument(document.id); if (!current || current.kind !== 'illustration') throw new Error('Expected illustration');
+        expect(current.objects['semantic-a'].filters).toEqual(filters);
+      }
+      for (const value of [minimum - .01, maximum + .01]) {
+        const beforeInvalid = structuredClone(current);
+        const operationId = `semantic-filter-refusal-${filterRequestId}`;
+        const rejected = await callToolMessage(started.url, client.headers, filterRequestId++, 'canvas_apply', {
+          documentId: document.id, clientOperationId: operationId, label: 'Reject an out-of-range filter atomically', playback: { mode: 'instant', speed: 1 },
+          operations: [{ kind: 'document.rename', name: 'Must not partially rename' }, { kind: 'illustration.object.filters.replace', objectId: 'semantic-a', expectedRevision: current.objects['semantic-a'].revision, filters: [{ type, value }] }],
+        });
+        expect(rejected.result?.isError).toBe(true);
+        expect(documents.getDocument(document.id)).toEqual(beforeInvalid);
+      }
+    }
   });
 
   it('serves every operation schema on demand and admits a semantic edit constructed from public discovery', async () => {

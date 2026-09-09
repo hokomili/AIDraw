@@ -48,6 +48,7 @@ import { convertPathNode, deletePathNode, inspectPathNodes, insertPathNode, move
 import { outlinePath, pressureOutline } from './geometry';
 import { hitTestAll, localObjectPath, objectMatrix, worldToLocal } from './illustration-hit-test';
 import { illustrationTextEditorStyle, illustrationTextObjectIsEditable } from './illustration-text-editor';
+import { usePointerState } from './use-pointer-state';
 
 interface ViewTransform {
   scale: number;
@@ -67,6 +68,7 @@ interface Gesture {
   constrain?: boolean;
   lockPromise?: Promise<{ acquired: boolean; lockId?: string }>;
   panOrigin?: { x: number; y: number };
+  panClientStart?: { x: number; y: number };
   arrow?: boolean;
   radial?: boolean;
   pathObject?: PathObject;
@@ -289,8 +291,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   const [imageRevision, setImageRevision] = useState(0);
   const [size, setSize] = useState({ width: 800, height: 600 });
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [gesture, setGesture] = useState<Gesture>();
-  const gestureRef = useRef<Gesture | undefined>(undefined);
+  const [gesture, setGesture, gestureRef] = usePointerState<Gesture | undefined>(undefined);
   const mountedRef = useRef(true);
   const [pathPoints, setPathPoints] = useState<PointSample[]>([]);
   const [textDialogPoint, setTextDialogPoint] = useState<PointSample>();
@@ -319,22 +320,19 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   const playbacks = Object.values(playbackMap).filter((entry) => entry.documentId === document.id);
 
   useEffect(() => {
-    gestureRef.current = gesture;
-  }, [gesture]);
-
-  useEffect(() => {
+    const pendingGesture = gestureRef;
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      const pendingLock = gestureRef.current?.lockPromise;
+      const pendingLock = pendingGesture.current?.lockPromise;
       if (pendingLock) void pendingLock.then((lock) => lock.lockId ? window.aidraw.releaseHumanLock(lock.lockId) : undefined).catch(() => undefined);
     };
-  }, []);
+  }, [gestureRef]);
 
   useEffect(() => {
     if (!textEditObjectId) return;
     const editor = textEditorRef.current;
-    editor?.focus();
+    editor?.focus({ preventScroll: true });
     editor?.setSelectionRange(0, editor.value.length);
   }, [textEditObjectId]);
 
@@ -576,20 +574,20 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   const cancelTextEdit = () => {
     textEditClosingRef.current = true;
     setTextEdit(undefined);
-    canvasRef.current?.focus();
+    canvasRef.current?.focus({ preventScroll: true });
   };
 
   const commitTextEdit = async (restoreCanvasFocus = false) => {
     const session = textEdit;
     if (!session || textEditClosingRef.current) return;
     textEditClosingRef.current = true;
-    if (restoreCanvasFocus) canvasRef.current?.focus();
+    if (restoreCanvasFocus) canvasRef.current?.focus({ preventScroll: true });
     const currentDocument = useEditorStore.getState().snapshot?.activeDocument;
     const currentObject = currentDocument?.kind === 'illustration' ? currentDocument.objects[session.object.id] : undefined;
     if (currentDocument?.kind !== 'illustration' || !illustrationTextObjectIsEditable(currentDocument, currentObject)) {
       useEditorStore.getState().notify('The text is no longer visible and unlocked. Your draft is still open.', 'warning');
       textEditClosingRef.current = false;
-      window.requestAnimationFrame(() => textEditorRef.current?.focus());
+      window.requestAnimationFrame(() => textEditorRef.current?.focus({ preventScroll: true }));
       return;
     }
     const committed = session.draft === session.object.text || await apply('Edit text on canvas', [{
@@ -602,7 +600,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       return;
     }
     textEditClosingRef.current = false;
-    window.requestAnimationFrame(() => textEditorRef.current?.focus());
+    window.requestAnimationFrame(() => textEditorRef.current?.focus({ preventScroll: true }));
   };
 
   const onCanvasKeyDown = (event: ReactKeyboardEvent<HTMLCanvasElement>) => {
@@ -622,7 +620,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     const point = toWorld(event);
     if (tool === 'zoom') { setZoom(zoom * (event.shiftKey ? 0.8 : 1.25)); return; }
     if (tool === 'hand' || event.button === 1 || event.buttons === 4) {
-      setGesture({ kind: 'pan', start: point, end: point, points: [point], panOrigin: pan });
+      setGesture({ kind: 'pan', start: point, end: point, points: [point], panOrigin: pan, panClientStart: { x: event.clientX, y: event.clientY } });
       return;
     }
     if (tool === 'bezier') {
@@ -715,15 +713,26 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const gesture = gestureRef.current;
     if (!gesture) return;
     const point = toWorld(event);
-    if (gesture.kind === 'pan' && gesture.panOrigin) {
-      setPan({ x: gesture.panOrigin.x + event.movementX, y: gesture.panOrigin.y + event.movementY });
-      setGesture({ ...gesture, panOrigin: { x: gesture.panOrigin.x + event.movementX, y: gesture.panOrigin.y + event.movementY }, end: point });
-    } else setGesture({ ...gesture, end: point, constrain: event.shiftKey, points: gesture.kind === 'stroke' || gesture.kind === 'lasso' ? [...gesture.points, point] : gesture.points });
+    if (gesture.kind === 'pan' && gesture.panOrigin && gesture.panClientStart) {
+      setPan({ x: gesture.panOrigin.x + event.clientX - gesture.panClientStart.x, y: gesture.panOrigin.y + event.clientY - gesture.panClientStart.y });
+      setGesture({ ...gesture, end: point });
+    } else {
+      const previous = gesture.points.at(-1);
+      const releasing = event.type === 'pointerup';
+      if (releasing && !event.pressure && previous) point.pressure = previous.pressure;
+      const append = (gesture.kind === 'stroke' || gesture.kind === 'lasso')
+        && (!releasing || !previous || point.x !== previous.x || point.y !== previous.y);
+      setGesture({ ...gesture, end: point, constrain: event.shiftKey, points: append ? [...gesture.points, point] : gesture.points });
+    }
   };
 
-  const finishGesture = async () => {
+  const finishGesture = async (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    onPointerMove(event);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    const gesture = gestureRef.current;
     if (!gesture) return;
     setGesture(undefined);
     if (gesture.kind === 'guide' && gesture.guideId) {
@@ -829,7 +838,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   };
 
   const cancelGesture = async () => {
-    const pending = gesture;
+    const pending = gestureRef.current;
     setGesture(undefined);
     const lock = await pending?.lockPromise;
     if (lock?.lockId) await window.aidraw.releaseHumanLock(lock.lockId);
@@ -847,7 +856,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         className={`drawing-canvas tool-${tool}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
-        onPointerUp={() => void finishGesture()}
+        onPointerUp={(event) => void finishGesture(event)}
         onPointerCancel={() => void cancelGesture()}
         onWheel={onWheel}
         onKeyDown={onCanvasKeyDown}

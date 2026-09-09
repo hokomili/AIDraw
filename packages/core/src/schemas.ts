@@ -241,17 +241,20 @@ const RasterStrokeInputSchema = z.object({
   brushPresetId: IdSchema.optional(),
   dynamics: RasterBrushDynamicsSchema.optional(),
 }).strict();
-const ImageFilterInputSchema = z.object({
-  type: z.enum(['brightness', 'contrast', 'saturation', 'hue', 'blur']),
-  value: FiniteNumberSchema,
-}).strict().superRefine((filter, context) => {
-  const valid = filter.type === 'hue'
-    ? filter.value >= -180 && filter.value <= 180
-    : filter.type === 'blur'
-      ? filter.value >= 0 && filter.value <= 40
-      : filter.value >= -1 && filter.value <= 1;
-  if (!valid) context.addIssue({ code: 'custom', path: ['value'], message: `Filter value is outside the supported ${filter.type} range` });
-});
+export const ImageFilterInputSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.enum(['brightness', 'contrast', 'saturation']),
+    value: FiniteNumberSchema.min(-1).max(1).describe('An additive adjustment from -1 to 1 inclusive; 0 is neutral. The rendered multiplier is 1 + value, so 0.2 means 120%, not 1.2.'),
+  }).strict(),
+  z.object({
+    type: z.literal('hue'),
+    value: FiniteNumberSchema.min(-180).max(180).describe('Hue rotation in degrees from -180 to 180 inclusive; 0 is neutral.'),
+  }).strict(),
+  z.object({
+    type: z.literal('blur'),
+    value: FiniteNumberSchema.min(0).max(40).describe('Blur radius in pixels from 0 to 40 inclusive; 0 is neutral.'),
+  }).strict(),
+]);
 const ImageFiltersInputSchema = z.array(ImageFilterInputSchema).max(64);
 const ColorStopInputSchema = z.object({
   offset: FiniteNumberSchema.min(0).max(1),

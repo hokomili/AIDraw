@@ -13,6 +13,7 @@ import {
 import { z } from 'zod';
 import {
   CanvasOperationSchema,
+  ImageFilterInputSchema,
   IllustrationObjectAuthoringInputSchema,
   IllustrationObjectMutationInputSchema,
   MAX_WANG_TERRAIN_COORDINATE,
@@ -370,10 +371,7 @@ const IllustrationImageCropSchema = z.object({
 });
 const IllustrationImageFiltersSchema = z.object({
   kind: z.enum(['illustration.image.filters.replace', 'illustration.object.filters.replace']), objectId: z.string().min(1), expectedRevision: z.number().int().nonnegative(),
-  filters: z.array(z.object({ type: z.enum(['brightness', 'contrast', 'saturation', 'hue', 'blur']), value: z.number().finite() }).strict().superRefine((filter, context) => {
-    const valid = filter.type === 'hue' ? filter.value >= -180 && filter.value <= 180 : filter.type === 'blur' ? filter.value >= 0 && filter.value <= 40 : filter.value >= -1 && filter.value <= 1;
-    if (!valid) context.addIssue({ code: 'custom', path: ['value'], message: `Filter value is outside the supported ${filter.type} range.` });
-  })).max(64),
+  filters: z.array(ImageFilterInputSchema).max(64),
 }).strict();
 const IllustrationLayerFiltersSchema = z.object({ kind: z.literal('illustration.layer.filters.replace'), layerId: z.string().min(1), expectedRevision: z.number().int().nonnegative(), filters: IllustrationImageFiltersSchema.shape.filters }).strict();
 const IllustrationObjectMaskSchema = z.object({ kind: z.literal('illustration.object.mask.set'), objectIds: z.array(z.string().min(1)).min(1).max(256), maskObjectId: z.string().min(1).nullable(), expectedRevisions: ExpectedRevisionsSchema }).strict();
@@ -1667,7 +1665,15 @@ export class McpHost {
       return;
     }
     let body: unknown;
-    if (request.method === 'POST') body = await this.readBody(request);
+    if (request.method === 'POST') {
+      try { body = await this.readBody(request); }
+      catch (error) {
+        if (!(error instanceof SyntaxError)) throw error;
+        response.writeHead(400, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        response.end(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error: invalid JSON.' } }));
+        return;
+      }
+    }
 
     if (!session) {
       const method = body && typeof body === 'object' && 'method' in body ? (body as { method?: unknown }).method : undefined;

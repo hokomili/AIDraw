@@ -15,8 +15,47 @@ interface TileAnimationEditorProps {
 }
 
 function integerInRange(value: string, minimum: number, maximum: number, fallback: number): number {
+  if (!value.trim()) return fallback;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? Math.max(minimum, Math.min(maximum, Math.round(parsed))) : fallback;
+}
+
+interface TileAnimationNumberInputProps {
+  'aria-label': string;
+  title: string;
+  value: number;
+  min: number;
+  max: number;
+  onCommit: (value: number) => void;
+}
+
+function TileAnimationNumberInput({ value, min, max, onCommit, ...labels }: TileAnimationNumberInputProps) {
+  const [draft, setDraft] = useState<string>();
+  const editRef = useRef<{ draft: string; original: number; commit: (value: number) => void } | undefined>(undefined);
+  const finish = (cancel = false) => {
+    const edit = editRef.current;
+    editRef.current = undefined;
+    setDraft(undefined);
+    if (!edit || cancel) return;
+    const next = integerInRange(edit.draft, min, max, edit.original);
+    if (next !== edit.original) edit.commit(next);
+  };
+  return <input {...labels} type="number" min={min} max={max} value={draft ?? value}
+    onChange={(event) => {
+      // Retain the original revision-bound callback until this complete edit is
+      // submitted, so a concurrent canonical change still conflicts safely.
+      const edit = editRef.current ?? { draft: '', original: value, commit: onCommit };
+      edit.draft = event.currentTarget.value;
+      editRef.current = edit;
+      setDraft(edit.draft);
+    }}
+    onBlur={() => finish()}
+    onKeyDown={(event) => {
+      if (event.key === 'Enter' || event.key === 'Escape') {
+        event.preventDefault(); event.stopPropagation(); finish(event.key === 'Escape');
+      }
+    }}
+  />;
 }
 
 function TileAnimationPreview({ document, tileset, tile }: Pick<TileAnimationEditorProps, 'document' | 'tileset' | 'tile'>) {
@@ -119,7 +158,7 @@ export function TileAnimationFrameManager({
         {animation.map((frame, frameIndex) => (
           <article
             className={`tile-animation-frame-card${dropFrameIndex === frameIndex ? ' is-drop-target' : ''}`}
-            key={`${frame.tileId}-${frame.durationMs}-${frameIndex}`}
+            key={frameIndex}
             role="listitem"
             aria-label={`Animation frame ${frameIndex + 1}, tile ${frame.tileId}, ${frame.durationMs} milliseconds`}
             onDragOver={(event) => {
@@ -139,11 +178,11 @@ export function TileAnimationFrameManager({
                 <span>Tile ID</span>
                 {availableTileIds
                   ? <select aria-label={`Animation frame ${frameIndex + 1} tile ID`} title="Existing collection tile ID" value={frame.tileId} onChange={(event) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, tileId: Number(event.currentTarget.value) } : entry), 'Edit animated tile frame')}>{availableTileIds.map((availableTileId) => <option key={availableTileId} value={availableTileId}>{availableTileId}</option>)}</select>
-                  : <input aria-label={`Animation frame ${frameIndex + 1} tile ID`} title="Tile ID" type="number" min="0" max={tileCount - 1} value={frame.tileId} onChange={(event) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, tileId: integerInRange(event.currentTarget.value, 0, tileCount - 1, entry.tileId) } : entry), 'Edit animated tile frame')} />}
+                  : <TileAnimationNumberInput aria-label={`Animation frame ${frameIndex + 1} tile ID`} title="Tile ID" min={0} max={tileCount - 1} value={frame.tileId} onCommit={(tileId) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, tileId } : entry), 'Edit animated tile frame')} />}
               </label>
               <label className="tile-animation-field">
                 <span>Duration (ms)</span>
-                <input aria-label={`Animation frame ${frameIndex + 1} duration in milliseconds`} title="Duration (ms)" type="number" min="1" max="60000" value={frame.durationMs} onChange={(event) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, durationMs: integerInRange(event.currentTarget.value, 1, 60_000, entry.durationMs) } : entry), 'Edit animated tile timing')} />
+                <TileAnimationNumberInput aria-label={`Animation frame ${frameIndex + 1} duration in milliseconds`} title="Duration (ms)" min={1} max={60_000} value={frame.durationMs} onCommit={(durationMs) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, durationMs } : entry), 'Edit animated tile timing')} />
               </label>
             </div>
             <div className="tile-animation-frame-actions" role="group" aria-label={`Animation frame ${frameIndex + 1} actions`}>
@@ -164,6 +203,7 @@ export function TileAnimationEditor({ document, tileset, tile, tileCount, availa
   const [dropFrameIndex, setDropFrameIndex] = useState<number>();
   return (
     <TileAnimationFrameManager
+      key={`${document.id}:${tileset.id}:${tile.id}`}
       tileId={tile.id}
       animation={tile.animation}
       tileCount={tileCount}

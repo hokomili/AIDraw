@@ -84,6 +84,34 @@ describe('bitmap fonts', () => {
     expect(() => CanvasOperationSchema.parse({ kind: 'pixel.bitmap-fonts.replace', fonts: [{ ...font, glyphs: { A: { width: 5, advance: 6, rows: ['###'] } } }] })).toThrow();
   });
 
+  it('measures mapped glyph widths independently of their advance and anchors the complete line', () => {
+    const font = { ...createDefaultBitmapFont(), glyphs: {
+      'Ω': { width: 2, advance: 3, rows: ['##', '##', '##'] },
+      'Φ': { width: 1, advance: 1, rows: ['#', '#', '#'] },
+      'Ψ': { width: 1, advance: 1, rows: ['#', '#', '#'] },
+    } };
+    expect(measureBitmapText(font, 'ΩΦΨ')).toEqual({ width: 5, height: 8, lineWidths: [5] });
+    expect(bitmapTextCells(font, 'ΩΦΨ', { x: 9, y: 13, align: 'right' }).sort((a, b) => a.x - b.x || a.y - b.y)).toEqual(
+      [13, 14, 15].flatMap((y) => [5, 6, 8, 9].map((x) => ({ x, y }))).sort((a, b) => a.x - b.x || a.y - b.y),
+    );
+    expect(measureBitmapText(font, 'ΩΦΨ\nΦ', { scale: 2, letterSpacing: 1, lineSpacing: 2 })).toEqual({ width: 14, height: 36, lineWidths: [14, 2] });
+    const scaled = bitmapTextCells(font, 'ΩΦΨ', { x: 20, y: 0, align: 'right', scale: 2, letterSpacing: 1 });
+    expect([...new Set(scaled.map(({ x }) => x))].sort((a, b) => a - b)).toEqual([7, 8, 9, 10, 15, 16, 19, 20]);
+    expect(measureBitmapText(font, '')).toMatchObject({ width: 0, lineWidths: [0] });
+  });
+
+  it('includes an earlier overlapping glyph and excludes unused final advance', () => {
+    const font = { ...createDefaultBitmapFont(), glyphs: {
+      W: { width: 5, advance: 1, rows: ['#####'] },
+      i: { width: 1, advance: 1, rows: ['#'] },
+      X: { width: 2, advance: 8, rows: ['##'] },
+    } };
+    expect(measureBitmapText(font, 'Wi')).toMatchObject({ width: 5, lineWidths: [5] });
+    expect(bitmapTextCells(font, 'Wi', { x: 0, align: 'right' })).toEqual([-4, -3, -2, -1, 0].map((x) => ({ x, y: 0 })));
+    expect(measureBitmapText(font, 'X')).toMatchObject({ width: 2, lineWidths: [2] });
+    expect(bitmapTextCells(font, 'X', { x: 5, align: 'center' })).toEqual([{ x: 4, y: 0 }, { x: 5, y: 0 }]);
+  });
+
   it('plans explicitly named empty fonts and deterministic selection recovery without cloning bundled glyphs', () => {
     const source = [createDefaultBitmapFont()]; const before = structuredClone(source);
     const creation = createEmptyBitmapFont(source, { id: 'bitmap-font-empty', name: '  Dialogue  ', lineHeight: 12 });

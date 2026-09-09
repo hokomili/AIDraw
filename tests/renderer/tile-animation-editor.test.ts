@@ -75,7 +75,7 @@ describe('selected-tile animation editor presentation', () => {
       onChange: (animation, label) => changes.push([structuredClone(animation), label]),
     });
     const elements = descendantElements(tree);
-    const controls = elements.filter((element) => element.type === 'input' || element.type === 'select' || element.type === 'button') as Array<ReactElement<Record<string, unknown>>>;
+    const controls = elements.filter((element) => element.type === 'input' || element.type === 'select' || element.type === 'button' || typeof (element.props as Record<string, unknown>).onCommit === 'function') as Array<ReactElement<Record<string, unknown>>>;
     expect(controls.every((control) => control.props.tabIndex !== -1)).toBe(true);
     const byLabel = (label: string) => controls.find((control) => control.props['aria-label'] === label)!;
 
@@ -87,7 +87,7 @@ describe('selected-tile animation editor presentation', () => {
 
     (byLabel('Add animation frame for tile 300').props.onClick as () => void)();
     (byLabel('Animation frame 2 tile ID').props.onChange as (event: { currentTarget: { value: string } }) => void)({ currentTarget: { value: '0' } });
-    (byLabel('Animation frame 2 duration in milliseconds').props.onChange as (event: { currentTarget: { value: string } }) => void)({ currentTarget: { value: '99999' } });
+    (byLabel('Animation frame 2 duration in milliseconds').props.onCommit as (value: number) => void)(60_000);
     (byLabel('Move animation frame 2 up').props.onClick as () => void)();
     (byLabel('Move animation frame 2 down').props.onClick as () => void)();
     (byLabel('Delete animation frame 2, tile 300').props.onClick as () => void)();
