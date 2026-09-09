@@ -66,7 +66,7 @@ describe('editable SVG interchange', () => {
         id: createId('tx'), clientOperationId: 'compact-arc-edit', documentId: imported.id, actor: HUMAN_ACTOR,
         label: 'Edit compact imported arc', createdAt: nowIso(), operations: [{ kind: 'illustration.object.replace', object: { ...path, pathData: 'M0 0 A1 2 0 01 3 4' }, expectedRevision: path.revision }],
       })).toMatchObject({ status: 'committed' });
-      const checkpoint = service.createCheckpoint(imported.id, 'Compact arc retained');
+      const checkpoint = await service.createCheckpoint(imported.id, 'Compact arc retained');
       const edited = service.getDocument(imported.id);
       if (!edited || edited.kind !== 'illustration') throw new Error('Expected edited illustration');
       const editedPath = edited.objects[path.id];

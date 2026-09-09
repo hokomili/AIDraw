@@ -5,6 +5,7 @@ import { basename, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { HUMAN_ACTOR, IDENTITY_TRANSFORM, createId, createIllustrationDocument, createPixelDocument, nowIso, writePixels, type CanvasTransaction, type IllustrationDocument, type PathObject } from '@aidraw/core';
 import { RecoveryJournal } from '@main/journal';
+import type { DocumentCheckpointRecord } from '@common/contracts';
 
 const temporaryPaths: string[] = [];
 afterEach(async () => { await Promise.all(temporaryPaths.splice(0).map((path) => rm(path, { recursive: true, force: true }))); });
@@ -28,6 +29,69 @@ function pathTransaction(document: IllustrationDocument, id: string, pathData: s
 }
 
 describe('crash recovery journal', () => {
+  it('captures validated checkpoints with a snapshot and retains them through contiguous transaction replay', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-recovery-checkpoints-')); temporaryPaths.push(root);
+    const journal = new RecoveryJournal(root); const document = createIllustrationDocument('Checkpoint source');
+    const checkpoint: DocumentCheckpointRecord = { id: 'checkpoint-retained', documentId: document.id, name: 'Exact checkpoint', createdAt: nowIso(), createdBy: HUMAN_ACTOR, sourceRevision: document.revision, kind: 'manual', document: structuredClone(document) };
+    const expected = structuredClone(checkpoint);
+    const compact = journal.compact(document, undefined, [checkpoint]);
+    checkpoint.name = 'Caller changed its copy';
+    checkpoint.document.name = 'Caller changed artwork';
+    await compact;
+    await journal.append(document.id, { id: createId('tx'), clientOperationId: createId('op'), documentId: document.id, actor: HUMAN_ACTOR, label: 'Newer artwork', createdAt: nowIso(), operations: [{ kind: 'document.rename', name: 'Current edited document' }] });
+    await appendFile(journalPath(root, document.id), '{incomplete\n');
+    const recovered = await journal.recoverWorkspace();
+    expect(recovered.documents[0]).toMatchObject({ name: 'Current edited document', revision: 1 });
+    expect(recovered.documentCheckpoints[document.id]).toEqual([expected]);
+    expect(recovered.checkpointRecoveryWarnings).toEqual([]);
+  });
+
+  it('refuses invalid checkpoint compaction without replacing the last good journal', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-recovery-checkpoint-refusals-')); temporaryPaths.push(root);
+    const journal = new RecoveryJournal(root); const document = createIllustrationDocument('Checkpoint source');
+    const checkpoint: DocumentCheckpointRecord = { id: 'checkpoint-good', documentId: document.id, name: 'Good', createdAt: nowIso(), createdBy: HUMAN_ACTOR, sourceRevision: 0, kind: 'manual', document: structuredClone(document) };
+    await journal.compact(document, undefined, [checkpoint]);
+    const original = await readFile(journalPath(root, document.id), 'utf8');
+    for (const bad of [
+      [checkpoint, checkpoint],
+      [{ ...checkpoint, documentId: 'different-document' }],
+      [{ ...checkpoint, sourceRevision: 1 }],
+      [{ ...checkpoint, document: { ...document, revision: 1 } }],
+      [{ ...checkpoint, unexpected: true }],
+      Array.from({ length: 33 }, (_, index) => ({ ...checkpoint, id: `checkpoint-${index}` })),
+    ]) {
+      await expect(journal.compact(document, undefined, bad)).rejects.toThrow('Recovery checkpoints');
+      expect(await readFile(journalPath(root, document.id), 'utf8')).toBe(original);
+    }
+  });
+
+  it('preserves a native-archive checkpoint whose source revision belongs to another captured branch', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-recovery-checkpoint-branch-')); temporaryPaths.push(root);
+    const journal = new RecoveryJournal(root); const document = createIllustrationDocument('Current branch');
+    const captured = { ...structuredClone(document), revision: 7, name: 'Captured branch' };
+    const checkpoint: DocumentCheckpointRecord = { id: 'checkpoint-captured-branch', documentId: document.id, name: 'Captured branch', createdAt: nowIso(), createdBy: HUMAN_ACTOR, sourceRevision: 7, kind: 'manual', document: captured };
+    await journal.compact(document, undefined, [checkpoint]);
+    const recovered = await journal.recoverWorkspace();
+    expect(recovered.documents).toEqual([document]);
+    expect(recovered.documentCheckpoints[document.id]).toEqual([checkpoint]);
+    expect(recovered.checkpointRecoveryWarnings).toEqual([]);
+  });
+
+  it('isolates corrupt checkpoint records from valid checkpoints and recoverable artwork', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-recovery-checkpoint-corruption-')); temporaryPaths.push(root);
+    const journal = new RecoveryJournal(root); const document = createIllustrationDocument('Preserved artwork');
+    const checkpoint: DocumentCheckpointRecord = { id: 'checkpoint-good', documentId: document.id, name: 'Good', createdAt: nowIso(), createdBy: HUMAN_ACTOR, sourceRevision: 0, kind: 'manual', document: structuredClone(document) };
+    await journal.compact(document, undefined, [checkpoint]);
+    const snapshot = JSON.parse(await readFile(journalPath(root, document.id), 'utf8')) as Record<string, unknown>;
+    for (const corrupt of [[checkpoint, { ...checkpoint, id: 'checkpoint-bad', document: { ...document, revision: 1 } }], [checkpoint, checkpoint], 'invalid-index']) {
+      await writeFile(journalPath(root, document.id), `${JSON.stringify({ ...snapshot, checkpoints: corrupt })}\n`);
+      const recovered = await journal.recoverWorkspace();
+      expect(recovered.documents).toEqual([document]);
+      expect(recovered.documentCheckpoints[document.id]).toEqual(Array.isArray(corrupt) ? [checkpoint] : []);
+      expect(recovered.checkpointRecoveryWarnings).toEqual([expect.stringContaining('invalid checkpoint data')]);
+    }
+  });
+
   it('flushes a scheduled compact before its owner may remove the journal root', async () => {
     const root = await mkdtemp(join(tmpdir(), 'aidraw-recovery-')); temporaryPaths.push(root);
     const journal = new RecoveryJournal(root); const document = createIllustrationDocument('Flush barrier');

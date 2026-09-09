@@ -2214,7 +2214,7 @@ export class McpHost {
       if (!id) return request.action === 'replay' ? jsonText({ replaying: false, reason: 'no_open_document' }) : jsonText({ error: 'no_open_document' });
       if (request.action === 'checkpoint-list') return jsonText({ documentId: id, checkpoints: this.documents.listCheckpoints(id) });
       if (request.action === 'checkpoint-create') {
-        try { return jsonText({ checkpoint: this.documents.createCheckpoint(id, request.name, session.actor) }); }
+        try { return jsonText({ checkpoint: await this.documents.createCheckpoint(id, request.name, session.actor) }); }
         catch (error) { return jsonText({ error: 'checkpoint_create_failed', message: error instanceof Error ? error.message : String(error) }); }
       }
       if (request.action === 'checkpoint-restore') {
@@ -2224,7 +2224,7 @@ export class McpHost {
         return jsonText(await this.documents.mergeCheckpoint(id, request.checkpointId, request.sourceIds, session.actor));
       }
       if (request.action === 'checkpoint-delete') {
-        return jsonText(this.documents.deleteCheckpoint(id, request.checkpointId, session.actor));
+        return jsonText(await this.documents.deleteCheckpoint(id, request.checkpointId, session.actor));
       }
       const trace = await this.documents.findTrace(id, request.transactionId);
       if (!trace) return jsonText({ replaying: false, reason: 'trace_not_found' });

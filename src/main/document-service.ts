@@ -149,9 +149,11 @@ export class DocumentService extends EventEmitter {
   async recover(): Promise<number> {
     const recovered = await this.journal.recoverWorkspace();
     const documents = recovered.documents;
-    this.recoveryWarnings = [];
+    this.recoveryWarnings = [...recovered.checkpointRecoveryWarnings];
     let omittedPayloads = 0;
     let affectedDocuments = 0;
+    let omittedCheckpointPayloads = 0;
+    let affectedCheckpoints = 0;
     for (const document of documents) {
       const omitted = await this.reconcileRecoveredImageAssets(document);
       if (omitted > 0) {
@@ -160,10 +162,21 @@ export class DocumentService extends EventEmitter {
       }
       const incarnationId = recovered.documentIncarnations[document.id];
       if (!incarnationId) continue;
-      this.documents.set(document.id, document); this.documentIncarnations.set(document.id, incarnationId); this.histories.set(document.id, new Map()); this.operationIds.set(document.id, new Map()); this.changes.set(document.id, []); this.checkpoints.set(document.id, new Map()); this.acknowledgedAgentActivityCounts.set(document.id, agentActivityEntries(document).length);
+      const checkpoints = recovered.documentCheckpoints[document.id] ?? [];
+      for (const checkpoint of checkpoints) {
+        const omitted = await this.reconcileRecoveredImageAssets(checkpoint.document);
+        if (omitted > 0) {
+          omittedCheckpointPayloads += omitted;
+          affectedCheckpoints += 1;
+        }
+      }
+      this.documents.set(document.id, document); this.documentIncarnations.set(document.id, incarnationId); this.histories.set(document.id, new Map()); this.operationIds.set(document.id, new Map()); this.changes.set(document.id, []); this.checkpoints.set(document.id, new Map(checkpoints.map((checkpoint) => [checkpoint.id, checkpoint]))); this.acknowledgedAgentActivityCounts.set(document.id, agentActivityEntries(document).length);
     }
     if (omittedPayloads > 0) {
       this.recoveryWarnings.push(`Recovery omitted ${omittedPayloads} invalid embedded image payload${omittedPayloads === 1 ? '' : 's'} across ${affectedDocuments} recovered document${affectedDocuments === 1 ? '' : 's'}; the recovered document state and asset metadata were preserved.`);
+    }
+    if (omittedCheckpointPayloads > 0) {
+      this.recoveryWarnings.push(`Recovery omitted ${omittedCheckpointPayloads} invalid embedded image payload${omittedCheckpointPayloads === 1 ? '' : 's'} across ${affectedCheckpoints} checkpoint snapshot${affectedCheckpoints === 1 ? '' : 's'}; editable checkpoint content and asset metadata were preserved.`);
     }
     this.activeDocumentId = recovered.activeDocumentId && this.documents.has(recovered.activeDocumentId)
       ? recovered.activeDocumentId
@@ -197,7 +210,7 @@ export class DocumentService extends EventEmitter {
     await Promise.all(this.getDocuments().map((document) => {
       const incarnationId = this.documentIncarnations.get(document.id);
       if (!incarnationId) throw new Error('Document is no longer open.');
-      return this.journal.compact(document, incarnationId);
+      return this.compactDocumentRecovery(document, incarnationId);
     }));
     await this.journal.compactWorkspace([...this.documents.keys()], this.activeDocumentId);
   }
@@ -352,7 +365,7 @@ export class DocumentService extends EventEmitter {
     this.checkpoints.set(document.id, new Map());
     this.comparisons.delete(document.id);
     this.acknowledgedAgentActivityCounts.set(document.id, agentActivityEntries(document).length);
-    void this.journal.compact(document, incarnationId).catch((error) => this.emitAdvisory('recovery-error', error));
+    void this.compactDocumentRecovery(document, incarnationId).catch((error) => this.emitAdvisory('recovery-error', error));
     this.setActiveDocument(document.id);
     this.publish();
     return this.snapshot();
@@ -529,7 +542,7 @@ export class DocumentService extends EventEmitter {
       // strict new-mutation admission intentionally rejects. Persist the already
       // migrated canonical snapshot instead of broadening the untrusted journal
       // or trace transaction grammar.
-      await this.journal.compact(result.document, incarnation);
+      await this.compactDocumentRecovery(result.document, incarnation);
     }
     this.publish();
     return { status: 'committed', revision: result.document.revision, transactionId: transaction.id };
@@ -570,7 +583,7 @@ export class DocumentService extends EventEmitter {
       await this.journal.append(documentId, strictTransaction);
       await this.recordTrace(strictTransaction, result.document.revision, 'redo');
     } else {
-      await this.journal.compact(result.document, incarnation);
+      await this.compactDocumentRecovery(result.document, incarnation);
     }
     this.publish();
     return { status: 'committed', revision: result.document.revision, transactionId: transaction.id };
@@ -612,7 +625,7 @@ export class DocumentService extends EventEmitter {
     return this.apply({ id: createId('tx'), clientOperationId: createId('checkpoint-merge'), documentId, actor: structuredClone(actor), label: `Merge checkpoint selection · ${checkpoint.name}`, createdAt: nowIso(), operations, playback: { mode: 'instant', speed: 1 } });
   }
 
-  createCheckpoint(documentId: Id, name: string, actor: Actor = HUMAN_ACTOR, kind: DocumentCheckpointSummary['kind'] = 'manual'): DocumentCheckpointSummary {
+  async createCheckpoint(documentId: Id, name: string, actor: Actor = HUMAN_ACTOR, kind: DocumentCheckpointSummary['kind'] = 'manual'): Promise<DocumentCheckpointSummary> {
     const document = this.documents.get(documentId);
     if (!document) throw new Error('Document is not open.');
     const cleanName = name.trim();
@@ -633,11 +646,12 @@ export class DocumentService extends EventEmitter {
     this.checkpoints.set(documentId, entries);
     document.dirty = true;
     document.updatedAt = checkpoint.createdAt;
+    await this.compactDocumentRecovery(document, this.documentIncarnations.get(documentId)!);
     this.publish();
     return this.checkpointSummary(checkpoint);
   }
 
-  deleteCheckpoint(documentId: Id, checkpointId: Id, actor: Actor = HUMAN_ACTOR): { deleted: boolean; message?: string } {
+  async deleteCheckpoint(documentId: Id, checkpointId: Id, actor: Actor = HUMAN_ACTOR): Promise<{ deleted: boolean; message?: string }> {
     const document = this.documents.get(documentId);
     const entries = this.checkpoints.get(documentId);
     const checkpoint = entries?.get(checkpointId);
@@ -646,6 +660,7 @@ export class DocumentService extends EventEmitter {
     entries.delete(checkpointId);
     document.dirty = true;
     document.updatedAt = nowIso();
+    await this.compactDocumentRecovery(document, this.documentIncarnations.get(documentId)!);
     this.publish();
     return { deleted: true };
   }
@@ -697,7 +712,7 @@ export class DocumentService extends EventEmitter {
     this.histories.set(documentId, new Map());
     this.operationIds.set(documentId, new Map());
     this.changes.set(documentId, []);
-    await this.journal.compact(restored, incarnation);
+    await this.compactDocumentRecovery(restored, incarnation);
     this.publish();
     return { status: 'committed', revision: restored.revision, transactionId };
   }
@@ -723,7 +738,7 @@ export class DocumentService extends EventEmitter {
         this.checkpoints.set(loaded.document.id, new Map(loaded.checkpoints.map((checkpoint) => [checkpoint.id, checkpoint])));
         this.comparisons.delete(loaded.document.id);
         this.acknowledgedAgentActivityCounts.set(loaded.document.id, agentActivityEntries(loaded.document).length);
-        void this.journal.compact(loaded.document, incarnationId).catch((error) => this.emitAdvisory('recovery-error', error));
+        void this.compactDocumentRecovery(loaded.document, incarnationId).catch((error) => this.emitAdvisory('recovery-error', error));
         warnings.push(...loaded.warnings);
         try {
           await this.traceStore?.import(loaded.document.id, loaded.trace);
@@ -784,11 +799,11 @@ export class DocumentService extends EventEmitter {
       if (current && this.documentIncarnations.get(documentId) === incarnation) {
         adoptPersistedPaintTileCaches(current, savedDocument);
         current.filePath = destination;
-        if (current.revision === savedDocument.revision) {
+        if (current.revision === savedDocument.revision && isDeepStrictEqual(this.listCheckpointRecords(documentId), checkpoints)) {
           current.dirty = false;
           current.updatedAt = nowIso();
         }
-        await this.journal.compact(current, incarnation);
+        await this.compactDocumentRecovery(current, incarnation);
         this.publish();
       }
       return destination;
@@ -985,6 +1000,10 @@ export class DocumentService extends EventEmitter {
     return [...(this.checkpoints.get(documentId)?.values() ?? [])].map((checkpoint) => structuredClone(checkpoint));
   }
 
+  private compactDocumentRecovery(document: AIDrawDocument, incarnationId: string): Promise<void> {
+    return this.journal.compact(document, incarnationId, this.listCheckpointRecords(document.id));
+  }
+
   private assertDocumentIdentityAvailable(documentId: Id): void {
     if (this.documents.has(documentId)) {
       throw new Error(`Document ID “${documentId}” is already in use by an open document; refusing to replace existing work.`);
@@ -1001,7 +1020,7 @@ export class DocumentService extends EventEmitter {
     this.checkpoints.set(document.id, new Map());
     this.comparisons.delete(document.id);
     this.acknowledgedAgentActivityCounts.set(document.id, agentActivityEntries(document).length);
-    void this.journal.compact(document, incarnationId).catch((error) => this.emitAdvisory('recovery-error', error));
+    void this.compactDocumentRecovery(document, incarnationId).catch((error) => this.emitAdvisory('recovery-error', error));
   }
 
   private enqueueSave<T>(documentId: Id, operation: () => Promise<T>): Promise<T> {

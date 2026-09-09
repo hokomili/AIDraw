@@ -3,12 +3,15 @@ import { appendFile, lstat, mkdir, readFile, readdir, rename, unlink, writeFile 
 import { join } from 'node:path';
 import { CanvasTransactionSchema, applyTransaction, migrateDocument, type AIDrawDocument, type CanvasTransaction } from '@aidraw/core';
 import { assertStrictNativeEditableTransaction } from './transaction-policy';
+import type { DocumentCheckpointRecord } from '../common/contracts';
+import { checkpointDocumentMatchesMetadata, parseCheckpointRecord } from './checkpoint-policy';
 
 const WORKSPACE_FILE = 'workspace.json';
 const WORKSPACE_QUEUE = Symbol('workspace');
 const JOURNAL_PREFIX = 'document-';
 const LEGACY_SNAPSHOT_RECORD_KEYS = new Set(['type', 'document']);
 const SNAPSHOT_RECORD_KEYS = new Set(['type', 'document', 'incarnationId']);
+const CHECKPOINT_SNAPSHOT_RECORD_KEYS = new Set([...SNAPSHOT_RECORD_KEYS, 'checkpoints']);
 const TRANSACTION_RECORD_KEYS = new Set(['type', 'transaction']);
 const WORKSPACE_KEYS = new Set(['version', 'documentIds', 'activeDocumentId']);
 
@@ -21,6 +24,8 @@ interface PersistedWorkspace {
 export interface RecoveredWorkspace {
   documents: AIDrawDocument[];
   documentIncarnations: Record<string, string>;
+  documentCheckpoints: Record<string, DocumentCheckpointRecord[]>;
+  checkpointRecoveryWarnings: string[];
   activeDocumentId?: string;
 }
 
@@ -58,22 +63,54 @@ function legacyIncarnationId(document: AIDrawDocument): string {
   return createHash('sha256').update(JSON.stringify(document)).digest('hex');
 }
 
-function recoverJournal(source: string): { document: AIDrawDocument; incarnationId: string } | undefined {
+function recoverCheckpoints(value: unknown, document: AIDrawDocument): { checkpoints: DocumentCheckpointRecord[]; omitted: number } {
+  if (!Array.isArray(value) || value.length > 32) return { checkpoints: [], omitted: 1 };
+  const checkpoints: DocumentCheckpointRecord[] = [];
+  const ids = new Set<string>();
+  let omitted = 0;
+  for (const candidate of value) {
+    try {
+      const parsed = parseCheckpointRecord(candidate, document.id);
+      if (!parsed || ids.has(parsed.id)) throw new Error('Invalid checkpoint metadata.');
+      const captured = migrateDocument(parsed.document);
+      if (!checkpointDocumentMatchesMetadata(parsed, captured)) throw new Error('Checkpoint document does not match its metadata.');
+      ids.add(parsed.id);
+      checkpoints.push({ ...parsed, document: captured });
+    } catch { omitted += 1; }
+  }
+  return { checkpoints, omitted };
+}
+
+interface RecoveredJournal {
+  document: AIDrawDocument;
+  incarnationId: string;
+  checkpoints: DocumentCheckpointRecord[];
+  omittedCheckpoints: number;
+}
+
+function recoverJournal(source: string): RecoveredJournal | undefined {
   let document: AIDrawDocument | undefined;
   let incarnationId: string | undefined;
+  let checkpoints: DocumentCheckpointRecord[] = [];
+  let omittedCheckpoints = 0;
   for (const line of source.split(/\r?\n/)) {
     if (!line.trim()) continue;
     let value: unknown;
     try { value = JSON.parse(line); }
-    catch { return document && incarnationId ? { document, incarnationId } : undefined; }
+    catch { break; }
     if (!document) {
       if (!isRecord(value) || value.type !== 'snapshot'
-        || (!hasExactKeys(value, SNAPSHOT_RECORD_KEYS) && !hasExactKeys(value, LEGACY_SNAPSHOT_RECORD_KEYS))) return undefined;
+        || (!hasExactKeys(value, CHECKPOINT_SNAPSHOT_RECORD_KEYS) && !hasExactKeys(value, SNAPSHOT_RECORD_KEYS) && !hasExactKeys(value, LEGACY_SNAPSHOT_RECORD_KEYS))) return undefined;
       try { document = migrateDocument(value.document); } catch { return undefined; }
       if (Object.hasOwn(value, 'incarnationId')) {
         if (!validIncarnationId(value.incarnationId)) return undefined;
         incarnationId = value.incarnationId;
       } else incarnationId = legacyIncarnationId(document);
+      if (Object.hasOwn(value, 'checkpoints')) {
+        const recovered = recoverCheckpoints(value.checkpoints, document);
+        checkpoints = recovered.checkpoints;
+        omittedCheckpoints = recovered.omitted;
+      }
       continue;
     }
     if (!isRecord(value) || !hasExactKeys(value, TRANSACTION_RECORD_KEYS) || value.type !== 'transaction') break;
@@ -84,7 +121,7 @@ function recoverJournal(source: string): { document: AIDrawDocument; incarnation
       document = applyTransaction(document, transaction.data).document;
     } catch { break; }
   }
-  return document && incarnationId ? { document, incarnationId } : undefined;
+  return document && incarnationId ? { document, incarnationId, checkpoints, omittedCheckpoints } : undefined;
 }
 
 function parseWorkspace(value: unknown): PersistedWorkspace | undefined {
@@ -170,12 +207,14 @@ export class RecoveryJournal {
     });
   }
 
-  compact(document: AIDrawDocument, incarnationId: string = randomUUID()): Promise<void> {
+  compact(document: AIDrawDocument, incarnationId: string = randomUUID(), checkpoints: DocumentCheckpointRecord[] = []): Promise<void> {
     let snapshot: AIDrawDocument; let record: string;
     try {
       if (!validIncarnationId(incarnationId)) throw new Error('Recovery document incarnation is invalid.');
       snapshot = migrateDocument(document);
-      record = `${JSON.stringify({ type: 'snapshot', document: snapshot, incarnationId })}\n`;
+      const captured = recoverCheckpoints(checkpoints, snapshot);
+      if (captured.omitted) throw new Error('Recovery checkpoints contain invalid or inconsistent records.');
+      record = `${JSON.stringify({ type: 'snapshot', document: snapshot, incarnationId, checkpoints: captured.checkpoints })}\n`;
     } catch (error) { return Promise.reject(error); }
     return this.enqueue(snapshot.id, async () => {
       await mkdir(this.root, { recursive: true });
@@ -221,8 +260,8 @@ export class RecoveryJournal {
 
   async recoverWorkspace(): Promise<RecoveredWorkspace> {
     let entries;
-    try { entries = await readdir(this.root, { withFileTypes: true }); } catch { return { documents: [], documentIncarnations: {} }; }
-    const recovered = new Map<string, { document: AIDrawDocument; incarnationId: string; priority: number }>();
+    try { entries = await readdir(this.root, { withFileTypes: true }); } catch { return { documents: [], documentIncarnations: {}, documentCheckpoints: {}, checkpointRecoveryWarnings: [] }; }
+    const recovered = new Map<string, RecoveredJournal & { priority: number }>();
     for (const entry of entries.filter((value) => value.isFile() && value.name.endsWith('.jsonl')).sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0)) {
       try {
         const result = recoverJournal(await readFile(join(this.root, entry.name), 'utf8'));
@@ -252,7 +291,10 @@ export class RecoveryJournal {
       ? workspace.activeDocumentId
       : undefined;
     const documentIncarnations = Object.fromEntries(orderedIds.map((id) => [id, recovered.get(id)!.incarnationId]));
-    return { documents, documentIncarnations, activeDocumentId };
+    const documentCheckpoints = Object.fromEntries(orderedIds.map((id) => [id, recovered.get(id)!.checkpoints]));
+    const checkpointRecoveryWarnings = orderedIds.filter((id) => recovered.get(id)!.omittedCheckpoints > 0)
+      .map((id) => `Recovery omitted invalid checkpoint data for document “${id}”; its recovered artwork and valid checkpoints were preserved.`);
+    return { documents, documentIncarnations, documentCheckpoints, checkpointRecoveryWarnings, activeDocumentId };
   }
 
   async recover(): Promise<AIDrawDocument[]> {

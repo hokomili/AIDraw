@@ -372,7 +372,7 @@ describe('transaction trust policy', () => {
     })).toMatchObject({ status: 'conflict' });
     expect(service.getDocument(document.id)).toEqual(before);
 
-    const checkpoint = service.createCheckpoint(document.id, 'Legacy crop retained');
+    const checkpoint = await service.createCheckpoint(document.id, 'Legacy crop retained');
     expect(await service.apply({
       id: createId('tx'), clientOperationId: 'legacy-crop-delete', documentId: document.id, actor: HUMAN_ACTOR,
       label: 'Delete legacy crop', createdAt: timestamp,

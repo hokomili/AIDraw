@@ -13,7 +13,7 @@ import { planWangTerrainSelection } from '@common/wang-terrain-authoring';
 import { parseStampLibraryJson, prepareStampLibraryImport, serializePortableTileStampKit } from '@common/stamp-library-interchange';
 import { DocumentService, type NativeDocumentPreviewRenderer } from '@main/document-service';
 import { RecoveryJournal } from '@main/journal';
-import { writeNativeDocument } from '@main/persistence';
+import { readNativeDocument, writeNativeDocument } from '@main/persistence';
 import { TransactionTraceStore } from '@main/trace-store';
 import { createCanvas } from '@napi-rs/canvas';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
@@ -1189,7 +1189,7 @@ describe('document service collaboration semantics', () => {
     const service = new DocumentService(new RecoveryJournal(root), '1.0.0', undefined, decoder);
     services.push(service);
     const document = service.create({ kind: 'illustration', name: 'Restore queue source' }).activeDocument!;
-    const checkpoint = service.createCheckpoint(document.id, 'Before delayed commit');
+    const checkpoint = await service.createCheckpoint(document.id, 'Before delayed commit');
     const asset = pngAsset('restore-queue-inline-asset');
     const add = service.apply({
       id: 'restore-queue-add-transaction', clientOperationId: 'restore-queue-add-operation', documentId: document.id,
@@ -1370,7 +1370,7 @@ describe('document service collaboration semantics', () => {
     services.push(service);
     service.initialize();
     const original = service.snapshot().activeDocument!;
-    const checkpoint = service.createCheckpoint(original.id, 'Clean composition');
+    const checkpoint = await service.createCheckpoint(original.id, 'Clean composition');
     expect(checkpoint).toMatchObject({ name: 'Clean composition', sourceRevision: 0, kind: 'manual', createdBy: { id: HUMAN_ACTOR.id } });
     expect((await service.apply({ id: createId('tx'), clientOperationId: createId('op'), documentId: original.id, actor: HUMAN_ACTOR, label: 'Risky branch', createdAt: nowIso(), operations: [{ kind: 'document.rename', name: 'Risky experiment' }] })).status).toBe('committed');
 
@@ -1384,6 +1384,81 @@ describe('document service collaboration semantics', () => {
     const safety = checkpoints.find((entry) => entry.kind === 'automatic')!;
     expect(service.getCheckpoint(original.id, safety.id)?.document.name).toBe('Risky experiment');
     expect(service.snapshot().canUndo).toBe(false);
+  });
+
+  it.each([false, true])('recovers unsaved manual and automatic checkpoints with exact editable content (compact=%s)', async (compact) => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-service-checkpoint-recovery-')); temporaryPaths.push(root);
+    const service = new DocumentService(new RecoveryJournal(root), '1.0.0'); services.push(service);
+    const document = service.create({ kind: 'sprite', name: 'Unsaved checkpoint recovery' }).activeDocument!;
+    const checkpoint = await service.createCheckpoint(document.id, 'Before edit');
+    expect((await service.apply({ id: createId('tx'), clientOperationId: createId('op'), documentId: document.id, actor: HUMAN_ACTOR, label: 'Branch edit', createdAt: nowIso(), operations: [{ kind: 'document.rename', name: 'Edited branch' }] })).status).toBe('committed');
+    expect((await service.restoreCheckpoint(document.id, checkpoint.id)).status).toBe('committed');
+    const deleted = await service.createCheckpoint(document.id, 'Deleted checkpoint');
+    expect(await service.deleteCheckpoint(document.id, deleted.id)).toEqual({ deleted: true });
+    const before = service.getDocument(document.id)!;
+    const summaries = service.listCheckpoints(document.id);
+    expect(summaries).toHaveLength(2);
+    const records = summaries.map((entry) => service.getCheckpoint(document.id, entry.id));
+    if (compact) await service.compactRecovery();
+    const recovered = new DocumentService(new RecoveryJournal(root), '1.0.0'); services.push(recovered);
+    expect(await recovered.recover()).toBe(1);
+    expect(recovered.getDocument(document.id)).toEqual(JSON.parse(JSON.stringify(before)));
+    expect(recovered.listCheckpoints(document.id)).toEqual(summaries);
+    expect(summaries.map((entry) => recovered.getCheckpoint(document.id, entry.id))).toEqual(JSON.parse(JSON.stringify(records)));
+    expect(recovered.getCheckpoint(document.id, deleted.id)).toBeUndefined();
+    const automatic = summaries.find((entry) => entry.kind === 'automatic')!;
+    expect((await recovered.restoreCheckpoint(document.id, automatic.id)).status).toBe('committed');
+    expect(recovered.getDocument(document.id)?.name).toBe('Edited branch');
+  });
+
+  it.each(['create', 'delete'] as const)('keeps checkpoint changes during save dirty and recoverable (%s)', async (action) => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-service-checkpoint-save-')); temporaryPaths.push(root);
+    let releasePreview!: () => void;
+    let previewStarted!: () => void;
+    const started = new Promise<void>((resolve) => { previewStarted = resolve; });
+    const barrier = new Promise<void>((resolve) => { releasePreview = resolve; });
+    const service = new DocumentService(new RecoveryJournal(join(root, 'recovery')), '1.0.0', undefined, undefined, async () => {
+      previewStarted(); await barrier; return createCanvas(32, 32).toBuffer('image/png');
+    }); services.push(service);
+    const document = service.create({ kind: 'sprite', width: 32, height: 32 }).activeDocument!;
+    const first = await service.createCheckpoint(document.id, 'Captured by Save');
+    const destination = join(root, 'saved.aidraw');
+    const save = service.save(document.id, destination);
+    await started;
+    const later = action === 'create' ? await service.createCheckpoint(document.id, 'Created while Save waits') : undefined;
+    if (action === 'delete') expect(await service.deleteCheckpoint(document.id, first.id)).toEqual({ deleted: true });
+    releasePreview(); await save;
+    expect((await readNativeDocument(destination)).checkpoints.map((entry) => entry.id)).toEqual([first.id]);
+    expect(service.getDocument(document.id)).toMatchObject({ dirty: true, filePath: destination });
+    const recovered = new DocumentService(new RecoveryJournal(join(root, 'recovery')), '1.0.0'); services.push(recovered);
+    await recovered.recover();
+    expect(recovered.getDocument(document.id)).toEqual(service.getDocument(document.id));
+    expect(recovered.listCheckpoints(document.id)).toEqual(service.listCheckpoints(document.id));
+    if (later) expect(recovered.getCheckpoint(document.id, later.id)).toEqual(service.getCheckpoint(document.id, later.id));
+    else expect(recovered.getCheckpoint(document.id, first.id)).toBeUndefined();
+    const opened = new DocumentService(new RecoveryJournal(join(root, 'opened-recovery')), '1.0.0'); services.push(opened);
+    expect((await opened.open([destination])).warnings).toEqual([]);
+    await opened.flushRecovery();
+    const reopened = new DocumentService(new RecoveryJournal(join(root, 'opened-recovery')), '1.0.0'); services.push(reopened);
+    await reopened.recover();
+    expect(reopened.listCheckpoints(document.id)).toEqual(opened.listCheckpoints(document.id));
+    expect(reopened.getCheckpoint(document.id, first.id)).toEqual(opened.getCheckpoint(document.id, first.id));
+    expect(reopened.getDocument(document.id)?.dirty).toBe(false);
+  });
+
+  it('validates checkpoint image payloads during recovery without discarding the editable checkpoint', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-service-checkpoint-image-recovery-')); temporaryPaths.push(root);
+    const journal = new RecoveryJournal(root); const document = createIllustrationDocument('Valid current artwork');
+    const captured = structuredClone(document); const asset = pngAsset('checkpoint-image');
+    captured.assets[asset.id] = { ...asset, data: Buffer.from('corrupt').toString('base64') };
+    await journal.compact(document, undefined, [{ id: 'checkpoint-image-validation', documentId: document.id, name: 'Retain metadata', createdAt: nowIso(), createdBy: HUMAN_ACTOR, sourceRevision: 0, kind: 'manual', document: captured }]);
+    const service = new DocumentService(new RecoveryJournal(root), '1.0.0'); services.push(service);
+    await service.recover();
+    expect(service.getDocument(document.id)).toEqual(document);
+    const checkpoint = service.getCheckpoint(document.id, 'checkpoint-image-validation')!;
+    const metadata: Partial<typeof asset> = { ...asset }; delete metadata.data;
+    expect(checkpoint.document.assets[asset.id]).toEqual(metadata);
+    expect(service.snapshot().recoveryWarnings).toEqual([expect.stringContaining('across 1 checkpoint snapshot')]);
   });
 
   it('does not recover an untitled document after it is explicitly discarded', async () => {
