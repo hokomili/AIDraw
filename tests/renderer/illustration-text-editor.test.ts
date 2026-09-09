@@ -63,7 +63,8 @@ describe('illustration in-canvas text editor', () => {
   it('keeps content editing wired to explicit open, commit, and cancel paths', () => {
     const source = readFileSync(new URL('../../src/renderer/canvas/IllustrationCanvas.tsx', import.meta.url), 'utf8');
     const styles = readFileSync(new URL('../../src/renderer/styles.css', import.meta.url), 'utf8');
-    expect(source).toContain('event.detail >= 2 && illustrationTextObjectIsEditable(document, object)');
+    expect(source).toContain('onDoubleClick={(event) => void onDoubleClick(event)}');
+    expect(source).toContain('if (illustrationTextObjectIsEditable(document, object)) beginTextEdit(object)');
     expect(source).toContain("event.key === 'Enter' && tool === 'select'");
     expect(source).toContain("replaceStyledText(session.object, session.draft)");
     expect(source).toContain('illustrationTextObjectIsEditable(currentDocument, currentObject)');

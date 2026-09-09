@@ -6,6 +6,7 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [0.1.0-rc.1] - 2026-09-09 (candidate preparation; untagged)
 
+- Correct canvas double-click routing for Bézier completion, node conversion and inline text; cancel path drafts on Escape/tool changes and avoid no-op node edits. Newly saved or edited custom brushes now immediately use their saved size and opacity for the first stroke.
 - Preserve manual and automatic editable checkpoints through engine restart, including unsaved documents. Validate recovered checkpoint records and image payloads, retain healthy artwork when checkpoint data is corrupt, and keep checkpoint changes made during an older Save marked unsaved.
 - Publish checkpoint creation, deletion and restoration only after durable recovery writes succeed; failed actions leave the live document and checkpoint list unchanged and show an error. Serialize checkpoint changes with edits, recovery compaction and Save completion.
 - Load the packaged PDF parser with explicit native canvas adapters inside Electron's utility process so PDF import works without browser worker or DOM defaults.

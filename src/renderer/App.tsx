@@ -1924,7 +1924,10 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
       onSave={async (preset) => {
         const normalized = { ...preset, name: preset.name.trim() };
         const presets = brushEditor.existing ? customBrushes.map((entry) => entry.id === normalized.id ? normalized : entry) : [...customBrushes, normalized];
-        if (await apply(brushEditor.existing ? "Edit custom brush" : "Create custom brush", [{ kind: "illustration.brush-presets.replace", presets }])) { chooseBrush(normalized.id); setBrushEditor(undefined); }
+        if (await apply(brushEditor.existing ? "Edit custom brush" : "Create custom brush", [{ kind: "illustration.brush-presets.replace", presets }])) {
+          setBrushPreset(normalized.id); setSize(normalized.size); setOpacity(normalized.opacity);
+          setBrushEditor(undefined);
+        }
       }}
       onDelete={async () => {
         if (await apply("Delete custom brush", [{ kind: "illustration.brush-presets.replace", presets: customBrushes.filter((entry) => entry.id !== brushEditor.preset.id) }])) { chooseBrush("hard-round"); setBrushEditor(undefined); }

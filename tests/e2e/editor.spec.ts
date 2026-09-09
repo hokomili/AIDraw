@@ -9,6 +9,7 @@ import { createCanvas } from '@napi-rs/canvas';
 import { BUILT_IN_RASTER_BRUSH_PRESETS, HUMAN_ACTOR, readPixel, readTileAt, type Actor, type IllustrationDocument, type PixelDocument, type PixelSprite } from '@aidraw/core';
 import UPNG from 'upng-js';
 import { serializeBrushLibrary } from '../../src/common/brush-library-interchange';
+import { inspectPathNodes } from '../../src/common/path-nodes';
 import { serializePixelStampLibrary } from '../../src/common/stamp-library-interchange';
 import {
   UX11_BATCH_E2E_AUDIT_FILE,
@@ -812,7 +813,8 @@ test('keeps inline text aligned with its canvas through focus, commit and cancel
     }));
     const expected = { x: Math.min(...corners.map((point) => point.x)), y: Math.min(...corners.map((point) => point.y)), width: Math.max(...corners.map((point) => point.x)) - Math.min(...corners.map((point) => point.x)), height: Math.max(...corners.map((point) => point.y)) - Math.min(...corners.map((point) => point.y)) };
     for (const commit of [true, false]) {
-      await canvas.press('Enter');
+      if (commit) await page.mouse.dblclick((corners[0].x + corners[3].x) / 2, (corners[0].y + corners[3].y) / 2);
+      else await canvas.press('Enter');
       await expect(editor).toBeFocused();
       await expect.poll(viewport).toEqual(before);
       const actual = await editor.boundingBox();
@@ -832,6 +834,114 @@ test('keeps inline text aligned with its canvas through focus, commit and cancel
         return { text: current.object.text, revision: current.revision, transform: current.object.transform };
       }).toEqual({ text: committedText, revision: committedRevision, transform: fixture.object.transform });
     }
+  }
+});
+
+test('finishes and cancels Bézier drafts and converts nodes with real double-click events', async () => {
+  const page = await launch();
+  const created = await page.evaluate(async () => window.aidraw.newDocument({ kind: 'illustration', name: 'Double-click canvas', width: 320, height: 240 }));
+  const canvas = page.getByRole('application', { name: 'Illustration canvas for Double-click canvas' });
+  await expect(canvas).toBeVisible();
+  const snapshot = async () => {
+    const document = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument);
+    if (!document || document.kind !== 'illustration' || document.id !== created.activeDocument?.id) throw new Error('Double-click document changed');
+    return document;
+  };
+  const screenPoint = async (x: number, y: number) => {
+    const bounds = await canvas.boundingBox();
+    if (!bounds) throw new Error('Canvas bounds unavailable');
+    const scale = Math.min((bounds.width - 128) / 320, (bounds.height - 112) / 240);
+    return { x: bounds.x + (bounds.width - 320 * scale) / 2 + x * scale, y: bounds.y + (bounds.height - 240 * scale) / 2 + y * scale };
+  };
+  await page.getByRole('button', { name: 'Bézier path', exact: true }).click();
+  const baseline = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
+  const initial = await snapshot();
+  const first = await screenPoint(50, 50), middle = await screenPoint(160, 100), last = await screenPoint(60, 160);
+  const startDraft = async () => {
+    await page.mouse.click(first.x, first.y);
+    await page.mouse.click(middle.x, middle.y);
+    await expect.poll(() => canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())).not.toBe(baseline);
+    expect(await snapshot()).toEqual(initial);
+  };
+  await startDraft();
+  await canvas.press('Escape');
+  await expect.poll(() => canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())).toBe(baseline);
+  expect(await snapshot()).toEqual(initial);
+  await startDraft();
+  await canvas.press('v');
+  await page.getByRole('button', { name: 'Bézier path', exact: true }).click();
+  await expect.poll(() => canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())).toBe(baseline);
+  expect(await snapshot()).toEqual(initial);
+  await startDraft();
+  await page.mouse.dblclick(last.x, last.y);
+  await expect.poll(async () => (await snapshot()).revision).toBe(initial.revision + 1);
+  const committed = await snapshot();
+  const paths = Object.values(committed.objects).filter((object) => object.type === 'path');
+  expect(paths).toHaveLength(1);
+  const path = paths[0];
+  if (path.type !== 'path') throw new Error('Path missing');
+  const nodes = inspectPathNodes(path.pathData);
+  expect(nodes).toHaveLength(3);
+  expect(path.closed).toBe(false);
+  await page.locator('.object-row').filter({ hasText: 'Bézier path' }).locator('.object-main').click();
+  await canvas.press('d');
+  const anchor = await screenPoint(nodes[1].anchor.x, nodes[1].anchor.y);
+  await page.mouse.dblclick(anchor.x, anchor.y);
+  await expect.poll(async () => (await snapshot()).revision).toBe(committed.revision + 1);
+  const converted = (await snapshot()).objects[path.id];
+  if (converted.type !== 'path') throw new Error('Converted path missing');
+  expect(inspectPathNodes(converted.pathData)[1].kind).not.toBe(nodes[1].kind);
+  await page.keyboard.press(packagedE2ePrimaryShortcut('Z'));
+  await expect.poll(async () => {
+    const current = (await snapshot()).objects[path.id];
+    return current.type === 'path' ? current.pathData : undefined;
+  }).toBe(path.pathData);
+});
+
+test('uses newly saved and edited custom brush defaults on the first stroke', async () => {
+  const page = await launch();
+  await page.evaluate(async () => window.aidraw.newDocument({ kind: 'illustration', name: 'First custom brush stroke', width: 320, height: 240 }));
+  const canvas = page.getByRole('application', { name: 'Illustration canvas for First custom brush stroke' });
+  await expect(canvas).toBeVisible();
+  await canvas.press('b');
+  const settings = page.getByRole('region', { name: 'Active tool settings' });
+  await settings.getByLabel('Preset', { exact: true }).selectOption('watercolor');
+  const snapshot = async () => {
+    const document = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument);
+    if (!document || document.kind !== 'illustration') throw new Error('Brush document unavailable');
+    return document;
+  };
+  let presetId: string | undefined;
+  for (const [size, opacity] of [[22, 0.65], [31, 0.45]]) {
+    const before = await snapshot();
+    await settings.getByRole('button', { name: presetId ? 'Edit preset' : 'Customize', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: presetId ? 'Edit custom brush' : 'Create custom brush', exact: true });
+    await dialog.getByLabel('Name', { exact: true }).fill('QA first-use brush');
+    await dialog.getByLabel('Tip', { exact: true }).selectOption('chalk');
+    for (const [label, value] of Object.entries({ 'Default size': size, Opacity: opacity, Flow: 0.42, Hardness: 0.37, 'Spacing × size': 0.21, Stabilization: 0.45, Scatter: 0.25, 'Size jitter': 0.32, 'Opacity jitter': 0.38, Angle: 25, Roundness: 0.68, Wetness: 0.72, Granulation: 0.48 })) {
+      await dialog.getByLabel(label, { exact: true }).fill(String(value));
+    }
+    await dialog.getByRole('button', { name: 'Save preset', exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(settings.getByLabel('Size', { exact: true })).toHaveValue(String(size));
+    await expect(settings.getByLabel('Opacity', { exact: true })).toHaveValue(String(opacity * 100));
+    const saved = await snapshot();
+    expect(saved.revision).toBe(before.revision + 1);
+    const preset = saved.brushPresets?.find((entry) => entry.name === 'QA first-use brush');
+    if (!preset) throw new Error('Saved custom preset missing');
+    if (presetId) expect(preset.id).toBe(presetId);
+    presetId = preset.id;
+    expect(preset).toMatchObject({ size, opacity, flow: 0.42, hardness: 0.37, dynamics: { tip: 'chalk', spacing: 0.21, stabilization: 0.45, scatter: 0.25, sizeJitter: 0.32, opacityJitter: 0.38, angle: 25, roundness: 0.68, wetness: 0.72, granulation: 0.48 } });
+    await expect(settings.getByLabel('Preset', { exact: true })).toHaveValue(preset.id);
+    await canvas.click();
+    await expect.poll(async () => (await snapshot()).revision).toBe(saved.revision + 1);
+    const painted = await snapshot();
+    const strokes = Object.values(painted.layers).flatMap((layer) => layer.type === 'paint' ? layer.strokes : []);
+    expect(strokes).toHaveLength(1);
+    expect(strokes[0]).toMatchObject({ brushPresetId: preset.id, size, opacity, hardness: preset.hardness, flow: preset.flow, dynamics: preset.dynamics });
+    await page.keyboard.press(packagedE2ePrimaryShortcut('Z'));
+    await expect.poll(async () => Object.values((await snapshot()).layers).flatMap((layer) => layer.type === 'paint' ? layer.strokes : []).length).toBe(0);
+    expect((await snapshot()).brushPresets).toEqual(saved.brushPresets);
   }
 });
 

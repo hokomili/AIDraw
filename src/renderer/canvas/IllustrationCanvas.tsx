@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
 import {
   HUMAN_ACTOR,
   IDENTITY_TRANSFORM,
@@ -44,7 +44,7 @@ import {
   type ScaleHandle,
   type WorldBounds,
 } from '../../common/selection-transform';
-import { convertPathNode, deletePathNode, inspectPathNodes, insertPathNode, movePathPoint, nearestPathLocation, type PathPointKind } from '../../common/path-nodes';
+import { convertPathNode, deletePathNode, inspectPathNodes, insertPathNode, movePathPoint, nearestPathLocation, setPathClosed, type PathPointKind } from '../../common/path-nodes';
 import { outlinePath, pressureOutline } from './geometry';
 import { hitTestAll, localObjectPath, objectMatrix, worldToLocal } from './illustration-hit-test';
 import { illustrationTextEditorStyle, illustrationTextObjectIsEditable } from './illustration-text-editor';
@@ -293,7 +293,9 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [gesture, setGesture, gestureRef] = usePointerState<Gesture | undefined>(undefined);
   const mountedRef = useRef(true);
-  const [pathPoints, setPathPoints] = useState<PointSample[]>([]);
+  const [pathPoints, setPathPoints, pathPointsRef] = usePointerState<PointSample[]>([]);
+  const pathCommitPendingRef = useRef(false);
+  const pointerFinishRef = useRef<Promise<void>>(Promise.resolve());
   const [textDialogPoint, setTextDialogPoint] = useState<PointSample>();
   const [textEdit, setTextEdit] = useState<TextEditSession>();
   const textEditObject = textEdit?.object;
@@ -328,6 +330,10 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       if (pendingLock) void pendingLock.then((lock) => lock.lockId ? window.aidraw.releaseHumanLock(lock.lockId) : undefined).catch(() => undefined);
     };
   }, [gestureRef]);
+
+  useEffect(() => {
+    if (tool !== 'bezier') setPathPoints([]);
+  }, [tool, setPathPoints]);
 
   useEffect(() => {
     if (!textEditObjectId) return;
@@ -557,10 +563,10 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     context.restore();
   }, [brushPreset, brushSize, color, document, gesture, imageRevision, opacity, pathPoints, playbacks, selectedIds, size, tool, view.offsetX, view.offsetY, view.scale]);
 
-  const toWorld = useCallback((event: ReactPointerEvent<HTMLCanvasElement>): PointSample => ({
+  const toWorld = useCallback((event: ReactPointerEvent<HTMLCanvasElement> | ReactMouseEvent<HTMLCanvasElement>): PointSample => ({
     x: (event.nativeEvent.offsetX - view.offsetX) / view.scale,
     y: (event.nativeEvent.offsetY - view.offsetY) / view.scale,
-    pressure: event.pressure || 0.5,
+    pressure: ('pressure' in event && event.pressure) || 0.5,
     time: event.timeStamp,
   }), [view]);
 
@@ -604,6 +610,12 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   };
 
   const onCanvasKeyDown = (event: ReactKeyboardEvent<HTMLCanvasElement>) => {
+    if (event.key === 'Escape' && pathPointsRef.current.length) {
+      event.preventDefault();
+      event.stopPropagation();
+      setPathPoints([]);
+      return;
+    }
     if (event.key === 'Enter' && tool === 'select' && selectedIds.length === 1) {
       const object = document.objects[selectedIds[0]];
       if (illustrationTextObjectIsEditable(document, object)) {
@@ -613,9 +625,61 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     }
   };
 
+  // Pointer down/up detail is zero; multi-click actions belong to dblclick.
+  const onDoubleClick = async (event: ReactMouseEvent<HTMLCanvasElement>) => {
+    if (event.button !== 0) return;
+    const point = toWorld(event);
+    if (tool === 'bezier') {
+      if (pathCommitPendingRef.current) return;
+      const points = pathPointsRef.current;
+      const pathData = cubicPath(points);
+      const layer = Object.values(document.layers).find((entry) => entry.type === 'vector' && entry.visible && !entry.locked);
+      if (!pathData || layer?.type !== 'vector') return;
+      const object: PathObject = {
+        ...objectBase(layer.id, 'Bézier path'), type: 'path', pathData: event.altKey ? setPathClosed(pathData, true) : pathData, closed: event.altKey, fillRule: 'nonzero',
+        fill: event.altKey ? solid(`${color}44`) : noPaint,
+        stroke: strokeStyle(color, Math.max(1, Math.min(brushSize, 24)), opacity),
+      };
+      pathCommitPendingRef.current = true;
+      try {
+        if (await apply('Add Bézier path', [{ kind: 'illustration.object.add', object }]) && pathPointsRef.current === points) setPathPoints([]);
+      } finally {
+        pathCommitPendingRef.current = false;
+      }
+      return;
+    }
+    if (tool === 'node') {
+      const selectedPath = selectedIds.map((id) => document.objects[id]).find((entry): entry is PathObject => entry?.type === 'path');
+      if (!selectedPath) return;
+      const local = worldToLocal(selectedPath, point);
+      const nearest = safePathNodes(selectedPath.pathData)
+        .map((node) => ({ node, distance: Math.hypot(node.anchor.x - local.x, node.anchor.y - local.y) }))
+        .filter(({ distance }) => distance < 12 / view.scale)
+        .sort((a, b) => a.distance - b.distance)[0];
+      if (!nearest || event.ctrlKey || event.metaKey) return;
+      // The preceding pointer-up must release its gesture lock before conversion.
+      await pointerFinishRef.current;
+      if (!mountedRef.current) return;
+      const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [selectedPath.id] });
+      if (!lock.acquired) return;
+      try {
+        const nodeKind = nearest.node.kind === 'smooth' ? 'corner' : 'smooth';
+        const object = { ...selectedPath, pathData: convertPathNode(selectedPath.pathData, nearest.node.index, nodeKind) };
+        await apply(`Convert to ${nodeKind} node`, [{ kind: 'illustration.object.replace', object, expectedRevision: selectedPath.revision }]);
+      } catch { /* Invalid endpoint conversions remain unchanged. */ }
+      finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
+      return;
+    }
+    if (tool === 'select') {
+      const object = hitTest(document, point, canvasRef.current?.getContext('2d') ?? undefined, view.scale);
+      if (illustrationTextObjectIsEditable(document, object)) beginTextEdit(object);
+    }
+  };
+
   const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const animationPreview = useEditorStore.getState().canvasAnimation;
     if (animationPreview?.illustrationTimeMs !== undefined && animationPreview.playing) useEditorStore.getState().setCanvasAnimation({ ...animationPreview, playing: false });
+    event.currentTarget.focus({ preventScroll: true });
     event.currentTarget.setPointerCapture(event.pointerId);
     const point = toWorld(event);
     if (tool === 'zoom') { setZoom(zoom * (event.shiftKey ? 0.8 : 1.25)); return; }
@@ -624,9 +688,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       return;
     }
     if (tool === 'bezier') {
-      const points = [...pathPoints, point];
-      if (event.detail >= 2 && points.length >= 3) { const pathData = cubicPath(points); const layer = Object.values(document.layers).find((entry) => entry.type === 'vector' && entry.visible && !entry.locked); if (pathData && layer?.type === 'vector') { const object: PathObject = { ...objectBase(layer.id, 'Bézier path'), type: 'path', pathData, closed: event.altKey, fillRule: 'nonzero', fill: event.altKey ? solid(`${color}44`) : noPaint, stroke: strokeStyle(color, Math.max(1, Math.min(brushSize, 24)), opacity) }; void apply('Add Bézier path', [{ kind: 'illustration.object.add', object }]); } setPathPoints([]); }
-      else setPathPoints(points);
+      if (!pathCommitPendingRef.current) setPathPoints([...pathPointsRef.current, point]);
       return;
     }
     if (tool === 'node') {
@@ -640,10 +702,6 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         if (best) {
           if (best.pointKind === 'anchor' && (event.ctrlKey || event.metaKey)) {
             void (async () => { const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [selectedPath.id] }); if (!lock.acquired) return; try { const object = { ...selectedPath, pathData: deletePathNode(selectedPath.pathData, best.nodeIndex) }; await apply('Delete path node', [{ kind: 'illustration.object.replace', object, expectedRevision: selectedPath.revision }]); } catch { /* Minimum-node paths remain unchanged. */ } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); } })();
-            return;
-          }
-          if (best.pointKind === 'anchor' && event.detail >= 2) {
-            void (async () => { const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [selectedPath.id] }); if (!lock.acquired) return; try { const nodeKind = best.nodeKind === 'smooth' ? 'corner' : 'smooth'; const object = { ...selectedPath, pathData: convertPathNode(selectedPath.pathData, best.nodeIndex, nodeKind) }; await apply(`Convert to ${nodeKind} node`, [{ kind: 'illustration.object.replace', object, expectedRevision: selectedPath.revision }]); } catch { /* Invalid endpoint conversions remain unchanged. */ } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); } })();
             return;
           }
           const lockPromise = window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [selectedPath.id] }); setGesture({ kind: 'node', start: point, end: point, points: [point], pathObject: selectedPath, pathNodeIndex: best.nodeIndex, pathPointKind: best.pointKind, lockPromise }); return;
@@ -665,7 +723,6 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       if (guide) { setGesture({ kind: 'guide', start: point, end: point, points: [point], guideId: guide.id }); return; }
       const hits = hitTestAll(document, point, canvasRef.current?.getContext('2d') ?? undefined, view.scale);
       const object = hits[0];
-      if (event.detail >= 2 && illustrationTextObjectIsEditable(document, object)) { beginTextEdit(object); return; }
       const selectedObjects = selectedIds
         .map((id) => document.objects[id])
         .filter((object): object is IllustrationObject => Boolean(object?.visible && !object.locked));
@@ -785,7 +842,15 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       if (rect.width > 0 && rect.height > 0) await apply('Crop image', [{ kind: 'illustration.object.replace', object: cropImageObject(gesture.object, rect), expectedRevision: gesture.object.revision }]); if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); return;
     }
     if (gesture.kind === 'node' && gesture.pathObject && gesture.pathNodeIndex !== undefined && gesture.pathPointKind) {
-      const lock = await gesture.lockPromise; if (!lock?.acquired) return; const local = worldToLocal(gesture.pathObject, gesture.end); const object = { ...gesture.pathObject, pathData: movePathPoint(gesture.pathObject.pathData, gesture.pathNodeIndex, gesture.pathPointKind, local.x, local.y, Boolean(gesture.constrain) && gesture.pathPointKind !== 'anchor') }; await apply(gesture.pathPointKind === 'anchor' ? 'Move path node' : 'Move path handle', [{ kind: 'illustration.object.replace', object, expectedRevision: gesture.pathObject.revision }]); if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); return;
+      const lock = await gesture.lockPromise;
+      if (!lock?.acquired) return;
+      try {
+        if (gesture.start.x === gesture.end.x && gesture.start.y === gesture.end.y) return;
+        const local = worldToLocal(gesture.pathObject, gesture.end);
+        const object = { ...gesture.pathObject, pathData: movePathPoint(gesture.pathObject.pathData, gesture.pathNodeIndex, gesture.pathPointKind, local.x, local.y, Boolean(gesture.constrain) && gesture.pathPointKind !== 'anchor') };
+        await apply(gesture.pathPointKind === 'anchor' ? 'Move path node' : 'Move path handle', [{ kind: 'illustration.object.replace', object, expectedRevision: gesture.pathObject.revision }]);
+      } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
+      return;
     }
     if (gesture.kind === 'stroke' && gesture.points.length > 0) {
       if (tool === 'pen' || tool === 'pencil') {
@@ -856,7 +921,8 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         className={`drawing-canvas tool-${tool}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
-        onPointerUp={(event) => void finishGesture(event)}
+        onPointerUp={(event) => { pointerFinishRef.current = Promise.all([pointerFinishRef.current, finishGesture(event)]).then(() => undefined); }}
+        onDoubleClick={(event) => void onDoubleClick(event)}
         onPointerCancel={() => void cancelGesture()}
         onWheel={onWheel}
         onKeyDown={onCanvasKeyDown}
