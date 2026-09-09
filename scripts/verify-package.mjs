@@ -139,7 +139,7 @@ try {
     archiveFiles,
     firstPartyJavaScriptChunks,
   });
-  const utilityContainmentSubject = 'reviewed-main-worker-pair-20260910-rc1-clipboard-text';
+  const utilityContainmentSubject = 'reviewed-main-worker-pair-20260910-rc1-checkpoint-pdf';
   const packagedUtilityContainment = assertPackagedUtilityContainmentSources({
     mainSource,
     workerSource: utilityWorkerSource,
