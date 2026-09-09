@@ -3,8 +3,9 @@ import { chromium, type Browser, type BrowserContext, type Page } from 'playwrig
 import type { ChildProcess } from 'node:child_process';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { access, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { access, appendFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
+import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { EDITOR_DENSITY, MACOS_EDITOR_WINDOW_CHROME } from '../../src/common/editor-layout';
 import {
@@ -173,16 +174,17 @@ async function processRows(profile: string): Promise<OwnedProcess[]> {
   return parseUx01OwnedProcesses(stdout, profile);
 }
 
-async function waitForProcessShape(profile: string, expectedOwnerPid: number): Promise<OwnedProcess[]> {
+async function waitForProcessShape(profile: string, expectedOwnerPid: number, expectedRenderers: 0 | 1 = 1): Promise<OwnedProcess[]> {
   const deadline = Date.now() + 20_000;
   let last: OwnedProcess[] = [];
   while (Date.now() < deadline) {
     last = await processRows(profile);
     if (last.some((entry) => entry.pid === expectedOwnerPid && entry.type === 'browser')
-      && last.filter((entry) => entry.type === 'renderer').length === 1) return last;
+      && last.filter((entry) => entry.type === 'browser').length === 1
+      && last.filter((entry) => entry.type === 'renderer').length === expectedRenderers) return last;
     await new Promise((resolveWait) => setTimeout(resolveWait, 100));
   }
-  throw new Error(`The retained UX-01 process shape never reached one owner and one renderer: ${JSON.stringify(last)}.`);
+  throw new Error(`The retained UX-01 process shape never reached one exact owner and ${expectedRenderers} renderers: ${JSON.stringify(last)}.`);
 }
 
 async function waitForNoOwnedProcesses(profile: string): Promise<OwnedProcess[]> {
@@ -248,8 +250,8 @@ async function stopOwner(
   };
 }
 
-async function nativeMeasurement(page: Page): Promise<NativeMeasurement> {
-  return parseUx01WindowMeasurement(await page.evaluate(() => {
+async function rawNativeMeasurement(page: Page) {
+  return page.evaluate(() => {
     const browserScreen = window.screen as Screen & { availLeft: number; availTop: number };
     return {
       location: window.location.href,
@@ -278,22 +280,57 @@ async function nativeMeasurement(page: Page): Promise<NativeMeasurement> {
         },
       },
     };
-  }));
+  });
+}
+
+async function nativeMeasurement(page: Page): Promise<NativeMeasurement> {
+  return parseUx01WindowMeasurement(await rawNativeMeasurement(page));
 }
 
 function sameBounds(left: NativeMeasurement['outer'], right: NativeMeasurement['outer'], tolerance = 2): boolean {
   return (['x', 'y', 'width', 'height'] as const).every((key) => Math.abs(left[key] - right[key]) <= tolerance);
 }
 
-async function waitForMeasurement(page: Page, predicate: (value: NativeMeasurement) => boolean, label: string): Promise<NativeMeasurement> {
+type MeasurementObservation = {
+  label: string;
+  at: string;
+  raw: Awaited<ReturnType<typeof rawNativeMeasurement>>;
+  validationError?: string;
+  stableSamples: number;
+};
+
+async function waitForMeasurement(
+  page: Page, predicate: (value: NativeMeasurement) => boolean, label: string,
+  observations: MeasurementObservation[], journalPath: string,
+): Promise<NativeMeasurement> {
   const deadline = Date.now() + 15_000;
-  let last = await nativeMeasurement(page);
+  let previous: string | undefined;
+  let stableSamples = 0;
   while (Date.now() < deadline) {
-    last = await nativeMeasurement(page);
-    if (predicate(last)) return last;
+    const raw = await rawNativeMeasurement(page);
+    let measurement: NativeMeasurement | undefined;
+    let validationError: string | undefined;
+    let fatalError: unknown;
+    try { measurement = parseUx01WindowMeasurement(raw); }
+    catch (error) {
+      validationError = redactUx01FailureText(error instanceof Error ? error.message : String(error));
+      if (!(error instanceof Error)
+        || error.message !== 'The UX-01 renderer returned invalid native outer/content window geometry.') fatalError = error;
+    }
+    const serialized = measurement ? JSON.stringify(measurement) : undefined;
+    const satisfies = measurement !== undefined && predicate(measurement);
+    stableSamples = satisfies ? (serialized === previous ? stableSamples + 1 : 1) : 0;
+    previous = satisfies ? serialized : undefined;
+    const observation = { label, at: new Date().toISOString(), raw, validationError, stableSamples };
+    observations.push(observation);
+    const record = `${JSON.stringify(observation)}\n`;
+    assertUx01EvidenceRedacted(record);
+    await appendFile(journalPath, record, { encoding: 'utf8', mode: 0o600 });
+    if (fatalError !== undefined) throw fatalError;
+    if (measurement && stableSamples >= 3) return measurement;
     await new Promise((resolveWait) => setTimeout(resolveWait, 100));
   }
-  throw new Error(`${label}: ${JSON.stringify(last.outer)}.`);
+  throw new Error(`${label}: no three stable valid measurements within 15000 ms; ${JSON.stringify(observations.at(-1))}.`);
 }
 
 async function runDriver(driver: string, arguments_: string[]): Promise<unknown> {
@@ -302,8 +339,8 @@ async function runDriver(driver: string, arguments_: string[]): Promise<unknown>
   catch { throw new Error('The exact macOS window driver returned malformed JSON.'); }
 }
 
-async function inspectOwner(driver: string, pid: number) {
-  return parseUx01WindowDriverInspection(await runDriver(driver, ['inspect', String(pid)]));
+async function inspectOwner(driver: string, pid: number, visibleOnly = false) {
+  return parseUx01WindowDriverInspection(await runDriver(driver, [visibleOnly ? 'inspect-visible' : 'inspect', String(pid)]));
 }
 
 async function activateOwner(
@@ -357,12 +394,18 @@ function windowGeometrySnapshot(
   if (expectedWindowId !== undefined && window.windowId !== expectedWindowId) {
     throw new Error(`The exact UX-01 native window identity changed from ${expectedWindowId} to ${window.windowId}.`);
   }
+  let relation: ReturnType<typeof deriveUx01DecoratedFrameRelation>;
+  try {
+    relation = deriveUx01DecoratedFrameRelation(window, measurement);
+  } catch (error) {
+    throw new Error(`${error instanceof Error ? error.message : String(error)} Geometry: ${JSON.stringify(geometry)}.`);
+  }
   return {
     measurement,
     inspection,
     geometry,
     window,
-    relation: deriveUx01DecoratedFrameRelation(window, measurement),
+    relation,
   };
 }
 
@@ -371,9 +414,10 @@ async function captureWindowGeometrySnapshot(
   driver: string,
   pid: number,
   expectedWindowId?: number,
+  visibleOnly = false,
 ): Promise<WindowGeometrySnapshot> {
   const measurement = await nativeMeasurement(page);
-  const inspection = await inspectOwner(driver, pid);
+  const inspection = await inspectOwner(driver, pid, visibleOnly);
   return windowGeometrySnapshot(inspection, measurement, expectedWindowId);
 }
 
@@ -394,6 +438,7 @@ async function waitForStableWindowGeometry(
   driver: string,
   pid: number,
   expectedWindowId?: number,
+  visibleOnly = false,
 ): Promise<{
   first: WindowGeometrySnapshot;
   snapshot: WindowGeometrySnapshot;
@@ -401,13 +446,13 @@ async function waitForStableWindowGeometry(
   deltas: ReturnType<typeof stationarySnapshotDeltas>;
 }> {
   const deadline = Date.now() + WINDOW_STABILITY_TIMEOUT_MS;
-  const first = await captureWindowGeometrySnapshot(page, driver, pid, expectedWindowId);
+  const first = await captureWindowGeometrySnapshot(page, driver, pid, expectedWindowId, visibleOnly);
   let anchor = first;
   let stableObservations = 1;
   let lastError: Error | undefined;
   while (Date.now() < deadline) {
     await new Promise((resolveWait) => setTimeout(resolveWait, WINDOW_STABILITY_INTERVAL_MS));
-    const current = await captureWindowGeometrySnapshot(page, driver, pid, first.window.windowId);
+    const current = await captureWindowGeometrySnapshot(page, driver, pid, first.window.windowId, visibleOnly);
     try {
       const deltas = stationarySnapshotDeltas(anchor, current);
       stableObservations += 1;
@@ -550,11 +595,13 @@ function boundsArguments(windowRecord: { bounds: { x: number; y: number; width: 
 async function postClick(
   driver: string,
   pid: number,
-  windowRecord: { windowId: number; bounds: { x: number; y: number; width: number; height: number } },
+  snapshot: WindowGeometrySnapshot,
   point: { x: number; y: number },
 ) {
+  const windowRecord = snapshot.window;
+  const frameArguments = boundsArguments({ bounds: snapshot.measurement.outer });
   const result = parseUx01WindowDriverAction(await runDriver(driver, [
-    'click', String(pid), String(windowRecord.windowId), ...boundsArguments(windowRecord), String(point.x), String(point.y),
+    'click', String(pid), String(windowRecord.windowId), ...boundsArguments(windowRecord), ...frameArguments, String(point.x), String(point.y),
   ]));
   if (result.pid !== pid || result.windowId !== windowRecord.windowId || result.action !== 'click'
     || !sameBounds(result.nativeBounds, windowRecord.bounds)) {
@@ -566,11 +613,13 @@ async function postClick(
 async function postOptionClick(
   driver: string,
   pid: number,
-  windowRecord: { windowId: number; bounds: { x: number; y: number; width: number; height: number } },
+  snapshot: WindowGeometrySnapshot,
   point: { x: number; y: number },
 ) {
+  const windowRecord = snapshot.window;
+  const frameArguments = boundsArguments({ bounds: snapshot.measurement.outer });
   const result = parseUx01WindowDriverAction(await runDriver(driver, [
-    'option-click', String(pid), String(windowRecord.windowId), ...boundsArguments(windowRecord), String(point.x), String(point.y),
+    'option-click', String(pid), String(windowRecord.windowId), ...boundsArguments(windowRecord), ...frameArguments, String(point.x), String(point.y),
   ]));
   if (result.pid !== pid || result.windowId !== windowRecord.windowId || result.action !== 'option-click'
     || !sameBounds(result.nativeBounds, windowRecord.bounds)) {
@@ -582,12 +631,14 @@ async function postOptionClick(
 async function postDrag(
   driver: string,
   pid: number,
-  windowRecord: { windowId: number; bounds: { x: number; y: number; width: number; height: number } },
+  snapshot: WindowGeometrySnapshot,
   start: { x: number; y: number },
   end: { x: number; y: number },
 ) {
+  const windowRecord = snapshot.window;
+  const frameArguments = boundsArguments({ bounds: snapshot.measurement.outer });
   const result = parseUx01WindowDriverAction(await runDriver(driver, [
-    'drag', String(pid), String(windowRecord.windowId), ...boundsArguments(windowRecord),
+    'drag', String(pid), String(windowRecord.windowId), ...boundsArguments(windowRecord), ...frameArguments,
     String(start.x), String(start.y), String(end.x), String(end.y),
   ]));
   if (result.pid !== pid || result.windowId !== windowRecord.windowId || result.action !== 'drag'
@@ -602,11 +653,12 @@ async function waitForWindowInspection(
   pid: number,
   predicate: (inspection: ReturnType<typeof parseUx01WindowDriverInspection>) => boolean,
   label: string,
+  visibleOnly = false,
 ) {
   const deadline = Date.now() + 15_000;
-  let inspection = await inspectOwner(driver, pid);
+  let inspection = await inspectOwner(driver, pid, visibleOnly);
   while (Date.now() < deadline) {
-    inspection = await inspectOwner(driver, pid);
+    inspection = await inspectOwner(driver, pid, visibleOnly);
     if (predicate(inspection)) return inspection;
     await new Promise((resolveWait) => setTimeout(resolveWait, 100));
   }
@@ -748,6 +800,8 @@ test(UX01_WINDOW_CHROME_SCENARIO, async ({ browserName }, testInfo) => {
   let evidence: Record<string, unknown> | undefined;
   let cleanup: CleanupRecord | undefined;
   let failureDiagnostics: Record<string, unknown> = { stage: 'launch' };
+  const measurementObservations: MeasurementObservation[] = [];
+  const measurementJournalPath = join(configured.profile, 'ux01-window-chrome-measurements.jsonl');
   try {
     browser = await waitForPackagedE2eReady({
       child,
@@ -769,17 +823,19 @@ test(UX01_WINDOW_CHROME_SCENARIO, async ({ browserName }, testInfo) => {
     if (!originalRendererPid) throw new Error('The exact UX-01 owner has no original renderer PID.');
 
     failureDiagnostics = { stage: 'native-window-activation', ownerPid, processShapeBefore };
-    const preActivationSnapshot = await captureWindowGeometrySnapshot(page, configured.driverExecutable, ownerPid);
+    const preActivationInspection = await inspectOwner(configured.driverExecutable, ownerPid);
+    expect(preActivationInspection.windows).toHaveLength(1);
+    expect(preActivationInspection.windows[0].onScreen).toBe(true);
     const activation = await activateOwner(
-      configured.driverExecutable, ownerPid, preActivationSnapshot.window,
+      configured.driverExecutable, ownerPid, preActivationInspection.windows[0],
     );
     const initialRendererInputReadiness = await waitForRendererInputReadiness(page);
     failureDiagnostics = {
       stage: 'native-window-activation', ownerPid, processShapeBefore,
-      before: preActivationSnapshot.geometry, activation, rendererInputReadiness: initialRendererInputReadiness,
+      before: preActivationInspection, activation, rendererInputReadiness: initialRendererInputReadiness,
     };
     const initialStability = await waitForStableWindowGeometry(
-      page, configured.driverExecutable, ownerPid, preActivationSnapshot.window.windowId,
+      page, configured.driverExecutable, ownerPid, preActivationInspection.windows[0].windowId,
     );
     const initialSnapshot = initialStability.snapshot;
     const initialMeasurement = initialSnapshot.measurement;
@@ -825,7 +881,7 @@ test(UX01_WINDOW_CHROME_SCENARIO, async ({ browserName }, testInfo) => {
       admissionDeltas: initialClickAdmission.deltas, target: initialInteractiveClick,
     };
     const initialNativePost = await postClick(
-      configured.driverExecutable, ownerPid, initialClickAdmission.snapshot.window, initialInteractiveClick.point,
+      configured.driverExecutable, ownerPid, initialClickAdmission.snapshot, initialInteractiveClick.point,
     );
     const observedDelivery = await observeNativeClickDelivery(page);
     failureDiagnostics = {
@@ -885,7 +941,7 @@ test(UX01_WINDOW_CHROME_SCENARIO, async ({ browserName }, testInfo) => {
       targets: { start: noDragStart, end: noDragEnd },
     };
     await postDrag(
-      configured.driverExecutable, ownerPid, noDragAdmission.snapshot.window, noDragStart.point, noDragEnd.point,
+      configured.driverExecutable, ownerPid, noDragAdmission.snapshot, noDragStart.point, noDragEnd.point,
     );
     const afterNoDrag = await inspectOwner(configured.driverExecutable, ownerPid);
     const afterNoDragMeasurement = await nativeMeasurement(page);
@@ -928,12 +984,13 @@ test(UX01_WINDOW_CHROME_SCENARIO, async ({ browserName }, testInfo) => {
       relation: dragAdmission.snapshot.relation, admissionDeltas: dragAdmission.deltas,
       targets: { start: dragStart, end: dragEnd }, requestedDelta: delta,
     };
-    await postDrag(configured.driverExecutable, ownerPid, dragAdmission.snapshot.window, dragStart.point, dragEnd);
+    await postDrag(configured.driverExecutable, ownerPid, dragAdmission.snapshot, dragStart.point, dragEnd);
     const draggedMeasurement = await waitForMeasurement(
       page,
       (value) => Math.abs(value.outer.x - dragAdmission.snapshot.measurement.outer.x) >= 40
         && Math.abs(value.outer.y - dragAdmission.snapshot.measurement.outer.y) <= 2,
       'The intended app-region drag did not move only the exact run-owned window',
+      measurementObservations, measurementJournalPath,
     );
     const draggedInspection = await waitForWindowInspection(
       configured.driverExecutable,
@@ -971,12 +1028,13 @@ test(UX01_WINDOW_CHROME_SCENARIO, async ({ browserName }, testInfo) => {
       nativeTarget: draggedZoomPoint,
     };
     await postOptionClick(
-      configured.driverExecutable, ownerPid, zoomAdmission.snapshot.window, draggedZoomPoint,
+      configured.driverExecutable, ownerPid, zoomAdmission.snapshot, draggedZoomPoint,
     );
     const zoomedMeasurement = await waitForMeasurement(
       page,
       (value) => !sameBounds(value.outer, zoomAdmission.snapshot.measurement.outer),
       'The native green-button Option-click did not produce a distinct standard-zoom geometry state',
+      measurementObservations, measurementJournalPath,
     );
     const zoomedInspection = await waitForWindowInspection(
       configured.driverExecutable,
@@ -1004,12 +1062,13 @@ test(UX01_WINDOW_CHROME_SCENARIO, async ({ browserName }, testInfo) => {
       restoreAdmissionDeltas: zoomRestoreAdmission.deltas,
     };
     await postOptionClick(
-      configured.driverExecutable, ownerPid, zoomRestoreAdmission.snapshot.window, zoomedZoomPoint,
+      configured.driverExecutable, ownerPid, zoomRestoreAdmission.snapshot, zoomedZoomPoint,
     );
     const restoredAfterZoom = await waitForMeasurement(
       page,
       (value) => sameBounds(value.outer, zoomAdmission.snapshot.measurement.outer),
       'The second native green-button Option-click did not restore the prior standard-zoom geometry',
+      measurementObservations, measurementJournalPath,
     );
     const restoredAfterZoomInspection = await waitForWindowInspection(
       configured.driverExecutable,
@@ -1046,7 +1105,7 @@ test(UX01_WINDOW_CHROME_SCENARIO, async ({ browserName }, testInfo) => {
       relation: beforeMinimizeRelation, admissionDeltas: minimizeAdmission.deltas,
       nativeTarget: minimizePoint,
     };
-    await postClick(configured.driverExecutable, ownerPid, minimizeAdmission.snapshot.window, minimizePoint);
+    await postClick(configured.driverExecutable, ownerPid, minimizeAdmission.snapshot, minimizePoint);
     const minimizedInspection = await waitForWindowInspection(
       configured.driverExecutable,
       ownerPid,
@@ -1064,7 +1123,10 @@ test(UX01_WINDOW_CHROME_SCENARIO, async ({ browserName }, testInfo) => {
       (value) => value.windows.length === 1 && value.windows[0].windowId === initialWindow.windowId && value.windows[0].onScreen,
       'The exact same-profile show did not restore the minimized window',
     );
-    const shownMeasurement = await waitForMeasurement(page, (value) => sameBounds(value.outer, restoredAfterZoom.outer), 'The restored minimized window changed geometry');
+    const shownMeasurement = await waitForMeasurement(
+      page, (value) => sameBounds(value.outer, restoredAfterZoom.outer), 'The restored minimized window changed geometry',
+      measurementObservations, measurementJournalPath,
+    );
     const shownGeometry = createUx01WindowGeometryDiagnostics(shownInspection, shownMeasurement);
     failureDiagnostics = { ...failureDiagnostics, restored: shownGeometry };
     const shownRelation = deriveUx01DecoratedFrameRelation(shownInspection.windows[0], shownMeasurement);
@@ -1089,14 +1151,25 @@ test(UX01_WINDOW_CHROME_SCENARIO, async ({ browserName }, testInfo) => {
       nativeTarget: closePoint,
     };
     const closeEvent = page.waitForEvent('close');
-    await postClick(configured.driverExecutable, ownerPid, closeAdmission.snapshot.window, closePoint);
+    await postClick(configured.driverExecutable, ownerPid, closeAdmission.snapshot, closePoint);
     await closeEvent;
     const closedInspection = await waitForWindowInspection(
       configured.driverExecutable,
       ownerPid,
-      (value) => value.windows.length === 0,
-      'The native close traffic light did not retire the exact editor window',
+      (value) => value.windows.length === 0
+        && value.applicationReadiness.activationPolicy === 2
+        && !value.applicationReadiness.terminated && value.applicationReadiness.finishedLaunching
+        && !value.applicationReadiness.active && !value.applicationReadiness.readyForInput,
+      'The native close traffic light did not retire the visible editor into background presentation',
+      true,
     );
+    const closedAllWindowInspection = await inspectOwner(configured.driverExecutable, ownerPid);
+    const closedProcessShape = await waitForProcessShape(configured.profile, ownerPid, 0);
+    expect(context.pages().filter((candidate) => !candidate.isClosed())).toHaveLength(0);
+    failureDiagnostics = {
+      ...failureDiagnostics, closedInspection, closedAllWindowInspection, closedProcessShape,
+      closedPageObserved: true, remainingOpenPages: 0,
+    };
     expect(child.exitCode).toBeNull();
     expect(browser.isConnected()).toBe(true);
     const closeShow = await signalOwner(configured.profile, '--show');
@@ -1106,13 +1179,24 @@ test(UX01_WINDOW_CHROME_SCENARIO, async ({ browserName }, testInfo) => {
     if (!replacementRendererPid || replacementRendererPid === originalRendererPid) {
       throw new Error('The native close/show route did not admit exactly one replacement renderer.');
     }
-    const reopenedInspection = await waitForWindowInspection(
+    const reopenedInitialInspection = await waitForWindowInspection(
       configured.driverExecutable,
       ownerPid,
-      (value) => value.windows.length === 1 && value.windows[0].onScreen && value.windows[0].windowId !== initialWindow.windowId,
+      (value) => value.windows.length === 1 && value.windows[0].onScreen && value.windows[0].windowId !== initialWindow.windowId
+        && value.applicationReadiness.readyForInput,
       'The exact same-profile show did not create one distinct native editor window',
+      true,
     );
-    const reopenedMeasurement = await nativeMeasurement(page);
+    await expect(page.getByRole('button', { name: 'All open documents' })).toBeVisible();
+    await waitForMeasurement(
+      page, () => true, 'The newly attached editor did not reach valid stable geometry',
+      measurementObservations, measurementJournalPath,
+    );
+    const reopenedStability = await waitForStableWindowGeometry(
+      page, configured.driverExecutable, ownerPid, reopenedInitialInspection.windows[0].windowId, true,
+    );
+    const reopenedInspection = reopenedStability.snapshot.inspection;
+    const reopenedMeasurement = reopenedStability.snapshot.measurement;
     const reopenedGeometry = createUx01WindowGeometryDiagnostics(reopenedInspection, reopenedMeasurement);
     failureDiagnostics = { ...failureDiagnostics, reopened: reopenedGeometry, processShapeAfter };
     const reopenedRelation = deriveUx01DecoratedFrameRelation(reopenedInspection.windows[0], reopenedMeasurement);
@@ -1158,6 +1242,7 @@ test(UX01_WINDOW_CHROME_SCENARIO, async ({ browserName }, testInfo) => {
         spawnedOwnerPidBound: true,
         processShapeBefore,
         processShapeAfter,
+        closedProcessShape,
         originalRendererPid,
         replacementRendererPid,
         exactWindowCount: 1,
@@ -1241,9 +1326,16 @@ test(UX01_WINDOW_CHROME_SCENARIO, async ({ browserName }, testInfo) => {
         },
         close: {
           windowsAfterClose: closedInspection.windows.length,
+          windowObservationScope: 'visible editors; all-window metadata retained separately',
+          backgroundReadiness: closedInspection.applicationReadiness,
+          allWindowRecordsAfterClose: closedAllWindowInspection,
+          closedPageObserved: true,
+          remainingOpenPages: 0,
+          rendererProcessesAfterClose: 0,
           showSignal: closeShow,
           reopened: { native: reopenedInspection.windows[0], renderer: reopenedMeasurement },
           reopenedRelation,
+          reopenedStability,
         },
       },
       privacy: {
@@ -1268,6 +1360,9 @@ test(UX01_WINDOW_CHROME_SCENARIO, async ({ browserName }, testInfo) => {
   }
 
   if (!cleanup.graceful && !acceptanceFailure) acceptanceFailure = new Error(`The retained UX-01 owner did not clean up gracefully: ${JSON.stringify(cleanup)}.`);
+  const measurementJournal = measurementObservations.length > 0
+    ? { path: measurementJournalPath, bytes: (await stat(measurementJournalPath)).size, sha256: await sha256(measurementJournalPath) }
+    : { path: measurementJournalPath, created: false };
   if (acceptanceFailure || !evidence) {
     const failure = {
       scenario: UX01_WINDOW_CHROME_SCENARIO,
@@ -1275,6 +1370,8 @@ test(UX01_WINDOW_CHROME_SCENARIO, async ({ browserName }, testInfo) => {
       package: { executableSha256: configured.executableSha256, asarSha256: configured.asarSha256, platform: artifact.platform, arch: artifact.arch },
       error: redactUx01FailureText(acceptanceFailure?.message ?? 'The UX-01 window-chrome acceptance did not complete.'),
       diagnostics: failureDiagnostics,
+      measurementObservations,
+      measurementJournal,
       cleanup,
     };
     const serialized = `${JSON.stringify(failure, null, 2)}\n`;
@@ -1283,7 +1380,7 @@ test(UX01_WINDOW_CHROME_SCENARIO, async ({ browserName }, testInfo) => {
     throw acceptanceFailure ?? new Error('The UX-01 window-chrome acceptance did not produce evidence.');
   }
 
-  const serialized = `${JSON.stringify({ ...evidence, cleanup }, null, 2)}\n`;
+  const serialized = `${JSON.stringify({ ...evidence, measurementObservations, measurementJournal, cleanup }, null, 2)}\n`;
   assertUx01EvidenceRedacted(serialized);
   await writePrivateRecord(configured.paths.evidence, serialized);
   expect(cleanup.graceful).toBe(true);

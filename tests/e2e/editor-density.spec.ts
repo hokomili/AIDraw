@@ -530,6 +530,9 @@ test(UX01_PACKAGED_SCENARIO, async () => {
     expectNoRootViewportOverflow(minimumWindow);
     expect(Math.abs(minimumWindow.outer.width - minimumWindow.content.width - nativeInset.width)).toBeLessThanOrEqual(1);
     expect(Math.abs(minimumWindow.outer.height - minimumWindow.content.height - nativeInset.height)).toBeLessThanOrEqual(1);
+    // Native content sizing can settle before React handles the resize event.
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector('.app-shell')!).gridTemplateColumns))
+      .toBe('62px 632px 286px');
     const compactState = await page.evaluate(() => ({
       compact: matchMedia('(max-width: 1120px)').matches,
       brandDisplay: getComputedStyle(document.querySelector('.brand-name')!).display,
@@ -574,7 +577,7 @@ test(UX01_PACKAGED_SCENARIO, async () => {
     const layersTab = page.getByRole('tab', { name: 'Layers', exact: true });
     await layersTab.focus();
     await page.keyboard.press('End');
-    await expect(page.getByRole('tab', { name: 'Generate', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: 'Activity', exact: true })).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Home');
     await expect(layersTab).toHaveAttribute('aria-selected', 'true');
     keyboardActions.push('inspector tablist End/Home navigation');
@@ -616,7 +619,7 @@ test(UX01_PACKAGED_SCENARIO, async () => {
     keyboardActions.push('pixel tool rail End/Enter');
 
     await page.getByRole('tab', { name: 'Layers', exact: true }).click();
-    const paletteSwatches = page.locator('.palette-grid .swatch');
+    const paletteSwatches = page.getByRole('group', { name: 'Indexed palette colors' }).getByRole('button');
     await expect(paletteSwatches.first()).toBeVisible();
     const lastSwatch = paletteSwatches.last();
     controls.push(await controlGeometry(lastSwatch, 'last indexed palette swatch', 24, 24));

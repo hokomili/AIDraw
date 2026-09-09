@@ -3,9 +3,9 @@ import { chromium, type Browser, type BrowserContext, type Page } from 'playwrig
 import type { ChildProcess } from 'node:child_process';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { access, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { access, appendFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
-import { basename, dirname } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import {
   assertUx09LocalAxisReachability,
@@ -411,16 +411,23 @@ async function containedControl(locator: Locator, label: string): Promise<Record
       local = local.parentElement;
     }
     const localRect = local?.getBoundingClientRect();
+    const localContent = local && localRect ? {
+      left: localRect.left + local.clientLeft,
+      top: localRect.top + local.clientTop,
+      right: localRect.left + local.clientLeft + local.clientWidth,
+      bottom: localRect.top + local.clientTop + local.clientHeight,
+    } : undefined;
     return {
       label: name,
       rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
       viewportContained: rect.left >= -1 && rect.top >= -1 && rect.right <= innerWidth + 1 && rect.bottom <= innerHeight + 1,
-      localContained: !localRect || (rect.left >= localRect.left - 1 && rect.top >= localRect.top - 1
-        && rect.right <= localRect.right + 1 && rect.bottom <= localRect.bottom + 1),
+      localContent,
+      localContained: !localContent || (rect.left >= localContent.left - 1 && rect.top >= localContent.top - 1
+        && rect.right <= localContent.right + 1 && rect.bottom <= localContent.bottom + 1),
     };
   }, label);
-  expect(metric.viewportContained, `${label} viewport containment`).toBe(true);
-  expect(metric.localContained, `${label} local-scroll containment`).toBe(true);
+  expect(metric.viewportContained, `${label} viewport containment: ${JSON.stringify(metric)}`).toBe(true);
+  expect(metric.localContained, `${label} local-scroll containment: ${JSON.stringify(metric)}`).toBe(true);
   return metric;
 }
 
@@ -499,7 +506,11 @@ test(UX09_TEXT_REFLOW_SCENARIO, async () => {
   let evidence: Record<string, unknown> | undefined;
   let cleanup: CleanupRecord | undefined;
   let failureDiagnostics: Record<string, unknown> = { stage: 'launch' };
+  const startedAt = Date.now();
+  const recordStage = async () => appendFile(join(configured.profile, 'ux09-text-reflow-progress.jsonl'),
+    `${JSON.stringify({ stage: failureDiagnostics.stage, elapsedMs: Date.now() - startedAt })}\n`, { mode: 0o600 });
   try {
+    await recordStage();
     const connection = await waitForConnection(configured.paths.ownerConnection, child);
     if (!child.pid || connection.pid !== child.pid) throw new Error('The UX-09 connection PID does not match the exact spawned owner.');
     expect(connection.trustedFolders).toEqual([]);
@@ -516,6 +527,8 @@ test(UX09_TEXT_REFLOW_SCENARIO, async () => {
     });
     const context = browser.contexts()[0];
     if (!context) throw new Error('The UX-09 owner has no default browser context.');
+    // This CDP context is external to Playwright's configured page fixture.
+    context.setDefaultTimeout(8_000);
     const rendererRequestObservation = 'begins when the CDP context request listener attaches, before trusted renderer page selection; earlier renderer requests are outside this evidence';
     context.on('request', (request) => {
       const classified = classifyUx09RendererRequest(request.url());
@@ -525,6 +538,7 @@ test(UX09_TEXT_REFLOW_SCENARIO, async () => {
     const page = await waitForSingleRendererPage(context);
     const processShape = await waitForProcessShape(configured.profile, child.pid);
     failureDiagnostics = { stage: 'exact-viewport', ownerPid: child.pid, processShape };
+    await recordStage();
     await requestContentSize(page, 980, 640);
 
     const documents = await page.evaluate(async () => {
@@ -552,6 +566,7 @@ test(UX09_TEXT_REFLOW_SCENARIO, async () => {
     const canonicalBeforeMechanism = await activeDocumentJson(page);
 
     failureDiagnostics = { ...failureDiagnostics, stage: 'activate-explicit-32px-root-mechanism' };
+    await recordStage();
     const presentation = await page.evaluate(({ mechanism }) => {
       document.documentElement.style.fontSize = '32px';
       document.documentElement.dataset.ux09TextReflowMechanism = mechanism;
@@ -581,7 +596,7 @@ test(UX09_TEXT_REFLOW_SCENARIO, async () => {
     expect(viewport.body).toEqual(viewport.root);
 
     await page.getByRole('tab', { name: 'Layers', exact: true }).click();
-    await page.locator('.palette-grid .swatch').nth(1).click();
+    await page.getByRole('group', { name: 'Indexed palette colors' }).getByRole('button').nth(1).click();
     const addFrame = page.getByRole('button', { name: 'Add frame', exact: true });
     for (let expected = 2; expected <= 8; expected += 1) {
       await addFrame.click();
@@ -592,9 +607,10 @@ test(UX09_TEXT_REFLOW_SCENARIO, async () => {
     const duration = page.getByLabel('Duration (milliseconds)');
     await duration.fill('60000');
     await page.getByRole('button', { name: 'Set duration' }).click();
-    await expect(firstFrame).toHaveAccessibleName('Frame 1, 60000 milliseconds');
+    await expect(firstFrame).toHaveAccessibleName('Frame 1, 60000 milliseconds. No animation tag membership.');
 
     failureDiagnostics = { ...failureDiagnostics, stage: 'tab-and-frame-contained-fit' };
+    await recordStage();
     const tabFit = await page.locator('.panel-tabs').evaluate((tabs) => {
       const stripRect = tabs.getBoundingClientRect();
       const contentLeft = stripRect.left + tabs.clientLeft;
@@ -663,6 +679,7 @@ test(UX09_TEXT_REFLOW_SCENARIO, async () => {
     screenshots.push(await screenshotRecord(page, configured.screenshots[0]));
 
     failureDiagnostics = { ...failureDiagnostics, stage: 'local-axis-reachability' };
+    await recordStage();
     const axes: LocalAxisMetric[] = [];
     axes.push(await localAxisMetric(page, '.document-tab-viewport', 'x'));
     axes.push(await localAxisMetric(page, '.context-bar', 'x', { admitContainedZeroRange: true }));
@@ -677,14 +694,14 @@ test(UX09_TEXT_REFLOW_SCENARIO, async () => {
     controls.push(await containedControl(page.getByRole('button', { name: 'All open documents' }), 'All open documents'));
     controls.push(await containedControl(page.getByTitle('Set exact half-pixel symmetry axes for this sprite'), 'Symmetry setup'));
     controls.push(await containedControl(page.getByRole('button', { name: 'Palette picker', exact: true }), 'Palette picker'));
-    controls.push(await containedControl(page.getByRole('tab', { name: 'Generate', exact: true }), 'Generate inspector tab'));
+    controls.push(await containedControl(page.getByRole('tab', { name: 'Activity', exact: true }), 'Activity inspector tab'));
     controls.push(await containedControl(firstFrame, 'maximum-duration frame'));
     controls.push(await containedControl(page.getByRole('button', { name: 'Zoom in' }), 'Zoom in'));
 
     const layersTab = page.getByRole('tab', { name: 'Layers', exact: true });
     await layersTab.focus();
     await page.keyboard.press('End');
-    await expect(page.getByRole('tab', { name: 'Generate', exact: true })).toBeFocused();
+    await expect(page.getByRole('tab', { name: 'Activity', exact: true })).toBeFocused();
     await page.keyboard.press('Home');
     await expect(layersTab).toBeFocused();
     screenshots.push(await screenshotRecord(page, configured.screenshots[1]));
@@ -711,7 +728,7 @@ test(UX09_TEXT_REFLOW_SCENARIO, async () => {
 
     await page.getByRole('button', { name: 'Pixel-perfect pencil', exact: true }).click();
     await page.getByRole('tab', { name: 'Layers', exact: true }).click();
-    await page.locator('.palette-grid .swatch').nth(1).click();
+    await page.getByRole('group', { name: 'Indexed palette colors' }).getByRole('button').nth(1).click();
     const canvasBounds = await pixelCanvas.boundingBox();
     if (!canvasBounds) throw new Error('The UX-09 pixel canvas has no rendered bounds.');
     const pointOnCanvas = { x: canvasBounds.x + canvasBounds.width / 2, y: canvasBounds.y + canvasBounds.height / 2 };
@@ -755,6 +772,7 @@ test(UX09_TEXT_REFLOW_SCENARIO, async () => {
     screenshots.push(await screenshotRecord(page, configured.screenshots[2]));
 
     failureDiagnostics = { ...failureDiagnostics, stage: 'renderer-request-census' };
+    await recordStage();
     expect(unexpectedRendererRequests).toEqual([]);
     for (const path of [configured.paths.retiredProviderStore, configured.paths.retiredAuthorityStore, configured.paths.forbiddenNetwork]) {
       expect(await access(path).then(() => true, () => false), `${path} must remain absent`).toBe(false);

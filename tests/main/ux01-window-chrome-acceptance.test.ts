@@ -478,7 +478,10 @@ describe('UX-01 exact-package native window-chrome preparation', () => {
     ]);
     for (const marker of [
       'CGWindowListCopyWindowInfo', 'kCGWindowOwnerPID', 'kCGWindowNumber', 'CGPreflightPostEventAccess',
-      'CGEventCreateMouseEvent', 'CGEventSetFlags', 'kCGEventFlagMaskAlternate', 'CGEventPostToPid',
+      'mouseEventWithType:nativeType', 'windowNumber:windowId', 'CGEventCreateCopy',
+      'location:location', 'roundTrip.windowNumber != windowId',
+      'roundTrip.locationInWindow.x - location.x', 'roundTrip.locationInWindow.y - location.y',
+      'CGEventSetFlags', 'kCGEventFlagMaskAlternate', 'CGEventPostToPid',
       'NSRunningApplication', 'frontmostApplication', 'activateWithOptions:0', 'runUntilDate:',
       'standardWindowButton:NSWindowCloseButton',
       'standardWindowButton:NSWindowMiniaturizeButton', 'standardWindowButton:NSWindowZoomButton',
@@ -487,7 +490,23 @@ describe('UX-01 exact-package native window-chrome preparation', () => {
     expect(driver.indexOf('[command isEqualToString:@"preflight"]')).toBeLessThan(driver.indexOf('ParseInteger(argv[2], @"owner PID"'));
     expect(driver).not.toContain('CGRequestPostEventAccess');
     expect(driver).not.toContain('AXUIElement');
-    expect(driver).not.toContain('CGEventPost(');
+    expect(driver.match(/CGEventPost\(/g)).toHaveLength(1);
+    expect(driver).toContain('CGEventPost(kCGSessionEventTap, event)');
+    expect(driver).toContain('if (dragging) {\n      PostBoundedSessionDrag(');
+    for (const marker of [
+      'AdmitSessionDragPoint(pid, windowId, initial, start, end, points[step])',
+      'NSApplication *application = [NSApplication sharedApplication]',
+      'application.activationPolicy != NSApplicationActivationPolicyProhibited',
+      'application.windows.count != 0',
+      'windowNumberAtPoint:screenPoint belowWindowWithWindowNumber:0', 'hitWindow != windowId',
+      'movement >= MIN(0.0, delta) - tolerance', 'movement <= MAX(0.0, delta) + tolerance',
+      'fabs(delta) <= 120.0', 'CGEventSourceButtonState', 'CGEventSourceFlagsState',
+      'atexit(ReleasePendingDrag)', 'sigaction(SIGTERM', 'PendingDragRelease = releases[step]',
+      'CGEventSetIntegerValueField(event, kCGMouseEventNumber, 1)',
+      'mouseDownNumber = ++eventNumber', 'eventNumber:nativeEventNumber',
+      'sessionDragPostsCompleted=%u, releasePending=%s',
+    ]) expect(driver).toContain(marker);
+    expect(driver).not.toContain('CGEventSetLocation(');
     expect(driver).not.toContain('NSApplicationActivateIgnoringOtherApps');
     expect(driver).toContain('bounds.size.width < 320.0 || bounds.size.height < 240.0');
     expect(driver).not.toContain('activateFromApplication');
@@ -582,7 +601,7 @@ describe('UX-01 exact-package native window-chrome preparation', () => {
     const initialDeliveryArm = spec.indexOf('const initialDeliveryArm = await armNativeClickDelivery(page);');
     const initialActionAdmission = spec.indexOf('const initialClickAdmission = await captureActionReadySnapshot(');
     const initialTargetMapping = spec.indexOf('const initialInteractiveClick = mapUx01RendererHitTargetToQuartzLocal(');
-    const initialNativePost = spec.indexOf('configured.driverExecutable, ownerPid, initialClickAdmission.snapshot.window');
+    const initialNativePost = spec.indexOf('configured.driverExecutable, ownerPid, initialClickAdmission.snapshot,');
     expect([initialTargetObservation, initialDeliveryArm, initialActionAdmission, initialTargetMapping, initialNativePost]
       .every((index) => index >= 0)).toBe(true);
     expect([initialTargetObservation, initialDeliveryArm, initialActionAdmission, initialTargetMapping, initialNativePost])
@@ -591,7 +610,7 @@ describe('UX-01 exact-package native window-chrome preparation', () => {
     for (const admission of [
       'initialClickAdmission', 'noDragAdmission', 'dragAdmission', 'zoomAdmission',
       'zoomRestoreAdmission', 'minimizeAdmission', 'closeAdmission',
-    ]) expect(spec).toContain(`${admission}.snapshot.window`);
+    ]) expect(spec).toContain(`configured.driverExecutable, ownerPid, ${admission}.snapshot,`);
     expect(spec).toContain('before=${JSON.stringify(baseline.geometry)}; current=${JSON.stringify(snapshot.geometry)}.');
     expect(spec).not.toContain('postClick(configured.driverExecutable, ownerPid, shownInspection.windows[0], closePoint)');
     expect(spec).not.toContain('newCDPSession');
@@ -723,7 +742,10 @@ describe('UX-01 exact-package native window-chrome preparation', () => {
     expect(section).toContain('Raw native and renderer records are retained before every assertion');
     expect(section).toContain('before the test can create its profile');
     expect(section).toContain('fails closed unless it returns true');
-    expect(section).toContain('rechecks that permission before exact activation and immediately before every exact-PID action');
+    expect(section).toContain('rechecks permission before exact activation and native actions');
+    expect(section).toContain('supersedes the earlier process-only drag design');
+    expect(section).toContain('unobscured point ownership before every normal post');
+    expect(section).toContain('requires the same exclusive native desktop reservation as Computer Use');
     expect(section).toContain('12×11 px');
     expect(section).toContain('without moving the user-visible controls');
     expect(section).toContain('Option-click');

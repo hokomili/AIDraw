@@ -30,11 +30,13 @@ interface McpConnection {
 interface DiscoverySchema {
   const?: unknown;
   description?: string;
+  enum?: string[];
   properties?: Record<string, DiscoverySchema>;
   required?: string[];
   oneOf?: DiscoverySchema[];
   anyOf?: DiscoverySchema[];
   additionalProperties?: boolean;
+  type?: string;
 }
 
 function parseMcp(text: string): McpMessage {
@@ -108,8 +110,11 @@ async function sha256(path: string): Promise<string> {
   return createHash('sha256').update(await readFile(path)).digest('hex').toUpperCase();
 }
 
-function actionBranch(schema: DiscoverySchema | undefined, action: string): DiscoverySchema | undefined {
-  return [...(schema?.oneOf ?? []), ...(schema?.anyOf ?? [])].find((branch) => branch.properties?.action?.const === action);
+function expectFlatActionSchema(schema: DiscoverySchema | undefined, actions: string[], fields: string[]): void {
+  expect(schema).toMatchObject({ type: 'object', required: ['action'], additionalProperties: false });
+  expect(schema?.properties?.action?.enum).toEqual(actions);
+  expect(Object.keys(schema?.properties ?? {})).toEqual(expect.arrayContaining(['action', ...fields]));
+  expect(JSON.stringify(schema)).not.toMatch(/"(?:oneOf|anyOf|allOf)"/);
 }
 
 test(scenarioName, async () => {
@@ -164,7 +169,7 @@ test(scenarioName, async () => {
     expect(instructions).toContain('aidraw_help');
     expect(instructions).toContain('document_manage list');
     expect(instructions).toContain('canvas_observe');
-    expect(instructions).toContain('A human alone approves');
+    expect(instructions).toContain('a human alone approves in AIDraw unless the launch explicitly declared separate folder authority');
 
     const listedToolsMessage = await postMcp(connection.url, owner.headers, 2, 'tools/list', {});
     const tools = (listedToolsMessage.result?.tools ?? []) as Array<{ name: string; inputSchema?: DiscoverySchema; outputSchema?: DiscoverySchema }>;
@@ -174,8 +179,12 @@ test(scenarioName, async () => {
       'document_manage', 'asset_import', 'document_export', 'job_manage',
     ]);
     expect(new Set(toolNames).size).toBe(9);
-    expect(actionBranch(tools.find((tool) => tool.name === 'document_manage')?.inputSchema, 'save-as')).toMatchObject({ required: ['action', 'documentId', 'path'], additionalProperties: false });
-    expect(actionBranch(tools.find((tool) => tool.name === 'job_manage')?.inputSchema, 'wait')).toMatchObject({ required: ['action', 'jobId'], additionalProperties: false });
+    const documentSchema = tools.find((tool) => tool.name === 'document_manage')?.inputSchema;
+    expectFlatActionSchema(documentSchema, ['list', 'new', 'activate', 'open', 'save', 'save-as', 'close'], ['documentId', 'path']);
+    expect(documentSchema?.properties?.path?.description).toContain('open/save-as only');
+    const jobSchema = tools.find((tool) => tool.name === 'job_manage')?.inputSchema;
+    expectFlatActionSchema(jobSchema, ['list', 'inspect', 'wait', 'approve-dependent', 'cancel', 'start-batch', 'resume-batch'], ['jobId', 'timeoutMs']);
+    expect(jobSchema?.properties?.jobId?.description).toContain('owner-scoped job ID');
     expect(tools.find((tool) => tool.name === 'aidraw_help')?.outputSchema?.properties?.guideUri?.const).toBe('aidraw://guide');
 
     const helpCall = await callTool(connection.url, owner.headers, 3, 'aidraw_help', { topic: 'quickstart' });
@@ -191,6 +200,17 @@ test(scenarioName, async () => {
     const observed = (await callTool(connection.url, owner.headers, 6, 'canvas_observe', { documentId })).value;
     expect(observed).toMatchObject({ document: { id: documentId }, revision: expect.any(Number), currentRevision: expect.any(Number) });
     const revisionBefore = Number(observed.revision);
+
+    // Flat discovery preserves strict conditional validation at the server boundary.
+    const incompleteActions = [
+      { name: 'document_manage', arguments: { action: 'save-as', documentId } },
+      { name: 'document_manage', arguments: { action: 'save-as', path: forbiddenTargetPath } },
+      { name: 'job_manage', arguments: { action: 'wait' } },
+    ];
+    for (const [index, request] of incompleteActions.entries()) {
+      const rejected = await postMcp(connection.url, owner.headers, 100 + index, 'tools/call', request);
+      expect(rejected.result?.isError).toBe(true);
+    }
 
     const appliedCall = await callTool(connection.url, owner.headers, 7, 'canvas_apply', {
       documentId,
@@ -230,7 +250,7 @@ test(scenarioName, async () => {
     const guideText = String(((guideMessage.result?.contents ?? []) as Array<{ text?: string }>)[0]?.text ?? '');
     expect(guideText).toContain('Reliable cold start');
     expect(guideText).toContain('Conditional action contracts');
-    expect(guideText).toContain('Only a human can approve');
+    expect(guideText).toContain('only a human can approve in AIDraw');
 
     for (const sentinel of [trustSettingsPath, retiredProviderStorePath, forbiddenNetworkPath, tokenPath]) expect(await access(sentinel).then(() => true, () => false)).toBe(false);
 
