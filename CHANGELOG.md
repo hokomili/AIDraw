@@ -12,6 +12,7 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 - Keep gradient stop position inputs mounted while entering multiple digits; Apply remains the single canonical edit.
 - Preserve inherited group placement and hidden children in hybrid PDF exports, including clipped fallbacks imported from nonzero SVG viewBoxes.
 - Encode JPEG and WebP at quality 92/100 instead of passing a fractional value to the native encoder. Export reports state the lossy quality and each format's transparency behavior.
+- Invalidate a re-slice acknowledgement when its source, source dimensions, tileset revision or draft/remap changes, requiring review of the current plan before Apply.
 - Prepare the first release candidate for independent Level 3 and native package acceptance. This version is not a readiness claim; tagging remains gated by the release checklist.
 - Patch fast-uri, xmldom, js-yaml, Hono and Vitest security advisories while retaining the signed registry dependency policy.
 - Keep AIDraw's background-engine startup flag out of Chromium's headless graphics mode so an editor attached later paints normally on macOS. Preserve silent startup, targeted show, detach/reattach and graceful engine shutdown.

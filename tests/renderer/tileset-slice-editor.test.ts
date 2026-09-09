@@ -10,6 +10,7 @@ import {
   TilesetSliceReview,
   type TilesetSliceReviewProps,
 } from '../../src/renderer/components/TilesetSliceEditor';
+import { tilesetSliceReviewIdentity } from '../../src/renderer/components/tileset-slice-review';
 import type { TilesetResliceImpact } from '../../src/common/tileset-reslice';
 
 function descendantElements(node: ReactNode): ReactElement[] {
@@ -48,6 +49,33 @@ function reviewProps(overrides: Partial<TilesetSliceReviewProps> = {}): TilesetS
 }
 
 describe('tileset source-sheet review presentation', () => {
+  it('invalidates a reviewed plan when source geometry, metadata revision or draft/remap changes', () => {
+    const source = createPixelSprite('Review source', 32, 16);
+    const tileset = createPixelTileset('Review tiles', source.id, 16, 16, 2, 1);
+    const draft = { tileWidth: '8', tileHeight: '16', margin: '0', spacing: '0' };
+    const reviewed = tilesetSliceReviewIdentity(tileset, source, draft, 'source-position');
+    expect(tilesetSliceReviewIdentity(structuredClone(tileset), structuredClone(source), { ...draft }, 'source-position')).toBe(reviewed);
+    const changed = [
+      tilesetSliceReviewIdentity(tileset, { ...source, height: 32 }, draft, 'source-position'),
+      tilesetSliceReviewIdentity(tileset, { ...source, revision: source.revision + 1 }, draft, 'source-position'),
+      tilesetSliceReviewIdentity(tileset, { ...source, id: 'other-source' }, draft, 'source-position'),
+      tilesetSliceReviewIdentity({ ...tileset, revision: tileset.revision + 1 }, source, draft, 'source-position'),
+      tilesetSliceReviewIdentity(tileset, undefined, draft, 'source-position'),
+      tilesetSliceReviewIdentity(tileset, source, { ...draft, tileWidth: '4' }, 'source-position'),
+      tilesetSliceReviewIdentity(tileset, source, draft, 'tile-id'),
+    ];
+    for (const identity of changed) {
+      expect(identity).not.toBe(reviewed);
+      const markup = renderToStaticMarkup(createElement(TilesetSliceReview, reviewProps({
+        result: { kind: 'plan', columns: 4, rows: 2, impact: ordinaryImpact },
+        layoutChanged: true, requiresAcknowledgement: true, acknowledged: reviewed === identity,
+      })));
+      expect(markup).toContain('<button type="button" class="primary" disabled="">Apply re-slice</button>');
+    }
+    const sourceBinding = readFile(new URL('../../src/renderer/components/TilesetSliceEditor.tsx', import.meta.url), 'utf8');
+    return expect(sourceBinding).resolves.toContain('const acknowledged = acknowledgedReview === reviewIdentity;');
+  });
+
   it('describes every non-color overlay cue and connects the bounded preview to the full legend', () => {
     const legend = renderToStaticMarkup(createElement(TilesetSliceLegend, { id: 'slice-review-legend' }));
     expect(legend).toContain('id="slice-review-legend" aria-label="Slice preview overlay legend"');

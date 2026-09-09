@@ -939,6 +939,64 @@ test('commits release coordinates and batched pointer samples without leaving lo
   }
 });
 
+test('requires renewed re-slice review after the source sheet changes', async () => {
+  const page = await launch();
+  await page.evaluate(async () => window.aidraw.newDocument({ kind: 'project', name: 'Bound re-slice review', width: 32, height: 16 }));
+  await page.getByRole('tab', { name: 'Assets', exact: true }).click();
+  const assets = page.locator('.assets-panel');
+  await assets.getByRole('button', { name: 'Tileset', exact: true }).click();
+  const fixture = await page.evaluate(async () => {
+    const document = (await window.aidraw.bootstrap()).activeDocument;
+    if (!document || document.kind !== 'pixel') throw new Error('Expected pixel document.');
+    const tileset = Object.values(document.pixelAssets).find((asset) => asset.type === 'tileset');
+    if (!tileset || !tileset.spriteAssetId) throw new Error('Expected atlas.');
+    const result = await window.aidraw.applyTransaction({
+      id: 'tx-reslice-metadata', clientOperationId: 'reslice-metadata', documentId: document.id,
+      actor: { id: 'human', kind: 'human', name: 'Human', color: '#31a6a0' }, label: 'Seed reviewed metadata', createdAt: new Date().toISOString(),
+      operations: [{ kind: 'pixel.asset.replace', expectedRevision: tileset.revision, asset: { ...tileset, tiles: {
+        0: { id: 0, sourceX: 0, sourceY: 0, probability: 1, animation: [{ tileId: 1, durationMs: 100 }], collisions: [], properties: {} },
+        1: { id: 1, sourceX: 16, sourceY: 0, probability: 1, animation: [], collisions: [], properties: { label: 'Preserve me' } },
+      } } }], playback: { mode: 'instant', speed: 1 },
+    });
+    return { status: result.status, documentId: document.id, tilesetId: tileset.id, sourceId: tileset.spriteAssetId, tilesetName: tileset.name };
+  });
+  expect(fixture.status).toBe('committed');
+  await assets.locator('.pixel-asset-list button').filter({ hasText: fixture.tilesetName }).click();
+  await page.getByRole('tab', { name: 'Layers', exact: true }).click();
+  const slice = page.locator('.tileset-slice-editor');
+  await slice.getByLabel('Tile width', { exact: true }).fill('8');
+  await expect(slice.getByRole('status')).toContainText('Planned sheet: 4 × 1 · 4 tiles');
+  const acknowledgement = slice.getByRole('checkbox');
+  const apply = slice.getByRole('button', { name: 'Apply re-slice', exact: true });
+  await acknowledgement.check(); await expect(apply).toBeEnabled();
+  const sourceChange = await page.evaluate(async ({ documentId, sourceId }) => {
+    const document = (await window.aidraw.bootstrap()).activeDocument;
+    if (!document || document.kind !== 'pixel') throw new Error('Expected pixel document.');
+    const source = document.pixelAssets[sourceId]; if (source.type !== 'sprite') throw new Error('Expected source sprite.');
+    return window.aidraw.applyTransaction({
+      id: 'tx-reslice-source-growth', clientOperationId: 'reslice-source-growth', documentId,
+      actor: { id: 'reslice-source-agent', kind: 'agent', name: 'Source editor', color: '#31a6a0' }, label: 'Expand source sheet', createdAt: new Date().toISOString(),
+      operations: [{ kind: 'pixel.asset.replace', asset: { ...source, height: 32 }, expectedRevision: source.revision }], playback: { mode: 'instant', speed: 1 },
+    });
+  }, fixture);
+  expect(sourceChange.status).toBe('committed');
+  await expect(slice.getByRole('status')).toContainText('Planned sheet: 4 × 2 · 8 tiles');
+  await expect(acknowledgement).not.toBeChecked(); await expect(apply).toBeDisabled();
+  const current = () => page.evaluate(async ({ tilesetId, sourceId }) => {
+    const document = (await window.aidraw.bootstrap()).activeDocument;
+    if (!document || document.kind !== 'pixel') throw new Error('Expected pixel document.');
+    return { revision: document.revision, tileset: document.pixelAssets[tilesetId], source: document.pixelAssets[sourceId] };
+  }, fixture);
+  const beforeApply = await current();
+  expect(beforeApply.tileset).toMatchObject({ tileWidth: 16, columns: 2, rows: 1 });
+  await acknowledgement.check(); await apply.click();
+  await expect.poll(async () => (await current()).tileset).toMatchObject({ tileWidth: 8, columns: 4, rows: 2, tiles: { 0: { animation: [{ tileId: 2, durationMs: 100 }] }, 2: { properties: { label: 'Preserve me' } } } });
+  expect((await current()).revision).toBe(beforeApply.revision + 1);
+  await page.getByTitle('Undo', { exact: true }).click();
+  await expect.poll(async () => (await current()).tileset).toMatchObject({ tileWidth: 16, columns: 2, rows: 1, tiles: { 0: { animation: [{ tileId: 1, durationMs: 100 }] }, 1: { properties: { label: 'Preserve me' } } } });
+  expect((await current()).source).toEqual(beforeApply.source);
+});
+
 test('retains complete animation numeric drafts and commits once without losing focus', async () => {
   const page = await launch();
   await page.evaluate(async () => window.aidraw.newDocument({ kind: 'project', name: 'Tile animation numeric editing', width: 256, height: 16 }));

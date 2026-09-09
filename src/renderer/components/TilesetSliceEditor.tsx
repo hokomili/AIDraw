@@ -8,6 +8,7 @@ import {
   type TilesetSliceLayout,
 } from '../../common/tileset-reslice';
 import { drawSpriteThumbnail } from '../canvas/pixel-bitmap';
+import { tilesetSliceReviewIdentity, type SliceDraft } from './tileset-slice-review';
 
 interface TilesetSliceEditorProps {
   palette: PixelDocument['palette'];
@@ -15,13 +16,6 @@ interface TilesetSliceEditorProps {
   sourceSprite?: PixelSprite;
   selectedTileId: number;
   onCommit: (tileset: PixelTileset, selectedTileId: number, impact: TilesetResliceImpact) => void;
-}
-
-interface SliceDraft {
-  tileWidth: string;
-  tileHeight: string;
-  margin: string;
-  spacing: string;
 }
 
 function draftFor(tileset: PixelTileset): SliceDraft {
@@ -109,7 +103,7 @@ export function TilesetSliceReview({
 export function TilesetSliceEditor({ palette, tileset, sourceSprite, selectedTileId, onCommit }: TilesetSliceEditorProps) {
   const [draft, setDraft] = useState<SliceDraft>(() => draftFor(tileset));
   const [remap, setRemap] = useState<TilesetMetadataRemap>('source-position');
-  const [acknowledged, setAcknowledged] = useState(false);
+  const [acknowledgedReview, setAcknowledgedReview] = useState<string>();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const patternId = useId().replaceAll(':', '');
   const legendId = `${patternId}-legend`;
@@ -140,6 +134,11 @@ export function TilesetSliceEditor({ palette, tileset, sourceSprite, selectedTil
   const plan = 'plan' in planned ? planned.plan : undefined;
   const layoutChanged = Boolean(plan && (plan.tileset.tileWidth !== tileset.tileWidth || plan.tileset.tileHeight !== tileset.tileHeight || plan.tileset.margin !== tileset.margin || plan.tileset.spacing !== tileset.spacing || plan.tileset.columns !== tileset.columns || plan.tileset.rows !== tileset.rows));
   const requiresAcknowledgement = Boolean(plan && (plan.impact.reframedMetadataTiles > 0 || plan.impact.remappedMetadataTileIds > 0 || totalLoss(plan.impact) > 0));
+  // Bind the acknowledgement to the reviewed inputs in the same render. An
+  // external source/metadata change must disable Apply before any effect runs.
+  const reviewIdentity = tilesetSliceReviewIdentity(tileset, sourceSprite, draft, remap);
+  const acknowledged = acknowledgedReview === reviewIdentity;
+  const setAcknowledged = (value: boolean) => setAcknowledgedReview(value ? reviewIdentity : undefined);
 
   const selectedTile = tileset.tiles[selectedTileId] ?? {
     sourceX: tileset.margin + selectedTileId % tileset.columns * (tileset.tileWidth + tileset.spacing),
