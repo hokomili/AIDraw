@@ -37,6 +37,7 @@ import {
   copySelectionToClipboard,
   pasteFromClipboard,
   readPixelSelectionFromClipboard,
+  writeClipboardText,
   type ClipboardWorkflowDependencies,
 } from './clipboard-workflows';
 import { buildCheckpointComparison } from './checkpoint-comparison';
@@ -697,6 +698,7 @@ function registerIpc(): void {
   });
   handle(IPC.copySelection, (_event, objectIds: string[]) => copySelection(Array.isArray(objectIds) ? objectIds : []));
   handle(IPC.pasteClipboard, () => pasteClipboard());
+  handle(IPC.writeClipboardText, (_event, value: unknown) => writeClipboardText(clipboard, value));
   handle(IPC.writePixelSelectionClipboard, (_event, value: unknown) => writePixelSelectionClipboard(value));
   handle(IPC.readPixelSelectionClipboard, (_event, request?: unknown) => readPixelSelectionClipboard(request));
   handle(IPC.replayTrace, async (_event, documentId: string, transactionId: string) => {

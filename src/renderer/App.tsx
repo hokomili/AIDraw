@@ -1,3 +1,4 @@
+import { CopyTextButton } from './components/CopyTextButton';
 import {
   useCallback,
   useEffect,
@@ -4754,7 +4755,7 @@ function AgentSetupResultDialog({
           <div className="agent-setup-snippet">
             <span>Stable stdio configuration</span>
             <code>{result.setupSnippet}</code>
-            <button type="button" onClick={() => void navigator.clipboard.writeText(result.setupSnippet!)}>Copy configuration</button>
+            <CopyTextButton text={result.setupSnippet} label="Copy configuration" />
           </div>
         )}
         <div className="restart-required"><span>Automatic reconnect</span><strong>Keep this configuration across AIDraw restarts.</strong><p>The bridge resolves each live engine internally; no URL, bearer, password, or per-launch value is stored in the client.</p></div>

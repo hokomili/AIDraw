@@ -34,7 +34,16 @@ import {
 
 export const AIDRAW_CLIPBOARD_HTML_VERSION = 1;
 export const MAX_CLIPBOARD_HTML_BYTES = 16 * 1024 * 1024;
+export const MAX_CLIPBOARD_TEXT_BYTES = 16 * 1024 * 1024;
 export const MAX_CLIPBOARD_FRAGMENT_BASE64_CHARACTERS = Math.ceil(MAX_FRAGMENT_BYTES / 3) * 4;
+
+export function writeClipboardText(clipboard: { writeText(text: string): void }, value: unknown): { copied: true } {
+  if (typeof value !== 'string') throw new Error('Clipboard text must be a string.');
+  if (Buffer.byteLength(value, 'utf8') > MAX_CLIPBOARD_TEXT_BYTES) throw new Error('Clipboard text is limited to 16 MiB.');
+  if (value.includes('\0')) throw new Error('Clipboard text cannot contain a null character.');
+  clipboard.writeText(value);
+  return { copied: true };
+}
 
 export interface ClipboardWriteData {
   text: string;

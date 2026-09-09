@@ -396,6 +396,7 @@ export interface AIDrawDesktopAPI {
   exportActiveDocument(format: ExportFormat, options?: ExportOptions): Promise<{ exported: boolean; filePath?: string; warnings: string[]; reportId?: Id; cancelled?: boolean }>;
   copySelection(objectIds: Id[]): Promise<{ copied: boolean; kind?: string }>;
   pasteClipboard(): Promise<ApplyTransactionResponse>;
+  writeClipboardText(text: string): Promise<{ copied: true }>;
   writePixelSelectionClipboard(fragment: PixelSelectionFragment): Promise<{ copied: true }>;
   readPixelSelectionClipboard(request?: PixelSelectionPngPasteRequest): Promise<PixelSelectionClipboardReadResult>;
   replayTrace(documentId: Id, transactionId: Id): Promise<{ replaying: boolean; reason?: string }>;
@@ -462,6 +463,7 @@ export const IPC = {
   exportActiveDocument: 'aidraw:documents:export',
   copySelection: 'aidraw:clipboard:copy',
   pasteClipboard: 'aidraw:clipboard:paste',
+  writeClipboardText: 'aidraw:clipboard:text:write',
   writePixelSelectionClipboard: 'aidraw:clipboard:pixel-selection:write',
   readPixelSelectionClipboard: 'aidraw:clipboard:pixel-selection:read',
   replayTrace: 'aidraw:trace:replay',

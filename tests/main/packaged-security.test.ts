@@ -44,16 +44,16 @@ function secureMainSource(): string {
 
 function securePreloadSource(): string {
   const channels = PACKAGED_PRELOAD_CHANNELS.map((channel, index) => `channel${index}:"${channel}"`).join(',');
-  const invokes = Array.from({ length: 54 }, (_value, index) => `command${index}:()=>electron.ipcRenderer.invoke(channels.channel${index})`).join(',');
+  const invokes = Array.from({ length: 55 }, (_value, index) => `command${index}:()=>electron.ipcRenderer.invoke(channels.channel${index})`).join(',');
   return [
     '"use strict"',
     'const electron=require("electron")',
     `const channels={${channels}}`,
     `const api={${invokes}}`,
-    'electron.ipcRenderer.on(channels.channel54,listenerOne)',
-    'electron.ipcRenderer.removeListener(channels.channel54,listenerOne)',
-    'electron.ipcRenderer.on(channels.channel55,listenerTwo)',
-    'electron.ipcRenderer.removeListener(channels.channel55,listenerTwo)',
+    'electron.ipcRenderer.on(channels.channel55,listenerOne)',
+    'electron.ipcRenderer.removeListener(channels.channel55,listenerOne)',
+    'electron.ipcRenderer.on(channels.channel56,listenerTwo)',
+    'electron.ipcRenderer.removeListener(channels.channel56,listenerTwo)',
     'electron.contextBridge.exposeInMainWorld("aidraw",Object.freeze(api))',
   ].join(';');
 }
@@ -68,7 +68,7 @@ function secureSources() {
 
 describe('packaged Electron security verification', () => {
   it('tracks the complete current typed IPC channel set', () => {
-    expect(PACKAGED_PRELOAD_CHANNELS).toHaveLength(56);
+    expect(PACKAGED_PRELOAD_CHANNELS).toHaveLength(57);
     expect([...PACKAGED_PRELOAD_CHANNELS].sort()).toEqual(Object.values(IPC).sort());
   });
 
@@ -97,7 +97,7 @@ describe('packaged Electron security verification', () => {
       browserWindow: { sandbox: true, contextIsolation: true, nodeIntegration: false },
       denials: { permissions: true, windowOpen: true, navigation: true, webviewAttach: true },
       mcpBridge: { stableLauncher: true, privateDiscovery: true, authenticatedIdentity: true, preReadyUiSuppression: true, perLaunchClientRewriteAbsent: true },
-      preload: { frozenAidrawBridge: true, invokeBindings: 54, eventBindings: 2, fixedChannels: 56 },
+      preload: { frozenAidrawBridge: true, invokeBindings: 55, eventBindings: 2, fixedChannels: 57 },
     });
   });
 

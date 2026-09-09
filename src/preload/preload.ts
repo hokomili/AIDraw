@@ -45,6 +45,7 @@ const api: AIDrawDesktopAPI = {
   exportActiveDocument: (format, options) => ipcRenderer.invoke(IPC.exportActiveDocument, format, options),
   copySelection: (objectIds) => ipcRenderer.invoke(IPC.copySelection, objectIds),
   pasteClipboard: () => ipcRenderer.invoke(IPC.pasteClipboard),
+  writeClipboardText: (text) => ipcRenderer.invoke(IPC.writeClipboardText, text),
   writePixelSelectionClipboard: (fragment) => ipcRenderer.invoke(IPC.writePixelSelectionClipboard, fragment),
   readPixelSelectionClipboard: (request) => ipcRenderer.invoke(IPC.readPixelSelectionClipboard, request),
   replayTrace: (documentId, transactionId) => ipcRenderer.invoke(IPC.replayTrace, documentId, transactionId),

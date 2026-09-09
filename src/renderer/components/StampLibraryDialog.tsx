@@ -62,7 +62,7 @@ export function StampLibraryDialog({ document, map, onApply, onClose }: StampLib
       const serialized = map
         ? portable ? serializePortableTileStampKit(document, map) : serializeTileStampLibrary(document, map)
         : serializePixelStampLibrary(document);
-      await navigator.clipboard.writeText(serialized);
+      await window.aidraw.writeClipboardText(serialized);
       setNotice(`Copied ${currentCount} ${kind} stamp${currentCount === 1 ? '' : 's'} as ${portable ? 'a portable AIDraw kit' : 'AIDraw exact-reference JSON'}.`);
     } catch (caught) { setError(errorMessage(caught)); }
   };

@@ -54,7 +54,7 @@ export function BrushLibraryDialog({ document, onApply, onClose }: BrushLibraryD
     setError(undefined);
     setNotice(undefined);
     try {
-      await navigator.clipboard.writeText(serializeBrushLibrary(document));
+      await window.aidraw.writeClipboardText(serializeBrushLibrary(document));
       setNotice(`Copied ${currentCount} custom brush preset${currentCount === 1 ? '' : 's'} as AIDraw JSON.`);
     } catch (caught) { setError(errorMessage(caught)); }
   };

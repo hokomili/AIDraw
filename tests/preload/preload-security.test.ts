@@ -63,6 +63,7 @@ const invokeChannels = {
   exportActiveDocument: IPC.exportActiveDocument,
   copySelection: IPC.copySelection,
   pasteClipboard: IPC.pasteClipboard,
+  writeClipboardText: IPC.writeClipboardText,
   writePixelSelectionClipboard: IPC.writePixelSelectionClipboard,
   readPixelSelectionClipboard: IPC.readPixelSelectionClipboard,
   replayTrace: IPC.replayTrace,
@@ -108,7 +109,7 @@ describe('preload window.aidraw security contract', () => {
 
   it('exposes one frozen, function-only, exact allowlist with no generic primitive', () => {
     const expectedKeys = [...Object.keys(invokeChannels), ...subscriptionMethods].sort();
-    expect(expectedKeys).toHaveLength(56);
+    expect(expectedKeys).toHaveLength(57);
     expect(Object.keys(bridge).sort()).toEqual(expectedKeys);
     expect(Object.getOwnPropertySymbols(bridge)).toEqual([]);
     expect(Object.isFrozen(bridge)).toBe(true);

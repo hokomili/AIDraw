@@ -21,6 +21,7 @@ import {
   AIDRAW_CLIPBOARD_HTML_VERSION,
   MAX_CLIPBOARD_FRAGMENT_BASE64_CHARACTERS,
   MAX_CLIPBOARD_HTML_BYTES,
+  MAX_CLIPBOARD_TEXT_BYTES,
   assertClipboardImageGeometry,
   clipboardPngAsset,
   copyPixelSelectionToClipboard,
@@ -30,6 +31,7 @@ import {
   pixelSelectionPngDocument,
   readPixelSelectionFromClipboard,
   serializeAIDrawClipboardHtml,
+  writeClipboardText,
   type ClipboardPng,
   type ClipboardWorkflowDependencies,
   type ClipboardWriteData,
@@ -40,6 +42,31 @@ import { RecoveryJournal } from '@main/journal';
 import { quantizeImageToPalette } from '@main/quantize-image';
 import { MAX_INLINE_ASSET_BYTES } from '@main/transaction-policy';
 import { describe, expect, it, vi } from 'vitest';
+
+describe('bounded native clipboard text', () => {
+  it('preserves JSON, Unicode, whitespace and the exact UTF-8 size boundary', () => {
+    const clipboard = { writeText: vi.fn() };
+    for (const text of ['{\n  "font": "Tiny Ω 字"\n}\n', '', 'é'.repeat(MAX_CLIPBOARD_TEXT_BYTES / 2)]) {
+      clipboard.writeText.mockClear();
+      expect(writeClipboardText(clipboard, text)).toEqual({ copied: true });
+      expect(clipboard.writeText).toHaveBeenCalledExactlyOnceWith(text);
+    }
+  });
+
+  it('rejects wrong types, oversized UTF-8 and null characters before touching the clipboard', () => {
+    const clipboard = { writeText: vi.fn() };
+    for (const value of [null, {}, ['text'], 1, 'a'.repeat(MAX_CLIPBOARD_TEXT_BYTES + 1), 'é'.repeat(MAX_CLIPBOARD_TEXT_BYTES / 2) + 'é', 'prefix\0suffix']) {
+      expect(() => writeClipboardText(clipboard, value)).toThrow();
+      expect(clipboard.writeText).not.toHaveBeenCalled();
+    }
+  });
+
+  it('propagates native failure without reporting success', () => {
+    const clipboard = { writeText: vi.fn(() => { throw new Error('Native clipboard unavailable'); }) };
+    expect(() => writeClipboardText(clipboard, 'font JSON')).toThrow('Native clipboard unavailable');
+    expect(clipboard.writeText).toHaveBeenCalledExactlyOnceWith('font JSON');
+  });
+});
 
 function illustrationFixture(): { document: ReturnType<typeof createIllustrationDocument>; shape: ShapeObject } {
   const document = createIllustrationDocument('Clipboard illustration');

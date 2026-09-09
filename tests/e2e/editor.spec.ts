@@ -6,8 +6,10 @@ import { access, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from '
 import { createServer } from 'node:net';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { createCanvas } from '@napi-rs/canvas';
-import { HUMAN_ACTOR, readPixel, readTileAt, type Actor, type IllustrationDocument, type PixelDocument, type PixelSprite } from '@aidraw/core';
+import { BUILT_IN_RASTER_BRUSH_PRESETS, HUMAN_ACTOR, readPixel, readTileAt, type Actor, type IllustrationDocument, type PixelDocument, type PixelSprite } from '@aidraw/core';
 import UPNG from 'upng-js';
+import { serializeBrushLibrary } from '../../src/common/brush-library-interchange';
+import { serializePixelStampLibrary } from '../../src/common/stamp-library-interchange';
 import {
   UX11_BATCH_E2E_AUDIT_FILE,
   UX11_BATCH_E2E_CONNECTION_FILE,
@@ -493,6 +495,87 @@ test('fits small checkpoint previews at a shared scale without hiding resize dif
   await inspectPreviews(32);
 });
 
+// This probe reads an OS paste event in a temporary textarea; it never reads the
+// clipboard through a renderer permission or adds a product clipboard-read API.
+async function pasteCopiedText(dialog: Locator): Promise<string> {
+  await dialog.evaluate((element) => {
+    const probe = document.createElement('textarea');
+    probe.setAttribute('aria-label', 'QA clipboard paste probe');
+    element.append(probe);
+  });
+  const probe = dialog.getByLabel('QA clipboard paste probe', { exact: true });
+  try {
+    await probe.focus();
+    await probe.press(packagedE2ePrimaryShortcut('V'));
+    await expect(probe).not.toHaveValue('');
+    return await probe.inputValue();
+  } finally {
+    await probe.evaluate((element) => element.remove());
+  }
+}
+
+test('copies exact font, brush and stamp JSON through the native clipboard without changing artwork', async () => {
+  const page = await launch();
+  await page.evaluate(async () => window.aidraw.newDocument({ kind: 'sprite', name: 'Font clipboard', width: 32, height: 32 }));
+  await page.getByTitle('Bitmap text', { exact: true }).click();
+  await page.locator('#aidraw-canvas').click();
+  const dialog = page.getByRole('dialog', { name: 'Add bitmap text' });
+  const selectedId = await dialog.getByLabel('Bitmap font asset').inputValue();
+  const before = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument);
+  if (!before || before.kind !== 'pixel') throw new Error('Expected pixel document');
+  const font = before.bitmapFonts.find((entry) => entry.id === selectedId);
+  expect(font).toBeDefined();
+  await dialog.getByRole('button', { name: 'Copy font JSON', exact: true }).click();
+  await expect(dialog.getByRole('status')).toHaveText('Copied to clipboard.');
+  expect(await pasteCopiedText(dialog)).toBe(JSON.stringify({ version: 1, font }, null, 2));
+  await dialog.getByRole('button', { name: 'Copy font JSON', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  expect(await pasteCopiedText(dialog)).toBe(JSON.stringify({ version: 1, font }, null, 2));
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  expect(await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument)).toEqual(before);
+
+  await page.evaluate(async () => {
+    const document = (await window.aidraw.bootstrap()).activeDocument;
+    if (!document || document.kind !== 'pixel') throw new Error('Expected pixel document');
+    const result = await window.aidraw.applyTransaction({ id: 'clipboard-stamp-seed', clientOperationId: 'clipboard-stamp-seed', documentId: document.id,
+      actor: { id: 'human', kind: 'human', name: 'Human', color: '#31a6a0' }, label: 'Seed copied stamp', createdAt: new Date().toISOString(),
+      operations: [{ kind: 'pixel.stamps.replace', stamps: [{ id: 'clipboard-stamp', name: 'Unicode Ω 字', width: 1, height: 1, anchorX: 0, anchorY: 0, cells: [{ x: 0, y: 0, index: 1 }] }] }],
+    });
+    if (result.status !== 'committed') throw new Error('Could not seed stamp');
+  });
+  await page.getByTitle('Stamp', { exact: true }).click();
+  await page.getByRole('button', { name: 'Library JSON', exact: true }).click();
+  const stampDialog = page.getByRole('dialog', { name: 'Pixel stamp library JSON' });
+  const stampBefore = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument);
+  if (!stampBefore || stampBefore.kind !== 'pixel') throw new Error('Expected stamp document');
+  await stampDialog.getByRole('button', { name: 'Copy current JSON', exact: true }).click();
+  await expect(stampDialog.getByRole('status')).toContainText('Copied 1 pixel stamp');
+  expect(await pasteCopiedText(stampDialog)).toBe(serializePixelStampLibrary(stampBefore));
+  await stampDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  expect(await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument)).toEqual(stampBefore);
+
+  await page.evaluate(async (preset) => {
+    const snapshot = await window.aidraw.newDocument({ kind: 'illustration', name: 'Brush clipboard', width: 64, height: 64 });
+    const document = snapshot.activeDocument;
+    if (!document || document.kind !== 'illustration') throw new Error('Expected illustration document');
+    const result = await window.aidraw.applyTransaction({ id: 'clipboard-brush-seed', clientOperationId: 'clipboard-brush-seed', documentId: document.id,
+      actor: { id: 'human', kind: 'human', name: 'Human', color: '#31a6a0' }, label: 'Seed copied brush', createdAt: new Date().toISOString(),
+      operations: [{ kind: 'illustration.brush-presets.replace', presets: [{ ...preset, id: 'clipboard-brush', name: 'Unicode Ω 字' }] }],
+    });
+    if (result.status !== 'committed') throw new Error('Could not seed brush');
+  }, BUILT_IN_RASTER_BRUSH_PRESETS.watercolor);
+  await page.getByTitle('Raster brush', { exact: true }).click();
+  await page.getByRole('button', { name: 'Brush library', exact: true }).click();
+  const brushDialog = page.getByRole('dialog', { name: 'Custom brush library JSON' });
+  const brushBefore = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument);
+  if (!brushBefore || brushBefore.kind !== 'illustration') throw new Error('Expected brush document');
+  await brushDialog.getByRole('button', { name: 'Copy current JSON', exact: true }).click();
+  await expect(brushDialog.getByRole('status')).toContainText('Copied 1 custom brush');
+  expect(await pasteCopiedText(brushDialog)).toBe(serializeBrushLibrary(brushBefore));
+  await brushDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  expect(await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument)).toEqual(brushBefore);
+});
+
 test('shows stable OpenCode MCP bridge settings without rewriting client configuration', async () => {
   const isolatedProfile = await createPackagedE2eProfile(process.cwd(), 'opencode');
   const configPath = join(isolatedProfile, 'opencode.jsonc');
@@ -510,6 +593,9 @@ test('shows stable OpenCode MCP bridge settings without rewriting client configu
   await expect(setup.getByText('One-time client setup', { exact: true })).toBeVisible();
   await expect(setup.getByText('Stable stdio configuration', { exact: true })).toBeVisible();
   await expect(setup.getByText(/no URL, bearer, password, or per-launch value is stored in the client/)).toBeVisible();
+  await setup.getByRole('button', { name: 'Copy configuration', exact: true }).click();
+  await expect(setup.getByRole('status')).toHaveText('Copied to clipboard.');
+  expect(await pasteCopiedText(setup)).toBe(await setup.locator('code').innerText());
   const setupConfig = JSON.parse(await setup.locator('code').innerText()) as { mcp: { aidraw: { type: string; command: string[]; enabled: boolean } } };
   expect(setupConfig.mcp.aidraw.type).toBe('local');
   expect(setupConfig.mcp.aidraw.enabled).toBe(true);

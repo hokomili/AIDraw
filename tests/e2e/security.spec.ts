@@ -26,7 +26,7 @@ const expectedBridgeKeys = [
   'getEngineStatus', 'setEngineStartAtLogin', 'getAgentClientSetup', 'resolveJob',
   'importFiles', 'importPalette', 'exportPalette', 'managePixelLink', 'selectSpriteSheet', 'importSpriteSheet',
   'exportActiveDocument', 'copySelection', 'pasteClipboard', 'replayTrace', 'updateEditorAdvisory',
-  'writePixelSelectionClipboard', 'readPixelSelectionClipboard', 'setOnionSkinPreferences', 'setOrderedDitherPreferences',
+  'writeClipboardText', 'writePixelSelectionClipboard', 'readPixelSelectionClipboard', 'setOnionSkinPreferences', 'setOrderedDitherPreferences',
   'setSpriteSymmetryPreferences',
   'setWorkspaceLayoutPreferences',
   'setShortcutPreferences',
