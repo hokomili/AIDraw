@@ -108,6 +108,7 @@ import {
   textStyleAt,
 } from "@aidraw/core";
 import { packPixelLinks, pixelLinkHealth } from "../common/pixel-links";
+import { addNativePixelLayer } from "../common/pixel-layer-add";
 import type { PaletteImportMode } from "../common/palette-interchange";
 import {
   commitOrderedDitherPhaseDraft,
@@ -5554,67 +5555,7 @@ function RightSidebar({
     if (document.kind !== "pixel") return;
     const asset = document.pixelAssets[document.activeAssetId];
     if (!asset || asset.type === "tileset") return;
-    const next = structuredClone(asset);
-    const timestamp = nowIso();
-    if (next.type === "sprite") {
-      const layer: PixelLayer = {
-        id: createId("layer"),
-        revision: 0,
-        name:
-          kind === "group"
-            ? `Group ${next.layerIds.length + 1}`
-            : `Pixels ${next.layerIds.length + 1}`,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        createdBy: HUMAN_ACTOR.id,
-        type: kind === "group" ? "group" : "pixel",
-        visible: true,
-        locked: false,
-        opacity: 1,
-        blendMode: "normal",
-        childIds: kind === "group" ? [] : undefined,
-      };
-      next.layers[layer.id] = layer;
-      next.layerIds.push(layer.id);
-      if (layer.type === "pixel")
-        for (const frameId of next.frameIds) {
-          const id = createId("cel");
-          next.cels[id] = {
-            id,
-            revision: 0,
-            name: `${layer.name} · ${next.frames[frameId].name}`,
-            createdAt: timestamp,
-            updatedAt: timestamp,
-            createdBy: HUMAN_ACTOR.id,
-            layerId: layer.id,
-            frameId,
-            chunks: {},
-          };
-        }
-    } else {
-      const mapKind = kind === "pixel" ? "tile" : kind;
-      const layer: TilemapLayer = {
-        id: createId("map-layer"),
-        revision: 0,
-        name: `${mapKind === "tile" ? "Tiles" : mapKind === "object" ? "Objects" : "Group"} ${next.layerIds.length + 1}`,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        createdBy: HUMAN_ACTOR.id,
-        type: mapKind,
-        visible: true,
-        locked: false,
-        opacity: 1,
-        chunks: mapKind === "tile" ? {} : undefined,
-        objects: mapKind === "object" ? [] : undefined,
-        childIds: mapKind === "group" ? [] : undefined,
-        offsetX: 0,
-        offsetY: 0,
-        parallaxX: 1,
-        parallaxY: 1,
-      };
-      next.layers[layer.id] = layer;
-      next.layerIds.push(layer.id);
-    }
+    const next = addNativePixelLayer(asset, kind);
     void apply("Add pixel layer", [
       {
         kind: "pixel.asset.replace",

@@ -299,6 +299,76 @@ test('opens the configurable New Document dialog from the native shortcut withou
   expect(await page.evaluate(async () => (await window.aidraw.bootstrap()).documents.length)).toBe(before);
 });
 
+test('adds every native pixel layer kind and duplicates grouped frame content', async () => {
+  const page = await launch();
+  await page.evaluate(async () => window.aidraw.newDocument({ kind: 'sprite', name: 'Native layer additions', width: 16, height: 16 }));
+  const current = async () => {
+    const document = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument);
+    if (!document || document.kind !== 'pixel') throw new Error('Expected pixel document');
+    const asset = document.pixelAssets[document.activeAssetId];
+    if (asset.type === 'tileset') throw new Error('Expected layered asset');
+    return { document, asset };
+  };
+  await page.getByRole('tab', { name: 'Layers', exact: true }).click();
+  const initial = await current();
+  await page.getByTitle('Add pixel layer', { exact: true }).click();
+  await expect.poll(async () => Object.keys((await current()).asset.layers).length).toBe(2);
+  const added = await current();
+  expect(added.document.revision).toBe(initial.document.revision + 1);
+  const layerId = added.asset.layerIds.at(-1)!;
+  expect(added.asset.layers[layerId]).toMatchObject({ type: 'pixel', createdBy: HUMAN_ACTOR.id });
+  await page.getByTitle('Add group layer', { exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => Object.keys((await current()).asset.layers).length).toBe(3);
+  const grouped = await current();
+  const groupId = grouped.asset.layerIds.at(-1)!;
+  await page.locator('.layer-row').filter({ hasText: added.asset.layers[layerId].name }).locator('.layer-main').click();
+  await page.locator('.layer-inspector').getByLabel('Group', { exact: true }).selectOption(groupId);
+  await expect.poll(async () => (await current()).asset.layers[layerId].parentId).toBe(groupId);
+  const seeded = await page.evaluate(async (targetLayerId) => {
+    const document = (await window.aidraw.bootstrap()).activeDocument;
+    if (!document || document.kind !== 'pixel') throw new Error('Expected sprite document');
+    const sprite = document.pixelAssets[document.activeAssetId];
+    if (sprite.type !== 'sprite') throw new Error('Expected sprite');
+    const cel = Object.values(sprite.cels).find((entry) => entry.layerId === targetLayerId && entry.frameId === sprite.frameIds[0]);
+    if (!cel) throw new Error('New layer must have an editable cel');
+    return window.aidraw.applyTransaction({
+      id: 'tx-grouped-pixels', clientOperationId: 'grouped-pixels', documentId: document.id,
+      actor: { id: 'human', kind: 'human', name: 'Human', color: '#31a6a0' },
+      label: 'Seed grouped pixels', createdAt: new Date().toISOString(),
+      operations: [{ kind: 'pixel.cel.set', spriteId: sprite.id, celId: cel.id, changes: [{ x: 14, y: 12, index: 1 }], expectedRevision: cel.revision }],
+      playback: { mode: 'instant', speed: 1 },
+    });
+  }, layerId);
+  expect(seeded.status).toBe('committed');
+  const beforeDuplicate = await current();
+  await page.getByRole('button', { name: 'Duplicate active frame', exact: true }).click();
+  await expect.poll(async () => { const { asset } = await current(); return asset.type === 'sprite' ? asset.frameIds.length : 0; }).toBe(2);
+  const duplicated = await current();
+  if (duplicated.asset.type !== 'sprite' || beforeDuplicate.asset.type !== 'sprite') throw new Error('Expected sprite');
+  expect(duplicated.document.revision).toBe(beforeDuplicate.document.revision + 1);
+  expect(duplicated.asset.layers).toEqual(beforeDuplicate.asset.layers);
+  const newFrameId = duplicated.asset.frameIds[1];
+  const duplicateCels = Object.values(duplicated.asset.cels).filter((cel) => cel.frameId === newFrameId);
+  expect(duplicateCels.map((cel) => cel.layerId).sort()).toEqual(Object.values(duplicated.asset.layers).filter((layer) => layer.type === 'pixel').map((layer) => layer.id).sort());
+  expect(readPixel(duplicateCels.find((cel) => cel.layerId === layerId)!, 14, 12)).toBe(1);
+  for (const [id, cel] of Object.entries(beforeDuplicate.asset.cels)) expect(duplicated.asset.cels[id]).toEqual(cel);
+  await page.getByTitle('Undo').click();
+  await expect.poll(async () => { const { asset } = await current(); return asset.type === 'sprite' ? asset.frameIds : []; }).toEqual(beforeDuplicate.asset.frameIds);
+
+  await page.evaluate(async () => window.aidraw.newDocument({ kind: 'tilemap', name: 'Native map layers' }));
+  for (const [kind, title] of [['tile', 'Add tile layer'], ['object', 'Add object layer'], ['group', 'Add group layer']] as const) {
+    const before = await current();
+    await page.getByTitle(title, { exact: true }).click();
+    await expect.poll(async () => Object.keys((await current()).asset.layers).length).toBe(Object.keys(before.asset.layers).length + 1);
+    const after = await current();
+    expect(after.document.revision).toBe(before.document.revision + 1);
+    const id = after.asset.layerIds.at(-1)!;
+    expect(after.asset.layers[id]).toMatchObject({ type: kind, createdBy: HUMAN_ACTOR.id });
+    for (const [oldId, layer] of Object.entries(before.asset.layers)) expect(after.asset.layers[oldId]).toEqual(layer);
+  }
+});
+
 test('fits small checkpoint previews at a shared scale without hiding resize differences', async () => {
   const page = await launch();
   const fixture = await page.evaluate(async (actor) => {

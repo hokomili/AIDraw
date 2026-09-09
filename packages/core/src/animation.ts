@@ -138,9 +138,8 @@ export function duplicatePixelFrame(sprite: PixelSprite, frameId: Id, context: P
     updatedAt: context.timestamp,
     createdBy: context.actorId,
   };
-  const cels = sprite.layerIds
-    .map((layerId) => sprite.layers[layerId])
-    .filter((layer) => layer?.type === 'pixel')
+  const cels = Object.values(sprite.layers)
+    .filter((layer) => layer.type === 'pixel')
     .map((layer) => {
       const source = pixelCelForFrame(sprite, layer.id, frameId);
       return {

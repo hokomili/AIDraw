@@ -14,6 +14,9 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 - Anchor the inline text editor to its canvas origin and preserve viewport position when text editing gains or returns focus.
 - Measure bitmap text using each glyph's width and advance so custom fonts retain correct alignment, spacing and overlapping glyph bounds.
 - Keep complete tile-animation numeric drafts in place while typing; Enter or leaving a field submits one revision-checked edit, and Escape restores the current value.
+- Return dialog focus to the original opener after closing, while retaining focus and drafts during live document updates.
+- Enlarge checkpoint previews at a shared scale and origin, keeping resized canvas differences visible and indexed pixels crisp.
+- Create pixel and map layers with the fields required by their layer type, and preserve cels on nested pixel layers when duplicating frames.
 - Publish image-filter ranges, units and neutral values through MCP discovery, and return a JSON-RPC parse error with HTTP 400 and no-store caching for malformed authenticated JSON.
 - Correct Windows package-path canonicalization and PowerShell ACL-helper parsing, argument transport and runtime module selection while preserving fixed-volume, ancestor and protected-directory checks.
 - Reduce regional-render eligibility overhead without changing rendering or performance budgets, and retain exact reviewed native rendering references for macOS arm64, Windows x64 and Linux x64.

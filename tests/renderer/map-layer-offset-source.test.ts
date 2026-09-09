@@ -11,8 +11,7 @@ describe('MAP-09 layer offset production wiring', () => {
     expect(source).toContain('if (nextX === layer.offsetX && nextY === layer.offsetY)');
     expect(source).toContain('updateLayer(selectedLayer, { offsetX, offsetY }, "Change layer drawing offset")');
     expect(source).toContain('kind: "pixel.asset.replace"');
-    expect(source).toContain('offsetX: 0');
-    expect(source).toContain('offsetY: 0');
+    expect(source).toContain('addNativePixelLayer(asset, kind)');
   });
 
   it('shares composed group offsets across interactive and headless rendering', async () => {

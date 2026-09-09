@@ -40,6 +40,31 @@ function deterministicIds(...ids: string[]) {
 }
 
 describe('pixel animation kernel', () => {
+  it('duplicates hidden and locked pixel layers inside nested groups with independent resolved cels', () => {
+    const sprite = spriteFixture();
+    const layerId = sprite.layerIds[0];
+    const layer = sprite.layers[layerId];
+    const sourceFrameId = sprite.frameIds[0];
+    sprite.frames[sourceFrameId].durationMs = 80;
+    const sourceCel = pixelCelForFrame(sprite, layerId, sourceFrameId)!;
+    writePixels(sourceCel, [{ x: 14, y: 12, index: 1 }]);
+    sprite.layers.outer = { ...layer, id: 'outer', type: 'group', childIds: ['inner'], visible: false };
+    sprite.layers.inner = { ...layer, id: 'inner', type: 'group', parentId: 'outer', childIds: [layerId], locked: true };
+    layer.parentId = 'inner';
+    sprite.layerIds = ['outer'];
+    const before = structuredClone(sprite);
+    const duplicate = duplicatePixelFrame(sprite, sourceFrameId, { actorId: 'human', timestamp: '2026-09-10T00:00:00.000Z' });
+    expect(sprite).toEqual(before);
+    expect(duplicate.frame.durationMs).toBe(80);
+    expect(duplicate.cels).toHaveLength(1);
+    const cel = duplicate.cels[0];
+    expect(cel).toMatchObject({ layerId, frameId: duplicate.frame.id, chunks: sourceCel.chunks });
+    expect(cel.id).not.toBe(sourceCel.id);
+    expect(cel.linkedToCelId).toBeUndefined();
+    writePixels(cel, [{ x: 14, y: 12, index: 2 }]);
+    expect(readPixel(sourceCel, 14, 12)).toBe(1);
+  });
+
   it('keeps disjoint, overlapping, nested, and identical tag ranges independent in stable order', () => {
     const sprite = spriteFixture();
     const sourceFrame = sprite.frames[sprite.frameIds[0]];
