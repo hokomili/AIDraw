@@ -144,6 +144,7 @@ import {
   TilemapStorageChoice,
 } from "./components/PixelProjectSizing";
 import { pixelCanvasSizeEditorKey, pixelDimension } from "./pixel-project-sizing";
+import { useDialogFocusReturn } from "./use-dialog-focus-return";
 import { flattenLayerTree, layerTreeDescendants, moveLayerTreeEntry } from "../common/layer-tree";
 import { assignWangTile, deleteWangColor, deleteWangSet, upsertWangColor, upsertWangSet } from "../common/wang-authoring";
 import { planImageCollectionWangMutation } from "../common/wang-terrain-authoring";
@@ -293,8 +294,8 @@ function ModalShell({
   const dialogId = useId();
   const titleId = `${dialogId}-title`;
   const descriptionId = `${dialogId}-description`;
+  useDialogFocusReturn(surfaceRef);
   useEffect(() => {
-    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     const focusableSelector = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
     const focusableElements = () => [...(surfaceRef.current?.querySelectorAll<HTMLElement>(focusableSelector) ?? [])].filter((element) => element.offsetParent !== null);
     const focusFrame = window.requestAnimationFrame(() => {
@@ -327,7 +328,6 @@ function ModalShell({
     return () => {
       window.cancelAnimationFrame(focusFrame);
       window.removeEventListener("keydown", onKeyDown);
-      if (previouslyFocused?.isConnected) previouslyFocused.focus();
     };
   }, [onClose]);
 
@@ -1216,7 +1216,10 @@ function DocumentTabs() {
         <button
           className="icon-button new-tab"
           title="New document"
-          onClick={() => setCreating("illustration")}
+          onClick={(event) => {
+            event.currentTarget.focus({ preventScroll: true });
+            setCreating("illustration");
+          }}
         >
           <FilePlus2 size={17} />
         </button>

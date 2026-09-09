@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest';
 
 describe('editor accessibility baseline', () => {
   it('retains keyboard, motion, contrast, and live-status affordances', async () => {
-    const [app, styles] = await Promise.all([
+    const [app, styles, focusReturn] = await Promise.all([
       readFile(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'),
       readFile(new URL('../../src/renderer/styles.css', import.meta.url), 'utf8'),
+      readFile(new URL('../../src/renderer/use-dialog-focus-return.ts', import.meta.url), 'utf8'),
     ]);
     expect(styles).toContain('@media (prefers-reduced-motion: reduce)');
     expect(styles).toContain('@media (prefers-contrast: more)');
@@ -22,7 +23,9 @@ describe('editor accessibility baseline', () => {
     expect(app).toContain('aria-live="polite"');
     expect(app).toContain('aria-modal="true"');
     expect(app).toContain('aria-describedby={description ? descriptionId : undefined}');
-    expect(app).toContain('previouslyFocused?.isConnected');
+    expect(app).toContain('useDialogFocusReturn(surfaceRef)');
+    expect(focusReturn).toContain('opener?.isConnected');
+    expect(focusReturn).toContain('opener.focus({ preventScroll: true })');
     expect(app).toContain('event.key !== "Tab"');
     expect(app).not.toMatch(/\bwindow\.(?:prompt|confirm|alert)\s*\(/);
   });

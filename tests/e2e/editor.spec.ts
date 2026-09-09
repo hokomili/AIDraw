@@ -261,6 +261,8 @@ async function redactOwnedConnection(path: string): Promise<void> {
 test('opens the configurable New Document dialog from the native shortcut without creating first', async () => {
   const page = await launch();
   const before = await page.evaluate(async () => (await window.aidraw.bootstrap()).documents.length);
+  const opener = page.getByTitle('New document', { exact: true });
+  await opener.focus();
   await page.keyboard.press(packagedE2ePrimaryShortcut('N'));
   const dialog = page.getByRole('dialog', { name: 'New document' });
   await expect(dialog).toBeVisible();
@@ -269,6 +271,31 @@ test('opens the configurable New Document dialog from the native shortcut withou
   expect(await page.evaluate(async () => (await window.aidraw.bootstrap()).documents.length)).toBe(before);
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
+  expect(await page.evaluate(async () => (await window.aidraw.bootstrap()).documents.length)).toBe(before);
+
+  await opener.click();
+  const name = dialog.getByLabel('Document name');
+  await expect(name).toBeFocused();
+  await name.pressSequentially('Cancelled draft');
+  await expect(name).toBeFocused();
+  // A canonical snapshot rerenders the parent and changes its onClose closure.
+  await page.evaluate(async () => {
+    const snapshot = await window.aidraw.bootstrap();
+    if (!snapshot.activeDocument) throw new Error('Missing initial document');
+    await window.aidraw.activateDocument(snapshot.activeDocument.id);
+  });
+  await expect(name).toHaveValue('Cancelled draft');
+  await expect(name).toBeFocused();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
+
+  await page.keyboard.press(packagedE2ePrimaryShortcut('N'));
+  await expect(name).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
   expect(await page.evaluate(async () => (await window.aidraw.bootstrap()).documents.length)).toBe(before);
 });
 
@@ -1841,6 +1868,19 @@ test('creates a custom-sized sprite and resizes its canvas with undo', async () 
     const sprite = document.pixelAssets[document.activeAssetId];
     return sprite.type === 'sprite' ? [sprite.width, sprite.height] : undefined;
   }).toEqual([32, 36]);
+
+  const width = page.getByLabel('Sprite canvas width');
+  await width.click();
+  await page.keyboard.press(packagedE2ePrimaryShortcut('A'));
+  await width.pressSequentially('10');
+  await expect(width).toHaveValue('10');
+  await expect(width).toBeFocused();
+  await page.keyboard.press(packagedE2ePrimaryShortcut('A'));
+  await page.keyboard.insertText('18');
+  await expect(width).toHaveValue('18');
+  await expect(width).toBeFocused();
+  await width.fill('32');
+  await expect(page.getByRole('button', { name: 'Resize', exact: true })).toBeDisabled();
 
   await page.getByTitle('Undo my action (Ctrl+Z)').click();
   await expect.poll(async () => {

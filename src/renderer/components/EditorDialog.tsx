@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { useDialogFocusReturn } from '../use-dialog-focus-return';
 
 export function EditorDialog({
   title,
@@ -16,12 +17,12 @@ export function EditorDialog({
 }) {
   const titleId = useId();
   const surfaceRef = useRef<HTMLElement>(null);
+  useDialogFocusReturn(surfaceRef);
 
   useEffect(() => {
-    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     const surface = surfaceRef.current;
     const initial = surface?.querySelector<HTMLElement>('[autofocus], input, select, textarea, button');
-    initial?.focus();
+    if (!surface?.contains(document.activeElement)) initial?.focus({ preventScroll: true });
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -40,7 +41,6 @@ export function EditorDialog({
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
-      previouslyFocused?.focus();
     };
   }, [onClose]);
 
