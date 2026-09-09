@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { realpath } from 'node:fs/promises';
 import { gunzipSync, inflateSync } from 'node:zlib';
 import { basename, dirname, extname, isAbsolute, relative, resolve } from 'node:path';
-import { createCanvas, DOMMatrix, ImageData, Path2D, loadImage, type Canvas } from '@napi-rs/canvas';
+import { createCanvas, ImageData, loadImage, type Canvas } from '@napi-rs/canvas';
 import { initializeCanvas as initializePsdCanvas, readPsd, type Layer as PsdLayer } from 'ag-psd';
 import { XMLParser } from 'fast-xml-parser';
 import {
@@ -59,6 +59,7 @@ import { MAX_IMPORT_UTILITY_DOCUMENTS, MAX_IMPORT_UTILITY_SERIALIZED_BYTES } fro
 import { jsonStringSerializedByteLength } from './utility-resource-policy';
 import { inspectSpriteSheetSource } from './sprite-sheet-preview';
 import { readBoundedRegularFile } from './bounded-file-read';
+import { loadPdfDocument } from './pdf-runtime';
 import { resolveTilesetTileSource } from '../common/tile-animation';
 import {
   assertMetadataSpriteSheetAtlas,
@@ -1023,8 +1024,7 @@ async function importTiled(bytes: Buffer, name: string, filePath: string): Promi
 }
 
 async function importPdf(bytes: Buffer, name: string, pixelMode: boolean): Promise<ImportResult> {
-  Object.assign(globalThis, { DOMMatrix, ImageData, Path2D });
-  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs'); const loadingTask = pdfjs.getDocument({ data: Uint8Array.from(bytes) }); const documents: AIDrawDocument[] = [];
+  const loadingTask = await loadPdfDocument(bytes); const documents: AIDrawDocument[] = [];
   type PdfPage = Awaited<ReturnType<Awaited<typeof loadingTask.promise>['getPage']>>;
   type PdfViewport = ReturnType<PdfPage['getViewport']>;
   const acquiredPages: PdfPage[] = []; const cleanupAttempted = new Set<PdfPage>(); let pageCleanupFailed = false; let pageCleanupError: unknown;

@@ -2719,7 +2719,7 @@ function GradientEditor({ fill, newColor, onApply }: { fill: GradientFill; newCo
         {(["x1", "y1", "x2", "y2"] as const).map((key) => <label key={key}><span>{key.toUpperCase()}</span><input type="number" value={draft[key]} onChange={(event) => setDraft((current) => ({ ...current, [key]: Number(event.target.value) }))} /></label>)}
       </div>
       <div className="gradient-stop-list">
-        {draft.stops.map((stop, index) => <div className="gradient-stop-row" key={`${index}:${stop.offset}`}>
+        {draft.stops.map((stop, index) => <div className="gradient-stop-row" key={index}>
           <input aria-label={`Gradient stop ${index + 1} color`} type="color" value={stop.color.slice(0, 7)} onChange={(event) => updateStop(index, { color: event.target.value })} />
           <label><span>Position</span><input type="number" min="0" max="100" value={Math.round(stop.offset * 100)} onChange={(event) => updateStop(index, { offset: Math.max(0, Math.min(1, Number(event.target.value) / 100)) })} /></label>
           <label><span>Opacity</span><input type="number" min="0" max="100" value={Math.round((stop.opacity ?? 1) * 100)} onChange={(event) => updateStop(index, { opacity: Math.max(0, Math.min(1, Number(event.target.value) / 100)) })} /></label>
@@ -5111,14 +5111,18 @@ function ActivityPanel() {
                   catch (error) { notify(error instanceof Error ? error.message : String(error), "error"); }
                 }}>Compare</button>
                 <button title="Restore checkpoint" onClick={async () => {
-                  const result = await window.aidraw.restoreCheckpoint(document.id, checkpoint.id);
-                  if (result.status === "committed") notify(`Restored “${checkpoint.name}”. The previous branch was saved automatically.`, "success");
-                  else notify(result.message ?? "Checkpoint restore failed.", result.status === "locked" ? "warning" : "error");
+                  try {
+                    const result = await window.aidraw.restoreCheckpoint(document.id, checkpoint.id);
+                    if (result.status === "committed") notify(`Restored “${checkpoint.name}”. The previous branch was saved automatically.`, "success");
+                    else notify(result.message ?? "Checkpoint restore failed.", result.status === "locked" ? "warning" : "error");
+                  } catch (error) { notify(error instanceof Error ? error.message : String(error), "error"); }
                 }}>Restore</button>
                 <button className="danger" title="Delete checkpoint" onClick={async () => {
-                  const result = await window.aidraw.deleteCheckpoint(document.id, checkpoint.id);
-                  if (!result.deleted) notify(result.message ?? "Checkpoint delete failed.", "warning");
-                  if (checkpointComparison?.checkpoint.id === checkpoint.id) setCheckpointComparison(undefined);
+                  try {
+                    const result = await window.aidraw.deleteCheckpoint(document.id, checkpoint.id);
+                    if (!result.deleted) notify(result.message ?? "Checkpoint delete failed.", "warning");
+                    else if (checkpointComparison?.checkpoint.id === checkpoint.id) setCheckpointComparison(undefined);
+                  } catch (error) { notify(error instanceof Error ? error.message : String(error), "error"); }
                 }}><Trash2 size={10} /></button>
               </span>
             </div>

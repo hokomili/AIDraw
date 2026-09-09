@@ -7,6 +7,9 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 ## [0.1.0-rc.1] - 2026-09-09 (candidate preparation; untagged)
 
 - Preserve manual and automatic editable checkpoints through engine restart, including unsaved documents. Validate recovered checkpoint records and image payloads, retain healthy artwork when checkpoint data is corrupt, and keep checkpoint changes made during an older Save marked unsaved.
+- Publish checkpoint creation, deletion and restoration only after durable recovery writes succeed; failed actions leave the live document and checkpoint list unchanged and show an error. Serialize checkpoint changes with edits, recovery compaction and Save completion.
+- Load the packaged PDF parser with explicit native canvas adapters inside Electron's utility process so PDF import works without browser worker or DOM defaults.
+- Keep gradient stop position inputs mounted while entering multiple digits; Apply remains the single canonical edit.
 - Prepare the first release candidate for independent Level 3 and native package acceptance. This version is not a readiness claim; tagging remains gated by the release checklist.
 - Patch fast-uri, xmldom, js-yaml, Hono and Vitest security advisories while retaining the signed registry dependency policy.
 - Keep AIDraw's background-engine startup flag out of Chromium's headless graphics mode so an editor attached later paints normally on macOS. Preserve silent startup, targeted show, detach/reattach and graceful engine shutdown.

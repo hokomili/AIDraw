@@ -207,15 +207,16 @@ export class DocumentService extends EventEmitter {
   }
 
   async compactRecovery(): Promise<void> {
-    await Promise.all(this.getDocuments().map((document) => {
-      const incarnationId = this.documentIncarnations.get(document.id);
-      if (!incarnationId) throw new Error('Document is no longer open.');
-      return this.compactDocumentRecovery(document, incarnationId);
-    }));
+    await Promise.all([...this.documentIncarnations].map(([documentId, incarnation]) => this.enqueueMutation(documentId, async () => {
+      const document = this.documents.get(documentId);
+      if (!document || this.documentIncarnations.get(documentId) !== incarnation) return;
+      await this.compactDocumentRecovery(document, incarnation);
+    })));
     await this.journal.compactWorkspace([...this.documents.keys()], this.activeDocumentId);
   }
 
   async flushRecovery(): Promise<void> {
+    await Promise.all([...this.mutationQueues.values()]);
     await this.journal.flush();
   }
 
@@ -626,43 +627,51 @@ export class DocumentService extends EventEmitter {
   }
 
   async createCheckpoint(documentId: Id, name: string, actor: Actor = HUMAN_ACTOR, kind: DocumentCheckpointSummary['kind'] = 'manual'): Promise<DocumentCheckpointSummary> {
-    const document = this.documents.get(documentId);
-    if (!document) throw new Error('Document is not open.');
+    const incarnation = this.documentIncarnations.get(documentId);
+    if (!incarnation) throw new Error('Document is not open.');
     const cleanName = name.trim();
     if (!cleanName || cleanName.length > 80) throw new Error('Checkpoint names must contain 1–80 characters.');
-    const entries = this.checkpoints.get(documentId) ?? new Map<Id, DocumentCheckpointRecord>();
-    if (entries.size >= 32) throw new Error('This document already has the maximum of 32 checkpoints.');
-    const checkpoint: DocumentCheckpointRecord = {
-      id: createId('checkpoint'),
-      documentId,
-      name: cleanName,
-      createdAt: nowIso(),
-      createdBy: structuredClone(actor),
-      sourceRevision: document.revision,
-      kind,
-      document: structuredClone(document),
-    };
-    entries.set(checkpoint.id, checkpoint);
-    this.checkpoints.set(documentId, entries);
-    document.dirty = true;
-    document.updatedAt = checkpoint.createdAt;
-    await this.compactDocumentRecovery(document, this.documentIncarnations.get(documentId)!);
-    this.publish();
-    return this.checkpointSummary(checkpoint);
+    const createdBy = structuredClone(actor);
+    return this.enqueueMutation(documentId, async () => {
+      const document = this.documents.get(documentId);
+      if (!document || this.documentIncarnations.get(documentId) !== incarnation) throw new Error('Document is no longer open.');
+      const entries = new Map(this.checkpoints.get(documentId));
+      if (entries.size >= 32) throw new Error('This document already has the maximum of 32 checkpoints.');
+      const checkpoint: DocumentCheckpointRecord = {
+        id: createId('checkpoint'), documentId, name: cleanName, createdAt: nowIso(), createdBy,
+        sourceRevision: document.revision, kind, document: structuredClone(document),
+      };
+      entries.set(checkpoint.id, checkpoint);
+      await this.persistCheckpointChange(document, incarnation, entries, checkpoint.createdAt);
+      return this.checkpointSummary(checkpoint);
+    });
   }
 
   async deleteCheckpoint(documentId: Id, checkpointId: Id, actor: Actor = HUMAN_ACTOR): Promise<{ deleted: boolean; message?: string }> {
-    const document = this.documents.get(documentId);
-    const entries = this.checkpoints.get(documentId);
-    const checkpoint = entries?.get(checkpointId);
-    if (!document || !entries || !checkpoint) return { deleted: false, message: 'Checkpoint not found.' };
-    if (actor.kind !== 'human' && checkpoint.createdBy.id !== actor.id) return { deleted: false, message: 'Agents may only delete checkpoints they created.' };
-    entries.delete(checkpointId);
-    document.dirty = true;
-    document.updatedAt = nowIso();
-    await this.compactDocumentRecovery(document, this.documentIncarnations.get(documentId)!);
+    const incarnation = this.documentIncarnations.get(documentId);
+    if (!incarnation) return { deleted: false, message: 'Checkpoint not found.' };
+    const requestedBy = structuredClone(actor);
+    return this.enqueueMutation(documentId, async () => {
+      const document = this.documents.get(documentId);
+      const entries = new Map(this.checkpoints.get(documentId));
+      const checkpoint = entries.get(checkpointId);
+      if (!document || this.documentIncarnations.get(documentId) !== incarnation || !checkpoint) return { deleted: false, message: 'Checkpoint not found.' };
+      if (requestedBy.kind !== 'human' && checkpoint.createdBy.id !== requestedBy.id) return { deleted: false, message: 'Agents may only delete checkpoints they created.' };
+      entries.delete(checkpointId);
+      await this.persistCheckpointChange(document, incarnation, entries, nowIso());
+      return { deleted: true };
+    });
+  }
+
+  private async persistCheckpointChange(document: AIDrawDocument, incarnation: string, entries: Map<Id, DocumentCheckpointRecord>, updatedAt: string): Promise<void> {
+    const next = structuredClone(document);
+    next.dirty = true;
+    next.updatedAt = updatedAt;
+    await this.journal.compact(next, incarnation, [...entries.values()]);
+    if (this.documents.get(document.id) !== document || this.documentIncarnations.get(document.id) !== incarnation) throw new Error('Document is no longer open.');
+    this.documents.set(document.id, next);
+    this.checkpoints.set(document.id, entries);
     this.publish();
-    return { deleted: true };
   }
 
   async restoreCheckpoint(documentId: Id, checkpointId: Id, actor: Actor = HUMAN_ACTOR): Promise<ApplyTransactionResponse> {
@@ -679,7 +688,7 @@ export class DocumentService extends EventEmitter {
     if (actor.kind !== 'human' && [...this.locks.values()].some((lock) => lock.documentId === documentId)) {
       return { status: 'locked', message: 'A human is actively editing this document.', conflict: { retryable: true } };
     }
-    const entries = this.checkpoints.get(documentId)!;
+    const entries = new Map(this.checkpoints.get(documentId));
     if (entries.size >= 32) {
       const oldestAutomatic = [...entries.values()].filter((entry) => entry.kind === 'automatic').sort((left, right) => left.createdAt.localeCompare(right.createdAt))[0];
       if (!oldestAutomatic) return { status: 'busy', message: 'Delete a checkpoint before restoring so AIDraw can preserve the current branch automatically.' };
@@ -707,12 +716,14 @@ export class DocumentService extends EventEmitter {
         details: `Accepted checkpoint ${checkpoint.id} from revision ${checkpoint.sourceRevision}; the prior branch is preserved as ${automatic.id}.`,
       },
     ];
+    await this.journal.compact(restored, incarnation, [...entries.values()]);
+    if (this.documents.get(documentId) !== current || this.documentIncarnations.get(documentId) !== incarnation) return { status: 'conflict', message: 'Document is no longer open.' };
     this.comparisons.set(documentId, { transactionId, before: structuredClone(current), afterRevision: restored.revision });
     this.documents.set(documentId, restored);
+    this.checkpoints.set(documentId, entries);
     this.histories.set(documentId, new Map());
     this.operationIds.set(documentId, new Map());
     this.changes.set(documentId, []);
-    await this.compactDocumentRecovery(restored, incarnation);
     this.publish();
     return { status: 'committed', revision: restored.revision, transactionId };
   }
@@ -795,17 +806,21 @@ export class DocumentService extends EventEmitter {
         undefined,
         this.imageDecoder,
       );
-      const current = this.documents.get(documentId);
-      if (current && this.documentIncarnations.get(documentId) === incarnation) {
-        adoptPersistedPaintTileCaches(current, savedDocument);
-        current.filePath = destination;
-        if (current.revision === savedDocument.revision && isDeepStrictEqual(this.listCheckpointRecords(documentId), checkpoints)) {
-          current.dirty = false;
-          current.updatedAt = nowIso();
+      await this.enqueueMutation(documentId, async () => {
+        const current = this.documents.get(documentId);
+        if (!current || this.documentIncarnations.get(documentId) !== incarnation) return;
+        const next = structuredClone(current);
+        adoptPersistedPaintTileCaches(next, savedDocument);
+        next.filePath = destination;
+        if (next.revision === savedDocument.revision && isDeepStrictEqual(this.listCheckpointRecords(documentId), checkpoints)) {
+          next.dirty = false;
+          next.updatedAt = nowIso();
         }
-        await this.compactDocumentRecovery(current, incarnation);
+        await this.compactDocumentRecovery(next, incarnation);
+        if (this.documents.get(documentId) !== current || this.documentIncarnations.get(documentId) !== incarnation) return;
+        this.documents.set(documentId, next);
         this.publish();
-      }
+      });
       return destination;
     });
   }

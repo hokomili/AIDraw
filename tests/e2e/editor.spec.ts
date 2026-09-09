@@ -699,6 +699,57 @@ test('keeps a live object outliner synchronized with agent edits and human organ
   await expect(page.locator('.object-row').filter({ hasText: 'Renamed agent star' })).toHaveCount(0);
 });
 
+test('keeps multi-digit gradient stop drafts focused until Apply and preserves undo', async () => {
+  const page = await launch();
+  await page.evaluate(async () => window.aidraw.newDocument({ kind: 'illustration', name: 'Gradient numeric entry', width: 256, height: 256 }));
+  const seeded = await page.evaluate(async () => {
+    const document = (await window.aidraw.bootstrap()).activeDocument;
+    if (!document || document.kind !== 'illustration') throw new Error('Expected illustration.');
+    const layer = Object.values(document.layers).find((entry) => entry.type === 'vector')!;
+    const timestamp = new Date().toISOString();
+    return window.aidraw.applyTransaction({
+      id: 'tx-gradient-draft', clientOperationId: 'gradient-draft', documentId: document.id,
+      actor: { id: 'human', kind: 'human', name: 'Human', color: '#31a6a0' }, label: 'Seed gradient', createdAt: timestamp,
+      operations: [{ kind: 'illustration.object.add', object: {
+        id: 'gradient-rectangle', name: 'Gradient rectangle', revision: 0, createdAt: timestamp, updatedAt: timestamp,
+        createdBy: 'human', layerId: layer.id, visible: true, locked: false, opacity: 1, blendMode: 'normal',
+        transform: { x: 24, y: 24, scaleX: 1, scaleY: 1, rotation: 0, skewX: 0, skewY: 0 },
+        type: 'shape', shape: 'rectangle', width: 180, height: 140,
+        fill: { kind: 'linear-gradient', x1: 0, y1: 0, x2: 180, y2: 0, stops: [
+          { offset: 0, color: '#ff0000', opacity: 1 }, { offset: .45, color: '#00ff00', opacity: .8 }, { offset: 1, color: '#0000ff', opacity: 1 },
+        ] },
+        stroke: { paint: { kind: 'none' }, width: 0, opacity: 1, lineCap: 'butt', lineJoin: 'miter', dash: [] },
+      } }], playback: { mode: 'instant', speed: 1 },
+    });
+  });
+  expect(seeded.status).toBe('committed');
+  await page.locator('.object-row').filter({ hasText: 'Gradient rectangle' }).locator('.object-main').click();
+  const current = () => page.evaluate(async () => {
+    const document = (await window.aidraw.bootstrap()).activeDocument;
+    if (!document || document.kind !== 'illustration') throw new Error('Expected illustration.');
+    const object = document.objects['gradient-rectangle'];
+    if (object.type !== 'shape') throw new Error('Expected rectangle.');
+    return { revision: document.revision, fill: object.fill };
+  });
+  const before = await current();
+  const middle = page.locator('.gradient-stop-row').nth(1);
+  for (const [label, value] of [['Position', '50'], ['Opacity', '75']]) {
+    const input = middle.getByLabel(label, { exact: true });
+    await input.focus(); await page.keyboard.press(packagedE2ePrimaryShortcut('A'));
+    for (const digit of value) { await page.keyboard.type(digit); await expect(input).toBeFocused(); }
+    await expect(input).toHaveValue(value);
+    expect(await current()).toEqual(before);
+  }
+  await page.getByRole('button', { name: 'Apply gradient', exact: true }).click();
+  await expect.poll(current).toEqual({ revision: before.revision + 1, fill: {
+    ...before.fill, stops: [
+      { offset: 0, color: '#ff0000', opacity: 1 }, { offset: .5, color: '#00ff00', opacity: .75 }, { offset: 1, color: '#0000ff', opacity: 1 },
+    ],
+  } });
+  await page.getByTitle('Undo', { exact: true }).click();
+  await expect.poll(async () => (await current()).fill).toEqual(before.fill);
+});
+
 test('keeps inline text aligned with its canvas through focus, commit and cancellation', async () => {
   const page = await launch();
   const fixture = await page.evaluate(async () => {

@@ -1446,6 +1446,84 @@ describe('document service collaboration semantics', () => {
     expect(reopened.getDocument(document.id)?.dirty).toBe(false);
   });
 
+  it.each(['create', 'delete', 'restore'] as const)('keeps failed checkpoint %s absent from later successful persistence', async (action) => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-service-checkpoint-write-failure-')); temporaryPaths.push(root);
+    const journal = new RecoveryJournal(join(root, 'recovery'));
+    const service = new DocumentService(journal, '1.0.0'); services.push(service);
+    const document = service.create({ kind: 'sprite', name: 'Original branch' }).activeDocument!;
+    const original = await service.createCheckpoint(document.id, 'Original checkpoint');
+    await service.apply({ id: createId('tx'), clientOperationId: createId('op'), documentId: document.id, actor: HUMAN_ACTOR, label: 'Edit branch', createdAt: nowIso(), operations: [{ kind: 'document.rename', name: 'Edited branch' }] });
+    await service.flushRecovery();
+    const before = service.getDocument(document.id); const checkpoints = service.listCheckpoints(document.id);
+    const diskBefore = await journal.read(document.id); const events = vi.fn(); service.on('event', events);
+    const failure = vi.spyOn(journal, 'compact').mockRejectedValueOnce(new Error('ENOSPC: injected checkpoint replacement failure'));
+    const operation = () => action === 'create' ? service.createCheckpoint(document.id, 'Retry checkpoint') : action === 'delete' ? service.deleteCheckpoint(document.id, original.id) : service.restoreCheckpoint(document.id, original.id);
+    await expect(operation()).rejects.toThrow('ENOSPC');
+    failure.mockRestore();
+    expect(service.getDocument(document.id)).toEqual(before);
+    expect(service.listCheckpoints(document.id)).toEqual(checkpoints);
+    expect(await journal.read(document.id)).toEqual(diskBefore);
+    expect(events).not.toHaveBeenCalled();
+    await service.compactRecovery();
+    const unrelated = await service.createCheckpoint(document.id, 'Unrelated successful checkpoint');
+    expect(service.listCheckpoints(document.id).map((entry) => entry.id)).toEqual(expect.arrayContaining([original.id, unrelated.id]));
+    await operation();
+    const expectedCount = action === 'delete' ? 1 : 3;
+    expect(service.listCheckpoints(document.id)).toHaveLength(expectedCount);
+    if (action === 'create') expect(service.listCheckpoints(document.id).filter((entry) => entry.name === 'Retry checkpoint')).toHaveLength(1);
+    const file = join(root, 'after-retry.aidraw'); await service.save(document.id, file);
+    expect((await readNativeDocument(file)).checkpoints).toHaveLength(expectedCount);
+    const recovered = new DocumentService(new RecoveryJournal(join(root, 'recovery')), '1.0.0'); services.push(recovered);
+    await recovered.recover();
+    expect(recovered.getDocument(document.id)).toEqual(service.getDocument(document.id));
+    expect(recovered.listCheckpoints(document.id)).toEqual(service.listCheckpoints(document.id));
+  });
+
+  it('serializes checkpoint publication with later edits, compaction and completion of an older Save', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-service-checkpoint-order-')); temporaryPaths.push(root);
+    const journal = new RecoveryJournal(join(root, 'recovery'));
+    const service = new DocumentService(journal, '1.0.0'); services.push(service);
+    const document = service.create({ kind: 'sprite', name: 'Before pending checkpoint' }).activeDocument!;
+    await service.flushRecovery();
+    let release!: () => void; let started!: () => void;
+    const boundary = new Promise<void>((resolve) => { started = resolve; });
+    const barrier = new Promise<void>((resolve) => { release = resolve; });
+    const compact = journal.compact.bind(journal);
+    const delayed = vi.spyOn(journal, 'compact').mockImplementationOnce(async (...args) => { await compact(...args); started(); await barrier; });
+    const checkpoint = service.createCheckpoint(document.id, 'Serialized checkpoint');
+    await boundary;
+    expect(service.listCheckpoints(document.id)).toEqual([]);
+    expect(service.getDocument(document.id)).toEqual(document);
+    let editSettled = false;
+    const edit = service.apply({ id: createId('tx'), clientOperationId: createId('op'), documentId: document.id, actor: HUMAN_ACTOR, label: 'Later edit', createdAt: nowIso(), operations: [{ kind: 'document.rename', name: 'Later edit retained' }] }).then((result) => { editSettled = true; return result; });
+    const compaction = service.compactRecovery();
+    const destination = join(root, 'older-snapshot.aidraw'); const save = service.save(document.id, destination);
+    await Promise.resolve(); expect(editSettled).toBe(false);
+    release(); const created = await checkpoint; await edit; await compaction; await save; delayed.mockRestore();
+    expect(service.getDocument(document.id)).toMatchObject({ name: 'Later edit retained', dirty: true, revision: 1, filePath: destination });
+    expect(service.getCheckpoint(document.id, created.id)?.document.name).toBe('Before pending checkpoint');
+    const archive = await readNativeDocument(destination); expect(archive.document.name).toBe('Before pending checkpoint'); expect(archive.checkpoints).toEqual([]);
+    const recovered = new DocumentService(new RecoveryJournal(join(root, 'recovery')), '1.0.0'); services.push(recovered);
+    await recovered.recover(); expect(recovered.getDocument(document.id)).toEqual(service.getDocument(document.id));
+    expect(recovered.listCheckpoints(document.id)).toEqual(service.listCheckpoints(document.id));
+  });
+
+  it('does not publish or resurrect a checkpoint whose document closes during persistence', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-service-checkpoint-close-')); temporaryPaths.push(root);
+    const journal = new RecoveryJournal(root); const service = new DocumentService(journal, '1.0.0'); services.push(service);
+    const document = service.create({ kind: 'sprite', name: 'Closing checkpoint document' }).activeDocument!; await service.flushRecovery();
+    let release!: () => void; let started!: () => void;
+    const boundary = new Promise<void>((resolve) => { started = resolve; }); const barrier = new Promise<void>((resolve) => { release = resolve; });
+    const compact = journal.compact.bind(journal);
+    const delayed = vi.spyOn(journal, 'compact').mockImplementationOnce(async (...args) => { await compact(...args); started(); await barrier; });
+    const checkpoint = service.createCheckpoint(document.id, 'Must not reappear');
+    const refused = expect(checkpoint).rejects.toThrow('no longer open');
+    await boundary; expect(await service.close(document.id, true)).toEqual({ closed: true });
+    release(); await refused; delayed.mockRestore(); await service.compactRecovery();
+    expect(service.getDocument(document.id)).toBeUndefined(); expect(service.listCheckpoints(document.id)).toEqual([]);
+    expect((await journal.recover()).some((entry) => entry.id === document.id)).toBe(false);
+  });
+
   it('validates checkpoint image payloads during recovery without discarding the editable checkpoint', async () => {
     const root = await mkdtemp(join(tmpdir(), 'aidraw-service-checkpoint-image-recovery-')); temporaryPaths.push(root);
     const journal = new RecoveryJournal(root); const document = createIllustrationDocument('Valid current artwork');
