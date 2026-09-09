@@ -369,6 +369,59 @@ test('adds every native pixel layer kind and duplicates grouped frame content', 
   }
 });
 
+test('keeps foreground color aligned with palette undo and active frame overrides', async () => {
+  const page = await launch();
+  await page.evaluate(async () => window.aidraw.newDocument({ kind: 'sprite', name: 'Foreground palette history', width: 16, height: 16 }));
+  const current = async () => {
+    const document = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument);
+    if (!document || document.kind !== 'pixel') throw new Error('Expected pixel document');
+    const sprite = document.pixelAssets[document.activeAssetId];
+    if (sprite.type !== 'sprite') throw new Error('Expected sprite');
+    return { document, sprite };
+  };
+  await page.getByRole('tab', { name: 'Layers', exact: true }).click();
+  await page.getByTitle('Pixel-perfect pencil', { exact: true }).click();
+  await page.getByRole('button', { name: /^Palette index 1,/ }).click();
+  const before = await current();
+  const original = before.document.palette[1].color;
+  const foreground = page.getByLabel('Foreground color', { exact: true });
+  await expect(foreground).toHaveValue(original.slice(0, 7));
+  await foreground.fill('#0080ff');
+  await expect.poll(async () => (await current()).document.palette[1].color).toBe('#0080ff');
+  expect((await current()).document.revision).toBe(before.document.revision + 1);
+  await page.getByTitle('Undo').click();
+  await expect.poll(async () => (await current()).document.palette[1].color).toBe(original);
+  await expect(foreground).toHaveValue(original.slice(0, 7));
+
+  const override = await page.evaluate(async () => {
+    const document = (await window.aidraw.bootstrap()).activeDocument;
+    if (!document || document.kind !== 'pixel') throw new Error('Expected pixel document');
+    const sprite = document.pixelAssets[document.activeAssetId];
+    if (sprite.type !== 'sprite') throw new Error('Expected sprite');
+    const next = structuredClone(sprite);
+    const frameId = sprite.frameIds[0];
+    next.paletteOverrides[frameId] = structuredClone(document.palette);
+    next.paletteOverrides[frameId][1].color = '#0080ff';
+    return window.aidraw.applyTransaction({
+      id: 'tx-foreground-override', clientOperationId: 'foreground-override', documentId: document.id,
+      actor: { id: 'human', kind: 'human', name: 'Human', color: '#31a6a0' }, label: 'Seed frame palette', createdAt: new Date().toISOString(),
+      operations: [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }], playback: { mode: 'instant', speed: 1 },
+    });
+  });
+  expect(override.status).toBe('committed');
+  await expect(foreground).toHaveValue('#0080ff');
+  await foreground.fill('#abcdef');
+  const frameId = before.sprite.frameIds[0];
+  await expect.poll(async () => (await current()).sprite.paletteOverrides[frameId]?.[1].color).toBe('#abcdef');
+  expect((await current()).document.palette).toEqual(before.document.palette);
+  await page.getByTitle('Undo').click();
+  await expect(foreground).toHaveValue('#0080ff');
+  expect((await current()).sprite.paletteOverrides[frameId][1].color).toBe('#0080ff');
+  await page.getByRole('button', { name: 'Add frame', exact: true }).click();
+  await expect(foreground).toHaveValue(original.slice(0, 7));
+  expect((await current()).document.palette).toEqual(before.document.palette);
+});
+
 test('fits small checkpoint previews at a shared scale without hiding resize differences', async () => {
   const page = await launch();
   const fixture = await page.evaluate(async (actor) => {

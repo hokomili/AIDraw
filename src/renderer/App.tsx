@@ -109,6 +109,7 @@ import {
 } from "@aidraw/core";
 import { packPixelLinks, pixelLinkHealth } from "../common/pixel-links";
 import { addNativePixelLayer } from "../common/pixel-layer-add";
+import { ForegroundColorInput } from "./components/ForegroundColorInput";
 import type { PaletteImportMode } from "../common/palette-interchange";
 import {
   commitOrderedDitherPhaseDraft,
@@ -1725,6 +1726,7 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
   const ditherMixIndex = useEditorStore((state) => state.ditherMixIndex);
   const setDitherMixIndex = useEditorStore((state) => state.setDitherMixIndex);
   const currentPixelIndex = useEditorStore((state) => state.pixelIndex);
+  const canvasAnimation = useEditorStore((state) => state.canvasAnimation);
   const apply = useEditorStore((state) => state.apply);
   const notify = useEditorStore((state) => state.notify);
   const [brushEditor, setBrushEditor] = useState<{ preset: RasterBrushPreset; existing: boolean }>();
@@ -1881,12 +1883,7 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
             </label>
           )}
           <div className="color-pair" title="Foreground and background colors">
-            <input
-              aria-label="Foreground color"
-              type="color"
-              value={primary.slice(0, 7)}
-              onChange={(event) => setColor(event.target.value)}
-            />
+            <ForegroundColorInput document={document} primaryColor={primary} pixelIndex={currentPixelIndex} animation={canvasAnimation} setColor={setColor} apply={apply} />
             <input
               aria-label="Background color"
               type="color"

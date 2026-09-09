@@ -17,6 +17,7 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 - Return dialog focus to the original opener after closing, while retaining focus and drafts during live document updates.
 - Enlarge checkpoint previews at a shared scale and origin, keeping resized canvas differences visible and indexed pixels crisp.
 - Create pixel and map layers with the fields required by their layer type, and preserve cels on nested pixel layers when duplicating frames.
+- Keep the foreground swatch aligned with the selected palette slot after undo and frame changes; foreground RGB edits update the active palette through revision-checked transactions.
 - Publish image-filter ranges, units and neutral values through MCP discovery, and return a JSON-RPC parse error with HTTP 400 and no-store caching for malformed authenticated JSON.
 - Correct Windows package-path canonicalization and PowerShell ACL-helper parsing, argument transport and runtime module selection while preserving fixed-volume, ancestor and protected-directory checks.
 - Reduce regional-render eligibility overhead without changing rendering or performance budgets, and retain exact reviewed native rendering references for macOS arm64, Windows x64 and Linux x64.
