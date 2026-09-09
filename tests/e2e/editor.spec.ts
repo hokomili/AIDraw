@@ -299,6 +299,77 @@ test('opens the configurable New Document dialog from the native shortcut withou
   expect(await page.evaluate(async () => (await window.aidraw.bootstrap()).documents.length)).toBe(before);
 });
 
+test('fits small checkpoint previews at a shared scale without hiding resize differences', async () => {
+  const page = await launch();
+  const fixture = await page.evaluate(async (actor) => {
+    await window.aidraw.newDocument({ kind: 'sprite', name: 'Small checkpoint comparison', width: 16, height: 16 });
+    const paint = async (changes: Array<{ x: number; y: number; index: number }>, id: string) => {
+      const document = (await window.aidraw.bootstrap()).activeDocument;
+      if (!document || document.kind !== 'pixel') throw new Error('Missing comparison sprite');
+      const sprite = document.pixelAssets[document.activeAssetId];
+      if (sprite.type !== 'sprite') throw new Error('Wrong comparison asset');
+      const cel = Object.values(sprite.cels)[0];
+      const result = await window.aidraw.applyTransaction({
+        id, clientOperationId: id, documentId: document.id, actor, label: id, createdAt: new Date().toISOString(),
+        operations: [{ kind: 'pixel.cel.set', spriteId: sprite.id, celId: cel.id, changes, expectedRevision: cel.revision }],
+        playback: { mode: 'instant', speed: 1 },
+      });
+      if (result.status !== 'committed') throw new Error(result.message ?? 'Comparison fixture refused');
+      return document.id;
+    };
+    const documentId = await paint(Array.from({ length: 8 }, (_, x) => ({ x, y: 0, index: 8 })), 'comparison-eight-cells');
+    const checkpoint = await window.aidraw.createCheckpoint(documentId, 'Eight cells');
+    await paint([{ x: 8, y: 0, index: 2 }], 'comparison-ninth-cell');
+    return { documentId, checkpointId: checkpoint.id };
+  }, HUMAN_ACTOR);
+  const canonical = () => page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument);
+  const dialog = page.getByRole('dialog', { name: 'Compare · Eight cells', exact: true });
+  const inspectPreviews = async (currentWidth: number) => {
+    await page.getByRole('tab', { name: 'Activity', exact: true }).click();
+    await page.locator('.checkpoint-row').filter({ hasText: 'Eight cells' }).getByTitle('Compare checkpoint').click();
+    await expect(dialog).toBeVisible();
+    const expected = await page.evaluate(async ({ documentId, checkpointId }) => window.aidraw.compareCheckpoint(documentId, checkpointId), fixture);
+    const before = await canonical();
+    for (const mode of ['Side by side', 'Overlay']) {
+      await dialog.getByRole('button', { name: mode, exact: true }).click();
+      const images = await dialog.locator('.checkpoint-compare-stage svg').evaluateAll((elements) => elements.map((element) => {
+        const image = element.querySelector('image')!;
+        const matrix = image.getScreenCTM()!;
+        const bounds = image.getBoundingClientRect();
+        return { viewBox: element.getAttribute('viewBox'), href: image.getAttribute('href'), width: bounds.width, height: bounds.height, scaleX: matrix.a, scaleY: matrix.d, originX: matrix.e, originY: matrix.f, rendering: getComputedStyle(image).imageRendering };
+      }));
+      expect(images).toHaveLength(2);
+      expect(images.map((image) => image.href)).toEqual([expected.saved.dataUrl, expected.current.dataUrl]);
+      for (const image of images) {
+        expect(image.viewBox).toBe(`0 0 ${currentWidth} 16`);
+        expect(image.width).toBeGreaterThanOrEqual(160);
+        expect(image.scaleX).toBeCloseTo(image.scaleY, 5);
+        expect(image.rendering).toBe('pixelated');
+      }
+      expect(images[0].scaleX).toBeCloseTo(images[1].scaleX, 5);
+      expect(images[1].width / images[0].width).toBeCloseTo(currentWidth / 16, 5);
+      if (mode === 'Overlay') {
+        expect(images[0].originX).toBeCloseTo(images[1].originX, 5);
+        expect(images[0].originY).toBeCloseTo(images[1].originY, 5);
+      }
+    }
+    await dialog.getByRole('button', { name: 'Reject', exact: true }).click();
+    await expect(dialog).toBeHidden();
+    expect(await canonical()).toEqual(before);
+  };
+  await inspectPreviews(16);
+  await page.getByRole('tab', { name: 'Layers', exact: true }).click();
+  await page.getByLabel('Sprite canvas width').fill('32');
+  await page.getByRole('button', { name: 'Resize', exact: true }).click();
+  await expect.poll(async () => {
+    const document = await canonical();
+    if (!document || document.kind !== 'pixel') return undefined;
+    const sprite = document.pixelAssets[document.activeAssetId];
+    return sprite.type === 'sprite' ? sprite.width : undefined;
+  }).toBe(32);
+  await inspectPreviews(32);
+});
+
 test('shows stable OpenCode MCP bridge settings without rewriting client configuration', async () => {
   const isolatedProfile = await createPackagedE2eProfile(process.cwd(), 'opencode');
   const configPath = join(isolatedProfile, 'opencode.jsonc');

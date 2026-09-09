@@ -4777,11 +4777,13 @@ function AgentSetupResultDialog({
 
 function CheckpointComparisonDialog({
   comparison,
+  pixelArt,
   onClose,
   onRestore,
   onMerge,
 }: {
   comparison: CheckpointComparisonResult;
+  pixelArt: boolean;
   onClose: () => void;
   onRestore: () => Promise<void>;
   onMerge: (sourceIds: string[]) => Promise<void>;
@@ -4791,6 +4793,8 @@ function CheckpointComparisonDialog({
   const [restoring, setRestoring] = useState(false);
   const [merging, setMerging] = useState(false);
   const [selectedCandidates, setSelectedCandidates] = useState<string[]>([]);
+  const previewWidth = Math.max(comparison.saved.width, comparison.current.width);
+  const previewHeight = Math.max(comparison.saved.height, comparison.current.height);
   return (
     <ModalShell
       title={`Compare · ${comparison.checkpoint.name}`}
@@ -4809,14 +4813,16 @@ function CheckpointComparisonDialog({
         )}
       </div>
       <div className={`checkpoint-compare-stage is-${mode}`}>
-        <figure className="checkpoint-saved">
-          <figcaption>Checkpoint</figcaption>
-          <img src={comparison.saved.dataUrl} alt={`${comparison.checkpoint.name} checkpoint`} />
-        </figure>
-        <figure className="checkpoint-current" style={mode === "overlay" ? { opacity: opacity / 100 } : undefined}>
-          <figcaption>Current</figcaption>
-          <img src={comparison.current.dataUrl} alt="Current document" />
-        </figure>
+        {(["saved", "current"] as const).map((side) => {
+          const preview = comparison[side];
+          const label = side === "saved" ? `${comparison.checkpoint.name} checkpoint` : "Current document";
+          return <figure key={side} className={`checkpoint-${side}`} style={side === "current" && mode === "overlay" ? { opacity: opacity / 100 } : undefined}>
+            <figcaption>{side === "saved" ? "Checkpoint" : "Current"} · {preview.width} × {preview.height} px</figcaption>
+            <svg role="img" aria-label={label} className={pixelArt ? "is-pixel-art" : undefined} viewBox={`0 0 ${previewWidth} ${previewHeight}`} preserveAspectRatio="xMidYMid meet">
+              <image href={preview.dataUrl} x="0" y="0" width={preview.width} height={preview.height} />
+            </svg>
+          </figure>;
+        })}
       </div>
       <div className="checkpoint-merge-panel">
         <span><strong>Selective merge</strong><small>Duplicate chosen top-level layers or project assets into the current branch without replacing it.</small></span>
@@ -5239,6 +5245,7 @@ function ActivityPanel() {
       {checkpointComparison && (
         <CheckpointComparisonDialog
           comparison={checkpointComparison}
+          pixelArt={document.kind === "pixel"}
           onClose={() => setCheckpointComparison(undefined)}
           onRestore={async () => {
             const result = await window.aidraw.restoreCheckpoint(document.id, checkpointComparison.checkpoint.id);
