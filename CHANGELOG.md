@@ -8,6 +8,7 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 - Prepare the first release candidate for independent Level 3 and native package acceptance. This version is not a readiness claim; tagging remains gated by the release checklist.
 - Patch fast-uri, xmldom, js-yaml, Hono and Vitest security advisories while retaining the signed registry dependency policy.
+- Keep AIDraw's background-engine startup flag out of Chromium's headless graphics mode so an editor attached later paints normally on macOS. Preserve silent startup, targeted show, detach/reattach and graceful engine shutdown.
 - Correct Windows package-path canonicalization and PowerShell ACL-helper parsing, argument transport and runtime module selection while preserving fixed-volume, ancestor and protected-directory checks.
 - Reduce regional-render eligibility overhead without changing rendering or performance budgets, and retain exact reviewed native rendering references for macOS arm64, Windows x64 and Linux x64.
 - Correct Linux installer binary selection and run native package, regression, security, checksum, license and provenance gates before release-candidate acceptance.
