@@ -1,8 +1,8 @@
 # AIDraw
 
-Generic map-object inspector actions share the visible, unlocked object-layer and parent-group guard, including add, type, geometry and delete. Type changes preserve existing geometry: point shapes require existing points, while rectangle and ellipse require dimensions. Unavailable conversions are disabled with a reason; + Object creates a fresh shape.
+Map and tileset collision controls offer only shape conversions supported by the existing geometry. Create a new shape when another outline is needed. Object editing requires visible, unlocked layers and parent groups.
 
-Map drawing keeps an explicitly selected layer as its destination. Hidden or locked layers, including locked group ancestry, require a visible, unlocked tile layer selection before painting. Sprite-only fill, color replacement, wand, palette picker, bitmap text, dithering and tonal tools are disabled on maps; map drawing retains pencil, eraser, shapes, stamps, Wang terrain and tile objects.
+Map drawing uses the selected visible, unlocked tile layer. Sprite-only fill, color replacement, wand, palette picker, bitmap text, dithering and tonal tools are disabled on maps; map drawing retains pencil, eraser, shapes, stamps, Wang terrain and tile objects.
 
 Project workers: start with [the context-entry guidance](AGENTS.md) and the live shared AIDraw context before selecting work. The shared context maintains current intentions and jobs; the feature tracker maintains detailed implementation status.
 

@@ -1,6 +1,7 @@
 import type { CollisionShape } from "@aidraw/core";
 import { Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
+import { MapObjectTypeSelect } from "./MapObjectTypeSelect";
 
 type CollisionShapePatch = Partial<
   Pick<CollisionShape, "type" | "x" | "y" | "width" | "height">
@@ -15,6 +16,7 @@ interface CollisionShapeManagerProps {
   children: ReactNode;
   onSelect: (ids: string[]) => void;
   onChange: (shapeId: string, patch: CollisionShapePatch, label: string) => void;
+  onInvalid: (message: string) => void;
   onDelete: (shapeId: string) => void;
   onDeleteSelected: (shapeIds: string[]) => void;
 }
@@ -38,6 +40,7 @@ export function CollisionShapeManager({
   children,
   onSelect,
   onChange,
+  onInvalid,
   onDelete,
   onDeleteSelected,
 }: CollisionShapeManagerProps) {
@@ -90,6 +93,7 @@ export function CollisionShapeManager({
         </button>
       </div>
       {children}
+      <small className="collision-selection-note">Changing type uses existing geometry. Use + Shape to create a new shape when a conversion is unavailable.</small>
       <div
         className="tile-collision-list"
         role="group"
@@ -134,16 +138,14 @@ export function CollisionShapeManager({
               <div className="tile-collision-fields">
                 <label className="tile-collision-field is-type">
                   <span>Type</span>
-                  <select
-                    aria-label={`Collision shape ${shapeNumber}, ID ${shape.id}, type`}
-                    value={shape.type}
-                    onChange={(event) => onChange(shape.id, { type: event.currentTarget.value as CollisionShape["type"] }, "Change collision type")}
-                  >
-                    <option value="rectangle">Rectangle</option>
-                    <option value="ellipse">Ellipse</option>
-                    <option value="polygon">Polygon</option>
-                    <option value="polyline">Polyline</option>
-                  </select>
+                  <MapObjectTypeSelect
+                    object={shape}
+                    label={`Collision shape ${shapeNumber}, ID ${shape.id}, type`}
+                    disabled={false}
+                    creationAction="+ Shape"
+                    onChange={(replacement) => onChange(shape.id, { type: replacement.type }, "Change collision type")}
+                    onInvalid={onInvalid}
+                  />
                 </label>
                 <button
                   type="button"

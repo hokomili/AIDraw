@@ -2,18 +2,18 @@ import type { CollisionShape, PixelTilemap } from '@aidraw/core';
 import { requireWritableTileObjectLayer } from '../common/tile-object-authoring';
 
 /** Type changes retain authored geometry; they do not invent an outline. */
-export function mapObjectTypeError(object: CollisionShape, type: CollisionShape['type']): string | undefined {
+export function mapObjectTypeError(object: CollisionShape, type: CollisionShape['type'], creationAction = '+ Object'): string | undefined {
   if ((type === 'polygon' || type === 'polyline') && (object.points?.length ?? 0) < 2) {
-    return 'Requires existing points. Use + Object to create a new polygon or polyline.';
+    return `Requires existing points. Use ${creationAction} to create a new polygon or polyline.`;
   }
   if ((type === 'rectangle' || type === 'ellipse') && (object.width === undefined || object.height === undefined)) {
-    return 'Requires width and height. Set both dimensions or use + Object to create a new shape.';
+    return `Requires width and height. Set both dimensions or use ${creationAction} to create a new shape.`;
   }
   return undefined;
 }
 
-export function changeMapObjectType(object: CollisionShape, type: CollisionShape['type']): CollisionShape {
-  const error = mapObjectTypeError(object, type);
+export function changeMapObjectType(object: CollisionShape, type: CollisionShape['type'], creationAction = '+ Object'): CollisionShape {
+  const error = mapObjectTypeError(object, type, creationAction);
   if (error) throw new Error(error);
   return { ...object, type };
 }

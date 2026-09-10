@@ -2695,6 +2695,41 @@ test('explains unavailable map object conversions and preserves valid point geom
   await expect.poll(objects).toEqual(polyline);
 });
 
+test('explains unavailable collision conversions and preserves valid points with Undo and Redo', async () => {
+  const { page, assets } = await mapToolFixture();
+  await assets.locator('.pixel-asset-list button').filter({ hasText: 'Tileset 1' }).click();
+  await page.getByRole('tab', { name: 'Layers', exact: true }).click();
+  const current = async () => {
+    const document = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument);
+    if (!document || document.kind !== 'pixel') throw new Error('Expected a pixel project');
+    const tileset = document.pixelAssets[document.activeAssetId];
+    if (tileset.type !== 'tileset') throw new Error('Expected active tileset');
+    return { document, collisions: tileset.tiles[0].collisions };
+  };
+  await page.getByLabel('Collision shape type', { exact: true }).selectOption('rectangle');
+  await page.getByRole('button', { name: '+ Shape', exact: true }).click();
+  await expect.poll(async () => (await current()).collisions.length).toBe(1);
+  const first = page.getByRole('combobox', { name: /Collision shape 1, ID .+, type/ });
+  const before = await current();
+  for (const type of ['polygon', 'polyline']) {
+    await expect(first.locator(`option[value="${type}"]`)).toBeDisabled();
+    await expect(first.locator(`option[value="${type}"]`)).toContainText('requires points');
+  }
+  await expect(page.getByText('Changing type uses existing geometry. Use + Shape', { exact: false })).toBeVisible();
+  expect((await current()).document).toEqual(before.document);
+  await page.getByLabel('Collision shape type', { exact: true }).selectOption('polygon');
+  await page.getByRole('button', { name: '+ Shape', exact: true }).click();
+  await expect.poll(async () => (await current()).collisions.length).toBe(2);
+  const polygon = (await current()).collisions;
+  await page.getByRole('combobox', { name: /Collision shape 2, ID .+, type/ }).selectOption('polyline');
+  await expect.poll(async () => (await current()).collisions).toEqual([polygon[0], { ...polygon[1], type: 'polyline' }]);
+  const polyline = (await current()).collisions;
+  await page.getByTitle('Undo', { exact: true }).click();
+  await expect.poll(async () => (await current()).collisions).toEqual(polygon);
+  await page.getByTitle('Redo', { exact: true }).click();
+  await expect.poll(async () => (await current()).collisions).toEqual(polyline);
+});
+
 test('locks generic map object inspector content and restores unlocked add edit delete history', async () => {
   const { page, current, row, editor, objects } = await mapObjectFixture();
   await row.getByTitle('Lock layer', { exact: true }).click();

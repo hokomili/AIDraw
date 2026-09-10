@@ -1,5 +1,7 @@
 # Architecture
 
+Collision shape conversion reuses the map-object type control and existing-geometry admission. Unavailable point/dimension conversions are disabled and refer to + Shape for creation. Valid changes submit only the new type through the existing complete tileset replacement boundary.
+
 Generic map-object inspector actions share the visible, unlocked object-layer and parent-group guard, including add, type, geometry and delete. Type changes preserve existing geometry: point shapes require existing points, while rectangle and ellipse require dimensions. Unavailable conversions are disabled with a reason; + Object creates a fresh shape.
 
 Map canvas admission (2026-09-10): one shared renderer resolver chooses an exact explicitly selected tile layer and requires visible, unlocked ancestry. An unavailable explicit layer yields no destination; the initial non-layer selection retains the first writable visible tile default. The same entry governs coordinate composition and cell-edit commands. A renderer tool allowlist gates toolbar availability, shortcut selection, keyboard traversal, pointer admission and completion. Sprite-only tools cannot fall through into generic tile painting, including after an asset switch or tool change during a gesture. These are editor guards over the existing canonical revision/lock boundaries.

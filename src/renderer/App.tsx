@@ -4451,6 +4451,7 @@ function TilesetPanel({
         fallbackHeight={selectedSource?.rect.height ?? tileset.tileHeight}
         onSelect={setSelectedCollisionIds}
         onChange={(shapeId, patch, label) => updateTile({ collisions: selectedTile.collisions.map((entry) => entry.id === shapeId ? { ...entry, ...patch } : entry) }, label)}
+        onInvalid={(message) => notify(message, "warning")}
         onDelete={(shapeId) => { updateTile({ collisions: selectedTile.collisions.filter((shape) => shape.id !== shapeId) }, "Delete collision"); setSelectedCollisionIds(selectedCollisionIds.filter((id) => id !== shapeId)); }}
         onDeleteSelected={(shapeIds) => { const deleted = new Set(shapeIds); updateTile({ collisions: selectedTile.collisions.filter((shape) => !deleted.has(shape.id)) }, shapeIds.length === 1 ? "Delete collision" : `Delete ${shapeIds.length} collisions`); setSelectedCollisionIds([]); }}
       >

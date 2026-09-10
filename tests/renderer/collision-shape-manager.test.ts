@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import type { CollisionShape } from "@aidraw/core";
 import { CollisionShapeManager } from "../../src/renderer/components/CollisionShapeManager";
+import { MapObjectTypeSelect } from "../../src/renderer/components/MapObjectTypeSelect";
 
 const longShapeId = "collision-main-doorway-with-an-exact-long-authored-identity";
 const shapes: CollisionShape[] = [
@@ -28,6 +29,7 @@ const shapes: CollisionShape[] = [
 
 function descendantElements(node: ReactNode): ReactElement[] {
   if (!isValidElement(node)) return [];
+  if (node.type === MapObjectTypeSelect) return descendantElements(MapObjectTypeSelect(node.props as Parameters<typeof MapObjectTypeSelect>[0]));
   const element = node as ReactElement<{ children?: ReactNode }>;
   return [element, ...Children.toArray(element.props.children).flatMap(descendantElements)];
 }
@@ -42,6 +44,7 @@ function manager(overrides: Partial<Parameters<typeof CollisionShapeManager>[0]>
     children: createElement("div", null, "Collision canvas remains between actions and cards"),
     onSelect: () => undefined,
     onChange: () => undefined,
+    onInvalid: () => undefined,
     onDelete: () => undefined,
     onDeleteSelected: () => undefined,
     ...overrides,
@@ -49,6 +52,34 @@ function manager(overrides: Partial<Parameters<typeof CollisionShapeManager>[0]>
 }
 
 describe("tile collision shape manager", () => {
+  it("disables conversions without the existing required geometry and explains the collision creation control", () => {
+    const markup = renderToStaticMarkup(manager());
+    const selects = markup.match(/<select\b[^>]*>[\s\S]*?<\/select>/gu)!;
+    expect(selects).toHaveLength(2);
+    for (const type of ['polygon', 'polyline']) expect(selects[0]).toContain(`value="${type}" disabled=""`);
+    for (const type of ['rectangle', 'ellipse']) expect(selects[1]).toContain(`value="${type}" disabled=""`);
+    expect(markup).toContain('Use + Shape to create a new polygon or polyline.');
+    expect(markup).toContain('Changing type uses existing geometry.');
+    expect(markup).not.toContain('Use + Object');
+  });
+
+  it("rejects unavailable collision type handler calls and changes only type for a valid point conversion", () => {
+    const before = structuredClone(shapes);
+    const changes: unknown[] = []; const errors: string[] = [];
+    const tree = CollisionShapeManager(manager({
+      onChange: (id, patch, label) => changes.push([id, patch, label]),
+      onInvalid: (message) => errors.push(message),
+    }).props);
+    const controls = descendantElements(tree).filter((element) => element.type === 'select') as Array<ReactElement<{ onChange(event: { target: { value: string } }): void }>>;
+    controls[0].props.onChange({ target: { value: 'polygon' } });
+    expect(changes).toEqual([]); expect(errors[0]).toContain('Use + Shape');
+    controls[1].props.onChange({ target: { value: 'rectangle' } });
+    expect(changes).toEqual([]); expect(errors[1]).toContain('width and height');
+    controls[1].props.onChange({ target: { value: 'polygon' } });
+    expect(changes).toEqual([['collision-polyline-secondary', { type: 'polygon' }, 'Change collision type']]);
+    expect(shapes).toEqual(before);
+  });
+
   it("shows authored-order exact identities, non-color-only selection, and every visible geometry label", () => {
     const markup = renderToStaticMarkup(manager());
     expect(markup).toContain('role="group" aria-label="Collision selection actions for tile 300"');
@@ -83,6 +114,7 @@ describe("tile collision shape manager", () => {
       children: createElement("div"),
       onSelect: (ids) => selections.push(ids),
       onChange: (shapeId, patch, label) => changes.push([shapeId, patch, label]),
+      onInvalid: () => undefined,
       onDelete: (shapeId) => deletions.push(shapeId),
       onDeleteSelected: (shapeIds) => bulkDeletions.push(shapeIds),
     });
@@ -116,7 +148,7 @@ describe("tile collision shape manager", () => {
     ]);
 
     const change = (label: string, value: string) => {
-      (byLabel(label).props.onChange as (event: { currentTarget: { value: string } }) => void)({ currentTarget: { value } });
+      (byLabel(label).props.onChange as (event: { currentTarget: { value: string }; target: { value: string } }) => void)({ currentTarget: { value }, target: { value } });
     };
     change(`Collision shape 1, ID ${longShapeId}, type`, "ellipse");
     change(`Collision shape 1, ID ${longShapeId}, X`, "-999999");
