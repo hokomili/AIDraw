@@ -924,7 +924,7 @@ test('uses newly saved and edited custom brush defaults on the first stroke', as
     await dialog.getByRole('button', { name: 'Save preset', exact: true }).click();
     await expect(dialog).toBeHidden();
     await expect(settings.getByLabel('Size', { exact: true })).toHaveValue(String(size));
-    await expect(settings.getByLabel('Opacity', { exact: true })).toHaveValue(String(opacity * 100));
+    await expect(settings.getByRole('slider', { name: /^Opacity\b/ })).toHaveValue(String(opacity * 100));
     const saved = await snapshot();
     expect(saved.revision).toBe(before.revision + 1);
     const preset = saved.brushPresets?.find((entry) => entry.name === 'QA first-use brush');
