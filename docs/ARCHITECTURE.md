@@ -1,5 +1,7 @@
 # Architecture
 
+SVG arrow interchange correction (2026-09-10): exported arrows retain their ordinary SVG shaft/head path and add bounded version-1 dimensions and source-stroke-width metadata. Import reconstructs one editable canonical arrow only when the complete generated path matches within 16 machine epsilons per coordinate and its effective visible stroke width agrees; clip geometry retains the authored head while suppressing stroke rendering. Invalid or incomplete claims fail closed. General path imports still require the existing strict single-subpath grammar. Source regressions cover complete rendered pixels, translucent dashed gradients, masks, altered metadata/geometry and the production file adapter; package/native acceptance remains separately required. Older exports without the marker retain the strict compound-path refusal.
+
 Paint erasure is composited within its own layer before that layer is placed over lower artwork/background. This applies to uncached strokes, cached tiles with appended strokes, and cache-decode fallback. The editor uses the same ownership for raster playback and active gesture previews. When erasure needs isolation, its temporary editor bitmap matches the receiving canvas dimensions and world transform, then composites in bitmap coordinates; the native renderer retains its bounded full/region scratch-surface path. Saving may materialize cache metadata but must not change the canonical artwork or native rendered pixels.
 
 ## Process ownership

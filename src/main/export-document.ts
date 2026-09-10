@@ -232,7 +232,7 @@ function svgObject(document: IllustrationDocument, object: IllustrationObject, g
       const angle = Math.atan2(object.height, object.width); const head = Math.max(10, object.stroke.width * 4);
       const first = { x: object.width - Math.cos(angle - 0.5) * head, y: object.height - Math.sin(angle - 0.5) * head };
       const second = { x: object.width - Math.cos(angle + 0.5) * head, y: object.height - Math.sin(angle + 0.5) * head };
-      return `<path ${common} ${style} d="M 0 0 L ${object.width} ${object.height} M ${object.width} ${object.height} L ${first.x} ${first.y} M ${object.width} ${object.height} L ${second.x} ${second.y}"/>`;
+      return `<path ${common} ${style} data-aidraw-arrow="1" data-aidraw-arrow-width="${object.width}" data-aidraw-arrow-height="${object.height}" data-aidraw-arrow-stroke-width="${object.stroke.width}" d="M 0 0 L ${object.width} ${object.height} M ${object.width} ${object.height} L ${first.x} ${first.y} M ${object.width} ${object.height} L ${second.x} ${second.y}"/>`;
     }
     const count = object.shape === 'star' ? Math.max(3, object.sides ?? 5) * 2 : Math.max(3, object.sides ?? 6);
     const radius = Math.min(Math.abs(object.width), Math.abs(object.height)) / 2;

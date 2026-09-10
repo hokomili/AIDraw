@@ -551,6 +551,35 @@ export function importEditableSvg(source: string, name: string): SvgImportResult
     }
     if (node.tag === 'path' || node.tag === 'polygon' || node.tag === 'polyline') {
       const pathData = node.tag === 'path' ? String(node.attributes.d ?? '') : pathFromPoints(parsePoints(node.attributes.points), node.tag === 'polygon');
+      const arrowFields = ['data-aidraw-arrow', 'data-aidraw-arrow-width', 'data-aidraw-arrow-height', 'data-aidraw-arrow-stroke-width'];
+      if (arrowFields.some((field) => node.attributes[field] !== undefined)) {
+        const marker = node.attributes[arrowFields[0]];
+        const [arrowWidth, arrowHeight, arrowStrokeWidth] = arrowFields.slice(1).map((field) => exactFiniteNumber(node.attributes[field]));
+        if (node.tag !== 'path' || (marker !== '1' && marker !== 1)
+          || arrowWidth === undefined || arrowHeight === undefined || arrowStrokeWidth === undefined
+          || [arrowWidth, arrowHeight, arrowStrokeWidth].some((value) => value < 0 || value > 1_000_000)
+          || node.children.some((child) => child.tag !== '#text' || Boolean(child.text?.trim()))) throw new Error(INVALID_CANONICAL_SVG_ERROR);
+        const bounds = { x: 0, y: 0, width: arrowWidth, height: arrowHeight };
+        const arrowStroke = stroke(style, bounds);
+        // Metadata describes one exact supported shape; it cannot authorize arbitrary compound paths.
+        const angle = Math.atan2(arrowHeight, arrowWidth); const head = Math.max(10, arrowStrokeWidth * 4);
+        const first = { x: arrowWidth - Math.cos(angle - 0.5) * head, y: arrowHeight - Math.sin(angle - 0.5) * head };
+        const second = { x: arrowWidth - Math.cos(angle + 0.5) * head, y: arrowHeight - Math.sin(angle + 0.5) * head };
+        const tokens = pathData.length <= 2048 ? pathData.split(' ') : [];
+        const commands = ['M', 'L', 'M', 'L', 'M', 'L'];
+        const expected = [0, 0, arrowWidth, arrowHeight, arrowWidth, arrowHeight, first.x, first.y, arrowWidth, arrowHeight, second.x, second.y];
+        const coordinates = tokens.filter((_, index) => index % 3 !== 0);
+        const exactNumber = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+        const geometryMatches = tokens.length === 18 && commands.every((command, index) => tokens[index * 3] === command)
+          && coordinates.every((token, index) => exactNumber.test(token) && Number.isFinite(Number(token))
+            && Math.abs(Number(token) - expected[index]) <= Number.EPSILON * 16 * Math.max(1, Math.abs(expected[index])));
+        // Permit only machine-rounding differences between native Math implementations.
+        if (!geometryMatches || (!asMask && arrowStroke.width !== arrowStrokeWidth)) throw new Error(INVALID_CANONICAL_SVG_ERROR);
+        // Exported clipping geometry suppresses its stroke without changing the authored arrow head.
+        if (asMask) arrowStroke.width = arrowStrokeWidth;
+        const object: ShapeObject = { ...base(node, style, visuallyFinite(matrix), 'Arrow'), type: 'shape', shape: 'arrow', width: arrowWidth, height: arrowHeight, fill: { kind: 'none' }, stroke: arrowStroke };
+        return finish(object, style, asMask);
+      }
       if (!pathData.trim()) return undefined;
       let pathInspection: ReturnType<typeof inspectNativeEditableSvgPathData>;
       try { pathInspection = inspectNativeEditableSvgPathData(pathData); }

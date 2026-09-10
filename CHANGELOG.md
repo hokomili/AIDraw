@@ -6,6 +6,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [0.1.0-rc.1] - 2026-09-09 (candidate preparation; untagged)
 
+- Re-import exported SVG arrows as editable canonical arrows after checking their exact geometry and bounded metadata, preserving dash, gradient, opacity and clipping behavior without admitting arbitrary compound paths.
+
 - Keep paint erasure inside its own layer, including live gesture/playback previews and cached or uncached rendering, so saving preserves the artwork beneath erased paint.
 
 - Paste grouped illustration fragments with one world-space translation, preserving nested local transforms, relative layout and clipping. Shared mask geometry retains a separate hidden copy when different parent coordinate systems require it.
