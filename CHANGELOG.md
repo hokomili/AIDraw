@@ -6,6 +6,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [0.1.0-rc.1] - 2026-09-09 (candidate preparation; untagged)
 
+- Protect sprite child pixels and individual cel exposures beneath locked or hidden groups. Refuse group-target drawing and queued pixel edits when the observed document changes. Apply the existing parent-group guard to generic map-object canvas gestures as well as inspector edits.
+
 - Keep Reset available for invalid re-slice drafts while Apply still requires a valid, reviewed plan.
 - Explain unavailable map-object and collision-shape conversions, preserve existing geometry on supported type changes, and direct fresh shape creation to the appropriate control.
 - Respect locked or hidden map-object layers and parent groups for inspector add, edit and delete actions.

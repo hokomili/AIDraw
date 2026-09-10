@@ -7,6 +7,7 @@ import {
   type PixelSprite,
 } from '@aidraw/core';
 import { drawPixelSpriteRegion, pixelSpriteRegionPlan, type PixelSpriteRegion } from '../../common/pixel-sprite-render';
+import { isWritableSpriteLayer } from '../../common/sprite-layer-access';
 
 export function recordValues<T>(value: unknown): T[] {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return [];
@@ -28,8 +29,19 @@ export function visibleSpriteLayers(sprite: PixelSprite): Array<{ layer: PixelSp
 
 export function editableSpriteLayer(sprite: PixelSprite, selectedLayerId?: string): PixelSprite['layers'][string] | undefined {
   const selected = selectedLayerId ? sprite.layers[selectedLayerId] : undefined;
-  if (selected?.type === 'pixel') return selected.visible && !selected.locked ? selected : undefined;
-  return [...visibleSpriteLayers(sprite)].reverse().map((entry) => entry.layer).find((layer) => layer.type === 'pixel' && !layer.locked);
+  if (selected) return isWritableSpriteLayer(sprite, selected.id) ? selected : undefined;
+  const pending = [...sprite.layerIds];
+  const visited = new Set<string>();
+  while (pending.length) {
+    const id = pending.pop()!;
+    if (visited.has(id)) continue;
+    visited.add(id);
+    const layer = sprite.layers[id];
+    if (!layer?.visible || layer.locked) continue;
+    if (layer.type === 'group') pending.push(...(layer.childIds ?? []));
+    else if (isWritableSpriteLayer(sprite, layer.id)) return layer;
+  }
+  return undefined;
 }
 
 export function safeDecodePixelChunk(value: unknown): Uint8Array | undefined {

@@ -75,16 +75,18 @@ describe('tile-object production source wiring', () => {
     expect(secondTilesetCheck).toBeGreaterThan(documentRecheck);
     expect(submit).toBeGreaterThan(secondTilesetCheck);
     expect(canvas).toContain('lockedDocument.revision !== plan.expectedDocumentRevision');
-    expect(canvas).toContain('applyToActiveDocument(label, operations, document.id)');
+    expect(canvas).toContain('applyToActiveDocument(label, operations, document.id, expectedDocumentRevision ?? pixelEditRevision)');
     expect(store).toContain('(expectedDocumentId && document.id !== expectedDocumentId)');
   });
 
-  it('enforces writable tile-object ancestry on delete and canvas move/resize without changing vector-object paths', () => {
+  it('enforces writable object-layer ancestry on delete and canvas move/resize while preserving tile-specific checks', () => {
     expect(app).toContain('requireWritableTileObject(asset, selectedLayer.id, object.id)');
     // Actual disabled generic and tile controls are covered by renderer element tests.
     expect(canvas).toContain('requireWritableTileObject(tilemap, hit.layer.id, hit.object.id)');
     expect(canvas).toContain('requireWritableTileObject(liveMap, gesture.layerId, gesture.objectId)');
     expect(canvas).toContain("if (hit.object.type !== 'tile'");
     expect(canvas).toContain("if (gesture.original.type === 'tile')");
+    expect(canvas).toContain('!mapObjectLayerWriteError(tilemap, entry.layer.id)');
+    expect(canvas).toContain('mapObjectLayerWriteError(liveMap, gesture.layerId)');
   });
 });

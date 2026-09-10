@@ -1,5 +1,7 @@
 # Architecture
 
+Sprite canvas admission checks the exact pixel leaf and its complete visible, unlocked parent chain, including rooted membership and cycle/missing-parent refusal. A selected group is not a writable fallback. The same predicate protects individual cel exposure controls. Every renderer cel set/region transaction carries its observed document revision, so a group edit during an asynchronous lock or clipboard wait makes the old write conflict before commit. Group metadata remains editable so the user can show or unlock it. Generic map-object canvas hit testing and gesture completion share the inspector's ancestry guard; completion also rechecks the captured document/map after the human-lock wait. These are renderer protections over existing canonical revision rules, not a new MCP permission or file format.
+
 Collision shape conversion reuses the map-object type control and existing-geometry admission. Unavailable point/dimension conversions are disabled and refer to + Shape for creation. Valid changes submit only the new type through the existing complete tileset replacement boundary.
 
 Generic map-object inspector actions share the visible, unlocked object-layer and parent-group guard, including add, type, geometry and delete. Type changes preserve existing geometry: point shapes require existing points, while rectangle and ellipse require dimensions. Unavailable conversions are disabled with a reason; + Object creates a fresh shape.

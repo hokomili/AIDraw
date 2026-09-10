@@ -32,6 +32,21 @@ function renderGrid(sprite: PixelSprite, activeFrameId: string, activeLayerId: s
 }
 
 describe('cel exposure grid', () => {
+  it.each(['locked', 'hidden'] as const)('disables linking under a %s group and restores the control when writable', (state) => {
+    const sprite = exposureFixture(1, 2);
+    const layer = sprite.layers[sprite.layerIds[0]];
+    const group: PixelLayer = { ...structuredClone(layer), id: 'group', name: 'Group', type: 'group', childIds: [layer.id], locked: state === 'locked', visible: state !== 'hidden' };
+    layer.parentId = group.id;
+    sprite.layers[group.id] = group;
+    sprite.layerIds = [group.id];
+    const protectedMarkup = renderGrid(sprite, sprite.frameIds[1], layer.id);
+    expect(protectedMarkup).toContain('<button disabled="" title="Show and unlock this layer and its parent groups before changing the cel."');
+    group.locked = false; group.visible = true;
+    const writableMarkup = renderGrid(sprite, sprite.frameIds[1], layer.id);
+    expect(writableMarkup).not.toContain('Show and unlock this layer');
+    expect(writableMarkup).toMatch(/<button><svg[^]*Link previous<\/button>/);
+  });
+
   it('bounds the initial grid page to twelve frames by six pixel layers', () => {
     const sprite = exposureFixture(8, 14);
     expect(Object.values(sprite.layers).filter((layer) => layer.type === 'pixel')).toHaveLength(8);

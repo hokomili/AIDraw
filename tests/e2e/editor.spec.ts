@@ -2805,6 +2805,77 @@ test('keeps sprite-only tools from painting maps after an asset switch', async (
   expect(readTileAt((await current()).map.layers[before.map.layerIds[0]].chunks!, 2, 2)).toBe(1);
 });
 
+test('protects sprite child pixels beneath locked or hidden groups and restores edit history', async () => {
+  const page = await launch();
+  await page.getByTitle('New document', { exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'New document' });
+  await dialog.getByRole('radio', { name: /Pixel Sprite/ }).click();
+  await dialog.getByRole('button', { name: 'Create Pixel Sprite', exact: true }).click();
+  const canvas = page.getByRole('application', { name: /Pixel-art canvas/ });
+  await expect(canvas).toBeVisible();
+  const current = async () => {
+    const document = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument);
+    if (!document || document.kind !== 'pixel') throw new Error('Expected pixel document');
+    const sprite = document.pixelAssets[document.activeAssetId];
+    if (sprite.type !== 'sprite') throw new Error('Expected sprite');
+    return { document, sprite };
+  };
+  const initial = await current();
+  const layer = initial.sprite.layers[initial.sprite.layerIds[0]];
+  const celId = Object.values(initial.sprite.cels).find((cel) => cel.layerId === layer.id)!.id;
+  await page.getByRole('tab', { name: 'Layers', exact: true }).click();
+  await page.getByTitle('Add group layer', { exact: true }).click();
+  await expect.poll(async () => Object.values((await current()).sprite.layers).filter((entry) => entry.type === 'group').length).toBe(1);
+  const group = Object.values((await current()).sprite.layers).find((entry) => entry.type === 'group')!;
+  const childRow = page.locator('.layer-row').filter({ hasText: layer.name });
+  const groupRow = page.locator('.layer-row').filter({ hasText: group.name });
+  await childRow.locator('.layer-main').click();
+  await page.locator('.layer-inspector').getByLabel('Group', { exact: true }).selectOption(group.id);
+  await expect.poll(async () => (await current()).sprite.layers[layer.id].parentId).toBe(group.id);
+  await page.getByRole('button', { name: 'Pixel-perfect pencil', exact: true }).click();
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Missing sprite canvas geometry');
+  const scale = Math.max(1, Math.floor(Math.min((bounds.width - 120) / initial.sprite.width, (bounds.height - 100) / initial.sprite.height)));
+  const point = {
+    x: bounds.x + Math.round((bounds.width - initial.sprite.width * scale) / 2) + 5.5 * scale,
+    y: bounds.y + Math.round((bounds.height - initial.sprite.height * scale) / 2) + 2.5 * scale,
+  };
+  const refusal = page.getByRole('status').filter({ hasText: 'Select a visible, unlocked pixel layer with visible, unlocked parent groups before drawing.' });
+  for (const state of ['locked', 'hidden'] as const) {
+    await groupRow.getByTitle(state === 'locked' ? 'Lock layer' : 'Hide layer', { exact: true }).click();
+    await expect.poll(async () => {
+      const parent = (await current()).sprite.layers[group.id];
+      return state === 'locked' ? parent.locked : !parent.visible;
+    }).toBe(true);
+    const before = await current();
+    await expect(refusal).toBeHidden({ timeout: 10_000 });
+    await page.mouse.click(point.x, point.y);
+    await expect(refusal).toBeVisible();
+    expect((await current()).document).toEqual(before.document);
+    await groupRow.getByTitle(state === 'locked' ? 'Unlock layer' : 'Show layer', { exact: true }).click();
+    await expect.poll(async () => {
+      const parent = (await current()).sprite.layers[group.id];
+      return parent.visible && !parent.locked;
+    }).toBe(true);
+  }
+  await groupRow.locator('.layer-main').click();
+  const groupSelected = await current();
+  await expect(refusal).toBeHidden({ timeout: 10_000 });
+  await page.mouse.click(point.x, point.y);
+  await expect(refusal).toBeVisible();
+  expect((await current()).document).toEqual(groupSelected.document);
+  await childRow.locator('.layer-main').click();
+  const writable = await current();
+  await page.mouse.click(point.x, point.y);
+  await expect.poll(async () => readPixel((await current()).sprite.cels[celId], 5, 2)).toBe(1);
+  const painted = await current();
+  expect(painted.document.revision).toBe(writable.document.revision + 1);
+  await page.getByRole('button', { name: 'Undo my action', exact: true }).click();
+  await expect.poll(async () => (await current()).sprite.cels[celId].chunks).toEqual(writable.sprite.cels[celId].chunks);
+  await page.getByRole('button', { name: 'Redo my action', exact: true }).click();
+  await expect.poll(async () => (await current()).sprite.cels[celId].chunks).toEqual(painted.sprite.cels[celId].chunks);
+});
+
 test('lands the pixel pencil on the visible cell at low zoom', async () => {
   const page = await launch();
   await page.getByTitle('New document').click();

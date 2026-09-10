@@ -3,6 +3,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Link2, Unlink2, X } 
 import { pixelRawCelForFrame, type PixelSprite } from '@aidraw/core';
 import { EDITOR_DENSITY } from '../../common/editor-layout';
 import { flattenLayerTree } from '../../common/layer-tree';
+import { isWritableSpriteLayer } from '../../common/sprite-layer-access';
 
 const MAX_VISIBLE_EXPOSURE_FRAMES = 12;
 const MAX_VISIBLE_EXPOSURE_LAYERS = 6;
@@ -34,7 +35,7 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
   const gridStyle = { gridTemplateColumns: `112px repeat(${Math.max(1, frames.length)}, 38px)` } as CSSProperties;
   const activeLayer = layers.find((layer) => layer.id === resolvedLayerId);
   const activeRawCel = activeLayer ? pixelRawCelForFrame(sprite, activeLayer.id, activeFrameId) : undefined;
-  const activeCanLink = Boolean(activeLayer && activeRawCel && !activeLayer.locked && activeFrameIndex > 0);
+  const activeCanLink = Boolean(activeLayer && activeRawCel && isWritableSpriteLayer(sprite, activeLayer.id) && activeFrameIndex > 0);
 
   return <section className="cel-exposure-panel" aria-label="Cel exposure grid">
     <header>
@@ -66,8 +67,8 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
     </div>
     <footer>
       <span><strong>{activeLayer?.name ?? 'No pixel layer'} · frame {activeFrameIndex + 1}</strong><small>{activeRawCel?.linkedToCelId ? 'Linked to the previous resolved cel.' : activeRawCel ? 'Independent cel.' : 'Missing cel exposure.'}</small></span>
-      <button disabled={!activeCanLink} onClick={() => activeLayer && onToggleLink(activeLayer.id, activeFrameId)}>{activeRawCel?.linkedToCelId ? <><Unlink2 size={EDITOR_DENSITY.secondaryIcon} /> Unlink copy</> : <><Link2 size={EDITOR_DENSITY.secondaryIcon} /> Link previous</>}</button>
+      <button disabled={!activeCanLink} title={activeLayer && !isWritableSpriteLayer(sprite, activeLayer.id) ? 'Show and unlock this layer and its parent groups before changing the cel.' : undefined} onClick={() => activeLayer && onToggleLink(activeLayer.id, activeFrameId)}>{activeRawCel?.linkedToCelId ? <><Unlink2 size={EDITOR_DENSITY.secondaryIcon} /> Unlink copy</> : <><Link2 size={EDITOR_DENSITY.secondaryIcon} /> Link previous</>}</button>
     </footer>
-    <small className="cel-exposure-note">Linking clears this exposure's own pixels and follows the previous resolved cel. Unlinking snapshots the currently resolved pixels. Locked layers are read-only here.</small>
+    <small className="cel-exposure-note">Linking clears this exposure's own pixels and follows the previous resolved cel. Unlinking snapshots the currently resolved pixels. Hidden or locked layers and parent groups are read-only here.</small>
   </section>;
 }

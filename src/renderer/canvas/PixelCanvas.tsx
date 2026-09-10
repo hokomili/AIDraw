@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { usePointerState } from './use-pointer-state';
 import { resolveWritableMapTileLayer } from './map-layer-target';
 import { isMapCanvasTool } from '../map-tool-availability';
+import { mapObjectLayerWriteError } from '../map-object-editing';
+import { isWritableSpriteLayer, spriteCelEditDocumentRevision } from '../../common/sprite-layer-access';
 import {
   decodeTiledGid,
   decodeTilemapChunk,
@@ -382,14 +384,23 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const { matrixSize: ditherMatrixSize, coverage: ditherCoverage, phaseX: ditherPhaseX, phaseY: ditherPhaseY } = ditherConfiguration;
   const ditherMixIndex = Math.min(document.palette.length - 1, useEditorStore((state) => state.ditherMixIndex));
   const applyToActiveDocument = useEditorStore((state) => state.apply);
-  const apply = useCallback((label: string, operations: CanvasOperation[]) => mountedRef.current ? applyToActiveDocument(label, operations, document.id) : Promise.resolve(false), [applyToActiveDocument, document.id]);
-  const applyGuarded = useCallback((label: string, operations: CanvasOperation[], expectedDocumentRevision: number) => mountedRef.current ? applyToActiveDocument(label, operations, document.id, expectedDocumentRevision) : Promise.resolve(false), [applyToActiveDocument, document.id]);
+  const notify = useEditorStore((state) => state.notify);
+  const apply = useCallback((label: string, operations: CanvasOperation[], expectedDocumentRevision?: number) => {
+    if (!mountedRef.current) return Promise.resolve(false);
+    try {
+      const pixelEditRevision = spriteCelEditDocumentRevision(document, operations);
+      return applyToActiveDocument(label, operations, document.id, expectedDocumentRevision ?? pixelEditRevision);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'The selected sprite layer is unavailable. No pixels changed.', 'warning');
+      return Promise.resolve(false);
+    }
+  }, [applyToActiveDocument, document, notify]);
+  const applyGuarded = useCallback((label: string, operations: CanvasOperation[], expectedDocumentRevision: number) => apply(label, operations, expectedDocumentRevision), [apply]);
   const currentBitmapFonts = useCallback((): BitmapFont[] => {
     const activeDocument = useEditorStore.getState().snapshot?.activeDocument;
     if (!activeDocument || activeDocument.id !== document.id || activeDocument.kind !== 'pixel') throw new Error('The active pixel document changed. Reopen Bitmap font assets and try again.');
     return activeDocument.bitmapFonts;
   }, [document.id]);
-  const notify = useEditorStore((state) => state.notify);
   const selectedEntityId = useEditorStore((state) => state.selectedEntityId);
   const setSelectedEntity = useEditorStore((state) => state.setSelectedEntity);
   const setRightPanel = useEditorStore((state) => state.setRightPanel);
@@ -397,7 +408,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const activeTileLayerEntry = useMemo(() => tilemap
     ? resolveWritableMapTileLayer(tilemap, selectedEntityId, visibleMapLayers)
     : undefined, [tilemap, selectedEntityId, visibleMapLayers]);
-  const activeObjectLayerEntry = useMemo(() => visibleMapLayers.find((entry) => entry.layer.id === selectedEntityId && entry.layer.type === 'object' && !entry.layer.locked), [selectedEntityId, visibleMapLayers]);
+  const activeObjectLayerEntry = useMemo(() => tilemap ? visibleMapLayers.find((entry) => entry.layer.id === selectedEntityId && entry.layer.type === 'object' && !mapObjectLayerWriteError(tilemap, entry.layer.id)) : undefined, [selectedEntityId, tilemap, visibleMapLayers]);
   const playbackMap = useEditorStore((state) => state.playbacks);
   const playbacks = Object.values(playbackMap).filter((entry) => entry.documentId === document.id);
   const activeFrameId = sprite?.frameIds.includes(frameId ?? '') ? frameId : sprite?.frameIds[0];
@@ -1429,7 +1440,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     }
     if (tilemap && tool === 'tile-object') { await placeTileObject(event); return; }
     if (tilemap && tool === 'select') {
-      const objectLayers = visibleMapLayers.filter((entry) => entry.layer.type === 'object' && !entry.layer.locked);
+      const objectLayers = visibleMapLayers.filter((entry) => entry.layer.type === 'object' && !mapObjectLayerWriteError(tilemap, entry.layer.id));
       let hit: { layer: typeof tilemap.layers[string]; object: MapObject; point: PixelPoint; rasterPoint: PixelPoint; tilePlacement?: ReturnType<typeof tileObjectArtworkPlacement> } | undefined;
       for (const entry of [...objectLayers].reverse()) {
         const layer = entry.layer; const mapPoint = toLayerMapObjectPoint(event, entry); const rasterPoint = toLayerRasterPoint(event, entry);
@@ -1485,6 +1496,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       const path = draft?.points ?? [];
       lassoDraftRef.current = draft;
       setSelectionOffset(undefined); setStart(point); setCursor(point); setLassoPath(path); setPreview(tool === 'lasso' ? [] : [point]); return;
+    }
+    if (sprite && !editableSpriteLayer(sprite, selectedEntityId)) {
+      notify('Select a visible, unlocked pixel layer with visible, unlocked parent groups before drawing. No pixels changed.', 'warning');
+      return;
     }
     if (tool === 'text' && sprite && activeFrameId) {
       setBitmapTextPoint(spritePoint);
@@ -1576,16 +1591,17 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (mapObjectGesture && tilemap) {
       const gesture = mapObjectGesture; setMapObjectGesture(undefined); const lock = await gesture.lockPromise; if (gestureEpoch !== gestureEpochRef.current || !lock?.acquired) { if (lock?.lockId) await window.aidraw.releaseHumanLock(lock.lockId); return; }
       try {
-        let sourceMap = tilemap;
+        const liveDocument = useEditorStore.getState().snapshot?.activeDocument;
+        if (!liveDocument || liveDocument.kind !== 'pixel' || liveDocument.id !== document.id) { notify('The active document changed while the map-object gesture waited for its lock. Nothing was submitted.', 'warning'); return; }
+        const liveMap = liveDocument.pixelAssets[tilemap.id];
+        if (!liveMap || liveMap.type !== 'tilemap') { notify('The map no longer exists. Nothing was moved or resized.', 'warning'); return; }
+        const layerError = mapObjectLayerWriteError(liveMap, gesture.layerId);
+        if (layerError) { notify(`${layerError} Nothing was moved or resized.`, 'warning'); return; }
+        if (liveMap.revision !== tilemap.revision) { notify('The map changed while the object gesture waited for its lock. Nothing was moved or resized.', 'warning'); return; }
+        const sourceMap = liveMap;
         if (gesture.original.type === 'tile') {
-          const liveDocument = useEditorStore.getState().snapshot?.activeDocument;
-          if (!liveDocument || liveDocument.kind !== 'pixel' || liveDocument.id !== document.id) { notify('The active document changed while the tile-object gesture waited for its lock. Nothing was submitted.', 'warning'); return; }
-          const liveMap = liveDocument.pixelAssets[tilemap.id];
-          if (!liveMap || liveMap.type !== 'tilemap') { notify('The tile-object map no longer exists. Nothing was moved or resized.', 'warning'); return; }
           try { requireWritableTileObject(liveMap, gesture.layerId, gesture.objectId); }
           catch (error) { notify(`${error instanceof Error ? error.message : 'This tile object is not writable.'} Nothing was moved or resized.`, 'warning'); return; }
-          if (liveMap.revision !== tilemap.revision) { notify('The tile-object map changed while the gesture waited for its lock. Nothing was moved or resized.', 'warning'); return; }
-          sourceMap = liveMap;
         }
         const next = structuredClone(sourceMap); const layer = next.layers[gesture.layerId]; if (layer?.type !== 'object') return; const object = previewMapObject(gesture); layer.objects = (layer.objects ?? []).map((entry) => entry.id === object.id ? object : entry);
         await apply(gesture.mode === 'point' ? 'Move map object point' : gesture.mode === 'move' ? 'Move map object' : 'Resize map object', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sourceMap.revision }]);
@@ -1764,7 +1780,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (!sprite) return;
     const layer = sprite.layers[layerId]; const raw = pixelRawCelForFrame(sprite, layerId, targetFrameId); const linked = Boolean(raw?.linkedToCelId);
     if (!layer || layer.type !== 'pixel' || !raw) { notify('That cel exposure is unavailable.', 'warning'); return; }
-    if (layer.locked) { notify('Unlock the pixel layer before changing its cel exposure.', 'warning'); return; }
+    if (!isWritableSpriteLayer(sprite, layerId)) { notify('Show and unlock the pixel layer and its parent groups before changing its cel exposure.', 'warning'); return; }
     if (!linked && sprite.frameIds.indexOf(targetFrameId) <= 0) { notify('The first frame has no previous cel to link.', 'warning'); return; }
     const next = setPixelCelLinked(sprite, layerId, targetFrameId, !linked);
     if (await apply(linked ? `Unlink ${layer.name} cel` : `Link ${layer.name} cel`, [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }])) { setFrameId(targetFrameId); setSelectedEntity(layerId); }
