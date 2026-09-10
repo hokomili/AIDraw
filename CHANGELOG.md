@@ -6,9 +6,11 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [0.1.0-rc.1] - 2026-09-09 (candidate preparation; untagged)
 
+- Keep paint erasure inside its own layer, including live gesture/playback previews and cached or uncached rendering, so saving preserves the artwork beneath erased paint.
+
 - Paste grouped illustration fragments with one world-space translation, preserving nested local transforms, relative layout and clipping. Shared mask geometry retains a separate hidden copy when different parent coordinate systems require it.
 
-- Recognize committed MCP operation retries before preparing semantic edits against changed artwork, so repeated fills, color replacements, tag/frame edits and path split/join return the original transaction as a duplicate. Retried inputs remain strictly validated and cannot add history or replay an undone edit.
+- Recognize committed MCP operation retries before preparing semantic edits against changed artwork, so repeated fills, color replacements, tag/frame edits and path split/join return the original transaction as a duplicate. Retried inputs retain their published schema validation and cannot add history or replay an undone edit.
 
 - Keep unchanged object-inspector navigation read-only, preserve fractional position and opacity, and commit completed numeric drafts once with their original revision guard. Escape and blank drafts cancel without adding a shadow or history.
 

@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Current RC source correction, 2026-09-10 — `PAINT-SAVE-COMPOSITING-001`: native/public acceptance found an uncached eraser incorrectly clearing lower artwork/background until Save materialized paint tiles. The correction isolates layer erasure in native and editor rendering, including live previews. Exact source cache/region regressions and a new ordinary packaged case cover the change; final package review and independent native acceptance are still required. No feature status or readiness is promoted.
+
 Current RC source correction, 2026-09-10 — `FRAGMENT-GROUP-OFFSET-001`: frozen Mac native/public acceptance found group paste offsets applied repeatedly through the hierarchy, changing nested relative layout. The correction applies one world-space translation, retains descendant-local transforms and preserves mask clipping contexts. Complete rendered-geometry and inverse regressions are source evidence only; fresh package review and independent native acceptance remain required. No feature status or RC readiness is promoted by this correction.
 
 Last audited: 2026-08-25

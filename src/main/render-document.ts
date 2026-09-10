@@ -285,7 +285,8 @@ async function renderIllustrationSurface(document: IllustrationDocument, region:
     const maskLayer = layer.maskLayerId ? document.layers[layer.maskLayerId] : undefined;
     if (maskLayer?.type === 'vector') { const maskPath = new Path2D(); for (const objectId of maskLayer.objectIds) { const path = document.objects[objectId] ? transformedObjectPath(document.objects[objectId]) : undefined; if (path) maskPath.addPath(path); } target.clip(maskPath); }
     const opacity = neutralize ? 1 : layer.opacity; const blendMode = neutralize ? 'normal' : layer.blendMode;
-    if (opacity !== 1 || blendMode !== 'normal' || layer.filters?.length) {
+    const erasesPaint = layer.type === 'paint' && layer.strokes.some((stroke) => stroke.mode === 'erase');
+    if (erasesPaint || opacity !== 1 || blendMode !== 'normal' || layer.filters?.length) {
       const buffer = acquireScratchCanvas(region.width, region.height); const bufferContext = buffer.getContext('2d'); bufferContext.translate(-region.x, -region.y);
       try { await drawContents(bufferContext); target.globalAlpha *= opacity; target.globalCompositeOperation = composite(blendMode); target.filter = adjustmentFilter(layer.filters); target.drawImage(buffer, region.x, region.y); }
       finally { releaseScratchCanvas(buffer); }

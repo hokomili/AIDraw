@@ -2792,6 +2792,76 @@ test('keeps human drawing responsive while an MCP agent plays visibly', async ()
   await expect(page.getByRole('region', { name: 'Active agent playback lanes' }).locator('.playback-lane')).toHaveCount(1); await page.mouse.move(bounds.x + bounds.width * 0.45, bounds.y + bounds.height * 0.45); await page.mouse.down(); await page.mouse.move(bounds.x + bounds.width * 0.58, bounds.y + bounds.height * 0.54, { steps: 8 }); await page.mouse.up(); await page.getByRole('button', { name: 'Stop All Agents' }).click(); expect((await agentRequest).ok).toBe(true); await page.getByRole('tab', { name: 'Activity', exact: true }).click(); const activity = page.locator('.activity-row').filter({ hasText: 'Agent ribbon' }).first(); await expect(activity).toBeVisible(); await expect(activity.locator('.activity-state')).toHaveText('partial'); await expect(page.getByText(/Playwright agent/).last()).toBeVisible(); const undoAgent = page.getByTitle('Undo the latest transaction by Playwright agent'); await undoAgent.click(); await expect.poll(async () => page.evaluate(async () => { const document = (await window.aidraw.bootstrap()).activeDocument; return document?.kind === 'illustration' && Boolean(document.objects['playwright-ribbon']); })).toBe(false); const redoAgent = page.getByTitle('Redo the latest undone transaction by Playwright agent'); await redoAgent.click(); await expect.poll(async () => page.evaluate(async () => { const document = (await window.aidraw.bootstrap()).activeDocument; return document?.kind === 'illustration' && Boolean(document.objects['playwright-ribbon']); })).toBe(true); const replay = page.getByTitle('Replay durable agent trace').first(); await replay.click(); await expect(replay).toHaveText(/Replaying/); await expect(replay).toHaveText('Replay', { timeout: 10_000 });
 });
 
+test('keeps erased paint inside its layer during preview, commit and approved save', async () => {
+  const page = await launch();
+  await page.evaluate(async () => window.aidraw.newDocument({ kind: 'illustration', name: 'Layered eraser regression', width: 320, height: 200 }));
+  const fixture = await page.evaluate(async () => {
+    const document = (await window.aidraw.bootstrap()).activeDocument;
+    if (!document || document.kind !== 'illustration') throw new Error('Expected illustration');
+    const vector = Object.values(document.layers).find((layer) => layer.type === 'vector')!;
+    const paint = Object.values(document.layers).find((layer) => layer.type === 'paint')!;
+    const timestamp = new Date().toISOString();
+    const actor = { id: 'human', kind: 'human' as const, name: 'Human', color: '#31a6a0' };
+    const result = await window.aidraw.applyTransaction({
+      id: 'tx-layered-eraser', clientOperationId: 'layered-eraser', documentId: document.id, actor, label: 'Seed layered eraser', createdAt: timestamp,
+      operations: [
+        { kind: 'illustration.layer.move', layerId: paint.id, index: 1 },
+        { kind: 'illustration.object.add', object: { id: 'red-underlay', name: 'Red underlay', layerId: vector.id, revision: 0, createdAt: timestamp, updatedAt: timestamp, createdBy: actor.id, visible: true, locked: false, opacity: 1, blendMode: 'normal', transform: { x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0, skewX: 0, skewY: 0 }, type: 'shape', shape: 'rectangle', width: 320, height: 200, fill: { kind: 'solid', color: '#ff0000' }, stroke: { paint: { kind: 'none' }, width: 1, opacity: 1, lineCap: 'round', lineJoin: 'round', dash: [] } } },
+        { kind: 'illustration.paint.stroke', layerId: paint.id, stroke: { id: 'blue-paint', actorId: actor.id, points: [{ x: 160, y: 100, pressure: 1 }], color: '#0000ff', size: 48, opacity: 1, hardness: 1, flow: 1, mode: 'paint', preset: 'hard-round' } },
+        { kind: 'illustration.paint.stroke', layerId: paint.id, stroke: { id: 'erase-center', actorId: actor.id, points: [{ x: 160, y: 100, pressure: 1 }], color: '#000000', size: 8, opacity: 1, hardness: 1, flow: 1, mode: 'erase', preset: 'eraser' } },
+      ], playback: { mode: 'instant', speed: 1 },
+    });
+    return { documentId: document.id, paintId: paint.id, result };
+  });
+  expect(fixture.result.status).toBe('committed');
+  const canvas = page.getByRole('application', { name: 'Illustration canvas for Layered eraser regression' });
+  const sample = (x: number, y: number) => canvas.evaluate((element, point) => {
+    const surface = element as HTMLCanvasElement; const bounds = surface.getBoundingClientRect();
+    const scale = Math.min((bounds.width - 128) / 320, (bounds.height - 112) / 200);
+    const px = ((bounds.width - 320 * scale) / 2 + point.x * scale) * surface.width / bounds.width;
+    const py = ((bounds.height - 200 * scale) / 2 + point.y * scale) * surface.height / bounds.height;
+    return Array.from(surface.getContext('2d')!.getImageData(Math.floor(px), Math.floor(py), 1, 1).data);
+  }, { x, y });
+  await expect.poll(() => sample(160, 100)).toEqual([255, 0, 0, 255]);
+  await expect.poll(() => sample(144, 100)).toEqual([0, 0, 255, 255]);
+  await page.getByRole('button', { name: 'Eraser', exact: true }).click();
+  const bounds = await canvas.boundingBox(); if (!bounds) throw new Error('Missing canvas');
+  const scale = Math.min((bounds.width - 128) / 320, (bounds.height - 112) / 200);
+  await page.mouse.move(bounds.x + (bounds.width - 320 * scale) / 2 + 144 * scale, bounds.y + bounds.height / 2);
+  await page.mouse.down();
+  try {
+    await expect.poll(() => sample(144, 100)).toEqual([255, 0, 0, 255]);
+    expect((await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument))?.revision).toBe(fixture.result.revision);
+  } finally { await page.mouse.up(); }
+  await expect.poll(async () => (await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument))?.revision).toBe(fixture.result.revision! + 1);
+  await expect.poll(() => sample(144, 100)).toEqual([255, 0, 0, 255]);
+
+  await page.getByRole('tab', { name: 'Activity', exact: true }).click();
+  const before = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument as IllustrationDocument);
+  const interiorPixels = () => Promise.all([sample(160, 100), sample(144, 100), sample(176, 100)]);
+  const beforePixels = await interiorPixels();
+  const credentials = await page.evaluate(async () => window.aidraw.getMcpConnection());
+  if (!credentials.url || !profilePath) throw new Error('Missing isolated file-approval setup');
+  const { headers } = await initializeDirectMcp(credentials, { clientInfo: { name: 'paint-save-regression', version: '1' } });
+  await callMcpTool(credentials.url, headers, 2, 'session_manage', { action: 'join', name: 'Paint save regression', documentId: fixture.documentId });
+  const output = join(profilePath, 'paint-save-output'); await mkdir(output);
+  const requested = await callMcpTool(credentials.url, headers, 3, 'document_manage', { action: 'save-as', documentId: fixture.documentId, path: join(output, 'layered.aidraw') });
+  expect(requested.status).toBe('waiting-for-user');
+  await page.locator('.approval-card').filter({ hasText: 'Save AIDraw document as' }).getByRole('button', { name: 'Allow once', exact: true }).click();
+  await expect.poll(async () => {
+    const document = (await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument)) as IllustrationDocument;
+    const paint = document.layers[fixture.paintId]; return paint.type === 'paint' ? paint.tileCache?.strokeCount : undefined;
+  }).toBe(3);
+  const after = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument as IllustrationDocument);
+  expect(after.revision).toBe(before.revision); expect(after.objects).toEqual(before.objects);
+  const beforePaint = before.layers[fixture.paintId]; const afterPaint = after.layers[fixture.paintId];
+  if (beforePaint.type !== 'paint' || afterPaint.type !== 'paint') throw new Error('Lost paint layer');
+  expect(afterPaint.strokes).toEqual(beforePaint.strokes);
+  // Native 1:1 cache/uncached RGBA equality is covered by the source regression;
+  // this viewport assertion avoids equating differently sampled brush edges.
+  await expect.poll(interiorPixels).toEqual(beforePixels);
+});
+
 test('shows structured file approval and applies session trust without bypassing overwrites', async () => {
   const page = await launch();
   const state = await page.evaluate(async () => ({ snapshot: await window.aidraw.bootstrap(), credentials: await window.aidraw.getMcpConnection() }));

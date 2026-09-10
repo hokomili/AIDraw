@@ -1,5 +1,7 @@
 # Architecture
 
+Paint erasure is composited within its own layer before that layer is placed over lower artwork/background. This applies to uncached strokes, cached tiles with appended strokes, and cache-decode fallback. The editor uses the same ownership for raster playback and active gesture previews. When erasure needs isolation, its temporary editor bitmap matches the receiving canvas dimensions and world transform, then composites in bitmap coordinates; the native renderer retains its bounded full/region scratch-surface path. Saving may materialize cache metadata but must not change the canonical artwork or native rendered pixels.
+
 ## Process ownership
 
 `EngineRuntime` is the canonical, BrowserWindow-independent owner of open documents, active-document identity, the transaction reducer, per-actor histories, locks, jobs, persistence, recovery, durable traces, supervised raster workers, one engine-lifetime MCP authority/instance, its private bridge run state, and the localhost MCP endpoint. It runs in the Electron browser process but does not require a renderer. The React editor is an attachable client that receives immutable, monotonically ordered workspace snapshots through a narrow preload facade and keeps only optimistic pointer previews and UI state. It subscribes before bootstrap hydration and rejects an older reply/event, so an asynchronous tab response cannot replace newer canonical state. It cannot access Node or Electron directly.

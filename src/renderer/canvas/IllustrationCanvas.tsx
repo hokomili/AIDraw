@@ -415,6 +415,33 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     context.rect(0, 0, document.artboard.width, document.artboard.height);
     context.clip();
     const replayMasks = collectReplayMasks(playbacks);
+    const paintPreviews = new Map<string, RasterStroke[]>();
+    for (const playback of playbacks) for (const operation of playback.operations) {
+      if (operation.kind !== 'illustration.paint.stroke') continue;
+      try {
+        const points = Array.isArray(operation.stroke.points) ? operation.stroke.points.filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y)) : [];
+        if (!points.length) continue;
+        const previews = paintPreviews.get(operation.layerId) ?? [];
+        previews.push({ ...operation.stroke, points });
+        paintPreviews.set(operation.layerId, previews);
+      } catch { /* Malformed transient playback must not take down the editor. */ }
+    }
+    if (gesture?.kind === 'stroke' && tool !== 'pen' && tool !== 'pencil') {
+      const layer = Object.values(document.layers).find((entry) => entry.type === 'paint' && entry.visible && !entry.locked);
+      if (layer) {
+        const presetId = tool === 'eraser' ? 'eraser' : brushPreset;
+        const preset = resolveRasterBrushPreset(presetId, document.brushPresets ?? []);
+        const builtIn = presetId in BUILT_IN_RASTER_BRUSH_PRESETS;
+        const previews = paintPreviews.get(layer.id) ?? [];
+        previews.push({
+          id: 'gesture-preview', actorId: HUMAN_ACTOR.id, points: gesture.points, color, size: brushSize, opacity,
+          hardness: preset.hardness, flow: preset.flow, mode: tool === 'eraser' ? 'erase' : 'paint',
+          preset: tool === 'eraser' ? 'eraser' : builtIn ? presetId as RasterStroke['preset'] : 'custom',
+          brushPresetId: preset.id, dynamics: rasterBrushDynamics(preset, 0),
+        });
+        paintPreviews.set(layer.id, previews);
+      }
+    }
     const objectChildren = new Set(Object.values(document.objects).flatMap((object) => object.type === 'group' ? object.childIds : []));
     const surface = () => { const value = window.document.createElement('canvas'); value.width = document.artboard.width; value.height = document.artboard.height; return value; };
     const drawObjectEntry = (target: CanvasRenderingContext2D, objectId: string, visiting = new Set<string>()) => {
@@ -450,16 +477,32 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
             if (replayMasks.strokeIds.has(stroke.id)) continue;
             renderRasterStroke(output, stroke);
           }
+          for (const stroke of paintPreviews.get(layer.id) ?? []) {
+            try { renderRasterStroke(output, stroke); }
+            catch { /* A malformed transient stroke must not take down the editor. */ }
+          }
         } else if (layer.type === 'vector') {
           for (const objectId of layer.objectIds) if (!objectChildren.has(objectId)) drawObjectEntry(output, objectId);
         } else for (const childId of layer.childIds) drawLayer(childId, output);
       };
-      const isolated = layer.opacity !== 1 || layer.blendMode !== 'normal' || Boolean(layer.filters?.length);
+      const erasesPaint = layer.type === 'paint' && (layer.strokes.some((stroke) => stroke.mode === 'erase') || paintPreviews.get(layer.id)?.some((stroke) => stroke.mode === 'erase'));
+      const isolated = erasesPaint || layer.opacity !== 1 || layer.blendMode !== 'normal' || Boolean(layer.filters?.length);
       target.save();
       const maskLayer = layer.maskLayerId ? document.layers[layer.maskLayerId] : undefined;
       if (maskLayer?.type === 'vector') { const maskPath = new Path2D(); for (const objectId of maskLayer.objectIds) { const path = document.objects[objectId] ? transformedObjectPath(document.objects[objectId]) : undefined; if (path) maskPath.addPath(path); } target.clip(maskPath); }
       if (isolated) {
-        const buffer = surface(); const bufferContext = buffer.getContext('2d'); if (bufferContext) { drawContents(bufferContext); target.globalAlpha *= layer.opacity; target.globalCompositeOperation = layer.blendMode === 'normal' ? 'source-over' : layer.blendMode; target.filter = adjustmentFilter(layer.filters); target.drawImage(buffer, 0, 0); }
+        const buffer = erasesPaint ? window.document.createElement('canvas') : surface();
+        // Erasure belongs to this layer. Match the receiving bitmap and transform
+        // so a normal viewport draw does not allocate a whole-artboard surface.
+        if (erasesPaint) { buffer.width = target.canvas.width; buffer.height = target.canvas.height; }
+        const bufferContext = buffer.getContext('2d');
+        if (bufferContext) {
+          if (erasesPaint) bufferContext.setTransform(target.getTransform());
+          drawContents(bufferContext);
+          target.globalAlpha *= layer.opacity; target.globalCompositeOperation = layer.blendMode === 'normal' ? 'source-over' : layer.blendMode; target.filter = adjustmentFilter(layer.filters);
+          if (erasesPaint) target.resetTransform();
+          target.drawImage(buffer, 0, 0);
+        }
       } else drawContents(target);
       target.restore();
     };
@@ -473,12 +516,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       context.save();
       for (const operation of playback.operations) {
         try {
-          if (operation.kind === 'illustration.paint.stroke') {
-            const stroke = operation.stroke;
-            const points = Array.isArray(stroke.points) ? stroke.points.filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y)) : [];
-            if (!points.length) continue;
-            renderRasterStroke(context, { ...stroke, points });
-          } else if (operation.kind === 'illustration.object.add' || operation.kind === 'illustration.object.replace') {
+          if (operation.kind === 'illustration.object.add' || operation.kind === 'illustration.object.replace') {
             drawObject(context, operation.object, false, imageCacheRef.current);
           }
         } catch {
@@ -495,16 +533,6 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
           context.fillStyle = color;
           context.globalAlpha = opacity;
           context.fill(outlinePath(pressureOutline(gesture.points, { size: brushSize, thinning: tool === 'pen' ? 0.62 : 0.12, smoothing: tool === 'pen' ? 0.65 : 0.25, streamline: 0.35, simulatePressure: false })));
-        } else {
-          const presetId = tool === 'eraser' ? 'eraser' : brushPreset;
-          const preset = resolveRasterBrushPreset(presetId, document.brushPresets ?? []);
-          const builtIn = presetId in BUILT_IN_RASTER_BRUSH_PRESETS;
-          renderRasterStroke(context, {
-            id: 'gesture-preview', actorId: HUMAN_ACTOR.id, points: gesture.points, color, size: brushSize, opacity,
-            hardness: preset.hardness, flow: preset.flow, mode: tool === 'eraser' ? 'erase' : 'paint',
-            preset: tool === 'eraser' ? 'eraser' : builtIn ? presetId as RasterStroke['preset'] : 'custom',
-            brushPresetId: preset.id, dynamics: rasterBrushDynamics(preset, 0),
-          });
         }
       } else if (gesture.kind === 'shape') {
         const shape = gestureToShape(gesture, tool, document, color, brushSize, opacity);
