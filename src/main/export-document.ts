@@ -672,6 +672,7 @@ function addPsdExportRecord(budget: PsdExportBudget, depth: number): void {
 
 function illustrationPsdExportBudget(document: IllustrationDocument): PsdExportBudget {
   const budget: PsdExportBudget = { layerRecords: 0, maximumDepth: 0, layerRasters: 0 };
+  if (document.artboard.background) { addPsdExportRecord(budget, 0); budget.layerRasters += 1; }
   const countLayer = (layerId: string, depth: number, ancestors = new Set<string>()): void => {
     const layer = document.layers[layerId]; if (!layer) return;
     if (ancestors.has(layerId)) throw new Error('Illustration layer hierarchy contains a cycle.');
@@ -731,6 +732,16 @@ async function psd(document: AIDrawDocument): Promise<ExportArtifact> {
   if (document.kind === 'illustration') {
     width = document.artboard.width; height = document.artboard.height;
     const budget = illustrationPsdExportBudget(document); assertPsdLayerRasterBudget(width, height, budget.layerRasters);
+    if (document.artboard.background) {
+      const background = createCanvas(width, height);
+      try {
+        const context = background.getContext('2d'); context.fillStyle = document.artboard.background; context.fillRect(0, 0, width, height);
+        children.push({ name: 'Artboard background', imageData: context.getImageData(0, 0, width, height) });
+      } finally { background.width = 1; background.height = 1; }
+      report.rasterized.push('Artboard background');
+      report.warnings.push('The artboard background is preserved as a bottom PSD raster layer.');
+      recordFidelity({ code: 'raster-fallback', subjectType: 'document', subjectId: document.id, subjectName: document.name, detail: 'The artboard background is preserved as a bottom PSD raster layer.' });
+    }
     let editableTextCount = 0;
     const exportLayer = async (layerId: string): Promise<PsdLayer | undefined> => {
       const layer = document.layers[layerId]; if (!layer) return undefined;

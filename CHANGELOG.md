@@ -6,6 +6,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [0.1.0-rc.1] - 2026-09-09 (candidate preparation; untagged)
 
+- Preserve illustration artboard backgrounds as bottom PSD raster layers, including translucent backgrounds, and count them in the existing layer and raster limits.
+
 - Preserve the direction of collapsed SVG transforms and retain nonzero near-zero scale during editable import, including subnormal matrix directions.
 - Export illustration transforms as the canvas’s exact affine matrix so combined skew, scale and rotation preserve SVG geometry, including reflected objects.
 
