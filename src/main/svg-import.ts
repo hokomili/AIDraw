@@ -242,7 +242,10 @@ function transformFromMatrix(matrix: Matrix): Transform {
   finiteSvgMatrix(matrix);
   const scaleX = Math.hypot(matrix[0], matrix[1]);
   let transform: Transform;
-  if (scaleX < 1e-12) transform = { ...IDENTITY_TRANSFORM, x: matrix[4], y: matrix[5], scaleX: 0, scaleY: Math.hypot(matrix[2], matrix[3]) };
+  if (scaleX === 0) {
+    const scaleY = Math.hypot(matrix[2], matrix[3]);
+    transform = { ...IDENTITY_TRANSFORM, x: matrix[4], y: matrix[5], scaleX: 0, scaleY, rotation: scaleY === 0 ? 0 : Math.atan2(-matrix[2], matrix[3]) * 180 / Math.PI };
+  }
   else {
     const cosine = matrix[0] / scaleX; const sine = matrix[1] / scaleX;
     const skew = cosine * matrix[2] + sine * matrix[3];
