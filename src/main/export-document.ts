@@ -201,7 +201,10 @@ function paintDefinition(object: IllustrationObject, slot: 'fill' | 'stroke', st
 
 function transform(object: IllustrationObject): string {
   const value = object.transform;
-  return `translate(${value.x} ${value.y}) rotate(${value.rotation}) scale(${value.scaleX} ${value.scaleY}) skewX(${value.skewX}) skewY(${value.skewY})`;
+  const angle = value.rotation * Math.PI / 180;
+  const cosine = Math.cos(angle); const sine = Math.sin(angle);
+  const skewX = Math.tan(value.skewX * Math.PI / 180); const skewY = Math.tan(value.skewY * Math.PI / 180);
+  return `matrix(${cosine * value.scaleX - sine * skewY} ${sine * value.scaleX + cosine * skewY} ${cosine * skewX - sine * value.scaleY} ${sine * skewX + cosine * value.scaleY} ${value.x} ${value.y})`;
 }
 
 function pressureData(object: Extract<IllustrationObject, { type: 'vector-stroke' }>): string {
