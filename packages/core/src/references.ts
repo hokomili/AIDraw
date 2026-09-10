@@ -1,4 +1,14 @@
-import type { AIDrawDocument, Id } from './model';
+import type { AIDrawDocument, Id, PixelDocument } from './model';
+
+/** The persisted image-collection graph requires an existing sprite at every tile source. */
+export function* missingImageCollectionSources(assets: PixelDocument['pixelAssets']): Generator<{ tilesetId: string; tileId: string }> {
+  for (const [tilesetId, asset] of Object.entries(assets)) {
+    if (asset.type !== 'tileset' || asset.spriteAssetId !== undefined) continue;
+    for (const [tileId, tile] of Object.entries(asset.tiles)) {
+      if (!tile.imageAssetId || assets[tile.imageAssetId]?.type !== 'sprite') yield { tilesetId, tileId };
+    }
+  }
+}
 
 /**
  * Returns stable, human-readable locations that currently depend on an embedded

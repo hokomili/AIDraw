@@ -3,6 +3,7 @@ import type { AIDrawDocument, IllustrationObject, PixelDocument } from './model'
 import type { CanvasOperation, CanvasTransaction } from './operations';
 import { assertPixelDocumentPaletteReferences } from './palette';
 import { assertAcyclicReferences } from './reference-graph';
+import { missingImageCollectionSources } from './references';
 import { EDITABLE_SVG_PATH_NATIVE_ARC_CHORD, EDITABLE_SVG_PATH_NATIVE_ARC_EXTENT_EPSILON_DEGREES, inspectEditableSvgPathData, MAX_EDITABLE_SVG_PATH_CHARACTERS, MAX_EDITABLE_SVG_PATH_NODES } from './svg-path';
 
 const OperationKindSchema = z.enum([
@@ -1049,12 +1050,8 @@ const PersistedPixelAssetStateInputSchema = z.object({
   state.assetIds.forEach((id, index) => { if (!state.pixelAssets[id]) context.addIssue({ code: 'custom', path: ['assetIds', index], message: `Ordered pixel asset ${id} is missing` }); });
   for (const id of Object.keys(state.pixelAssets)) if (!state.assetIds.includes(id)) context.addIssue({ code: 'custom', path: ['pixelAssets', id], message: `Pixel asset ${id} is not ordered` });
   if (!state.pixelAssets[state.activeAssetId]) context.addIssue({ code: 'custom', path: ['activeAssetId'], message: 'The active pixel asset must exist' });
-  for (const [id, asset] of Object.entries(state.pixelAssets)) {
-    if (asset.type !== 'tileset' || asset.spriteAssetId !== undefined) continue;
-    for (const [tileId, tile] of Object.entries(asset.tiles)) {
-      const source = tile.imageAssetId ? state.pixelAssets[tile.imageAssetId] : undefined;
-      if (source?.type !== 'sprite') context.addIssue({ code: 'custom', path: ['pixelAssets', id, 'tiles', tileId, 'imageAssetId'], message: `Image-collection tile ${tileId} is missing its source sprite` });
-    }
+  for (const { tilesetId, tileId } of missingImageCollectionSources(state.pixelAssets as PixelDocument['pixelAssets'])) {
+    context.addIssue({ code: 'custom', path: ['pixelAssets', tilesetId, 'tiles', tileId, 'imageAssetId'], message: `Image-collection tile ${tileId} is missing its source sprite` });
   }
 });
 const PersistedPixelLibrariesInputSchema = z.object({

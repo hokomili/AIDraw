@@ -13,7 +13,7 @@ import type { CanvasOperation, CanvasTransaction, PixelSpriteDependencyGuard } f
 import { TransactionConflictError } from './operations';
 import { createId, nowIso } from './ids';
 import { remapPixelCelIndices, writePixelRuns, writePixels, writeTileRuns, writeTiles } from './pixel';
-import { findDocumentAssetReferences } from './references';
+import { findDocumentAssetReferences, missingImageCollectionSources } from './references';
 import { resolvePixelCel } from './animation';
 import { inspectEditableSvgPathData } from './svg-path';
 import {
@@ -877,6 +877,13 @@ export function applyTransaction(
   for (let index = 0; index < transaction.operations.length; index += 1) {
     const inverse = applyOperation(document, transaction.operations[index], index, timestamp, options.allowCompatibilityObjects);
     inverseOperations.unshift(...(Array.isArray(inverse) ? inverse : [inverse]));
+  }
+
+  if (document.kind === 'pixel' && transaction.operations.some((operation) => operation.kind === 'pixel.asset.add' || operation.kind === 'pixel.asset.replace' || operation.kind === 'pixel.asset.delete')) {
+    // Validate the complete transaction so dependency graphs can be added or removed atomically in either order.
+    for (const { tilesetId, tileId } of missingImageCollectionSources(document.pixelAssets)) {
+      throw new Error(`Image-collection tile ${tileId} in ${tilesetId} is missing its source sprite; update its references in the same transaction.`);
+    }
   }
 
   document.revision += 1;
