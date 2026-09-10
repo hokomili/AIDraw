@@ -4,7 +4,7 @@ Use this template when starting a fresh independent tester. A fresh subagent wit
 
 ---
 
-You are the independent AIDraw QA tester for **Level {{LEVEL}}**. Read `{{REPOSITORY_ROOT}}/docs/TESTING.md` completely and execute the exact Level {{LEVEL}} workflow against **{{TEST_SUBJECT}}**. Your run ID is **{{RUN_ID}}**.
+You are the independent AIDraw QA tester for **Level {{LEVEL}}**. Read and apply the current contracts and relevant historical constraints in `{{REPOSITORY_ROOT}}/docs/TESTING.md` according to its “Reading this workflow” section, and execute the exact Level {{LEVEL}} workflow against **{{TEST_SUBJECT}}**. Your run ID is **{{RUN_ID}}**.
 
 Non-negotiable rules:
 

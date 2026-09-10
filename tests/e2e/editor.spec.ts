@@ -2648,9 +2648,9 @@ test('refuses painting a selected locked map layer without changing another laye
   const painted = await current();
   expect(painted.document.revision).toBe(unlocked.document.revision + 1);
   expect(painted.map.layers[otherLayerId]).toEqual(unlocked.map.layers[otherLayerId]);
-  await page.getByTitle('Undo', { exact: true }).click();
+  await page.getByRole('button', { name: 'Undo my action', exact: true }).click();
   await expect.poll(async () => (await current()).map.layers[layerId].chunks).toEqual(unlocked.map.layers[layerId].chunks);
-  await page.getByTitle('Redo', { exact: true }).click();
+  await page.getByRole('button', { name: 'Redo my action', exact: true }).click();
   await expect.poll(async () => (await current()).map.layers[layerId].chunks).toEqual(painted.map.layers[layerId].chunks);
 });
 
@@ -2677,7 +2677,7 @@ test('explains unavailable map object conversions and preserves valid point geom
   await expect.poll(async () => (await objects())[0].type).toBe('ellipse');
   const before = await current();
   for (const value of ['polygon', 'polyline']) {
-    await expect(type.locator(`option[value="${value}"]`)).toBeDisabled();
+    await expect(type.locator(`option[value="${value}"]`)).toHaveJSProperty('disabled', true);
     await expect(type.locator(`option[value="${value}"]`)).toContainText('requires points');
   }
   await expect(editor.getByText('Changing type uses existing geometry.', { exact: false })).toBeVisible();
@@ -2689,9 +2689,9 @@ test('explains unavailable map object conversions and preserves valid point geom
   await editor.getByLabel('Object type 2', { exact: true }).selectOption('polyline');
   await expect.poll(objects).toEqual([polygon[0], { ...polygon[1], type: 'polyline' }]);
   const polyline = await objects();
-  await page.getByTitle('Undo', { exact: true }).click();
+  await page.getByRole('button', { name: 'Undo my action', exact: true }).click();
   await expect.poll(objects).toEqual(polygon);
-  await page.getByTitle('Redo', { exact: true }).click();
+  await page.getByRole('button', { name: 'Redo my action', exact: true }).click();
   await expect.poll(objects).toEqual(polyline);
 });
 
@@ -2711,8 +2711,9 @@ test('explains unavailable collision conversions and preserves valid points with
   await expect.poll(async () => (await current()).collisions.length).toBe(1);
   const first = page.getByRole('combobox', { name: /Collision shape 1, ID .+, type/ });
   const before = await current();
+  // Query the option itself; disabled-state matching can retarget its label to the select.
   for (const type of ['polygon', 'polyline']) {
-    await expect(first.locator(`option[value="${type}"]`)).toBeDisabled();
+    await expect(first.locator(`option[value="${type}"]`)).toHaveJSProperty('disabled', true);
     await expect(first.locator(`option[value="${type}"]`)).toContainText('requires points');
   }
   await expect(page.getByText('Changing type uses existing geometry. Use + Shape', { exact: false })).toBeVisible();
@@ -2724,9 +2725,9 @@ test('explains unavailable collision conversions and preserves valid points with
   await page.getByRole('combobox', { name: /Collision shape 2, ID .+, type/ }).selectOption('polyline');
   await expect.poll(async () => (await current()).collisions).toEqual([polygon[0], { ...polygon[1], type: 'polyline' }]);
   const polyline = (await current()).collisions;
-  await page.getByTitle('Undo', { exact: true }).click();
+  await page.getByRole('button', { name: 'Undo my action', exact: true }).click();
   await expect.poll(async () => (await current()).collisions).toEqual(polygon);
-  await page.getByTitle('Redo', { exact: true }).click();
+  await page.getByRole('button', { name: 'Redo my action', exact: true }).click();
   await expect.poll(async () => (await current()).collisions).toEqual(polyline);
 });
 
@@ -2755,13 +2756,13 @@ test('locks generic map object inspector content and restores unlocked add edit 
   const edited = await objects();
   for (let i = 0; i < 3; i += 1) {
     const revision = (await current()).document.revision;
-    await page.getByTitle('Undo', { exact: true }).click();
+    await page.getByRole('button', { name: 'Undo my action', exact: true }).click();
     await expect.poll(async () => (await current()).document.revision).toBe(revision + 1);
   }
   expect(await objects()).toEqual(unlocked);
   for (let i = 0; i < 3; i += 1) {
     const revision = (await current()).document.revision;
-    await page.getByTitle('Redo', { exact: true }).click();
+    await page.getByRole('button', { name: 'Redo my action', exact: true }).click();
     await expect.poll(async () => (await current()).document.revision).toBe(revision + 1);
   }
   expect(await objects()).toEqual(edited);
