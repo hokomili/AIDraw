@@ -1,3 +1,4 @@
+import { isMapCanvasTool } from "./map-tool-availability";
 import { CopyTextButton } from './components/CopyTextButton';
 import {
   useCallback,
@@ -1570,12 +1571,14 @@ export function ToolRail({ document }: { document: AIDrawDocument }) {
   const shortcutPreferences = useEditorStore((state) => state.shortcutPreferences);
   const mode = document.kind;
   const tools = document.kind === "pixel" ? pixelTools : illustrationTools;
+  const mapMode = document.kind === "pixel" && document.pixelAssets[document.activeAssetId]?.type === "tilemap";
+  const enabledTools = useMemo(() => tools.filter((tool) => !mapMode || isMapCanvasTool(tool.id)), [mapMode, tools]);
   const [focusedToolId, setFocusedToolId] = useState<EditorTool>(selectedTool);
-  const rovingToolId = tools.some((tool) => tool.id === focusedToolId)
+  const rovingToolId = enabledTools.some((tool) => tool.id === focusedToolId)
     ? focusedToolId
-    : tools.some((tool) => tool.id === selectedTool)
+    : enabledTools.some((tool) => tool.id === selectedTool)
       ? selectedTool
-      : tools[0].id;
+      : enabledTools[0].id;
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -1591,7 +1594,7 @@ export function ToolRail({ document }: { document: AIDrawDocument }) {
       )
         return;
       const action = shortcutActionForEvent(shortcutPreferences, event, mode, "tool");
-      const match = tools.find((tool) => action?.kind === "tool" && tool.id === action.toolId);
+      const match = enabledTools.find((tool) => action?.kind === "tool" && tool.id === action.toolId);
       if (match) {
         setFocusedToolId(match.id);
         setTool(match.id);
@@ -1599,15 +1602,15 @@ export function ToolRail({ document }: { document: AIDrawDocument }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [mode, setTool, shortcutPreferences, tools]);
+  }, [mode, setTool, shortcutPreferences, enabledTools]);
 
   const handleToolRailKeys = (event: React.KeyboardEvent<HTMLElement>) => {
-    const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>(".tool-button")];
+    const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>(".tool-button:not(:disabled)")];
     const currentIndex = buttons.indexOf(event.target as HTMLButtonElement);
     const nextIndex = toolRailFocusIndex(event.key, currentIndex, buttons.length);
     if (nextIndex === undefined) return;
     event.preventDefault();
-    setFocusedToolId(tools[nextIndex].id);
+    setFocusedToolId(enabledTools[nextIndex].id);
     buttons[nextIndex].focus();
   };
 
@@ -1615,6 +1618,7 @@ export function ToolRail({ document }: { document: AIDrawDocument }) {
     <aside className="tool-rail" role="toolbar" aria-orientation="vertical" aria-label={`${document.kind} tools`} onKeyDown={handleToolRailKeys}>
       {tools.map((tool, index) => {
         const IconComponent = tool.icon;
+        const unavailable = mapMode && !isMapCanvasTool(tool.id);
         const shortcutActionId = shortcutActionIdForTool(mode, tool.id);
         const shortcutChord = shortcutChordForAction(shortcutPreferences, shortcutActionId);
         const divider =
@@ -1625,9 +1629,11 @@ export function ToolRail({ document }: { document: AIDrawDocument }) {
             <button
               className={`tool-button ${selectedTool === tool.id ? "is-active" : ""}`}
               onClick={() => setTool(tool.id)}
-              title={`${tool.label} (${shortcutChordLabel(shortcutChord)})`}
+              disabled={unavailable}
+              title={`${tool.label} (${shortcutChordLabel(shortcutChord)})${unavailable ? " — sprite only" : ""}`}
               aria-label={tool.label}
-              aria-keyshortcuts={shortcutAriaKeyShortcuts(shortcutChord)}
+              aria-description={unavailable ? "Available when editing a sprite." : undefined}
+              aria-keyshortcuts={unavailable ? undefined : shortcutAriaKeyShortcuts(shortcutChord)}
               aria-pressed={selectedTool === tool.id}
               tabIndex={rovingToolId === tool.id ? 0 : -1}
               onFocus={() => setFocusedToolId(tool.id)}

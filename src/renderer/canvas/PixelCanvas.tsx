@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
 import { usePointerState } from './use-pointer-state';
+import { resolveWritableMapTileLayer } from './map-layer-target';
+import { isMapCanvasTool } from '../map-tool-availability';
 import {
   decodeTiledGid,
   decodeTilemapChunk,
@@ -392,10 +394,9 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const setSelectedEntity = useEditorStore((state) => state.setSelectedEntity);
   const setRightPanel = useEditorStore((state) => state.setRightPanel);
   const visibleMapLayers = useMemo(() => tilemap ? composedVisibleTilemapLayers(tilemap) : [], [tilemap]);
-  const activeTileLayerEntry = useMemo(() => {
-    const selectedLayer = visibleMapLayers.find((entry) => entry.layer.id === selectedEntityId && entry.layer.type === 'tile' && !entry.layer.locked);
-    return selectedLayer ?? visibleMapLayers.find((entry) => entry.layer.type === 'tile' && !entry.layer.locked);
-  }, [selectedEntityId, visibleMapLayers]);
+  const activeTileLayerEntry = useMemo(() => tilemap
+    ? resolveWritableMapTileLayer(tilemap, selectedEntityId, visibleMapLayers)
+    : undefined, [tilemap, selectedEntityId, visibleMapLayers]);
   const activeObjectLayerEntry = useMemo(() => visibleMapLayers.find((entry) => entry.layer.id === selectedEntityId && entry.layer.type === 'object' && !entry.layer.locked), [selectedEntityId, visibleMapLayers]);
   const playbackMap = useEditorStore((state) => state.playbacks);
   const playbacks = Object.values(playbackMap).filter((entry) => entry.documentId === document.id);
@@ -1422,6 +1423,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (tool === 'zoom') { setZoom(zoom * (event.shiftKey ? 0.5 : 2)); return; }
     if (tool === 'hand' || event.button === 1) { panGestureRef.current = { clientX: event.clientX, clientY: event.clientY, origin: pan }; setStart(point); setCursor(point); return; }
     if (!sprite && !tilemap) return;
+    if (tilemap && !isMapCanvasTool(tool)) {
+      notify('This tool is available for sprites only. Choose a map tool; no map cell changed.', 'warning');
+      return;
+    }
     if (tilemap && tool === 'tile-object') { await placeTileObject(event); return; }
     if (tilemap && tool === 'select') {
       const objectLayers = visibleMapLayers.filter((entry) => entry.layer.type === 'object' && !entry.layer.locked);
@@ -1486,6 +1491,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       return;
     }
     if (tilemap) {
+      if (!activeTileLayerEntry) {
+        notify('Select a visible, unlocked tile layer before drawing. No map cell changed.', 'warning');
+        return;
+      }
       try {
         if (tool === 'terrain') wangTerrainGesturePlanRef.current = observeWangTerrainGesturePlan();
         else mapTileGesturePlanRef.current = observeMapTileGesturePlan();
@@ -1550,6 +1559,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const finish = async (event: ReactPointerEvent<HTMLCanvasElement>) => {
     onPointerMove(event);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    if (tilemap && !isMapCanvasTool(tool)) {
+      await cancelGesture();
+      return;
+    }
     if (panGestureRef.current) { panGestureRef.current = undefined; setStart(undefined); return; }
     const start = startRef.current;
     const mapObjectGesture = mapObjectGestureRef.current;

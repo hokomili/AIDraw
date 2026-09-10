@@ -143,8 +143,6 @@ describe('keyboard shortcut reference', () => {
     expect(app).toContain('toolRailFocusIndex(event.key, currentIndex, buttons.length)');
     expect(app).toContain('role="toolbar" aria-orientation="vertical"');
     expect(app).toContain('tabIndex={rovingToolId === tool.id ? 0 : -1}');
-    expect(app).toContain('aria-keyshortcuts={shortcutAriaKeyShortcuts(shortcutChord)}');
-    expect(app).toContain('title={`${tool.label} (${shortcutChordLabel(shortcutChord)})`}');
     expect(app).toContain('shortcutActionForEvent(shortcutPreferences, event, mode, "tool")');
     expect(app).toContain('shortcutActionForEvent(shortcutState.shortcutPreferences, event, shortcutMode, "application")?.id === "toggle-inspector"');
     expect(main).toContain("{ label: 'Open…', accelerator: 'CmdOrCtrl+O'");

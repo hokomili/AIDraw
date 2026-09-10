@@ -1,5 +1,7 @@
 # AIDraw
 
+Map drawing keeps an explicitly selected layer as its destination. Hidden or locked layers, including locked group ancestry, require a visible, unlocked tile layer selection before painting. Sprite-only fill, color replacement, wand, palette picker, bitmap text, dithering and tonal tools are disabled on maps; map drawing retains pencil, eraser, shapes, stamps, Wang terrain and tile objects.
+
 Project workers: start with [the context-entry guidance](AGENTS.md) and the live shared AIDraw context before selecting work. The shared context maintains current intentions and jobs; the feature tracker maintains detailed implementation status.
 
 AIDraw is a desktop, agent-native drawing studio. Its authenticated local engine runs independently of the editor window: agents can continue editing crash-safe documents headlessly, and a human can open the UI at any time to collaborate or replay attributed work. Illustration and indexed pixel-art projects are first-class document modes; there is deliberately no built-in chat.

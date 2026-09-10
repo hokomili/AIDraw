@@ -2590,6 +2590,107 @@ test('configures an isometric sparse tilemap in the New Document dialog', async 
   }).toEqual(['Isometric world', 96, 48, 'isometric', true, 32, 16]);
 });
 
+async function mapToolFixture() {
+  const page = await launch();
+  await page.evaluate(async () => window.aidraw.newDocument({ kind: 'project', name: 'Map tool admission', width: 16, height: 16 }));
+  await page.getByRole('tab', { name: 'Assets', exact: true }).click();
+  const assets = page.locator('.assets-panel');
+  await assets.getByRole('button', { name: 'Tileset', exact: true }).click();
+  await expect(assets.locator('.pixel-asset-list button').filter({ hasText: 'Tileset 1' })).toBeVisible();
+  await assets.getByRole('button', { name: 'Map', exact: true }).click();
+  await assets.locator('.pixel-asset-list button').filter({ hasText: 'Map 1' }).click();
+  const current = async () => {
+    const document = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument);
+    if (!document || document.kind !== 'pixel') throw new Error('Expected a pixel project');
+    const map = document.pixelAssets[document.activeAssetId];
+    if (map.type !== 'tilemap') throw new Error('Expected active map');
+    return { document, map };
+  };
+  await expect.poll(async () => (await current()).map.tilesetIds.length).toBe(1);
+  const target = async () => {
+    const canvas = page.getByRole('application', { name: /Pixel-art canvas/ });
+    const bounds = await canvas.boundingBox();
+    if (!bounds) throw new Error('Map canvas bounds are unavailable');
+    const { map } = await current();
+    const scale = Math.max(1, Math.floor(Math.min((bounds.width - 120) / map.width, (bounds.height - 100) / map.height)));
+    return {
+      x: bounds.x + Math.round((bounds.width - map.width * scale) / 2) + 2.5 * scale,
+      y: bounds.y + Math.round((bounds.height - map.height * scale) / 2) + 2.5 * scale,
+    };
+  };
+  return { page, assets, current, target };
+}
+
+test('refuses painting a selected locked map layer without changing another layer', async () => {
+  const { page, current, target } = await mapToolFixture();
+  await page.getByRole('tab', { name: 'Layers', exact: true }).click();
+  const initial = await current();
+  const otherLayerId = initial.map.layerIds[0];
+  await page.getByTitle('Add tile layer', { exact: true }).click();
+  await expect.poll(async () => (await current()).map.layerIds.length).toBe(2);
+  const added = await current();
+  const layerId = added.map.layerIds[1];
+  const row = page.locator('.layer-row').filter({ hasText: added.map.layers[layerId].name });
+  await row.locator('.layer-main').click();
+  await row.getByTitle('Lock layer', { exact: true }).click();
+  await expect.poll(async () => (await current()).map.layers[layerId].locked).toBe(true);
+  await page.getByRole('button', { name: 'Pixel-perfect pencil', exact: true }).click();
+  const before = await current();
+  const point = await target();
+  await page.mouse.click(point.x, point.y);
+  await expect(page.getByRole('status').filter({ hasText: 'Select a visible, unlocked tile layer before drawing.' })).toBeVisible();
+  expect((await current()).document).toEqual(before.document);
+  await row.getByTitle('Unlock layer', { exact: true }).click();
+  await expect.poll(async () => (await current()).map.layers[layerId].locked).toBe(false);
+  const unlocked = await current();
+  await page.mouse.click(point.x, point.y);
+  await expect.poll(async () => readTileAt((await current()).map.layers[layerId].chunks!, 2, 2)).toBe(1);
+  const painted = await current();
+  expect(painted.document.revision).toBe(unlocked.document.revision + 1);
+  expect(painted.map.layers[otherLayerId]).toEqual(unlocked.map.layers[otherLayerId]);
+  await page.getByTitle('Undo', { exact: true }).click();
+  await expect.poll(async () => (await current()).map.layers[layerId].chunks).toEqual(unlocked.map.layers[layerId].chunks);
+  await page.getByTitle('Redo', { exact: true }).click();
+  await expect.poll(async () => (await current()).map.layers[layerId].chunks).toEqual(painted.map.layers[layerId].chunks);
+});
+
+test('keeps sprite-only tools from painting maps after an asset switch', async () => {
+  const { page, assets, current, target } = await mapToolFixture();
+  const labels = ['Palette picker', 'Magic wand', 'Fill', 'Replace color', 'Bitmap text', 'Ordered dither', 'Lighten', 'Darken'];
+  for (const label of labels) {
+    await assets.locator('.pixel-asset-list button').filter({ hasText: 'Sprite 1' }).click();
+    const tool = page.getByRole('button', { name: label, exact: true });
+    await expect(tool).toBeEnabled();
+    await tool.click();
+    await expect(tool).toHaveAttribute('aria-pressed', 'true');
+    await assets.locator('.pixel-asset-list button').filter({ hasText: 'Map 1' }).click();
+    await expect(tool).toBeDisabled();
+    await expect(tool).toHaveAttribute('aria-pressed', 'true');
+    const before = await current();
+    const point = await target();
+    await page.mouse.click(point.x, point.y);
+    await expect(page.getByRole('status').filter({ hasText: 'This tool is available for sprites only.' })).toBeVisible();
+    expect((await current()).document).toEqual(before.document);
+  }
+  const pencil = page.getByRole('button', { name: 'Pixel-perfect pencil', exact: true });
+  await pencil.click();
+  const before = await current();
+  for (const key of ['i', 'w', 'g', 'c', 'x', 'd', 'u', 'k']) {
+    await page.keyboard.press(key);
+    await expect(pencil).toHaveAttribute('aria-pressed', 'true');
+  }
+  await pencil.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('button', { name: 'Eraser', exact: true })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('button', { name: 'Pixel line', exact: true })).toBeFocused();
+  expect((await current()).document).toEqual(before.document);
+  const point = await target();
+  await page.mouse.click(point.x, point.y);
+  await expect.poll(async () => (await current()).document.revision).toBe(before.document.revision + 1);
+  expect(readTileAt((await current()).map.layers[before.map.layerIds[0]].chunks!, 2, 2)).toBe(1);
+});
+
 test('lands the pixel pencil on the visible cell at low zoom', async () => {
   const page = await launch();
   await page.getByTitle('New document').click();

@@ -1,5 +1,7 @@
 # Changelog
 
+RC1 map corrections (2026-09-10): prevent map drawing from redirecting a locked or hidden layer selection to another layer. Disable sprite-only tools on maps and refuse their canvas input after asset switches, preventing picker, wand, text and palette tools from silently painting tiles. Existing writable map tools and sprite controls retain their behavior.
+
 All notable AIDraw changes are recorded here. The project follows Semantic Versioning; prerelease versions remain explicitly pre-v1 until every release gate in the feature tracker is satisfied.
 
 ## [Unreleased]
