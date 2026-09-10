@@ -247,7 +247,12 @@ function transformFromMatrix(matrix: Matrix): Transform {
     transform = { ...IDENTITY_TRANSFORM, x: matrix[4], y: matrix[5], scaleX: 0, scaleY, rotation: scaleY === 0 ? 0 : Math.atan2(-matrix[2], matrix[3]) * 180 / Math.PI };
   }
   else {
-    const cosine = matrix[0] / scaleX; const sine = matrix[1] / scaleX;
+    // Normalize direction before taking its norm: a subnormal scaleX may round
+    // enough that dividing by it would stretch the unrelated second column.
+    const largestComponent = Math.max(Math.abs(matrix[0]), Math.abs(matrix[1]));
+    const directionX = matrix[0] / largestComponent; const directionY = matrix[1] / largestComponent;
+    const directionLength = Math.hypot(directionX, directionY);
+    const cosine = directionX / directionLength; const sine = directionY / directionLength;
     const skew = cosine * matrix[2] + sine * matrix[3];
     const scaleY = -sine * matrix[2] + cosine * matrix[3];
     if (![scaleX, cosine, sine, skew, scaleY].every(Number.isFinite)) throw new Error(NON_FINITE_SVG_TRANSFORM_ERROR);

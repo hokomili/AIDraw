@@ -1,6 +1,6 @@
 # Architecture
 
-SVG degenerate import correction (2026-09-10): matrix decomposition preserves every nonzero first-column norm, including values below the former 1e-12 cutoff. An exactly zero first column derives rotation and scale from the second column; a fully zero matrix retains only translation. This preserves collapsed-axis geometry without changing canonical transform bounds.
+SVG degenerate import correction (2026-09-10): matrix decomposition preserves every nonzero first-column norm, including values below the former 1e-12 cutoff. An exactly zero first column derives rotation and scale from the second column; a fully zero matrix retains only translation. Direction is normalized after scaling both components by their largest magnitude, so rounding a subnormal norm cannot distort the ordinary-size second column. This preserves collapsed-axis geometry without changing canonical transform bounds.
 
 SVG affine export correction (2026-09-10): canonical transforms rotate the matrix with independent scale diagonals and tangent skew off-diagonals. SVG export now writes that matrix directly; composing SVG scale/skew transform-list commands changed both diagonal and off-diagonal terms. Source regressions retain full canonical-rendered round trips and direct standalone SVG raster comparisons for reflected, nonuniformly scaled, rotated and doubly skewed rectangles, with a no-skew control. Native/package acceptance remains separately required.
 

@@ -6,7 +6,7 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [0.1.0-rc.1] - 2026-09-09 (candidate preparation; untagged)
 
-- Preserve the direction of collapsed SVG transforms and retain nonzero near-zero scale during editable import.
+- Preserve the direction of collapsed SVG transforms and retain nonzero near-zero scale during editable import, including subnormal matrix directions.
 - Export illustration transforms as the canvas’s exact affine matrix so combined skew, scale and rotation preserve SVG geometry, including reflected objects.
 
 - Keep bitmap glyph edits open when Escape cancels a width or height draft. Shared editor dialogs now respect Escape already handled by a child control; an unhandled Escape still closes the dialog.
