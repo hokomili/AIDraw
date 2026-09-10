@@ -1,16 +1,15 @@
 # Changelog
 
-Collision shape conversion follows the same existing-geometry rule as map objects: unavailable point/dimension conversions are disabled and refer to + Shape for creation. This corrects the independently confirmed native collision-editor extension of NATIVE-MAP-SHAPE-CONVERSION-001. The new ordinary packaged regression brings inventory to 44 ordinary / 13 retained; corrected package/native acceptance is pending.
-
-2026-09-10 map-object correction: Generic map-object inspector actions share the visible, unlocked object-layer and parent-group guard, including add, type, geometry and delete. Type changes preserve existing geometry: point shapes require existing points, while rectangle and ellipse require dimensions. Unavailable conversions are disabled with a reason; + Object creates a fresh shape. Independent native findings remain failures on frozen 85fc9e6; corrected source validation and packaged/native/installed acceptance are separate. The generic map-object packaged regressions remain unrun; the current total including the collision extension is 44 ordinary / 13 retained.
-
-RC1 map corrections (2026-09-10): prevent map drawing from redirecting a locked or hidden layer selection to another layer. Disable sprite-only tools on maps and refuse their canvas input after asset switches, preventing picker, wand, text and palette tools from silently painting tiles. Existing writable map tools and sprite controls retain their behavior.
-
 All notable AIDraw changes are recorded here. The project follows Semantic Versioning; prerelease versions remain explicitly pre-v1 until every release gate in the feature tracker is satisfied.
 
 ## [Unreleased]
 
 ## [0.1.0-rc.1] - 2026-09-09 (candidate preparation; untagged)
+
+- Keep Reset available for invalid re-slice drafts while Apply still requires a valid, reviewed plan.
+- Explain unavailable map-object and collision-shape conversions, preserve existing geometry on supported type changes, and direct fresh shape creation to the appropriate control.
+- Respect locked or hidden map-object layers and parent groups for inspector add, edit and delete actions.
+- Prevent map drawing from redirecting an unavailable layer selection to another layer. Disable unsupported sprite tools on maps and refuse stale tool input after asset switches.
 
 - Report rejected native-file opens as failed approved jobs while preserving successful opens with advisory warnings and already-open-path activation.
 - Keep document creation/activation job responses owner-private and redacted, matching the authenticated job tool.

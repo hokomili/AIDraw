@@ -48,6 +48,7 @@ export interface TilesetSliceReviewProps {
   result: TilesetSliceReviewResult;
   remap: TilesetMetadataRemap;
   layoutChanged: boolean;
+  draftChanged: boolean;
   requiresAcknowledgement: boolean;
   acknowledged: boolean;
   onRemapChange: (remap: TilesetMetadataRemap) => void;
@@ -69,6 +70,7 @@ export function TilesetSliceReview({
   result,
   remap,
   layoutChanged,
+  draftChanged,
   requiresAcknowledgement,
   acknowledged,
   onRemapChange,
@@ -96,7 +98,7 @@ export function TilesetSliceReview({
         </dl>
       </section>}
     {requiresAcknowledgement && <label className="tileset-reslice-ack"><input type="checkbox" checked={acknowledged} onChange={(event) => onAcknowledgedChange(event.target.checked)} /><span><strong>Review required</strong><small>I reviewed how this re-slice moves or drops metadata.</small></span></label>}
-    <div className="tileset-reslice-actions"><button type="button" disabled={!layoutChanged} onClick={onReset}>Reset</button><button type="button" className="primary" disabled={applyDisabled} onClick={onApply}>Apply re-slice</button></div>
+    <div className="tileset-reslice-actions"><button type="button" disabled={!layoutChanged && !draftChanged} onClick={onReset}>Reset</button><button type="button" className="primary" disabled={applyDisabled} onClick={onApply}>Apply re-slice</button></div>
   </>;
 }
 
@@ -132,6 +134,8 @@ export function TilesetSliceEditor({ palette, tileset, sourceSprite, selectedTil
     }
   }, [draft, remap, sourceSprite, tileset]);
   const plan = 'plan' in planned ? planned.plan : undefined;
+  const committedDraft = draftFor(tileset);
+  const draftChanged = draft.tileWidth !== committedDraft.tileWidth || draft.tileHeight !== committedDraft.tileHeight || draft.margin !== committedDraft.margin || draft.spacing !== committedDraft.spacing;
   const layoutChanged = Boolean(plan && (plan.tileset.tileWidth !== tileset.tileWidth || plan.tileset.tileHeight !== tileset.tileHeight || plan.tileset.margin !== tileset.margin || plan.tileset.spacing !== tileset.spacing || plan.tileset.columns !== tileset.columns || plan.tileset.rows !== tileset.rows));
   const requiresAcknowledgement = Boolean(plan && (plan.impact.reframedMetadataTiles > 0 || plan.impact.remappedMetadataTileIds > 0 || totalLoss(plan.impact) > 0));
   // Bind the acknowledgement to the reviewed inputs in the same render. An
@@ -185,6 +189,7 @@ export function TilesetSliceEditor({ palette, tileset, sourceSprite, selectedTil
         : { kind: 'plan', columns: planned.plan.tileset.columns, rows: planned.plan.tileset.rows, impact: planned.plan.impact }}
       remap={remap}
       layoutChanged={layoutChanged}
+      draftChanged={draftChanged}
       requiresAcknowledgement={requiresAcknowledgement}
       acknowledged={acknowledged}
       onRemapChange={(nextRemap) => { setRemap(nextRemap); setAcknowledged(false); }}

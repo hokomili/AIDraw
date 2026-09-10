@@ -37,6 +37,7 @@ function reviewProps(overrides: Partial<TilesetSliceReviewProps> = {}): TilesetS
     result: { kind: 'plan', columns: 1_024, rows: 1_024, impact: ordinaryImpact },
     remap: 'source-position',
     layoutChanged: false,
+    draftChanged: false,
     requiresAcknowledgement: false,
     acknowledged: false,
     onRemapChange: () => undefined,
@@ -177,6 +178,20 @@ describe('tileset source-sheet review presentation', () => {
     expect(markup).not.toContain('tileset-reslice-ack');
     expect(markup).toContain('<button type="button" disabled="">Reset</button>');
     expect(markup).toContain('<button type="button" class="primary" disabled="">Apply re-slice</button>');
+    const events: string[] = [];
+    const invalidDraft = reviewProps({
+      result: { kind: 'error', message: 'The margin exceeds source bounds.' },
+      draftChanged: true,
+      onReset: () => events.push('reset'),
+      onApply: () => events.push('apply'),
+    });
+    const invalidMarkup = renderToStaticMarkup(createElement(TilesetSliceReview, invalidDraft));
+    expect(invalidMarkup).toContain('<button type="button">Reset</button>');
+    expect(invalidMarkup).toContain('<button type="button" class="primary" disabled="">Apply re-slice</button>');
+    const reset = descendantElements(TilesetSliceReview(invalidDraft)).find((element) => element.type === 'button' && (element as ReactElement<{ children: string }>).props.children === 'Reset') as ReactElement<{ disabled: boolean; onClick(): void }>;
+    expect(reset.props.disabled).toBe(false);
+    reset.props.onClick();
+    expect(events).toEqual(['reset']);
   });
 
   it('uses shared density floors, full wrapping, visible focus, and a later compact no-loss cascade', async () => {
