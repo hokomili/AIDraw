@@ -1,5 +1,7 @@
 # Changelog
 
+2026-09-10 map-object correction: Generic map-object inspector actions share the visible, unlocked object-layer and parent-group guard, including add, type, geometry and delete. Type changes preserve existing geometry: point shapes require existing points, while rectangle and ellipse require dimensions. Unavailable conversions are disabled with a reason; + Object creates a fresh shape. Independent native findings remain failures on frozen 85fc9e6; corrected source validation and packaged/native/installed acceptance are separate. Two additional ordinary packaged regressions bring inventory to 43 ordinary / 13 retained; these new packaged cases have not yet run.
+
 RC1 map corrections (2026-09-10): prevent map drawing from redirecting a locked or hidden layer selection to another layer. Disable sprite-only tools on maps and refuse their canvas input after asset switches, preventing picker, wand, text and palette tools from silently painting tiles. Existing writable map tools and sprite controls retain their behavior.
 
 All notable AIDraw changes are recorded here. The project follows Semantic Versioning; prerelease versions remain explicitly pre-v1 until every release gate in the feature tracker is satisfied.

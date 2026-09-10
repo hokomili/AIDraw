@@ -30,7 +30,7 @@ describe('tile-object production source wiring', () => {
 
   it('keeps tile identity fixed in the human inspector and replacement transaction path', () => {
     expect(app).toContain('Fixed tile object GID ${object.gid}');
-    expect(app).toContain('entry.id === object.id && entry.type !== "tile"');
+    // The actual mixed shape/tile inspector is rendered in map-object-editing.test.ts.
     expect(app).toContain('<TileMapObjectInspector');
     expect(app).toContain('Change tileset object alignment');
     expect(canvas).toContain("kind: 'pixel.asset.replace', asset: next, expectedRevision: tilemap.revision");
@@ -81,7 +81,7 @@ describe('tile-object production source wiring', () => {
 
   it('enforces writable tile-object ancestry on delete and canvas move/resize without changing vector-object paths', () => {
     expect(app).toContain('requireWritableTileObject(asset, selectedLayer.id, object.id)');
-    expect(app).toContain('disabled={object.type === "tile" && Boolean(tileObjectLayerError)}');
+    // Actual disabled generic and tile controls are covered by renderer element tests.
     expect(canvas).toContain('requireWritableTileObject(tilemap, hit.layer.id, hit.object.id)');
     expect(canvas).toContain('requireWritableTileObject(liveMap, gesture.layerId, gesture.objectId)');
     expect(canvas).toContain("if (hit.object.type !== 'tile'");

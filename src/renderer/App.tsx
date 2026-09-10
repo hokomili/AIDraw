@@ -224,7 +224,9 @@ import {
   shortcutChordForAction,
   shortcutChordLabel,
 } from "../common/shortcut-preferences";
-import { requireWritableTileObject, requireWritableTileObjectLayer, TILE_OBJECT_ALIGNMENT_OPTIONS } from "../common/tile-object-authoring";
+import { requireWritableTileObject, TILE_OBJECT_ALIGNMENT_OPTIONS } from "../common/tile-object-authoring";
+import { mapObjectLayerWriteError } from "./map-object-editing";
+import { MapObjectTypeSelect } from "./components/MapObjectTypeSelect";
 import {
   MAX_INSPECTOR_EXPANDED_WIDTH,
   effectiveInspectorWidth,
@@ -3572,7 +3574,7 @@ function TilemapLayerOffsetEditor({
   </div>;
 }
 
-function PixelLayers({ document }: { document: PixelDocument }) {
+export function PixelLayers({ document }: { document: PixelDocument }) {
   const asset = document.pixelAssets[document.activeAssetId];
   const selected = useEditorStore((state) => state.selectedEntityId);
   const setSelected = useEditorStore((state) => state.setSelectedEntity);
@@ -3608,6 +3610,16 @@ function PixelLayers({ document }: { document: PixelDocument }) {
     patch: Partial<PixelLayer | TilemapLayer>,
     label: string,
   ) => {
+    const objectEdit = asset.type === "tilemap" && "objects" in patch;
+    if (objectEdit) {
+      const active = useEditorStore.getState().snapshot?.activeDocument;
+      if (active?.kind !== "pixel" || active.id !== document.id || active.pixelAssets[asset.id]?.revision !== asset.revision) {
+        notify("The map changed. Re-select the object layer before editing it.", "warning");
+        return;
+      }
+      const error = mapObjectLayerWriteError(asset, layer.id);
+      if (error) { notify(error, "warning"); return; }
+    }
     const next = structuredClone(asset);
     if (next.type === "sprite" && layer.id in next.layers)
       next.layers[layer.id] = {
@@ -3619,7 +3631,9 @@ function PixelLayers({ document }: { document: PixelDocument }) {
         ...next.layers[layer.id],
         ...patch,
       } as TilemapLayer;
-    updateAsset(next, label);
+    if (objectEdit) {
+      void apply(label, [{ kind: "pixel.asset.replace", asset: next, expectedRevision: asset.revision }], document.id);
+    } else updateAsset(next, label);
   };
   const removeLayer = (layer: PixelLayer | TilemapLayer) => {
     const removing = new Set<string>();
@@ -3679,10 +3693,8 @@ function PixelLayers({ document }: { document: PixelDocument }) {
   const selectedTileObject = asset.type === "tilemap" && selectedLayer?.type === "object"
     ? selectedLayer.objects?.find((object): object is TileMapObject => object.id === selected && object.type === "tile")
     : undefined;
-  const tileObjectLayerError = asset.type === "tilemap" && selectedLayer?.type === "object" ? (() => {
-    try { requireWritableTileObjectLayer(asset, selectedLayer.id); return undefined; }
-    catch (error) { return error instanceof Error ? error.message : "This object layer is not writable."; }
-  })() : undefined;
+  const tileObjectLayerError = asset.type === "tilemap" && selectedLayer?.type === "object"
+    ? mapObjectLayerWriteError(asset, selectedLayer.id) : undefined;
   const tileObjectIdentity = asset.type === "tilemap" && selectedTileObject ? (() => {
     const decoded = decodeTiledGid(selectedTileObject.gid);
     const resolved = resolveTilesetForGid(document, asset, decoded.gid);
@@ -3924,8 +3936,9 @@ function PixelLayers({ document }: { document: PixelDocument }) {
           {"parallaxX" in selectedLayer && <div className="two-fields"><label className="field"><span>Parallax X</span><input type="number" step="0.1" value={selectedLayer.parallaxX} onChange={(event) => updateLayer(selectedLayer, { parallaxX: Number(event.target.value) }, "Change layer parallax")} /></label><label className="field"><span>Parallax Y</span><input type="number" step="0.1" value={selectedLayer.parallaxY} onChange={(event) => updateLayer(selectedLayer, { parallaxY: Number(event.target.value) }, "Change layer parallax")} /></label></div>}
           {selectedLayer.type === "object" && asset.type === "tilemap" && <div className="map-object-editor">
             <div className="section-heading"><span>Map objects</span><small>{selectedLayer.objects?.length ?? 0}</small></div>
-            <div className="tileset-actions"><select value={mapObjectType} onChange={(event) => setMapObjectType(event.target.value as typeof mapObjectType)}><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="polygon">Polygon</option><option value="polyline">Polyline</option></select><button onClick={() => { const points = mapObjectType === "polygon" || mapObjectType === "polyline" ? [{ x: 0, y: 0 }, { x: asset.tileWidth, y: 0 }, { x: asset.tileWidth, y: asset.tileHeight }, { x: 0, y: asset.tileHeight }] : undefined; updateLayer(selectedLayer, { objects: [...(selectedLayer.objects ?? []), { id: createId("map-object"), type: mapObjectType, x: 0, y: 0, width: asset.tileWidth, height: asset.tileHeight, points, properties: {} }] }, "Add map object"); }}>+ Object</button></div>
-            <div className="collision-list">{(selectedLayer.objects ?? []).map((object, objectIndex) => <div className={"collision-row map-object-row " + (selected === object.id ? "is-selected" : "")} key={object.id} onClick={() => setSelected(object.id)}>{object.type === "tile" ? <><span className="tile-object-row-kind" title={`Fixed tile object GID ${object.gid}`}>Tile</span><span className="tile-object-row-summary">{object.name || `GID ${object.gid}`}</span></> : <><select value={object.type} onChange={(event) => { const type = event.target.value as "rectangle" | "ellipse" | "polygon" | "polyline"; updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === object.id && entry.type !== "tile" ? { ...entry, type } : entry) }, "Change map object type"); }}><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="polygon">Polygon</option><option value="polyline">Polyline</option></select><input aria-label={"Object x " + (objectIndex + 1)} type="number" value={object.x} onChange={(event) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry, index) => index === objectIndex ? { ...entry, x: Number(event.target.value) } : entry) }, "Move map object")} /><input aria-label={"Object y " + (objectIndex + 1)} type="number" value={object.y} onChange={(event) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry, index) => index === objectIndex ? { ...entry, y: Number(event.target.value) } : entry) }, "Move map object")} /><input aria-label={"Object width " + (objectIndex + 1)} type="number" value={object.width ?? 0} onChange={(event) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry, index) => index === objectIndex ? { ...entry, width: Math.max(1, Number(event.target.value)) } : entry) }, "Resize map object")} /><input aria-label={"Object height " + (objectIndex + 1)} type="number" value={object.height ?? 0} onChange={(event) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry, index) => index === objectIndex ? { ...entry, height: Math.max(1, Number(event.target.value)) } : entry) }, "Resize map object")} /></>}<button title="Delete map object" disabled={object.type === "tile" && Boolean(tileObjectLayerError)} onClick={(event) => { event.stopPropagation(); deleteMapObject(object, objectIndex); }}><Trash2 size={11} /></button></div>)}</div>
+            <div className="tileset-actions"><select aria-label="New map object type" disabled={Boolean(tileObjectLayerError)} value={mapObjectType} onChange={(event) => setMapObjectType(event.target.value as typeof mapObjectType)}><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="polygon">Polygon</option><option value="polyline">Polyline</option></select><button disabled={Boolean(tileObjectLayerError)} onClick={() => { const points = mapObjectType === "polygon" || mapObjectType === "polyline" ? [{ x: 0, y: 0 }, { x: asset.tileWidth, y: 0 }, { x: asset.tileWidth, y: asset.tileHeight }, { x: 0, y: asset.tileHeight }] : undefined; updateLayer(selectedLayer, { objects: [...(selectedLayer.objects ?? []), { id: createId("map-object"), type: mapObjectType, x: 0, y: 0, width: asset.tileWidth, height: asset.tileHeight, points, properties: {} }] }, "Add map object"); }}>+ Object</button></div>
+            <small className="collision-selection-note">Changing type uses existing geometry. Use + Object to create a new shape when a conversion is unavailable.</small>
+            <div className="collision-list">{(selectedLayer.objects ?? []).map((object, objectIndex) => <div className={"collision-row map-object-row " + (selected === object.id ? "is-selected" : "")} key={object.id} onClick={() => setSelected(object.id)}>{object.type === "tile" ? <><span className="tile-object-row-kind" title={`Fixed tile object GID ${object.gid}`}>Tile</span><span className="tile-object-row-summary">{object.name || `GID ${object.gid}`}</span></> : <><MapObjectTypeSelect object={object} label={"Object type " + (objectIndex + 1)} disabled={Boolean(tileObjectLayerError)} onChange={(replacement) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === object.id ? replacement : entry) }, "Change map object type")} onInvalid={(message) => notify(message, "warning")} /><input disabled={Boolean(tileObjectLayerError)} aria-label={"Object x " + (objectIndex + 1)} type="number" value={object.x} onChange={(event) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry, index) => index === objectIndex ? { ...entry, x: Number(event.target.value) } : entry) }, "Move map object")} /><input disabled={Boolean(tileObjectLayerError)} aria-label={"Object y " + (objectIndex + 1)} type="number" value={object.y} onChange={(event) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry, index) => index === objectIndex ? { ...entry, y: Number(event.target.value) } : entry) }, "Move map object")} /><input disabled={Boolean(tileObjectLayerError)} aria-label={"Object width " + (objectIndex + 1)} type="number" value={object.width ?? 0} onChange={(event) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry, index) => index === objectIndex ? { ...entry, width: Math.max(1, Number(event.target.value)) } : entry) }, "Resize map object")} /><input disabled={Boolean(tileObjectLayerError)} aria-label={"Object height " + (objectIndex + 1)} type="number" value={object.height ?? 0} onChange={(event) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry, index) => index === objectIndex ? { ...entry, height: Math.max(1, Number(event.target.value)) } : entry) }, "Resize map object")} /></>}<button title="Delete map object" disabled={Boolean(tileObjectLayerError)} onClick={(event) => { event.stopPropagation(); deleteMapObject(object, objectIndex); }}><Trash2 size={11} /></button></div>)}</div>
             {selectedTileObject && <TileMapObjectInspector
               key={`${asset.id}:${asset.revision}:${selectedLayer.id}:${selectedTileObject.id}`}
               object={selectedTileObject}
@@ -3934,7 +3947,7 @@ function PixelLayers({ document }: { document: PixelDocument }) {
               onReplace={replaceTileObject}
               onInvalid={(message) => notify(message, "warning")}
             />}
-            {selectedTileObject && tileObjectLayerError && <p className="tile-object-write-warning" role="status">{tileObjectLayerError}</p>}
+            {tileObjectLayerError && <p className="tile-object-write-warning" role="status">{tileObjectLayerError}</p>}
           </div>}
         </div>
       )}

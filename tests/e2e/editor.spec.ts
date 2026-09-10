@@ -2654,6 +2654,84 @@ test('refuses painting a selected locked map layer without changing another laye
   await expect.poll(async () => (await current()).map.layers[layerId].chunks).toEqual(painted.map.layers[layerId].chunks);
 });
 
+async function mapObjectFixture() {
+  const fixture = await mapToolFixture();
+  const { page, current } = fixture;
+  await page.getByRole('tab', { name: 'Layers', exact: true }).click();
+  await page.getByTitle('Add object layer', { exact: true }).click();
+  await expect.poll(async () => Object.values((await current()).map.layers).filter((layer) => layer.type === 'object').length).toBe(1);
+  const layer = Object.values((await current()).map.layers).find((entry) => entry.type === 'object')!;
+  const row = page.locator('.layer-row').filter({ hasText: layer.name });
+  await row.locator('.layer-main').click();
+  const editor = page.locator('.map-object-editor');
+  await editor.getByRole('button', { name: '+ Object', exact: true }).click();
+  const objects = async () => (await current()).map.layers[layer.id].objects!;
+  await expect.poll(async () => (await objects()).length).toBe(1);
+  return { ...fixture, layerId: layer.id, row, editor, objects };
+}
+
+test('explains unavailable map object conversions and preserves valid point geometry with Undo and Redo', async () => {
+  const { page, current, editor, objects } = await mapObjectFixture();
+  const type = editor.getByLabel('Object type 1', { exact: true });
+  await type.selectOption('ellipse');
+  await expect.poll(async () => (await objects())[0].type).toBe('ellipse');
+  const before = await current();
+  for (const value of ['polygon', 'polyline']) {
+    await expect(type.locator(`option[value="${value}"]`)).toBeDisabled();
+    await expect(type.locator(`option[value="${value}"]`)).toContainText('requires points');
+  }
+  await expect(editor.getByText('Changing type uses existing geometry.', { exact: false })).toBeVisible();
+  expect((await current()).document).toEqual(before.document);
+  await editor.getByLabel('New map object type', { exact: true }).selectOption('polygon');
+  await editor.getByRole('button', { name: '+ Object', exact: true }).click();
+  await expect.poll(async () => (await objects()).length).toBe(2);
+  const polygon = await objects();
+  await editor.getByLabel('Object type 2', { exact: true }).selectOption('polyline');
+  await expect.poll(objects).toEqual([polygon[0], { ...polygon[1], type: 'polyline' }]);
+  const polyline = await objects();
+  await page.getByTitle('Undo', { exact: true }).click();
+  await expect.poll(objects).toEqual(polygon);
+  await page.getByTitle('Redo', { exact: true }).click();
+  await expect.poll(objects).toEqual(polyline);
+});
+
+test('locks generic map object inspector content and restores unlocked add edit delete history', async () => {
+  const { page, current, row, editor, objects } = await mapObjectFixture();
+  await row.getByTitle('Lock layer', { exact: true }).click();
+  await expect(editor.getByRole('button', { name: '+ Object', exact: true })).toBeDisabled();
+  for (const label of ['New map object type', 'Object type 1', 'Object x 1', 'Object y 1', 'Object width 1', 'Object height 1']) {
+    await expect(editor.getByLabel(label, { exact: true })).toBeDisabled();
+  }
+  await expect(editor.getByTitle('Delete map object', { exact: true })).toBeDisabled();
+  await expect(editor.getByRole('status')).toContainText('visible, unlocked object layer');
+  const locked = await current();
+  await editor.getByRole('button', { name: '+ Object', exact: true }).click({ force: true });
+  await editor.getByTitle('Delete map object', { exact: true }).click({ force: true });
+  expect((await current()).document).toEqual(locked.document);
+  await row.getByTitle('Unlock layer', { exact: true }).click();
+  await expect(editor.getByRole('button', { name: '+ Object', exact: true })).toBeEnabled();
+  const unlocked = await objects();
+  await editor.getByRole('button', { name: '+ Object', exact: true }).click();
+  await expect.poll(async () => (await objects()).length).toBe(2);
+  await editor.getByLabel('Object x 1', { exact: true }).fill('-12');
+  await expect.poll(async () => (await objects())[0].x).toBe(-12);
+  await editor.getByTitle('Delete map object', { exact: true }).nth(1).click();
+  await expect.poll(objects).toEqual([{ ...unlocked[0], x: -12 }]);
+  const edited = await objects();
+  for (let i = 0; i < 3; i += 1) {
+    const revision = (await current()).document.revision;
+    await page.getByTitle('Undo', { exact: true }).click();
+    await expect.poll(async () => (await current()).document.revision).toBe(revision + 1);
+  }
+  expect(await objects()).toEqual(unlocked);
+  for (let i = 0; i < 3; i += 1) {
+    const revision = (await current()).document.revision;
+    await page.getByTitle('Redo', { exact: true }).click();
+    await expect.poll(async () => (await current()).document.revision).toBe(revision + 1);
+  }
+  expect(await objects()).toEqual(edited);
+});
+
 test('keeps sprite-only tools from painting maps after an asset switch', async () => {
   const { page, assets, current, target } = await mapToolFixture();
   const labels = ['Palette picker', 'Magic wand', 'Fill', 'Replace color', 'Bitmap text', 'Ordered dither', 'Lighten', 'Darken'];

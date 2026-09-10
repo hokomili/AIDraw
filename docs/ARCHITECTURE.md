@@ -1,5 +1,7 @@
 # Architecture
 
+Generic map-object inspector actions share the visible, unlocked object-layer and parent-group guard, including add, type, geometry and delete. Type changes preserve existing geometry: point shapes require existing points, while rectangle and ellipse require dimensions. Unavailable conversions are disabled with a reason; + Object creates a fresh shape.
+
 Map canvas admission (2026-09-10): one shared renderer resolver chooses an exact explicitly selected tile layer and requires visible, unlocked ancestry. An unavailable explicit layer yields no destination; the initial non-layer selection retains the first writable visible tile default. The same entry governs coordinate composition and cell-edit commands. A renderer tool allowlist gates toolbar availability, shortcut selection, keyboard traversal, pointer admission and completion. Sprite-only tools cannot fall through into generic tile painting, including after an asset switch or tool change during a gesture. These are editor guards over the existing canonical revision/lock boundaries.
 
 Native-open/job-result correction (2026-09-10): approved single-file native opens use `DocumentService.openForFileJob`, which turns warning-only load failures into rejection while retaining successful advisory warnings and valid existing-path activation. Native multi-file Open retains partial-success reporting. MCP document creation/activation projects a snapshot for the authenticated actor and filters its jobs through the existing owner-only summary function; the native human snapshot is unchanged.
