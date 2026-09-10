@@ -6,6 +6,9 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [0.1.0-rc.1] - 2026-09-09 (candidate preparation; untagged)
 
+- Report rejected native-file opens as failed approved jobs while preserving successful opens with advisory warnings and already-open-path activation.
+- Keep document creation/activation job responses owner-private and redacted, matching the authenticated job tool.
+
 - Reject pixel asset transactions that leave an image-collection tile without its source sprite, preserving atomic graph edits, Undo/Redo and recoverable document state.
 
 - Preserve illustration artboard backgrounds as bottom PSD raster layers, including translucent backgrounds, and count them in the existing layer and raster limits.

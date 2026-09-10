@@ -2415,6 +2415,57 @@ describe('authenticated stateful MCP contract', () => {
     expect(documents.snapshot().jobs.find((job) => job.id === jobId)).toMatchObject({ result: { output } });
   });
 
+  it.each(['waiting-for-user', 'queued', 'running', 'completed', 'failed', 'cancelled'] as const)('keeps document new/activate job responses owner-private and redacted for %s jobs', async (status) => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-document-job-privacy-')); temporaryPaths.push(root);
+    const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), '1.0.0'); documents.initialize();
+    const host = new McpHost(documents, '1.0.0', join(root, 'port.json')); hosts.push(host);
+    const started = await host.start('document-job-privacy-token');
+    const owner = await initializeClient(started.url, 'document-job-privacy-token', 'document-job-owner');
+    const peer = await initializeClient(started.url, 'document-job-privacy-token', 'document-job-peer');
+    const documentId = documents.snapshot().activeDocument!.id;
+    expect(await callTool(started.url, owner.headers, 20, 'canvas_apply', {
+      documentId, clientOperationId: 'owner-history-control', label: 'Owner history control', playback: { mode: 'instant', speed: 1 },
+      operations: [{ kind: 'document.rename', name: 'Owner edited document' }],
+    })).toMatchObject({ status: 'committed' });
+    const before = documents.getDocument(documentId);
+    const clients = [owner, peer]; const jobIds: string[] = [];
+    const privatePaths = clients.map((_, index) => join(root, `private-${index}.png`));
+    for (const [index, client] of clients.entries()) {
+      const requested = await callTool(started.url, client.headers, 2, 'document_export', { documentId, path: privatePaths[index], format: 'png', scale: 1 });
+      const jobId = String(requested.jobId); jobIds.push(jobId);
+      const job = status === 'waiting-for-user' ? documents.getJob(jobId)! : documents.resolveJob(jobId, 'allow-once')!;
+      documents.upsertJob({ ...job, status, result: { ...(job.result as Record<string, unknown>), output: { path: privatePaths[index], warnings: [`private-output-${index}`] } } });
+    }
+    const humanJob = { ...documents.getJob(jobIds[0])!, id: 'human-private-job', actor: HUMAN_ACTOR, result: { request: { path: join(root, 'human-private.png') }, output: { private: 'human-private-output' } } };
+    documents.upsertJob(humanJob);
+    const internalBefore = documents.snapshot().jobs;
+    for (const [index, client] of clients.entries()) {
+      const owned = await callTool(started.url, client.headers, 3, 'job_manage', { action: 'list' });
+      expect(owned.jobs).toEqual([expect.objectContaining({ id: jobIds[index], status })]);
+      expect(await callTool(started.url, client.headers, 4, 'job_manage', { action: 'inspect', jobId: jobIds[1 - index] })).toEqual({ error: 'job_not_found' });
+      const created = await callTool(started.url, client.headers, 5, 'document_manage', { action: 'new', kind: 'illustration', name: `Private job response control ${index}` });
+      const createdId = String(created.activeDocumentId);
+      expect(created.activeDocument).toMatchObject({ id: createdId, name: `Private job response control ${index}` });
+      const activated = await callTool(started.url, client.headers, 6, 'document_manage', { action: 'activate', documentId });
+      expect(activated.activeDocument).toEqual(before);
+      expect(created.canUndo).toBe(false);
+      expect(activated.canUndo).toBe(index === 0);
+      expect(documents.snapshot().canUndo).toBe(false);
+      for (const response of [created, activated]) {
+        expect(response.jobs).toEqual(owned.jobs);
+        const text = JSON.stringify(response);
+        for (const path of privatePaths) expect(text).not.toContain(path);
+        expect(text).not.toMatch(/private-output-|human-private|approvalDecision/);
+        expect(text).not.toContain(jobIds[1 - index]);
+      }
+      expect(await callTool(started.url, client.headers, 7, 'document_manage', { action: 'close', documentId: createdId })).toEqual({ closed: true });
+      expect(await callTool(started.url, client.headers, 8, 'document_manage', { action: 'list' })).not.toHaveProperty('jobs');
+    }
+    expect(documents.getDocument(documentId)).toEqual(before);
+    expect(documents.snapshot().jobs).toEqual(internalBefore);
+    for (const job of documents.snapshot().jobs) if (job.status === 'waiting-for-user') documents.resolveJob(job.id, 'deny');
+  });
+
   it('runs resumable numbered batches across MCP sessions and engine-host restart', async () => {
     const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-')); temporaryPaths.push(root);
     const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), '1.0.0', new TransactionTraceStore(join(root, 'traces'))); documents.initialize();

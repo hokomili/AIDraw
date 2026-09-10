@@ -127,6 +127,8 @@ The current transitive advisory review and build-only exceptions are documented 
 
 ## Connect an agent
 
+Approved native-file opens report validation failures as failed jobs with a decoder reason. Document creation and activation expose only the authenticated agent’s redacted job summaries; private file requests and results remain in the native workspace.
+
 Use `aidraw_help` with `topic=operations` to list supported operation kinds, then add `operation` with an exact kind to obtain its input schema and preconditions. Gradient coordinates use local object pixels. Boolean results must fit the supported single-subpath envelope, and populated object groups stay in their existing vector layer; operation help explains these limits before authoring.
 
 

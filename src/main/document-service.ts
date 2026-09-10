@@ -341,7 +341,7 @@ export class DocumentService extends EventEmitter {
     };
   }
 
-  create(options: NewDocumentOptions): WorkspaceSnapshot {
+  create(options: NewDocumentOptions, snapshotActorId = HUMAN_ACTOR.id): WorkspaceSnapshot {
     const parsed = NewDocumentOptionsSchema.parse(options);
     const document = createDocument(parsed.kind);
     if (parsed.name?.trim()) document.name = parsed.name.trim();
@@ -375,7 +375,7 @@ export class DocumentService extends EventEmitter {
     void this.compactDocumentRecovery(document, incarnationId).catch((error) => this.emitAdvisory('recovery-error', error));
     this.setActiveDocument(document.id);
     this.publish();
-    return this.snapshot();
+    return this.snapshot(snapshotActorId);
   }
 
   addDocument(document: AIDrawDocument): WorkspaceSnapshot {
@@ -400,11 +400,11 @@ export class DocumentService extends EventEmitter {
     return this.snapshot();
   }
 
-  activate(documentId: Id): WorkspaceSnapshot {
+  activate(documentId: Id, snapshotActorId = HUMAN_ACTOR.id): WorkspaceSnapshot {
     if (!this.documents.has(documentId)) throw new Error('Document is no longer open.');
     this.setActiveDocument(documentId);
     this.publish();
-    return this.snapshot();
+    return this.snapshot(snapshotActorId);
   }
 
   async apply(
@@ -730,6 +730,18 @@ export class DocumentService extends EventEmitter {
     this.changes.set(documentId, []);
     this.publish();
     return { status: 'committed', revision: restored.revision, transactionId };
+  }
+
+  async openForFileJob(filePath: string): Promise<{ opened: string[]; warnings: string[] }> {
+    const result = await this.open([filePath]);
+    // An existing valid path activates without adding a document. Advisory warnings
+    // on a successfully opened file must also remain successful.
+    if (!result.opened.length && result.warnings.length) {
+      const prefix = `${filePath}: `;
+      const message = result.warnings.map((warning) => (warning.startsWith(prefix) ? warning.slice(prefix.length) : warning).replaceAll(filePath, 'requested file')).join('\n');
+      throw new Error(`Native document could not be opened: ${message}`);
+    }
+    return result;
   }
 
   async open(filePaths: string[]): Promise<{ opened: string[]; warnings: string[] }> {

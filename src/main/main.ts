@@ -331,7 +331,7 @@ async function runApprovedFileJob(job: AsyncJob): Promise<void> {
     const action = String(request.action ?? ''); const requestedPath = typeof request.path === 'string' ? resolve(request.path) : undefined;
     const approvedOverwrites = approvedOverwritePaths(request);
     let output: unknown;
-    if (job.kind === 'import' && action === 'open' && requestedPath) output = await service.open([requestedPath]);
+    if (job.kind === 'import' && action === 'open' && requestedPath) output = await service.openForFileJob(requestedPath);
     else if (job.kind === 'import' && action === 'project-link-relink' && requestedPath && result?.documentId && typeof request.projectLinkId === 'string') {
       const document = service.getDocument(result.documentId); if (!document || document.kind !== 'pixel') throw new Error('Project-link relink requires an open pixel document.');
       const bytes = await readApprovedProjectLinkSource(requestedPath, 'The relink source changed while it was being read; submit it again.');

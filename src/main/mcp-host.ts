@@ -1879,6 +1879,9 @@ export class McpHost {
       capabilities: { resources: { subscribe: true, listChanged: true }, tools: { listChanged: true } },
       instructions: AIDRAW_SERVER_INSTRUCTIONS,
     });
+    const agentWorkspace = (snapshot: ReturnType<DocumentService['snapshot']>) => ({
+      ...snapshot, jobs: snapshot.jobs.filter((job) => job.actor.id === session.actor.id).map(agentJobSummary),
+    });
     const approvalJob = async (kind: AsyncJob['kind'], title: string, description: string, documentId: string | undefined, rawRequest: Record<string, unknown>, trustable = true) => {
       const rawPath = typeof rawRequest.path === 'string' ? resolve(rawRequest.path) : undefined;
       const extensionAdjustedPath = rawPath && kind === 'save' && extname(rawPath).toLowerCase() !== '.aidraw' ? `${rawPath}.aidraw` : rawPath;
@@ -2258,9 +2261,11 @@ export class McpHost {
       }
       if (request.action === 'new') {
         const options = NewDocumentOptionsSchema.parse({ kind: request.kind, name: request.name, width: request.width, height: request.height, background: request.background, orientation: request.orientation, infinite: request.infinite, tileWidth: request.tileWidth, tileHeight: request.tileHeight });
-        return jsonText(this.documents.create(options));
+        return jsonText(agentWorkspace(this.documents.create(options, session.actor.id)));
       }
-      if (request.action === 'activate') return jsonText(this.documents.activate(request.documentId));
+      if (request.action === 'activate') {
+        return jsonText(agentWorkspace(this.documents.activate(request.documentId, session.actor.id)));
+      }
       if (request.action === 'open') return approvalJob('import', 'Open AIDraw document', 'Review the exact path before AIDraw reads this native document.', undefined, request);
       if (request.action === 'save') {
         const document = this.documents.getDocument(request.documentId);
