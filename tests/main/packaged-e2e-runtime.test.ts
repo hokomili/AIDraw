@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { join, resolve } from 'node:path';
+import { readFileSync, readdirSync } from 'node:fs';
+import ts from 'typescript';
 import {
   assertPackagedE2eProfile,
   packagedE2ePrimaryModifier,
@@ -66,10 +68,43 @@ describe('packaged Level 2 platform routing', () => {
     expect(() => resolvePackagedE2eSelection({ AIDRAW_E2E_SUITE: 'self-contained', AIDRAW_E2E_FND09_UTILITY_PROFILE: 'configured' }, [])).toThrow(/cannot be combined/);
   });
 
-  it('records the current split after retiring ordinary and retained generation cases', () => {
-    expect(PACKAGED_E2E_SELF_CONTAINED_CASES).toBe(32);
-    expect(PACKAGED_E2E_RETAINED_CASES).toBe(13);
-    expect(PACKAGED_E2E_SELF_CONTAINED_CASES + PACKAGED_E2E_RETAINED_CASES).toBe(45);
+  it('matches the ordinary and retained declarations in the actual packaged suite', () => {
+    const titles: string[] = [];
+    for (const file of readdirSync(resolve('tests/e2e')).filter((name) => name.endsWith('.spec.ts'))) {
+      const source = ts.createSourceFile(file, readFileSync(resolve('tests/e2e', file), 'utf8'), ts.ScriptTarget.Latest, true);
+      const constants = new Map<string, string>();
+      const collectConstants = (parsed: ts.SourceFile) => {
+        for (const statement of parsed.statements) {
+          if (!ts.isVariableStatement(statement)) continue;
+          for (const declaration of statement.declarationList.declarations) {
+            if (ts.isIdentifier(declaration.name) && declaration.initializer && ts.isStringLiteral(declaration.initializer)) {
+              constants.set(declaration.name.text, declaration.initializer.text);
+            }
+          }
+        }
+      };
+      // Retained titles are also exported by their launch-controller modules.
+      for (const statement of source.statements) {
+        if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
+        const modulePath = statement.moduleSpecifier.text;
+        if (!modulePath.startsWith('../../scripts/') || !modulePath.endsWith('.mjs')) continue;
+        const path = resolve('tests/e2e', modulePath);
+        collectConstants(ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true));
+      }
+      collectConstants(source);
+      for (const statement of source.statements) {
+        if (!ts.isExpressionStatement(statement) || !ts.isCallExpression(statement.expression)) continue;
+        const call = statement.expression;
+        if (!ts.isIdentifier(call.expression) || call.expression.text !== 'test') continue;
+        const argument = call.arguments[0];
+        const title = ts.isStringLiteral(argument) ? argument.text : ts.isIdentifier(argument) ? constants.get(argument.text) : undefined;
+        expect(title, `Unresolved packaged test title in ${file}`).toBeTypeOf('string');
+        titles.push(title!);
+      }
+    }
+    const retained = titles.filter((title) => PACKAGED_E2E_RETAINED_TITLE_PATTERN.test(title));
+    expect(PACKAGED_E2E_SELF_CONTAINED_CASES).toBe(titles.length - retained.length);
+    expect(PACKAGED_E2E_RETAINED_CASES).toBe(retained.length);
   });
 
   it('keeps spawn behavior and primary shortcuts native on both desktop platforms', () => {
