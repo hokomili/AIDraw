@@ -515,6 +515,41 @@ async function pasteCopiedText(dialog: Locator): Promise<string> {
   }
 }
 
+test('cancels glyph dimension drafts without closing the font dialog or losing pending cells', async () => {
+  const page = await launch();
+  await page.evaluate(async () => window.aidraw.newDocument({ kind: 'sprite', name: 'Glyph draft Escape', width: 32, height: 32 }));
+  await page.getByTitle('Manage document-owned bitmap fonts and mapped glyphs').click();
+  const dialog = page.getByRole('dialog', { name: 'Bitmap font assets', exact: true });
+  await dialog.getByLabel('Selected mapped Unicode character').selectOption('A');
+  const before = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument);
+  if (!before || before.kind !== 'pixel') throw new Error('Expected pixel document');
+  const fontId = await dialog.getByLabel('Selected bitmap font asset').inputValue();
+  const font = before.bitmapFonts.find((entry) => entry.id === fontId)!;
+  const glyph = font.glyphs.A;
+  const cell = dialog.getByRole('gridcell').first();
+  const toggled = glyph.rows[0][0] !== '#';
+  await cell.click(); await expect(cell).toHaveAttribute('aria-pressed', String(toggled));
+  const pendingCells = await dialog.getByRole('gridcell').evaluateAll((cells) => cells.map((entry) => entry.getAttribute('aria-pressed')));
+  for (const [label, value] of [['Bitmap glyph width', glyph.width], ['Bitmap glyph height', glyph.rows.length]] as const) {
+    const field = dialog.getByLabel(label); await field.fill(String(value + 1)); await field.press('Escape');
+    await expect(dialog).toBeVisible(); await expect(field).toBeFocused(); await expect(field).toHaveValue(String(value));
+    expect(await dialog.getByRole('gridcell').evaluateAll((cells) => cells.map((entry) => entry.getAttribute('aria-pressed')))).toEqual(pendingCells);
+    expect(await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument)).toEqual(before);
+    await field.press('Tab');
+    expect(await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument)).toEqual(before);
+  }
+  await dialog.getByRole('button', { name: 'Apply glyph changes', exact: true }).click();
+  await expect.poll(async () => (await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument))?.revision).toBe(before.revision + 1);
+  const after = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument);
+  if (!after || after.kind !== 'pixel') throw new Error('Expected edited pixel document');
+  const expectedFonts = structuredClone(before.bitmapFonts);
+  expectedFonts.find((entry) => entry.id === fontId)!.glyphs.A.rows[0] = `${toggled ? '#' : '.'}${glyph.rows[0].slice(1)}`;
+  expect(after.bitmapFonts).toEqual(expectedFonts); expect(after.pixelAssets).toEqual(before.pixelAssets); expect(after.assets).toEqual(before.assets);
+  await dialog.getByRole('button', { name: 'Close dialog', exact: true }).focus(); await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  expect(await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument)).toEqual(after);
+});
+
 test('copies exact font, brush and stamp JSON through the native clipboard without changing artwork', async () => {
   const page = await launch();
   await page.evaluate(async () => window.aidraw.newDocument({ kind: 'sprite', name: 'Font clipboard', width: 32, height: 32 }));

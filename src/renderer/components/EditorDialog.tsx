@@ -24,7 +24,7 @@ export function EditorDialog({
     const initial = surface?.querySelector<HTMLElement>('[autofocus], input, select, textarea, button');
     if (!surface?.contains(document.activeElement)) initial?.focus({ preventScroll: true });
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
         event.preventDefault();
         onClose();
         return;

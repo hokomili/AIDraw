@@ -6,6 +6,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [0.1.0-rc.1] - 2026-09-09 (candidate preparation; untagged)
 
+- Keep bitmap glyph edits open when Escape cancels a width or height draft. Shared editor dialogs now respect Escape already handled by a child control; an unhandled Escape still closes the dialog.
+
 - Re-import exported SVG arrows as editable canonical arrows after checking their exact geometry and bounded metadata, preserving dash, gradient, opacity and clipping behavior without admitting arbitrary compound paths.
 
 - Keep paint erasure inside its own layer, including live gesture/playback previews and cached or uncached rendering, so saving preserves the artwork beneath erased paint.
