@@ -78,15 +78,20 @@ describe('safe document fragments', () => {
     const operations = importDocumentFragmentOperations(target, fragment, { offsetX: 5, offsetY: -3 });
     expect(operations.some((operation) => operation.kind === 'asset.add')).toBe(false);
     const additions = operations.filter((operation): operation is Extract<(typeof operations)[number], { kind: 'illustration.object.add' }> => operation.kind === 'illustration.object.add');
-    expect(additions).toHaveLength(3);
+    expect(additions).toHaveLength(4);
     const importedImage = additions.find((operation) => operation.object.type === 'image')!.object;
     const importedMask = additions.find((operation) => operation.object.name === 'mask')!.object;
     const importedGroup = additions.find((operation) => operation.object.type === 'group')!.object;
-    expect(importedImage.transform).toMatchObject({ x: 15, y: 17 });
+    expect(importedImage.transform).toMatchObject({ x: 10, y: 20 });
+    expect(importedGroup.transform).toMatchObject({ x: 35, y: 37 });
+    expect(importedMask.transform).toMatchObject({ x: 7, y: 0 });
     expect(importedImage.type === 'image' && importedImage.assetId).toBe('existing-image');
-    expect(importedImage.maskObjectId).toBe(importedMask.id);
+    const clipMask = additions.find((operation) => operation.object.id === importedImage.maskObjectId)!.object;
+    expect(clipMask.id).not.toBe(importedMask.id);
+    expect(clipMask.visible).toBe(false);
+    expect(clipMask.transform).toEqual(mask.transform);
     expect(importedGroup.type === 'group' && importedGroup.childIds).toEqual([importedImage.id]);
-    expect(new Set(additions.map((operation) => operation.object.id)).size).toBe(3);
+    expect(new Set(additions.map((operation) => operation.object.id)).size).toBe(4);
   });
 
   it('exports pixel dependency closure and preserves palette appearance while remapping asset references', () => {

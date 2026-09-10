@@ -168,7 +168,7 @@ In addition to the canonical reducer kinds, MCP accepts these validated semantic
 - `illustration.path.node.move|insert|delete|convert` and `illustration.path.closed.set`; request `canvas_observe.pathObjectId` first for revision-labelled anchors and in/out handles.
 - `illustration.path.arcs.convert` for exact SVG elliptical-arc conversion into editable cubic segments without dropping subpaths silently;
 - `illustration.path.split` for an interior open-path cut or a lossless closed-path opening, and `illustration.path.join` for explicit or nearest-world-endpoint joining across object transforms;
-- `document.fragment.import` for a fragment returned by `canvas_observe.fragment`, with optional illustration target layer and x/y offset.
+- `document.fragment.import` for a fragment returned by `canvas_observe.fragment`, with optional illustration target layer and x/y offset. The offset translates the complete illustration once in world space; nested object transforms stay local. Mask geometry is remapped in the coordinate system where each owner clips it, with a hidden dependency copy when a visible/shared mask needs two placements. Expanded imports still refuse above 256 canonical operations before mutation.
 
 Path booleans use the same exact shared Paper.js kernel in renderer and headless execution. Large multi-stage work should remain semantically partitioned so progress, cancellation, undo, and attribution are understandable.
 

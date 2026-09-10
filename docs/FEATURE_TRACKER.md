@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Current RC source correction, 2026-09-10 — `FRAGMENT-GROUP-OFFSET-001`: frozen Mac native/public acceptance found group paste offsets applied repeatedly through the hierarchy, changing nested relative layout. The correction applies one world-space translation, retains descendant-local transforms and preserves mask clipping contexts. Complete rendered-geometry and inverse regressions are source evidence only; fresh package review and independent native acceptance remain required. No feature status or RC readiness is promoted by this correction.
+
 Last audited: 2026-08-25
 
 Context reconciled: 2026-09-06; this is not a new feature audit. Read [the project entry point](../AGENTS.md) and the live shared AIDraw context for current intentions, jobs, and accepted checkpoint disposition. Dated source/package evidence below remains bound to its original subject. In particular, the August 25 installed-authoring package and handoff predate the September 4 accepted macOS lifecycle commit; their older dirty/unpushed state and package hashes do not describe the current checkout or newest package. See [the testing workflow](TESTING.md) for the separate package results. No feature status is promoted by this context reconciliation.

@@ -219,22 +219,60 @@ function illustrationImportOperations(document: IllustrationDocument, fragment: 
     operations.push({ kind: 'asset.add', asset });
   }
   const objectIds = new Map(fragment.objects.map((object) => [object.id, createId('object')]));
+  const objectsById = new Map(fragment.objects.map((object) => [object.id, object]));
+  const children = new Set(fragment.objects.flatMap((object) => object.type === 'group' ? object.childIds : []));
+  const translated = new Map(fragment.objects.map((object) => [object.id, !children.has(object.id)]));
+  const maskContexts = new Map<string, Set<boolean>>();
+  for (const object of fragment.objects) {
+    if (!object.maskObjectId) continue;
+    const contexts = maskContexts.get(object.maskObjectId) ?? new Set<boolean>();
+    contexts.add(!children.has(object.id));
+    maskContexts.set(object.maskObjectId, contexts);
+  }
+  // A hidden mask is evaluated in its owner's parent coordinate system. It
+  // need not move separately when an imported ancestor already moves that system.
+  for (const [id, contexts] of maskContexts) {
+    if (!objectsById.get(id)?.visible && contexts.size === 1) translated.set(id, [...contexts][0]);
+  }
+  const maskCopies = new Map<string, string>();
   const timestamp = nowIso();
-  for (const source of fragment.objects) {
+  const remapObject = (source: IllustrationObject, id: string, translate: boolean): IllustrationObject => {
     const object = structuredClone(source);
-    object.id = objectIds.get(source.id)!;
+    object.id = id;
     object.layerId = layer.id;
     object.revision = 0;
     object.createdAt = timestamp;
     object.updatedAt = timestamp;
     object.createdBy = HUMAN_ACTOR.id;
-    object.transform = { ...object.transform, x: object.transform.x + offsetX, y: object.transform.y + offsetY };
+    if (translate) object.transform = { ...object.transform, x: object.transform.x + offsetX, y: object.transform.y + offsetY };
     if (object.maskObjectId) object.maskObjectId = objectIds.get(object.maskObjectId);
     if (object.type === 'group') object.childIds = object.childIds.map((id) => objectIds.get(id)).filter((id): id is string => Boolean(id));
     if (object.type === 'image') {
       const mapped = assetIds.get(object.assetId) ?? (document.assets[object.assetId] ? object.assetId : undefined);
       if (!mapped) throw new Error(`Image object ${source.id} is missing asset ${object.assetId}.`);
       object.assetId = mapped;
+    }
+    return object;
+  };
+  for (const source of fragment.objects) {
+    // Translate fragment roots once; descendants retain their local transforms.
+    const object = remapObject(source, objectIds.get(source.id)!, translated.get(source.id)!);
+    if (source.maskObjectId && (offsetX !== 0 || offsetY !== 0)) {
+      const maskTranslate = !children.has(source.id);
+      if (translated.get(source.maskObjectId) !== maskTranslate) {
+        // A visible/shared mask may also serve a differently translated parent
+        // context. Preserve its original role and give this clip a hidden copy.
+        const key = `${source.maskObjectId}:${maskTranslate}`;
+        let maskId = maskCopies.get(key);
+        if (!maskId) {
+          maskId = createId('object');
+          const mask = remapObject(objectsById.get(source.maskObjectId)!, maskId, maskTranslate);
+          mask.visible = false;
+          operations.push({ kind: 'illustration.object.add', object: mask });
+          maskCopies.set(key, maskId);
+        }
+        object.maskObjectId = maskId;
+      }
     }
     operations.push({ kind: 'illustration.object.add', object });
   }
