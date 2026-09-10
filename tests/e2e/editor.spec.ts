@@ -751,6 +751,114 @@ test('keeps multi-digit gradient stop drafts focused until Apply and preserves u
   await expect.poll(async () => (await current()).fill).toEqual(before.fill);
 });
 
+test('keeps unchanged object inspector navigation read-only and commits revision-bound numeric drafts once', async () => {
+  const page = await launch();
+  const seeded = await page.evaluate(async () => {
+    const document = (await window.aidraw.bootstrap()).activeDocument;
+    if (!document || document.kind !== 'illustration') throw new Error('Expected illustration.');
+    const layer = Object.values(document.layers).find((entry) => entry.type === 'vector')!;
+    const timestamp = new Date().toISOString();
+    return window.aidraw.applyTransaction({
+      id: 'tx-inspector-seed', clientOperationId: 'inspector-seed', documentId: document.id,
+      actor: { id: 'human', kind: 'human', name: 'Human', color: '#31a6a0' }, label: 'Seed fractional object', createdAt: timestamp,
+      operations: [{ kind: 'illustration.object.add', object: {
+        id: 'inspector-rectangle', name: 'Fractional rectangle', revision: 0, createdAt: timestamp, updatedAt: timestamp,
+        createdBy: 'human', layerId: layer.id, visible: true, locked: false, opacity: .8765, blendMode: 'normal',
+        transform: { x: 24.125, y: -3.75, scaleX: 1, scaleY: 1, rotation: 12.5, skewX: 0, skewY: 0 },
+        type: 'shape', shape: 'rectangle', width: 180, height: 140, fill: { kind: 'solid', color: '#ff8800' },
+        stroke: { paint: { kind: 'none' }, width: 0, opacity: 1, lineCap: 'butt', lineJoin: 'miter', dash: [] },
+      } }], playback: { mode: 'instant', speed: 1 },
+    });
+  });
+  expect(seeded.status).toBe('committed');
+  await page.locator('.object-row').filter({ hasText: 'Fractional rectangle' }).locator('.object-main').click();
+  const current = () => page.evaluate(async () => {
+    const document = (await window.aidraw.bootstrap()).activeDocument;
+    if (!document || document.kind !== 'illustration') throw new Error('Expected illustration.');
+    return document;
+  });
+  const objectId = 'inspector-rectangle';
+  const inspector = page.locator('.object-inspector');
+  const transform = inspector.locator('.transform-grid').first();
+  const shadow = inspector.locator('.transform-grid').last();
+  const controls = [
+    transform.getByLabel('X', { exact: true }), transform.getByLabel('Y', { exact: true }),
+    transform.getByLabel('Rotate', { exact: true }), transform.getByLabel('Opacity', { exact: true }),
+    shadow.getByLabel('Blur', { exact: true }), shadow.getByLabel('Offset Y', { exact: true }),
+  ];
+  const originalValues = ['24.125', '-3.75', '12.5', '87.65', '0', '4'];
+  const beforeNavigation = await current();
+  for (const field of controls) { await field.focus(); await field.press('Tab'); }
+  expect(await current()).toEqual(beforeNavigation);
+  for (let index = 0; index < controls.length; index += 1) {
+    const field = controls[index];
+    await expect(field).toHaveValue(originalValues[index]);
+    // A textual no-op, an abandoned edit and a blank field must not create history.
+    await field.fill(Number(originalValues[index]).toFixed(4)); await field.press('Tab');
+    await field.fill('250'); await field.press('Escape'); await field.press('Tab');
+    await field.fill(''); await field.press('Tab');
+    await expect(field).toHaveValue(originalValues[index]);
+    expect(await current()).toEqual(beforeNavigation);
+  }
+  await controls[4].fill('-5'); await controls[4].press('Tab');
+  expect(await current()).toEqual(beforeNavigation);
+  const editedValues = ['120.5', '-20.25', '25.5', '65.5', '3.5', '-6.5'];
+  const expectedChanges = [
+    { transform: { ...beforeNavigation.objects[objectId].transform, x: 120.5 } },
+    { transform: { ...beforeNavigation.objects[objectId].transform, y: -20.25 } },
+    { transform: { ...beforeNavigation.objects[objectId].transform, rotation: 25.5 } },
+    { opacity: .655 },
+    { shadow: { color: '#00000055', blur: 3.5, offsetX: 0, offsetY: 4 } },
+    { shadow: { color: '#00000055', blur: 8, offsetX: 0, offsetY: -6.5 } },
+  ];
+  const content = (document: IllustrationDocument) => {
+    const object = document.objects[objectId];
+    return { ...object, revision: 0, updatedAt: '' };
+  };
+  for (let index = 0; index < controls.length; index += 1) {
+    const field = controls[index];
+    const before = await current();
+    await field.fill(editedValues[index]);
+    await expect(field).toBeFocused();
+    expect(await current()).toEqual(before);
+    await field.press(index === controls.length - 1 ? 'Tab' : 'Enter');
+    await expect.poll(async () => (await current()).revision).toBe(before.revision + 1);
+    if (index < controls.length - 1) await expect(field).toBeFocused();
+    await field.press('Tab');
+    const after = await current();
+    expect(after.revision).toBe(before.revision + 1);
+    expect(content(after)).toEqual({ ...content(before), ...expectedChanges[index] });
+    await page.getByRole('button', { name: 'Undo my action', exact: true }).click();
+    await expect.poll(async () => (await current()).revision).toBe(before.revision + 2);
+    expect(content(await current())).toEqual(content(before));
+    await expect(field).toHaveValue(originalValues[index]);
+  }
+  const x = controls[0];
+  await x.focus(); await x.press(packagedE2ePrimaryShortcut('A'));
+  for (const digit of '123') { await x.pressSequentially(digit); await expect(x).toBeFocused(); }
+  await expect(x).toHaveValue('123');
+  const concurrent = await page.evaluate(async () => {
+    const document = (await window.aidraw.bootstrap()).activeDocument;
+    if (!document || document.kind !== 'illustration') throw new Error('Expected illustration.');
+    const object = document.objects['inspector-rectangle'];
+    return window.aidraw.applyTransaction({
+      id: 'tx-inspector-concurrent', clientOperationId: 'inspector-concurrent', documentId: document.id,
+      actor: { id: 'inspector-agent', kind: 'agent', name: 'Inspector agent', color: '#2fa7a0' }, label: 'Concurrent object edit', createdAt: new Date().toISOString(),
+      operations: [{ kind: 'illustration.object.replace', object: { ...object, name: 'Concurrent rectangle', transform: { ...object.transform, x: 99.5 } }, expectedRevision: object.revision }],
+      playback: { mode: 'instant', speed: 1 },
+    });
+  });
+  expect(concurrent.status).toBe('committed');
+  await expect(page.locator('.object-row').filter({ hasText: 'Concurrent rectangle' })).toBeVisible();
+  await expect(x).toHaveValue('123'); await expect(x).toBeFocused();
+  const afterConcurrent = await current();
+  await x.press('Enter');
+  await expect(page.getByText(/Revision conflict for/).last()).toBeVisible();
+  await x.press('Tab');
+  expect(await current()).toEqual(afterConcurrent);
+  await expect(x).toHaveValue('99.5');
+});
+
 test('keeps inline text aligned with its canvas through focus, commit and cancellation', async () => {
   const page = await launch();
   const fixture = await page.evaluate(async () => {

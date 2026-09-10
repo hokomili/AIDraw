@@ -139,6 +139,7 @@ import { BrushLibraryDialog } from "./components/BrushLibraryDialog";
 import { CustomPropertyEditor } from "./components/CustomPropertyEditor";
 import { DitherPresetDialog, OrderedDitherPhaseInput } from "./components/DitherPresetDialog";
 import { ImageCropFields } from "./components/ImageCropFields";
+import { InspectorNumberInput } from "./components/InspectorNumberInput";
 import { MapSetupDisclosure } from "./components/MapSetupDisclosure";
 import { PaletteControls, PALETTE_USAGE_REVIEW_LIMIT } from "./components/PaletteControls";
 import {
@@ -3182,17 +3183,16 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
       <div className="transform-grid">
         <label>
           <span>X</span>
-          <input
+          <InspectorNumberInput
             key={`${object.id}:x`}
-            type="number"
-            defaultValue={Math.round(object.transform.x)}
-            onBlur={(event) =>
+            value={object.transform.x}
+            onCommit={(value) =>
               replace(
                 {
                   ...object,
                   transform: {
                     ...object.transform,
-                    x: Number(event.target.value),
+                    x: value,
                   },
                 },
                 "Move object",
@@ -3202,17 +3202,16 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         </label>
         <label>
           <span>Y</span>
-          <input
+          <InspectorNumberInput
             key={`${object.id}:y`}
-            type="number"
-            defaultValue={Math.round(object.transform.y)}
-            onBlur={(event) =>
+            value={object.transform.y}
+            onCommit={(value) =>
               replace(
                 {
                   ...object,
                   transform: {
                     ...object.transform,
-                    y: Number(event.target.value),
+                    y: value,
                   },
                 },
                 "Move object",
@@ -3222,17 +3221,16 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         </label>
         <label>
           <span>Rotate</span>
-          <input
+          <InspectorNumberInput
             key={`${object.id}:rotation`}
-            type="number"
-            defaultValue={object.transform.rotation}
-            onBlur={(event) =>
+            value={object.transform.rotation}
+            onCommit={(value) =>
               replace(
                 {
                   ...object,
                   transform: {
                     ...object.transform,
-                    rotation: Number(event.target.value),
+                    rotation: value,
                   },
                 },
                 "Rotate object",
@@ -3242,20 +3240,16 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         </label>
         <label>
           <span>Opacity</span>
-          <input
+          <InspectorNumberInput
             key={`${object.id}:opacity`}
-            type="number"
-            min="0"
-            max="100"
-            defaultValue={Math.round(object.opacity * 100)}
-            onBlur={(event) =>
+            min={0}
+            max={100}
+            value={Number((object.opacity * 100).toPrecision(15))}
+            onCommit={(value) =>
               replace(
                 {
                   ...object,
-                  opacity: Math.max(
-                    0,
-                    Math.min(1, Number(event.target.value) / 100),
-                  ),
+                  opacity: value / 100,
                 },
                 "Change object opacity",
               )
@@ -3467,18 +3461,17 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
       <div className="transform-grid">
         <label>
           <span>Blur</span>
-          <input
+          <InspectorNumberInput
             key={`${object.id}:shadow-blur`}
-            type="number"
-            min="0"
-            defaultValue={object.shadow?.blur ?? 0}
-            onBlur={(event) =>
+            min={0}
+            value={object.shadow?.blur ?? 0}
+            onCommit={(value) =>
               replace(
                 {
                   ...object,
                   shadow: {
                     color: object.shadow?.color ?? "#00000055",
-                    blur: Math.max(0, Number(event.target.value)),
+                    blur: value,
                     offsetX: object.shadow?.offsetX ?? 0,
                     offsetY: object.shadow?.offsetY ?? 4,
                   },
@@ -3490,11 +3483,10 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         </label>
         <label>
           <span>Offset Y</span>
-          <input
+          <InspectorNumberInput
             key={`${object.id}:shadow-offset-y`}
-            type="number"
-            defaultValue={object.shadow?.offsetY ?? 4}
-            onBlur={(event) =>
+            value={object.shadow?.offsetY ?? 4}
+            onCommit={(value) =>
               replace(
                 {
                   ...object,
@@ -3502,7 +3494,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
                     color: object.shadow?.color ?? "#00000055",
                     blur: object.shadow?.blur ?? 8,
                     offsetX: object.shadow?.offsetX ?? 0,
-                    offsetY: Number(event.target.value),
+                    offsetY: value,
                   },
                 },
                 "Change shadow",
