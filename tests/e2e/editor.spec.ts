@@ -326,7 +326,7 @@ test('adds every native pixel layer kind and duplicates grouped frame content', 
   const grouped = await current();
   const groupId = grouped.asset.layerIds.at(-1)!;
   await page.locator('.layer-row').filter({ hasText: added.asset.layers[layerId].name }).locator('.layer-main').click();
-  await page.locator('.layer-inspector').getByLabel('Group', { exact: true }).selectOption(groupId);
+  await page.locator('.layer-inspector').getByRole('combobox', { name: /^Group\b/ }).selectOption(groupId);
   await expect.poll(async () => (await current()).asset.layers[layerId].parentId).toBe(groupId);
   const seeded = await page.evaluate(async (targetLayerId) => {
     const document = (await window.aidraw.bootstrap()).activeDocument;
@@ -383,7 +383,7 @@ test('keeps foreground color aligned with palette undo and active frame override
     return { document, sprite };
   };
   await page.getByRole('tab', { name: 'Layers', exact: true }).click();
-  await page.getByTitle('Pixel-perfect pencil', { exact: true }).click();
+  await page.getByRole('button', { name: 'Pixel-perfect pencil', exact: true }).click();
   await page.getByRole('button', { name: /^Palette index 1,/ }).click();
   const before = await current();
   const original = before.document.palette[1].color;
@@ -518,7 +518,7 @@ async function pasteCopiedText(dialog: Locator): Promise<string> {
 test('copies exact font, brush and stamp JSON through the native clipboard without changing artwork', async () => {
   const page = await launch();
   await page.evaluate(async () => window.aidraw.newDocument({ kind: 'sprite', name: 'Font clipboard', width: 32, height: 32 }));
-  await page.getByTitle('Bitmap text', { exact: true }).click();
+  await page.getByRole('button', { name: 'Bitmap text', exact: true }).click();
   await page.locator('#aidraw-canvas').click();
   const dialog = page.getByRole('dialog', { name: 'Add bitmap text' });
   const selectedId = await dialog.getByLabel('Bitmap font asset').inputValue();
@@ -544,7 +544,7 @@ test('copies exact font, brush and stamp JSON through the native clipboard witho
     });
     if (result.status !== 'committed') throw new Error('Could not seed stamp');
   });
-  await page.getByTitle('Stamp', { exact: true }).click();
+  await page.getByRole('button', { name: 'Stamp', exact: true }).click();
   await page.getByRole('button', { name: 'Library JSON', exact: true }).click();
   const stampDialog = page.getByRole('dialog', { name: 'Pixel stamp library JSON' });
   const stampBefore = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument);
@@ -565,7 +565,7 @@ test('copies exact font, brush and stamp JSON through the native clipboard witho
     });
     if (result.status !== 'committed') throw new Error('Could not seed brush');
   }, BUILT_IN_RASTER_BRUSH_PRESETS.watercolor);
-  await page.getByTitle('Raster brush', { exact: true }).click();
+  await page.getByRole('button', { name: 'Raster brush', exact: true }).click();
   await page.getByRole('button', { name: 'Brush library', exact: true }).click();
   const brushDialog = page.getByRole('dialog', { name: 'Custom brush library JSON' });
   const brushBefore = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument);
@@ -747,7 +747,7 @@ test('keeps multi-digit gradient stop drafts focused until Apply and preserves u
       { offset: 0, color: '#ff0000', opacity: 1 }, { offset: .5, color: '#00ff00', opacity: .75 }, { offset: 1, color: '#0000ff', opacity: 1 },
     ],
   } });
-  await page.getByTitle('Undo', { exact: true }).click();
+  await page.getByRole('button', { name: 'Undo my action', exact: true }).click();
   await expect.poll(async () => (await current()).fill).toEqual(before.fill);
 });
 
@@ -905,7 +905,7 @@ test('uses newly saved and edited custom brush defaults on the first stroke', as
   await expect(canvas).toBeVisible();
   await canvas.press('b');
   const settings = page.getByRole('region', { name: 'Active tool settings' });
-  await settings.getByLabel('Preset', { exact: true }).selectOption('watercolor');
+  await settings.getByRole('combobox', { name: /^Preset\b/ }).selectOption('watercolor');
   const snapshot = async () => {
     const document = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument);
     if (!document || document.kind !== 'illustration') throw new Error('Brush document unavailable');
@@ -917,7 +917,7 @@ test('uses newly saved and edited custom brush defaults on the first stroke', as
     await settings.getByRole('button', { name: presetId ? 'Edit preset' : 'Customize', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: presetId ? 'Edit custom brush' : 'Create custom brush', exact: true });
     await dialog.getByLabel('Name', { exact: true }).fill('QA first-use brush');
-    await dialog.getByLabel('Tip', { exact: true }).selectOption('chalk');
+    await dialog.getByRole('combobox', { name: /^Tip\b/ }).selectOption('chalk');
     for (const [label, value] of Object.entries({ 'Default size': size, Opacity: opacity, Flow: 0.42, Hardness: 0.37, 'Spacing × size': 0.21, Stabilization: 0.45, Scatter: 0.25, 'Size jitter': 0.32, 'Opacity jitter': 0.38, Angle: 25, Roundness: 0.68, Wetness: 0.72, Granulation: 0.48 })) {
       await dialog.getByLabel(label, { exact: true }).fill(String(value));
     }
@@ -932,7 +932,7 @@ test('uses newly saved and edited custom brush defaults on the first stroke', as
     if (presetId) expect(preset.id).toBe(presetId);
     presetId = preset.id;
     expect(preset).toMatchObject({ size, opacity, flow: 0.42, hardness: 0.37, dynamics: { tip: 'chalk', spacing: 0.21, stabilization: 0.45, scatter: 0.25, sizeJitter: 0.32, opacityJitter: 0.38, angle: 25, roundness: 0.68, wetness: 0.72, granulation: 0.48 } });
-    await expect(settings.getByLabel('Preset', { exact: true })).toHaveValue(preset.id);
+    await expect(settings.getByRole('combobox', { name: /^Preset\b/ })).toHaveValue(preset.id);
     await canvas.click();
     await expect.poll(async () => (await snapshot()).revision).toBe(saved.revision + 1);
     const painted = await snapshot();
@@ -995,7 +995,7 @@ test('commits release coordinates and batched pointer samples without leaving lo
     await page.evaluate(async (name) => window.aidraw.newDocument({ kind: 'sprite', name, width: 16, height: 16 }), scenario.name);
     const canvas = page.getByRole('application', { name: /Pixel-art canvas/ });
     await expect(canvas).toBeVisible();
-    await page.getByTitle(scenario.title, { exact: true }).click();
+    await page.getByRole('button', { name: scenario.title, exact: true }).click();
     if (scenario.wrap) await page.getByRole('button', { name: 'Wrap edit', exact: true }).click();
     await expect(page.locator('.zoom-control output')).toHaveText('100%');
     const bounds = await canvas.boundingBox();
@@ -1020,7 +1020,7 @@ test('commits release coordinates and batched pointer samples without leaving lo
     await page.evaluate(async () => window.aidraw.newDocument({ kind: 'illustration', name: 'Illustration release', width: 800, height: 600 }));
     const canvas = page.getByRole('application', { name: /Illustration canvas/ });
     await expect(canvas).toBeVisible();
-    await page.getByTitle(stroke ? 'Pressure pen' : 'Rectangle', { exact: true }).click();
+    await page.getByRole('button', { name: stroke ? 'Pressure pen' : 'Rectangle', exact: true }).click();
     const bounds = await canvas.boundingBox();
     if (!bounds) throw new Error('The illustration pointer regression has no canvas bounds.');
     const scale = Math.min((bounds.width - 128) / 800, (bounds.height - 112) / 600);
@@ -1102,7 +1102,7 @@ test('requires renewed re-slice review after the source sheet changes', async ()
   await acknowledgement.check(); await apply.click();
   await expect.poll(async () => (await current()).tileset).toMatchObject({ tileWidth: 8, columns: 4, rows: 2, tiles: { 0: { animation: [{ tileId: 2, durationMs: 100 }] }, 2: { properties: { label: 'Preserve me' } } } });
   expect((await current()).revision).toBe(beforeApply.revision + 1);
-  await page.getByTitle('Undo', { exact: true }).click();
+  await page.getByRole('button', { name: 'Undo my action', exact: true }).click();
   await expect.poll(async () => (await current()).tileset).toMatchObject({ tileWidth: 16, columns: 2, rows: 1, tiles: { 0: { animation: [{ tileId: 1, durationMs: 100 }] }, 1: { properties: { label: 'Preserve me' } } } });
   expect((await current()).source).toEqual(beforeApply.source);
 });
@@ -1118,7 +1118,7 @@ test('retains complete animation numeric drafts and commits once without losing 
     if (!document || document.kind !== 'pixel') throw new Error('The animation document is unavailable.');
     const tileset = Object.values(document.pixelAssets).find((asset) => asset.type === 'tileset');
     if (!tileset) throw new Error('The animation tileset is unavailable.');
-    return { revision: document.revision, tileset, frames: tileset.tiles[0].animation };
+    return { revision: document.revision, tileset, frames: tileset.tiles[0]?.animation ?? [] };
   });
   await expect.poll(async () => (await canonical()).tileset.name).toBe('Tileset 1');
   await assets.locator('.pixel-asset-list button').filter({ hasText: 'Tileset 1' }).click();
@@ -2554,6 +2554,14 @@ test('isolates rapid tab state and restores an exact mixed workspace after grace
   await expect(targetTab).toHaveAttribute('aria-selected', 'true');
   const targetCanvas = page.getByRole('application', { name: `Illustration canvas for ${setup.target.name}` });
   await expect(targetCanvas).toBeVisible();
+  const waitForCanvasLayout = async (target: Locator) => {
+    await expect.poll(() => target.evaluate((element) => {
+      const canvas = element as HTMLCanvasElement;
+      const container = canvas.parentElement;
+      return container !== null && canvas.width === Math.round(container.clientWidth * (window.devicePixelRatio || 1));
+    })).toBe(true);
+  };
+  await waitForCanvasLayout(targetCanvas);
   const cleanCanvasData = await targetCanvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
 
   await page.locator(`.document-tab[title="${setup.source.name}"]`).click();
@@ -2594,6 +2602,7 @@ test('isolates rapid tab state and restores an exact mixed workspace after grace
   await page.locator(`.document-tab[title="${setup.cleanSprite.name}"]`).click();
   const cleanPixelCanvas = page.getByRole('application', { name: `Pixel-art canvas for ${setup.cleanSprite.name}` });
   await expect(cleanPixelCanvas).toBeVisible();
+  await waitForCanvasLayout(cleanPixelCanvas);
   const cleanPixelCanvasData = await cleanPixelCanvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
   await page.locator(`.document-tab[title="${setup.dirtySprite.name}"]`).click();
   const dirtyPixelCanvas = page.getByRole('application', { name: `Pixel-art canvas for ${setup.dirtySprite.name}` });
