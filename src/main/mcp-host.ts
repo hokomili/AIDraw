@@ -2108,6 +2108,20 @@ export class McpHost {
       // Exact-intent validation may walk bounded reference input, so it runs
       // only after the public aggregate lease and full semantic reservation.
       const expectedDocumentRevision = exactIntentDocumentRevision(operations);
+      if (!batch) {
+        const duplicate = this.documents.getCommittedOperationResult(documentId, clientOperationId);
+        if (duplicate) {
+          // Retried semantic inputs describe the state before their first commit.
+          // Validate their shape without re-expanding against the changed artwork.
+          for (const operation of operations) {
+            const schema = PublicExactCanvasOperationSchemas[operation.kind]
+              ?? SemanticOperationSchemas[operation.kind]
+              ?? CanvasOperationSchema;
+            schema.parse(operation);
+          }
+          return jsonText({ ...duplicate, next: canvasRetryNextStep(duplicate.status, documentId) });
+        }
+      }
       const document = this.documents.getDocument(documentId);
       if (!document) return jsonText({ status: 'conflict', message: 'Document is not open.', next: { tool: 'document_manage', arguments: { action: 'list' }, guidance: 'Refresh the open-document list before choosing a mutation target.' } });
       const parsedOperations: CanvasOperation[] = [];

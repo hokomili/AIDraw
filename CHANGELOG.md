@@ -6,6 +6,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [0.1.0-rc.1] - 2026-09-09 (candidate preparation; untagged)
 
+- Recognize committed MCP operation retries before preparing semantic edits against changed artwork, so repeated fills, color replacements, tag/frame edits and path split/join return the original transaction as a duplicate. Retried inputs remain strictly validated and cannot add history or replay an undone edit.
+
 - Keep unchanged object-inspector navigation read-only, preserve fractional position and opacity, and commit completed numeric drafts once with their original revision guard. Escape and blank drafts cancel without adding a shadow or history.
 
 - Correct canvas double-click routing for Bézier completion, node conversion and inline text; cancel path drafts on Escape/tool changes and avoid no-op node edits. Newly saved or edited custom brushes now immediately use their saved size and opacity for the first stroke.

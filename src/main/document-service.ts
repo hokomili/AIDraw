@@ -234,6 +234,12 @@ export class DocumentService extends EventEmitter {
     return document ? structuredClone(document) : undefined;
   }
 
+  /** A committed operation belongs to the current document incarnation's bounded dedupe window. */
+  getCommittedOperationResult(documentId: Id, clientOperationId: string): ApplyTransactionResponse | undefined {
+    const prior = this.operationIds.get(documentId)?.get(clientOperationId);
+    return prior === undefined ? undefined : { status: 'duplicate', revision: prior.revision, transactionId: prior.transactionId };
+  }
+
   /** Internal durable identity for one live/recoverable document incarnation. */
   getDocumentIncarnation(documentId: Id): string | undefined {
     return this.documentIncarnations.get(documentId);
@@ -443,10 +449,8 @@ export class DocumentService extends EventEmitter {
 
     const dedupe = this.operationIds.get(current.id) ?? new Map<string, { revision: number; transactionId: Id }>();
     this.operationIds.set(current.id, dedupe);
-    const prior = dedupe.get(transaction.clientOperationId);
-    if (prior !== undefined) {
-      return { status: 'duplicate', revision: prior.revision, transactionId: prior.transactionId };
-    }
+    const duplicate = this.getCommittedOperationResult(current.id, transaction.clientOperationId);
+    if (duplicate) return duplicate;
 
     if (!options.actorMayBypassLocks && transaction.actor.kind !== 'human') {
       const collision = this.findLockCollision(transaction);

@@ -2380,6 +2380,8 @@ The admitted convention is complete `frame` plus boolean `rotated`/`trimmed`, `s
 
 ## Failure severity and reruns
 
+Public retry coverage includes state-dependent semantic edits whose first commit changes their own preconditions: pixel flood fill and color replacement, animation tag deletion and frame movement, and path split/join. An exact committed retry must return `duplicate` with the original transaction ID/revision and preserve the complete current canonical document and history. Check strict malformed-input refusal under a known key, duplicate behavior after Undo, and fresh execution after closing/replacing the document incarnation. Source contract tests and exact-package public acceptance remain separately attributed.
+
 | Severity | Meaning | Gate effect |
 | --- | --- | --- |
 | Blocker | Cannot launch/attach/test, persistent white screen, data loss/corruption, unsafe authority bypass, or result cannot be trusted | Fails every level immediately. |

@@ -1861,6 +1861,67 @@ describe('authenticated stateful MCP contract', () => {
     expect(host.scheduler.publicMutationStatus()).toEqual({ active: 0, reservedSamples: 0, reservedImageBytes: 0 });
   });
 
+  it.each(['pixel.flood-fill', 'pixel.replace-color', 'pixel.animation.tag.delete', 'pixel.frame.move'])(
+    'recognizes committed %s retries before state-dependent expansion', async (kind) => {
+      const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-semantic-retry-'));
+      temporaryPaths.push(root);
+      const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), '1.0.0');
+      documents.initialize();
+      const document = createPixelDocument('sprite', 'Retry fixture');
+      const sprite = document.pixelAssets[document.activeAssetId];
+      if (sprite.type !== 'sprite') throw new Error('Expected sprite');
+      sprite.width = 8; sprite.height = 8;
+      const frameId = sprite.frameIds[0];
+      const cel = Object.values(sprite.cels)[0];
+      sprite.frameIds.push('retry-second-frame');
+      sprite.frames['retry-second-frame'] = { ...sprite.frames[frameId], id: 'retry-second-frame', name: 'Second frame' };
+      sprite.cels['retry-second-cel'] = { ...structuredClone(cel), id: 'retry-second-cel', frameId: 'retry-second-frame' };
+      sprite.tags = [{ id: 'retry-tag', name: 'Retry tag', fromFrameId: frameId, toFrameId: frameId, direction: 'forward', color: '#31a6a0' }];
+      documents.addDocument(document);
+      const host = new McpHost(documents, '1.0.0', join(root, 'port.json'));
+      hosts.push(host);
+      const started = await host.start('semantic-retry-token');
+      const client = await initializeClient(started.url, 'semantic-retry-token', 'semantic-retry-client');
+      const operations: Record<string, Record<string, unknown>> = {
+        'pixel.flood-fill': { kind, spriteId: sprite.id, celId: cel.id, x: 0, y: 0, index: 4, expectedRevision: 0 },
+        'pixel.replace-color': { kind, spriteId: sprite.id, celId: cel.id, fromIndex: 0, toIndex: 4, expectedRevision: 0 },
+        'pixel.animation.tag.delete': { kind, spriteId: sprite.id, tagId: 'retry-tag', expectedRevision: 0 },
+        'pixel.frame.move': { kind, spriteId: sprite.id, frameId, direction: 'right', expectedRevision: 0 },
+      };
+      const request = {
+        documentId: document.id, clientOperationId: 'exact-semantic-retry', label: 'Semantic retry',
+        operations: [operations[kind]], playback: { mode: 'instant', speed: 1 },
+      };
+      const committed = await callTool(started.url, client.headers, 2, 'canvas_apply', request);
+      expect(committed).toMatchObject({ status: 'committed', revision: 1, transactionId: expect.any(String) });
+      const afterCommit = documents.getDocument(document.id);
+      const duplicateMessage = await callToolMessage(started.url, client.headers, 3, 'canvas_apply', request);
+      expect(documents.getDocument(document.id)).toEqual(afterCommit);
+      expect(duplicateMessage.result?.isError).not.toBe(true);
+      expect(toolPayload(duplicateMessage)).toMatchObject({ status: 'duplicate', revision: committed.revision, transactionId: committed.transactionId });
+
+      // A known key must not bypass the operation's strict input contract.
+      const malformed = await callToolMessage(started.url, client.headers, 4, 'canvas_apply', {
+        ...request, operations: [{ ...operations[kind], unexpectedField: true }],
+      });
+      expect(malformed.result?.isError === true || malformed.error !== undefined).toBe(true);
+      expect(documents.getDocument(document.id)).toEqual(afterCommit);
+      expect(host.scheduler.publicMutationStatus()).toEqual({ active: 0, reservedSamples: 0, reservedImageBytes: 0 });
+
+      expect(await callTool(started.url, client.headers, 5, 'history_manage', { action: 'undo', documentId: document.id })).toMatchObject({ status: 'committed' });
+      const afterUndo = documents.getDocument(document.id);
+      expect(await callTool(started.url, client.headers, 6, 'canvas_apply', request)).toMatchObject({
+        status: 'duplicate', revision: committed.revision, transactionId: committed.transactionId,
+      });
+      expect(documents.getDocument(document.id)).toEqual(afterUndo);
+      expect(await documents.close(document.id, true)).toMatchObject({ closed: true });
+      documents.addDocument(document);
+      const replacementCommit = await callTool(started.url, client.headers, 7, 'canvas_apply', request);
+      expect(replacementCommit).toMatchObject({ status: 'committed', revision: 1 });
+      expect(replacementCommit.transactionId).not.toBe(committed.transactionId);
+    },
+  );
+
   it('expands semantic pixel fill, dither, replacement, and palette-index adjustment against canonical cel state', async () => {
     const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-')); temporaryPaths.push(root); const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), '1.0.0'); documents.initialize(); const host = new McpHost(documents, '1.0.0', join(root, 'port.json')); hosts.push(host); const started = await host.start('pixel-semantic-token'); const client = await initializeClient(started.url, 'pixel-semantic-token', 'pixel-semantic-client');
     const created = await callTool(started.url, client.headers, 2, 'document_manage', { action: 'new', kind: 'sprite', name: 'Semantic sprite', width: 8, height: 8 }); const document = created.activeDocument as ReturnType<DocumentService['snapshot']>['activeDocument']; if (!document || document.kind !== 'pixel') throw new Error('Expected pixel document'); const sprite = document.pixelAssets[document.activeAssetId]; if (sprite.type !== 'sprite') throw new Error('Expected sprite'); const cel = Object.values(sprite.cels)[0];
@@ -2203,10 +2264,18 @@ describe('authenticated stateful MCP contract', () => {
     expect(committedPath.pathData.trim().endsWith('Z')).toBe(true);
     expect(await apply(11, 'semantic-path-arcs', { kind: 'illustration.path.arcs.convert', objectId: arcObject.id, expectedRevision: 0 })).toMatchObject({ status: 'committed' });
     const converted = documents.getDocument(document.id); if (!converted || converted.kind !== 'illustration') throw new Error('Expected converted arc'); const convertedArc = converted.objects[arcObject.id]; if (convertedArc.type !== 'path') throw new Error('Expected converted arc'); expect(convertedArc.pathData).not.toMatch(/[aA]/);
-    expect(await apply(12, 'semantic-path-split', { kind: 'illustration.path.split', objectId: arcObject.id, nodeIndex: 1, newObjectId: 'semantic-arc-tail', expectedRevision: 1 })).toMatchObject({ status: 'committed' });
+    const splitOperation = { kind: 'illustration.path.split', objectId: arcObject.id, nodeIndex: 1, newObjectId: 'semantic-arc-tail', expectedRevision: 1 };
+    const splitResult = await apply(12, 'semantic-path-split', splitOperation);
+    expect(splitResult).toMatchObject({ status: 'committed' });
     const split = documents.getDocument(document.id); if (!split || split.kind !== 'illustration') throw new Error('Expected split path'); expect(split.objects['semantic-arc-tail']).toMatchObject({ type: 'path', revision: 0, closed: false });
-    expect(await apply(13, 'semantic-path-join', { kind: 'illustration.path.join', primaryObjectId: arcObject.id, secondaryObjectId: 'semantic-arc-tail', endpoints: 'nearest', expectedRevisions: { [arcObject.id]: 2, 'semantic-arc-tail': 0 } })).toMatchObject({ status: 'committed' });
+    expect(await apply(112, 'semantic-path-split', splitOperation)).toMatchObject({ status: 'duplicate', revision: splitResult.revision, transactionId: splitResult.transactionId });
+    expect(documents.getDocument(document.id)).toEqual(split);
+    const joinOperation = { kind: 'illustration.path.join', primaryObjectId: arcObject.id, secondaryObjectId: 'semantic-arc-tail', endpoints: 'nearest', expectedRevisions: { [arcObject.id]: 2, 'semantic-arc-tail': 0 } };
+    const joinResult = await apply(13, 'semantic-path-join', joinOperation);
+    expect(joinResult).toMatchObject({ status: 'committed' });
     const joined = documents.getDocument(document.id); if (!joined || joined.kind !== 'illustration') throw new Error('Expected joined path'); expect(joined.objects['semantic-arc-tail']).toBeUndefined(); expect(joined.objects[arcObject.id]).toMatchObject({ type: 'path', revision: 3, closed: false });
+    expect(await apply(113, 'semantic-path-join', joinOperation)).toMatchObject({ status: 'duplicate', revision: joinResult.revision, transactionId: joinResult.transactionId });
+    expect(documents.getDocument(document.id)).toEqual(joined);
   });
 
   it('reports human occupancy and returns a retryable lock conflict to agents', async () => {
