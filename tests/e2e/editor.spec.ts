@@ -2842,6 +2842,9 @@ test('protects sprite child pixels beneath locked or hidden groups and restores 
   };
   const refusal = page.getByRole('status').filter({ hasText: 'Select a visible, unlocked pixel layer with visible, unlocked parent groups before drawing.' });
   for (const state of ['locked', 'hidden'] as const) {
+    // Reveal the parent's quick actions without changing the selected child.
+    await expect(childRow).toHaveClass(/is-selected/);
+    await groupRow.hover();
     await groupRow.getByTitle(state === 'locked' ? 'Lock layer' : 'Hide layer', { exact: true }).click();
     await expect.poll(async () => {
       const parent = (await current()).sprite.layers[group.id];
@@ -2852,6 +2855,7 @@ test('protects sprite child pixels beneath locked or hidden groups and restores 
     await page.mouse.click(point.x, point.y);
     await expect(refusal).toBeVisible();
     expect((await current()).document).toEqual(before.document);
+    await groupRow.hover();
     await groupRow.getByTitle(state === 'locked' ? 'Unlock layer' : 'Show layer', { exact: true }).click();
     await expect.poll(async () => {
       const parent = (await current()).sprite.layers[group.id];
