@@ -21,4 +21,25 @@ Fresh independent Astra/high task `01a08dce-c094-7512-aa3d-ad0debe41b82` returne
 
 Only this reviewed pair is added as `reviewed-main-worker-pair-20260911-final-findings` and selected by the mandatory package verifier. All previous entries and adversarial controls remain unchanged. Admission scripts and this document are separate from the frozen runtime/build inputs. The owner consumes the designated review without repeating the review or full evidence audit.
 
-The complete mandatory package verifier passes on the unchanged P1 package; receipt SHA256 `0140acfbcd9773efa8867aadad83dd1294e143036e6c060a584637dcade27524`. The admission test file passes 25 tests, targeted lint passes, and the diff has no whitespace errors. The independent focused package/native checks remain pending. The selected scope is the six findings, sidebar behavior, the two failed automated cases and Level 1 smoke. No full release campaign, Windows test, tag, push or publication is assigned.
+The complete mandatory package verifier passes on the unchanged P1 package; receipt SHA256 `0140acfbcd9773efa8867aadad83dd1294e143036e6c060a584637dcade27524`. The admission test file passes 25 tests, targeted lint passes, and the diff has no whitespace errors. The selected focused scope and its completed outcomes follow. No full release campaign, Windows test, tag, push or publication is assigned.
+
+## Completed focused verification
+
+The six adopted product findings pass their exercised native/MCP paths on unchanged P1:
+
+- Explicit second-layer brush and eraser preserve the first layer, exact rendered history and save/reopen; locked, hidden, wrong-kind and protected-parent targets refuse with unchanged documents.
+- The original small SVG imports editable 16px default text with its visible warning; explicit/inherited sizes remain intact.
+- The original truncated PNG fails explicitly without creating a document; valid transparent PNG imports succeed.
+- Malformed SVG geometry warns and retains its valid neighbor.
+- Onion/Cycle expose their actual changed state through native accessibility.
+- Authenticated catalog subscriptions notify on rename/open/close and read the current catalog; no delivery SLA is inferred.
+
+Sidebar release/keyboard observations and the one retained native chrome case also pass. Native held-pointer paint races and sidebar cancel/blur remain unverified; the original sidebar cause is unresolved. MCP/native smoke includes exact cross-surface edits and keyboard history. Animation was captured through later trace Replay after the first transaction transient was missed. Reused source gates plus package verification have split provenance; no unqualified full Level 1/2/3 or release verdict is inferred.
+
+The first focused run remains **COMPLETE / STOPPED / FAIL** because its ordinary sprite-ancestor controller timed out on the hidden unselected parent lock button before its protection/history assertions. Its report is `test-results/astra-high/final-findings-20260911t001341z-focused-level1/focused-review.md` in the saved checkout, SHA256 `90e8871682ff864e6c2b11ee17de1c24d39ae82ee2a9e7ba94bf490fb5b18ad6`. It was not rerun or rewritten.
+
+Controller-only commit `1f65dc92e3211973e11ea9b93c41f806d4025c2a` adds parent hover before both quick actions and asserts that the child remains selected. A fresh separate Astra/high task `01a08dfd-a159-7a50-81b6-d0e907e80da8` then ran exactly this changed case once on the same P1: **1 PASS, zero retries**, all original protection/edit/Undo/Redo assertions reached, 10.089 seconds body, exit 0. Source and package remained unchanged. Report: `test-results/astra-high/20260911t010455z-sprite-controller-only/report.md`, SHA256 `7e575fccc9543cd41cc155b6b31be48ec10be037b6fcb541c4f19e3a6e177a3d`; artifact index `599ecaff5328554112582f67f920dee3ba4ca197347c9d6b022a59cd8b5852b3`. This is additive packaged Playwright evidence, not a new native or formal full-level run. Completed successful suites were not duplicated.
+
+Both testers completed normal cleanup with no force, no owned survivors/listeners and no post-close app query. The original user document remained clean at revision 0; all owned native QA documents were saved and closed. The final case removed only its own successful disposable profile through existing cleanup. Unique profiles and evidence from prior runs remain preserved. The manager consumes these designated results without repeating tests or a full evidence audit.
+
+This completes the authorized corrections and focused verification. Broader release acceptance remains separate.
