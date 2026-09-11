@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useLayoutEffect, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Repeat2 } from 'lucide-react';
 import {
   DEFAULT_WORKSPACE_LAYOUT_PREFERENCES,
@@ -36,16 +36,32 @@ export function InspectorLayoutControls({
 
   useLayoutEffect(() => () => { resizeSession.cancel(); }, [resizeSession]);
 
-  const finishPointerResize = (event: PointerEvent<HTMLDivElement>) => {
+  const finishPointerResize = useCallback((event: { pointerId: number; clientX: number }) => {
     const finished = resizeSession.finish(event.pointerId, event.clientX, maximumEffectiveWidth);
     if (!finished) return;
     if (finished.width !== finished.startWidth) onResizeCommit(finished.width);
     onResizeCancel();
-  };
+  }, [maximumEffectiveWidth, onResizeCancel, onResizeCommit, resizeSession]);
 
   const cancelPointerResize = (event: PointerEvent<HTMLDivElement>) => {
     if (resizeSession.cancel(event.pointerId)) onResizeCancel();
   };
+
+  useLayoutEffect(() => {
+    const cancel = (event: globalThis.PointerEvent) => {
+      if (resizeSession.cancel(event.pointerId)) onResizeCancel();
+    };
+    const blur = () => { if (resizeSession.cancel()) onResizeCancel(); };
+    // The handle moves during preview; complete at the window boundary as well.
+    window.addEventListener('pointerup', finishPointerResize, true);
+    window.addEventListener('pointercancel', cancel, true);
+    window.addEventListener('blur', blur);
+    return () => {
+      window.removeEventListener('pointerup', finishPointerResize, true);
+      window.removeEventListener('pointercancel', cancel, true);
+      window.removeEventListener('blur', blur);
+    };
+  }, [finishPointerResize, onResizeCancel, resizeSession]);
 
   const handleKeyboardResize = (event: KeyboardEvent<HTMLDivElement>) => {
     const width = inspectorWidthAfterKeyboardMove(effectiveWidth, event.key, event.shiftKey, maximumEffectiveWidth);
@@ -73,6 +89,8 @@ export function InspectorLayoutControls({
         onKeyDown={handleKeyboardResize}
         onPointerDown={(event) => {
           if (event.button === 0 && resizeSession.begin(event.pointerId, event.clientX, effectiveWidth, event.currentTarget)) {
+            event.preventDefault();
+            event.currentTarget.focus({ preventScroll: true });
             onResizePreview(effectiveWidth);
           }
         }}

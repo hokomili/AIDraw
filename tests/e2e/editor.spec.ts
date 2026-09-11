@@ -2830,7 +2830,7 @@ test('protects sprite child pixels beneath locked or hidden groups and restores 
   const childRow = page.locator('.layer-row').filter({ hasText: layer.name });
   const groupRow = page.locator('.layer-row').filter({ hasText: group.name });
   await childRow.locator('.layer-main').click();
-  await page.locator('.layer-inspector').getByLabel('Group', { exact: true }).selectOption(group.id);
+  await page.locator('.layer-inspector').getByRole('combobox', { name: /^Group\b/ }).selectOption(group.id);
   await expect.poll(async () => (await current()).sprite.layers[layer.id].parentId).toBe(group.id);
   await page.getByRole('button', { name: 'Pixel-perfect pencil', exact: true }).click();
   const bounds = await canvas.boundingBox();

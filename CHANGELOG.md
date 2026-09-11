@@ -4,6 +4,11 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+- Keep raster paint/eraser preview and commit on the selected writable layer, with document-revision protection against queued changes.
+- Reject incomplete or corrupt PNG image streams before native decoding. Use a documented 16px SVG text default and report invalid SVG geometry instead of silently claiming faithful import.
+- Notify subscribed MCP clients when the open-document catalog changes; expose Onion/Cycle toggle state to assistive technology.
+- Complete inspector drags at the window boundary and cancel interrupted previews. Correct the Group test locator and separate no-input window activation from strict pointer-coordinate admission.
+
 ## [0.1.0-rc.1] - 2026-09-09 (candidate preparation; untagged)
 
 - Protect sprite child pixels and individual cel exposures beneath locked or hidden groups. Refuse group-target drawing and queued pixel edits when the observed document changes. Apply the existing parent-group guard to generic map-object canvas gestures as well as inspector edits.

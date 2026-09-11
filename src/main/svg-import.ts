@@ -57,6 +57,8 @@ const MAX_CANONICAL_GRADIENT_STOPS = 32;
 const MAX_CANONICAL_TEXT_RANGES = 100_000;
 const NON_FINITE_SVG_TRANSFORM_ERROR = 'SVG transform produces non-finite canonical geometry.';
 const INVALID_CANONICAL_SVG_ERROR = "SVG import produced content outside AIDraw's canonical illustration limits.";
+// CSS initial 'medium' is user-agent dependent; this importer uses 16px and reports that choice.
+const DEFAULT_SVG_FONT_SIZE = 16;
 
 interface AIDrawSvgTextBox { width: number; height: number; lineHeight: number }
 interface AIDrawSvgImageCrop {
@@ -343,6 +345,18 @@ export function importEditableSvg(source: string, name: string): SvgImportResult
   const root = parsed.map(nodeFromOrdered).find((node) => node?.tag === 'svg');
   if (!root) throw new Error('SVG root element was not found.');
   const warnings = new Set<string>();
+  const textFontSize = (value: unknown): number => {
+    if (value === undefined || value === 'medium' || value === 'initial') {
+      warnings.add('SVG default font size was resolved to 16px; external viewer preferences may differ.');
+      return DEFAULT_SVG_FONT_SIZE;
+    }
+    const size = finite(value, NaN);
+    if (!Number.isFinite(size) || size <= 0) {
+      warnings.add('Invalid SVG font size was replaced with 16px.');
+      return DEFAULT_SVG_FONT_SIZE;
+    }
+    return Math.max(1, size);
+  };
   const colorCanvas = createCanvas(1, 1); const colorContext = colorCanvas.getContext('2d'); const colorCache = new Map<string, string>();
   const rememberColor = (sourceColor: string, canonical: string): string => { if (colorCache.size < 4_096) colorCache.set(sourceColor, canonical); return canonical; };
   const canonicalColor = (value: string | undefined): string => {
@@ -538,6 +552,12 @@ export function importEditableSvg(source: string, name: string): SvgImportResult
   };
 
   function element(node: SvgNode, style: Style, matrix: Matrix, asMask = false, visualPrefix: Matrix = IDENTITY_MATRIX): IllustrationObject | undefined {
+    for (const attribute of ['x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'width', 'height']) {
+      const value = node.attributes[attribute];
+      if (value !== undefined && !Number.isFinite(finite(value, NaN))) {
+        warnings.add('Invalid SVG geometry on <' + node.tag + '> (' + attribute + ') was replaced with its default value.');
+      }
+    }
     const visuallyFinite = (local: Matrix): Matrix => { finiteSvgMatrix(multiply(visualPrefix, local)); return local; };
     if (node.tag === 'rect') {
       const objectWidth = Math.max(0, finite(node.attributes.width)); const objectHeight = Math.max(0, finite(node.attributes.height)); const bounds = { x: 0, y: 0, width: objectWidth, height: objectHeight };
@@ -612,13 +632,13 @@ export function importEditableSvg(source: string, name: string): SvgImportResult
       const appendText = (text: string, rangeStyle: Style) => {
         if (!text) return;
         if (content.length + text.length > MAX_ILLUSTRATION_TEXT_LENGTH || ranges.length >= MAX_CANONICAL_TEXT_RANGES) throw new Error(INVALID_CANONICAL_SVG_ERROR);
-        const start = content.length; content += text; const fontSize = Math.max(1, finite(rangeStyle['font-size'], 48)); const fill = rangeStyle.fill === 'currentColor' ? rangeStyle.color ?? '#000000' : rangeStyle.fill;
+        const start = content.length; content += text; const fontSize = textFontSize(rangeStyle['font-size']); const fill = rangeStyle.fill === 'currentColor' ? rangeStyle.color ?? '#000000' : rangeStyle.fill;
         ranges.push({ start, end: content.length, fontFamily: boundedFontFamily(rangeStyle['font-family']), fontSize, fontWeight: Math.max(1, finite(rangeStyle['font-weight'], 400)), fontStyle: rangeStyle['font-style'] === 'italic' ? 'italic' : 'normal', color: canonicalColor(fill), letterSpacing: finite(rangeStyle['letter-spacing']), underline: rangeStyle['text-decoration']?.includes('underline') });
       };
       const collect = (value: SvgNode, inherited: Style) => { const current = styleFor(value, inherited, rules); if (value.tag === '#text') appendText(value.text ?? '', current); else value.children.forEach((child) => collect(child, current)); };
       node.children.forEach((child) => collect(child, style));
       if (!content) content = textContent(node);
-      const fontSize = ranges[0]?.fontSize ?? Math.max(1, finite(style['font-size'], 48)); if (!ranges.length) appendText(content, style);
+      const fontSize = ranges[0]?.fontSize ?? textFontSize(style['font-size']); if (!ranges.length) appendText(content, style);
       const aidrawBox = aidrawSvgTextBox(node.attributes, warnings);
       const textWidth = aidrawBox?.width ?? positiveLength(node.attributes.width, Math.max(1, content.length * fontSize * 0.62)); const textHeight = aidrawBox?.height ?? positiveLength(node.attributes.height, fontSize * 1.3); const anchor = style['text-anchor']; const x = finite(node.attributes.x) - (anchor === 'middle' ? textWidth / 2 : anchor === 'end' ? textWidth : 0);
       const object: TextObject = { ...base(node, style, visuallyFinite(multiply(matrix, translate(x, finite(node.attributes.y) - fontSize))), 'Text'), type: 'text', text: content, width: textWidth, height: textHeight, align: anchor === 'middle' ? 'center' : anchor === 'end' ? 'right' : 'left', lineHeight: aidrawBox?.lineHeight ?? 1.2, ranges };

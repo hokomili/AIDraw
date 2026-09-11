@@ -1195,6 +1195,31 @@ describe('authenticated stateful MCP contract', () => {
     const changes = await readResource(6, `aidraw://documents/${document.id}/changes/${document.revision}`); const changePayload = JSON.parse(String((changes.result?.contents as Array<{ text: string }>)[0].text)); expect(changePayload).toEqual([expect.objectContaining({ revision: document.revision + 1, transaction: expect.objectContaining({ documentId: document.id, clientOperationId: 'subscription-change' }) })]);
   });
 
+  it.each(['rename', 'open', 'close'] as const)('notifies document-list subscribers after %s and serves the current catalog', async (action) => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-catalog-')); temporaryPaths.push(root);
+    const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), '1.0.0'); documents.initialize();
+    const host = new McpHost(documents, '1.0.0', join(root, 'port.json')); hosts.push(host);
+    const started = await host.start('catalog-test-token'); const client = await initializeClient(started.url, 'catalog-test-token', 'catalog-client');
+    const original = documents.snapshot().activeDocument!;
+    const subscribed = await fetch(started.url, { method: 'POST', headers: client.headers, body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'resources/subscribe', params: { uri: 'aidraw://documents' } }) });
+    expect(parseMcp(await subscribed.text())).toMatchObject({ result: {} });
+    const controller = new AbortController();
+    const events = await fetch(started.url, { method: 'GET', headers: client.headers, signal: controller.signal });
+    try {
+      if (action === 'rename') expect(await callTool(started.url, client.headers, 3, 'canvas_apply', { documentId: original.id, clientOperationId: 'catalog-rename', label: 'Rename catalog entry', playback: { mode: 'instant', speed: 1 }, operations: [{ kind: 'document.rename', name: 'Catalog renamed' }] })).toMatchObject({ status: 'committed' });
+      if (action === 'open') documents.addDocument(createIllustrationDocument('Catalog opened'));
+      if (action === 'close') expect(await documents.close(original.id, true)).toMatchObject({ closed: true });
+      const stream = await readSseUntil(events, /"uri":"aidraw:\/\/documents"/);
+      expect(stream).toContain('notifications/resources/updated');
+      const response = await fetch(started.url, { method: 'POST', headers: client.headers, body: JSON.stringify({ jsonrpc: '2.0', id: 4, method: 'resources/read', params: { uri: 'aidraw://documents' } }) });
+      const contents = parseMcp(await response.text()).result?.contents as Array<{ text: string }>;
+      const catalog = JSON.parse(contents[0].text) as Array<{ id: string; name: string }>;
+      if (action === 'rename') expect(catalog).toContainEqual(expect.objectContaining({ id: original.id, name: 'Catalog renamed' }));
+      if (action === 'open') expect(catalog.some((entry) => entry.name === 'Catalog opened')).toBe(true);
+      if (action === 'close') expect(catalog.some((entry) => entry.id === original.id)).toBe(false);
+    } finally { controller.abort(); }
+  });
+
   it('caps each session at 128 distinct resource subscriptions and frees capacity on unsubscribe', async () => {
     const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-subscription-cap-')); temporaryPaths.push(root); const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), '1.0.0'); documents.initialize(); const host = new McpHost(documents, '1.0.0', join(root, 'port.json')); hosts.push(host); const started = await host.start('subscription-cap-token'); const client = await initializeClient(started.url, 'subscription-cap-token', 'subscription-cap-client'); const document = documents.snapshot().activeDocument!;
     const request = async (id: number, method: 'resources/subscribe' | 'resources/unsubscribe', uri: string) => parseMcp(await (await fetch(started.url, { method: 'POST', headers: client.headers, body: JSON.stringify({ jsonrpc: '2.0', id, method, params: { uri } }) })).text());

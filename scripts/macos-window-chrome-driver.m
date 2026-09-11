@@ -154,17 +154,18 @@ static void WriteJson(NSDictionary *value) {
   fputc('\n', stdout);
 }
 
-static NSDictionary *ExactVisibleWindow(
-  pid_t pid,
-  CGWindowID expectedWindowId,
-  CGRect expectedBounds
-) {
+static NSDictionary *ExactVisibleWindowIdentity(pid_t pid, CGWindowID expectedWindowId) {
   NSArray<NSDictionary *> *windows = WindowsForPid(pid);
   if (windows.count != 1) Fail(@"The exact owner does not have exactly one native editor window.");
   NSDictionary *window = windows.firstObject;
   if ([window[@"windowId"] unsignedIntValue] != expectedWindowId || ![window[@"onScreen"] boolValue]) {
     Fail(@"The exact owner/window identity is no longer visible.");
   }
+  return window;
+}
+
+static NSDictionary *ExactVisibleWindow(pid_t pid, CGWindowID expectedWindowId, CGRect expectedBounds) {
+  NSDictionary *window = ExactVisibleWindowIdentity(pid, expectedWindowId);
   NSDictionary *boundsValue = window[@"bounds"];
   CGRect actual = CGRectMake(
     [boundsValue[@"x"] doubleValue],
@@ -243,12 +244,8 @@ static NSDictionary *RequestExactApplicationActivation(pid_t pid) {
   };
 }
 
-static NSDictionary *ActivateExactApplication(
-  pid_t pid,
-  CGWindowID windowId,
-  CGRect expectedBounds
-) {
-  NSDictionary *windowBefore = ExactVisibleWindow(pid, windowId, expectedBounds);
+static NSDictionary *ActivateExactApplication(pid_t pid, CGWindowID windowId) {
+  NSDictionary *windowBefore = ExactVisibleWindowIdentity(pid, windowId);
   NSDictionary *before = RefreshedApplicationReadiness(pid);
   NSRunningApplication *application = [NSRunningApplication runningApplicationWithProcessIdentifier:pid];
   if (application == nil || application.terminated
@@ -270,7 +267,9 @@ static NSDictionary *ActivateExactApplication(
   if (![after[@"readyForInput"] boolValue]) {
     Fail(@"The exact owner did not become the frontmost ready application within 3000 ms.");
   }
-  NSDictionary *windowAfter = ExactVisibleWindow(pid, windowId, expectedBounds);
+  // Activation may change decorations. No pointer event is posted here;
+  // fresh stable native/renderer geometry is required afterward.
+  NSDictionary *windowAfter = ExactVisibleWindowIdentity(pid, windowId);
   return @{
     @"version": @1,
     @"activated": @YES,
@@ -551,17 +550,10 @@ int main(int argc, const char *argv[]) {
     }
 
     if ([command isEqualToString:@"activate"]) {
-      if (argc != 8) Fail(@"The activate command requires one exact owner/window/current-bounds shape.");
+      if (argc != 4) Fail(@"The activate command requires one exact owner/window identity.");
       if (!CGPreflightPostEventAccess()) Fail(@"CoreGraphics event-posting access is not pre-authorized; no prompt was requested.");
       CGWindowID windowId = (CGWindowID)ParseInteger(argv[3], @"window ID", 1, UINT_MAX);
-      CGRect expectedBounds = CGRectMake(
-        ParseNumber(argv[4], @"expected x"),
-        ParseNumber(argv[5], @"expected y"),
-        ParseNumber(argv[6], @"expected width"),
-        ParseNumber(argv[7], @"expected height")
-      );
-      if (expectedBounds.size.width <= 0 || expectedBounds.size.height <= 0) Fail(@"The expected window bounds are empty.");
-      WriteJson(ActivateExactApplication(pid, windowId, expectedBounds));
+      WriteJson(ActivateExactApplication(pid, windowId));
       return 0;
     }
     if ([command isEqualToString:@"close-window"]) {

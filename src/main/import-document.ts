@@ -45,7 +45,7 @@ import {
   type WangSet,
 } from '@aidraw/core';
 import { quantizeImageToPalette, quantizeRgbaToPalette } from './quantize-image';
-import { decodeApng } from './apng';
+import { decodeApng, validatePngDefaultImage } from './apng';
 import { inspectGif, visitDecodedGifFrames, type DecodedGifFrame } from './gif';
 import { calculateSpriteSheetLayout, validateSpriteSheetSliceOptions, type SpriteSheetSliceOptions } from '../common/sprite-sheet';
 import { createExactAnimationPalettePlanner, exactAnimationFrameChanges, exactSharedIndexedPaletteChanges, planExactSharedIndexedPalette, type ExactAnimationPalettePlan } from '../common/animation-palette';
@@ -198,6 +198,7 @@ async function importRaster(bytes: Buffer, name: string, mimeType: string, pixel
   const header = inspectImageHeader(bytes);
   const display = displayImageDimensions(header);
   assertImageDimensions(display.width, display.height, 'Image');
+  if (header.mimeType === 'image/png' || header.mimeType === 'image/apng') validatePngDefaultImage(bytes);
   let decoded;
   try { decoded = await loadImage(bytes); }
   catch { throw new Error('Image is corrupt or uses an unsupported codec.'); }

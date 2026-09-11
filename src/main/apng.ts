@@ -169,6 +169,52 @@ function isCriticalChunk(type: string): boolean {
   return type.charCodeAt(0) >= 0x41 && type.charCodeAt(0) <= 0x5a;
 }
 
+/** Validate the complete default PNG image even when a permissive codec accepts only its header. */
+export function validatePngDefaultImage(bytes: Buffer): void {
+  if (bytes.length < 33 || !bytes.subarray(0, 8).equals(PNG_SIGNATURE)) throw new Error('The input is not a complete PNG file.');
+  let offset = 8;
+  let header: Header | undefined;
+  let palette: Uint8Array | undefined;
+  let transparency: Uint8Array | undefined;
+  const imageChunks: Buffer[] = [];
+  let imageDataClosed = false;
+  let sawEnd = false;
+  while (offset + 12 <= bytes.length) {
+    const length = bytes.readUInt32BE(offset);
+    const type = validateChunkType(bytes, offset + 4, offset);
+    const start = offset + 8; const end = start + length;
+    if (end + 4 > bytes.length) throw new Error('PNG chunk ' + type + ' extends beyond the file boundary.');
+    if ((crc32(bytes.subarray(offset + 4, end)) >>> 0) !== bytes.readUInt32BE(end)) throw new Error('PNG chunk ' + type + ' has an invalid CRC.');
+    const data = bytes.subarray(start, end);
+    if (imageChunks.length && type !== 'IDAT') imageDataClosed = true;
+    if (type === 'IHDR') {
+      if (header || offset !== 8 || length !== 13) throw new Error('PNG must begin with exactly one 13-byte IHDR chunk.');
+      header = { width: data.readUInt32BE(0), height: data.readUInt32BE(4), depth: data[8], colorType: data[9], interlace: data[12] };
+      if (data[10] !== 0 || data[11] !== 0 || header.interlace > 1) throw new Error('PNG uses an unsupported compression, filter, or interlace method.');
+      if (header.width < 1 || header.height < 1 || header.width > 8_192 || header.height > 8_192 || header.width * header.height > 16_777_216) throw new Error('PNG dimensions exceed AIDraw import limits.');
+      channelsForHeader(header);
+    } else if (!header) throw new Error('PNG image data appears before IHDR.');
+    else if (type === 'PLTE') {
+      if (palette || transparency || imageChunks.length) throw new Error('PNG PLTE must appear once before transparency and image data.');
+      palette = data;
+    } else if (type === 'tRNS') {
+      if (transparency || imageChunks.length || header.colorType === 3 && !palette) throw new Error('PNG tRNS must precede image data and follow any indexed palette.');
+      transparency = data;
+    } else if (type === 'IDAT') {
+      if (imageDataClosed) throw new Error('PNG IDAT chunks must be consecutive.');
+      imageChunks.push(data);
+    } else if (type === 'IEND') {
+      if (length !== 0 || end + 4 !== bytes.length) throw new Error('PNG IEND must be empty and end the file.');
+      sawEnd = true;
+      break;
+    } else if (isCriticalChunk(type)) throw new Error('PNG contains unsupported critical chunk ' + type + '.');
+    offset = end + 4;
+  }
+  if (!header || !sawEnd || !imageChunks.length) throw new Error('PNG is missing complete image data or its final IEND chunk.');
+  validateColorMetadata(header, palette, transparency);
+  void unfilter(imageChunks, header.width, header.height, channelsForHeader(header), header.depth, header.interlace);
+}
+
 function containsAnimationControl(bytes: Buffer): boolean {
   let offset = 8;
   while (offset + 12 <= bytes.length) {

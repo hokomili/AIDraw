@@ -236,6 +236,18 @@ describe('UX-01 exact-package native window-chrome preparation', () => {
     })).toEqual(nativeClickDelivery());
   });
 
+  it('retains decoration changes during activation without admitting a different owner/window', () => {
+    const activation = {
+      version: 1, activated: true, activationRequested: true, requestAccepted: true, pid: 100, windowId: 200,
+      before: applicationReadiness({ active: false, frontmostPid: 90, readyForInput: false }), after: applicationReadiness(),
+      windowBefore: { ...inspection().windows[0], bounds: { x: 201, y: 31, width: 1518, height: 938 } },
+      windowAfter: { ...inspection().windows[0], bounds: { x: 199, y: 30, width: 1522, height: 940 } },
+    };
+    expect(parseUx01WindowDriverActivation(activation)).toMatchObject({ windowBefore: activation.windowBefore, windowAfter: activation.windowAfter });
+    expect(() => parseUx01WindowDriverActivation({ ...activation, windowAfter: { ...activation.windowAfter, windowId: 201 } })).toThrow(/frontmost exact owner/);
+    expect(() => parseUx01WindowDriverActivation({ ...activation, after: applicationReadiness({ pid: 101 }) })).toThrow();
+  });
+
   it('rejects ambiguous windows, malformed metrics/actions, and unsafe decorated-frame mappings', () => {
     expect(() => parseUx01WindowDriverPreflight({ version: 1, postEventAccess: 'yes' })).toThrow(/preflight contract/);
     expect(() => parseUx01WindowDriverInspection(inspection({ windows: [inspection().windows[0], { ...inspection().windows[0], windowId: 201 }] }))).toThrow(/ambiguous/);

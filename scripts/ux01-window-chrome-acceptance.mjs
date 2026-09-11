@@ -228,9 +228,8 @@ export function parseUx01WindowDriverActivation(value) {
     throw new Error('The macOS window driver activation did not preserve one frontmost exact owner/window.');
   }
   sameWindowIdentity(windowBefore, windowAfter);
-  if (Object.values(boundsDelta(windowBefore.bounds, windowAfter.bounds)).some((delta) => Math.abs(delta) > 2)) {
-    throw new Error('The macOS window driver activation changed the exact window outside the bounded admission tolerance.');
-  }
+  // Activation establishes identity/readiness only. Subsequent stable paired
+  // observations and action-time bounds checks establish coordinate admission.
   return {
     version: 1,
     activated: true,

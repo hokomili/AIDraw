@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+September 11 final-campaign corrections: source regressions cover selected raster-paint targets, captured document revisions, malformed PNG refusal, SVG default text/geometry diagnostics, and real MCP catalog subscription updates for rename/open/close. Onion and Cycle expose `aria-pressed`. Sidebar drag completion also listens at the window boundary, suppresses native text dragging and cancels on window blur; the original native failure does not establish its source cause. The Group regression uses the actual combobox accessible-name prefix. Chrome activation now binds only the exact owner/window and records both geometries without posting pointer events; the existing post-activation stable paired observations, containment, hit neighborhoods and action-time bounds checks remain required before input. The source gate passes 264 test files / 1,975 tests plus one platform skip, portability, typecheck and lint. The performance gate and strict native chrome-driver compilation also pass. These changes require focused fresh package/native verification; no old failure or full release verdict is overwritten.
+
 ## Reading this workflow
 
 Read the current roles and invariants, exact-build preflight, common run protocol, every requirement of the selected level and included lower levels, failure/rerun policy, and the contracts for all applicable retained controllers. Read the matching specifications and maintained test inventory needed to execute those requirements.

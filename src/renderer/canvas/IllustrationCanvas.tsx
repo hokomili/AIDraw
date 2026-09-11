@@ -49,6 +49,7 @@ import { outlinePath, pressureOutline } from './geometry';
 import { hitTestAll, localObjectPath, objectMatrix, worldToLocal } from './illustration-hit-test';
 import { illustrationTextEditorStyle, illustrationTextObjectIsEditable } from './illustration-text-editor';
 import { usePointerState } from './use-pointer-state';
+import { resolveIllustrationPaintLayer } from './illustration-paint-target';
 
 interface ViewTransform {
   scale: number;
@@ -77,6 +78,7 @@ interface Gesture {
   guideId?: string;
   selectionCombination?: SelectionCombination;
   containment?: boolean;
+  paintTarget?: { layerId: string; layerRevision: number; documentRevision: number };
 }
 
 interface TextEditSession {
@@ -310,7 +312,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   const zoom = useEditorStore((state) => state.zoom);
   const setZoom = useEditorStore((state) => state.setZoom);
   const applyToActiveDocument = useEditorStore((state) => state.apply);
-  const apply = useCallback((label: string, operations: CanvasOperation[]) => mountedRef.current ? applyToActiveDocument(label, operations, document.id) : Promise.resolve(false), [applyToActiveDocument, document.id]);
+  const apply = useCallback((label: string, operations: CanvasOperation[], expectedDocumentRevision?: number) => mountedRef.current ? applyToActiveDocument(label, operations, document.id, expectedDocumentRevision) : Promise.resolve(false), [applyToActiveDocument, document.id]);
   const selectedIds = useEditorStore((state) => state.selectedEntityIds);
   const setSelectedId = useEditorStore((state) => state.setSelectedEntity);
   const setSelectedIds = useEditorStore((state) => state.setSelectedEntities);
@@ -427,7 +429,8 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       } catch { /* Malformed transient playback must not take down the editor. */ }
     }
     if (gesture?.kind === 'stroke' && tool !== 'pen' && tool !== 'pencil') {
-      const layer = Object.values(document.layers).find((entry) => entry.type === 'paint' && entry.visible && !entry.locked);
+      const layer = gesture.paintTarget && document.revision === gesture.paintTarget.documentRevision
+        ? resolveIllustrationPaintLayer(document, [gesture.paintTarget.layerId]) : undefined;
       if (layer) {
         const presetId = tool === 'eraser' ? 'eraser' : brushPreset;
         const preset = resolveRasterBrushPreset(presetId, document.brushPresets ?? []);
@@ -794,7 +797,15 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       return;
     }
     const kind = ['line', 'rectangle', 'ellipse', 'polygon', 'star'].includes(tool) ? 'shape' : 'stroke';
-    setGesture({ kind, start: point, end: point, points: [point], arrow: tool === 'line' && event.altKey });
+    const paintLayer = kind === 'stroke' && tool !== 'pen' && tool !== 'pencil'
+      ? resolveIllustrationPaintLayer(document, selectedIds) : undefined;
+    if (kind === 'stroke' && tool !== 'pen' && tool !== 'pencil' && !paintLayer) {
+      useEditorStore.getState().notify('Select a visible, unlocked paint layer with visible, unlocked parent groups before painting.', 'warning');
+      return;
+    }
+    setGesture({ kind, start: point, end: point, points: [point], arrow: tool === 'line' && event.altKey,
+      ...(paintLayer ? { paintTarget: { layerId: paintLayer.id, layerRevision: paintLayer.revision, documentRevision: document.revision } } : {}),
+    });
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -891,8 +902,11 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         };
         await apply(object.name, [{ kind: 'illustration.object.add', object }]);
       } else {
-        const layer = Object.values(document.layers).find((entry) => entry.type === 'paint' && entry.visible && !entry.locked);
-        if (!layer || layer.type !== 'paint') return;
+        const target = gesture.paintTarget;
+        const liveDocument = useEditorStore.getState().snapshot?.activeDocument;
+        if (!target || liveDocument?.id !== document.id || liveDocument.kind !== 'illustration' || liveDocument.revision !== target.documentRevision) return;
+        const layer = resolveIllustrationPaintLayer(liveDocument, [target.layerId]);
+        if (!layer || layer.revision !== target.layerRevision) return;
         const presetId = tool === 'eraser' ? 'eraser' : brushPreset;
         const preset = resolveRasterBrushPreset(presetId, document.brushPresets ?? []);
         const builtIn = presetId in BUILT_IN_RASTER_BRUSH_PRESETS;
@@ -902,7 +916,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
           mode: tool === 'eraser' ? 'erase' : 'paint', preset: tool === 'eraser' ? 'eraser' : builtIn ? presetId as RasterStroke['preset'] : 'custom',
           brushPresetId: preset.id, dynamics: rasterBrushDynamics(preset, Date.now() >>> 0),
         };
-        await apply(tool === 'eraser' ? 'Erase paint' : 'Paint stroke', [{ kind: 'illustration.paint.stroke', layerId: layer.id, stroke, expectedRevision: layer.revision }]);
+        await apply(tool === 'eraser' ? 'Erase paint' : 'Paint stroke', [{ kind: 'illustration.paint.stroke', layerId: layer.id, stroke, expectedRevision: target.layerRevision }], target.documentRevision);
       }
     } else if (gesture.kind === 'shape') {
       const shape = gestureToShape(gesture, tool, document, color, brushSize, opacity);

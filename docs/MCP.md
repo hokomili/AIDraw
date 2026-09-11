@@ -60,7 +60,7 @@ The same launcher may repeat `--trust-folder=<absolute-folder-path>` to grant pr
 - `aidraw://documents/{id}/changes/{revision}`
 - `aidraw://documents/{id}/trace` — append-only NDJSON transactions with actor, operations, outcome, and resulting revision
 
-Clients that negotiate subscriptions receive resource-updated notifications after revisions change. Each session may retain at most 128 distinct resource subscriptions. Re-subscribing to an existing URI is idempotent and does not consume another slot; `resources/unsubscribe` frees that URI's slot.
+Clients that negotiate subscriptions receive resource-updated notifications after revisions change. The `aidraw://documents` catalog also notifies its subscribers when its open-document membership or displayed metadata changes, including rename and close. Each session may retain at most 128 distinct resource subscriptions. Re-subscribing to an existing URI is idempotent and does not consume another slot; `resources/unsubscribe` frees that URI's slot.
 
 ## Tools
 

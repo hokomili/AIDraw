@@ -1470,6 +1470,7 @@ export class McpHost {
   private instanceId = '';
   private port?: number;
   private lastRevisions = new Map<string, number>();
+  private lastDocumentList?: string;
   private readonly sessionTrustedFolders = new Map<string, Set<string>>();
   private readonly persistentTrustedFolders = new Set<string>();
   private readonly launchTrustedFolders = new Set<string>();
@@ -1500,6 +1501,17 @@ export class McpHost {
         if (prior !== tab.revision) {
           this.lastRevisions.set(tab.id, tab.revision);
           void this.notifyDocumentUpdated(tab.id, tab.revision);
+        }
+      }
+      const openIds = new Set<string>(event.snapshot.documents.map((tab: { id: string }) => tab.id));
+      for (const id of this.lastRevisions.keys()) if (!openIds.has(id)) this.lastRevisions.delete(id);
+      const documentList = JSON.stringify(event.snapshot.documents);
+      if (documentList !== this.lastDocumentList) {
+        this.lastDocumentList = documentList;
+        for (const session of this.sessions.values()) {
+          if (session.subscriptions.has('aidraw://documents')) {
+            void session.mcp.server.sendResourceUpdated({ uri: 'aidraw://documents' }).catch(() => undefined);
+          }
         }
       }
     });

@@ -349,7 +349,7 @@ async function activateOwner(
   windowRecord: { windowId: number; bounds: { x: number; y: number; width: number; height: number } },
 ) {
   const result = parseUx01WindowDriverActivation(await runDriver(driver, [
-    'activate', String(pid), String(windowRecord.windowId), ...boundsArguments(windowRecord),
+    'activate', String(pid), String(windowRecord.windowId),
   ]));
   if (result.pid !== pid || result.windowId !== windowRecord.windowId || !result.after.readyForInput) {
     throw new Error('The macOS driver did not activate the exact run-owned application/window.');
