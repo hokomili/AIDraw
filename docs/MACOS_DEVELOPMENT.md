@@ -1,3 +1,5 @@
+> Current September 28 override: use the primary checkout's single `out/` slot through `npm run package` / `npm run make`; preserve P1 consumer bytes. Computer Use is deferred to the next pre-RC gate with GPT-6 Sol and no new reasoning override. See [development workflow](DEVELOPMENT_WORKFLOW.md). Dated results below remain historical.
+
 # macOS development and acceptance
 
 This project is structurally prepared for native macOS development, but static checks and workflow definitions are not macOS runtime evidence. A macOS host must still prove the native dependency, package, signing, lifecycle, Electron, ephemeral MCP-authority, and interaction boundaries below. AIDraw neither uses nor requires Keychain or another persistent protected-secret backend.

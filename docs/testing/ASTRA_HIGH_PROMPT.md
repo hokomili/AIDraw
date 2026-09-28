@@ -1,3 +1,5 @@
+> Historical September 9 template, superseded September 28. Do not dispatch from this file. Use [the current pre-RC brief](SOL_PRE_RC_PROMPT.md). Existing Astra evidence retains its original identity.
+
 # Astra/high AIDraw tester prompt
 
 Use this template when starting a fresh independent tester. A fresh subagent with no inherited conversation is suitable when the coordinator retains task ownership. Configure the task as `gpt-6-astra` with `high` reasoning.

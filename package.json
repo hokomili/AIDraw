@@ -24,10 +24,9 @@
     "qa:runtime": "node scripts/require-node24.mjs",
     "check:portability": "node scripts/check-portability.mjs --include-untracked",
     "prepackage": "npm run qa:runtime",
-    "package": "electron-forge package",
-    "postpackage": "node scripts/verify-package.mjs",
-    "premake": "node scripts/prepare-make-output.mjs",
-    "make": "electron-forge make",
+    "package": "node scripts/development-package.mjs package",
+    "premake": "npm run qa:runtime",
+    "make": "node scripts/development-package.mjs make",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run --cache=false",
@@ -55,7 +54,7 @@
     "rc:audit": "node scripts/check-rc-readiness.mjs --audit",
     "rc:verify": "node scripts/check-rc-readiness.mjs",
     "verify": "npm run check:portability && npm run typecheck && npm run lint && npm run test",
-    "release:current": "npm run verify && npm run test:performance && npm run security:verify && npm run make && node scripts/verify-package.mjs && npm run checksums && npm run licenses && npm run provenance",
+    "release:current": "npm run verify && npm run test:performance && npm run security:verify && npm run make && npm run checksums && npm run licenses && npm run provenance",
     "release:windows": "npm run release:current && npm run test:e2e:only"
   },
   "dependencies": {

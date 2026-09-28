@@ -8,6 +8,7 @@ import { AutoUnpackNativesPlugin } from '@electron-forge/plugin-auto-unpack-nati
 import { SafeDmgMaker } from './scripts/safe-dmg-maker.mjs';
 import { capturePackageBuildInput } from './scripts/package-build-input.mjs';
 import { reservePackageGeneration, resolvePackageOutputRoot } from './scripts/package-output-policy.mjs';
+import { assertDevelopmentBuildLease } from './scripts/development-package.mjs';
 import { resolve } from 'node:path';
 import process from 'node:process';
 
@@ -107,6 +108,7 @@ const config: ForgeConfig = {
   ],
   hooks: {
     prePackage: async (_forgeConfig, platform, arch) => {
+      if (process.platform === 'darwin') await assertDevelopmentBuildLease();
       await reservePackageGeneration({ outputDirectory: packageOutputRoot, platform, architecture: arch });
       await capturePackageBuildInput({ outputDirectory: packageOutputRoot });
     },

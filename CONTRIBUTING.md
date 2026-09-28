@@ -15,7 +15,7 @@ npm run verify
 
 For a macOS transfer or first native bootstrap, follow [`docs/MACOS_DEVELOPMENT.md`](docs/MACOS_DEVELOPMENT.md). Do not copy Windows `node_modules`, packages, profiles, or retained QA evidence to the Mac, and do not treat a workflow definition as native acceptance.
 
-For UI or collaboration changes, also run `npm run test:e2e` on Windows. For packaging changes, run `npm run make` from one absent single-use output root on every affected OS and verify its native artifacts: Squirrel/ZIP on Windows, DMG/ZIP on macOS, or DEB/RPM/ZIP on Linux. Never rerun package/make into an existing generation; select a fresh workspace-contained `AIDRAW_FORGE_OUT_DIR` instead.
+On this Mac, use the single primary-checkout development slot through `npm run package` or `npm run make`; see [development workflow](docs/DEVELOPMENT_WORKFLOW.md). The runner preserves source receipts before replacing only its own stopped generation. Do not select timestamped/worktree output roots or rebuild the locked consumer app. During development run focused non-CU checks. Independent Computer Use is deferred to the next pre-RC gate and uses a separate visible `gpt-6-sol` task with no new reasoning override. Cross-platform packaging and release acceptance remain required at their assigned gate; no Windows campaign starts from this setup.
 
 ## Change expectations
 

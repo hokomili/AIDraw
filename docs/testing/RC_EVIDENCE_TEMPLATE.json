@@ -9,8 +9,8 @@
     "result": "BLOCKED",
     "independent": false,
     "tester": {
-      "model": "gpt-6-astra",
-      "reasoningEffort": "high"
+      "model": "gpt-6-sol",
+      "reasoningEffort": null
     },
     "automated": {
       "command": "node scripts/npm-node24.mjs run test:level3:auto",
@@ -21,7 +21,7 @@
     "crossSurfaceResult": "BLOCKED",
     "mandatoryCoverageComplete": false,
     "report": {
-      "path": "test-results/astra-high/<run-id>/report.md",
+      "path": "test-results/sol/<run-id>/report.md",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
     }
   },
