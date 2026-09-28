@@ -12,8 +12,12 @@ vi.mock('react', async (original) => ({
     return [testState.hooks[index], (value: any) => { testState.hooks[index] = typeof value === 'function' ? value(testState.hooks[index]) : value; }];
   },
   useRef: (initial: unknown) => { const index = testState.cursor++; return testState.hooks[index] ?? (testState.hooks[index] = { current: initial }); },
-  useCallback: (callback: unknown) => callback,
-  useEffect: (setup: () => (() => void) | undefined, deps: unknown[]) => {
+  useCallback: (callback: unknown, deps: unknown[]) => {
+    const index = testState.cursor++; const previous = testState.hooks[index];
+    if (previous?.deps.length === deps.length && previous.deps.every((value: unknown, i: number) => Object.is(value, deps[i]))) return previous.callback;
+    testState.hooks[index] = { deps: [...deps], callback }; return callback;
+  },
+  useLayoutEffect: (setup: () => (() => void) | undefined, deps: unknown[]) => {
     const index = testState.cursor++; const previous = testState.hooks[index];
     if (previous?.deps.length === deps.length && previous.deps.every((value: unknown, i: number) => Object.is(value, deps[i]))) return;
     previous?.cleanup?.(); testState.hooks[index] = { deps: [...deps], cleanup: setup() };
@@ -31,13 +35,14 @@ function fixture(playback: 'ping-pong' | 'once' = 'ping-pong') {
   document.objects.shape = { ...identity, id: 'shape', type: 'shape', shape: 'rectangle', cornerRadius: 0, name: 'Shape', layerId: layer.id, visible: true, locked: false, opacity: 1, blendMode: 'normal', transform: { ...IDENTITY_TRANSFORM }, width: 4, height: 3, fill: { kind: 'solid', color: '#abcdef' }, stroke: { paint: { kind: 'none' }, width: 0, opacity: 1, lineCap: 'round', lineJoin: 'round', dash: [] } };
   layer.objectIds.push('shape');
   document.animation = { ...document.animation, durationMs: 1000, framesPerSecond: 10, playback, keyframeIds: ['pose'], keyframes: { pose: { ...identity, id: 'pose', name: 'Pose', objectId: 'shape', timeMs: 0, transform: { ...IDENTITY_TRANSFORM }, opacity: 1, visible: true, easing: 'linear' } } };
+  const props = { document };
   testState.store = { snapshot: { activeDocument: document }, selectedEntityIds: [], apply: vi.fn(), setSelectedEntities: vi.fn(), canvasAnimation: undefined, setCanvasAnimation: vi.fn((animation) => { testState.store.canvasAnimation = animation; }) };
   const render = () => {
-    testState.cursor = 0; const elements = descendants(IllustrationAnimationPanel({ document }));
+    testState.cursor = 0; const elements = descendants(IllustrationAnimationPanel(props));
     return { toggle: elements.find((element) => element.props.className === 'animation-play')!.props, scrub: elements.find((element) => element.props['aria-label'] === 'Illustration animation playhead')!.props };
   };
   render(); render();
-  return { render, state: () => testState.store.canvasAnimation, advance(ms: number) { vi.advanceTimersByTime(ms); return render(); } };
+  return { document, props, render, state: () => testState.store.canvasAnimation, advance(ms: number) { vi.advanceTimersByTime(ms); return render(); } };
 }
 
 describe('illustration playback phase', () => {
@@ -58,5 +63,41 @@ describe('illustration playback phase', () => {
     const f = fixture('once'); f.render().toggle.onClick(); f.render(); f.advance(1000); expect(f.state()).toMatchObject({ playing: false, illustrationTimeMs: 1000 }); expect(vi.getTimerCount()).toBe(0);
     f.render().toggle.onClick(); f.render(); expect(f.state()).toMatchObject({ playing: true, illustrationTimeMs: 0 });
     f.advance(100); expect(f.state().illustrationTimeMs).toBe(100);
+  });
+
+  it('stops immediately on Pause before repaint and handles repeated transport clicks', () => {
+    const f = fixture(); f.render().toggle.onClick(); f.render(); f.advance(300);
+    const button = f.render().toggle; button.onClick(); expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(100); expect(f.state()).toMatchObject({ playing: false, illustrationTimeMs: 300 });
+    button.onClick(); f.render(); expect(f.state().playing).toBe(true); f.advance(100); expect(f.state().illustrationTimeMs).toBe(400);
+  });
+
+  it('does not publish an old timer or scrub after the active document switches', () => {
+    const f = fixture(); const view = f.render(); view.toggle.onClick(); f.render();
+    testState.store.snapshot = { activeDocument: createIllustrationDocument('Other') };
+    const current = { playing: false, onionSkin: false, direction: 'forward', illustrationTimeMs: 500 }; testState.store.canvasAnimation = current;
+    vi.advanceTimersByTime(100); view.scrub.onChange({ target: { value: '250' } });
+    expect(f.state()).toBe(current); expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('leaves a newer preview owner intact when this panel unmounts', () => {
+    const f = fixture(); const view = f.render(); view.toggle.onClick(); f.render();
+    const current = { playing: false, onionSkin: false, direction: 'forward', illustrationTimeMs: 500 }; testState.store.canvasAnimation = current;
+    for (const value of testState.hooks) value?.cleanup?.();
+    view.scrub.onChange({ target: { value: '250' } }); view.toggle.onClick();
+    expect(f.state()).toBe(current); expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('retires a timer when the same document receives a newer preview owner', () => {
+    const f = fixture(); f.render().toggle.onClick(); f.render();
+    const current = { playing: true, onionSkin: false, direction: 'forward', illustrationTimeMs: 500 }; testState.store.canvasAnimation = current;
+    vi.advanceTimersByTime(100); expect(f.state()).toBe(current); expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('holds an old revision timer and resumes from retained phase when the new source renders', () => {
+    const f = fixture(); f.render().toggle.onClick(); f.render(); f.advance(200);
+    const revised = { ...f.document, revision: f.document.revision + 1 }; testState.store.snapshot.activeDocument = revised;
+    vi.advanceTimersByTime(100); expect(f.state().illustrationTimeMs).toBe(200); expect(vi.getTimerCount()).toBe(0);
+    f.props.document = revised; f.render(); f.advance(100); expect(f.state().illustrationTimeMs).toBe(300);
   });
 });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { DiamondPlus, Pause, Play, RotateCcw, Trash2 } from 'lucide-react';
 import {
   HUMAN_ACTOR,
@@ -22,53 +22,82 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
   const selectedIds = useEditorStore((state) => state.selectedEntityIds);
   const setSelected = useEditorStore((state) => state.setSelectedEntities);
   const [easing, setEasing] = useState<IllustrationKeyframeEasing>('ease-in-out');
+  const [playbackIntent, setPlaybackIntent] = useState(0);
   const elapsedRef = useRef(0);
+  const mounted = useRef(false);
+  const timerRef = useRef<number | undefined>(undefined);
+  const publishedRef = useRef<Parameters<typeof setCanvasAnimation>[0]>(undefined);
   const selectedObjects = selectedIds.map((id) => document.objects[id]).filter((object) => Boolean(object));
   const timeMs = Math.max(0, Math.min(document.animation.durationMs, animationState?.illustrationTimeMs ?? 0));
   const playing = animationState?.illustrationTimeMs !== undefined && animationState.playing;
 
-  const publish = useCallback((nextTime: number, nextPlaying: boolean) => setCanvasAnimation({
-    playing: nextPlaying,
-    onionSkin: false,
-    direction: document.animation.playback === 'ping-pong' ? 'ping-pong' : 'forward',
-    illustrationTimeMs: Math.max(0, Math.min(document.animation.durationMs, nextTime)),
-  }), [document.animation.durationMs, document.animation.playback, setCanvasAnimation]);
-
-  useEffect(() => {
-    elapsedRef.current = 0;
-    setCanvasAnimation({ playing: false, onionSkin: false, direction: document.animation.playback === 'ping-pong' ? 'ping-pong' : 'forward', illustrationTimeMs: 0 });
-    return () => {
-      if (useEditorStore.getState().canvasAnimation?.illustrationTimeMs !== undefined) setCanvasAnimation(undefined);
+  const stopTimer = useCallback(() => {
+    if (timerRef.current !== undefined) window.clearInterval(timerRef.current);
+    timerRef.current = undefined;
+  }, []);
+  const sourceCurrent = useCallback(() => {
+    const active = useEditorStore.getState().snapshot?.activeDocument;
+    return mounted.current && active?.kind === 'illustration' && active.id === document.id && active.revision === document.revision;
+  }, [document.id, document.revision]);
+  const publish = useCallback((nextTime: number, nextPlaying: boolean) => {
+    if (!sourceCurrent()) return;
+    const next = {
+      playing: nextPlaying, onionSkin: false,
+      direction: document.animation.playback === 'ping-pong' ? 'ping-pong' as const : 'forward' as const,
+      illustrationTimeMs: Math.max(0, Math.min(document.animation.durationMs, nextTime)),
     };
-  }, [document.animation.playback, document.id, setCanvasAnimation]);
+    publishedRef.current = next; setCanvasAnimation(next);
+  }, [document.animation.durationMs, document.animation.playback, setCanvasAnimation, sourceCurrent]);
 
-  useEffect(() => {
-    if (!playing) return;
+  useLayoutEffect(() => {
+    mounted.current = true;
+    elapsedRef.current = 0;
+    const active = useEditorStore.getState().snapshot?.activeDocument;
+    if (active?.id === document.id) {
+      const initial = { playing: false, onionSkin: false, direction: document.animation.playback === 'ping-pong' ? 'ping-pong' as const : 'forward' as const, illustrationTimeMs: 0 };
+      publishedRef.current = initial; setCanvasAnimation(initial);
+    }
+    return () => {
+      mounted.current = false; stopTimer();
+      if (publishedRef.current && useEditorStore.getState().canvasAnimation === publishedRef.current) setCanvasAnimation(undefined);
+      publishedRef.current = undefined;
+    };
+  }, [document.animation.playback, document.id, setCanvasAnimation, stopTimer]);
+
+  useLayoutEffect(() => {
+    if (!playing || !sourceCurrent() || !useEditorStore.getState().canvasAnimation?.playing) return;
     const step = Math.max(16, Math.round(1_000 / document.animation.framesPerSecond));
-    const timer = window.setInterval(() => {
+    timerRef.current = window.setInterval(() => {
+      if (!sourceCurrent() || useEditorStore.getState().canvasAnimation !== publishedRef.current) { stopTimer(); return; }
       elapsedRef.current += step;
       if (document.animation.playback === 'once' && elapsedRef.current >= document.animation.durationMs) {
-        publish(document.animation.durationMs, false);
+        stopTimer(); publish(document.animation.durationMs, false);
         return;
       }
       publish(illustrationPlaybackTime(document.animation, elapsedRef.current), true);
     }, step);
-    return () => window.clearInterval(timer);
-  }, [document.animation, playing, publish]);
+    return stopTimer;
+  }, [document.animation, playing, playbackIntent, publish, sourceCurrent, stopTimer]);
 
   const scrub = (nextTime: number) => {
+    if (!sourceCurrent()) return;
+    stopTimer(); setPlaybackIntent((intent) => intent + 1);
     elapsedRef.current = nextTime;
     publish(nextTime, false);
   };
 
   const togglePlayback = () => {
-    if (!document.animation.keyframeIds.length) return;
-    if (playing) { publish(timeMs, false); return; }
-    const restart = document.animation.playback === 'once' && timeMs >= document.animation.durationMs;
+    if (!sourceCurrent() || !document.animation.keyframeIds.length) return;
+    stopTimer(); setPlaybackIntent((intent) => intent + 1);
+    const current = useEditorStore.getState().canvasAnimation;
+    const currentTime = Math.max(0, Math.min(document.animation.durationMs, current?.illustrationTimeMs ?? 0));
+    if (current !== publishedRef.current) elapsedRef.current = currentTime;
+    if (current?.playing) { publish(currentTime, false); return; }
+    const restart = document.animation.playback === 'once' && currentTime >= document.animation.durationMs;
     // Keep the full phase when resuming: the displayed ping-pong time alone
     // cannot distinguish the forward and reverse halves of the cycle.
     if (restart) elapsedRef.current = 0;
-    publish(restart ? 0 : timeMs, true);
+    publish(restart ? 0 : currentTime, true);
   };
 
   const changeSettings = (settings: Partial<IllustrationDocument['animation']>) => void apply('Change illustration animation', [{
@@ -104,7 +133,7 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
     <div className="illustration-time-track">
       <input aria-label="Illustration animation playhead" type="range" min={0} max={document.animation.durationMs} step={1} value={Math.round(timeMs)} onChange={(event) => scrub(Number(event.target.value))} />
       <div className="illustration-keyframe-markers" aria-label={`${orderedKeyframes.length} illustration keyframes`}>
-        {orderedKeyframes.map((keyframe) => <button key={keyframe.id} style={{ left: `${keyframe.timeMs / document.animation.durationMs * 100}%` }} className={Math.round(timeMs) === keyframe.timeMs ? 'is-active' : ''} title={`${document.objects[keyframe.objectId]?.name ?? 'Orphaned object'} · ${timeLabel(keyframe.timeMs)}`} onClick={() => { scrub(keyframe.timeMs); if (document.objects[keyframe.objectId]) setSelected([keyframe.objectId]); }} />)}
+        {orderedKeyframes.map((keyframe) => <button key={keyframe.id} style={{ left: `${keyframe.timeMs / document.animation.durationMs * 100}%` }} className={Math.round(timeMs) === keyframe.timeMs ? 'is-active' : ''} title={`${document.objects[keyframe.objectId]?.name ?? 'Orphaned object'} · ${timeLabel(keyframe.timeMs)}`} onClick={() => { if (!sourceCurrent()) return; scrub(keyframe.timeMs); if (document.objects[keyframe.objectId]) setSelected([keyframe.objectId]); }} />)}
       </div>
     </div>
     <div className="animation-settings-grid">

@@ -6075,7 +6075,7 @@ function RightSidebar({
           </>
         )}
         {visiblePanel === "assets" && <AssetsPanel key={document.id} document={document} />}
-        {visiblePanel === "animation" && document.kind === "illustration" && <IllustrationAnimationPanel document={document} />}
+        {visiblePanel === "animation" && document.kind === "illustration" && <IllustrationAnimationPanel key={document.id} document={document} />}
         {visiblePanel === "activity" && <ActivityPanel />}
       </div>
     </aside>
