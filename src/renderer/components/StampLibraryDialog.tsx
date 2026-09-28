@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { usePointerState } from '../canvas/use-pointer-state';
 import type { PixelDocument, PixelTilemap } from '@aidraw/core';
 import {
   MAX_STAMP_LIBRARY_BYTES,
@@ -26,16 +27,16 @@ function errorMessage(error: unknown): string {
 export function StampLibraryDialog({ document, map, onApply, onClose }: StampLibraryDialogProps) {
   const kind = map ? 'tile' : 'pixel';
   const currentCount = kind === 'tile' ? document.tileStamps.length : document.stamps.length;
-  const [json, setJson] = useState('');
-  const [mode, setMode] = useState<StampLibraryImportMode>('append');
-  const [plan, setPlan] = useState<StampLibraryImportPlan>();
+  const [json, setJson, jsonRef] = usePointerState('');
+  const [mode, setMode, modeRef] = usePointerState<StampLibraryImportMode>('append');
+  const [plan, setPlan, planRef] = usePointerState<StampLibraryImportPlan | undefined>(undefined);
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const [busy, setBusy] = useState<'copy' | 'file' | 'apply'>();
   const pending = useRef(false);
   const active = useRef(true);
-  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
-  const close = () => { active.current = false; onClose(); };
+  useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const close = () => { if (!active.current) return; active.current = false; onClose(); };
   const run = async (kind: 'copy' | 'file' | 'apply', action: () => Promise<void>) => {
     if (pending.current || !active.current) return;
     pending.current = true; setBusy(kind); setError(undefined); setNotice(undefined);
@@ -59,6 +60,7 @@ export function StampLibraryDialog({ document, map, onApply, onClose }: StampLib
     setNotice(undefined);
   };
   const buildPlan = (): StampLibraryImportPlan => {
+    const json = jsonRef.current; const mode = modeRef.current;
     const bundle = parseStampLibraryJson(json);
     if (bundle.kind !== kind) throw new Error(`This ${kind} surface requires a ${kind} stamp library.`);
     return prepareStampLibraryImport(document, bundle, mode, { map });
@@ -84,6 +86,7 @@ export function StampLibraryDialog({ document, map, onApply, onClose }: StampLib
     setNotice(`Loaded ${file.name}. Preview before applying.`);
   });
   const applyPreview = async () => {
+    const plan = planRef.current;
     if (!plan || plan.expectedDocumentId !== document.id || plan.expectedDocumentRevision !== document.revision || (plan.expectedMapId && plan.expectedMapId !== map?.id)) return;
     return run('apply', async () => {
       try {

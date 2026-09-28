@@ -7,6 +7,8 @@ import { StampLibraryDialog } from '../../src/renderer/components/StampLibraryDi
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[] }));
 vi.mock('react', async (original) => ({
   ...await original<typeof import('react')>(),
+  useCallback: (callback: unknown) => callback,
+  useLayoutEffect: (setup: () => (() => void) | undefined, dependencies: unknown[]) => { const index = hooks.cursor++; const previous = hooks.values[index]; if (previous && dependencies.every((value, i) => value === previous[i])) return; hooks.values[index] = dependencies; const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup); },
   useState: (initial: unknown) => { const index = hooks.cursor++; if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial; return [hooks.values[index], (value: any) => { hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }]; },
   useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
   useEffect: (setup: () => (() => void) | undefined, dependencies: unknown[]) => {
@@ -92,4 +94,29 @@ describe('stamp library asynchronous callbacks', () => {
     const view = render(newer); view.apply.onClick(); expect(p.onApply).not.toHaveBeenCalled(); expect(view.apply.disabled).toBe(true);
     expect(view.notices).toContain('The document changed after preview. Preview again before applying.');
   });
+});
+
+
+describe('stamp library current preview ownership', () => {
+  it('builds a preview from the current JSON and import mode before repaint', () => {
+    const p = fixture(); const view = render(p); view.json.onChange({ target: { value: serializePixelStampLibrary(p.document) } }); view.replace.onChange(); view.preview.onClick(); render(p).apply.onClick(); expect(p.onApply).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ mode: 'replace', totalCount: 1 }));
+  });
+  it.each(['json', 'mode'])('invalidates the old Apply callback immediately after a %s change', (kind) => {
+    const p = fixture(); const view = prepare(p); if (kind === 'json') view.json.onChange({ target: { value: '' } }); else view.replace.onChange(); view.apply.onClick(); expect(p.onApply).not.toHaveBeenCalled();
+  });
+  it('cannot replay a cleared preview after uncertain completion', async () => {
+    const p = fixture(); p.onApply.mockRejectedValue(new Error('Confirmation lost')); const view = prepare(p); view.apply.onClick(); await flush(); view.apply.onClick(); expect(p.onApply).toHaveBeenCalledOnce(); expect(render(p).apply.disabled).toBe(true);
+  });
+  it('retains the exact reviewed plan after a refusal and uses the new plan after explicit re-preview', async () => {
+    const p = fixture(); p.onApply.mockResolvedValue(false); const view = prepare(p); view.apply.onClick(); await flush(); const original = p.onApply.mock.calls[0][0]; view.apply.onClick(); await flush(); expect(p.onApply.mock.calls[1][0]).toBe(original);
+    render(p).replace.onChange(); render(p).preview.onClick(); view.apply.onClick(); await flush(); expect(p.onApply.mock.calls[2][0]).not.toBe(original); expect(p.onApply.mock.calls[2][0].mode).toBe('replace');
+  });
+  it('closes once and retires old controls', () => {
+    const p = fixture(); const view = prepare(p); view.cancel.onClick(); view.cancel.onClick(); expect(p.onClose).toHaveBeenCalledOnce(); view.apply.onClick(); expect(p.onApply).not.toHaveBeenCalled();
+  });
+});
+
+
+it('retires a stamp preview and pending feedback at layout cleanup', async () => {
+  const p = fixture(); const pending = deferred<boolean>(); p.onApply.mockImplementation(() => pending.promise); const view = prepare(p); view.apply.onClick(); hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); pending.reject(new Error('Late failure')); await flush(); view.apply.onClick(); view.cancel.onClick(); expect(p.onApply).toHaveBeenCalledOnce(); expect(p.onClose).not.toHaveBeenCalled(); expect(render(p).error).toBeUndefined();
 });

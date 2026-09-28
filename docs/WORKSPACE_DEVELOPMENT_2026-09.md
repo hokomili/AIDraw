@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Stamp-library current preview ownership
+
+Stamp import previews read current JSON and import mode synchronously. Editing either invalidates Apply immediately, including old button callbacks. Apply uses the exact current reviewed plan, preserving generated IDs and operations across a refused transaction. Uncertain completion clears the plan so an old callback cannot replay it; explicit re-preview creates the only new admitted plan. Existing document/revision/map checks and copy/file/apply serialization remain unchanged. Close is one-time and layout cleanup retires input and late feedback.
+
 ### Dialog keyboard ownership
 
 The shared dialog leaves Control/Command/Alt key combinations and composing or already-handled events with their owner. Shift+Escape also remains untouched. Plain Escape closes and consumes propagation; ordinary Tab/Shift+Tab consumes propagation only when wrapping focus at the dialog edge. Existing focus return and ordinary in-dialog Tab behavior remain unchanged.
@@ -551,3 +555,6 @@ September 29 shared entry-dialog current submission: 18 focused entry/dialog/foc
 
 
 September 29 dialog keyboard ownership: 24 focused dialog/entry/focus checks plus typecheck/lint pass. Four modified-Escape predecessor cases fail immediately. Two initial Tab cases had an incomplete surface fixture; after adding querySelector, predecessor assertions reproduce modified Tab interception and missing plain-Tab propagation consumption. Final cases include all modifier/composition checks, plain Escape and both Tab edge directions. This models event/focus callbacks, not native accessibility, OS shortcuts, IME or keyboard acceptance.
+
+
+September 29 stamp-library current preview ownership: 16 focused stamp-dialog/submission checks plus typecheck/lint pass. Six predecessor cases reproduce stale preview input, stale Apply after JSON/mode changes, replay after uncertain completion, old-plan submission after an explicit new preview, and repeated Cancel. The refusal case first confirms exact-plan retention before failing at the new-plan assertion. Final cases preserve exact reviewed objects through refusal, invalidate uncertain plans and retire pending feedback at layout cleanup. Native clipboard/file/dialog interaction and canonical IPC acceptance remain deferred; import kernels and external authority are unchanged.
