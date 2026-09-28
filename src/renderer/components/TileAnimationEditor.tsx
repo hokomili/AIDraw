@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, GripVertical, Pause, Play, Plus, Trash2 } from 'lucide-react';
 import type { PixelDocument, PixelTileset, TileDefinition } from '@aidraw/core';
 
@@ -127,8 +127,9 @@ interface TileAnimationFrameManagerProps {
   tileCount: number;
   availableTileIds?: number[];
   preview: ReactNode;
-  draggedFrameIndex?: number;
   dropFrameIndex?: number;
+  canDropFrame: () => boolean;
+  onDropFrame: (index: number) => void;
   onDraggedFrameIndexChange: (index: number | undefined) => void;
   onDropFrameIndexChange: (index: number | undefined) => void;
   onChange: TileAnimationEditorProps['onChange'];
@@ -140,8 +141,9 @@ export function TileAnimationFrameManager({
   tileCount,
   availableTileIds,
   preview,
-  draggedFrameIndex,
   dropFrameIndex,
+  canDropFrame,
+  onDropFrame,
   onDraggedFrameIndexChange,
   onDropFrameIndexChange,
   onChange,
@@ -155,11 +157,9 @@ export function TileAnimationFrameManager({
     onDropFrameIndexChange(undefined);
   };
   const dropFrame = (event: DragEvent<HTMLElement>, toIndex: number) => {
+    if (!canDropFrame()) { endDrag(); return; }
     event.preventDefault();
-    const transferValue = event.dataTransfer.getData('text/plain');
-    const transferIndex = transferValue.trim() ? Number(transferValue) : Number.NaN;
-    const fromIndex = draggedFrameIndex ?? (Number.isInteger(transferIndex) ? transferIndex : undefined);
-    if (fromIndex !== undefined && fromIndex >= 0 && fromIndex < animation.length) moveFrame(fromIndex, toIndex);
+    onDropFrame(toIndex);
     endDrag();
   };
 
@@ -178,6 +178,7 @@ export function TileAnimationFrameManager({
             role="listitem"
             aria-label={`Animation frame ${frameIndex + 1}, tile ${frame.tileId}, ${frame.durationMs} milliseconds`}
             onDragOver={(event) => {
+              if (!canDropFrame()) return;
               event.preventDefault();
               event.dataTransfer.dropEffect = 'move';
               onDropFrameIndexChange(frameIndex);
@@ -215,8 +216,31 @@ export function TileAnimationFrameManager({
 }
 
 export function TileAnimationEditor({ document, tileset, tile, tileCount, availableTileIds, onChange }: TileAnimationEditorProps) {
-  const [draggedFrameIndex, setDraggedFrameIndex] = useState<number>();
-  const [dropFrameIndex, setDropFrameIndex] = useState<number>();
+  const [dropTarget, setDropTarget] = useState<{ sourceKey: string; index: number }>();
+  const sourceKey = JSON.stringify([document.id, document.revision, tileset.id, tileset.revision, tile.id]);
+  const ownerRef = useRef<{ mounted: boolean; sourceKey: string; drag?: { index: number; animation: TileAnimationFrame[]; commit: TileAnimationEditorProps['onChange'] } }>({ mounted: true, sourceKey });
+  useLayoutEffect(() => {
+    const owner = ownerRef.current;
+    owner.mounted = true; owner.sourceKey = sourceKey; owner.drag = undefined;
+    return () => { owner.mounted = false; owner.drag = undefined; };
+  }, [sourceKey]);
+  const currentDrag = () => {
+    const owner = ownerRef.current;
+    return owner.mounted && owner.sourceKey === sourceKey ? owner.drag : undefined;
+  };
+  const setDraggedFrameIndex = (index: number | undefined) => {
+    const owner = ownerRef.current;
+    if (!owner.mounted || owner.sourceKey !== sourceKey) return;
+    owner.drag = index !== undefined && Number.isInteger(index) && index >= 0 && index < tile.animation.length
+      ? { index, animation: tile.animation.map((frame) => ({ ...frame })), commit: onChange }
+      : undefined;
+  };
+  const dropFrame = (index: number) => {
+    const drag = currentDrag(); if (!drag) return;
+    ownerRef.current.drag = undefined;
+    if (!Number.isInteger(index) || index < 0 || index >= drag.animation.length || index === drag.index) return;
+    void drag.commit(moveTileAnimationFrame(drag.animation, drag.index, index), 'Reorder animated tile frames');
+  };
   return (
     <TileAnimationFrameManager
       key={`${document.id}:${tileset.id}:${tile.id}`}
@@ -225,10 +249,11 @@ export function TileAnimationEditor({ document, tileset, tile, tileCount, availa
       tileCount={tileCount}
       availableTileIds={availableTileIds}
       preview={<TileAnimationPreview key={tile.id} document={document} tileset={tileset} tile={tile} />}
-      draggedFrameIndex={draggedFrameIndex}
-      dropFrameIndex={dropFrameIndex}
+      dropFrameIndex={dropTarget?.sourceKey === sourceKey ? dropTarget.index : undefined}
+      canDropFrame={() => Boolean(currentDrag())}
+      onDropFrame={dropFrame}
       onDraggedFrameIndexChange={setDraggedFrameIndex}
-      onDropFrameIndexChange={setDropFrameIndex}
+      onDropFrameIndexChange={(index) => { const owner = ownerRef.current; if (owner.mounted && owner.sourceKey === sourceKey) setDropTarget(currentDrag() && index !== undefined ? { sourceKey, index } : undefined); }}
       onChange={onChange}
     />
   );

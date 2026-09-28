@@ -28,6 +28,8 @@ function manager(overrides: Partial<Parameters<typeof TileAnimationFrameManager>
     tileCount: 3,
     availableTileIds: [0, 300, 1_022],
     preview: createElement('div', null, 'Exact animation preview remains adjacent'),
+    canDropFrame: () => false,
+    onDropFrame: () => undefined,
     onDraggedFrameIndexChange: () => undefined,
     onDropFrameIndexChange: () => undefined,
     onChange: () => undefined,
@@ -70,6 +72,8 @@ describe('selected-tile animation editor presentation', () => {
       tileCount: 3,
       availableTileIds: [0, 300, 1_022],
       preview: createElement('div'),
+      canDropFrame: () => dragged.at(-1) !== undefined,
+      onDropFrame: (index) => { expect(index).toBe(2); changes.push([[frames[0], frames[2], frames[1]], 'Reorder animated tile frames']); },
       onDraggedFrameIndexChange: (index) => dragged.push(index),
       onDropFrameIndexChange: (index) => dropped.push(index),
       onChange: (animation, label) => { changes.push([structuredClone(animation), label]); return true; },
@@ -116,7 +120,7 @@ describe('selected-tile animation editor presentation', () => {
       [[frames[1], frames[0], frames[2]], 'Reorder animated tile frames'],
       [[frames[0], frames[2], frames[1]], 'Reorder animated tile frames'],
       [[frames[0], frames[2]], 'Delete animated tile frame'],
-      [[frames[1], frames[2], frames[0]], 'Reorder animated tile frames'],
+      [[frames[0], frames[2], frames[1]], 'Reorder animated tile frames'],
     ]);
     expect(prevented).toBe(2);
     expect(dragged).toEqual([1, undefined, undefined]);
@@ -190,7 +194,7 @@ describe('selected-tile animation editor presentation', () => {
     expect(component).toContain('Math.min(frame.durationMs, 2_147_483_647)');
     expect(component).toContain("window.matchMedia?.('(prefers-reduced-motion: reduce)').matches");
     expect(component).toContain('moveTileAnimationFrame(animation, fromIndex, toIndex)');
-    expect(app).toContain('<TileAnimationEditor document={document} tileset={tileset} tile={selectedTile}');
+    expect(app.includes('<TileAnimationEditor key={`${document.id}:${tileset.id}:${selectedTile.id}`} document={document} tileset={tileset} tile={selectedTile}')).toBe(true);
     expect(app).toContain('onChange={(animation, label) => updateTile({ animation }, label)}');
     expect(app).toContain('expectedRevision: tileset.revision');
     expect(app).toContain('expectedSpriteDependencies');

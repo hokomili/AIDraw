@@ -29,7 +29,7 @@ function fixture() {
   let resolve!: (value: boolean) => void; let reject!: (error: Error) => void;
   const onChange = vi.fn(() => new Promise<boolean>((yes, no) => { resolve = yes; reject = no; }));
   const render = (durationMs = 100, commit: (...args: any[]) => Promise<boolean> = onChange) => {
-    const manager = TileAnimationFrameManager({ tileId: 0, animation: [{ tileId: 0, durationMs }], tileCount: 2, preview: null, onDraggedFrameIndexChange: vi.fn(), onDropFrameIndexChange: vi.fn(), onChange: commit });
+    const manager = TileAnimationFrameManager({ tileId: 0, animation: [{ tileId: 0, durationMs }], tileCount: 2, preview: null, canDropFrame: () => false, onDropFrame: vi.fn(), onDraggedFrameIndexChange: vi.fn(), onDropFrameIndexChange: vi.fn(), onChange: commit });
     const field = descendants(manager).find((entry) => typeof entry.type === 'function' && entry.props.title === 'Duration (ms)')!;
     hooks.cursor = 0; const tree = (field.type as (props: any) => ReactElement<any>)(field.props); const elements = descendants(tree);
     return { input: elements.find((entry) => entry.type === 'input')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
