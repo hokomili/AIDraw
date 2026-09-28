@@ -12,6 +12,12 @@ function fixture() {
 }
 
 describe('foreground color follows indexed paint', () => {
+  it.each([300, Number.NaN])('uses the first paint color when a retained index is unavailable (%s)', (pixelIndex) => {
+    const { document } = fixture(); const apply = vi.fn(async () => true);
+    const input = ForegroundColorInput({ document, pixelIndex, primaryColor: '#ffffff', apply, setColor: vi.fn() }) as ReactElement<{ value: string; disabled: boolean; onChange(event: { target: { value: string } }): void }>;
+    expect(input.props.value).toBe(document.palette[1].color); expect(input.props.disabled).toBe(false);
+    input.props.onChange({ target: { value: '#0080ff' } }); expect(apply).toHaveBeenCalledOnce();
+  });
   it('uses the painted sprite palette while editing an atlas tileset', () => {
     const { document, sprite } = fixture();
     const tileset = createPixelTileset('Atlas', sprite.id);

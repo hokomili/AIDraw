@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
 import { usePointerState } from './use-pointer-state';
+import { paletteSelectionIndex } from '../../common/palette-selection-index';
 import { createSpriteFrameActionGuard } from '../sprite-frame-action';
 import { useSpriteTimeline } from '../use-sprite-timeline';
 import { resolveReusableStamp, reusableStampChoiceFromValue, reusableStampOptionValue, type ReusableStampChoice } from '../stamp-selection';
@@ -363,7 +364,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const zoom = useEditorStore((state) => state.zoom);
   const setZoom = useEditorStore((state) => state.setZoom);
   const brushSize = useEditorStore((state) => state.brushSize);
-  const pixelIndex = useEditorStore((state) => state.pixelIndex);
+  const storedPixelIndex = useEditorStore((state) => state.pixelIndex);
+  const pixelIndex = paletteSelectionIndex(storedPixelIndex, document.palette.length);
   const setPixelIndex = useEditorStore((state) => state.setPixelIndex);
   const ditherConfiguration = useEditorStore((state) => state.orderedDitherPreferences.current);
   const { matrixSize: ditherMatrixSize, coverage: ditherCoverage, phaseX: ditherPhaseX, phaseY: ditherPhaseY } = ditherConfiguration;
@@ -446,7 +448,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const tileObjectTileset = authorableTileObjectTilesets.find((entry) => entry.id === tileObjectTilesetId);
   const terrainTilesetId = tilemap && terrainTilesetChoice?.documentId === document.id && terrainTilesetChoice.mapId === tilemap.id ? terrainTilesetChoice.tilesetId : wangTerrainTilesets[0]?.id;
   const selectedTerrainTileset = wangTerrainTilesets.find((entry) => entry.id === terrainTilesetId);
-  const selectedTileId = Math.max(1, pixelIndex) - 1;
+  const selectedTileId = Math.max(1, storedPixelIndex) - 1;
   const currentMapTileCollectionIds = currentMapTileTileset ? imageCollectionAuthoringTileIds(currentMapTileTileset) : [];
   const currentMapTileDefaultTileId = currentMapTileCollectionIds.length && !currentMapTileCollectionIds.includes(selectedTileId)
     ? currentMapTileCollectionIds[0]

@@ -11,14 +11,14 @@ interface PaletteActionHost {
 /** Canonical success permits UI follow-up only while the original palette choice still owns it. */
 export async function applyPaletteSelectionEdit(host: PaletteActionHost, document: PixelDocument, index: number, label: string, operations: CanvasOperation[], onConfirmed: () => void): Promise<boolean> {
   const initial = host.getState();
-  if (!host.isCurrent() || initial.snapshot?.activeDocumentId !== document.id || initial.pixelIndex !== index) return false;
+  if (!host.isCurrent() || initial.snapshot?.activeDocumentId !== document.id || !Object.is(initial.pixelIndex, index)) return false;
   const color = initial.primaryColor; const tool = initial.selectedTool; const frameId = initial.canvasAnimation?.activeFrameId;
   let current = true;
   const matches = (state: PaletteState) => {
     const live = state.snapshot?.activeDocument;
     return host.isCurrent() && live?.kind === 'pixel' && live.id === document.id && live.activeAssetId === document.activeAssetId
       && (live.revision === document.revision || live.revision === document.revision + 1)
-      && state.pixelIndex === index && state.primaryColor === color && state.selectedTool === tool && state.canvasAnimation?.activeFrameId === frameId;
+      && Object.is(state.pixelIndex, index) && state.primaryColor === color && state.selectedTool === tool && state.canvasAnimation?.activeFrameId === frameId;
   };
   const unsubscribe = host.subscribe((state) => { if (!matches(state)) current = false; });
   try {

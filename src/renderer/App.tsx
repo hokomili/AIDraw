@@ -1,6 +1,7 @@
 import { paletteCycleDraftError, planPaletteCycleEdit, type PaletteCycleEditSource } from "../common/palette-cycle-edit";
 import { usePointerState } from "./canvas/use-pointer-state";
 import { applyPaletteSelectionEdit } from "./palette-selection-action";
+import { paletteSelectionIndex } from "../common/palette-selection-index";
 import { isMapCanvasTool } from "./map-tool-availability";
 import { CopyTextButton } from './components/CopyTextButton';
 import {
@@ -4704,7 +4705,8 @@ function TilesetPanel({
 }
 
 function PalettePanel({ document }: { document: PixelDocument }) {
-  const index = useEditorStore((state) => state.pixelIndex);
+  const storedIndex = useEditorStore((state) => state.pixelIndex);
+  const index = paletteSelectionIndex(storedIndex, document.palette.length);
   const setIndex = useEditorStore((state) => state.setPixelIndex);
   const setColor = useEditorStore((state) => state.setColor);
   const applyTransaction = useEditorStore((state) => state.apply);
@@ -4713,7 +4715,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
   const [cycleDraft, setCycleDraft, cycleDraftRef] = usePointerState<PaletteCycle | undefined>(undefined);
   const cycleSourceRef = useRef<(PaletteCycleEditSource & { id: string; pending: boolean }) | undefined>(undefined);
   const paletteMountedRef = useRef(true);
-  const applyPaletteSelection = (label: string, operations: CanvasOperation[], onConfirmed: () => void) => applyPaletteSelectionEdit({ getState: useEditorStore.getState, subscribe: useEditorStore.subscribe, isCurrent: () => paletteMountedRef.current }, document, index, label, operations, onConfirmed);
+  const applyPaletteSelection = (label: string, operations: CanvasOperation[], onConfirmed: () => void) => applyPaletteSelectionEdit({ getState: useEditorStore.getState, subscribe: useEditorStore.subscribe, isCurrent: () => paletteMountedRef.current }, document, storedIndex, label, operations, onConfirmed);
   const [cyclePending, setCyclePending] = useState(false);
   const [cycleActionError, setCycleActionError] = useState<string>();
   useEffect(() => {

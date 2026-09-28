@@ -17,7 +17,7 @@ function callback(name: string, context: Record<string, unknown>) {
 function fixture(committed = true) {
   const document = createPixelDocument('sprite', 'Palette source'); document.revision = 4;
   const applyTransaction = vi.fn(async () => committed); const setColor = vi.fn();
-  const context: Record<string, unknown> = { document, applyTransaction, index: 2, structuredClone, setColor, useEditorStore: (selector: (state: unknown) => unknown) => selector({ apply: applyTransaction }) };
+  const context: Record<string, unknown> = { document, applyTransaction, index: 2, storedIndex: 2, structuredClone, setColor, useEditorStore: (selector: (state: unknown) => unknown) => selector({ apply: applyTransaction }) };
   Object.assign(context.useEditorStore as object, { getState: () => ({ snapshot: snapshot(document), pixelIndex: context.index, primaryColor: '#654321', selectedTool: 'pencil', apply: context.applyTransaction, notify: vi.fn() }), subscribe: () => () => undefined });
   context.paletteMountedRef = { current: true }; context.applyPaletteSelectionEdit = applyPaletteSelectionEdit;
   context.applyPaletteSelection = callback('applyPaletteSelection', context);
@@ -29,6 +29,12 @@ function snapshot(document: PixelDocument): WorkspaceSnapshot {
   return { workspaceRevision: 1, activeDocument: document, activeDocumentId: document.id, documents: [], jobs: [], mcp: { running: true, sessions: [] }, canUndo: false, canRedo: false, agentHistories: [], checkpoints: [] };
 }
 describe('palette action source revisions', () => {
+  it.each([300, Number.NaN])('edits the resolved paint color without replacing a retained atlas choice (%s)', async (storedIndex) => {
+    const f = fixture(); f.context.index = 1; f.context.storedIndex = storedIndex;
+    const host = f.context.useEditorStore as { getState(): Record<string, unknown> }; const state = host.getState(); host.getState = () => ({ ...state, pixelIndex: storedIndex });
+    await f.update('#abcdef'); expect(f.applyTransaction).toHaveBeenCalledOnce(); expect(f.setColor).toHaveBeenCalledWith('#abcdef'); expect(f.context.storedIndex).toBe(storedIndex);
+    expect(f.applyTransaction.mock.calls[0]).toEqual(['Update palette color', [{ kind: 'pixel.palette.replace', palette: f.document.palette.map((entry, index) => index === 1 ? { ...entry, color: '#abcdef' } : entry) }], f.document.id, 4]);
+  });
   it('does not replace a newer palette choice with a delayed color reply', async () => {
     const f = fixture(); let resolve!: (value: boolean) => void; f.applyTransaction.mockImplementation(() => new Promise<boolean>((done) => { resolve = done; }));
     const pending = f.update('#abcdef'); f.context.index = 3; resolve(true); await pending; expect(f.setColor).not.toHaveBeenCalled();
@@ -59,7 +65,7 @@ describe('palette action source revisions', () => {
   });
   it('retains ordinary confirmed color behavior and transparent index zero', async () => {
     const f = fixture(); await f.update('#abcdef'); expect(f.setColor).toHaveBeenCalledWith('#abcdef');
-    f.context.index = 0; await f.update('#123456'); expect(f.applyTransaction.mock.calls[1]).toEqual(['Update palette color', [expect.objectContaining({ palette: expect.arrayContaining([expect.objectContaining({ id: 'transparent', color: '#12345600' })]) })], f.document.id, 4]);
+    f.context.index = 0; f.context.storedIndex = 0; await f.update('#123456'); expect(f.applyTransaction.mock.calls[1]).toEqual(['Update palette color', [expect.objectContaining({ palette: expect.arrayContaining([expect.objectContaining({ id: 'transparent', color: '#12345600' })]) })], f.document.id, 4]);
   });
   it('uses the same source guard for reorder actions', async () => {
     const f = fixture(); f.context.setIndex = vi.fn(); await callback('movePaletteEntry', f.context)(1);

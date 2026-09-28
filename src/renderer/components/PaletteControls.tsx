@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import type { PaletteImportMode } from "../../common/palette-interchange";
+import { paletteSelectionIndex } from "../../common/palette-selection-index";
 
 export const PALETTE_USAGE_REVIEW_LIMIT = 10_000;
 
@@ -87,7 +88,7 @@ export function PaletteSwatch({
 
 export function PaletteControls({
   palette,
-  selectedIndex,
+  selectedIndex: storedIndex,
   importMode,
   replacementIndex,
   selectedUsage,
@@ -107,6 +108,7 @@ export function PaletteControls({
   onReplacementChange,
   onReplaceAndDelete,
 }: PaletteControlsProps) {
+  const selectedIndex = paletteSelectionIndex(storedIndex, palette.length);
   const selected = palette[selectedIndex] ?? palette[0];
   if (!selected) return null;
   const effectiveReplacementIndex = replacementIndex === selectedIndex || replacementIndex >= palette.length

@@ -56,6 +56,12 @@ function nativeControls(tree: ReactNode) {
 }
 
 describe("indexed palette controls", () => {
+  it('names and selects the first valid paint slot for a retained high atlas index', () => {
+    const tree = PaletteControls(props({ selectedIndex: 300 })); const html = renderToStaticMarkup(tree);
+    expect(html).toContain('Selected palette entry: Index 1'); expect(html).not.toContain('Selected palette entry: Index 300');
+    const swatches = descendantElements(tree).filter((entry) => entry.type === PaletteSwatch) as Array<ReactElement<Parameters<typeof PaletteSwatch>[0]>>;
+    expect(swatches.filter((entry) => entry.props.selected).map((entry) => entry.props.index)).toEqual([1]);
+  });
   it("renders transparent and ordinary swatches with exact native pressed and non-color selected meaning", () => {
     const entries = palette();
     entries[2] = {
