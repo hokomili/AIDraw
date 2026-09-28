@@ -76,6 +76,7 @@ import {
   type TilemapChunk,
 } from '@aidraw/core';
 import { ArrowLeft, ArrowRight, CaseUpper, ChevronLeft, ChevronRight, ClipboardPaste, Copy, Eraser, Eye, FlipHorizontal2, FlipVertical2, Grid3X3, Link2, Move, Palette, Pause, Play, Repeat2, RotateCcw, RotateCw, Scaling, Scissors, SlidersHorizontal, Table2, Trash2, Unlink2 } from 'lucide-react';
+import type { HumanLockRequest } from '../../common/contracts';
 import { useEditorStore } from '../store';
 import { CelExposureGrid } from '../components/CelExposureGrid';
 import { BitmapGlyphMapperDialog } from '../components/BitmapGlyphMapperDialog';
@@ -1537,6 +1538,37 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     } catch { notify('Could not confirm the map-point update. Check the object before trying again.', 'warning'); }
   };
 
+  const acquireGestureLock = async (request: HumanLockRequest): Promise<{ acquired: boolean; lockId?: string; reason?: string }> => {
+    const epoch = gestureEpochRef.current;
+    try {
+      const lock = await window.aidraw.acquireHumanLock(request);
+      if (!lock.acquired && epoch === gestureEpochRef.current) {
+        notify(lock.reason ?? 'The drawing lock is unavailable. The unfinished gesture was cancelled.', 'warning');
+        void cancelGesture();
+      }
+      return lock;
+    } catch {
+      if (epoch === gestureEpochRef.current) {
+        notify('Could not acquire the drawing lock. The unfinished gesture was cancelled.', 'warning');
+        // Do not await cleanup here: it may be waiting for this same lock promise.
+        void cancelGesture();
+      }
+      return { acquired: false };
+    }
+  };
+
+  const runGestureAction = async (action: () => Promise<unknown>): Promise<void> => {
+    let epoch = gestureEpochRef.current;
+    try {
+      const pending = action();
+      epoch = gestureEpochRef.current;
+      await pending;
+    } catch {
+      if (epoch === gestureEpochRef.current) void cancelGesture();
+      notify('Could not confirm the drawing action. Check the canvas before trying again.', 'warning');
+    }
+  };
+
   const onPointerDown = async (event: ReactPointerEvent<HTMLCanvasElement>) => {
     void cancelGesture();
     const selection = selectionRef.current;
@@ -1600,7 +1632,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         }
         const region = { x: Math.floor(objectBounds.x / tilemap.tileWidth), y: Math.floor(objectBounds.y / tilemap.tileHeight), width: Math.max(1, Math.ceil(objectBounds.width / tilemap.tileWidth)), height: Math.max(1, Math.ceil(objectBounds.height / tilemap.tileHeight)) };
         gestureContextRef.current = { ...context, entityId: hit.object.id };
-        setMapObjectGesture({ layerId: hit.layer.id, objectId: hit.object.id, mode: pointIndex >= 0 ? 'point' : atHandle ? 'resize' : 'move', pointIndex: pointIndex >= 0 ? pointIndex : undefined, start: hit.point, current: hit.point, original: structuredClone(hit.object), lockPromise: window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [tilemap.id], region: { kind: 'tile', assetId: tilemap.id, ...region } }) }); setSelectedEntity(hit.object.id); setSelection([]); setCursor(point); return;
+        setMapObjectGesture({ layerId: hit.layer.id, objectId: hit.object.id, mode: pointIndex >= 0 ? 'point' : atHandle ? 'resize' : 'move', pointIndex: pointIndex >= 0 ? pointIndex : undefined, start: hit.point, current: hit.point, original: structuredClone(hit.object), lockPromise: acquireGestureLock({ documentId: document.id, objectIds: [tilemap.id], region: { kind: 'tile', assetId: tilemap.id, ...region } }) }); setSelectedEntity(hit.object.id); setSelection([]); setCursor(point); return;
       }
     }
     if (tool === 'eyedropper' && sprite && activeFrameId) {
@@ -1659,11 +1691,11 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         : replacePixelRegion({ width: sprite.width, height: sprite.height, matchIndex: source, read });
       if (!result.ok) { notify(pixelToolLimitMessage(tool === 'fill' ? 'Pixel flood fill' : 'Pixel color replacement', result), 'warning'); return; }
       if (!result.runs.length) { notify('The pixel operation would not change any cells.', 'info'); return; }
-      const pendingLock = window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: bounds.kind, assetId: sprite.id, x: 0, y: 0, width: bounds.width, height: bounds.height } });
+      const pendingLock = acquireGestureLock({ documentId: document.id, region: { kind: bounds.kind, assetId: sprite.id, x: 0, y: 0, width: bounds.width, height: bounds.height } });
       setLockPromise(pendingLock); setStart(spritePoint); setCursor(point); setPreview([]); setBulkPreview(result.runs.map((run) => ({ ...run, index: pixelIndex }))); setStampPreview([]); setTileStampPreview([]);
       return;
     }
-    setLockPromise(window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: bounds.kind, assetId: sprite?.id ?? asset!.id, x: 0, y: 0, width: bounds.width, height: bounds.height } }));
+    setLockPromise(acquireGestureLock({ documentId: document.id, region: { kind: bounds.kind, assetId: sprite?.id ?? asset!.id, x: 0, y: 0, width: bounds.width, height: bounds.height } }));
     setStart(point); setCursor(point); setBulkPreview([]); setStampPreview([]); setTileStampPreview([]); updatePreview(point, point);
   };
 
@@ -2177,9 +2209,9 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         tabIndex={0}
         className={`drawing-canvas pixel-canvas tool-${tool}`}
         style={{ width: size.width, height: size.height }}
-        onPointerDown={(event) => void onPointerDown(event)}
+        onPointerDown={(event) => void runGestureAction(() => onPointerDown(event))}
         onPointerMove={onPointerMove}
-        onPointerUp={(event) => void finish(event)}
+        onPointerUp={(event) => void runGestureAction(() => finish(event))}
         onPointerCancel={() => void cancelGesture()}
         onPointerLeave={() => !start && setCursor(undefined)}
         onKeyDown={onCanvasKeyDown}
