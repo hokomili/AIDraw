@@ -40,6 +40,7 @@ function fixture(illustration = false) {
   vi.stubGlobal('window', { aidraw: { applyTransaction: requests }, setTimeout: vi.fn() });
   useEditorStore.setState({ snapshot: snapshot(live) });
   const context: Record<string, unknown> = { document, applyTransaction: useEditorStore.getState().apply, useEditorStore: (selector: (state: unknown) => unknown) => selector(useEditorStore.getState()), structuredClone, createPixelSprite, createPixelTileset, createPixelTilemap, nextTilesetFirstGid, addNativePixelLayer, packPixelLinks, createId, nowIso, HUMAN_ACTOR, notify: vi.fn() };
+  context.linkLifetime = { current: { pending: false } };
   if (document.kind === 'pixel') { context.assets = document.assetIds.map((id) => document.pixelAssets[id]); context.asset = document.pixelAssets[document.assetIds.at(-1)!]; }
   const layerFactory = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'newIllustrationLayer')!;
   context.newIllustrationLayer = evaluate(`${layerFactory.getText(parsed)}; const action = newIllustrationLayer`, context);

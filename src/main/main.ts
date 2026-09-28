@@ -607,14 +607,23 @@ function registerIpc(): void {
     if (action !== 'embed' && action !== 'extract' && action !== 'relink') throw new Error('Unknown pixel-project link action.');
     const document = service.getDocument(documentId);
     if (!document || document.kind !== 'pixel') throw new Error('Pixel-project link management requires an open pixel document.');
+    const incarnation = service.getDocumentIncarnation(documentId);
+    if (!incarnation) throw new Error('The project is no longer open.');
     const linkedAsset = document.linkedAssets.find((entry) => entry.id === linkId);
     if (!linkedAsset) throw new Error('Linked project asset not found.');
 
+    const assertSource = () => {
+      const current = service.getDocument(documentId);
+      if (service.getDocumentIncarnation(documentId) !== incarnation || !current || current.revision !== document.revision || current.filePath !== document.filePath) {
+        throw new Error('The project changed while managing this link. Reopen the action from its current tab.');
+      }
+    };
     const commit = async (label: string, operations: CanvasOperation[]): Promise<void> => {
+      assertSource();
       const response = await service.apply({
-        id: createId('tx'), clientOperationId: createId('pixel-link'), documentId, actor: HUMAN_ACTOR,
+        id: createId('tx'), clientOperationId: createId('pixel-link'), documentId, expectedDocumentRevision: document.revision, actor: HUMAN_ACTOR,
         label, createdAt: nowIso(), operations, playback: { mode: 'instant', speed: 1 },
-      });
+      }, { expectedDocumentIncarnationId: incarnation, expectedDocumentFilePath: document.filePath });
       if (response.status !== 'committed' && response.status !== 'duplicate') throw new Error(response.message ?? 'The project-link update could not be committed.');
     };
     if (action === 'embed') {
@@ -633,11 +642,17 @@ function registerIpc(): void {
         filters: [{ name: 'Cached source image', extensions: [extension] }], properties: ['showOverwriteConfirmation'],
       });
       if (result.canceled || !result.filePath) return { updated: false, cancelled: true };
+      assertSource();
       const target = extname(result.filePath) ? result.filePath : `${result.filePath}.${extension}`;
       const relativePath = portableProjectAssetPath(document, target);
       const existed = await stat(target).then(() => true, () => false);
+      assertSource();
       await writeApprovedTarget(target, bytes, new Set(existed ? [normalizedAuthorityPath(target)] : []));
-      await commit(`Extract project link · ${linkedAsset.name}`, [{ kind: 'pixel.links.replace', linkedAssets: externalizePixelLink(document, linkId, relativePath), expectedRevision: document.revision }]);
+      try {
+        await commit(`Extract project link · ${linkedAsset.name}`, [{ kind: 'pixel.links.replace', linkedAssets: externalizePixelLink(document, linkId, relativePath), expectedRevision: document.revision }]);
+      } catch {
+        return { updated: false, filePath: target, message: `The file was written to ${target}, but the project-link update could not be confirmed. Check the project before trying again.` };
+      }
       return { updated: true, filePath: target, message: `Extracted ${linkedAsset.name}.` };
     }
 
@@ -647,6 +662,7 @@ function registerIpc(): void {
       filters: [{ name: 'Source images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'apng'] }],
     });
     if (result.canceled || !result.filePaths[0]) return { updated: false, cancelled: true };
+    assertSource();
     const filePath = resolve(result.filePaths[0]);
     const bytes = await readApprovedProjectLinkSource(filePath, 'The selected source changed while it was being read; choose it again.');
     const prepared = preparePixelLinkRelink(document, linkId, filePath, bytes);

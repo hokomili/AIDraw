@@ -82,6 +82,8 @@ export interface ApplyOptions {
   requestFingerprint?: string;
   /** Internal authority captured when delayed playback is admitted. */
   expectedDocumentIncarnationId?: string;
+  /** Internal saved-path binding for mutations that author relative file links. */
+  expectedDocumentFilePath?: string;
 }
 
 interface HumanLock extends HumanLockRequest {
@@ -459,6 +461,10 @@ export class DocumentService extends EventEmitter {
     this.operationIds.set(current.id, dedupe);
     const duplicate = this.getCommittedOperationResult(current.id, transaction.clientOperationId);
     if (duplicate) return duplicate;
+
+    if (options.expectedDocumentFilePath !== undefined && current.filePath !== options.expectedDocumentFilePath) {
+      return { status: 'conflict', message: 'The project was saved to another path. Reopen the link action from its current tab.' };
+    }
 
     if (!options.actorMayBypassLocks && transaction.actor.kind !== 'human') {
       const collision = this.findLockCollision(transaction);

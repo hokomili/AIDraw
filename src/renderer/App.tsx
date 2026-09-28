@@ -5530,6 +5530,13 @@ function AssetsPanel({ document }: { document: AIDrawDocument }) {
   ) => applyTransaction(label, operations, expectedDocumentId, expectedDocumentRevision);
   const notify = useEditorStore((state) => state.notify);
   const [createCollectionOpening, setCreateCollectionOpening] = useState<ImageCollectionSourceOpening>();
+  const linkLifetime = useRef({ mounted: true, pending: false, retire: undefined as (() => void) | undefined });
+  const [linkPending, setLinkPending] = useState(false);
+  useEffect(() => {
+    const lifetime = linkLifetime.current;
+    lifetime.mounted = true;
+    return () => { lifetime.mounted = false; lifetime.retire?.(); };
+  }, []);
   if (document.kind === "illustration") {
     const assets = Object.values(document.assets);
     return (
@@ -5636,6 +5643,7 @@ function AssetsPanel({ document }: { document: AIDrawDocument }) {
     void apply("Add tilemap", [{ kind: "pixel.asset.add", asset: map }]);
   };
   const packProject = () => {
+    if (linkLifetime.current.pending) return;
     try {
       const linkedAssets = packPixelLinks(document);
       void apply("Pack project links", [
@@ -5649,11 +5657,27 @@ function AssetsPanel({ document }: { document: AIDrawDocument }) {
     }
   };
   const manageLink = async (linkId: string, action: PixelLinkAction) => {
+    const lifetime = linkLifetime.current;
+    const active = useEditorStore.getState().snapshot?.activeDocument;
+    if (!lifetime.mounted || lifetime.pending || active?.id !== document.id || active.revision !== document.revision) return;
+    lifetime.pending = true;
+    setLinkPending(true);
+    let owned = true;
+    const isCurrent = () => owned && lifetime.mounted && useEditorStore.getState().snapshot?.activeDocument?.id === document.id;
+    const unsubscribe = useEditorStore.subscribe(() => { if (!isCurrent()) owned = false; });
+    lifetime.retire = () => { owned = false; unsubscribe(); };
     try {
       const result = await window.aidraw.managePixelLink(document.id, linkId, action);
+      if (!isCurrent() || result.cancelled) return;
       if (result.updated) notify(result.message ?? "Project link updated.", "success");
+      else if (result.message) notify(result.message, "warning");
     } catch (error) {
-      notify(error instanceof Error ? error.message : "Project link could not be updated.", "error");
+      if (isCurrent()) notify(`${error instanceof Error ? `${error.message} ` : ""}The project-link update could not be confirmed. Check the project and any selected file before trying again.`, "warning");
+    } finally {
+      unsubscribe();
+      lifetime.retire = undefined;
+      lifetime.pending = false;
+      if (lifetime.mounted) setLinkPending(false);
     }
   };
   return (
@@ -5734,11 +5758,11 @@ function AssetsPanel({ document }: { document: AIDrawDocument }) {
                   </span>
                   <span className="project-link-actions">
                     {link.mode === "linked" ? (
-                      <button type="button" disabled={health !== "ready"} onClick={() => void manageLink(link.id, "embed")}>Embed</button>
+                      <button type="button" disabled={health !== "ready"} aria-disabled={linkPending} onClick={() => void manageLink(link.id, "embed")}>Embed</button>
                     ) : (
-                      <button type="button" disabled={health !== "ready"} onClick={() => void manageLink(link.id, "extract")}>Extract</button>
+                      <button type="button" disabled={health !== "ready"} aria-disabled={linkPending} onClick={() => void manageLink(link.id, "extract")}>Extract</button>
                     )}
-                    <button type="button" onClick={() => void manageLink(link.id, "relink")}>Relink</button>
+                    <button type="button" aria-disabled={linkPending} onClick={() => void manageLink(link.id, "relink")}>Relink</button>
                   </span>
                 </div>
               );
@@ -5746,6 +5770,7 @@ function AssetsPanel({ document }: { document: AIDrawDocument }) {
           </div>
         )}
         <button
+          aria-disabled={linkPending}
           disabled={
             !document.linkedAssets.some((link) => link.mode === "linked")
           }
