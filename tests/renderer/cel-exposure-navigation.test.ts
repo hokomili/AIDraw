@@ -35,7 +35,7 @@ function fixture() {
   sprite.layerIds.reverse(); // Layer tree displays topmost first.
   return { sprite, activeFrameId: 'f0', activeLayerId: 'l0', onSelect: vi.fn(), onToggleLink: vi.fn(), onClose: vi.fn() };
 }
-function key(value: string, modifiers = {}) { return { key: value, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...modifiers }; }
+function key(value: string, modifiers = {}) { return { key: value, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...modifiers }; }
 type Node = { isConnected: boolean; focus: ReturnType<typeof vi.fn<() => void>>; scrollIntoView: ReturnType<typeof vi.fn<() => void>> };
 function harness() {
   const props = fixture();

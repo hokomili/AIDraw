@@ -30,7 +30,7 @@ export function SpriteFrameStrip({ sprite, activeFrameId, memberships, onSelect,
   }, [selectedId, sprite.frameIds]);
 
   const navigate = (event: KeyboardEvent<HTMLButtonElement>, id: string) => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === 'F2') {
       event.preventDefault(); event.stopPropagation(); onEditDuration(id); return;
     }

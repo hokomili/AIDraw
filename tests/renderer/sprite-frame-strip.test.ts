@@ -29,7 +29,7 @@ function render(props: ReturnType<typeof fixture>) {
   const children = element.props.children;
   return { frames: (children[1] as ReactElement<ButtonProps>[]).map((child) => child.props), add: (children[2] as ReactElement<ButtonProps>).props };
 }
-function key(value: string, modifiers = {}) { return { key: value, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...modifiers }; }
+function key(value: string, modifiers = {}) { return { key: value, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...modifiers }; }
 
 describe('sprite frame strip source interactions', () => {
   it('has one current-frame tab stop plus Add, and exposes duration editing without a pointer', () => {

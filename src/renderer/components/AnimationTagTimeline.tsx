@@ -32,15 +32,16 @@ export function AnimationTagStrip({
     : spans.some((span) => span.tag.id === selectedTagId) ? selectedTagId : spans[0]?.tag.id;
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, tagId: string) => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === 'F2') {
-      event.preventDefault();
+      event.preventDefault(); event.stopPropagation();
       onEdit(tagId);
       return;
     }
     const currentIndex = spans.findIndex((span) => span.tag.id === tagId);
     const nextIndex = animationTagFocusIndex(event.key, currentIndex, spans.length);
     if (nextIndex === undefined) return;
-    event.preventDefault();
+    event.preventDefault(); event.stopPropagation();
     const nextId = spans[nextIndex].tag.id;
     setRovingTagId(nextId);
     buttonRefs.current.get(nextId)?.focus();
