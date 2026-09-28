@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, KeyboardEventHandler, KeyboardEvent } from "react";
 import type { PaletteEntry } from "@aidraw/core";
 import {
   ArrowDown,
@@ -14,6 +14,7 @@ import {
 
 import type { PaletteImportMode } from "../../common/palette-interchange";
 import { paletteSelectionIndex } from "../../common/palette-selection-index";
+import { paletteNavigationIndex } from "../palette-navigation";
 
 export const PALETTE_USAGE_REVIEW_LIMIT = 10_000;
 
@@ -63,23 +64,30 @@ export function PaletteSwatch({
   index,
   selected,
   onSelect,
+  tabIndex,
+  onKeyDown,
 }: {
   entry: PaletteEntry;
   index: number;
   selected: boolean;
   onSelect: () => void;
+  tabIndex?: number;
+  onKeyDown?: KeyboardEventHandler<HTMLButtonElement>;
 }) {
   const transparency = index === 0 ? ", protected transparent" : "";
   const selection = selected ? "selected" : "not selected";
   return (
     <button
       type="button"
+      data-palette-index={index}
+      tabIndex={tabIndex}
       className={`palette-swatch${index === 0 ? " is-transparent" : ""}${selected ? " is-active" : ""}`}
       style={{ "--swatch": entry.color } as CSSProperties}
       title={`${paletteEntryIdentity(entry, index)} · ${selection}`}
       aria-label={`Palette index ${index}, ${entry.name}, ${entry.color}${transparency}, ${selection}`}
       aria-pressed={selected}
       onClick={onSelect}
+      onKeyDown={onKeyDown}
     >
       {selected && <span className="palette-swatch-selection" aria-hidden="true"><Check /></span>}
       <span className="palette-swatch-index" aria-hidden="true">{index}</span>
@@ -128,6 +136,23 @@ export function PaletteControls({
     ? "A frame-specific palette override has a custom value in this source slot; replacement normalizes it before removal."
     : "No frame-specific palette override has a custom value in this source slot.";
 
+  const onPaletteKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const grid = event.currentTarget.closest(".palette-grid");
+    const buttons = Array.from(grid?.querySelectorAll<HTMLButtonElement>("button[data-palette-index]") ?? []);
+    if (!buttons.length) return;
+    const nextRow = buttons.findIndex((button) => button.offsetTop !== buttons[0].offsetTop);
+    const columns = nextRow > 0 ? nextRow : buttons.length;
+    const next = paletteNavigationIndex(event.key, index, palette.length, columns);
+    if (next === undefined || !buttons[next]) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (next === index) return;
+    onSelect(next, palette[next].color);
+    buttons[next].focus({ preventScroll: true });
+    buttons[next].scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
+
   return (
     <>
       <div className="palette-file-actions" role="group" aria-label="Palette file actions" aria-busy={filePending}>
@@ -149,14 +174,16 @@ export function PaletteControls({
         <button type="button" aria-disabled={filePending} onClick={onExportGpl} title="Export GIMP palette; transparent index 0 is omitted" aria-label="Export GIMP GPL palette; transparent index 0 is omitted"><Download /><span>GPL</span></button>
       </div>
 
-      <div className="palette-grid" role="group" aria-label="Indexed palette colors">
+      <div className="palette-grid" role="group" aria-label="Indexed palette colors" aria-description="Use arrow keys to choose a color. Home and End choose the first and last colors.">
         {palette.map((entry, entryIndex) => (
           <PaletteSwatch
             key={entry.id}
             entry={entry}
             index={entryIndex}
             selected={entryIndex === selectedIndex}
+            tabIndex={entryIndex === selectedIndex ? 0 : -1}
             onSelect={() => onSelect(entryIndex, entry.color)}
+            onKeyDown={(event) => onPaletteKeyDown(event, entryIndex)}
           />
         ))}
       </div>
