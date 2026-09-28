@@ -1208,6 +1208,8 @@ function DocumentTabs() {
 
   const handleAllTabsMenuKeys = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
       event.altKey ||
       event.ctrlKey ||
       event.metaKey ||
@@ -1222,6 +1224,7 @@ function DocumentTabs() {
     const nextIndex = menuFocusIndex(event.key, currentIndex, items.length);
     if (nextIndex === undefined) return;
     event.preventDefault();
+    event.stopPropagation();
     setAllTabsFocusIndex(nextIndex);
     items[nextIndex].focus();
   };
@@ -1257,6 +1260,8 @@ function DocumentTabs() {
                 onClick={() => void activate(document.id)}
                 onKeyDown={(event) => {
                   if (
+                    event.defaultPrevented ||
+                    event.nativeEvent.isComposing ||
                     event.altKey ||
                     event.ctrlKey ||
                     event.metaKey ||
@@ -1270,6 +1275,7 @@ function DocumentTabs() {
                   );
                   if (nextIndex === undefined) return;
                   event.preventDefault();
+                  event.stopPropagation();
                   const nextTab = viewportRef.current?.querySelectorAll<HTMLButtonElement>(
                     ".document-tab",
                   )[nextIndex];
@@ -1757,11 +1763,13 @@ export function ToolRail({ document }: { document: AIDrawDocument }) {
   }, [mode, setTool, shortcutPreferences, enabledTools]);
 
   const handleToolRailKeys = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>(".tool-button:not(:disabled)")];
     const currentIndex = buttons.indexOf(event.target as HTMLButtonElement);
     const nextIndex = toolRailFocusIndex(event.key, currentIndex, buttons.length);
     if (nextIndex === undefined) return;
     event.preventDefault();
+    event.stopPropagation();
     setFocusedToolId(enabledTools[nextIndex].id);
     buttons[nextIndex].focus();
   };
@@ -5818,12 +5826,15 @@ function RightSidebar({
     applyTransaction(label, operations, document.id, document.revision);
   const panelOrder: Array<"layers" | "assets" | "animation" | "activity"> = document.kind === "illustration" ? ["layers", "assets", "animation", "activity"] : ["layers", "assets", "activity"];
   const handlePanelKeys = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    const current = panelOrder.findIndex((panel) => event.currentTarget.querySelector(`#inspector-tab-${panel}`) === event.target);
+    if (current < 0) return;
     event.preventDefault();
-    const current = Math.max(0, panelOrder.indexOf(visiblePanel));
+    event.stopPropagation();
     const next = event.key === "Home" ? 0 : event.key === "End" ? panelOrder.length - 1 : (current + (event.key === "ArrowRight" ? 1 : -1) + panelOrder.length) % panelOrder.length;
     setPanel(panelOrder[next]);
-    requestAnimationFrame(() => globalThis.document.getElementById(`inspector-tab-${panelOrder[next]}`)?.focus());
+    event.currentTarget.querySelector<HTMLButtonElement>(`#inspector-tab-${panelOrder[next]}`)?.focus({ preventScroll: true });
   };
   const addIllustrationLayer = (type: IllustrationLayer["type"]) =>
     void apply(`Add ${type} layer`, [
