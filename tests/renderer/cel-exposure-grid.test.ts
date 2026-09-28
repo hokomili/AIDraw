@@ -55,6 +55,8 @@ describe('cel exposure grid', () => {
     expect(orderedLayers).toHaveLength(8);
     const first = renderGrid(sprite, sprite.frameIds[0], orderedLayers[0]);
     expect(first.match(/role="gridcell"/g)).toHaveLength(72);
+    expect(first.match(/tabindex="0"/g)).toHaveLength(1);
+    expect(first).toContain('aria-rowcount="9" aria-colcount="15"');
     expect(first).toContain('aria-label="Select frame 12"');
     expect(first).not.toContain('aria-label="Select frame 13"');
     expect(first).toContain('Layers 1–6');
@@ -65,6 +67,9 @@ describe('cel exposure grid', () => {
     expect(last).toContain('aria-label="Select frame 13"');
     expect(last).toContain('aria-label="Select frame 14"');
     expect(last).toContain('Layers 7–8');
+    expect(last).toContain('aria-rowindex="9"');
+    expect(last).toContain('aria-colindex="15"');
+    expect(last.match(/tabindex="0"/g)).toHaveLength(1);
   });
 
   it('wires the grid to the selected editable layer and one revision-checked exposure replacement', async () => {
@@ -73,6 +78,7 @@ describe('cel exposure grid', () => {
     expect(source).not.toContain('editableSpriteLayer(sprite)?.id');
     expect(source).toContain('setPixelCelLinked(sprite, layerId, targetFrameId, !linked)');
     expect(source).toContain('<CelExposureGrid');
+    expect(source).toContain('<CelExposureGrid key={`${document.id}:${sprite.id}`}');
     expect(source).toContain('setSelectedEntity(layerId)');
     expect(source).toContain("kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision");
     expect(source).toContain('Open layer-by-frame cel exposure grid');
