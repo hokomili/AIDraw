@@ -4676,6 +4676,7 @@ function TilesetPanel({
       <div className="section-heading"><span>Tile {effectiveSelectedTileId} collisions</span><small>{selectedTile.collisions.length}</small></div>
       <div className="tileset-actions"><select aria-label="Collision shape type" value={collisionType} onChange={(event) => setCollisionType(event.target.value as typeof collisionType)}><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="polygon">Polygon</option><option value="polyline">Polyline</option></select><button aria-disabled={tilesetActionPending} onClick={addCollision}>+ Shape</button></div>
       <CollisionShapeManager
+        key={`${document.id}:${tileset.id}:${selectedTile.id}`}
         tileId={effectiveSelectedTileId}
         shapes={selectedTile.collisions}
         selectedIds={selectedCollisionIds}

@@ -2,6 +2,7 @@ import type { CollisionShape } from "@aidraw/core";
 import { Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { MapObjectTypeSelect } from "./MapObjectTypeSelect";
+import { ConfirmedNumberInput } from "./ConfirmedNumberInput";
 
 type CollisionShapePatch = Partial<
   Pick<CollisionShape, "type" | "x" | "y" | "width" | "height">
@@ -16,7 +17,7 @@ interface CollisionShapeManagerProps {
   fallbackHeight: number;
   children: ReactNode;
   onSelect: (ids: string[]) => void;
-  onChange: (shapeId: string, patch: CollisionShapePatch, label: string) => void;
+  onChange: (shapeId: string, patch: CollisionShapePatch, label: string) => Promise<boolean> | boolean | undefined;
   onInvalid: (message: string) => void;
   onDelete: (shapeId: string) => void;
   onDeleteSelected: (shapeIds: string[]) => void;
@@ -163,38 +164,36 @@ export function CollisionShapeManager({
                 </button>
                 <label className="tile-collision-field">
                   <span>X</span>
-                  <input
+                  <ConfirmedNumberInput
                     aria-label={`Collision shape ${shapeNumber}, ID ${shape.id}, X`}
-                    type="number"
                     value={shape.x}
-                    onChange={(event) => onChange(shape.id, { x: Number(event.currentTarget.value) }, "Move collision")}
+                    onCommit={(x) => onChange(shape.id, { x }, "Move collision")}
                   />
                 </label>
                 <label className="tile-collision-field">
                   <span>Y</span>
-                  <input
+                  <ConfirmedNumberInput
                     aria-label={`Collision shape ${shapeNumber}, ID ${shape.id}, Y`}
-                    type="number"
                     value={shape.y}
-                    onChange={(event) => onChange(shape.id, { y: Number(event.currentTarget.value) }, "Move collision")}
+                    onCommit={(y) => onChange(shape.id, { y }, "Move collision")}
                   />
                 </label>
                 <label className="tile-collision-field">
                   <span>Width</span>
-                  <input
+                  <ConfirmedNumberInput
                     aria-label={`Collision shape ${shapeNumber}, ID ${shape.id}, width`}
-                    type="number"
+                    min={1}
                     value={shape.width ?? fallbackWidth}
-                    onChange={(event) => onChange(shape.id, { width: Math.max(1, Number(event.currentTarget.value)) }, "Resize collision")}
+                    onCommit={(width) => onChange(shape.id, { width }, "Resize collision")}
                   />
                 </label>
                 <label className="tile-collision-field">
                   <span>Height</span>
-                  <input
+                  <ConfirmedNumberInput
                     aria-label={`Collision shape ${shapeNumber}, ID ${shape.id}, height`}
-                    type="number"
+                    min={1}
                     value={shape.height ?? fallbackHeight}
-                    onChange={(event) => onChange(shape.id, { height: Math.max(1, Number(event.currentTarget.value)) }, "Resize collision")}
+                    onCommit={(height) => onChange(shape.id, { height }, "Resize collision")}
                   />
                 </label>
               </div>

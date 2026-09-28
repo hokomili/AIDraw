@@ -4,7 +4,7 @@ import type { PixelDocument, PixelTileset, TileDefinition } from '@aidraw/core';
 
 import { moveTileAnimationFrame, resolveTilesetTileSource, type TileAnimationFrame } from '../../common/tile-animation';
 import { drawSpriteRegionThumbnail } from '../canvas/pixel-bitmap';
-import { usePointerState } from '../canvas/use-pointer-state';
+import { ConfirmedNumberInput } from './ConfirmedNumberInput';
 
 interface TileAnimationEditorProps {
   document: PixelDocument;
@@ -13,65 +13,6 @@ interface TileAnimationEditorProps {
   tileCount: number;
   availableTileIds?: number[];
   onChange: (animation: TileAnimationFrame[], label: string) => Promise<boolean> | boolean | undefined;
-}
-
-function integerInRange(value: string, minimum: number, maximum: number, fallback: number): number {
-  if (!value.trim()) return fallback;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? Math.max(minimum, Math.min(maximum, Math.round(parsed))) : fallback;
-}
-
-interface TileAnimationNumberInputProps {
-  'aria-label': string;
-  title: string;
-  value: number;
-  min: number;
-  max: number;
-  onCommit: (value: number) => ReturnType<TileAnimationEditorProps['onChange']>;
-}
-
-function TileAnimationNumberInput({ value, min, max, onCommit, ...labels }: TileAnimationNumberInputProps) {
-  const [draft, setDraft] = useState<string>();
-  const [pending, setPending, pendingRef] = usePointerState(false);
-  const [error, setError] = useState<string>();
-  const mounted = useRef(true);
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const editRef = useRef<{ draft: string; original: number; commit: TileAnimationNumberInputProps['onCommit'] } | undefined>(undefined);
-  const finish = async (cancel = false) => {
-    if (pendingRef.current || !mounted.current) return;
-    const edit = editRef.current;
-    if (!edit) return;
-    const next = integerInRange(edit.draft, min, max, edit.original);
-    if (cancel || next === edit.original) { editRef.current = undefined; setDraft(undefined); setError(undefined); return; }
-    setPending(true); setError(undefined);
-    try {
-      const confirmed = await edit.commit(next);
-      if (!mounted.current || editRef.current !== edit) return;
-      if (confirmed) { editRef.current = undefined; setDraft(undefined); }
-      else setError('The edit was not applied. Your draft is retained; press Escape to reset it.');
-    } catch {
-      if (mounted.current && editRef.current === edit) setError('The edit could not be confirmed. Check the animation before trying again; Escape resets this draft.');
-    } finally { if (mounted.current) setPending(false); }
-  };
-  return <><input {...labels} type="number" min={min} max={max} value={draft ?? value} readOnly={pending} aria-busy={pending} aria-invalid={Boolean(error)}
-    onChange={(event) => {
-      if (pendingRef.current) return;
-      // Retain the original revision-bound callback until this complete edit is
-      // submitted, so a concurrent canonical change still conflicts safely.
-      const edit = editRef.current ?? { draft: '', original: value, commit: onCommit };
-      edit.draft = event.currentTarget.value;
-      editRef.current = edit;
-      setDraft(edit.draft);
-      setError(undefined);
-    }}
-    onBlur={() => void finish()}
-    onKeyDown={(event) => {
-      if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      if (event.key === 'Enter' || event.key === 'Escape') {
-        event.preventDefault(); event.stopPropagation(); void finish(event.key === 'Escape');
-      }
-    }}
-  />{error && <small role="alert">{error}</small>}</>;
 }
 
 function TileAnimationPreview({ document, tileset, tile }: Pick<TileAnimationEditorProps, 'document' | 'tileset' | 'tile'>) {
@@ -195,11 +136,11 @@ export function TileAnimationFrameManager({
                 <span>Tile ID</span>
                 {availableTileIds
                   ? <select aria-label={`Animation frame ${frameIndex + 1} tile ID`} title="Existing collection tile ID" value={frame.tileId} onChange={(event) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, tileId: Number(event.currentTarget.value) } : entry), 'Edit animated tile frame')}>{availableTileIds.map((availableTileId) => <option key={availableTileId} value={availableTileId}>{availableTileId}</option>)}</select>
-                  : <TileAnimationNumberInput aria-label={`Animation frame ${frameIndex + 1} tile ID`} title="Tile ID" min={0} max={tileCount - 1} value={frame.tileId} onCommit={(tileId) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, tileId } : entry), 'Edit animated tile frame')} />}
+                  : <ConfirmedNumberInput integer aria-label={`Animation frame ${frameIndex + 1} tile ID`} title="Tile ID" min={0} max={tileCount - 1} value={frame.tileId} onCommit={(tileId) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, tileId } : entry), 'Edit animated tile frame')} />}
               </label>
               <label className="tile-animation-field">
                 <span>Duration (ms)</span>
-                <TileAnimationNumberInput aria-label={`Animation frame ${frameIndex + 1} duration in milliseconds`} title="Duration (ms)" min={1} max={60_000} value={frame.durationMs} onCommit={(durationMs) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, durationMs } : entry), 'Edit animated tile timing')} />
+                <ConfirmedNumberInput integer aria-label={`Animation frame ${frameIndex + 1} duration in milliseconds`} title="Duration (ms)" min={1} max={60_000} value={frame.durationMs} onCommit={(durationMs) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, durationMs } : entry), 'Edit animated tile timing')} />
               </label>
             </div>
             <div className="tile-animation-frame-actions" role="group" aria-label={`Animation frame ${frameIndex + 1} actions`}>

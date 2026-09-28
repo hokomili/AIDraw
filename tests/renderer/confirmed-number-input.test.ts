@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TileAnimationFrameManager } from '../../src/renderer/components/TileAnimationEditor';
+import { CollisionShapeManager } from '../../src/renderer/components/CollisionShapeManager';
 
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[], updates: 0 }));
 vi.mock('react', async (original) => ({
@@ -25,13 +26,15 @@ function descendants(value: any): ReactElement<any>[] {
 }
 const key = (value: string, overrides: Record<string, unknown> = {}) => ({ key: value, defaultPrevented: false, nativeEvent: { isComposing: false }, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides });
 const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
-function fixture() {
+function fixture(kind: 'animation' | 'collision-x' | 'collision-width' = 'animation') {
   let resolve!: (value: boolean) => void; let reject!: (error: Error) => void;
   const onChange = vi.fn(() => new Promise<boolean>((yes, no) => { resolve = yes; reject = no; }));
   const render = (durationMs = 100, commit: (...args: any[]) => Promise<boolean> = onChange) => {
-    const manager = TileAnimationFrameManager({ tileId: 0, animation: [{ tileId: 0, durationMs }], tileCount: 2, preview: null, canDropFrame: () => false, onDropFrame: vi.fn(), onDraggedFrameIndexChange: vi.fn(), onDropFrameIndexChange: vi.fn(), onChange: commit });
-    const field = descendants(manager).find((entry) => typeof entry.type === 'function' && entry.props.title === 'Duration (ms)')!;
-    hooks.cursor = 0; const tree = (field.type as (props: any) => ReactElement<any>)(field.props); const elements = descendants(tree);
+    const manager = kind === 'animation'
+      ? TileAnimationFrameManager({ tileId: 0, animation: [{ tileId: 0, durationMs }], tileCount: 2, preview: null, canDropFrame: () => false, onDropFrame: vi.fn(), onDraggedFrameIndexChange: vi.fn(), onDropFrameIndexChange: vi.fn(), onChange: commit })
+      : CollisionShapeManager({ tileId: 0, shapes: [{ id: 'hit-box', type: 'rectangle', x: durationMs, y: 0, width: durationMs, height: 10, properties: {} }], selectedIds: [], fallbackWidth: 16, fallbackHeight: 16, children: null, onSelect: vi.fn(), onChange: commit, onInvalid: vi.fn(), onDelete: vi.fn(), onDeleteSelected: vi.fn() });
+    const field = descendants(manager).find((entry) => kind === 'animation' ? typeof entry.type === 'function' && entry.props.title === 'Duration (ms)' : entry.props['aria-label'] === `Collision shape 1, ID hit-box, ${kind === 'collision-x' ? 'X' : 'width'}`)!;
+    hooks.cursor = 0; const tree = typeof field.type === 'function' ? (field.type as (props: any) => ReactElement<any>)(field.props) : field; const elements = descendants(tree);
     return { input: elements.find((entry) => entry.type === 'input')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
   };
   return { onChange, render, resolve: (value: boolean) => resolve(value), reject: () => reject(new Error('Reply lost')) };
@@ -73,5 +76,19 @@ describe('tile-animation numeric drafts', () => {
     const view = enterDraft(f, '100000'); const tab = key('Tab'); view.input.onKeyDown(tab); expect(tab.preventDefault).not.toHaveBeenCalled();
     view.input.onKeyDown(key('Enter')); expect(f.onChange).toHaveBeenCalledExactlyOnceWith([{ tileId: 0, durationMs: 60000 }], 'Edit animated tile timing'); f.resolve(false); await flush();
     f.render().input.onKeyDown(key('Escape')); expect(f.render().input.value).toBe(100);
+  });
+});
+
+describe('collision numeric drafts', () => {
+  it('allows complete signed fractional coordinates before committing one patch and retains refusal', async () => {
+    const f = fixture('collision-x'); enterDraft(f, ''); expect(f.onChange).not.toHaveBeenCalled();
+    const view = enterDraft(f, '-12.5'); expect(f.onChange).not.toHaveBeenCalled(); view.input.onBlur();
+    expect(f.onChange).toHaveBeenCalledExactlyOnceWith('hit-box', { x: -12.5 }, 'Move collision'); f.resolve(false); await flush();
+    expect(f.render().input.value).toBe('-12.5'); expect(f.render().error).toMatch(/draft.*retained/i);
+  });
+
+  it('normalizes collision dimensions to their minimum only at confirmation submission', async () => {
+    const f = fixture('collision-width'); const view = enterDraft(f, '0.25'); expect(f.onChange).not.toHaveBeenCalled(); view.input.onKeyDown(key('Enter'));
+    expect(f.onChange).toHaveBeenCalledExactlyOnceWith('hit-box', { width: 1 }, 'Resize collision'); f.resolve(true); await flush(); expect(f.render(1).input.value).toBe(1);
   });
 });

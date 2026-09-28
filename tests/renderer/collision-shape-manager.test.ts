@@ -67,7 +67,7 @@ describe("tile collision shape manager", () => {
     const before = structuredClone(shapes);
     const changes: unknown[] = []; const errors: string[] = [];
     const tree = CollisionShapeManager(manager({
-      onChange: (id, patch, label) => changes.push([id, patch, label]),
+      onChange: (id, patch, label) => { changes.push([id, patch, label]); return true; },
       onInvalid: (message) => errors.push(message),
     }).props);
     const controls = descendantElements(tree).filter((element) => element.type === 'select') as Array<ReactElement<{ onChange(event: { target: { value: string } }): void }>>;
@@ -91,8 +91,8 @@ describe("tile collision shape manager", () => {
     for (const label of ["Type", "X", "Y", "Width", "Height"]) {
       expect(markup).toContain(`<span>${label}</span>`);
     }
-    expect(markup).toContain(`aria-label="Collision shape 1, ID ${longShapeId}, X" type="number" value="-123456"`);
-    expect(markup).toContain('aria-label="Collision shape 2, ID collision-polyline-secondary, width" type="number" value="96"');
+    expect(markup.match(new RegExp(`<input[^>]*aria-label="Collision shape 1, ID ${longShapeId}, X"[^>]*>`))?.[0]).toContain('value="-123456"');
+    expect(markup.match(/<input[^>]*aria-label="Collision shape 2, ID collision-polyline-secondary, width"[^>]*>/u)?.[0]).toContain('value="96"');
     expect(markup).toContain(`aria-label="Delete collision shape 1, ID ${longShapeId}"`);
     expect(markup).toContain("Delete shape 1");
     expect(markup.indexOf(longShapeId)).toBeLessThan(markup.indexOf("collision-polyline-secondary"));
@@ -113,13 +113,13 @@ describe("tile collision shape manager", () => {
       fallbackHeight: 48,
       children: createElement("div"),
       onSelect: (ids) => selections.push(ids),
-      onChange: (shapeId, patch, label) => changes.push([shapeId, patch, label]),
+      onChange: (shapeId, patch, label) => { changes.push([shapeId, patch, label]); return true; },
       onInvalid: () => undefined,
       onDelete: (shapeId) => deletions.push(shapeId),
       onDeleteSelected: (shapeIds) => bulkDeletions.push(shapeIds),
     });
     const elements = descendantElements(tree);
-    const controls = elements.filter((element) => element.type === "input" || element.type === "select" || element.type === "button") as Array<ReactElement<Record<string, unknown>>>;
+    const controls = elements.filter((element) => element.type === "input" || element.type === "select" || element.type === "button" || typeof (element.props as Record<string, unknown>).onCommit === "function") as Array<ReactElement<Record<string, unknown>>>;
     expect(controls).toHaveLength(17);
     expect(controls.every((control) => control.props.disabled !== true && control.props.tabIndex !== -1)).toBe(true);
 
@@ -148,12 +148,13 @@ describe("tile collision shape manager", () => {
     ]);
 
     const change = (label: string, value: string) => {
+      if (typeof byLabel(label).props.onCommit === 'function') { (byLabel(label).props.onCommit as (value: number) => void)(Number(value)); return; }
       (byLabel(label).props.onChange as (event: { currentTarget: { value: string }; target: { value: string } }) => void)({ currentTarget: { value }, target: { value } });
     };
     change(`Collision shape 1, ID ${longShapeId}, type`, "ellipse");
     change(`Collision shape 1, ID ${longShapeId}, X`, "-999999");
     change(`Collision shape 1, ID ${longShapeId}, Y`, "123");
-    change(`Collision shape 1, ID ${longShapeId}, width`, "0");
+    change(`Collision shape 1, ID ${longShapeId}, width`, "1");
     change(`Collision shape 1, ID ${longShapeId}, height`, "64");
     (byLabel(`Delete collision shape 1, ID ${longShapeId}`).props.onClick as () => void)();
     (byLabel("Delete 1 selected collision shape from tile 300").props.onClick as () => void)();
