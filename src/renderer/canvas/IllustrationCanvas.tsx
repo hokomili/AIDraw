@@ -82,6 +82,7 @@ interface Gesture {
 }
 
 interface TextEditSession {
+  id: string;
   object: TextObject;
   draft: string;
 }
@@ -299,9 +300,10 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   const pathCommitPendingRef = useRef(false);
   const pointerFinishRef = useRef<Promise<void>>(Promise.resolve());
   const [textDialogPoint, setTextDialogPoint] = useState<PointSample>();
-  const [textEdit, setTextEdit] = useState<TextEditSession>();
+  const [textEdit, setTextEdit, textEditRef] = usePointerState<TextEditSession | undefined>(undefined);
+  const [textEditPending, setTextEditPending] = useState(false);
   const textEditObject = textEdit?.object;
-  const textEditObjectId = textEditObject?.id;
+  const textEditOpeningId = textEdit?.id;
   const textEditorRef = useRef<HTMLTextAreaElement>(null);
   const textEditClosingRef = useRef(false);
   const tool = useEditorStore((state) => state.selectedTool);
@@ -338,11 +340,11 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   }, [tool, setPathPoints]);
 
   useEffect(() => {
-    if (!textEditObjectId) return;
+    if (!textEditOpeningId) return;
     const editor = textEditorRef.current;
     editor?.focus({ preventScroll: true });
     editor?.setSelectionRange(0, editor.value.length);
-  }, [textEditObjectId]);
+  }, [textEditOpeningId]);
 
   const view = useMemo<ViewTransform>(() => {
     const fit = Math.min((size.width - 128) / document.artboard.width, (size.height - 112) / document.artboard.height);
@@ -603,41 +605,60 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
 
   const beginTextEdit = (object: TextObject) => {
     textEditClosingRef.current = false;
+    setTextEditPending(false);
     setGesture(undefined);
     setSelectedId(object.id);
-    setTextEdit({ object: structuredClone(object), draft: object.text });
+    setTextEdit({ id: createId('text-edit'), object: structuredClone(object), draft: object.text });
   };
 
   const cancelTextEdit = () => {
     textEditClosingRef.current = true;
+    setTextEditPending(false);
     setTextEdit(undefined);
     canvasRef.current?.focus({ preventScroll: true });
   };
 
+  const updateTextDraft = (draft: string) => {
+    const session = textEditRef.current;
+    if (session && !textEditClosingRef.current) setTextEdit({ ...session, draft });
+  };
+
   const commitTextEdit = async (restoreCanvasFocus = false) => {
-    const session = textEdit;
-    if (!session || textEditClosingRef.current) return;
+    const session = textEditRef.current;
+    if (!session || textEditClosingRef.current || !mountedRef.current) return;
+    const ownsOpening = () => mountedRef.current && textEditRef.current === session;
     textEditClosingRef.current = true;
+    setTextEditPending(true);
     if (restoreCanvasFocus) canvasRef.current?.focus({ preventScroll: true });
     const currentDocument = useEditorStore.getState().snapshot?.activeDocument;
     const currentObject = currentDocument?.kind === 'illustration' ? currentDocument.objects[session.object.id] : undefined;
-    if (currentDocument?.kind !== 'illustration' || !illustrationTextObjectIsEditable(currentDocument, currentObject)) {
-      useEditorStore.getState().notify('The text is no longer visible and unlocked. Your draft is still open.', 'warning');
-      textEditClosingRef.current = false;
-      window.requestAnimationFrame(() => textEditorRef.current?.focus({ preventScroll: true }));
-      return;
+    let committed = false;
+    try {
+      if (currentDocument?.id !== document.id || currentDocument.kind !== 'illustration' || !illustrationTextObjectIsEditable(currentDocument, currentObject)) {
+        useEditorStore.getState().notify('The text is no longer visible and unlocked in this document. Your draft is still open.', 'warning');
+      } else {
+        committed = session.draft === session.object.text || await apply('Edit text on canvas', [{
+          kind: 'illustration.object.replace',
+          object: replaceStyledText(session.object, session.draft),
+          expectedRevision: session.object.revision,
+        }], currentDocument.revision);
+      }
+    } catch {
+      if (ownsOpening()) useEditorStore.getState().notify('Text edit completion could not be confirmed. Your draft is still open; check the document before trying again.', 'warning');
     }
-    const committed = session.draft === session.object.text || await apply('Edit text on canvas', [{
-      kind: 'illustration.object.replace',
-      object: replaceStyledText(session.object, session.draft),
-      expectedRevision: session.object.revision,
-    }]);
-    if (committed) {
-      setTextEdit(undefined);
-      return;
-    }
+    if (!ownsOpening()) return;
     textEditClosingRef.current = false;
-    window.requestAnimationFrame(() => textEditorRef.current?.focus({ preventScroll: true }));
+    setTextEditPending(false);
+    if (committed) { setTextEdit(undefined); return; }
+    window.requestAnimationFrame(() => {
+      if (ownsOpening() && useEditorStore.getState().snapshot?.activeDocument?.id === document.id) textEditorRef.current?.focus({ preventScroll: true });
+    });
+  };
+
+  const onTextEditorKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancelTextEdit(); }
+    else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); event.stopPropagation(); void commitTextEdit(true); }
   };
 
   const onCanvasKeyDown = (event: ReactKeyboardEvent<HTMLCanvasElement>) => {
@@ -979,13 +1000,12 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         maxLength={MAX_ILLUSTRATION_TEXT_LENGTH}
         spellCheck={false}
         value={textEdit.draft}
+        readOnly={textEditPending}
+        aria-busy={textEditPending}
         style={textEditStyle}
-        onChange={(event) => setTextEdit((current) => current ? { ...current, draft: event.target.value } : current)}
+        onChange={(event) => updateTextDraft(event.target.value)}
         onBlur={() => void commitTextEdit()}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancelTextEdit(); }
-          else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); event.stopPropagation(); void commitTextEdit(true); }
-        }}
+        onKeyDown={onTextEditorKeyDown}
       />}
       <PlaybackLanes playbacks={playbacks} />
       <div className="canvas-ruler horizontal" /><div className="canvas-ruler vertical" />
