@@ -13,6 +13,12 @@ vi.mock('react', async (original) => ({
     return [hooks.values[index], (value: any) => { hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }];
   },
   useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
+  useCallback: (callback: unknown) => callback,
+  useLayoutEffect: (setup: () => (() => void) | undefined, dependencies: unknown[]) => {
+    const index = hooks.cursor++; const previous = hooks.values[index];
+    if (previous && dependencies.every((value, i) => value === previous[i])) return;
+    hooks.values[index] = dependencies; const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup);
+  },
   useEffect: (setup: () => (() => void) | undefined, dependencies: unknown[]) => {
     const index = hooks.cursor++; const previous = hooks.values[index];
     if (previous && dependencies.every((value, i) => value === previous[i])) return;
@@ -32,6 +38,8 @@ function render(props: Parameters<typeof BitmapTextDialog>[0]) {
     file: elements.find((entry) => entry.type === 'input' && entry.props.type === 'file')!.props,
     font: elements.find((entry) => entry.type === 'select')!.props,
     scale: elements.find((entry) => entry.type === 'input' && entry.props.type === 'number')!.props,
+    numbers: elements.filter((entry) => entry.type === 'input' && entry.props.type === 'number').map((entry) => entry.props),
+    align: elements.filter((entry) => entry.type === 'select')[1].props,
     error: elements.find((entry) => entry.props.role === 'alert')?.props.children,
   };
 }
@@ -92,6 +100,26 @@ describe('bitmap text source callbacks', () => {
     chooseFile(render(p), Promise.resolve(importedFont())); await flush(); expect(p.onFontsReplace).toHaveBeenCalledOnce();
     hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); apply.resolve(true); await flush();
     expect(p.onSelectedFontChange).not.toHaveBeenCalled();
+  });
+
+  it('paints the latest complete text and options before a rerender', async () => {
+    const p = props(); const view = render(p); view.text.onChange({ target: { value: 'NEW' } }); view.numbers[0].onChange({ target: { value: '2' } }); view.numbers[1].onChange({ target: { value: '3' } }); view.numbers[2].onChange({ target: { value: '4' } }); view.align.onChange({ target: { value: 'center' } }); view.paint.onClick(); await flush();
+    expect(p.onSubmit).toHaveBeenCalledExactlyOnceWith({ text: 'NEW', fontId: p.fonts[0].id, scale: 2, letterSpacing: 3, lineSpacing: 4, align: 'center' });
+  });
+
+  it('refuses empty or over-budget drafts even when the Paint callback predates the edit', () => {
+    const p = props(); const old = render(p); old.text.onChange({ target: { value: ' ' } }); old.paint.onClick(); expect(p.onSubmit).not.toHaveBeenCalled();
+    p.fonts[0] = { ...p.fonts[0], lineHeight: 64, glyphs: { X: { width: 64, advance: 64, rows: Array.from({ length: 64 }, () => '#'.repeat(64)) } } };
+    render(p).text.onChange({ target: { value: 'X' } }); const small = render(p); small.scale.onChange({ target: { value: '16' } }); small.paint.onClick(); expect(p.onSubmit).not.toHaveBeenCalled(); expect(render(p).error).toMatch(/1,000,000 scaled ink cells/);
+  });
+
+  it('uses the just-selected font before the controlled selection prop updates', async () => {
+    const p = props(); p.fonts.push({ ...createDefaultBitmapFont(), id: 'second', name: 'Second' }); const old = render(p); old.font.onChange({ target: { value: 'second' } }); old.paint.onClick(); await flush();
+    expect(p.onSubmit.mock.calls[0][0].fontId).toBe('second');
+  });
+
+  it('closes once when an old Cancel callback is invoked again', () => {
+    const p = props(); const view = render(p); view.cancel.onClick(); view.cancel.onClick(); expect(p.onClose).toHaveBeenCalledOnce();
   });
 
   it('retains editable text and reports ambiguous paint failure without an unhandled rejection', async () => {

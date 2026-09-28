@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Bitmap-text latest-input admission
+
+Bitmap text keeps one synchronous draft for content, scale, spacing and anchor, plus the latest font-choice intent. Paint reads those values before repaint and validates their actual mapped/visible ink and existing cell budget, reusing the rendered preview only when its draft and font still match. A blank or oversized new draft cannot submit an older valid preview. The renderer retains memoized preview dependencies on actual scalar geometry. Dialog cleanup retires ownership in the layout phase, and repeated Close/Manage callbacks close only once. Existing paint/import serialization, canonical placement/source guards and lock lifetimes remain unchanged.
+
 ### Gradient numeric staging and row retirement
 
 Gradient coordinates and stop position/opacity percentages keep confirmed local numeric drafts. Enter/blur stages a complete finite value; only the existing Apply gradient action submits a canonical change. Focusing a numeric field captures the source fill before later canonical refresh. Empty/incomplete values restore their original number without staging zero, and percentage fields plus the CSS preview preserve fractional precision. Reset, confirmed Apply and stop insertion/deletion retire local numeric drafts. A synchronous draft version also retires old numeric/color/delete callbacks before repaint, preventing an old row index from editing a different stop after structural changes. Existing source confirmation, alpha and 2–32 stop limits remain authority.
@@ -488,3 +492,6 @@ September 29 gradient draft ownership: 22 distinct focused gradient/color checks
 
 
 September 29 gradient numeric staging: 36 distinct focused gradient/color/shared-number checks plus typecheck/lint pass. Two predecessor cases reproduce empty-coordinate zero staging and rounded displayed percentages; the signed-fraction/source control already passed. A reset fixture initially asserted a new implementation key; it was corrected to model key lifecycle and assert the restored value, which also passed on the predecessor. One intermediate implementation case reproduced an old numeric row callback changing the next stop after deletion; synchronous version retirement fixes it and final coverage also checks old color/delete callbacks. Fractional CSS preview, explicit Reset, source capture and existing confirmation/alpha checks pass. Native numeric typing/focus/IME/layout/rendering/IPC acceptance remains deferred.
+
+
+September 29 bitmap-text latest-input admission: 19 focused dialog/core-budget/pixel-source checks plus typecheck/lint pass. Four predecessor cases reproduce old text/options, old nonempty input after clearing, old selected font and repeated Close. The combined empty/budget predecessor case stopped at empty input; its final budget assertion now passes alongside the existing allocation-bound checks. Corrected coverage also retains import/paint exclusion, read cancellation, retired completion and explicit uncertainty retry. The component fixture now models synchronous refs and layout effects. Native input/font selection/preview/focus/IPC acceptance remains deferred.
