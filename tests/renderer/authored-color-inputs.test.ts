@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_TEXT_STYLE, HUMAN_ACTOR, IDENTITY_TRANSFORM, applyTextStyleRange, applyTransaction, createId, createIllustrationDocument, createPixelDocument, nowIso, replaceStyledText, textStyleAt, type TextObject, type AIDrawDocument, type CanvasOperation, type IllustrationDocument } from '@aidraw/core';
+import { DEFAULT_TEXT_STYLE, MAX_ILLUSTRATION_TEXT_LENGTH, HUMAN_ACTOR, IDENTITY_TRANSFORM, applyTextStyleRange, applyTransaction, createId, createIllustrationDocument, createPixelDocument, nowIso, replaceStyledText, textStyleAt, type TextObject, type AIDrawDocument, type CanvasOperation, type IllustrationDocument } from '@aidraw/core';
 import { colorWithRgb } from '../../src/common/palette-color';
 import { colorWithOpacity } from '../../src/common/color';
 import { planAnimationTagEdit } from '../../src/common/animation-tag-edit';
@@ -11,7 +11,7 @@ import { planAnimationTagEdit } from '../../src/common/animation-tag-edit';
 const app = ts.createSourceFile('App.tsx', readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const pixel = ts.createSourceFile('PixelCanvas.tsx', readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 function evaluate(expression: string, context: Record<string, unknown>) {
-  return runInNewContext(ts.transpileModule(`(${expression})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { React: { createElement }, structuredClone, colorWithRgb, colorWithOpacity, createId, ...context });
+  return runInNewContext(ts.transpileModule(`(${expression})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { React: { createElement }, structuredClone, MAX_ILLUSTRATION_TEXT_LENGTH, colorWithRgb, colorWithOpacity, createId, ...context });
 }
 function descendants(value: any): ReactElement<any>[] {
   if (Array.isArray(value)) return value.flatMap(descendants);
@@ -23,6 +23,9 @@ function panel(name: string, props: Record<string, unknown>, context: Record<str
   const renderComponent = evaluate(component.getText(app), {
     Lock: 'span', Unlock: 'span', Trash2: 'span',
     useState(initial: any) { const index = cursor++; if (!(index in values)) values[index] = typeof initial === 'function' ? initial() : initial; return [values[index], (next: any) => { values[index] = typeof next === 'function' ? next(values[index]) : next; }]; },
+    useRef(initial: any) { const index = cursor++; return values[index] ?? (values[index] = { current: initial }); },
+    useLayoutEffect() {},
+    usePointerState(initial: any) { const index = cursor++; if (!(index in values)) values[index] = { current: initial }; const ref = values[index]; return [ref.current, (next: any) => { ref.current = typeof next === 'function' ? next(ref.current) : next; }, ref]; },
     ...context,
   });
   return () => { cursor = 0; return descendants(renderComponent(props)); };

@@ -985,3 +985,7 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
   .tilemap-storage-options, .pixel-creation-size-review { grid-template-columns: minmax(0, 1fr); }
   .pixel-creation-size-review strong, .pixel-creation-size-review span { grid-column: 1; }
 }
+
+.text-style-fields { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: 8px; }
+.text-draft-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.text-draft-actions > button { flex: 1 1 auto; }

@@ -11,6 +11,7 @@ import { CopyTextButton } from './components/CopyTextButton';
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useId,
   useMemo,
   useRef,
@@ -96,6 +97,7 @@ import type {
 import {
   HUMAN_ACTOR,
   IDENTITY_TRANSFORM,
+  MAX_ILLUSTRATION_TEXT_LENGTH,
   MAX_TILEMAP_LAYER_OFFSET,
   MAX_TILESET_DRAWING_OFFSET,
   applyTextStyleRange,
@@ -2911,16 +2913,59 @@ function GradientEditor({ fill, newColor, onApply }: { fill: GradientFill; newCo
   );
 }
 
-function TextInspector({ object, onReplace }: { object: TextObject; onReplace: (object: TextObject, label: string) => void }) {
-  const [draftText, setDraftText] = useState(object.text);
-  const [selection, setSelection] = useState({ start: 0, end: object.text.length });
+function TextInspector({ object, onReplace }: { object: TextObject; onReplace: (object: TextObject, label: string) => Promise<boolean> | boolean | undefined }) {
+  type Edit = { text: string; object: TextObject; commit: typeof onReplace };
+  const [edit, setEdit, editRef] = usePointerState<Edit | undefined>(undefined);
+  const [chosen, setChosen, chosenRef] = usePointerState({ text: object.text, start: 0, end: object.text.length });
+  const [pending, setPending, pendingRef] = usePointerState(false);
+  const [error, setError] = useState<string>();
+  const mounted = useRef(true);
+  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const draftText = edit?.text ?? object.text;
+  const selection = chosen.text === object.text ? chosen : { start: 0, end: 0 };
   const style = textStyleAt(object, selection.start);
-  const applyStyle = (patch: Parameters<typeof applyTextStyleRange>[3], label: string) => { if (selection.end > selection.start) onReplace(applyTextStyleRange(object, selection.start, selection.end, patch), label); };
+  const styleBlocked = pending || Boolean(edit);
+  const canStyle = () => mounted.current && !pendingRef.current && !editRef.current;
+  const reset = () => { if (!mounted.current || pendingRef.current) return; setEdit(undefined); setError(undefined); };
+  const changeText = (text: string) => {
+    if (!mounted.current || pendingRef.current) return;
+    setEdit((current) => ({ text, object: current?.object ?? object, commit: current?.commit ?? onReplace })); setError(undefined);
+  };
+  const transact = async (next: TextObject, label: string, commit = onReplace) => {
+    if (!mounted.current || pendingRef.current) return false;
+    setPending(true); setError(undefined);
+    try {
+      const confirmed = await commit(next, label);
+      if (mounted.current && !confirmed) setError('The text change was not applied. An unfinished draft is retained; Reset uses the current text.');
+      return Boolean(confirmed);
+    } catch {
+      if (mounted.current) setError('The text change could not be confirmed. Check the current text before trying again.');
+      return false;
+    } finally { if (mounted.current) setPending(false); }
+  };
+  const applyText = async () => {
+    const submitted = editRef.current;
+    if (!mounted.current || pendingRef.current || !submitted) return;
+    if (submitted.text.length > MAX_ILLUSTRATION_TEXT_LENGTH) { setError(`Text is limited to ${MAX_ILLUSTRATION_TEXT_LENGTH.toLocaleString()} characters.`); return; }
+    if (submitted.text === submitted.object.text) { reset(); return; }
+    if (await transact(replaceStyledText(submitted.object, submitted.text), 'Edit text', submitted.commit)) {
+      if (mounted.current) setEdit(undefined);
+    }
+  };
+  const replace = (next: TextObject, label: string) => canStyle() ? transact(next, label) : Promise.resolve(false);
+  const applyStyle = (patch: Parameters<typeof applyTextStyleRange>[3], label: string) => {
+    if (!canStyle()) return Promise.resolve(false);
+    const current = chosenRef.current.text === object.text ? chosenRef.current : { start: 0, end: 0 };
+    return current.end > current.start ? replace(applyTextStyleRange(object, current.start, current.end, patch), label) : Promise.resolve(false);
+  };
   return (
-    <div className="typography-editor">
+    <div className="typography-editor" aria-busy={pending}>
       <div className="section-heading"><span>Typography</span><small>{selection.end > selection.start ? `${selection.start}–${selection.end}` : "Select text to style"}</small></div>
-      <label className="field"><span>Text</span><textarea value={draftText} onChange={(event) => setDraftText(event.target.value)} onSelect={(event) => setSelection({ start: event.currentTarget.selectionStart, end: event.currentTarget.selectionEnd })} /></label>
-      <button className="primary-button" disabled={draftText === object.text} onClick={() => onReplace(replaceStyledText(object, draftText), "Edit text")}>Apply text</button>
+      <label className="field"><span>Text</span><textarea maxLength={MAX_ILLUSTRATION_TEXT_LENGTH} value={draftText} readOnly={pending} onChange={(event) => changeText(event.target.value)} onSelect={(event) => { if (canStyle()) setChosen({ text: object.text, start: event.currentTarget.selectionStart, end: event.currentTarget.selectionEnd }); }} /></label>
+      <div className="text-draft-actions"><button type="button" disabled={pending || !edit} onClick={reset}>Reset text draft</button><button type="button" className="primary-button" disabled={pending || !edit} onClick={() => void applyText()}>Apply text</button></div>
+      {error && <small role="alert">{error}</small>}
+      {edit && <small>Apply or reset the text draft before changing typography.</small>}
+      <fieldset className="text-style-fields" disabled={styleBlocked}>
       <div className="two-fields">
         <label className="field"><span>Font</span><input key={`${object.revision}:font:${selection.start}`} defaultValue={style.fontFamily} onBlur={(event) => applyStyle({ fontFamily: event.target.value.trim() || "Segoe UI" }, "Style text range")} /></label>
         <label className="field"><span>Size</span><input key={`${object.revision}:size:${selection.start}`} type="number" min="1" max="500" defaultValue={style.fontSize} onBlur={(event) => applyStyle({ fontSize: Math.max(1, Math.min(500, Number(event.target.value))) }, "Style text range")} /></label>
@@ -2928,16 +2973,17 @@ function TextInspector({ object, onReplace }: { object: TextObject; onReplace: (
         <label className="field"><span>Tracking</span><input key={`${object.revision}:tracking:${selection.start}`} type="number" min="-20" max="100" defaultValue={style.letterSpacing} onBlur={(event) => applyStyle({ letterSpacing: Math.max(-20, Math.min(100, Number(event.target.value))) }, "Style text range")} /></label>
       </div>
       <div className="typography-style-row">
-        <label><input type="checkbox" checked={style.fontStyle === "italic"} disabled={selection.end <= selection.start} onChange={(event) => applyStyle({ fontStyle: event.target.checked ? "italic" : "normal" }, "Style text range")} /> Italic</label>
-        <label><input type="checkbox" checked={Boolean(style.underline)} disabled={selection.end <= selection.start} onChange={(event) => applyStyle({ underline: event.target.checked }, "Style text range")} /> Underline</label>
-        <input aria-label="Text range color" type="color" value={style.color.slice(0, 7)} disabled={selection.end <= selection.start} onChange={(event) => applyStyle((current) => ({ color: colorWithRgb(current.color, event.target.value) }), "Style text range")} />
+        <label><input type="checkbox" checked={style.fontStyle === "italic"} disabled={styleBlocked || selection.end <= selection.start} onChange={(event) => applyStyle({ fontStyle: event.target.checked ? "italic" : "normal" }, "Style text range")} /> Italic</label>
+        <label><input type="checkbox" checked={Boolean(style.underline)} disabled={styleBlocked || selection.end <= selection.start} onChange={(event) => applyStyle({ underline: event.target.checked }, "Style text range")} /> Underline</label>
+        <input aria-label="Text range color" type="color" value={style.color.slice(0, 7)} disabled={styleBlocked || selection.end <= selection.start} onChange={(event) => applyStyle((current) => ({ color: colorWithRgb(current.color, event.target.value) }), "Style text range")} />
       </div>
-      <div className="align-grid text-align-grid">{(["left", "center", "right", "justify"] as const).map((align) => <button className={object.align === align ? "is-active" : ""} key={align} onClick={() => onReplace({ ...object, align }, "Align text")}>{align}</button>)}</div>
+      <div className="align-grid text-align-grid">{(["left", "center", "right", "justify"] as const).map((align) => <button className={object.align === align ? "is-active" : ""} key={align} onClick={() => replace({ ...object, align }, "Align text")}>{align}</button>)}</div>
       <div className="transform-grid">
-        <label><span>Box width</span><input key={`${object.revision}:text-width`} type="number" min="1" max="8192" defaultValue={object.width} onBlur={(event) => onReplace({ ...object, width: Math.max(1, Number(event.target.value)) }, "Resize text box")} /></label>
-        <label><span>Box height</span><input key={`${object.revision}:text-height`} type="number" min="1" max="8192" defaultValue={object.height} onBlur={(event) => onReplace({ ...object, height: Math.max(1, Number(event.target.value)) }, "Resize text box")} /></label>
-        <label><span>Line height</span><input key={`${object.revision}:line-height`} type="number" min="0.5" max="5" step="0.05" defaultValue={object.lineHeight} onBlur={(event) => onReplace({ ...object, lineHeight: Math.max(0.5, Math.min(5, Number(event.target.value))) }, "Change line height")} /></label>
+        <label><span>Box width</span><input key={`${object.revision}:text-width`} type="number" min="1" max="8192" defaultValue={object.width} onBlur={(event) => replace({ ...object, width: Math.max(1, Number(event.target.value)) }, "Resize text box")} /></label>
+        <label><span>Box height</span><input key={`${object.revision}:text-height`} type="number" min="1" max="8192" defaultValue={object.height} onBlur={(event) => replace({ ...object, height: Math.max(1, Number(event.target.value)) }, "Resize text box")} /></label>
+        <label><span>Line height</span><input key={`${object.revision}:line-height`} type="number" min="0.5" max="5" step="0.05" defaultValue={object.lineHeight} onBlur={(event) => replace({ ...object, lineHeight: Math.max(0.5, Math.min(5, Number(event.target.value))) }, "Change line height")} /></label>
       </div>
+      </fieldset>
       <small>Double-click visible unlocked text on the canvas, or select it and press Enter, to edit content in place. Range typography remains in this inspector. Text wraps to the box width; explicit line breaks, per-range style, alignment, tracking, and underline render identically in the editor and headless export.</small>
     </div>
   );
@@ -3685,7 +3731,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
       </div>
       <ObjectFilterStack object={object} onReplace={replace} />
       {object.type === "text" && (
-        <TextInspector key={`${object.id}:${object.revision}:text`} object={object} onReplace={replace} />
+        <TextInspector key={`${document.id}:${object.id}:text`} object={object} onReplace={replace} />
       )}
       {object.type === "image" && (
         <>
