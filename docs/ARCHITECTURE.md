@@ -1,5 +1,7 @@
 # Architecture
 
+Focused pixel canvases move selected pixel/tile contents with arrow keys (one cell) or Shift+arrow (ten cells), using the existing guarded transform, human lock and canonical history. Modified/composing/handled keys, empty selections and non-canvas targets remain untouched. At most one keyboard move waits at a time; further key repeats are consumed until it settles, while a new command cancels the pending ownership. Escape retires a waiting move. Completion tokens prevent an older reply clearing a newer pending command. Finite clipping follows the existing transform warning/Undo behavior; no operation or file schema changes.
+
 Clear and Select All selection commands now begin a new canvas action before changing or validating the selection. This retires held/waiting drawing, pauses frame preview and invalidates older frame-action replies. Toolbar Clear follows the same path. An unsupported infinite or oversized Select All preserves the current selection while still cancelling the superseded drawing gesture.
 
 Shared symmetry expansion now checks its one-million authored-variant ceiling before reading or copying source points, including the no-symmetry copy path. Reflected points stream directly into the ordered final-value map instead of first building a complete intermediate variant array. This covers bitmap-text painting and other non-pointer callers as well as preview callers; text exceeding the bound fails before acquiring a paint lock.

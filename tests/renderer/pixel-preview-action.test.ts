@@ -53,7 +53,7 @@ describe('production preview allocation admission (source, not native dispatch)'
     const pending = new Promise<{ acquired: boolean; lockId: string }>((yes) => { resolve = yes; });
     const lockPromiseRef = { current: pending as typeof pending | undefined }; const gestureContextRef = { current: {} as object | undefined };
     const releaseHumanLock = vi.fn(async () => undefined); const applyGuarded = vi.fn();
-    const context: Record<string, unknown> = { ...f.context, lockPromiseRef, gestureContextRef, mapObjectGestureRef: {}, gestureEpochRef: { current: 1 }, panGestureRef: {}, mapTileGesturePlanRef: {}, wangTerrainGesturePlanRef: {}, lassoDraftRef: {},
+    const context: Record<string, unknown> = { ...f.context, lockPromiseRef, gestureContextRef, selectionNudgePendingRef: {}, mapObjectGestureRef: {}, gestureEpochRef: { current: 1 }, panGestureRef: {}, mapTileGesturePlanRef: {}, wangTerrainGesturePlanRef: {}, lassoDraftRef: {},
       useCallback: (callback: unknown) => callback, cancelPixelGesture, window: { aidraw: { releaseHumanLock } }, applyGuarded,
       setStart: vi.fn(), setBulkPreview: vi.fn(), setLassoPath: vi.fn(), setSelectionOffset: vi.fn(), setLockPromise: vi.fn(), setMapObjectGesture: vi.fn(),
     };

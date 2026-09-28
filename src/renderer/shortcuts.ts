@@ -52,6 +52,7 @@ const fixedShortcutSections: ShortcutSection[] = [
       { id: 'edit-text', label: 'Edit selected illustration text', keys: ['Enter'], scope: 'illustration' },
       { id: 'select-all-pixels', label: 'Select all finite pixel cells', keys: ['Ctrl/Cmd + A'], scope: 'pixel', fixedReason: nativeMenuReason },
       { id: 'clear-pixels', label: 'Clear pixel selection or cancel a canvas gesture', keys: ['Escape'], scope: 'pixel' },
+      { id: 'move-pixel-selection', label: 'Move selected pixels or tiles on the focused canvas (1 cell; Shift: 10)', keys: ['Arrow keys', 'Shift + Arrow keys'], scope: 'pixel', fixedReason: 'Fixed canvas editing keys; available when a pixel or tile selection exists.' },
     ],
   },
   {
@@ -129,5 +130,15 @@ export function toolRailFocusIndex(key: string, currentIndex: number, count: num
   if (key === 'End') return count - 1;
   if (key === 'ArrowDown') return currentIndex < 0 ? 0 : (currentIndex + 1) % count;
   if (key === 'ArrowUp') return currentIndex < 0 ? count - 1 : (currentIndex - 1 + count) % count;
+  return undefined;
+}
+
+export function pixelSelectionNudgeOffset(event: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'altKey' | 'ctrlKey' | 'metaKey' | 'isComposing' | 'defaultPrevented'>): { x: number; y: number } | undefined {
+  if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return undefined;
+  const step = event.shiftKey ? 10 : 1;
+  if (event.key === 'ArrowLeft') return { x: -step, y: 0 };
+  if (event.key === 'ArrowRight') return { x: step, y: 0 };
+  if (event.key === 'ArrowUp') return { x: 0, y: -step };
+  if (event.key === 'ArrowDown') return { x: 0, y: step };
   return undefined;
 }

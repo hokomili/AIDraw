@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
 import { usePointerState } from './use-pointer-state';
 import { createSpriteFrameActionGuard } from '../sprite-frame-action';
 import { useSpriteTimeline } from '../use-sprite-timeline';
 import { resolveReusableStamp, reusableStampChoiceFromValue, reusableStampOptionValue, type ReusableStampChoice } from '../stamp-selection';
 import { resolveWritableMapTileLayer } from './map-layer-target';
 import { createGridSelectionFilter } from '../../common/grid-selection-filter';
+import { pixelSelectionNudgeOffset } from '../shortcuts';
 import { assertPixelPreviewWork, mergePixelPreviewPoints, pixelPreviewLineLength } from '../../common/pixel-preview';
 import { isMapCanvasTool } from '../map-tool-availability';
 import { mapObjectLayerWriteError } from '../map-object-editing';
@@ -271,6 +272,7 @@ function frameChanges(tool: string, start: PixelPoint, end: PixelPoint): PixelPo
 
 export function PixelCanvas({ document }: { document: PixelDocument }) {
   const filterSelectedPoints = useMemo(createGridSelectionFilter, []);
+  const selectionNudgePendingRef = useRef<object | undefined>(undefined);
   const asset = document.pixelAssets[document.activeAssetId];
   const tileset = asset?.type === 'tileset' ? asset : undefined;
   const tilesetPreviewSourceId = tileset?.spriteAssetId;
@@ -308,7 +310,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const [tileStampChoice, updateTileStampChoice] = useState<ReusableStampChoice>();
   const setTileStampChoice = (choice: ReusableStampChoice) => { stampChoiceIntent.current += 1; updateTileStampChoice(choice); };
   const setActiveTileStampId = (id: string | undefined) => setTileStampChoice(id === undefined ? undefined : { kind: 'saved', id });
-  const [lockPromise, setLockPromise, lockPromiseRef] = usePointerState<Promise<{ acquired: boolean; lockId?: string }> | undefined>(undefined);
+  const [, setLockPromise, lockPromiseRef] = usePointerState<Promise<{ acquired: boolean; lockId?: string }> | undefined>(undefined);
   const panGestureRef = useRef<{ clientX: number; clientY: number; origin: PixelPoint } | undefined>(undefined);
   const gestureEpochRef = useRef(0);
   const gestureContextRef = useRef<PixelGestureContext | undefined>(undefined);
@@ -1327,6 +1329,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const pendingLocks = [lockPromiseRef.current, mapObjectGestureRef.current?.lockPromise].filter((value): value is Promise<{ acquired: boolean; lockId?: string }> => Boolean(value));
     return cancelPixelGesture(() => {
       gestureEpochRef.current += 1;
+      selectionNudgePendingRef.current = undefined;
       gestureContextRef.current = undefined;
       panGestureRef.current = undefined;
       lockPromiseRef.current = undefined; mapObjectGestureRef.current = undefined;
@@ -1860,6 +1863,22 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     else setPan((current) => ({ x: current.x - event.deltaX, y: current.y - event.deltaY }));
   };
 
+  const onCanvasKeyDown = (event: ReactKeyboardEvent<HTMLCanvasElement>) => {
+    if (event.defaultPrevented || event.target !== event.currentTarget) return;
+    if (event.key === 'Escape' && (startRef.current || mapObjectGestureRef.current || lockPromiseRef.current || selectionOffsetRef.current || selectionNudgePendingRef.current)) {
+      event.preventDefault(); event.stopPropagation(); void cancelGesture(); return;
+    }
+    const offset = pixelSelectionNudgeOffset(event.nativeEvent);
+    if (!offset || !selectionRef.current.length || (!sprite && !tilemap)) return;
+    event.preventDefault(); event.stopPropagation();
+    if (selectionNudgePendingRef.current) return;
+    // Starting the transform cancels the previous gesture before this command owns the pending slot.
+    const pending = transformSelection('move', offset); const token = {};
+    selectionNudgePendingRef.current = token;
+    void pending.catch(() => notify('Could not confirm the selection move. Check the canvas before trying again.', 'warning'))
+      .finally(() => { if (selectionNudgePendingRef.current === token) selectionNudgePendingRef.current = undefined; });
+  };
+
   const pauseFramePlayback = (resetDirection = true) => {
     if (framePlaybackTimer.current !== undefined) window.clearTimeout(framePlaybackTimer.current);
     framePlaybackTimer.current = undefined;
@@ -2149,6 +2168,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         role="application"
         aria-label={`Pixel-art canvas for ${document.name}`}
         aria-describedby="aidraw-canvas-keyboard-help"
+        aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown"
         tabIndex={0}
         className={`drawing-canvas pixel-canvas tool-${tool}`}
         style={{ width: size.width, height: size.height }}
@@ -2157,7 +2177,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         onPointerUp={(event) => void finish(event)}
         onPointerCancel={() => void cancelGesture()}
         onPointerLeave={() => !start && setCursor(undefined)}
-        onKeyDown={(event) => { if (event.key === 'Escape' && (start || mapObjectGesture || lockPromise || selectionOffset)) { event.preventDefault(); event.stopPropagation(); void cancelGesture(); } }}
+        onKeyDown={onCanvasKeyDown}
         onWheel={onWheel}
       />
       <PlaybackLanes playbacks={playbacks} />

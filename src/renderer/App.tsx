@@ -6064,7 +6064,7 @@ export function App() {
   return (
     <div className={`app-shell${workspaceLayoutPreferences.inspectorCollapsed ? " is-inspector-collapsed" : ""}`} style={shellStyle}>
       <button type="button" className="skip-to-canvas" onClick={() => globalThis.document.getElementById("aidraw-canvas")?.focus()}>Skip to canvas</button>
-      <span id="aidraw-canvas-keyboard-help" className="visually-hidden">Press F1 for keyboard shortcuts. Use the focus-visible Skip to canvas control to return directly to this drawing surface.</span>
+      <span id="aidraw-canvas-keyboard-help" className="visually-hidden">Press F1 for keyboard shortcuts. Use the focus-visible Skip to canvas control to return directly to this drawing surface.{document.kind === "pixel" && " With a pixel or tile selection, arrow keys move its contents one cell; hold Shift for ten cells. Escape cancels a pending move. Moves beyond finite canvas edges are clipped and can be undone."}</span>
       <TopBar
         inspectorCollapsed={workspaceLayoutPreferences.inspectorCollapsed}
         onOpenShortcuts={() => setShortcutReferenceOpen(true)}
