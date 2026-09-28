@@ -991,3 +991,5 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .text-draft-actions > button { flex: 1 1 auto; }
 
 .guide-position-field { min-width: 0; display: grid; gap: 3px; }
+
+.gradient-actions { flex-wrap: wrap; }

@@ -2921,30 +2921,60 @@ function ArtboardInspector({ document }: { document: IllustrationDocument }) {
 
 type GradientFill = Extract<PaintStyle, { kind: "linear-gradient" | "radial-gradient" }>;
 
-function GradientEditor({ fill, newColor, onApply }: { fill: GradientFill; newColor: string; onApply: (fill: GradientFill) => void }) {
-  const [draft, setDraft] = useState(() => structuredClone(fill));
-  const updateStop = (index: number, patch: Partial<GradientFill["stops"][number]>) => setDraft((current) => ({ ...current, stops: current.stops.map((stop, stopIndex) => stopIndex === index ? { ...stop, ...patch } : stop) }));
-  const addStop = () => {
-    const ordered = [...draft.stops].sort((left, right) => left.offset - right.offset); let offset = 0.5; let gap = -1;
+function GradientEditor({ fill, newColor, onApply }: { fill: GradientFill; newColor: string; onApply: (fill: GradientFill) => Promise<boolean> | boolean | undefined }) {
+  type Edit = { value: GradientFill; original: GradientFill; commit: typeof onApply };
+  const [edit, setEdit, editRef] = usePointerState<Edit | undefined>(undefined);
+  const [pending, setPending, pendingRef] = usePointerState(false);
+  const [error, setError] = useState<string>();
+  const mounted = useRef(true);
+  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const draft = edit?.value ?? fill;
+  const updateDraft = (update: (value: GradientFill) => GradientFill) => {
+    if (!mounted.current || pendingRef.current) return;
+    const current = editRef.current; const value = current?.value ?? fill; const next = update(value);
+    if (next === value) return;
+    setEdit({ value: next, original: current?.original ?? fill, commit: current?.commit ?? onApply }); setError(undefined);
+  };
+  const reset = () => { if (!mounted.current || pendingRef.current) return; setEdit(undefined); setError(undefined); };
+  const updateStop = (index: number, patch: Partial<GradientFill["stops"][number]>) => updateDraft((current) => ({ ...current, stops: current.stops.map((stop, stopIndex) => stopIndex === index ? { ...stop, ...patch } : stop) }));
+  const addStop = () => updateDraft((current) => {
+    if (current.stops.length >= 32) return current;
+    const ordered = [...current.stops].sort((left, right) => left.offset - right.offset); let offset = 0.5; let gap = -1;
     for (let index = 1; index < ordered.length; index += 1) { const candidate = ordered[index].offset - ordered[index - 1].offset; if (candidate > gap) { gap = candidate; offset = (ordered[index].offset + ordered[index - 1].offset) / 2; } }
-    setDraft((current) => ({ ...current, stops: [...current.stops, { offset, color: newColor, opacity: 1 }].sort((left, right) => left.offset - right.offset) }));
+    return { ...current, stops: [...current.stops, { offset, color: newColor, opacity: 1 }].sort((left, right) => left.offset - right.offset) };
+  });
+  const applyGradient = async () => {
+    const submitted = editRef.current;
+    if (!mounted.current || pendingRef.current || !submitted) return;
+    if (JSON.stringify(submitted.value) === JSON.stringify(submitted.original)) { reset(); return; }
+    setPending(true); setError(undefined);
+    try {
+      const confirmed = await submitted.commit({ ...submitted.value, stops: [...submitted.value.stops].sort((left, right) => left.offset - right.offset) });
+      if (!mounted.current) return;
+      if (confirmed) setEdit(undefined);
+      else setError('The gradient was not applied. Your draft is retained; Reset uses the current gradient.');
+    } catch {
+      if (mounted.current) setError('The gradient could not be confirmed. Check the current gradient before trying again.');
+    } finally { if (mounted.current) setPending(false); }
   };
   const cssStops = [...draft.stops].sort((left, right) => left.offset - right.offset).map((stop) => `${colorWithOpacity(stop.color, stop.opacity)} ${Math.round(stop.offset * 100)}%`).join(", ");
   return (
-    <div className="gradient-editor">
+    <div className="gradient-editor" aria-busy={pending}>
       <div className="gradient-preview" style={{ background: draft.kind === "radial-gradient" ? `radial-gradient(circle, ${cssStops})` : `linear-gradient(90deg, ${cssStops})` }} />
       <div className="gradient-coordinates">
-        {(["x1", "y1", "x2", "y2"] as const).map((key) => <label key={key}><span>{key.toUpperCase()}</span><input type="number" value={draft[key]} onChange={(event) => setDraft((current) => ({ ...current, [key]: Number(event.target.value) }))} /></label>)}
+        {(["x1", "y1", "x2", "y2"] as const).map((key) => <label key={key}><span>{key.toUpperCase()}</span><input type="number" readOnly={pending} value={draft[key]} onChange={(event) => updateDraft((current) => ({ ...current, [key]: Number(event.target.value) }))} /></label>)}
       </div>
       <div className="gradient-stop-list">
         {draft.stops.map((stop, index) => <div className="gradient-stop-row" key={index}>
-          <input aria-label={`Gradient stop ${index + 1} color`} type="color" value={stop.color.slice(0, 7)} onChange={(event) => updateStop(index, { color: colorWithRgb(stop.color, event.target.value) })} />
-          <label><span>Position</span><input type="number" min="0" max="100" value={Math.round(stop.offset * 100)} onChange={(event) => updateStop(index, { offset: Math.max(0, Math.min(1, Number(event.target.value) / 100)) })} /></label>
-          <label><span>Opacity</span><input type="number" min="0" max="100" value={Math.round((stop.opacity ?? 1) * 100)} onChange={(event) => updateStop(index, { opacity: Math.max(0, Math.min(1, Number(event.target.value) / 100)) })} /></label>
-          <button title="Delete gradient stop" disabled={draft.stops.length <= 2} onClick={() => setDraft((current) => ({ ...current, stops: current.stops.filter((_, stopIndex) => stopIndex !== index) }))}><Trash2 size={12} /></button>
+          <input aria-label={`Gradient stop ${index + 1} color`} type="color" disabled={pending} value={stop.color.slice(0, 7)} onChange={(event) => updateStop(index, { color: colorWithRgb(stop.color, event.target.value) })} />
+          <label><span>Position</span><input type="number" readOnly={pending} min="0" max="100" value={Math.round(stop.offset * 100)} onChange={(event) => updateStop(index, { offset: Math.max(0, Math.min(1, Number(event.target.value) / 100)) })} /></label>
+          <label><span>Opacity</span><input type="number" readOnly={pending} min="0" max="100" value={Math.round((stop.opacity ?? 1) * 100)} onChange={(event) => updateStop(index, { opacity: Math.max(0, Math.min(1, Number(event.target.value) / 100)) })} /></label>
+          <button title="Delete gradient stop" disabled={pending || draft.stops.length <= 2} onClick={() => updateDraft((current) => current.stops.length <= 2 ? current : ({ ...current, stops: current.stops.filter((_, stopIndex) => stopIndex !== index) }))}><Trash2 size={12} /></button>
         </div>)}
       </div>
-      <div className="gradient-actions"><button onClick={addStop}>Add stop</button><button className="primary-button" onClick={() => onApply({ ...draft, stops: [...draft.stops].sort((left, right) => left.offset - right.offset) })}>Apply gradient</button></div>
+      <small>{draft.stops.length} / 32 stops</small>
+      <div className="gradient-actions"><button type="button" disabled={pending || draft.stops.length >= 32} onClick={addStop}>Add stop</button><button type="button" disabled={pending || !edit} onClick={reset}>Reset gradient draft</button><button type="button" className="primary-button" disabled={pending || !edit} onClick={() => void applyGradient()}>Apply gradient</button></div>
+      {error && <small role="alert">{error}</small>}
     </div>
   );
 }
@@ -3591,7 +3621,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
               Radial
             </button>
           </div>
-          {(object.fill.kind === "linear-gradient" || object.fill.kind === "radial-gradient") && <GradientEditor key={`${object.id}:${object.revision}:gradient`} fill={object.fill} newColor={primaryColor} onApply={(fill) => replace({ ...object, fill }, "Edit gradient stops")} />}
+          {(object.fill.kind === "linear-gradient" || object.fill.kind === "radial-gradient") && <GradientEditor key={`${document.id}:${object.id}:gradient`} fill={object.fill} newColor={primaryColor} onApply={(fill) => replace({ ...object, fill }, "Edit gradient stops")} />}
           {object.type === "path" && (
             <div className="path-node-actions">
               <button

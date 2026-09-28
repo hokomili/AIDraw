@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Gradient draft ownership
+
+Gradient edits retain their original fill and object-replacement callback across revisions, with stable document/object identity and explicit Reset to the current fill. Apply reads the latest synchronous draft once, holds controls pending confirmation and retains refused/uncertain work. Pristine/unchanged fills create no history; unmount retires input and completion. Stop insertion uses the latest draft and enforces the existing 32-stop maximum before repaint; repeated deletion likewise preserves the two-stop minimum. The existing sorted application, per-stop authored alpha and independent opacity remain unchanged. Action buttons wrap locally as Reset is added.
+
 ### Guide and snapping numeric drafts
 
 Guide position, grid size and snapping tolerance use confirmed numeric drafts with stable document/guide keys. They retain signed/fractional values within the existing canonical bounds, skip empty/pristine no-op writes and capture their original complete guides/settings plus document revision at first edit. Refusal retains input for correction or Escape reset. Guide locking continues to disable position edits, and guide feedback stays within its grid cell. The parent guide/snapping replacements now return canonical confirmation; their source guards, alpha preservation and Undo are unchanged.
@@ -474,3 +478,6 @@ September 29 artboard draft confirmation: 35 distinct focused artboard/color/ins
 
 
 September 29 guide/snapping numeric confirmation: 49 distinct focused artboard/guide/snapping/shared-field/color/source checks plus typecheck/lint and portability (819 tracked paths) pass. Five predecessor cases reproduce immediate grid/tolerance writes, unchanged-guide history, guide revision rebinding and per-keystroke fractional tolerance submission. Corrected coverage retains original full settings, signed fractions and refusal; the actual source-bound snapping callback now returns canonical false/true while preserving exact authored Undo. Native guide/input/focus/layout/IPC acceptance remains deferred.
+
+
+September 29 gradient draft ownership: 22 distinct focused gradient/color checks plus typecheck/lint pass. Five predecessor cases reproduce stale duplicate Apply, source callback rebinding, a 33rd stop after repeated Add, missing uncertainty feedback and revision-key remounting. Corrected cases preserve alpha, refusal, Reset, no-op suppression, committed-snapshot ordering, unmount retirement and the two-stop deletion floor. Numeric staging and native gradient typing, focus, layout/rendering and IPC acceptance remain separate follow-up areas; this is modeled source evidence only.
