@@ -5521,7 +5521,13 @@ function ActivityPanel() {
 }
 
 function AssetsPanel({ document }: { document: AIDrawDocument }) {
-  const apply = useEditorStore((state) => state.apply);
+  const applyTransaction = useEditorStore((state) => state.apply);
+  const apply = (
+    label: string,
+    operations: Parameters<typeof applyTransaction>[1],
+    expectedDocumentId = document.id,
+    expectedDocumentRevision = document.revision,
+  ) => applyTransaction(label, operations, expectedDocumentId, expectedDocumentRevision);
   const notify = useEditorStore((state) => state.notify);
   const [createCollectionOpening, setCreateCollectionOpening] = useState<ImageCollectionSourceOpening>();
   if (document.kind === "illustration") {
@@ -5782,7 +5788,9 @@ function RightSidebar({
   const panel = useEditorStore((state) => state.rightPanel);
   const visiblePanel = panel === "animation" && document.kind !== "illustration" ? "layers" : panel;
   const setPanel = useEditorStore((state) => state.setRightPanel);
-  const apply = useEditorStore((state) => state.apply);
+  const applyTransaction = useEditorStore((state) => state.apply);
+  const apply = (label: string, operations: Parameters<typeof applyTransaction>[1]) =>
+    applyTransaction(label, operations, document.id, document.revision);
   const panelOrder: Array<"layers" | "assets" | "animation" | "activity"> = document.kind === "illustration" ? ["layers", "assets", "animation", "activity"] : ["layers", "assets", "activity"];
   const handlePanelKeys = (event: React.KeyboardEvent<HTMLElement>) => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
