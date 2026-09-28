@@ -1089,6 +1089,11 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     return committed && selectionActionCurrent(action, true);
   };
 
+  const runSelectionCommand = async (action: () => Promise<unknown>): Promise<void> => {
+    try { await action(); }
+    catch { notify('Could not confirm the selection action. Check the canvas before trying again.', 'warning'); }
+  };
+
   const beginStampAction = () => {
     const action = beginSelectionAction(); const intent = ++stampChoiceIntent.current;
     return (committed = false) => intent === stampChoiceIntent.current && selectionActionCurrent(action, committed);
@@ -1753,7 +1758,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       : preview.filter((point) => tilemap?.infinite || (point.x >= 0 && point.y >= 0 && point.x < logical.gridWidth && point.y < logical.gridHeight));
     const placedStamp = sprite && wrapEditing ? wrapPixelPoints(stampPreview, sprite.width, sprite.height) : stampPreview; const placedTiles = tileStampPreview; setStart(undefined); setPreview([]); setBulkPreview([]); setLassoPath([]); setStampPreview([]); setTileStampPreview([]);
     lassoDraftRef.current = undefined;
-    if (selectionOffset && tool === 'select') { const offset = selectionOffset; setSelectionOffset(undefined); if (offset.x || offset.y) await transformSelection('move', offset); return; }
+    if (selectionOffset && tool === 'select') { const offset = selectionOffset; setSelectionOffset(undefined); if (offset.x || offset.y) await runSelectionCommand(() => transformSelection('move', offset)); return; }
     if (tool === 'select') { commitGridSelection(points); return; }
     if (tool === 'lasso') {
       try {
@@ -2131,10 +2136,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const onSelectionCommand = (event: Event) => {
       const command = (event as CustomEvent<PixelSelectionCommand>).detail;
       if (command === 'clear' || command === 'select-all') beginSelectionAction();
-      if (command === 'copy') void copyLocalSelection();
-      else if (command === 'cut') void cutLocalSelection();
-      else if (command === 'paste') void pasteLocalSelection();
-      else if (command === 'delete') void deleteSelection();
+      if (command === 'copy') void runSelectionCommand(() => copyLocalSelection());
+      else if (command === 'cut') void runSelectionCommand(() => cutLocalSelection());
+      else if (command === 'paste') void runSelectionCommand(() => pasteLocalSelection());
+      else if (command === 'delete') void runSelectionCommand(() => deleteSelection());
       else if (command === 'clear') { lassoDraftRef.current = undefined; setSelection([]); setSelectionOffset(undefined); setLassoPath([]); }
       else if (command === 'select-all') {
         if (tilemap?.infinite) { notify('Select All is not finite on an infinite map; drag a bounded selection instead.', 'warning'); return; }
@@ -2239,19 +2244,19 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         </>}
         {selection.length > 0 && <>
           <button onClick={() => notify('With Select active, drag from inside the marching ants to move this indexed content.', 'info')} title="Drag inside the selection to move it"><Move size={13} /> Move</button>
-          <button onClick={() => void copyLocalSelection()} title="Copy exact indexed selection (Ctrl+C)"><Copy size={13} /> Copy</button>
-          <button onClick={() => void cutLocalSelection()} title="Cut exact indexed selection (Ctrl+X)"><Scissors size={13} /> Cut</button>
-          <button onClick={() => void transformSelection('flip-horizontal')} title="Flip selected pixels horizontally"><FlipHorizontal2 size={13} /> H</button>
-          <button onClick={() => void transformSelection('flip-vertical')} title="Flip selected pixels vertically"><FlipVertical2 size={13} /> V</button>
-          <button onClick={() => void transformSelection('rotate-clockwise')} title="Rotate selected cells 90° clockwise"><RotateCw size={13} /> CW</button>
-          <button onClick={() => void transformSelection('rotate-counterclockwise')} title="Rotate selected cells 90° counterclockwise"><RotateCcw size={13} /> CCW</button>
+          <button onClick={() => void runSelectionCommand(() => copyLocalSelection())} title="Copy exact indexed selection (Ctrl+C)"><Copy size={13} /> Copy</button>
+          <button onClick={() => void runSelectionCommand(() => cutLocalSelection())} title="Cut exact indexed selection (Ctrl+X)"><Scissors size={13} /> Cut</button>
+          <button onClick={() => void runSelectionCommand(() => transformSelection('flip-horizontal'))} title="Flip selected pixels horizontally"><FlipHorizontal2 size={13} /> H</button>
+          <button onClick={() => void runSelectionCommand(() => transformSelection('flip-vertical'))} title="Flip selected pixels vertically"><FlipVertical2 size={13} /> V</button>
+          <button onClick={() => void runSelectionCommand(() => transformSelection('rotate-clockwise'))} title="Rotate selected cells 90° clockwise"><RotateCw size={13} /> CW</button>
+          <button onClick={() => void runSelectionCommand(() => transformSelection('rotate-counterclockwise'))} title="Rotate selected cells 90° counterclockwise"><RotateCcw size={13} /> CCW</button>
           <button onClick={() => { beginFrameAction(); setSelectionScaleOpen(true); }} title="Scale selected cells by independent integer factors"><Scaling size={13} /> Scale</button>
           {sprite && <button onClick={() => openGlyphMapper(false)} title="Map selected nonzero indexed cells to a reusable bitmap-font character"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Glyph</button>}
           {sprite && <button onClick={() => openGlyphMapper(true)} title="Divide the indexed selection into uniform row-major bitmap-font glyph cells"><Table2 size={EDITOR_DENSITY.secondaryIcon} /> Glyph sheet</button>}
-          <button onClick={() => void deleteSelection()} title="Delete selected pixels"><Trash2 size={13} /></button>
+          <button onClick={() => void runSelectionCommand(() => deleteSelection())} title="Delete selected pixels"><Trash2 size={13} /></button>
           <button onClick={() => { beginSelectionAction(); setSelection([]); setSelectionOffset(undefined); }} title="Clear selection">Clear</button>
         </>}
-        {clipboardAvailable && <button onClick={() => void pasteLocalSelection()} title={tilemap ? 'Paste the project-local tile selection at the cursor (Ctrl+V)' : 'Paste the private indexed selection or standard PNG at the cursor (Ctrl+V)'}><ClipboardPaste size={13} /> Paste</button>}
+        {clipboardAvailable && <button onClick={() => void runSelectionCommand(() => pasteLocalSelection())} title={tilemap ? 'Paste the project-local tile selection at the cursor (Ctrl+V)' : 'Paste the private indexed selection or standard PNG at the cursor (Ctrl+V)'}><ClipboardPaste size={13} /> Paste</button>}
         <span>{cursor ? `${cursor.x}, ${cursor.y}` : '—, —'}</span>
       </div>
       {tileTransformPickerOpen && tilemap && tool !== 'terrain' && terrainTileset?.type === 'tileset' && validAuthoringTileId !== undefined && <TileTransformPicker
