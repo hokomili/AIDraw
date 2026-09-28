@@ -124,7 +124,7 @@ import { effectiveSpriteSymmetry, expandSpriteSymmetry, withSpriteSymmetryAxes, 
 import { renderedTilesetArtworkSize, resolveRenderedTilesetTileSource, tileAnimationFrameAt, tilesetTileSourceRect } from '../../common/tile-animation';
 import { parseBitmapFontJson } from '../../common/bitmap-font-interchange';
 import { composedVisibleTilemapLayers, tilemapLayerScreenTranslation, type ComposedTilemapLayer } from '../../common/tilemap-layer-composition';
-import { cancelPixelGesture, releasePendingPixelLocks } from '../../common/pixel-gesture';
+import { cancelPixelGesture, pixelGestureContextMatches, releasePendingPixelLocks, type PixelGestureContext } from '../../common/pixel-gesture';
 import { BoundedResourceCache } from '../../common/bounded-resource-cache';
 import { drawPixelSpriteRegion, pixelSpriteRegionPlan } from '../../common/pixel-sprite-render';
 import { constrainTileTransformFlags, tileTransformFlagsAllowed } from '../../common/tile-transform-options';
@@ -336,6 +336,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const [lockPromise, setLockPromise, lockPromiseRef] = usePointerState<Promise<{ acquired: boolean; lockId?: string }> | undefined>(undefined);
   const panGestureRef = useRef<{ clientX: number; clientY: number; origin: PixelPoint } | undefined>(undefined);
   const gestureEpochRef = useRef(0);
+  const gestureContextRef = useRef<PixelGestureContext | undefined>(undefined);
   const mountedRef = useRef(true);
   const { frameId, playing, playDirection, durationDraft, update: updateTimeline } = useSpriteTimeline(JSON.stringify([document.id, document.activeAssetId, sprite?.id]), sprite?.frameIds ?? []);
   const setFrameId = useCallback((frameId: string | undefined) => updateTimeline({ frameId }), [updateTimeline]);
@@ -1309,10 +1310,11 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (await apply('Delete reusable pixel stamp', [{ kind: 'pixel.stamps.replace', stamps }])) setActiveStampId(stamps[0]?.id);
   };
 
-  const cancelGesture = (): Promise<void> => {
+  const cancelGesture = useCallback((): Promise<void> => {
     const pendingLocks = [lockPromiseRef.current, mapObjectGestureRef.current?.lockPromise].filter((value): value is Promise<{ acquired: boolean; lockId?: string }> => Boolean(value));
     return cancelPixelGesture(() => {
       gestureEpochRef.current += 1;
+      gestureContextRef.current = undefined;
       panGestureRef.current = undefined;
       lockPromiseRef.current = undefined; mapObjectGestureRef.current = undefined;
       mapTileGesturePlanRef.current = undefined;
@@ -1320,6 +1322,20 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       lassoDraftRef.current = undefined;
       setStart(undefined); setPreview([]); setBulkPreview([]); setLassoPath([]); setStampPreview([]); setTileStampPreview([]); setSelectionOffset(undefined); setLockPromise(undefined); setMapObjectGesture(undefined);
     }, pendingLocks, (lockId) => window.aidraw.releaseHumanLock(lockId));
+  }, [lockPromiseRef, mapObjectGestureRef, setStart, setPreview, setBulkPreview, setLassoPath, setStampPreview, setTileStampPreview, setSelectionOffset, setLockPromise, setMapObjectGesture]);
+
+  useLayoutEffect(() => () => {
+    void cancelGesture();
+    setSelection([]); setCursor(undefined); setBitmapTextPoint(undefined);
+  }, [cancelGesture, document.id, document.activeAssetId, sprite?.id, setSelection, setCursor]);
+
+  const readGestureContext = (): PixelGestureContext | undefined => {
+    const state = useEditorStore.getState(); const current = state.snapshot?.activeDocument;
+    if (current?.kind !== 'pixel') return undefined;
+    const active = current.pixelAssets[current.activeAssetId];
+    const targetId = active?.type === 'tileset' ? active.spriteAssetId : active?.id;
+    if (!targetId) return undefined;
+    return { documentId: current.id, documentRevision: current.revision, activeAssetId: current.activeAssetId, assetId: targetId, frameId: sprite ? activeFrameId : undefined, entityId: state.selectedEntityId, tool: state.selectedTool };
   };
 
   const placeTileObject = async (event: ReactPointerEvent<HTMLCanvasElement>): Promise<void> => {
@@ -1449,6 +1465,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const onPointerDown = async (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    void cancelGesture();
     const selection = selectionRef.current;
     mapTileGesturePlanRef.current = undefined;
     wangTerrainGesturePlanRef.current = undefined;
@@ -1458,6 +1475,9 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (tool === 'zoom') { setZoom(zoom * (event.shiftKey ? 0.5 : 2)); return; }
     if (tool === 'hand' || event.button === 1) { panGestureRef.current = { clientX: event.clientX, clientY: event.clientY, origin: pan }; setStart(point); setCursor(point); return; }
     if (!sprite && !tilemap) return;
+    const context: PixelGestureContext = { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: sprite?.id ?? tilemap!.id, frameId: sprite ? activeFrameId : undefined, entityId: selectedEntityId, tool };
+    if (!pixelGestureContextMatches(context, readGestureContext())) { notify('The canvas changed before the gesture began. Try again on the current canvas.', 'warning'); return; }
+    gestureContextRef.current = context;
     if (sprite) { frameActions.supersede(); pauseFramePlayback(); }
     if (tilemap && !isMapCanvasTool(tool)) {
       notify('This tool is available for sprites only. Choose a map tool; no map cell changed.', 'warning');
@@ -1495,6 +1515,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           catch (error) { notify(`${error instanceof Error ? error.message : 'This tile object is not writable.'} Nothing was moved or resized.`, 'warning'); return; }
         }
         const region = { x: Math.floor(objectBounds.x / tilemap.tileWidth), y: Math.floor(objectBounds.y / tilemap.tileHeight), width: Math.max(1, Math.ceil(objectBounds.width / tilemap.tileWidth)), height: Math.max(1, Math.ceil(objectBounds.height / tilemap.tileHeight)) };
+        gestureContextRef.current = { ...context, entityId: hit.object.id };
         setMapObjectGesture({ layerId: hit.layer.id, objectId: hit.object.id, mode: pointIndex >= 0 ? 'point' : atHandle ? 'resize' : 'move', pointIndex: pointIndex >= 0 ? pointIndex : undefined, start: hit.point, current: hit.point, original: structuredClone(hit.object), lockPromise: window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [tilemap.id], region: { kind: 'tile', assetId: tilemap.id, ...region } }) }); setSelectedEntity(hit.object.id); setSelection([]); setCursor(point); return;
       }
     }
@@ -1563,6 +1584,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const captured = gestureContextRef.current;
+    if (captured && !pixelGestureContextMatches(captured, readGestureContext())) { void cancelGesture(); notify('The canvas changed during the gesture. Nothing was applied; start a new gesture.', 'warning'); return; }
     const start = startRef.current;
     const mapObjectGesture = mapObjectGestureRef.current;
     const selectionOffset = selectionOffsetRef.current;
@@ -1604,6 +1627,9 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       return;
     }
     if (panGestureRef.current) { panGestureRef.current = undefined; setStart(undefined); return; }
+    const gestureContext = gestureContextRef.current;
+    gestureContextRef.current = undefined;
+    if (!gestureContext) return;
     const start = startRef.current;
     const mapObjectGesture = mapObjectGestureRef.current;
     const selectionOffset = selectionOffsetRef.current;
@@ -1614,7 +1640,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const tileStampPreview = tileStampPreviewRef.current;
     const gestureEpoch = gestureEpochRef.current;
     if (mapObjectGesture && tilemap) {
-      const gesture = mapObjectGesture; setMapObjectGesture(undefined); const lock = await gesture.lockPromise; if (gestureEpoch !== gestureEpochRef.current || !lock?.acquired) { if (lock?.lockId) await window.aidraw.releaseHumanLock(lock.lockId); return; }
+      const gesture = mapObjectGesture; setMapObjectGesture(undefined); const lock = await gesture.lockPromise; if (gestureEpoch !== gestureEpochRef.current || !pixelGestureContextMatches(gestureContext, readGestureContext()) || !lock?.acquired) { if (lock?.lockId) await window.aidraw.releaseHumanLock(lock.lockId); return; }
       try {
         const liveDocument = useEditorStore.getState().snapshot?.activeDocument;
         if (!liveDocument || liveDocument.kind !== 'pixel' || liveDocument.id !== document.id) { notify('The active document changed while the map-object gesture waited for its lock. Nothing was submitted.', 'warning'); return; }
@@ -1629,7 +1655,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           catch (error) { notify(`${error instanceof Error ? error.message : 'This tile object is not writable.'} Nothing was moved or resized.`, 'warning'); return; }
         }
         const next = structuredClone(sourceMap); const layer = next.layers[gesture.layerId]; if (layer?.type !== 'object') return; const object = previewMapObject(gesture); layer.objects = (layer.objects ?? []).map((entry) => entry.id === object.id ? object : entry);
-        await apply(gesture.mode === 'point' ? 'Move map object point' : gesture.mode === 'move' ? 'Move map object' : 'Resize map object', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sourceMap.revision }]);
+        await applyGuarded(gesture.mode === 'point' ? 'Move map object point' : gesture.mode === 'move' ? 'Move map object' : 'Resize map object', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sourceMap.revision }], gestureContext.documentRevision);
       }
       finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
       return;
@@ -1663,12 +1689,12 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (points.length === 0 && pendingRuns.length === 0) { const emptyLock = await pendingLock; if (lockPromiseRef.current === pendingLock) setLockPromise(undefined); if (emptyLock?.lockId) await window.aidraw.releaseHumanLock(emptyLock.lockId); return; }
     const lock = await pendingLock;
     if (lockPromiseRef.current === pendingLock) setLockPromise(undefined);
-    if (gestureEpoch !== gestureEpochRef.current || !lock?.acquired) { if (lock?.lockId) await window.aidraw.releaseHumanLock(lock.lockId); return; }
+    if (gestureEpoch !== gestureEpochRef.current || !pixelGestureContextMatches(gestureContext, readGestureContext()) || !lock?.acquired) { if (lock?.lockId) await window.aidraw.releaseHumanLock(lock.lockId); return; }
     try { if (sprite && activeFrameId) {
       const layerId = editableSpriteLayer(sprite, selectedEntityId)?.id;
       const cel = layerId ? celFor(sprite, layerId, activeFrameId) : undefined;
       if (cel) {
-        if (pendingRuns.length) await apply(tool === 'fill' ? 'Fill pixels' : 'Replace pixel color', [{ kind: 'pixel.cel.region', spriteId: sprite.id, celId: cel.id, runs: pendingRuns, expectedRevision: cel.revision }]);
+        if (pendingRuns.length) await applyGuarded(tool === 'fill' ? 'Fill pixels' : 'Replace pixel color', [{ kind: 'pixel.cel.region', spriteId: sprite.id, celId: cel.id, runs: pendingRuns, expectedRevision: cel.revision }], gestureContext.documentRevision);
         else {
           const changes = tool === 'stamp'
             ? [...new Map(placedStamp.map((entry) => [`${entry.x},${entry.y}`, entry])).values()]
@@ -1677,7 +1703,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
             : tool === 'lighten' || tool === 'darken'
             ? [...new Map(points.map((point) => { const current = pixelAt(sprite, activeFrameId, point.x, point.y); return [`${point.x},${point.y}`, { ...point, index: stepPaletteByLuminance(activePaletteOverride ?? document.palette, current, tool === 'lighten' ? 'lighter' : 'darker') }] as const; })).values()]
             : uniqueChanges(points, tool === 'eraser' ? 0 : pixelIndex);
-          await apply(`${tool === 'eraser' ? 'Erase' : 'Draw'} pixels`, [{ kind: 'pixel.cel.set', spriteId: sprite.id, celId: cel.id, changes, expectedRevision: cel.revision }]);
+          await applyGuarded(`${tool === 'eraser' ? 'Erase' : 'Draw'} pixels`, [{ kind: 'pixel.cel.set', spriteId: sprite.id, celId: cel.id, changes, expectedRevision: cel.revision }], gestureContext.documentRevision);
         }
       }
     } else if (tilemap) {
@@ -1687,7 +1713,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         if (tool === 'stamp' && placedTiles.length) {
           const operations: CanvasOperation[] = [{ kind: 'pixel.tilemap.set', mapId: tilemap.id, layerId, changes: placedTiles, expectedRevision: layer.revision }];
           if (pendingMapTilePlan?.expectedDocumentRevision !== undefined) await applyGuarded('Place Current tile stamp', operations, pendingMapTilePlan.expectedDocumentRevision);
-          else await apply(pendingMapTilePlan ? 'Place Current tile stamp' : 'Place reusable tile stamp', operations);
+          else await applyGuarded(pendingMapTilePlan ? 'Place Current tile stamp' : 'Place reusable tile stamp', operations, gestureContext.documentRevision);
         } else if (tool === 'terrain' && pendingWangTerrainPlan) {
           const gestureTileset = pendingWangTerrainPlan.tileset;
           const gestureSet = pendingWangTerrainPlan.wangSet;
@@ -1718,7 +1744,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
             const label = terrainErase ? 'Erase Wang terrain' : 'Paint Wang terrain';
             const operations: CanvasOperation[] = [{ kind: 'pixel.tilemap.set', mapId: tilemap.id, layerId, changes, expectedRevision: layer.revision }];
             const committed = pendingWangTerrainPlan.expectedDocumentRevision === undefined
-              ? await apply(label, operations)
+              ? await applyGuarded(label, operations, gestureContext.documentRevision)
               : await applyGuarded(label, operations, pendingWangTerrainPlan.expectedDocumentRevision);
             if (committed && plan.strokePointCount > 1) {
               notify(`${terrainErase ? 'Erased' : 'Painted'} ${plan.strokePointCount} terrain stroke cells with ${plan.repairChangeCount} neighboring repair${plan.repairChangeCount === 1 ? '' : 's'} in one undoable change.`, 'info');
@@ -1747,7 +1773,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           const operations: CanvasOperation[] = [{ kind: 'pixel.tilemap.set', mapId: tilemap.id, layerId, changes, expectedRevision: layer.revision }];
           const label = gestureVariantGroup ? `Paint ${gestureVariantGroup} variants` : 'Paint tiles';
           if (pendingMapTilePlan?.expectedDocumentRevision !== undefined) await applyGuarded(label, operations, pendingMapTilePlan.expectedDocumentRevision);
-          else await apply(label, operations);
+          else await applyGuarded(label, operations, gestureContext.documentRevision);
         }
       }
     } } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }

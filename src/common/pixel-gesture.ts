@@ -3,6 +3,22 @@ export interface PendingPixelLockResult {
   lockId?: string;
 }
 
+export interface PixelGestureContext {
+  documentId: string;
+  documentRevision: number;
+  activeAssetId: string;
+  assetId: string;
+  frameId?: string;
+  entityId?: string;
+  tool: string;
+}
+
+export function pixelGestureContextMatches(captured: PixelGestureContext, current: PixelGestureContext | undefined): boolean {
+  return Boolean(current && captured.documentId === current.documentId && captured.documentRevision === current.documentRevision
+    && captured.activeAssetId === current.activeAssetId && captured.assetId === current.assetId && captured.frameId === current.frameId
+    && captured.entityId === current.entityId && captured.tool === current.tool);
+}
+
 export async function releasePendingPixelLocks(
   pendingLocks: readonly Promise<PendingPixelLockResult>[],
   releaseLock: (lockId: string) => Promise<unknown>,
