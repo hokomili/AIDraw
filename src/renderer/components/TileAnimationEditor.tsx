@@ -4,6 +4,7 @@ import type { PixelDocument, PixelTileset, TileDefinition } from '@aidraw/core';
 
 import { moveTileAnimationFrame, resolveTilesetTileSource, type TileAnimationFrame } from '../../common/tile-animation';
 import { drawSpriteRegionThumbnail } from '../canvas/pixel-bitmap';
+import { usePointerState } from '../canvas/use-pointer-state';
 import { ConfirmedNumberInput } from './ConfirmedNumberInput';
 
 interface TileAnimationEditorProps {
@@ -77,6 +78,8 @@ interface TileAnimationFrameManagerProps {
   tileCount: number;
   availableTileIds?: number[];
   preview: ReactNode;
+  pending?: boolean;
+  error?: string;
   dropFrameIndex?: number;
   canDropFrame: () => boolean;
   onDropFrame: (index: number) => void;
@@ -91,6 +94,8 @@ export function TileAnimationFrameManager({
   tileCount,
   availableTileIds,
   preview,
+  pending = false,
+  error,
   dropFrameIndex,
   canDropFrame,
   onDropFrame,
@@ -114,12 +119,13 @@ export function TileAnimationFrameManager({
   };
 
   return (
-    <div className="tile-animation-editor">
+    <div className="tile-animation-editor" aria-busy={pending}>
       <div className="section-heading tile-animation-heading">
         <span>Animation</span>
-        <button type="button" className="tile-animation-add" aria-label={`Add animation frame for tile ${tileId}`} onClick={() => onChange([...animation, { tileId, durationMs: 100 }], 'Add animated tile frame')}><Plus aria-hidden="true" /><span>Add frame</span></button>
+        <button type="button" className="tile-animation-add" aria-label={`Add animation frame for tile ${tileId}`} disabled={pending} onClick={() => onChange([...animation, { tileId, durationMs: 100 }], 'Add animated tile frame')}><Plus aria-hidden="true" /><span>Add frame</span></button>
       </div>
       {preview}
+      {error && <p className="entry-dialog-error" role="alert">{error}</p>}
       <div className="tile-animation-frame-list" role="list" aria-label={`Animation frames for tile ${tileId}`}>
         {animation.map((frame, frameIndex) => (
           <article
@@ -138,24 +144,24 @@ export function TileAnimationFrameManager({
           >
             <header className="tile-animation-frame-header">
               <span className="tile-animation-frame-identity"><strong>Frame {frameIndex + 1}</strong><small>Tile ID {frame.tileId} · {frame.durationMs} ms</small></span>
-              <button type="button" className="tile-animation-drag-handle" draggable aria-label={`Drag animation frame ${frameIndex + 1}`} title={`Drag animation frame ${frameIndex + 1} to reorder`} onDragStart={(event) => { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', String(frameIndex)); onDraggedFrameIndexChange(frameIndex); }} onDragEnd={endDrag}><GripVertical aria-hidden="true" /><span>Drag frame</span></button>
+              <button type="button" className="tile-animation-drag-handle" draggable={!pending} disabled={pending} aria-label={`Drag animation frame ${frameIndex + 1}`} title={`Drag animation frame ${frameIndex + 1} to reorder`} onDragStart={(event) => { if (pending) { event.preventDefault(); return; } event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', String(frameIndex)); onDraggedFrameIndexChange(frameIndex); }} onDragEnd={endDrag}><GripVertical aria-hidden="true" /><span>Drag frame</span></button>
             </header>
             <div className="tile-animation-frame-fields">
               <label className="tile-animation-field">
                 <span>Tile ID</span>
                 {availableTileIds
-                  ? <select aria-label={`Animation frame ${frameIndex + 1} tile ID`} title="Existing collection tile ID" value={frame.tileId} onChange={(event) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, tileId: Number(event.currentTarget.value) } : entry), 'Edit animated tile frame')}>{availableTileIds.map((availableTileId) => <option key={availableTileId} value={availableTileId}>{availableTileId}</option>)}</select>
-                  : <ConfirmedNumberInput integer aria-label={`Animation frame ${frameIndex + 1} tile ID`} title="Tile ID" min={0} max={tileCount - 1} value={frame.tileId} onCommit={(tileId) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, tileId } : entry), 'Edit animated tile frame')} />}
+                  ? <select disabled={pending} aria-label={`Animation frame ${frameIndex + 1} tile ID`} title="Existing collection tile ID" value={frame.tileId} onChange={(event) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, tileId: Number(event.currentTarget.value) } : entry), 'Edit animated tile frame')}>{availableTileIds.map((availableTileId) => <option key={availableTileId} value={availableTileId}>{availableTileId}</option>)}</select>
+                  : <ConfirmedNumberInput integer disabled={pending} aria-label={`Animation frame ${frameIndex + 1} tile ID`} title="Tile ID" min={0} max={tileCount - 1} value={frame.tileId} onCommit={(tileId) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, tileId } : entry), 'Edit animated tile frame')} />}
               </label>
               <label className="tile-animation-field">
                 <span>Duration (ms)</span>
-                <ConfirmedNumberInput integer aria-label={`Animation frame ${frameIndex + 1} duration in milliseconds`} title="Duration (ms)" min={1} max={60_000} value={frame.durationMs} onCommit={(durationMs) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, durationMs } : entry), 'Edit animated tile timing')} />
+                <ConfirmedNumberInput integer disabled={pending} aria-label={`Animation frame ${frameIndex + 1} duration in milliseconds`} title="Duration (ms)" min={1} max={60_000} value={frame.durationMs} onCommit={(durationMs) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, durationMs } : entry), 'Edit animated tile timing')} />
               </label>
             </div>
             <div className="tile-animation-frame-actions" role="group" aria-label={`Animation frame ${frameIndex + 1} actions`}>
-              <button type="button" aria-label={`Move animation frame ${frameIndex + 1} up`} disabled={frameIndex === 0} onClick={() => moveFrame(frameIndex, frameIndex - 1)}><ArrowUp aria-hidden="true" /><span>Move up</span></button>
-              <button type="button" aria-label={`Move animation frame ${frameIndex + 1} down`} disabled={frameIndex === animation.length - 1} onClick={() => moveFrame(frameIndex, frameIndex + 1)}><ArrowDown aria-hidden="true" /><span>Move down</span></button>
-              <button type="button" className="tile-animation-delete" aria-label={`Delete animation frame ${frameIndex + 1}, tile ${frame.tileId}`} onClick={() => onChange(animation.filter((_, index) => index !== frameIndex), 'Delete animated tile frame')}><Trash2 aria-hidden="true" /><span>Delete frame</span></button>
+              <button type="button" aria-label={`Move animation frame ${frameIndex + 1} up`} disabled={pending || frameIndex === 0} onClick={() => moveFrame(frameIndex, frameIndex - 1)}><ArrowUp aria-hidden="true" /><span>Move up</span></button>
+              <button type="button" aria-label={`Move animation frame ${frameIndex + 1} down`} disabled={pending || frameIndex === animation.length - 1} onClick={() => moveFrame(frameIndex, frameIndex + 1)}><ArrowDown aria-hidden="true" /><span>Move down</span></button>
+              <button type="button" className="tile-animation-delete" disabled={pending} aria-label={`Delete animation frame ${frameIndex + 1}, tile ${frame.tileId}`} onClick={() => onChange(animation.filter((_, index) => index !== frameIndex), 'Delete animated tile frame')}><Trash2 aria-hidden="true" /><span>Delete frame</span></button>
             </div>
           </article>
         ))}
@@ -167,6 +173,8 @@ export function TileAnimationFrameManager({
 
 export function TileAnimationEditor({ document, tileset, tile, tileCount, availableTileIds, onChange }: TileAnimationEditorProps) {
   const [dropTarget, setDropTarget] = useState<{ sourceKey: string; index: number }>();
+  const [pending, setPending, pendingRef] = usePointerState(false);
+  const [failure, setFailure] = useState<{ sourceKey: string; message: string }>();
   const sourceKey = JSON.stringify([document.id, document.revision, tileset.id, tileset.revision, tile.id]);
   const ownerRef = useRef<{ mounted: boolean; sourceKey: string; drag?: { index: number; animation: TileAnimationFrame[]; commit: TileAnimationEditorProps['onChange'] } }>({ mounted: true, sourceKey });
   useLayoutEffect(() => {
@@ -174,13 +182,27 @@ export function TileAnimationEditor({ document, tileset, tile, tileCount, availa
     owner.mounted = true; owner.sourceKey = sourceKey; owner.drag = undefined;
     return () => { owner.mounted = false; owner.drag = undefined; };
   }, [sourceKey]);
+  const sourceIsCurrent = () => ownerRef.current.mounted && ownerRef.current.sourceKey === sourceKey;
+  const confirm = async (animation: TileAnimationFrame[], label: string, commit = onChange): Promise<boolean> => {
+    if (!sourceIsCurrent() || pendingRef.current) return false;
+    setPending(true); setFailure(undefined);
+    ownerRef.current.drag = undefined; setDropTarget(undefined);
+    try {
+      const applied = Boolean(await commit(animation, label));
+      if (!applied && sourceIsCurrent()) setFailure({ sourceKey, message: 'The animation edit was not applied. Review the current frames before trying again.' });
+      return applied;
+    } catch {
+      if (sourceIsCurrent()) setFailure({ sourceKey, message: 'The animation edit could not be confirmed. Check the current frames before trying again.' });
+      return false;
+    } finally { if (ownerRef.current.mounted) setPending(false); }
+  };
   const currentDrag = () => {
     const owner = ownerRef.current;
-    return owner.mounted && owner.sourceKey === sourceKey ? owner.drag : undefined;
+    return owner.mounted && owner.sourceKey === sourceKey && !pendingRef.current ? owner.drag : undefined;
   };
   const setDraggedFrameIndex = (index: number | undefined) => {
     const owner = ownerRef.current;
-    if (!owner.mounted || owner.sourceKey !== sourceKey) return;
+    if (!owner.mounted || owner.sourceKey !== sourceKey || pendingRef.current) return;
     owner.drag = index !== undefined && Number.isInteger(index) && index >= 0 && index < tile.animation.length
       ? { index, animation: tile.animation.map((frame) => ({ ...frame })), commit: onChange }
       : undefined;
@@ -189,7 +211,7 @@ export function TileAnimationEditor({ document, tileset, tile, tileCount, availa
     const drag = currentDrag(); if (!drag) return;
     ownerRef.current.drag = undefined;
     if (!Number.isInteger(index) || index < 0 || index >= drag.animation.length || index === drag.index) return;
-    void drag.commit(moveTileAnimationFrame(drag.animation, drag.index, index), 'Reorder animated tile frames');
+    void confirm(moveTileAnimationFrame(drag.animation, drag.index, index), 'Reorder animated tile frames', drag.commit);
   };
   return (
     <TileAnimationFrameManager
@@ -204,7 +226,9 @@ export function TileAnimationEditor({ document, tileset, tile, tileCount, availa
       onDropFrame={dropFrame}
       onDraggedFrameIndexChange={setDraggedFrameIndex}
       onDropFrameIndexChange={(index) => { const owner = ownerRef.current; if (owner.mounted && owner.sourceKey === sourceKey) setDropTarget(currentDrag() && index !== undefined ? { sourceKey, index } : undefined); }}
-      onChange={onChange}
+      pending={pending}
+      error={failure?.sourceKey === sourceKey ? failure.message : undefined}
+      onChange={(animation, label) => confirm(animation, label)}
     />
   );
 }

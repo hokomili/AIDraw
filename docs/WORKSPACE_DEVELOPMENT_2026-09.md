@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Tile-animation transaction ownership
+
+Add, delete, numeric/collection edits, move buttons and drag reorder share one synchronous confirmation gate for the current tile animation. Pending controls are disabled, and old callbacks cannot dispatch another request before repaint. Source document/tileset revision changes and unmount retire earlier controls; drag still retains its exact original frames and commit callback. Refused and uncertain results produce local feedback without automatic retry, and old-source feedback cannot replace the current view. Numeric drafts, existing source-bound canonical replacement and the independent duration-aware preview remain intact.
+
 ### Stamp-library current preview ownership
 
 Stamp import previews read current JSON and import mode synchronously. Editing either invalidates Apply immediately, including old button callbacks. Apply uses the exact current reviewed plan, preserving generated IDs and operations across a refused transaction. Uncertain completion clears the plan so an old callback cannot replay it; explicit re-preview creates the only new admitted plan. Existing document/revision/map checks and copy/file/apply serialization remain unchanged. Close is one-time and layout cleanup retires input and late feedback.
@@ -558,3 +562,6 @@ September 29 dialog keyboard ownership: 24 focused dialog/entry/focus checks plu
 
 
 September 29 stamp-library current preview ownership: 16 focused stamp-dialog/submission checks plus typecheck/lint pass. Six predecessor cases reproduce stale preview input, stale Apply after JSON/mode changes, replay after uncertain completion, old-plan submission after an explicit new preview, and repeated Cancel. The refusal case first confirms exact-plan retention before failing at the new-plan assertion. Final cases preserve exact reviewed objects through refusal, invalidate uncertain plans and retire pending feedback at layout cleanup. Native clipboard/file/dialog interaction and canonical IPC acceptance remain deferred; import kernels and external authority are unchanged.
+
+
+September 29 tile-animation transaction ownership: 34 focused drag/editor/preview/source/numeric checks plus typecheck/lint pass. Five predecessor cases reproduce six overlapping control requests, drag plus Add overlap, old callbacks after source refresh, an uncaught rejected confirmation and post-unmount resubmission. Corrected cases hold all mutation routes, display refusal/uncertainty, permit explicit retry and retire stale controls/replies. Existing exact drag ordering, sparse controls, numeric drafts and preview timing remain covered. Native drag/focus/keyboard/IPC acceptance remains deferred.
