@@ -72,7 +72,7 @@ describe('selected-tile animation editor presentation', () => {
       preview: createElement('div'),
       onDraggedFrameIndexChange: (index) => dragged.push(index),
       onDropFrameIndexChange: (index) => dropped.push(index),
-      onChange: (animation, label) => changes.push([structuredClone(animation), label]),
+      onChange: (animation, label) => { changes.push([structuredClone(animation), label]); return true; },
     });
     const elements = descendantElements(tree);
     const controls = elements.filter((element) => element.type === 'input' || element.type === 'select' || element.type === 'button' || typeof (element.props as Record<string, unknown>).onCommit === 'function') as Array<ReactElement<Record<string, unknown>>>;

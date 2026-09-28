@@ -1,0 +1,77 @@
+import type { ReactElement } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TileAnimationFrameManager } from '../../src/renderer/components/TileAnimationEditor';
+
+const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[], updates: 0 }));
+vi.mock('react', async (original) => ({
+  ...await original<typeof import('react')>(),
+  useState: (initial: any) => {
+    const index = hooks.cursor++;
+    if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial;
+    return [hooks.values[index], (value: any) => { hooks.updates++; hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }];
+  },
+  useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
+  useCallback: (callback: unknown) => callback,
+  useEffect: (setup: () => (() => void) | undefined) => {
+    const index = hooks.cursor++; if (hooks.values[index]) return;
+    hooks.values[index] = true; const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup);
+  },
+}));
+afterEach(() => { hooks.cleanups.forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.cleanups = []; hooks.updates = 0; });
+function descendants(value: any): ReactElement<any>[] {
+  if (Array.isArray(value)) return value.flatMap(descendants);
+  if (!value?.props) return [];
+  return [value, ...descendants(value.props.children)];
+}
+const key = (value: string, overrides: Record<string, unknown> = {}) => ({ key: value, defaultPrevented: false, nativeEvent: { isComposing: false }, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides });
+const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
+function fixture() {
+  let resolve!: (value: boolean) => void; let reject!: (error: Error) => void;
+  const onChange = vi.fn(() => new Promise<boolean>((yes, no) => { resolve = yes; reject = no; }));
+  const render = (durationMs = 100, commit: (...args: any[]) => Promise<boolean> = onChange) => {
+    const manager = TileAnimationFrameManager({ tileId: 0, animation: [{ tileId: 0, durationMs }], tileCount: 2, preview: null, onDraggedFrameIndexChange: vi.fn(), onDropFrameIndexChange: vi.fn(), onChange: commit });
+    const field = descendants(manager).find((entry) => typeof entry.type === 'function' && entry.props.title === 'Duration (ms)')!;
+    hooks.cursor = 0; const tree = (field.type as (props: any) => ReactElement<any>)(field.props); const elements = descendants(tree);
+    return { input: elements.find((entry) => entry.type === 'input')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
+  };
+  return { onChange, render, resolve: (value: boolean) => resolve(value), reject: () => reject(new Error('Reply lost')) };
+}
+function enterDraft(f: ReturnType<typeof fixture>, value: string) { f.render().input.onChange({ currentTarget: { value } }); return f.render(); }
+
+describe('tile-animation numeric drafts', () => {
+  it('retains the submitted value while pending/refused, excludes overlap and clears only on confirmation', async () => {
+    const f = fixture(); const view = enterDraft(f, '250'); view.input.onBlur(); view.input.onKeyDown(key('Enter'));
+    expect(f.render().input.value).toBe('250'); expect(f.onChange).toHaveBeenCalledOnce();
+    view.input.onChange({ currentTarget: { value: '400' } }); expect(f.render().input.value).toBe('250'); expect(f.render().input.readOnly).toBe(true);
+    f.resolve(false); await flush(); expect(f.render().input.value).toBe('250'); expect(f.render().error).toMatch(/draft.*retained/i);
+    f.render().input.onKeyDown(key('Enter')); f.resolve(true); await flush(); expect(f.render(250).input.value).toBe(250); expect(f.render(250).error).toBeUndefined();
+  });
+
+  it.each(['Enter', 'Escape'])('leaves handled, composing and modified %s with the input owner', (value) => {
+    const f = fixture();
+    for (const flags of [{ defaultPrevented: true }, { nativeEvent: { isComposing: true } }, { altKey: true }, { ctrlKey: true }, { metaKey: true }, { shiftKey: true }]) {
+      const view = enterDraft(f, '250'); const event = key(value, flags); view.input.onKeyDown(event);
+      expect(f.onChange).not.toHaveBeenCalled(); expect(f.render().input.value).toBe('250'); expect(event.preventDefault).not.toHaveBeenCalled();
+    }
+  });
+
+  it('keeps the callback captured at edit start across newer canonical values', async () => {
+    const f = fixture(); enterDraft(f, '250'); const newerCommit = vi.fn(async () => true);
+    f.render(500, newerCommit).input.onBlur(); expect(f.onChange).toHaveBeenCalledExactlyOnceWith([{ tileId: 0, durationMs: 250 }], 'Edit animated tile timing'); expect(newerCommit).not.toHaveBeenCalled();
+    f.resolve(false); await flush(); expect(f.render(500, newerCommit).input.value).toBe('250');
+    const event = key('Escape'); f.render(500, newerCommit).input.onKeyDown(event); expect(f.render(500, newerCommit).input.value).toBe(500); expect(event.stopPropagation).toHaveBeenCalledOnce();
+  });
+
+  it('contains uncertainty and ignores completion after unmount', async () => {
+    const f = fixture(); enterDraft(f, '250').input.onBlur(); f.reject(); await flush();
+    expect(f.render().error).toMatch(/could not be confirmed/); expect(f.render().input.value).toBe('250'); expect(f.onChange).toHaveBeenCalledOnce();
+    f.render().input.onBlur(); hooks.cleanups.forEach((cleanup) => cleanup()); const updates = hooks.updates; f.resolve(true); await flush(); expect(hooks.updates).toBe(updates);
+  });
+
+  it('preserves numeric normalization, no-op clearing, plain Escape and native Tab', async () => {
+    const f = fixture(); const noop = enterDraft(f, '0100'); noop.input.onBlur(); await flush(); expect(f.onChange).not.toHaveBeenCalled(); expect(f.render().input.value).toBe(100);
+    const view = enterDraft(f, '100000'); const tab = key('Tab'); view.input.onKeyDown(tab); expect(tab.preventDefault).not.toHaveBeenCalled();
+    view.input.onKeyDown(key('Enter')); expect(f.onChange).toHaveBeenCalledExactlyOnceWith([{ tileId: 0, durationMs: 60000 }], 'Edit animated tile timing'); f.resolve(false); await flush();
+    f.render().input.onKeyDown(key('Escape')); expect(f.render().input.value).toBe(100);
+  });
+});
