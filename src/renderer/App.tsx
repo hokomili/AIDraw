@@ -2462,11 +2462,12 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                         setRenamingObjectId(undefined);
                       }}
                       onKeyDown={(event) => {
-                        if (event.key === "Enter") event.currentTarget.blur();
-                        if (event.key === "Escape") {
-                          event.currentTarget.value = object.name;
-                          event.currentTarget.blur();
-                        }
+                        if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                        if (event.key !== "Enter" && event.key !== "Escape") return;
+                        event.preventDefault();
+                        event.stopPropagation();
+                        if (event.key === "Escape") event.currentTarget.value = object.name;
+                        event.currentTarget.blur();
                       }}
                     />
                   ) : (
@@ -4662,7 +4663,12 @@ function TilesetPanel({
               step={1}
               value={currentDrawingOffsetDraft[axis]}
               onChange={(event) => setDrawingOffsetDraft({ ...currentDrawingOffsetDraft, [axis]: event.currentTarget.value })}
-              onKeyDown={(event) => { if (event.key === "Enter") applyDrawingOffset(); }}
+              onKeyDown={(event) => {
+                if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.key !== "Enter") return;
+                event.preventDefault();
+                event.stopPropagation();
+                applyDrawingOffset();
+              }}
             />
           </label>
         ))}

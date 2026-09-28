@@ -8,6 +8,8 @@ The following details were consolidated from Architecture without changing their
 
 ### Keyboard and timeline
 
+Inline outliner rename and tileset drawing-offset Enter handlers leave handled/composing/modified keys untouched. Plain Enter is consumed before commit; plain rename Escape restores the original name and blurs once without bubbling into workspace commands. Native Tab is preserved.
+
 Inspector tabs, tool-rail traversal, document tabs and the all-documents menu ignore handled/composing/modified navigation. Consumed plain navigation stops propagation while Tab/Enter/Space keep their native control behavior. Inspector traversal starts from the focused event target and focuses its next tab synchronously, so repeated keys before repaint advance normally and leave no deferred focus callback that could steal a newer focus choice.
 
 Onion-skin and symmetry setup open with focus on their first setting. Unhandled, unmodified Escape closes only the panel that received it; handled/composing keys and ordinary Tab remain untouched. Close and Escape return focus to that panel’s exact setup button without scrolling. These remain nonmodal settings, with existing preferences and canonical artwork unchanged.
@@ -271,3 +273,5 @@ September 29 illustration inspector source admission: 10 distinct focused callba
 September 29 illustration outliner selection ownership: 13 distinct focused helper/production-callback/store/reducer checks plus typecheck/lint pass. Four predecessor callbacks reproduced premature selection clearing, stranded artwork selection after layer deletion, a late duplicate stealing selection, and overlapping structural requests. New checks retain the initiating selection until confirmed, reject stale admission, preserve all five scope changes away/back, release subscriptions, permit explicit retry after uncertainty, and retain duplicate artwork plus exact vector-layer/artwork Undo. Native focus and IPC acceptance remains deferred. Other object-inspector structural completions remain the next review.
 
 September 29 object-inspector structural completion: 14 focused production-callback/helper checks plus typecheck/lint pass. Eight predecessor cases reproduced seven stale/immediate selection writes plus Delete clearing selection before refusal. Each route now retains pending/refused selection and performs its confirmed selection change only while still owned. Tests invoke real boolean/material/path planners with a modeled store/apply result; they do not establish new canonical geometry, native focus or IPC acceptance.
+
+September 29 inline field keyboard ownership: five focused production-JSX callback checks plus typecheck/lint pass; all five failed on the predecessor. The cases cover handled/composing/all modified Enter, ordinary consumed Enter, native Tab, and composing versus plain rename Escape. They model field blur/value changes and do not establish native IME or focus acceptance.
