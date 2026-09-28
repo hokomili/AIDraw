@@ -3005,7 +3005,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
   const [pathSplitNode, setPathSplitNode] = useState(1);
   if (!object) return null;
   const replace = (next: IllustrationObject, label: string) =>
-    void apply(label, [
+    apply(label, [
       {
         kind: "illustration.object.replace",
         object: next,
@@ -3357,7 +3357,8 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         <label>
           <span>X</span>
           <InspectorNumberInput
-            key={`${object.id}:x`}
+            key={`${document.id}:${object.id}:x`}
+            aria-label="Object X"
             value={object.transform.x}
             onCommit={(value) =>
               replace(
@@ -3376,7 +3377,8 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         <label>
           <span>Y</span>
           <InspectorNumberInput
-            key={`${object.id}:y`}
+            key={`${document.id}:${object.id}:y`}
+            aria-label="Object Y"
             value={object.transform.y}
             onCommit={(value) =>
               replace(
@@ -3395,7 +3397,8 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         <label>
           <span>Rotate</span>
           <InspectorNumberInput
-            key={`${object.id}:rotation`}
+            key={`${document.id}:${object.id}:rotation`}
+            aria-label="Object rotation"
             value={object.transform.rotation}
             onCommit={(value) =>
               replace(
@@ -3414,7 +3417,8 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         <label>
           <span>Opacity</span>
           <InspectorNumberInput
-            key={`${object.id}:opacity`}
+            key={`${document.id}:${object.id}:opacity`}
+            aria-label="Object opacity percent"
             min={0}
             max={100}
             value={Number((object.opacity * 100).toPrecision(15))}
@@ -3635,7 +3639,8 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         <label>
           <span>Blur</span>
           <InspectorNumberInput
-            key={`${object.id}:shadow-blur`}
+            key={`${document.id}:${object.id}:shadow-blur`}
+            aria-label="Object shadow blur"
             min={0}
             value={object.shadow?.blur ?? 0}
             onCommit={(value) =>
@@ -3657,7 +3662,8 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         <label>
           <span>Offset Y</span>
           <InspectorNumberInput
-            key={`${object.id}:shadow-offset-y`}
+            key={`${document.id}:${object.id}:shadow-offset-y`}
+            aria-label="Object shadow Y offset"
             value={object.shadow?.offsetY ?? 4}
             onCommit={(value) =>
               replace(

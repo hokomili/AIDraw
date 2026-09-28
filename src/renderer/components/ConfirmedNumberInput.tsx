@@ -6,7 +6,7 @@ export interface ConfirmedNumberInputProps {
   value: number;
   min?: number;
   max?: number;
-  step?: number;
+  step?: number | 'any';
   integer?: boolean;
   onCommit: FieldCommit<number>;
 }
