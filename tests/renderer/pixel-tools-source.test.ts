@@ -158,7 +158,7 @@ describe('pixel tool renderer wiring', () => {
     expect(source).toContain('await window.aidraw.writePixelSelectionClipboard(fragment)');
     expect(source).toContain('const activePalette = sprite.paletteOverrides[activeFrameId] ?? document.palette');
     expect(source).toContain('palette: activePalette.map((entry) => entry.color)');
-    expect(source).toContain("if (await copyLocalSelection()) await deleteSelection()");
+    expect(source).toContain("if (await copyLocalSelection() && selectionActionCurrent(action)) await deleteSelection(action)");
     expect(source).toContain("window.addEventListener('focus', refreshClipboardAvailability)");
     expect(source).toContain("window.removeEventListener('focus', refreshClipboardAvailability)");
     expect(source).toContain('clipboard = await window.aidraw.readPixelSelectionClipboard({');
@@ -166,7 +166,7 @@ describe('pixel tool renderer wiring', () => {
     expect(source).toContain('origin: cursor ?? { x: 0, y: 0 }');
     expect(source).toContain("const standardPng = clipboard.status === 'png'");
     expect(source).toContain("clipboard.status === 'png' && clipboard.plan");
-    expect(source).toContain("applyGuarded('Paste standard PNG selection', plan.operations, expectedPngDocumentRevision)");
+    expect(source).toContain("applySelectionAction(action, 'Paste standard PNG selection', plan.operations, expectedPngDocumentRevision)");
     expect(source).toContain('The standard PNG paste plan is missing its document revision guard.');
     expect(source).toContain("region: { kind: 'pixel', assetId: sprite.id, ...plan.bounds }");
     expect(source).toContain("result.status === 'valid' || result.status === 'png'");

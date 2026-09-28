@@ -125,6 +125,7 @@ import { renderedTilesetArtworkSize, resolveRenderedTilesetTileSource, tileAnima
 import { parseBitmapFontJson } from '../../common/bitmap-font-interchange';
 import { composedVisibleTilemapLayers, tilemapLayerScreenTranslation, type ComposedTilemapLayer } from '../../common/tilemap-layer-composition';
 import { cancelPixelGesture, pixelGestureContextMatches, releasePendingPixelLocks, type PixelGestureContext } from '../../common/pixel-gesture';
+import { pixelSelectionActionMatches, type PixelSelectionAction } from '../../common/pixel-selection-action';
 import { BoundedResourceCache } from '../../common/bounded-resource-cache';
 import { drawPixelSpriteRegion, pixelSpriteRegionPlan } from '../../common/pixel-sprite-render';
 import { constrainTileTransformFlags, tileTransformFlagsAllowed } from '../../common/tile-transform-options';
@@ -1100,8 +1101,23 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     }
   };
 
+  const beginSelectionAction = (): PixelSelectionAction => {
+    void cancelGesture(); pauseFramePlayback(); frameActions.supersede();
+    return {
+      context: { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: sprite?.id ?? tilemap?.id ?? '', frameId: sprite ? activeFrameId : undefined, entityId: selectedEntityId, tool },
+      selection, epoch: gestureEpochRef.current,
+    };
+  };
+  const selectionActionCurrent = (action: PixelSelectionAction, committed = false) => pixelSelectionActionMatches(action, { context: readGestureContext(), selection: selectionRef.current, epoch: gestureEpochRef.current }, committed);
+  const applySelectionAction = async (action: PixelSelectionAction, label: string, operations: CanvasOperation[], expectedRevision = action.context.documentRevision): Promise<boolean> => {
+    if (!selectionActionCurrent(action)) return false;
+    const committed = await applyGuarded(label, operations, expectedRevision);
+    return committed && selectionActionCurrent(action, true);
+  };
+
   const transformSelection = async (transform: PixelSelectionTransform, offset: PixelPoint = { x: 0, y: 0 }) => {
     if (!selection.length) return;
+    const action = beginSelectionAction(); if (!selectionActionCurrent(action)) return;
     if (tilemap) {
       const layer = activeTileLayerEntry?.layer;
       if (!layer || layer.type !== 'tile' || !layer.chunks) return;
@@ -1109,7 +1125,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       const bounds = pixelSelectionBounds([...selection, ...result.selection]); if (!bounds) return;
       const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'tile', assetId: tilemap.id, ...bounds } }); if (!lock.acquired) return;
       try {
-        if (await apply(transform.replaceAll('-', ' ') + ' tile selection', [{ kind: 'pixel.tilemap.set', mapId: tilemap.id, layerId: layer.id, changes: result.changes.map((entry) => ({ x: entry.x, y: entry.y, gid: entry.value })), expectedRevision: layer.revision }])) {
+        if (await applySelectionAction(action, transform.replaceAll('-', ' ') + ' tile selection', [{ kind: 'pixel.tilemap.set', mapId: tilemap.id, layerId: layer.id, changes: result.changes.map((entry) => ({ x: entry.x, y: entry.y, gid: entry.value })), expectedRevision: layer.revision }])) {
           setSelection(result.selection); if (result.dropped) notify(result.dropped + ' selected tile' + (result.dropped === 1 ? '' : 's') + ' fell outside the finite map and was clipped.', 'warning');
         }
       } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
@@ -1124,7 +1140,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'pixel', assetId: sprite.id, x: left, y: top, width: right - left, height: bottom - top } });
     if (!lock.acquired) return;
     try {
-      if (await apply(`${transform.replaceAll('-', ' ')} selection`, [{ kind: 'pixel.cel.set', spriteId: sprite.id, celId: cel.id, changes: result.changes, expectedRevision: cel.revision }])) {
+      if (await applySelectionAction(action, `${transform.replaceAll('-', ' ')} selection`, [{ kind: 'pixel.cel.set', spriteId: sprite.id, celId: cel.id, changes: result.changes, expectedRevision: cel.revision }])) {
         setSelection(result.selection);
         if (result.dropped) notify(`${result.dropped} selected pixel${result.dropped === 1 ? '' : 's'} fell outside the sprite and were clipped.`, 'warning');
       }
@@ -1138,13 +1154,13 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     void apply(label, [{ kind: 'pixel.asset.replace', asset: map, expectedRevision: tilemap.revision }]);
   };
 
-  const deleteSelection = async () => {
-    if (!selection.length) return;
+  const deleteSelection = async (action = beginSelectionAction()) => {
+    if (!selection.length || !selectionActionCurrent(action)) return;
     if (tilemap) {
       const layer = activeTileLayerEntry?.layer; const bounds = pixelSelectionBounds(selection);
       if (!layer || layer.type !== 'tile' || !bounds) return;
       const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'tile', assetId: tilemap.id, ...bounds } }); if (!lock.acquired) return;
-      try { if (await apply('Delete selected tiles', [{ kind: 'pixel.tilemap.set', mapId: tilemap.id, layerId: layer.id, changes: selection.map((point) => ({ ...point, gid: 0 })), expectedRevision: layer.revision }])) setSelection([]); }
+      try { if (await applySelectionAction(action, 'Delete selected tiles', [{ kind: 'pixel.tilemap.set', mapId: tilemap.id, layerId: layer.id, changes: selection.map((point) => ({ ...point, gid: 0 })), expectedRevision: layer.revision }])) setSelection([]); }
       finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
       return;
     }
@@ -1153,7 +1169,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (!cel || !bounds) return;
     const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'pixel', assetId: sprite.id, ...bounds } });
     if (!lock.acquired) return;
-    try { if (await apply('Delete selected pixels', [{ kind: 'pixel.cel.set', spriteId: sprite.id, celId: cel.id, changes: uniqueChanges(selection, 0), expectedRevision: cel.revision }])) setSelection([]); }
+    try { if (await applySelectionAction(action, 'Delete selected pixels', [{ kind: 'pixel.cel.set', spriteId: sprite.id, celId: cel.id, changes: uniqueChanges(selection, 0), expectedRevision: cel.revision }])) setSelection([]); }
     finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
   };
 
@@ -1187,7 +1203,13 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     }
   };
 
+  const cutLocalSelection = async () => {
+    const action = beginSelectionAction(); if (!selectionActionCurrent(action)) return;
+    if (await copyLocalSelection() && selectionActionCurrent(action)) await deleteSelection(action);
+  };
+
   const pasteLocalSelection = async () => {
+    const action = beginSelectionAction(); if (!selectionActionCurrent(action)) return;
     if (tilemap) {
       const clipboard = localSelectionClipboard;
       if (!clipboard) { notify('This project has no copied tile selection.', 'warning'); return; }
@@ -1198,8 +1220,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       if (!bounds) { notify('The pasted tile selection falls outside this finite map.', 'warning'); return; }
       const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'tile', assetId: tilemap.id, ...bounds } }); if (!lock.acquired) return;
       try {
-        if (await apply('Paste tile selection', [{ kind: 'pixel.tilemap.set', mapId: tilemap.id, layerId: layer.id, changes: placed.changes.map((entry) => ({ x: entry.x, y: entry.y, gid: entry.value })), expectedRevision: layer.revision }])) setSelection(placed.selection);
-        if (placed.dropped) notify(`${placed.dropped} pasted tile${placed.dropped === 1 ? '' : 's'} fell outside the finite map.`, 'warning');
+        if (await applySelectionAction(action, 'Paste tile selection', [{ kind: 'pixel.tilemap.set', mapId: tilemap.id, layerId: layer.id, changes: placed.changes.map((entry) => ({ x: entry.x, y: entry.y, gid: entry.value })), expectedRevision: layer.revision }])) {
+          setSelection(placed.selection);
+          if (placed.dropped) notify(`${placed.dropped} pasted tile${placed.dropped === 1 ? '' : 's'} fell outside the finite map.`, 'warning');
+        }
       } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
       return;
     }
@@ -1217,6 +1241,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       });
     }
     catch { notify('The system clipboard could not be read safely.', 'warning'); return; }
+    if (!selectionActionCurrent(action)) return;
     let plan: ReturnType<typeof planPixelSelectionPaste>;
     const standardPng = clipboard.status === 'png';
     if (clipboard.status === 'valid') {
@@ -1245,32 +1270,32 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       let committed: boolean;
       if (standardPng) {
         if (expectedPngDocumentRevision === undefined) return;
-        committed = await applyGuarded('Paste standard PNG selection', plan.operations, expectedPngDocumentRevision);
-      } else committed = await apply('Paste pixel selection', plan.operations);
+        committed = await applySelectionAction(action, 'Paste standard PNG selection', plan.operations, expectedPngDocumentRevision);
+      } else committed = await applySelectionAction(action, 'Paste pixel selection', plan.operations);
       if (committed) {
         setSelection(plan.selection);
         if (standardPng) notify('Pasted the standard PNG through the active frame palette; bitmap transparency became clear selected cells.', 'success');
+        if (plan.dropped) notify(`${plan.dropped} pasted pixel${plan.dropped === 1 ? '' : 's'} fell outside the sprite.`, 'warning');
       }
-      if (plan.dropped) notify(`${plan.dropped} pasted pixel${plan.dropped === 1 ? '' : 's'} fell outside the sprite.`, 'warning');
     } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
   };
 
   const scaleSelection = async (scaleX: number, scaleY: number) => {
     if (!selection.length || (scaleX === 1 && scaleY === 1)) { setSelectionScaleOpen(false); return; }
+    const action = beginSelectionAction(); if (!selectionActionCurrent(action)) return;
     if (tilemap) {
       const layer = activeTileLayerEntry?.layer; if (!layer || layer.type !== 'tile' || !layer.chunks) return;
       const result = scaleGridSelection(selection, (x, y) => readTileAt(layer.chunks!, x, y), scaleX, scaleY, tilemap.infinite ? undefined : { width: tilemap.width, height: tilemap.height }, 0); const bounds = pixelSelectionBounds([...selection, ...result.selection]); if (!bounds) return;
       const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'tile', assetId: tilemap.id, ...bounds } }); if (!lock.acquired) return;
-      try { if (await apply(`Scale tile selection ${scaleX}×${scaleY}`, [{ kind: 'pixel.tilemap.set', mapId: tilemap.id, layerId: layer.id, changes: result.changes.map((entry) => ({ x: entry.x, y: entry.y, gid: entry.value })), expectedRevision: layer.revision }])) { setSelection(result.selection); setSelectionScaleOpen(false); } }
+      try { if (await applySelectionAction(action, `Scale tile selection ${scaleX}×${scaleY}`, [{ kind: 'pixel.tilemap.set', mapId: tilemap.id, layerId: layer.id, changes: result.changes.map((entry) => ({ x: entry.x, y: entry.y, gid: entry.value })), expectedRevision: layer.revision }])) { setSelection(result.selection); setSelectionScaleOpen(false); if (result.dropped) notify(`${result.dropped} scaled tile${result.dropped === 1 ? '' : 's'} fell outside the finite map.`, 'warning'); } }
       finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
-      if (result.dropped) notify(`${result.dropped} scaled tile${result.dropped === 1 ? '' : 's'} fell outside the finite map.`, 'warning'); return;
+      return;
     }
     if (!sprite || !activeFrameId) return; const layerId = editableSpriteLayer(sprite, selectedEntityId)?.id; const cel = layerId ? celFor(sprite, layerId, activeFrameId) : undefined; if (!cel) return;
     const result = scaleGridSelection(selection, (x, y) => readPixel(cel, x, y), scaleX, scaleY, { width: sprite.width, height: sprite.height }, 0); const bounds = pixelSelectionBounds([...selection, ...result.selection]); if (!bounds) return;
     const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'pixel', assetId: sprite.id, ...bounds } }); if (!lock.acquired) return;
-    try { if (await apply(`Scale pixel selection ${scaleX}×${scaleY}`, [{ kind: 'pixel.cel.set', spriteId: sprite.id, celId: cel.id, changes: result.changes.map((entry) => ({ x: entry.x, y: entry.y, index: entry.value })), expectedRevision: cel.revision }])) { setSelection(result.selection); setSelectionScaleOpen(false); } }
+    try { if (await applySelectionAction(action, `Scale pixel selection ${scaleX}×${scaleY}`, [{ kind: 'pixel.cel.set', spriteId: sprite.id, celId: cel.id, changes: result.changes.map((entry) => ({ x: entry.x, y: entry.y, index: entry.value })), expectedRevision: cel.revision }])) { setSelection(result.selection); setSelectionScaleOpen(false); if (result.dropped) notify(`${result.dropped} scaled pixel${result.dropped === 1 ? '' : 's'} fell outside the sprite.`, 'warning'); } }
     finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
-    if (result.dropped) notify(`${result.dropped} scaled pixel${result.dropped === 1 ? '' : 's'} fell outside the sprite.`, 'warning');
   };
 
   const captureSelectionAsStamp = async (name: string) => {
@@ -1326,7 +1351,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
 
   useLayoutEffect(() => () => {
     void cancelGesture();
-    setSelection([]); setCursor(undefined); setBitmapTextPoint(undefined);
+    setSelection([]); setCursor(undefined); setBitmapTextPoint(undefined); setSelectionScaleOpen(false);
   }, [cancelGesture, document.id, document.activeAssetId, sprite?.id, setSelection, setCursor]);
 
   const readGestureContext = (): PixelGestureContext | undefined => {
@@ -1788,6 +1813,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (framePlaybackTimer.current !== undefined) window.clearTimeout(framePlaybackTimer.current);
     framePlaybackTimer.current = undefined;
     setPlaying(false);
+    // Freeze the frame the user saw even if a timer already queued an update.
+    setFrameId(activeFrameId);
     if (resetDirection) setPlayDirection(1);
   };
 
@@ -2021,7 +2048,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const onSelectionCommand = (event: Event) => {
       const command = (event as CustomEvent<PixelSelectionCommand>).detail;
       if (command === 'copy') void copyLocalSelection();
-      else if (command === 'cut') void (async () => { if (await copyLocalSelection()) await deleteSelection(); })();
+      else if (command === 'cut') void cutLocalSelection();
       else if (command === 'paste') void pasteLocalSelection();
       else if (command === 'delete') void deleteSelection();
       else if (command === 'clear') { lassoDraftRef.current = undefined; setSelection([]); setSelectionOffset(undefined); setLassoPath([]); }
@@ -2128,12 +2155,12 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         {selection.length > 0 && <>
           <button onClick={() => notify('With Select active, drag from inside the marching ants to move this indexed content.', 'info')} title="Drag inside the selection to move it"><Move size={13} /> Move</button>
           <button onClick={() => void copyLocalSelection()} title="Copy exact indexed selection (Ctrl+C)"><Copy size={13} /> Copy</button>
-          <button onClick={() => void (async () => { if (await copyLocalSelection()) await deleteSelection(); })()} title="Cut exact indexed selection (Ctrl+X)"><Scissors size={13} /> Cut</button>
+          <button onClick={() => void cutLocalSelection()} title="Cut exact indexed selection (Ctrl+X)"><Scissors size={13} /> Cut</button>
           <button onClick={() => void transformSelection('flip-horizontal')} title="Flip selected pixels horizontally"><FlipHorizontal2 size={13} /> H</button>
           <button onClick={() => void transformSelection('flip-vertical')} title="Flip selected pixels vertically"><FlipVertical2 size={13} /> V</button>
           <button onClick={() => void transformSelection('rotate-clockwise')} title="Rotate selected cells 90° clockwise"><RotateCw size={13} /> CW</button>
           <button onClick={() => void transformSelection('rotate-counterclockwise')} title="Rotate selected cells 90° counterclockwise"><RotateCcw size={13} /> CCW</button>
-          <button onClick={() => setSelectionScaleOpen(true)} title="Scale selected cells by independent integer factors"><Scaling size={13} /> Scale</button>
+          <button onClick={() => { beginFrameAction(); setSelectionScaleOpen(true); }} title="Scale selected cells by independent integer factors"><Scaling size={13} /> Scale</button>
           {sprite && <button onClick={() => { setGlyphMapperOpen(true); setGlyphSheetMapperOpen(false); }} title="Map selected nonzero indexed cells to a reusable bitmap-font character"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Glyph</button>}
           {sprite && <button onClick={() => { setGlyphSheetMapperOpen(true); setGlyphMapperOpen(false); }} title="Divide the indexed selection into uniform row-major bitmap-font glyph cells"><Table2 size={EDITOR_DENSITY.secondaryIcon} /> Glyph sheet</button>}
           <button onClick={() => void deleteSelection()} title="Delete selected pixels"><Trash2 size={13} /></button>
@@ -2285,7 +2312,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         validate={(value) => parseIntegerScale(value) ? undefined : 'Use whole-number factors from 1 through 64, for example 3 or 2 × 4.'}
         preview={(value) => { const scale = parseIntegerScale(value); const bounds = pixelSelectionBounds(selection); return <><strong>Nearest-neighbor result</strong><span>{scale && bounds ? `${bounds.width * scale.x} × ${bounds.height * scale.y}${sprite ? 'px' : ' tiles'} · up to ${selection.length * scale.x * scale.y} selected cells` : 'Enter a valid scale'}</span></>; }}
         onSubmit={async (value) => { const scale = parseIntegerScale(value); if (scale) await scaleSelection(scale.x, scale.y); }}
-        onClose={() => setSelectionScaleOpen(false)}
+        onClose={() => { void cancelGesture(); setSelectionScaleOpen(false); }}
       />}
       {durationFrame && durationDraft && <EntryDialog
         key={`${durationDraft.frameId}:${durationDraft.frameRevision}`}
