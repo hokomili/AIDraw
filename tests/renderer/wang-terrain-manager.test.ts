@@ -37,6 +37,21 @@ function descendantElements(node: ReactNode): ReactElement[] {
 }
 
 describe('Wang terrain set and color manager', () => {
+  it.each(['', '00', '80', 'ff'])('preserves stored alpha %j when the RGB picker edits a Wang color', (alpha) => {
+    const set = structuredClone(sets[0]); set.colors[0].color = `#123456${alpha}`;
+    const changes: unknown[] = [];
+    const tree = WangTerrainSetEditor({ set, children: null, onRename: () => undefined, onChangeType: () => undefined, onChangeColor: (...args) => { changes.push(args); }, onDeleteColor: () => undefined });
+    const input = descendantElements(tree).find((element) => element.type === 'input' && (element.props as Record<string, unknown>)['aria-label'] === `Wang color ${set.colors[0].id} value`) as ReactElement<{ onChange(event: { currentTarget: { value: string } }): void }>;
+    input.props.onChange({ currentTarget: { value: '#abcdef' } });
+    expect(changes).toEqual([[0, { color: `#abcdef${alpha}` }, 'Change Wang color']]);
+  });
+
+  it('does not create a Wang edit for an unchanged RGB value', () => {
+    const set = structuredClone(sets[0]); set.colors[0].color = '#ABCDEF80'; const changes: unknown[] = [];
+    const tree = WangTerrainSetEditor({ set, children: null, onRename: () => undefined, onChangeType: () => undefined, onChangeColor: (...args) => { changes.push(args); }, onDeleteColor: () => undefined });
+    const input = descendantElements(tree).find((element) => element.type === 'input' && (element.props as Record<string, unknown>)['aria-label'] === `Wang color ${set.colors[0].id} value`) as ReactElement<{ onChange(event: { currentTarget: { value: string } }): void }>;
+    input.props.onChange({ currentTarget: { value: '#abcdef' } }); expect(changes).toEqual([]);
+  });
   it('shows authored-order sets with exact IDs, full names, and non-color-only selected meaning', () => {
     const markup = renderToStaticMarkup(createElement(WangTerrainSetList, {
       sets,
@@ -115,7 +130,7 @@ describe('Wang terrain set and color manager', () => {
     expect(events).toEqual([
       ['rename', 'Renamed set'],
       ['type', 'corner'],
-      ['color', 0, { color: '#abcdef' }, 'Change Wang color'],
+      ['color', 0, { color: '#abcdefff' }, 'Change Wang color'],
       ['color', 0, { name: 'New color name' }, 'Rename Wang color'],
       ['color', 0, { probability: 0 }, 'Change Wang probability'],
       ['delete', 7],

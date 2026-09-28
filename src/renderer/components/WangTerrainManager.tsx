@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { WangSet } from "@aidraw/core";
 import { Trash2 } from "lucide-react";
+import { colorWithRgb } from "../../common/palette-color";
 
 interface WangTerrainSetListProps {
   sets: WangSet[];
@@ -115,7 +116,11 @@ export function WangTerrainSetEditor({
                   aria-label={`Wang color ${color.id} value`}
                   type="color"
                   value={color.color.slice(0, 7)}
-                  onChange={(event) => onChangeColor(colorIndex, { color: event.currentTarget.value }, "Change Wang color")}
+                  onChange={(event) => {
+                    const rgb = event.currentTarget.value;
+                    if (rgb.toLowerCase() === color.color.slice(0, 7).toLowerCase()) return;
+                    onChangeColor(colorIndex, { color: colorWithRgb(color.color, rgb) }, "Change Wang color");
+                  }}
                 />
               </label>
               <label className="wang-color-field is-name">
