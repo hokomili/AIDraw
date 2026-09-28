@@ -2147,7 +2147,9 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
     (state) => state.toggleSelectedEntity,
   );
   const revealObject = useEditorStore((state) => state.revealEntity);
-  const apply = useEditorStore((state) => state.apply);
+  const applyTransaction = useEditorStore((state) => state.apply);
+  const apply = (label: string, operations: Parameters<typeof applyTransaction>[1]) =>
+    applyTransaction(label, operations, document.id, document.revision);
   const notify = useEditorStore((state) => state.notify);
   const [query, setQuery] = useState("");
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(
@@ -2834,7 +2836,9 @@ function objectBounds(object: IllustrationObject): {
 }
 
 function ArtboardInspector({ document }: { document: IllustrationDocument }) {
-  const apply = useEditorStore((state) => state.apply);
+  const applyTransaction = useEditorStore((state) => state.apply);
+  const apply = (label: string, operations: Parameters<typeof applyTransaction>[1]) =>
+    applyTransaction(label, operations, document.id, document.revision);
   const [draft, setDraft] = useState(() => structuredClone(document.artboard));
   const valid = Number.isInteger(draft.width) && draft.width >= 1 && draft.width <= 8192 && Number.isInteger(draft.height) && draft.height >= 1 && draft.height <= 8192 && Number.isInteger(draft.dpi) && draft.dpi >= 1 && draft.dpi <= 1200;
   const changed = JSON.stringify(draft) !== JSON.stringify(document.artboard);
@@ -2982,7 +2986,9 @@ function LayerFilterStack({ layer, onReplace }: { layer: IllustrationLayer; onRe
 function ObjectInspector({ document }: { document: IllustrationDocument }) {
   const selectedIds = useEditorStore((state) => state.selectedEntityIds);
   const setSelected = useEditorStore((state) => state.setSelectedEntities);
-  const apply = useEditorStore((state) => state.apply);
+  const applyTransaction = useEditorStore((state) => state.apply);
+  const apply = (label: string, operations: Parameters<typeof applyTransaction>[1]) =>
+    applyTransaction(label, operations, document.id, document.revision);
   const notify = useEditorStore((state) => state.notify);
   const primaryColor = useEditorStore((state) => state.primaryColor);
   const secondaryColor = useEditorStore((state) => state.secondaryColor);
