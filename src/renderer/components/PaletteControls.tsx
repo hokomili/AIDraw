@@ -21,6 +21,7 @@ export interface PaletteControlsProps {
   palette: readonly PaletteEntry[];
   selectedIndex: number;
   importMode: PaletteImportMode;
+  filePending?: boolean;
   replacementIndex: number;
   selectedUsage: number;
   hasCustomOverride: boolean;
@@ -90,6 +91,7 @@ export function PaletteControls({
   palette,
   selectedIndex: storedIndex,
   importMode,
+  filePending = false,
   replacementIndex,
   selectedUsage,
   hasCustomOverride,
@@ -128,12 +130,13 @@ export function PaletteControls({
 
   return (
     <>
-      <div className="palette-file-actions" role="group" aria-label="Palette file actions">
+      <div className="palette-file-actions" role="group" aria-label="Palette file actions" aria-busy={filePending}>
         <label className="palette-import-mode">
           <span>Import behavior</span>
           <select
             aria-label="Palette import behavior"
             value={importMode}
+            disabled={filePending}
             onChange={(event) => onImportModeChange(event.target.value as PaletteImportMode)}
             title="How imported palette colors affect existing indexed artwork"
           >
@@ -141,9 +144,9 @@ export function PaletteControls({
             <option value="append-unique">Append unique colors</option>
           </select>
         </label>
-        <button type="button" onClick={onImport} title="Import AIDraw JSON or GIMP GPL palette" aria-label="Import AIDraw JSON or GIMP GPL palette"><Upload /><span>Import</span></button>
-        <button type="button" onClick={onExportJson} title="Export portable AIDraw palette JSON" aria-label="Export portable AIDraw palette JSON"><Download /><span>JSON</span></button>
-        <button type="button" onClick={onExportGpl} title="Export GIMP palette; transparent index 0 is omitted" aria-label="Export GIMP GPL palette; transparent index 0 is omitted"><Download /><span>GPL</span></button>
+        <button type="button" aria-disabled={filePending} onClick={onImport} title="Import AIDraw JSON or GIMP GPL palette" aria-label="Import AIDraw JSON or GIMP GPL palette"><Upload /><span>Import</span></button>
+        <button type="button" aria-disabled={filePending} onClick={onExportJson} title="Export portable AIDraw palette JSON" aria-label="Export portable AIDraw palette JSON"><Download /><span>JSON</span></button>
+        <button type="button" aria-disabled={filePending} onClick={onExportGpl} title="Export GIMP palette; transparent index 0 is omitted" aria-label="Export GIMP GPL palette; transparent index 0 is omitted"><Download /><span>GPL</span></button>
       </div>
 
       <div className="palette-grid" role="group" aria-label="Indexed palette colors">

@@ -580,11 +580,13 @@ function registerIpc(): void {
   handle(IPC.importPalette, async (_event, documentId: string, mode: PaletteImportMode) => {
     if (mode !== 'replace-slots' && mode !== 'append-unique') throw new Error('Unknown palette import mode.');
     const document = service.getDocument(documentId); if (!document || document.kind !== 'pixel') throw new Error('Palette import requires an open pixel document.');
+    const incarnation = service.getDocumentIncarnation(documentId);
+    if (!incarnation) throw new Error('Palette import requires an open pixel document.');
     const result = await dialog.showOpenDialog(mainWindow!, { title: 'Import indexed palette', properties: ['openFile'], filters: [{ name: 'Palette files', extensions: ['json', 'gpl'] }, { name: 'AIDraw palette JSON', extensions: ['json'] }, { name: 'GIMP palette', extensions: ['gpl'] }] });
     if (result.canceled || !result.filePaths[0]) return { imported: false, cancelled: true, added: 0, updated: 0, skipped: 0, warnings: [] };
     const filePath = result.filePaths[0]; const parsed = parsePaletteFile(await readApprovedPaletteSource(filePath), extname(filePath));
     const applied = applyPortablePalette(document.palette, parsed.entries, mode, () => createId('palette'));
-    const response = await service.apply({ id: createId('tx'), clientOperationId: createId('palette-import'), documentId, actor: HUMAN_ACTOR, label: mode === 'append-unique' ? `Append palette · ${parsed.name}` : `Import palette slots · ${parsed.name}`, createdAt: nowIso(), operations: [{ kind: 'pixel.palette.replace', palette: applied.palette }], playback: { mode: 'instant', speed: 1 } });
+    const response = await service.apply({ id: createId('tx'), clientOperationId: createId('palette-import'), documentId, expectedDocumentRevision: document.revision, actor: HUMAN_ACTOR, label: mode === 'append-unique' ? `Append palette · ${parsed.name}` : `Import palette slots · ${parsed.name}`, createdAt: nowIso(), operations: [{ kind: 'pixel.palette.replace', palette: applied.palette }], playback: { mode: 'instant', speed: 1 } }, { expectedDocumentIncarnationId: incarnation });
     if (response.status !== 'committed' && response.status !== 'duplicate') throw new Error(response.message ?? 'Palette import could not be committed.');
     const warnings = [...parsed.warnings, ...applied.warnings];
     const report = await recordInterchangeReport({ kind: 'import', status: 'completed', actor: HUMAN_ACTOR, documentIds: [documentId], documentNames: [document.name], format: `palette-${parsed.format}`, sourcePaths: [filePath], destinationPaths: [], warnings, rasterized: [] });

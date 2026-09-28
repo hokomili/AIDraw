@@ -4740,6 +4740,24 @@ function PalettePanel({ document }: { document: PixelDocument }) {
     setCycleActionError(undefined);
   };
   const [paletteImportMode, setPaletteImportMode] = useState<PaletteImportMode>("replace-slots");
+  const paletteFilePendingRef = useRef(false);
+  const [paletteFilePending, setPaletteFilePending] = useState(false);
+  const paletteFileIsCurrent = () => paletteMountedRef.current && useEditorStore.getState().snapshot?.activeDocument?.id === document.id;
+  const choosePaletteImportMode = (mode: PaletteImportMode) => {
+    if (paletteFileIsCurrent() && !paletteFilePendingRef.current) setPaletteImportMode(mode);
+  };
+  const runPaletteFileAction = async (action: "import" | "export", run: () => Promise<void>) => {
+    if (!paletteFileIsCurrent() || paletteFilePendingRef.current) return;
+    paletteFilePendingRef.current = true;
+    setPaletteFilePending(true);
+    try { await run(); }
+    catch {
+      if (paletteFileIsCurrent()) notify(action === "import" ? "Palette import could not be confirmed. Check the palette before trying again." : "Palette export could not be confirmed. Check the destination file before trying again.", "warning");
+    } finally {
+      paletteFilePendingRef.current = false;
+      if (paletteMountedRef.current) setPaletteFilePending(false);
+    }
+  };
   const [replacementIndex, setReplacementIndex] = useState(0);
   const selectedUsage = useMemo(() => countPaletteIndexUsage(document, index, PALETTE_USAGE_REVIEW_LIMIT), [document, index]);
   const customOverride = index > 0 && Object.values(document.pixelAssets).some((asset) => asset.type === "sprite" && Object.values(asset.paletteOverrides).some((override) => override[index] && JSON.stringify(override[index]) !== JSON.stringify(document.palette[index])));
@@ -4802,18 +4820,19 @@ function PalettePanel({ document }: { document: PixelDocument }) {
       });
     } catch (error) { notify(error instanceof Error ? error.message : String(error), "error"); }
   };
-  const importPalette = async () => {
-    const result = await window.aidraw.importPalette(document.id, paletteImportMode);
-    if (!result.imported) return;
-    const summary = paletteImportMode === "append-unique"
+  const importPalette = () => runPaletteFileAction("import", async () => {
+    const mode = paletteImportMode;
+    const result = await window.aidraw.importPalette(document.id, mode);
+    if (!result.imported || !paletteFileIsCurrent()) return;
+    const summary = mode === "append-unique"
       ? `Added ${result.added} color${result.added === 1 ? "" : "s"}${result.skipped ? `; skipped ${result.skipped}` : ""}.`
       : `Updated ${result.updated} palette slot${result.updated === 1 ? "" : "s"}${result.added ? ` and added ${result.added}` : ""}.`;
     notify(`${summary}${result.warnings.length ? ` ${result.warnings.join(" ")}` : ""}`, result.warnings.length ? "warning" : "success");
-  };
-  const exportPalette = async (format: "json" | "gpl") => {
+  });
+  const exportPalette = (format: "json" | "gpl") => runPaletteFileAction("export", async () => {
     const result = await window.aidraw.exportPalette(document.id, format);
-    if (result.exported) notify(`Exported palette to ${result.filePath}.${result.warnings.length ? ` ${result.warnings.join(" ")}` : ""}`, result.warnings.length ? "warning" : "success");
-  };
+    if (result.exported && paletteFileIsCurrent()) notify(`Exported palette to ${result.filePath}.${result.warnings.length ? ` ${result.warnings.join(" ")}` : ""}`, result.warnings.length ? "warning" : "success");
+  });
   const cycleError = cycleDraft && paletteCycleDraftError(cycleDraft, document.palette.length);
   return (
     <>
@@ -4826,10 +4845,11 @@ function PalettePanel({ document }: { document: PixelDocument }) {
         palette={document.palette}
         selectedIndex={index}
         importMode={paletteImportMode}
+        filePending={paletteFilePending}
         replacementIndex={replacementIndex}
         selectedUsage={selectedUsage}
         hasCustomOverride={customOverride}
-        onImportModeChange={setPaletteImportMode}
+        onImportModeChange={choosePaletteImportMode}
         onImport={() => void importPalette()}
         onExportJson={() => void exportPalette("json")}
         onExportGpl={() => void exportPalette("gpl")}

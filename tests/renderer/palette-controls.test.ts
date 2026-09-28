@@ -56,6 +56,13 @@ function nativeControls(tree: ReactNode) {
 }
 
 describe("indexed palette controls", () => {
+  it('holds the import mode and exposes pending file actions without removing their focus route', () => {
+    const controls = nativeControls(PaletteControls(props({ filePending: true })));
+    expect(controls.find((entry) => entry.props['aria-label'] === 'Palette import behavior')?.props.disabled).toBe(true);
+    for (const label of ['Import AIDraw JSON or GIMP GPL palette', 'Export portable AIDraw palette JSON', 'Export GIMP GPL palette; transparent index 0 is omitted']) {
+      const control = controls.find((entry) => entry.props['aria-label'] === label)!; expect(control.props['aria-disabled']).toBe(true); expect(control.props.disabled).not.toBe(true);
+    }
+  });
   it('names and selects the first valid paint slot for a retained high atlas index', () => {
     const tree = PaletteControls(props({ selectedIndex: 300 })); const html = renderToStaticMarkup(tree);
     expect(html).toContain('Selected palette entry: Index 1'); expect(html).not.toContain('Selected palette entry: Index 300');
