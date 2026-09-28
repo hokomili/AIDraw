@@ -37,7 +37,7 @@ describe('sprite symmetry settings', () => {
     expect(canvas).toContain('wrapPixelPoints(preview, sprite.width, sprite.height)');
     expect(store).toContain('symmetryPreferences: structuredClone(snapshot.symmetryPreferences)');
     expect(store).toContain('setSpriteSymmetryPreferences: (value) =>');
-    expect(app).toContain('if (loading || !document) return <LoadingScreen />;');
+    expect(app.includes('if (loading || initializationError || !document) return <LoadingScreen')).toBe(true);
     expect(styles).toMatch(/\.sprite-symmetry-settings select, \.sprite-symmetry-settings input \{[^}]*height: var\(--ui-hit-secondary\)/);
     expect(styles).toMatch(/\.sprite-symmetry-settings > header strong \{[^}]*font-size: var\(--ui-type-label\)/);
     expect(styles).toMatch(/\.sprite-symmetry-settings > header small, \.sprite-symmetry-settings > p \{[^}]*font-size: var\(--ui-type-caption\)/);

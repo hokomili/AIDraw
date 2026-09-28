@@ -42,6 +42,6 @@ describe('onion skin settings', () => {
     expect(source).not.toContain('useState<OnionSkinSettings>');
     expect(source).not.toContain("drawFrame(sprite.frameIds[index - 1], 0.22");
     expect(source).not.toContain("drawFrame(sprite.frameIds[index + 1], 0.18");
-    expect(appSource).toContain('if (loading || !document) return <LoadingScreen />;');
+    expect(appSource.includes('if (loading || initializationError || !document) return <LoadingScreen')).toBe(true);
   });
 });

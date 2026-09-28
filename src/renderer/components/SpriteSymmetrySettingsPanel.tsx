@@ -36,9 +36,12 @@ export function SpriteSymmetrySettingsPanel({
     onAxesChange(axis === 'horizontal' ? parsed : horizontalAxis, axis === 'vertical' ? parsed : verticalAxis);
   };
   return (
-    <section id="sprite-symmetry-settings" className="sprite-symmetry-settings" aria-label="Sprite symmetry settings">
+    <section id="sprite-symmetry-settings" className="sprite-symmetry-settings" aria-label="Sprite symmetry settings" onKeyDown={(event) => {
+      if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault(); event.stopPropagation(); onClose();
+    }}>
       <header><span><strong>Symmetry axes</strong><small>Human-local · half-pixel grid</small></span><button type="button" onClick={onClose} aria-label="Close symmetry settings">×</button></header>
-      <label><span>Mode</span><select aria-label="Sprite symmetry mode" value={mode} onChange={(event) => onModeChange(event.target.value as SpriteSymmetryMode)}><option value="none">None</option><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option><option value="both">Both</option></select></label>
+      <label><span>Mode</span><select autoFocus aria-label="Sprite symmetry mode" value={mode} onChange={(event) => onModeChange(event.target.value as SpriteSymmetryMode)}><option value="none">None</option><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option><option value="both">Both</option></select></label>
       <label><span>Horizontal axis X</span><input aria-label="Horizontal symmetry axis X" type="number" min={0} max={width - 1} step={0.5} value={horizontalAxis} onChange={(event) => updateAxis('horizontal', event.currentTarget)} /></label>
       <label><span>Vertical axis Y</span><input aria-label="Vertical symmetry axis Y" type="number" min={0} max={height - 1} step={0.5} value={verticalAxis} onChange={(event) => updateAxis('vertical', event.currentTarget)} /></label>
       <button type="button" onClick={() => onAxesChange(centeredHorizontal, centeredVertical)} disabled={horizontalAxis === centeredHorizontal && verticalAxis === centeredVertical}>Center both axes</button>

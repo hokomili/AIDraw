@@ -11,11 +11,14 @@ interface OnionSkinSettingsPanelProps {
 export function OnionSkinSettingsPanel({ settings, onChange, onClose }: OnionSkinSettingsPanelProps) {
   const countOptions = Array.from({ length: MAX_ONION_SKIN_FRAMES_PER_SIDE + 1 }, (_, value) => value);
   const update = <K extends keyof OnionSkinSettings>(key: K, value: OnionSkinSettings[K]) => onChange({ ...settings, [key]: value });
-  return <section id="onion-skin-settings" className="onion-settings-panel" aria-label="Onion skin settings">
+  return <section id="onion-skin-settings" className="onion-settings-panel" aria-label="Onion skin settings" onKeyDown={(event) => {
+      if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault(); event.stopPropagation(); onClose();
+    }}>
     <header><span><strong>Onion skin</strong><small>Saved locally across restarts · shared by pixel documents · document pixels do not change</small></span><button type="button" aria-label="Close onion skin settings" onClick={onClose}><X size={EDITOR_DENSITY.secondaryIcon} /></button></header>
     <div className="onion-settings-columns">
       <fieldset><legend>Previous frames</legend>
-        <label><span>Count</span><select value={settings.previousFrames} onChange={(event) => update('previousFrames', Number(event.target.value))}>{countOptions.map((value) => <option value={value} key={value}>{value}</option>)}</select></label>
+        <label><span>Count</span><select autoFocus value={settings.previousFrames} onChange={(event) => update('previousFrames', Number(event.target.value))}>{countOptions.map((value) => <option value={value} key={value}>{value}</option>)}</select></label>
         <label><span>Tint</span><input aria-label="Previous onion tint" type="color" value={settings.previousTint} onChange={(event) => update('previousTint', event.target.value)} /></label>
         <label className="onion-opacity"><span>Opacity</span><input aria-label="Previous onion opacity" type="range" min="0" max="1" step="0.01" value={settings.previousOpacity} onChange={(event) => update('previousOpacity', Number(event.target.value))} /><output>{Math.round(settings.previousOpacity * 100)}%</output></label>
       </fieldset>

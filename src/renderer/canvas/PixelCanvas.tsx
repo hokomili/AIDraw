@@ -327,6 +327,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const [pingPong, setPingPong] = useState(false);
   const [onionSettingsOpen, setOnionSettingsOpen] = useState(false);
   const [symmetrySettingsOpen, setSymmetrySettingsOpen] = useState(false);
+  const onionSettingsToggleRef = useRef<HTMLButtonElement>(null);
+  const symmetrySettingsToggleRef = useRef<HTMLButtonElement>(null);
+  const closeOnionSettings = () => { setOnionSettingsOpen(false); onionSettingsToggleRef.current?.focus({ preventScroll: true }); };
+  const closeSymmetrySettings = () => { setSymmetrySettingsOpen(false); symmetrySettingsToggleRef.current?.focus({ preventScroll: true }); };
   const [wrapEditing, setWrapEditing] = useState(false);
   const [paletteCycling, setPaletteCycling] = useState(false);
   const [paletteOffset, setPaletteOffset] = useState(0);
@@ -2229,10 +2233,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       <div className="pixel-floating-controls">
         <button className={fontLibraryOpen ? 'is-active' : ''} aria-expanded={Boolean(fontLibraryOpen)} onClick={() => { setFontLibraryOpen(createId('font-dialog')); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setBitmapTextPoint(undefined); }} title="Manage document-owned bitmap fonts and mapped glyphs"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Fonts</button>
         {hasTimeline && <button className={onionSkin ? 'is-active' : ''} aria-pressed={onionSkin} onClick={() => setOnionSkinPreferences({ ...onionSettings, enabled: !onionSkin })} title="Onion skin"><Eye size={14} /> Onion</button>}
-        {hasTimeline && <button className={onionSettingsOpen ? 'is-active' : ''} aria-expanded={onionSettingsOpen} aria-controls="onion-skin-settings" onClick={() => { setOnionSettingsOpen((open) => !open); setExposureGridOpen(false); }} title="Configure bounded onion skin frames, tint, and opacity"><SlidersHorizontal size={13} /> Onion setup</button>}
+        {hasTimeline && <button ref={onionSettingsToggleRef} className={onionSettingsOpen ? 'is-active' : ''} aria-expanded={onionSettingsOpen} aria-controls="onion-skin-settings" onClick={() => { setOnionSettingsOpen((open) => !open); setExposureGridOpen(false); }} title="Configure bounded onion skin frames, tint, and opacity"><SlidersHorizontal size={13} /> Onion setup</button>}
         {sprite && <button className={wrapEditing ? 'is-active' : ''} aria-pressed={wrapEditing} onClick={() => setWrapEditing((value) => !value)} title="Preview and edit through repeated copies across opposite sprite edges"><Repeat2 size={14} /> Wrap edit</button>}
         {sprite && <label className="symmetry-mode-control"><FlipHorizontal2 size={14} /><span>Symmetry</span><select aria-label="Sprite symmetry mode" value={symmetry.mode} onChange={(event) => setSpriteSymmetryPreferences(withSpriteSymmetryMode(symmetryPreferences, event.target.value as typeof symmetry.mode))}><option value="none">None</option><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option><option value="both">Both</option></select></label>}
-        {sprite && <button className={symmetrySettingsOpen ? 'is-active' : ''} aria-expanded={symmetrySettingsOpen} aria-controls="sprite-symmetry-settings" onClick={() => { setSymmetrySettingsOpen((open) => !open); setOnionSettingsOpen(false); }} title="Set exact half-pixel symmetry axes for this sprite"><SlidersHorizontal size={13} /> Symmetry setup</button>}
+        {sprite && <button ref={symmetrySettingsToggleRef} className={symmetrySettingsOpen ? 'is-active' : ''} aria-expanded={symmetrySettingsOpen} aria-controls="sprite-symmetry-settings" onClick={() => { setSymmetrySettingsOpen((open) => !open); setOnionSettingsOpen(false); }} title="Set exact half-pixel symmetry axes for this sprite"><SlidersHorizontal size={13} /> Symmetry setup</button>}
         {sprite && <button className={paletteCycling ? 'is-active' : ''} aria-pressed={paletteCycling} onClick={() => { if (paletteCycling) setPaletteOffset(0); setPaletteCycling(!paletteCycling); }} title="Palette cycling preview"><Repeat2 size={14} /> Cycle</button>}
         {paletteCycling && document.paletteCycles.length > 0 && <select aria-label="Active palette cycle" value={activePaletteCycle?.id} onChange={(event) => { setActivePaletteCycleId(event.target.value); setPaletteOffset(0); }} title="Named palette cycle">{document.paletteCycles.map((cycle) => <option key={cycle.id} value={cycle.id}>{cycle.name}</option>)}</select>}
         {tool === 'terrain' && <><select aria-label="Wang terrain tileset" value={terrainTileset?.id ?? ''} onChange={(event) => { if (!tilemap) return; setTerrainTilesetChoice({ documentId: document.id, mapId: tilemap.id, tilesetId: event.target.value }); setTerrainSetId(undefined); setTerrainColorId(undefined); }}><option value="" disabled>Terrain tileset</option>{wangTerrainTilesets.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select>{terrainTileset?.type === 'tileset' && <><select aria-label="Active Wang set" value={terrainSet?.id ?? ''} onChange={(event) => { setTerrainSetId(event.target.value); setTerrainColorId(undefined); }}><option value="" disabled>Wang set</option>{terrainTileset.wangSets.map((set) => <option key={set.id} value={set.id}>{set.name}</option>)}</select><select aria-label="Active Wang color" value={terrainColor?.id ?? ''} onChange={(event) => setTerrainColorId(Number(event.target.value))}><option value="" disabled>Terrain color</option>{terrainSet?.colors.map((color) => <option key={color.id} value={color.id}>{color.name}</option>)}</select><button className={terrainErase ? 'is-active' : ''} onClick={() => setTerrainErase((value) => !value)} title="Toggle terrain erase and neighbor repair"><Eraser size={13} /> {terrainErase ? 'Erase' : 'Paint'}</button></>}</>}
@@ -2316,7 +2320,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         source={symmetry.source}
         onModeChange={(mode) => setSpriteSymmetryPreferences(withSpriteSymmetryMode(symmetryPreferences, mode))}
         onAxesChange={saveSymmetryAxes}
-        onClose={() => setSymmetrySettingsOpen(false)}
+        onClose={closeSymmetrySettings}
       />}
       {hasTimeline && sprite && (
         <section className="timeline" aria-label="Sprite animation timeline">
@@ -2349,7 +2353,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         </section>
       )}
       {exposureGridOpen && sprite && activeFrameId && <CelExposureGrid key={`${document.id}:${sprite.id}`} sprite={sprite} activeFrameId={activeFrameId} activeLayerId={selectedEntityId} onSelect={(nextFrameId, layerId) => { selectFrame(nextFrameId); setSelectedEntity(layerId); }} onToggleLink={(layerId, nextFrameId) => void toggleCelExposureLink(layerId, nextFrameId)} onClose={() => { setExposureGridOpen(false); exposureGridToggleRef.current?.focus(); }} />}
-      {onionSettingsOpen && hasTimeline && sprite && <OnionSkinSettingsPanel settings={onionSettings} onChange={(settings) => setOnionSkinPreferences({ ...settings, enabled: onionSkin })} onClose={() => setOnionSettingsOpen(false)} />}
+      {onionSettingsOpen && hasTimeline && sprite && <OnionSkinSettingsPanel settings={onionSettings} onChange={(settings) => setOnionSkinPreferences({ ...settings, enabled: onionSkin })} onClose={closeOnionSettings} />}
       {fontLibraryOpen && <BitmapFontLibraryDialog
         key={fontLibraryOpen}
         fonts={document.bitmapFonts}
