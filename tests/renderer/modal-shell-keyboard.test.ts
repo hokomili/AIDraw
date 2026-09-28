@@ -1,0 +1,41 @@
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import ts from 'typescript';
+import { describe, expect, it, vi } from 'vitest';
+
+const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'); const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const modal = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'ModalShell')!; let effect = '';
+const visit = (node: ts.Node) => { if (ts.isCallExpression(node) && node.expression.getText(parsed) === 'useEffect') effect = node.arguments[0].getText(parsed); ts.forEachChild(node, visit); }; visit(modal);
+const compiled = ts.transpileModule(`(${effect})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+const event = (key: string, flags: Record<string, unknown> = {}) => ({ key, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...flags });
+function fixture(position: 'first' | 'middle' | 'last' | 'outside' | 'empty' = 'last') {
+  const controls = Array.from({ length: 3 }, () => ({ offsetParent: {}, focus: vi.fn() })); const first = controls[0]; const last = controls[2];
+  const document = { activeElement: position === 'outside' || position === 'empty' ? {} : controls[{ first: 0, middle: 1, last: 2 }[position]] };
+  const surface = { querySelectorAll: () => position === 'empty' ? [] : controls, contains: (value: unknown) => controls.includes(value as typeof first), focus: vi.fn() };
+  const listeners = new Map<string, (event: any) => void>(); const cancelAnimationFrame = vi.fn(); const onClose = vi.fn();
+  const setup = runInNewContext(compiled, { document, surfaceRef: { current: surface }, onClose, window: { requestAnimationFrame: () => 1, cancelAnimationFrame, addEventListener: (key: string, listener: (event: any) => void) => listeners.set(key, listener), removeEventListener: (key: string) => listeners.delete(key) } });
+  const cleanup = setup();
+  return { key: (value: any) => listeners.get('keydown')?.(value), first, last, controls, surface, onClose, cleanup, cancelAnimationFrame };
+}
+describe('creation and sprite-sheet modal keyboard ownership', () => {
+  it.each(['ctrlKey', 'metaKey', 'altKey', 'shiftKey'])('preserves %s Escape', (flag) => {
+    const f = fixture(); const input = event('Escape', { [flag]: true }); f.key(input); expect(f.onClose).not.toHaveBeenCalled(); expect(input.preventDefault).not.toHaveBeenCalled();
+  });
+  it('preserves modified, handled and composing Tab without moving focus', () => {
+    const f = fixture(); for (const flag of ['ctrlKey', 'metaKey', 'altKey', 'defaultPrevented', 'isComposing']) { const input = event('Tab', { [flag]: true }); f.key(input); expect(input.preventDefault).not.toHaveBeenCalled(); expect(f.first.focus).not.toHaveBeenCalled(); }
+  });
+  it('consumes an ordinary Escape locally', () => {
+    const f = fixture(); const input = event('Escape'); f.key(input); expect(f.onClose).toHaveBeenCalledOnce(); expect(input.preventDefault).toHaveBeenCalledOnce(); expect(input.stopPropagation).toHaveBeenCalledOnce();
+  });
+  it.each([
+    ['last', false, 'first'], ['first', true, 'last'], ['outside', false, 'first'], ['outside', true, 'last'], ['empty', false, 'surface'],
+  ] as const)('contains focus for %s with Shift=%s', (position, shiftKey, target) => {
+    const f = fixture(position); const input = event('Tab', { shiftKey }); f.key(input); expect(input.preventDefault).toHaveBeenCalledOnce(); expect(input.stopPropagation).toHaveBeenCalledOnce(); expect(f[target].focus).toHaveBeenCalledOnce();
+  });
+  it('keeps ordinary interior Tab native', () => {
+    const f = fixture('middle'); const input = event('Tab'); f.key(input); expect(input.preventDefault).not.toHaveBeenCalled(); expect(input.stopPropagation).not.toHaveBeenCalled(); f.controls.forEach((control) => expect(control.focus).not.toHaveBeenCalled());
+  });
+  it('retires key and pending focus work on cleanup', () => {
+    const f = fixture(); f.cleanup(); f.key(event('Escape')); expect(f.onClose).not.toHaveBeenCalled(); expect(f.cancelAnimationFrame).toHaveBeenCalledExactlyOnceWith(1);
+  });
+});

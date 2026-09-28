@@ -325,26 +325,26 @@ function ModalShell({
       if (!surfaceRef.current?.contains(document.activeElement)) focusableElements()[0]?.focus();
     });
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing) return;
+      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
       if (!surfaceRef.current) return;
-      if (event.key === "Escape") {
-        event.preventDefault();
+      if (event.key === "Escape" && !event.shiftKey) {
+        event.preventDefault(); event.stopPropagation();
         onClose();
         return;
       }
       if (event.key !== "Tab") return;
       const focusable = focusableElements();
-      if (!focusable.length) { event.preventDefault(); surfaceRef.current.focus(); return; }
+      if (!focusable.length) { event.preventDefault(); event.stopPropagation(); surfaceRef.current.focus(); return; }
       const first = focusable[0];
       const last = focusable.at(-1)!;
       if (!surfaceRef.current.contains(document.activeElement)) {
-        event.preventDefault();
+        event.preventDefault(); event.stopPropagation();
         (event.shiftKey ? last : first).focus();
       } else if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
+        event.preventDefault(); event.stopPropagation();
         last.focus();
       } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
+        event.preventDefault(); event.stopPropagation();
         first.focus();
       }
     };

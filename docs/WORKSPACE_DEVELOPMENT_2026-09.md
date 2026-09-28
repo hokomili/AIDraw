@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Creation and slicing modal keyboard ownership
+
+The shared ModalShell leaves Ctrl/Meta/Alt navigation, modified Escape, handled keys and composition with their existing owner. Plain Escape consumes its own event before closing. Tab/Shift+Tab consume propagation only when the modal moves focus at an edge, recovers focus from outside or focuses an empty surface. Ordinary interior Tab remains native. Existing focus return and listener/frame cleanup are unchanged.
+
 ### Toolbar import-picker ownership
 
 Artwork import and sprite-sheet selection share one synchronous pending gate and hold both picker buttons until their request finishes. The artwork request reads current pixel/illustration mode at admission. A prepared slicing dialog holds new picker requests until explicitly closed; its selection ref updates synchronously. Toolbar cleanup retires old picker callbacks and late selection/toast results. Failures expose feedback and allow an explicit retry without automatic replay. This guard covers these two toolbar routes; it does not redefine other file workflows or cancel an already admitted import.
@@ -628,3 +632,6 @@ September 29 reviewed document export: 22 focused menu/popover/main-admission/pr
 
 
 September 29 toolbar import-picker ownership: 28 focused toolbar/export/slicing checks plus typecheck/lint and portability for 830 tracked paths pass. Six predecessor cases reproduce overlapping artwork/sheet requests, old callbacks after cleanup, late import notification/selection writes and a new picker replacing an open slicing flow. Added cases contain each picker failure, allow explicit retry and read the current import mode before a confirmed notification. These modeled toolbar/IPC callbacks do not exercise native chooser overlap, filesystem imports, focus or installed acceptance.
+
+
+September 29 creation/slicing modal keyboard ownership: 39 focused ModalShell/editor-dialog/focus-return/slicing checks plus typecheck/lint and portability for 830 tracked + 1 untracked paths pass. Eleven predecessor cases reproduce four modified-Escape closures, modified-Tab interception, and missing propagation consumption for Escape plus five focus recovery/wrap paths. The Tab modifier matrix stops at Ctrl; two interior-Tab/cleanup controls already pass. Final cases retain those behaviors without native keyboard/focus/IME or accessibility claims.
