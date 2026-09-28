@@ -18,6 +18,10 @@ Tile-object geometry and typed-property edits capture their original object snap
 
 The sprite size editor scopes its draft to the exact document, sprite and committed dimensions. Resize reads both latest draft strings synchronously, submits at most one pending request and leaves those fields read-only until it settles. Only confirmed success normalizes the displayed strings; refused or uncertain replies retain input with visible feedback and no automatic retry. Layout cleanup retires old controls and completion. Existing dimension normalization, top-left crop/expansion, source-revision checks and canonical resize/Undo remain unchanged.
 
+### Clipboard copy feedback
+
+Copy font JSON and Copy configuration admit one clipboard request at a time, including pre-repaint repeated clicks. Feedback belongs to the exact text visit that initiated it; choosing different content, returning to the old content, or unmounting retires old callbacks and copied/error messages. A changed-text view remains busy until the existing request settles, then allows a new explicit copy. No clipboard write is cancelled, replayed or treated as successful before its returned promise confirms it.
+
 ### Keyboard and timeline
 
 Inline outliner rename and tileset drawing-offset Enter handlers leave handled/composing/modified keys untouched. Plain Enter is consumed before commit; plain rename Escape restores the original name and blurs once without bubbling into workspace commands. Native Tab is preserved.
@@ -411,3 +415,6 @@ September 29 illustration numeric confirmation: 26 focused production-field/sour
 
 
 September 29 map-shape coordinate drafts: 36 focused production-field, mixed-inspector, shared-control and source/reducer checks plus typecheck/lint pass. Five predecessor cases reproduce immediate incomplete/normalized coordinate writes or disabled callback dispatch; the combined locked/document-key case stopped before its key assertion. Corrected cases cover original callback/object order across refresh, signed fractions, minimum dimensions, refused text, document isolation and all existing layer ancestry states. Native input/focus/layout/IPC acceptance remains deferred.
+
+
+September 29 copy-text source ownership: three focused modeled component cases plus typecheck/lint pass. The predecessor cases first fail on disabled callback dispatch, stale copied feedback after a text visit, and an error carried into different text. Final cases also cover duplicate-click serialization, explicit fresh copying, busy release and unmount retirement. Clipboard writes are mocked; native clipboard/IPC and focus acceptance remain deferred.
