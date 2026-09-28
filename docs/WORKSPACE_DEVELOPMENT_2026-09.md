@@ -18,6 +18,10 @@ Tile-object geometry and typed-property edits capture their original object snap
 
 The sprite size editor scopes its draft to the exact document, sprite and committed dimensions. Resize reads both latest draft strings synchronously, submits at most one pending request and leaves those fields read-only until it settles. Only confirmed success normalizes the displayed strings; refused or uncertain replies retain input with visible feedback and no automatic retry. Layout cleanup retires old controls and completion. Existing dimension normalization, top-left crop/expansion, source-revision checks and canonical resize/Undo remain unchanged.
 
+### Numeric image crop drafts
+
+Numeric crop captures the exact image geometry and canonical callback at its first edit. Document/image identity preserves that draft through source revisions while isolating cloned IDs. Apply reads all four latest fields synchronously, validates with the established source-crop helper and submits once; pending fields are read-only. Refusal/uncertainty retain text, successful confirmation clears it, and Reset deliberately starts from the current image. Pristine and numerically unchanged fields create no history. Source bounds shown with an unfinished draft belong to its captured image. Layout cleanup retires controls and replies; the ordinary object-replacement contract and fractional source/display transform semantics remain unchanged.
+
 ### Clipboard copy feedback
 
 Copy font JSON and Copy configuration admit one clipboard request at a time, including pre-repaint repeated clicks. Feedback belongs to the exact text visit that initiated it; choosing different content, returning to the old content, or unmounting retires old callbacks and copied/error messages. A changed-text view remains busy until the existing request settles, then allows a new explicit copy. No clipboard write is cancelled, replayed or treated as successful before its returned promise confirms it.
@@ -418,3 +422,6 @@ September 29 map-shape coordinate drafts: 36 focused production-field, mixed-ins
 
 
 September 29 copy-text source ownership: three focused modeled component cases plus typecheck/lint pass. The predecessor cases first fail on disabled callback dispatch, stale copied feedback after a text visit, and an error carried into different text. Final cases also cover duplicate-click serialization, explicit fresh copying, busy release and unmount retirement. Clipboard writes are mocked; native clipboard/IPC and focus acceptance remain deferred.
+
+
+September 29 numeric crop confirmation: 26 distinct focused component/source/crop-kernel checks plus typecheck/lint pass. Four predecessor cases reproduce stale duplicate form submission, rebinding a draft to newer image geometry, missing uncertainty feedback and revision-key remounting. Added coverage retains original callbacks, refusal, Reset, source identity, validation, no-op suppression and unmount retirement. An old literal revision-key assertion was replaced by behavioral source-key coverage. Reset/Apply wrapping is source-reviewed; native crop input/focus/layout/IPC acceptance remains deferred.

@@ -20,9 +20,8 @@ describe('numeric image crop fields', () => {
     expect(markup).toContain('Apply source crop');
   });
 
-  it('wires one revision-keyed form to the existing object replacement path', () => {
+  it('wires the crop form to the existing object replacement path', () => {
     const source = readFileSync('src/renderer/App.tsx', 'utf8');
-    expect(source).toContain('key={`${object.id}:${object.revision}:crop-fields`}');
     expect(source).toContain('onApply={(next) => replace(next, "Set numeric image crop")}');
   });
 });

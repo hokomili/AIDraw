@@ -3689,7 +3689,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
       {object.type === "image" && (
         <>
           <ImageCropFields
-            key={`${object.id}:${object.revision}:crop-fields`}
+            key={`${document.id}:${object.id}:crop-fields`}
             object={object}
             onApply={(next) => replace(next, "Set numeric image crop")}
           />
