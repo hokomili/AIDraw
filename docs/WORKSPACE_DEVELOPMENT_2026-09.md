@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Glyph-mapper current input and lifetime
+
+Single-glyph and sheet mapping read the latest character order and numeric drafts at submission. The same existing validation/planning rules drive preview and admission; unchanged sheet input reuses its bounded preview, while changed input is checked before dispatch. A pending font selection cannot map to the previous font before repaint. Cancel, dialog close and Manage fonts retire the opening once, and layout unmount retires input and late feedback. The single pending gate, explicit retry, optional sheet-metric defaults and canonical source/transaction contracts are preserved.
+
 ### Bitmap-font selection ownership
 
 Each font/character selection visit owns its edit, metric, grid, rename and deletion callbacks. An explicit font/character switch or reload retires those callbacks immediately, and selecting away then back creates a new visit. Layout effects initialize the new selection before paint. Old callbacks cannot apply earlier cells to another mapping, modify its metrics or reuse an armed delete confirmation. Pending actions remain serialized, and failed replies for a retired selection cannot overwrite the current feedback. Existing independently retained drafts, explicit font conflict/reload and exact-library canonical guards remain authoritative.
@@ -523,3 +527,6 @@ September 29 bitmap-font latest-draft submission: 36 distinct focused submission
 
 
 September 29 bitmap-font selection ownership: 41 distinct focused submission/library/source checks pass, with typecheck and targeted lint. Four predecessor cases reproduce an earlier glyph Apply after switching, an earlier font rename after switching, revived cell callbacks after returning to a character, and an armed deletion of the old character. The first two stop before later field/deletion assertions. The corrected initial run passes 39/40; its remaining fixture assumed a glyph grid for an empty font. Allowing absent grid/cell fixtures makes that case pass, and five final selection cases include pending failure-feedback retirement. Memoized selection identity retains its dependencies; the fixture now models useMemo identity. Native focus/selection/keyboard/IPC remains deferred; no fresh release acceptance is asserted.
+
+
+September 29 glyph-mapper current input and lifetime: 24 distinct focused mapper/submission checks plus typecheck/lint pass. Ten predecessor failures cover stale characters/metrics, newly empty text, repeated Cancel/Manage and mapping to the previous font for both dialogs. Close/manage/font-selection cases stop at their first mismatch. Final cases exercise retired controls and the new selected font, and two added unmount cases suppress late failure feedback and resubmission. The earlier post-Cancel fixture no longer expects an unmounted dialog to become enabled; it now asserts retired callbacks remain inert. Source input/lifetime evidence does not establish native typing/focus/preview or IPC acceptance.

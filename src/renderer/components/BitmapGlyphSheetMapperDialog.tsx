@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { mapBitmapFontGlyphSheet, resolveBitmapFontId, type BitmapFont, type BitmapGlyphSheetMapping } from '@aidraw/core';
+import { usePointerState } from '../canvas/use-pointer-state';
 import { EditorDialog } from './EditorDialog';
 
 export interface BitmapGlyphSheetMappingRequest {
@@ -14,6 +15,25 @@ function displayCharacter(character: string): string {
   if (character === ' ') return 'Space';
   if (character === '\t') return 'Tab';
   return character;
+}
+
+function prepareMapping(font: BitmapFont | undefined, points: ReadonlyArray<{ x: number; y: number }>, readIndex: (x: number, y: number) => number, characters: string, columns: string, advance: string, lineHeight: string): { mapping?: BitmapGlyphSheetMapping; error?: string } {
+  if (!font) return { error: 'The document has no bitmap font asset.' };
+  try {
+    return {
+      mapping: mapBitmapFontGlyphSheet(
+        font,
+        points,
+        readIndex,
+        characters,
+        Number(columns),
+        advance === '' ? undefined : Number(advance),
+        lineHeight === '' ? undefined : Number(lineHeight),
+      ),
+    };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : 'The selected glyph sheet could not be mapped.' };
+  }
 }
 
 export function BitmapGlyphSheetMapperDialog({
@@ -36,68 +56,60 @@ export function BitmapGlyphSheetMapperDialog({
   onClose: () => void;
 }) {
   const resolvedFontId = resolveBitmapFontId(fonts, selectedFontId);
-  const [characters, setCharacters] = useState('AB');
-  const [columns, setColumns] = useState('2');
-  const [advance, setAdvance] = useState('');
-  const [lineHeight, setLineHeight] = useState('');
+  const [characters, setCharacters, charactersRef] = usePointerState('AB');
+  const [columns, setColumns, columnsRef] = usePointerState('2');
+  const [advance, setAdvance, advanceRef] = usePointerState('');
+  const [lineHeight, setLineHeight, lineHeightRef] = usePointerState('');
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
+  const active = useRef(true);
+  const fontChoice = useRef(resolvedFontId);
+  useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  useLayoutEffect(() => { fontChoice.current = resolvedFontId; }, [resolvedFontId]);
+  const close = (manage = false) => { if (active.current) { active.current = false; if (manage) onManageFonts?.(); else onClose(); } };
   const [submitError, setSubmitError] = useState<string>();
   const font = fonts.find((entry) => entry.id === resolvedFontId);
 
   useEffect(() => {
     if (resolvedFontId && resolvedFontId !== selectedFontId) onSelectedFontChange?.(resolvedFontId);
   }, [onSelectedFontChange, resolvedFontId, selectedFontId]);
-  const result = useMemo<{ mapping?: BitmapGlyphSheetMapping; error?: string }>(() => {
-    if (!font) return { error: 'The document has no bitmap font asset.' };
-    try {
-      return {
-        mapping: mapBitmapFontGlyphSheet(
-          font,
-          points,
-          readIndex,
-          characters,
-          Number(columns),
-          advance === '' ? undefined : Number(advance),
-          lineHeight === '' ? undefined : Number(lineHeight),
-        ),
-      };
-    } catch (error) {
-      return { error: error instanceof Error ? error.message : 'The selected glyph sheet could not be mapped.' };
-    }
-  }, [advance, characters, columns, font, lineHeight, points, readIndex]);
+  const result = useMemo(() => prepareMapping(font, points, readIndex, characters, columns, advance, lineHeight), [advance, characters, columns, font, lineHeight, points, readIndex]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!font || !result.mapping || pending.current) return;
+    if (!active.current || !font || pending.current || fontChoice.current !== font.id) return;
+    const latest = { characters: charactersRef.current, columns: columnsRef.current, advance: advanceRef.current, lineHeight: lineHeightRef.current };
+    const currentResult = latest.characters === characters && latest.columns === columns && latest.advance === advance && latest.lineHeight === lineHeight
+      ? result : prepareMapping(font, points, readIndex, latest.characters, latest.columns, latest.advance, latest.lineHeight);
+    if (!currentResult.mapping) { setSubmitError(currentResult.error); return; }
     pending.current = true;
     setBusy(true); setSubmitError(undefined);
     try {
       const applied = await onSubmit({
         fontId: font.id,
-        characters,
-        columns: Number(columns),
-        advance: advance === '' ? undefined : Number(advance),
-        lineHeight: lineHeight === '' ? undefined : Number(lineHeight),
+        characters: latest.characters,
+        columns: Number(latest.columns),
+        advance: latest.advance === '' ? undefined : Number(latest.advance),
+        lineHeight: latest.lineHeight === '' ? undefined : Number(latest.lineHeight),
       });
-      if (!applied) setSubmitError('The glyph-sheet mapping was not applied. The document was left unchanged.');
+      if (active.current && !applied) setSubmitError('The glyph-sheet mapping was not applied. The document was left unchanged.');
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : 'The glyph-sheet mapping could not be applied.');
-    } finally { pending.current = false; setBusy(false); }
+      if (active.current) setSubmitError(error instanceof Error ? error.message : 'The glyph-sheet mapping could not be applied.');
+    } finally { pending.current = false; if (active.current) setBusy(false); }
   };
-  const change = (update: () => void) => { if (!pending.current) { update(); setSubmitError(undefined); } };
+  const change = (update: () => void) => { if (active.current && !pending.current) { update(); setSubmitError(undefined); } };
 
   return (
     <EditorDialog
       title="Map indexed selection as glyph sheet"
       description="Divide one reviewed active-frame selection into uniform row-major cells and map the explicit character order into an existing document font. The source sprite, palette, frame, and selection stay unchanged."
       className="bitmap-glyph-mapper-dialog bitmap-glyph-sheet-mapper-dialog"
-      onClose={onClose}
+      onClose={() => close()}
     >
       <form aria-busy={busy} onSubmit={(event) => void submit(event)}>
         <div className="entry-dialog-body bitmap-glyph-mapper-body">
           <div className="bitmap-glyph-map-fields">
-            <label className="dialog-field"><span>Font asset</span><select autoFocus value={font?.id ?? ''} disabled={busy} onChange={(event) => change(() => onSelectedFontChange?.(event.target.value))}>{fonts.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
+            <label className="dialog-field"><span>Font asset</span><select autoFocus value={font?.id ?? ''} disabled={busy} onChange={(event) => change(() => { fontChoice.current = event.target.value; onSelectedFontChange?.(event.target.value); })}>{fonts.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
             <label className="dialog-field"><span>Columns</span><input aria-label="Bitmap glyph sheet columns" type="number" min={1} max={Math.max(1, [...characters].length)} value={columns} readOnly={busy} onChange={(event) => change(() => setColumns(event.target.value))} /></label>
             <label className="dialog-field bitmap-glyph-sheet-order"><span>Characters in row-major order</span><textarea aria-label="Bitmap glyph sheet character order" rows={2} maxLength={512} value={characters} readOnly={busy} onChange={(event) => change(() => setCharacters(event.target.value))} /></label>
             <label className="dialog-field"><span>Shared advance <small>blank = cell width</small></span><input aria-label="Bitmap glyph sheet advance" type="number" min={1} max={128} placeholder="Cell width" value={advance} readOnly={busy} onChange={(event) => change(() => setAdvance(event.target.value))} /></label>
@@ -122,8 +134,8 @@ export function BitmapGlyphSheetMapperDialog({
           {(result.error || submitError) && <p className="entry-dialog-error" role="alert">{result.error ?? submitError}</p>}
         </div>
         <footer className="modal-footer">
-          {onManageFonts && <button type="button" className="secondary-modal-button" onClick={onManageFonts}>Manage fonts</button>}
-          <button type="button" className="secondary-modal-button" onClick={onClose}>Cancel</button>
+          {onManageFonts && <button type="button" className="secondary-modal-button" onClick={() => close(true)}>Manage fonts</button>}
+          <button type="button" className="secondary-modal-button" onClick={() => close()}>Cancel</button>
           <button type="submit" className="primary-modal-button" disabled={busy || !result.mapping}>{busy ? 'Mapping…' : result.mapping ? `Map ${result.mapping.characterCount} glyphs` : 'Map glyph sheet'}</button>
         </footer>
       </form>

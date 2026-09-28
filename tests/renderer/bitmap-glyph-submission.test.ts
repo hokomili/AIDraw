@@ -5,16 +5,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BitmapGlyphMapperDialog } from '../../src/renderer/components/BitmapGlyphMapperDialog';
 import { BitmapGlyphSheetMapperDialog } from '../../src/renderer/components/BitmapGlyphSheetMapperDialog';
 
-const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0 }));
+const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[] }));
 vi.mock('react', async (original) => ({
-  ...await original<typeof import('react')>(), useEffect: () => undefined, useMemo: (calculate: () => unknown) => calculate(),
+  ...await original<typeof import('react')>(), useEffect: () => undefined,
+  useCallback: (callback: unknown, dependencies: unknown[]) => { const index = hooks.cursor++; const previous = hooks.values[index]; if (!previous || !dependencies.every((value, i) => value === previous.dependencies[i])) hooks.values[index] = { callback, dependencies }; return hooks.values[index].callback; },
+  useLayoutEffect: (setup: () => (() => void) | undefined, dependencies: unknown[]) => { const index = hooks.cursor++; const previous = hooks.values[index]; if (previous && dependencies.every((value, i) => value === previous[i])) return; hooks.values[index] = dependencies; const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup); }, useMemo: (calculate: () => unknown) => calculate(),
   useState: (initial: unknown) => {
     const index = hooks.cursor++; if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial;
     return [hooks.values[index], (value: any) => { hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }];
   },
   useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
 }));
-afterEach(() => { hooks.values = []; hooks.cursor = 0; });
+afterEach(() => { hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; });
 
 function render(component: (props: any) => ReactElement, props: any) {
   hooks.cursor = 0; const elements: ReactElement<any>[] = [];
@@ -25,6 +27,8 @@ function render(component: (props: any) => ReactElement, props: any) {
     submit: elements.find((entry) => entry.type === 'button' && entry.props.type === 'submit')!.props,
     field: elements.find((entry) => entry.props['aria-label'] === 'Bitmap glyph character' || entry.props['aria-label'] === 'Bitmap glyph sheet character order')!.props,
     font: elements.find((entry) => entry.type === 'select')!.props,
+    manage: elements.find((entry) => entry.type === 'button' && entry.props.children === 'Manage fonts')?.props,
+    input: (label: string) => elements.find((entry) => entry.props['aria-label'] === label)!.props,
     cancel: elements.find((entry) => entry.type === 'button' && entry.props.children === 'Cancel')!.props,
     error: elements.find((entry) => entry.props.role === 'alert')?.props.children,
   };
@@ -47,7 +51,7 @@ describe.each(cases)('$name pending submission', ({ component, initial, next, ex
     expect(p.onSubmit).toHaveBeenCalledOnce(); expect(p.onSelectedFontChange).not.toHaveBeenCalled();
     const busy = render(component, p); expect(busy.field.value).toBe(initial); expect(busy.field.readOnly).toBe(true); expect(busy.form['aria-busy']).toBe(true); expect(busy.font.disabled).toBe(true);
     busy.cancel.onClick(); expect(p.onClose).toHaveBeenCalledOnce();
-    pending.resolve(true); await flush(); expect(render(component, p).submit.disabled).toBe(false);
+    pending.resolve(true); await flush(); first.form.onSubmit(event()); expect(p.onSubmit).toHaveBeenCalledOnce(); expect(p.onClose).toHaveBeenCalledOnce();
   });
 
   it('keeps input and releases the guard after rejection for an explicit retry', async () => {
@@ -56,6 +60,35 @@ describe.each(cases)('$name pending submission', ({ component, initial, next, ex
     const view = render(component, p); expect(view.error).toBe('Connection lost'); expect(view.field.value).toBe(initial); expect(view.submit.disabled).toBe(false);
     view.field.onChange({ target: { value: next } }); p.onSubmit.mockResolvedValue(true);
     render(component, p).form.onSubmit(event()); await flush(); expect(p.onSubmit).toHaveBeenCalledTimes(2); expect(render(component, p).error).toBeUndefined();
+  });
+
+  it('maps the latest complete character and numeric drafts before repaint', async () => {
+    const p = props(); const view = render(component, p); view.field.onChange({ target: { value: next } });
+    view.input(component === BitmapGlyphMapperDialog ? 'Bitmap glyph advance' : 'Bitmap glyph sheet advance').onChange({ target: { value: '12' } });
+    view.input(component === BitmapGlyphMapperDialog ? 'Bitmap font line height' : 'Bitmap glyph sheet line height').onChange({ target: { value: '16' } }); view.form.onSubmit(event()); await flush();
+    expect(p.onSubmit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ [component === BitmapGlyphMapperDialog ? 'character' : 'characters']: next, advance: 12, lineHeight: 16 }));
+  });
+
+  it('rejects newly empty text before a valid preview can be reused', () => {
+    const p = props(); const view = render(component, p); view.field.onChange({ target: { value: '' } }); view.form.onSubmit(event()); expect(p.onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('closes only once and makes every retired control inert', () => {
+    const p = props(); const view = render(component, p); view.cancel.onClick(); view.cancel.onClick(); view.field.onChange({ target: { value: next } }); view.form.onSubmit(event()); expect(p.onClose).toHaveBeenCalledOnce(); expect(p.onSubmit).not.toHaveBeenCalled(); expect(render(component, p).field.value).toBe(initial);
+  });
+
+  it('moves to font management once and retires before a later submission', () => {
+    const p = { ...props(), onManageFonts: vi.fn() }; const view = render(component, p); view.manage!.onClick(); view.manage!.onClick(); view.cancel.onClick(); view.form.onSubmit(event()); expect(p.onManageFonts).toHaveBeenCalledOnce(); expect(p.onClose).not.toHaveBeenCalled(); expect(p.onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('does not map to the previous font while a new font selection is waiting for repaint', async () => {
+    const p = props(); p.fonts.push({ ...createDefaultBitmapFont(), id: 'second', name: 'Second' }); const view = render(component, p); view.font.onChange({ target: { value: 'second' } }); view.form.onSubmit(event()); expect(p.onSubmit).not.toHaveBeenCalled();
+    render(component, { ...p, selectedFontId: 'second' }).form.onSubmit(event()); await flush(); expect(p.onSubmit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ fontId: 'second' }));
+  });
+
+  it('retires both pending feedback and controls on unmount', async () => {
+    const p = props(); const pending = deferred(); p.onSubmit.mockImplementation(() => pending.promise); const view = render(component, p); view.form.onSubmit(event());
+    hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); pending.reject(new Error('Late failure')); await flush(); view.cancel.onClick(); view.form.onSubmit(event()); expect(p.onSubmit).toHaveBeenCalledOnce(); expect(p.onClose).not.toHaveBeenCalled(); expect(render(component, p).error).toBeUndefined();
   });
 
   it('does not submit invalid character input or lose it on validation failure', () => {
