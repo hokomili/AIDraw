@@ -1349,9 +1349,24 @@ describe('authenticated stateful MCP contract', () => {
     expect(await callTool(started.url, client.headers, 4, 'canvas_apply', { documentId: document.id, clientOperationId: 'animation-source-pixel', label: 'Add source pixel', playback: { mode: 'instant', speed: 1 }, operations: [{ kind: 'pixel.cel.set', spriteId: initial.id, celId: firstCel.id, changes: [{ x: 2, y: 3, index: 4 }], expectedRevision: firstCel.revision }] })).toMatchObject({ status: 'committed' });
 
     let currentDocument = documents.getDocument(document.id); if (!currentDocument || currentDocument.kind !== 'pixel') throw new Error('Expected pixel document'); let sprite = currentDocument.pixelAssets[initial.id]; if (sprite.type !== 'sprite') throw new Error('Expected sprite');
+    const frameAddHelp = await callTool(started.url, client.headers, 103, 'aidraw_help', { topic: 'operations', operation: 'pixel.frame.add' });
+    const frameAddSchema = (frameAddHelp.operation as { inputSchema: DiscoverySchema }).inputSchema;
+    expect(frameAddSchema.properties?.paletteOverride).toMatchObject({ type: 'array', maxItems: 256 });
+    expect(frameAddSchema.required).not.toContain('paletteOverride');
+    const sourceColors = currentDocument.palette.map((entry, index) => index === 4 ? '#2468ac80' : entry.color);
+    expect(await callTool(started.url, client.headers, 104, 'canvas_apply', { documentId: document.id, clientOperationId: 'animation-source-palette', label: 'Set source palette', playback: { mode: 'instant', speed: 1 }, operations: [{ kind: 'pixel.palette-override.set', spriteId: sprite.id, frameId: firstFrameId, colors: sourceColors, expectedRevision: sprite.revision }] })).toMatchObject({ status: 'committed' });
+    currentDocument = documents.getDocument(document.id)!; if (currentDocument.kind !== 'pixel') throw new Error('Expected pixel document'); sprite = currentDocument.pixelAssets[initial.id]; if (sprite.type !== 'sprite') throw new Error('Expected sprite');
     expect(await callTool(started.url, client.headers, 5, 'canvas_apply', { documentId: document.id, clientOperationId: 'animation-duplicate', label: 'Duplicate frame', playback: { mode: 'instant', speed: 1 }, operations: [{ kind: 'pixel.frame.duplicate', spriteId: sprite.id, frameId: firstFrameId, expectedRevision: sprite.revision }] })).toMatchObject({ status: 'committed' });
     currentDocument = documents.getDocument(document.id); if (!currentDocument || currentDocument.kind !== 'pixel') throw new Error('Expected pixel document'); sprite = currentDocument.pixelAssets[initial.id]; if (sprite.type !== 'sprite') throw new Error('Expected sprite'); const secondFrameId = sprite.frameIds[1]; const secondCel = Object.values(sprite.cels).find((cel) => cel.frameId === secondFrameId)!;
     expect(sprite.frames[secondFrameId]).toMatchObject({ createdBy: actorId, name: expect.stringContaining('copy') }); expect(readPixel(secondCel, 2, 3)).toBe(4);
+    expect(sprite.paletteOverrides[secondFrameId]).toEqual(sprite.paletteOverrides[firstFrameId]);
+    expect(sprite.paletteOverrides[secondFrameId][4].color).toBe('#2468ac80');
+    expect(await callTool(started.url, client.headers, 105, 'history_manage', { action: 'undo', documentId: document.id })).toMatchObject({ status: 'committed' });
+    const undoneDuplicate = documents.getDocument(document.id); if (undoneDuplicate?.kind !== 'pixel') throw new Error('Expected pixel document');
+    const undoneSprite = undoneDuplicate.pixelAssets[initial.id]; if (undoneSprite.type !== 'sprite') throw new Error('Expected sprite'); expect(undoneSprite.frameIds).toEqual([firstFrameId]); expect(undoneSprite.paletteOverrides[secondFrameId]).toBeUndefined();
+    expect(await callTool(started.url, client.headers, 106, 'history_manage', { action: 'redo', documentId: document.id })).toMatchObject({ status: 'committed' });
+    currentDocument = documents.getDocument(document.id)!; if (currentDocument.kind !== 'pixel') throw new Error('Expected pixel document'); sprite = currentDocument.pixelAssets[initial.id]; if (sprite.type !== 'sprite') throw new Error('Expected sprite');
+    expect(sprite.paletteOverrides[secondFrameId]).toEqual(sprite.paletteOverrides[firstFrameId]);
 
     expect(await callTool(started.url, client.headers, 6, 'canvas_apply', { documentId: document.id, clientOperationId: 'animation-duration', label: 'Set frame duration', playback: { mode: 'instant', speed: 1 }, operations: [{ kind: 'pixel.frame.duration.set', spriteId: sprite.id, frameId: secondFrameId, durationMs: 240, expectedRevision: sprite.frames[secondFrameId].revision }] })).toMatchObject({ status: 'committed' });
     currentDocument = documents.getDocument(document.id)!; if (currentDocument.kind !== 'pixel') throw new Error('Expected pixel document'); sprite = currentDocument.pixelAssets[initial.id]; if (sprite.type !== 'sprite') throw new Error('Expected sprite');

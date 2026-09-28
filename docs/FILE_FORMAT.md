@@ -29,7 +29,7 @@ Pixel indices and tile GIDs are packed in 32×32 chunks inside `document.json`; 
 
 Weighted non-Wang variants use ordinary typed properties: `aidraw:variantGroup` on tile definitions and signed `aidraw:variantSeed` on maps. Tiled JSON/XML export preserves those AIDraw-namespaced values as custom properties; they are not a standard Tiled random-brush contract and no external editor is claimed to interpret them. The canonical painted result remains exact GIDs, so changing the seed affects only later AIDraw variant choices and never rewrites existing cells.
 
-Writers create an exclusive temporary file, flush and close it, reopen and validate the archive and document migration, then atomically rename it over the destination. Detailed undo stacks are session-only; activity, provenance, and transaction traces persist. A separate per-user trace store continues recording while a document is dirty or the editor window is closed, and is merged when the native document is saved or opened.
+Writers create an exclusive temporary file, flush and close it, reopen and validate the archive and document migration, then atomically rename it over the destination. Frame duplication retains the existing per-frame palette override in the document. Its durable transaction may include the additive optional `paletteOverride` field on `pixel.frame.add`; this does not change the native document schema. Detailed undo stacks are session-only; activity, provenance, and transaction traces persist. A separate per-user trace store continues recording while a document is dirty or the editor window is closed, and is merged when the native document is saved or opened.
 
 ## Reusable stamp-library JSON
 

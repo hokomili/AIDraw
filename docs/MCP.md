@@ -160,7 +160,7 @@ In addition to the canonical reducer kinds, MCP accepts these validated semantic
 - `illustration.object.mask.set` and `illustration.layer.mask.set` for reference-safe assignment or clearing of editable path/layer masks;
 - `illustration.animation.settings.replace`, `illustration.animation.keyframe.upsert`, and `illustration.animation.keyframe.delete` for revision-checked transform/opacity/visibility poses with linear, hold, or ease-in-out interpolation;
 - `illustration.path.boolean` for Paper.js union/subtract/intersect/exclude over transformed compatible shapes and paths when the result fits the supported single-subpath editing envelope;
-- `pixel.frame.duplicate`, `pixel.frame.move`, `pixel.frame.cels.link`, `pixel.frame.duration.set`, animation-tag upsert/delete, and per-frame palette overrides;
+- `pixel.frame.duplicate` preserves resolved cel pixels, duration and an exact frame-specific palette; `pixel.frame.move`, `pixel.frame.cels.link`, `pixel.frame.duration.set`, animation-tag upsert/delete, and per-frame palette overrides;
 - `pixel.stamp.place` and `pixel.tile-stamp.place` for reusable exact indexed/GID stamp placement and optional transforms;
 - `pixel.map-object.upsert` and `pixel.map-object.delete` for typed rectangle/ellipse/polygon/polyline object-layer authoring in map-pixel coordinates;
 - `pixel.tileset-collision.upsert` and `pixel.tileset-collision.delete` for typed per-tile collision geometry and custom properties;
@@ -181,3 +181,5 @@ Semantic Wang strokes deliberately do not consume that mutable map seed. Their w
 ### Illustration observation allocation boundary
 
 An illustration PNG region avoids the complete artboard only when every visible dependency is in the exact integer-aligned solid-rectangle subset. It uses a four-pixel-expanded local backing and raw crop. Curves, paths, text, images, gradients, strokes, rounded/fractional/transformed geometry, masks, paint content or cache, opacity/blend isolation, and effects retain full-artboard rendering plus raw crop so canonical pixels do not change. This is an internal allocation choice under the existing observation request/output limits, not a generic region-rendering, save/export, interchange, redaction, or foreign-format promise.
+
+Canonical `pixel.frame.add` accepts optional `paletteOverride`, a complete 1–256-entry palette matching the current document palette length and entry IDs in order, with transparent RGBA index 0. It is installed atomically with the new frame/cels and included in Undo/Redo. Omit it for the document palette. The operation-specific `aidraw_help` schema exposes this field; the existing `pixel.frame.duplicate` request needs no new argument.

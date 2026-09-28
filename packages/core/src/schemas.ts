@@ -1141,6 +1141,7 @@ const TargetedOperationSchemas: Record<z.infer<typeof OperationKindSchema>, z.Zo
     spriteId: IdSchema,
     frame: FrameInputSchema,
     cels: z.array(CelInputSchema).max(10_000),
+    paletteOverride: PaletteInputSchema.optional(),
     index: z.number().int().nonnegative().optional(),
     expectedRevision: ExpectedRevisionSchema,
   }).loose(),

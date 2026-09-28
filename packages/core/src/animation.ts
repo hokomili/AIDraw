@@ -97,6 +97,7 @@ export interface PixelAnimationEntityContext {
 }
 
 export interface DuplicatedPixelFrame {
+  paletteOverride?: PaletteEntry[];
   frame: PixelFrame;
   cels: PixelCel[];
   index: number;
@@ -154,7 +155,8 @@ export function duplicatePixelFrame(sprite: PixelSprite, frameId: Id, context: P
         chunks: structuredClone(source?.chunks ?? {}),
       } satisfies PixelCel;
     });
-  return { frame, cels, index: sourceIndex + 1 };
+  const paletteOverride = sprite.paletteOverrides[frameId];
+  return { frame, cels, index: sourceIndex + 1, ...(paletteOverride ? { paletteOverride: structuredClone(paletteOverride) } : {}) };
 }
 
 export function reorderPixelFrame(sprite: PixelSprite, frameId: Id, direction: -1 | 1): PixelSprite {

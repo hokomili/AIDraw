@@ -76,7 +76,7 @@ export type CanvasOperation =
   | { kind: 'pixel.conversion.replace'; conversionDefaults: PixelDocument['conversionDefaults'] }
   | { kind: 'pixel.links.replace'; linkedAssets: LinkedAsset[]; expectedRevision?: number }
   | { kind: 'pixel.active-asset.set'; assetId: Id }
-  | { kind: 'pixel.frame.add'; spriteId: Id; frame: PixelFrame; cels: PixelCel[]; index?: number; expectedRevision?: number }
+  | { kind: 'pixel.frame.add'; spriteId: Id; frame: PixelFrame; cels: PixelCel[]; paletteOverride?: PaletteEntry[]; index?: number; expectedRevision?: number }
   | { kind: 'pixel.frame.replace'; spriteId: Id; frame: PixelFrame; expectedRevision?: number }
   | { kind: 'pixel.frame.delete'; spriteId: Id; frameId: Id; expectedRevision?: number }
   | { kind: 'pixel.asset.add'; asset: PixelAsset; index?: number }

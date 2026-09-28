@@ -630,6 +630,12 @@ function applyOperation(
       assertRevision(sprite, operation.expectedRevision, operationIndex);
       if (sprite.frames[operation.frame.id]) throw new Error(`Frame ${operation.frame.id} already exists`);
       assertPixelCelsUsePalette(operation.cels, pixel.palette.length, `New frame ${operation.frame.id}`);
+      if (operation.paletteOverride) {
+        if (operation.paletteOverride.length !== pixel.palette.length || operation.paletteOverride.some((entry, index) => entry.id !== pixel.palette[index]?.id)) {
+          throw new Error(`New frame ${operation.frame.id} palette override must match the current palette length and entry order.`);
+        }
+        sprite.paletteOverrides[operation.frame.id] = structuredClone(operation.paletteOverride);
+      }
       sprite.frames[operation.frame.id] = structuredClone(operation.frame);
       const index = Math.max(0, Math.min(operation.index ?? sprite.frameIds.length, sprite.frameIds.length));
       sprite.frameIds.splice(index, 0, operation.frame.id);

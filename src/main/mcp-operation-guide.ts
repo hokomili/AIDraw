@@ -6,6 +6,8 @@ export function operationPreconditions(kind: string): string[] {
     'For complete replacements, copy the observed record and change only the intended fields. Actor identity, revisions and timestamps are server-owned even where compatibility schemas accept them.',
   ];
   const rules: Record<string, string[]> = {
+    'pixel.frame.add': ['An optional paletteOverride installs the new frame’s exact palette atomically with its cels. Supply 1–256 entries matching the current document palette length and entry IDs in order, with transparent RGBA index 0. Omit it to use the document palette. expectedRevision is the sprite revision.'],
+    'pixel.frame.duplicate': ['Copies resolved cel pixels, duration and any frame-specific palette into independent records immediately after the source frame. Without an override the new frame continues to use the document palette. expectedRevision is the sprite revision.'],
     'pixel.bitmap-text.paint': [
       'Use an observed document-owned bitmap font. Text is limited to 2,000 UTF-16 characters and scale to 1–16. Before allocating pixels, the expanded glyph ink must fit 1,000,000 cells, counting scale squared and every authored placement before overlap removal or sprite clipping. Reduce text length or scale after a budget refusal; no partial text is painted.',
     ],
