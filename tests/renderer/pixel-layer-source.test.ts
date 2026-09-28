@@ -6,6 +6,7 @@ import { HUMAN_ACTOR, applyTransaction, createId, createPixelDocument, nowIso, t
 import { useEditorStore } from '../../src/renderer/store';
 import type { AIDrawDesktopAPI, WorkspaceSnapshot } from '../../src/common/contracts';
 import { mapObjectLayerWriteError } from '../../src/renderer/map-object-editing';
+import { moveLayerTreeEntry } from '../../src/common/layer-tree';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -58,5 +59,36 @@ describe('pixel layer inspector source admission', () => {
     const f = fixture('tilemap'); if (f.asset.type !== 'tilemap') throw new Error('Expected map'); const layer = f.asset.layers[f.asset.layerIds[0]]; layer.type = 'object'; layer.objects = []; delete layer.chunks;
     f.setLive(structuredClone(f.document)); await f.updateLayer(layer, { objects: [{ id: 'shape', type: 'rectangle', x: 0, y: 0, width: 8, height: 8, properties: {} }] }, 'Add object');
     expect(f.requests).toHaveBeenCalledOnce(); expect(f.requests.mock.calls[0][0].expectedDocumentRevision).toBe(f.document.revision);
+  });
+});
+
+describe('pixel layer move feedback', () => {
+  function grouped() {
+    const f = fixture(); if (f.asset.type !== 'sprite') throw new Error('Expected sprite');
+    const layer = f.asset.layers[f.asset.layerIds[0]];
+    const group = { ...layer, id: 'group', name: 'Group', type: 'group' as const, childIds: ['nested'] };
+    const nested = { ...layer, id: 'nested', name: 'Nested', type: 'group' as const, parentId: 'group', childIds: [] };
+    f.asset.layers.group = group; f.asset.layers.nested = nested; f.asset.layerIds.push('group'); f.setLive(structuredClone(f.document));
+    Object.assign(f.context, { moveLayerTreeEntry, Error });
+    return { ...f, layer, group, move: callback('moveLayer', f.context) };
+  }
+
+  it('reports a refused cyclic drop without throwing or dispatching a transaction', () => {
+    const f = grouped(); const before = structuredClone(f.current());
+    if (f.asset.type !== 'sprite') throw new Error('Expected sprite');
+    const expand = vi.fn(); const clear = vi.fn();
+    Object.assign(f.context, { currentDraggedLayerId: () => f.group.id, layerTable: f.asset.layers, setDraggedLayerId: clear, moveLayer: f.move, setCollapsedLayerIds: expand });
+    expect(() => callback('dropLayer', f.context)({ altKey: true, preventDefault: vi.fn(), stopPropagation: vi.fn() }, f.asset.type === 'sprite' ? f.asset.layers.nested : undefined)).not.toThrow();
+    expect(f.context.notify).toHaveBeenCalledWith(expect.stringContaining('descendants'), 'warning');
+    expect(clear).toHaveBeenCalledExactlyOnceWith(undefined); expect(expand).not.toHaveBeenCalled();
+    expect(f.requests).not.toHaveBeenCalled(); expect(f.current()).toEqual(before);
+  });
+
+  it('returns confirmed valid group placement and preserves exact authored Undo', async () => {
+    const f = grouped(); expect(await f.move(f.layer, 'group', 0)).toBe(true);
+    const current = f.current().pixelAssets[f.asset.id]; if (current.type !== 'sprite') throw new Error('Expected sprite');
+    expect(current.layers.group.childIds).toEqual([f.layer.id, 'nested']); expect(current.layers[f.layer.id].parentId).toBe('group');
+    const restored = (applyTransaction(f.current(), f.result().inverse).document as PixelDocument).pixelAssets[f.asset.id];
+    expect(restored).toEqual({ ...f.asset, revision: restored.revision, updatedAt: restored.updatedAt });
   });
 });

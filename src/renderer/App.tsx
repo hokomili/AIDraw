@@ -3861,15 +3861,20 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
   const moveLayer = (layer: PixelLayer | TilemapLayer, parentId?: string, index?: number) => {
     const next = structuredClone(asset);
     if (next.type !== "sprite" && next.type !== "tilemap") return;
-    const moved = moveLayerTreeEntry(next.layers as Record<string, PixelLayer | TilemapLayer>, next.layerIds, layer.id, parentId, index);
-    next.layers = moved.entries as typeof next.layers; next.layerIds = moved.rootIds;
-    updateAsset(next, "Move layer");
+    try {
+      const moved = moveLayerTreeEntry(next.layers as Record<string, PixelLayer | TilemapLayer>, next.layerIds, layer.id, parentId, index);
+      next.layers = moved.entries as typeof next.layers; next.layerIds = moved.rootIds;
+      return updateAsset(next, "Move layer");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "This layer could not be moved.", "warning");
+      return false;
+    }
   };
   const descendants = (id: string): Set<string> => layerTreeDescendants(layerTable, id);
   const dropLayer = (event: React.DragEvent<HTMLDivElement>, target: PixelLayer | TilemapLayer) => {
     const sourceId = currentDraggedLayerId(); if (!sourceId) return;
     event.preventDefault(); event.stopPropagation(); const source = layerTable[sourceId]; setDraggedLayerId(undefined); if (!source || source.id === target.id) return;
-    if (event.altKey && target.type === "group") { moveLayer(source, target.id); setCollapsedLayerIds((current) => { const next = new Set(current); next.delete(target.id); return next; }); return; }
+    if (event.altKey && target.type === "group") { if (moveLayer(source, target.id) === false) return; setCollapsedLayerIds((current) => { const next = new Set(current); next.delete(target.id); return next; }); return; }
     const siblings = target.parentId ? layerTable[target.parentId]?.childIds ?? [] : asset.type === "sprite" || asset.type === "tilemap" ? asset.layerIds : []; const targetIndex = siblings.indexOf(target.id); const sourceIndex = siblings.indexOf(source.id); const adjustedTarget = sourceIndex >= 0 && sourceIndex < targetIndex ? targetIndex - 1 : targetIndex; const bounds = event.currentTarget.getBoundingClientRect(); const visuallyAbove = event.clientY < bounds.top + bounds.height / 2; moveLayer(source, target.parentId, Math.max(0, adjustedTarget + (visuallyAbove ? 1 : 0)));
   };
   const selectedLayer = layers.find((layer) => layer.id === selected) ?? (asset.type === "tilemap" ? layers.find((layer) => layer.type === "object" && layer.objects?.some((object) => object.id === selected)) : undefined);
