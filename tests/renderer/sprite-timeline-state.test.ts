@@ -11,24 +11,26 @@ vi.mock('react', () => ({
 }));
 afterEach(() => { hooks.stored = undefined; });
 
+const draft = (frameId: string) => ({ frameId, frameRevision: 0, durationMs: 100 });
+
 describe('sprite timeline visit state', () => {
   it('starts paused and retains the current frame and dialog through ordinary revisions', () => {
     const first = useSpriteTimeline('document-a/sprite-a', ['frame-a', 'frame-b', 'frame-c']);
     expect(first).toMatchObject({ frameId: 'frame-a', playing: false, playDirection: 1 });
-    first.update({ frameId: 'frame-b', playing: true, playDirection: -1, durationFrameId: 'frame-b' });
+    first.update({ frameId: 'frame-b', playing: true, playDirection: -1, durationDraft: draft('frame-b') });
     const revised = useSpriteTimeline('document-a/sprite-a', ['different-first-frame', 'frame-b']);
-    expect(revised).toMatchObject({ frameId: 'frame-b', playing: true, playDirection: -1, durationFrameId: 'frame-b' });
+    expect(revised).toMatchObject({ frameId: 'frame-b', playing: true, playDirection: -1, durationDraft: draft('frame-b') });
   });
 
   it('clears playback and duration state on an asset switch even when frame IDs collide', () => {
     const old = useSpriteTimeline('document-a/sprite-a', ['shared-frame']);
-    old.update({ playing: true, playDirection: -1, durationFrameId: 'shared-frame' });
+    old.update({ playing: true, playDirection: -1, durationDraft: draft('shared-frame') });
     const next = useSpriteTimeline('document-a/sprite-b', ['shared-frame']);
     expect(next).toMatchObject({ frameId: 'shared-frame', playing: false, playDirection: 1 });
-    expect(next.durationFrameId).toBeUndefined();
-    old.update({ playing: true, durationFrameId: 'shared-frame' });
+    expect(next.durationDraft).toBeUndefined();
+    old.update({ playing: true, durationDraft: draft('shared-frame') });
     expect(useSpriteTimeline('document-a/sprite-b', ['shared-frame'])).toMatchObject({ playing: false });
-    expect(useSpriteTimeline('document-a/sprite-b', ['shared-frame']).durationFrameId).toBeUndefined();
+    expect(useSpriteTimeline('document-a/sprite-b', ['shared-frame']).durationDraft).toBeUndefined();
   });
 
   it('does not revive an old timer or edit callback after returning to the same asset', () => {
@@ -42,10 +44,10 @@ describe('sprite timeline visit state', () => {
 
   it('resets when the document or preview source changes and supports an asset without a sprite', () => {
     let timeline = useSpriteTimeline('document-a/tileset/source-a', ['frame-a']);
-    timeline.update({ playing: true, durationFrameId: 'frame-a' });
+    timeline.update({ playing: true, durationDraft: draft('frame-a') });
     timeline = useSpriteTimeline('document-a/tileset/source-b', ['frame-b']);
     expect(timeline).toMatchObject({ frameId: 'frame-b', playing: false });
-    expect(timeline.durationFrameId).toBeUndefined();
+    expect(timeline.durationDraft).toBeUndefined();
     timeline.update({ playing: true });
     expect(useSpriteTimeline('document-b/tileset/source-b', ['frame-b']).playing).toBe(false);
     expect(useSpriteTimeline('document-b/map', []).frameId).toBeUndefined();
@@ -53,9 +55,9 @@ describe('sprite timeline visit state', () => {
 
   it('dismisses a removed duration target without reopening it when Undo restores the frame', () => {
     const timeline = useSpriteTimeline('document-a/sprite-a', ['a', 'b']);
-    timeline.update({ durationFrameId: 'b' });
-    expect(useSpriteTimeline('document-a/sprite-a', ['a', 'b']).durationFrameId).toBe('b');
-    expect(useSpriteTimeline('document-a/sprite-a', ['a']).durationFrameId).toBeUndefined();
-    expect(useSpriteTimeline('document-a/sprite-a', ['a', 'b']).durationFrameId).toBeUndefined();
+    timeline.update({ durationDraft: draft('b') });
+    expect(useSpriteTimeline('document-a/sprite-a', ['a', 'b']).durationDraft?.frameId).toBe('b');
+    expect(useSpriteTimeline('document-a/sprite-a', ['a']).durationDraft).toBeUndefined();
+    expect(useSpriteTimeline('document-a/sprite-a', ['a', 'b']).durationDraft).toBeUndefined();
   });
 });

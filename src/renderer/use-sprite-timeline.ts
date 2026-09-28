@@ -1,10 +1,11 @@
 import { useCallback, useState } from 'react';
+import type { SpriteFrameDurationDraft } from '../common/sprite-frame-duration';
 
 interface SpriteTimelineState {
   frameId?: string;
   playing: boolean;
   playDirection: 1 | -1;
-  durationFrameId?: string;
+  durationDraft?: SpriteFrameDurationDraft;
 }
 
 function initialTimeline(scope: string, firstFrameId?: string) {
@@ -15,8 +16,8 @@ function initialTimeline(scope: string, firstFrameId?: string) {
 export function useSpriteTimeline(scope: string, frameIds: readonly string[]) {
   const [stored, setStored] = useState(() => initialTimeline(scope, frameIds[0]));
   const scoped = stored.scope === scope ? stored : initialTimeline(scope, frameIds[0]);
-  const current = scoped.state.durationFrameId && !frameIds.includes(scoped.state.durationFrameId)
-    ? { ...scoped, state: { ...scoped.state, durationFrameId: undefined } }
+  const current = scoped.state.durationDraft && !frameIds.includes(scoped.state.durationDraft.frameId)
+    ? { ...scoped, state: { ...scoped.state, durationDraft: undefined } }
     : scoped;
   // Reset before committing children, so a reused frame ID cannot display another
   // sprite's duration draft or briefly run its playback. A return is a new visit.
