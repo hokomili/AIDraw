@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CanvasOperationSchema, HUMAN_ACTOR, IDENTITY_TRANSFORM, createIllustrationDocument, createPixelDocument, nowIso, type AIDrawDocument, type CanvasOperation, type ShapeObject } from '@aidraw/core';
+import { applyTransaction as reduceTransaction, CanvasOperationSchema, HUMAN_ACTOR, IDENTITY_TRANSFORM, createIllustrationDocument, createPixelDocument, nowIso, type AIDrawDocument, type CanvasOperation, type ShapeObject } from '@aidraw/core';
 import type { AIDrawDesktopAPI, EditorBootstrapSnapshot, WorkspaceEvent, WorkspaceSnapshot } from '../../src/common/contracts';
 import { DEFAULT_ONION_SKIN_PREFERENCES, type OnionSkinPreferences } from '../../src/common/onion-skin';
 import { DEFAULT_ORDERED_DITHER_PREFERENCES, type OrderedDitherPreferences } from '../../src/common/ordered-dither-preferences';
@@ -52,6 +52,46 @@ afterEach(() => {
 });
 
 describe('renderer workspace ordering and document isolation', () => {
+  it('preserves a delivered canonical snapshot when the edit reply is lost, without rollback or automatic retry', async () => {
+    const document = createPixelDocument('sprite', 'Before'); let committed = 0;
+    const applyTransaction = vi.fn<AIDrawDesktopAPI['applyTransaction']>(async (transaction) => {
+      const result = reduceTransaction(document, transaction); committed += 1;
+      useEditorStore.getState().setSnapshot(snapshot(2, result.document)); throw new Error('Reply lost after commit');
+    });
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: { aidraw: { applyTransaction }, setTimeout: vi.fn() } });
+    useEditorStore.setState({ snapshot: snapshot(1, document), toast: undefined });
+    await expect(useEditorStore.getState().apply('Rename', [{ kind: 'document.rename', name: 'After' }], document.id, document.revision)).resolves.toBe(false);
+    expect(committed).toBe(1); expect(applyTransaction).toHaveBeenCalledOnce(); expect(useEditorStore.getState().snapshot?.activeDocument).toMatchObject({ name: 'After', revision: document.revision + 1 });
+    expect(useEditorStore.getState().toast).toMatchObject({ tone: 'warning', message: expect.stringContaining('could not be confirmed') });
+  });
+
+  it('retains confirmed response semantics and permits an explicit request after a transport failure', async () => {
+    const document = createPixelDocument('sprite'); const applyTransaction = vi.fn<AIDrawDesktopAPI['applyTransaction']>().mockRejectedValueOnce(new Error('Disconnected'));
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: { aidraw: { applyTransaction }, setTimeout: vi.fn() } });
+    useEditorStore.setState({ snapshot: snapshot(1, document), toast: undefined });
+    const run = () => useEditorStore.getState().apply('Rename', [{ kind: 'document.rename', name: 'After' }], document.id, document.revision);
+    await expect(run()).resolves.toBe(false); expect(applyTransaction).toHaveBeenCalledOnce();
+    for (const status of ['committed', 'duplicate', 'conflict', 'busy', 'locked', 'cancelled'] as const) {
+      useEditorStore.setState({ toast: undefined }); applyTransaction.mockResolvedValueOnce({ status, message: 'Confirmed ' + status });
+      await expect(run()).resolves.toBe(status === 'committed' || status === 'duplicate');
+      if (status === 'committed' || status === 'duplicate') expect(useEditorStore.getState().toast).toBeUndefined();
+      else expect(useEditorStore.getState().toast?.message).toBe('Confirmed ' + status);
+    }
+    expect(applyTransaction).toHaveBeenCalledTimes(7); expect(new Set(applyTransaction.mock.calls.map(([transaction]) => transaction.clientOperationId)).size).toBe(7);
+  });
+
+  it.each(['apply', 'undo', 'redo'] as const)('reports an uncertain %s transport failure without replay', async (action) => {
+    const document = createPixelDocument('sprite', 'Transport failure'); const before = snapshot(1, document);
+    const call = vi.fn(async () => { throw new Error('IPC reply lost'); });
+    const api = { applyTransaction: call, undo: call, redo: call };
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: { aidraw: api, setTimeout: vi.fn() } });
+    useEditorStore.setState({ snapshot: before, toast: undefined });
+    const result = action === 'apply' ? useEditorStore.getState().apply('Rename', [{ kind: 'document.rename', name: 'New name' }], document.id, document.revision) : useEditorStore.getState()[action]();
+    await expect(result).resolves.toBe(action === 'apply' ? false : undefined);
+    expect(call).toHaveBeenCalledOnce(); expect(useEditorStore.getState().snapshot).toBe(before);
+    expect(useEditorStore.getState().toast).toMatchObject({ tone: 'warning', message: expect.stringContaining('could not be confirmed') });
+  });
+
   it('rejects an older activation response and clears all document-scoped transient state in one patch', () => {
     const first = createIllustrationDocument('First illustration');
     const second = createPixelDocument('sprite', 'Second sprite');

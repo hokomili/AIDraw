@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { Actor, CanvasOperation, Id } from '@aidraw/core';
 import { CanvasOperationSchema, HUMAN_ACTOR, createId, normalizeIllustrationObjectForReplacement, nowIso } from '@aidraw/core';
-import type { NewDocumentOptions, WorkspaceSnapshot } from '../common/contracts';
+import type { ApplyTransactionResponse, NewDocumentOptions, WorkspaceSnapshot } from '../common/contracts';
 import { DEFAULT_ONION_SKIN_PREFERENCES, parseOnionSkinPreferences, type OnionSkinPreferences } from '../common/onion-skin';
 import { DEFAULT_ORDERED_DITHER_PREFERENCES, parseOrderedDitherPreferences, type OrderedDitherPreferences } from '../common/ordered-dither-preferences';
 import { DEFAULT_SPRITE_SYMMETRY_PREFERENCES, parseSpriteSymmetryPreferences, type SpriteSymmetryPreferences } from '../common/sprite-symmetry';
@@ -253,17 +253,23 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const normalizedOperations = operations.map((operation): CanvasOperation => operation.kind === 'illustration.object.replace'
       ? { ...operation, object: normalizeIllustrationObjectForReplacement(operation.object) }
       : operation);
-    const response = await window.aidraw.applyTransaction({
-      id: createId('tx'),
-      clientOperationId: createId('human-op'),
-      documentId: document.id,
-      ...(expectedDocumentRevision === undefined ? {} : { expectedDocumentRevision }),
-      actor: HUMAN_ACTOR,
-      label,
-      createdAt: nowIso(),
-      operations: normalizedOperations,
-      playback: { mode: 'instant', speed: 1 },
-    });
+    let response: ApplyTransactionResponse;
+    try {
+      response = await window.aidraw.applyTransaction({
+        id: createId('tx'),
+        clientOperationId: createId('human-op'),
+        documentId: document.id,
+        ...(expectedDocumentRevision === undefined ? {} : { expectedDocumentRevision }),
+        actor: HUMAN_ACTOR,
+        label,
+        createdAt: nowIso(),
+        operations: normalizedOperations,
+        playback: { mode: 'instant', speed: 1 },
+      });
+    } catch {
+      get().notify('The edit could not be confirmed. Check the document before trying again.', 'warning');
+      return false;
+    }
     if (response.status !== 'committed' && response.status !== 'duplicate') {
       get().notify(response.message ?? 'The action could not be applied.', response.status === 'conflict' ? 'error' : 'warning');
       return false;
@@ -271,12 +277,20 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     return true;
   },
   undo: async () => {
-    const response = await window.aidraw.undo(get().snapshot?.activeDocumentId);
-    if (response.status !== 'committed') get().notify(response.message ?? 'Nothing to undo.');
+    try {
+      const response = await window.aidraw.undo(get().snapshot?.activeDocumentId);
+      if (response.status !== 'committed') get().notify(response.message ?? 'Nothing to undo.');
+    } catch {
+      get().notify('Undo could not be confirmed. Check the document before trying again.', 'warning');
+    }
   },
   redo: async () => {
-    const response = await window.aidraw.redo(get().snapshot?.activeDocumentId);
-    if (response.status !== 'committed') get().notify(response.message ?? 'Nothing to redo.');
+    try {
+      const response = await window.aidraw.redo(get().snapshot?.activeDocumentId);
+      if (response.status !== 'committed') get().notify(response.message ?? 'Nothing to redo.');
+    } catch {
+      get().notify('Redo could not be confirmed. Check the document before trying again.', 'warning');
+    }
   },
   save: async (saveAs = false) => {
     const id = get().snapshot?.activeDocumentId;
