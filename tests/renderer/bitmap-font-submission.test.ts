@@ -29,6 +29,8 @@ function render(props: Parameters<typeof BitmapFontLibraryDialog>[0]) {
     deleteFont: () => deleteButtons[0].onClick(), deleteGlyph: () => deleteButtons[1].onClick(),
     close: () => find((entry) => entry.type === 'button' && entry.props.children === 'Close').onClick(),
     cell: find((entry) => entry.props.role === 'gridcell'),
+    cells: elements.filter((entry) => entry.props.role === 'gridcell').map((entry) => entry.props),
+    grid: find((entry) => entry.props.role === 'grid'),
     error: elements.find((entry) => entry.props.className === 'entry-dialog-error bitmap-font-library-action-error')?.props.children,
     conflict: elements.find((entry) => entry.props.className === 'bitmap-font-library-conflict')?.props,
     reload: elements.find((entry) => entry.type === 'button' && entry.props.children === 'Reload current font')?.props.onClick,
@@ -134,5 +136,32 @@ describe('bitmap font library pending actions', () => {
     prepare(p, 'rename').rename(); await flush();
     const view = render(p); expect(view.error).toBe('Connection lost'); expect(view.field('Rename selected bitmap font').value).toBe('New font name');
     p.onRename.mockResolvedValue(true); view.rename(); await flush(); expect(p.onRename).toHaveBeenCalledTimes(2); expect(render(p).error).toBeUndefined();
+  });
+});
+
+
+const key = (key: string, flags: Record<string, unknown> = {}) => ({ key, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...flags });
+describe('bitmap font input key ownership', () => {
+  it('leaves handled, composing and modified dimension Enter/Escape with their owner', () => {
+    const p = props();
+    for (const name of ['Enter', 'Escape']) for (const flags of [{ defaultPrevented: true }, { nativeEvent: { isComposing: true } }, { ctrlKey: true }, { metaKey: true }, { altKey: true }, { shiftKey: true }]) {
+      render(p).field('Bitmap glyph width').onChange({ target: { value: '12' } }); const event = key(name, flags); render(p).field('Bitmap glyph width').onKeyDown(event); expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled(); expect(render(p).field('Bitmap glyph width').value).toBe('12');
+    }
+  });
+
+  it('consumes plain dimension confirmation/reset and preserves native Tab', () => {
+    const p = props(); render(p).field('Bitmap glyph width').onChange({ target: { value: '12' } }); const enter = key('Enter'); render(p).field('Bitmap glyph width').onKeyDown(enter); expect(enter.preventDefault).toHaveBeenCalledOnce(); expect(enter.stopPropagation).toHaveBeenCalledOnce(); expect(render(p).grid['aria-colcount']).toBe(12);
+    render(p).field('Bitmap glyph width').onChange({ target: { value: '9' } }); const escape = key('Escape'); render(p).field('Bitmap glyph width').onKeyDown(escape); expect(escape.stopPropagation).toHaveBeenCalledOnce(); expect(render(p).field('Bitmap glyph width').value).toBe('12');
+    const tab = key('Tab'); render(p).field('Bitmap glyph width').onKeyDown(tab); expect(tab.preventDefault).not.toHaveBeenCalled();
+  });
+
+  it('keeps grid activation local and preserves only its documented modified corner navigation', () => {
+    const p = props(); const original = render(p).cell['aria-pressed'];
+    for (const name of ['Enter', ' ', 'ArrowRight']) for (const flags of [{ defaultPrevented: true }, { nativeEvent: { isComposing: true } }, { ctrlKey: true }, { metaKey: true }, { altKey: true }, { shiftKey: true }]) {
+      const event = key(name, flags); render(p).cell.onKeyDown(event); expect(event.preventDefault).not.toHaveBeenCalled(); expect(render(p).cell['aria-pressed']).toBe(original);
+    }
+    const space = key(' '); render(p).cell.onKeyDown(space); expect(space.stopPropagation).toHaveBeenCalledOnce(); expect(render(p).cell['aria-pressed']).toBe(!original);
+    render(p).cell.onKeyDown(key(' ', { repeat: true })); expect(render(p).cell['aria-pressed']).toBe(!original);
+    const view = render(p); const focus = vi.fn(); view.cells.at(-1)!.ref({ focus }); const end = key('End', { ctrlKey: true }); view.cell.onKeyDown(end); expect(end.stopPropagation).toHaveBeenCalledOnce(); expect(focus).toHaveBeenCalledOnce(); expect(render(p).cells.findIndex((cell) => cell.tabIndex === 0)).toBe(view.cells.length - 1);
   });
 });

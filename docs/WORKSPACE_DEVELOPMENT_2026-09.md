@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Bitmap-font keyboard ownership
+
+Glyph dimension confirmation/reset leaves handled, composing and modified keys with their input owner. Plain Enter/Escape consumes propagation; native Tab remains unchanged. The glyph grid consumes only its own unhandled navigation and activation, preserving Control/Command Home and End corner movement while ignoring other modified activation/navigation. Repeated activation still toggles once.
+
 ### Bitmap-text numeric drafts
 
 Scale, letter gap and line gap retain raw text while editing. Empty/nonfinite values remain editable with explicit validation feedback and cannot paint. Complete values use the existing bitmap kernel’s truncation and limits; blur displays their normalized integers. Preview and Paint share the same parsed request, including Paint invoked before the field blurs, so fractional input cannot show one effective scale while dispatching another numeric representation. The original scaled-cell budget, wrapping and dialog ownership remain unchanged.
@@ -502,3 +506,6 @@ September 29 bitmap-text latest-input admission: 19 focused dialog/core-budget/p
 
 
 September 29 bitmap-text numeric drafts: 23 focused dialog/core-budget/pixel-source checks plus typecheck/lint pass. Four predecessor cases reproduce immediate numeric coercion while clearing scale/gaps or typing a fractional scale; the fractional case stopped before its normalization assertion. Final checks retain empty drafts with paint refusal, normalize to the kernel’s integer semantics, and preserve latest-input admission, budget recovery and pending ownership. Native typing/focus/IME/preview/IPC acceptance remains deferred.
+
+
+September 29 bitmap-font keyboard ownership: 23 focused library/submission checks plus typecheck/lint pass. Three predecessor cases fail: the dimension and grid ownership matrices each stop at their first handled Enter, and plain dimension confirmation lacks propagation consumption. Final matrices include composing/modifier cases, dimension commit/reset, native Tab, repeat suppression and Control+End focus/roving-tab behavior. These are modeled source events, not native focus, IME or keyboard acceptance.

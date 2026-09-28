@@ -249,12 +249,12 @@ export function BitmapFontLibraryDialog({
   };
 
   const handleDimensionKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>, axis: BitmapGlyphDimensionAxis) => {
-    if (pending.current || !active.current) return;
+    if (pending.current || !active.current || event.defaultPrevented || event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     if (event.key === 'Enter') {
-      event.preventDefault();
+      event.preventDefault(); event.stopPropagation();
       commitDimension(axis);
     } else if (event.key === 'Escape' && glyphEdit) {
-      event.preventDefault();
+      event.preventDefault(); event.stopPropagation();
       setGlyphEdit(cancelBitmapGlyphDimensionDraft(glyphEdit, axis));
       setActionError(undefined);
     }
@@ -267,10 +267,11 @@ export function BitmapFontLibraryDialog({
   };
 
   const handleGlyphCellKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, x: number, y: number) => {
-    if (!glyphDraft || pending.current || !active.current) return;
+    if (!glyphDraft || pending.current || !active.current || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.shiftKey || (event.ctrlKey && event.metaKey)) return;
+    if ((event.ctrlKey || event.metaKey) && event.key !== 'Home' && event.key !== 'End') return;
     const action = bitmapGlyphGridKeyAction({ x, y, width: glyphDraft.width, height: glyphDraft.rows.length, key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey });
     if (!action) return;
-    event.preventDefault();
+    event.preventDefault(); event.stopPropagation();
     if (action.activate) {
       if (!event.repeat) toggleGlyphCell(x, y);
       return;
