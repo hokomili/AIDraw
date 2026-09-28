@@ -32,6 +32,6 @@ No Computer Use or independent tester starts during this setup. Future Computer 
 
 During development use focused non-CU checks appropriate to actual code changes. They are not formal Level 1/2/3 certificates. Use [the current tester brief](testing/SOL_PRE_RC_PROMPT.md) only when the next pre-RC gate is actually assigned. The release verifier now expects Sol for a new candidate and a recorded reasoning setting; it does not rewrite old certificates.
 
-## Next bounded product slice
+## First resumed product slice
 
-After pin/storage setup, review the remaining sidebar gesture cancellation and stale-target completion paths against the September 11 corrections. Implement only demonstrated source-level gaps with focused regression checks, preserving document revisions and committed history. Defer native held-pointer/blur acceptance to the next pre-RC gate. This stays within the adopted defect-first input/workspace direction and does not restart the closed full campaign or add new product scope.
+Completed a source review of residual sidebar cancellation after setup. Three failing regressions showed that a pending drag could overwrite a later keyboard sizing command or Reset. The correction cancels the old capture/preview before applying the new intent, while unrelated keys retain the drag. All 16 focused layout checks pass; document state/history and the consumer app are unchanged. Native held-pointer/blur acceptance remains deferred to the next pre-RC gate. This stays within the adopted defect-first input/workspace direction and does not restart the closed full campaign or add new product scope.

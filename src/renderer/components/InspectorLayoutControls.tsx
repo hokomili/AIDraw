@@ -67,6 +67,7 @@ export function InspectorLayoutControls({
     const width = inspectorWidthAfterKeyboardMove(effectiveWidth, event.key, event.shiftKey, maximumEffectiveWidth);
     if (width === undefined) return;
     event.preventDefault();
+    if (resizeSession.cancel()) onResizeCancel();
     if (width !== effectiveWidth) onResizeCommit(width);
   };
 
@@ -120,7 +121,10 @@ export function InspectorLayoutControls({
         aria-label="Reset inspector layout to default"
         title="Reset inspector layout to default"
         disabled={atDefault}
-        onClick={onReset}
+        onClick={() => {
+          if (resizeSession.cancel()) onResizeCancel();
+          onReset();
+        }}
       >
         <Repeat2 size={16} />
         <span>Reset</span>

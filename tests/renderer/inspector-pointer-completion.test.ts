@@ -11,18 +11,19 @@ vi.mock('react', async (original) => ({
 }));
 afterEach(() => { effects.length = 0; vi.unstubAllGlobals(); });
 
-function mount() {
+function mount(width = 318) {
   const events = new EventTarget(); vi.stubGlobal('window', events);
-  const preview = vi.fn(); const commit = vi.fn(); const cancel = vi.fn();
-  const element = InspectorLayoutControls({ collapsed: false, savedWidth: 318, effectiveWidth: 318, maximumEffectiveWidth: 520, onResizePreview: preview, onResizeCommit: commit, onResizeCancel: cancel, onReset: vi.fn() });
-  type Pointer = { pointerId: number; clientX: number; button: number; currentTarget: typeof target; preventDefault: () => void };
+  const preview = vi.fn(); const commit = vi.fn(); const cancel = vi.fn(); const reset = vi.fn();
+  const element = InspectorLayoutControls({ collapsed: false, savedWidth: width, effectiveWidth: width, maximumEffectiveWidth: 520, onResizePreview: preview, onResizeCommit: commit, onResizeCancel: cancel, onReset: reset });
+  type Pointer = { pointerId: number; clientX: number; button: number; currentTarget: typeof target; preventDefault: () => void; key?: string; shiftKey?: boolean };
   const handle = (element.props.children[0] as ReactElement<Record<string, (event: Pointer) => void>>).props;
+  const resetButton = (element.props.children[3] as ReactElement<{ onClick(): void }>).props;
   const cleanups = effects.splice(0).map((effect) => effect()).filter((cleanup): cleanup is () => void => typeof cleanup === 'function');
   const captured = new Set<number>();
   const target = { setPointerCapture: (id: number) => { captured.add(id); }, hasPointerCapture: (id: number) => captured.has(id), releasePointerCapture: (id: number) => { captured.delete(id); }, focus: vi.fn() };
   const event = (clientX: number, pointerId = 1): Pointer => ({ pointerId, clientX, button: 0, currentTarget: target, preventDefault: vi.fn() });
   const dispatch = (type: string, pointerId = 1, clientX = 941) => events.dispatchEvent(Object.assign(new Event(type), { pointerId, clientX }));
-  return { handle, event, dispatch, preview, commit, cancel, captured, unmount: () => cleanups.forEach((cleanup) => cleanup()) };
+  return { handle, resetButton, reset, event, dispatch, preview, commit, cancel, captured, unmount: () => cleanups.forEach((cleanup) => cleanup()) };
 }
 
 describe('inspector completion across a moving handle (source callbacks, not native dispatch)', () => {
@@ -43,5 +44,29 @@ describe('inspector completion across a moving handle (source callbacks, not nat
     const f = mount(); f.handle.onPointerDown(f.event(983)); f.dispatch('pointerup', 2);
     expect(f.commit).not.toHaveBeenCalled(); expect(f.captured.has(1)).toBe(true);
     f.unmount(); f.dispatch('pointerup'); expect(f.commit).not.toHaveBeenCalled(); expect(f.captured.size).toBe(0);
+  });
+
+  it('lets a new keyboard layout intent supersede the pending drag', () => {
+    const f = mount(); f.handle.onPointerDown(f.event(983)); f.handle.onPointerMove(f.event(941));
+    f.handle.onKeyDown({ ...f.event(941), key: 'Home', shiftKey: false });
+    f.dispatch('pointerup'); f.handle.onPointerUp(f.event(941));
+    expect(f.commit.mock.calls).toEqual([[260]]);
+    expect(f.cancel).toHaveBeenCalledOnce(); expect(f.captured.size).toBe(0); f.unmount();
+  });
+
+  it('lets a new Reset layout intent supersede the pending drag', () => {
+    const f = mount(400); f.handle.onPointerDown(f.event(983)); f.handle.onPointerMove(f.event(941));
+    f.resetButton.onClick(); f.dispatch('pointerup');
+    expect(f.reset).toHaveBeenCalledOnce(); expect(f.commit).not.toHaveBeenCalled();
+    expect(f.cancel).toHaveBeenCalledOnce(); expect(f.captured.size).toBe(0); f.unmount();
+  });
+
+  it('cancels for a boundary keyboard intent but preserves a drag for unrelated keys', () => {
+    const f = mount(260); f.handle.onPointerDown(f.event(983));
+    f.handle.onKeyDown({ ...f.event(983), key: 'Tab', shiftKey: false });
+    expect(f.captured.has(1)).toBe(true); expect(f.cancel).not.toHaveBeenCalled();
+    f.handle.onKeyDown({ ...f.event(983), key: 'Home', shiftKey: false });
+    f.dispatch('pointerup'); expect(f.commit).not.toHaveBeenCalled();
+    expect(f.cancel).toHaveBeenCalledOnce(); expect(f.captured.size).toBe(0); f.unmount();
   });
 });
