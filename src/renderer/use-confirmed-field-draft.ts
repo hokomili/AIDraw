@@ -33,6 +33,8 @@ export function useConfirmedFieldDraft<T extends string | number>(value: T, norm
   };
   return {
     error,
+    hasDraft: draft !== undefined,
+    hasActiveDraft: () => editRef.current !== undefined,
     input: {
       value: draft ?? value,
       readOnly: pending,

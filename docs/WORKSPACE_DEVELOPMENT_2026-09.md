@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Tile-variant seed confirmation
+
+The signed seed field retains its draft and original source callback across seed/map refresh. Its existing truncation and signed 32-bit bounds, including empty text becoming zero on submission, remain unchanged. Enter/blur confirms one edit; Escape resets to the current seed. Seed Apply and New stroke share a synchronous pending gate, with read-only input while pending. New stroke waits until an existing draft is confirmed or reset. Refused/uncertain results remain visible, no action replays automatically, and unmount retires controls/completion. Stable document/map identity isolates drafts without remounting on a seed update. Canonical replacement now returns its confirmation and explicitly binds the captured document revision.
+
 ### Brush-library operation ownership
 
 Brush import keeps one exact reviewed plan, including its generated preset IDs, bound to the source document and revision. Editing JSON or mode invalidates that preview synchronously; Apply reads the current review and permits one pending transaction. Refusal retains the same plan and input, while uncertain completion requires a new explicit preview and never replays automatically. File loading shares the pending gate and holds editing until the read settles. Close/unmount retires handlers and late replies. Dialog identity includes the document ID, and Copy current JSON uses source-owned clipboard feedback with empty/invalid-library containment. Existing import validation, limits, canonical operations and source admission remain unchanged.
@@ -439,3 +443,6 @@ September 29 map setup and layer metadata: 34 focused production-field/shared-co
 
 
 September 29 brush-library operation ownership: 16 distinct focused dialog/clipboard/interchange checks plus typecheck/lint and portability (815 tracked + 1 untracked path) pass. Five predecessor cases reproduce duplicate Apply, stale pre-repaint text, editable pending file reads, late double-close and cross-document preview reuse. Corrected cases retain exact reviewed-plan identity after refusal, invalidate stale callbacks, require explicit preview after uncertainty, preserve input after file-read failure and clear preview on successful load. An implementation regression eagerly serialized an empty library and failed five new cases; guarded serialization corrected it before the final pass. Clipboard and file reads are mocked; native dialog/focus/filesystem/clipboard/IPC acceptance remains deferred.
+
+
+September 29 tile-variant seed confirmation: 27 distinct focused component/field/presentation checks plus typecheck/lint pass. Five predecessor cases reproduce duplicate seed/new-stroke requests, source callback rebinding, missing uncertainty feedback and seed-key remounting. The first two fixtures initially expected a controlled input; they were adapted to the predecessor blur route before observing those product failures. Corrected cases preserve signed truncation, empty-to-zero, normalized no-ops, original source, Escape reset, pending exclusion, unmount retirement and parent revision/confirmation forwarding. Typecheck caught an async optional-result mismatch and obsolete numeric-return fixtures; both were corrected. Native seed input/focus/layout/IPC acceptance remains deferred.
