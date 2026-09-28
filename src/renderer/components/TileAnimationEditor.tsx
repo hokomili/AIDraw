@@ -44,9 +44,9 @@ function TileAnimationPreview({ document, tileset, tile }: Pick<TileAnimationEdi
 
   useEffect(() => {
     if (!playing || tile.animation.length < 2) return undefined;
-    const timeout = window.setTimeout(() => setFrameIndex((index) => (index + 1) % tile.animation.length), Math.min(frame.durationMs, 2_147_483_647));
+    const timeout = window.setTimeout(() => setFrameIndex((activeIndex + 1) % tile.animation.length), Math.min(frame.durationMs, 2_147_483_647));
     return () => window.clearTimeout(timeout);
-  }, [frame.durationMs, playing, tile.animation.length]);
+  }, [activeIndex, frame.durationMs, playing, tile.animation.length]);
 
   return (
     <div className="tile-animation-preview">

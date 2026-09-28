@@ -1,0 +1,74 @@
+import type { ReactElement } from 'react';
+import { createPixelDocument, createPixelTileset } from '@aidraw/core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TileAnimationEditor } from '../../src/renderer/components/TileAnimationEditor';
+
+const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0 }));
+function resetHooks() {
+  for (const value of hooks.values) value?.cleanup?.();
+  hooks.values = []; hooks.cursor = 0;
+}
+vi.mock('react', async (original) => {
+  const effect = (setup: () => (() => void) | undefined, deps: unknown[]) => {
+    const index = hooks.cursor++; const previous = hooks.values[index];
+    if (previous?.deps.length === deps.length && previous.deps.every((value: unknown, i: number) => Object.is(value, deps[i]))) return;
+    previous?.cleanup?.(); hooks.values[index] = { deps: [...deps], cleanup: setup() };
+  };
+  return {
+    ...await original<typeof import('react')>(),
+    useState: (initial: any) => {
+      const index = hooks.cursor++; if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial;
+      return [hooks.values[index], (value: any) => { hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }];
+    },
+    useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
+    useMemo: (factory: () => unknown) => factory(),
+    useEffect: effect,
+    useLayoutEffect: effect,
+  };
+});
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubGlobal('window', { setTimeout, clearTimeout, matchMedia: () => ({ matches: false }) });
+});
+afterEach(() => { resetHooks(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+function descendants(value: any): ReactElement<any>[] {
+  if (Array.isArray(value)) return value.flatMap(descendants);
+  return value?.props ? [value, ...descendants(value.props.children)] : [];
+}
+function fixture(durations: number[]) {
+  const document = createPixelDocument('project'); const tileset = createPixelTileset('Atlas', document.activeAssetId, 16, 16, 4, 4);
+  const tile = { id: 0, sourceX: 0, sourceY: 0, probability: 1, collisions: [], properties: {}, animation: durations.map((durationMs, tileId) => ({ tileId, durationMs })) };
+  const manager = TileAnimationEditor({ document, tileset, tile, tileCount: 16, onChange: vi.fn() });
+  const preview = manager.props.preview as ReactElement<any>; resetHooks();
+  const render = () => {
+    hooks.cursor = 0; const elements = descendants((preview.type as (props: any) => ReactElement<any>)({ ...preview.props, tile }));
+    return { label: elements.find((element) => element.type === 'canvas')!.props['aria-label'], toggle: elements.find((element) => element.type === 'button')?.props };
+  };
+  const advance = (ms: number) => { vi.advanceTimersByTime(ms); return render(); };
+  return { tile, render, advance };
+}
+
+describe('tile-animation preview scheduling', () => {
+  it('continues through equal-duration neighbors and loops more than once', () => {
+    const f = fixture([100, 100, 100]); expect(f.render().label).toContain('frame 1, tile 0');
+    for (let tick = 1; tick <= 7; tick++) {
+      expect(f.advance(100).label).toContain(`frame ${tick % 3 + 1}, tile ${tick % 3}`);
+      expect(vi.getTimerCount()).toBe(1);
+    }
+  });
+
+  it('advances from the displayed last frame after the animation shrinks', () => {
+    const f = fixture([100, 110, 120, 130, 140]); f.render();
+    for (const duration of [100, 110, 120, 130]) f.advance(duration);
+    expect(f.render().label).toContain('frame 5, tile 4'); f.tile.animation = f.tile.animation.slice(0, 3);
+    expect(f.render().label).toContain('frame 3, tile 2'); expect(f.advance(120).label).toContain('frame 1, tile 0');
+  });
+
+  it('keeps authored mixed durations, pauses/resumes, and releases the preview timer on unmount', () => {
+    const f = fixture([80, 150, 150]); f.render(); expect(f.advance(79).label).toContain('frame 1'); expect(f.advance(1).label).toContain('frame 2');
+    f.render().toggle.onClick(); expect(f.render().toggle['aria-label']).toBe('Play animation preview'); expect(vi.getTimerCount()).toBe(0);
+    expect(f.advance(1000).label).toContain('frame 2'); f.render().toggle.onClick(); f.render();
+    expect(f.advance(149).label).toContain('frame 2'); expect(f.advance(1).label).toContain('frame 3');
+    expect(f.advance(150).label).toContain('frame 1'); resetHooks(); expect(vi.getTimerCount()).toBe(0);
+  });
+});
