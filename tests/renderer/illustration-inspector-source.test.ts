@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HUMAN_ACTOR, IDENTITY_TRANSFORM, applyTransaction, createId, createIllustrationDocument, nowIso, type CanvasTransaction, type IllustrationDocument, type ShapeObject } from '@aidraw/core';
 import { useEditorStore } from '../../src/renderer/store';
 import type { AIDrawDesktopAPI, WorkspaceSnapshot } from '../../src/common/contracts';
+import { applyIllustrationSelectionEdit } from '../../src/renderer/illustration-selection-edit';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'); const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const components = ['IllustrationLayers', 'ObjectInspector', 'ArtboardInspector'] as const;
@@ -20,12 +21,15 @@ function fixture(component: typeof components[number]) {
   document.objects[object.id] = object; layer.objectIds.push(object.id);
   let live = structuredClone(document); let inverse!: CanvasTransaction;
   const request = vi.fn<AIDrawDesktopAPI['applyTransaction']>(async (transaction) => { try { const result = applyTransaction(live, transaction); live = result.document as IllustrationDocument; inverse = result.inverse; return { status: 'committed' }; } catch { return { status: 'conflict', message: 'Source changed' }; } });
-  vi.stubGlobal('window', { aidraw: { applyTransaction: request }, setTimeout: vi.fn() }); useEditorStore.setState({ snapshot: snapshot(live) });
-  const context: Record<string, unknown> = { document, applyTransaction: useEditorStore.getState().apply, useEditorStore: (select: (state: unknown) => unknown) => select(useEditorStore.getState()), snapSettings: document.snapSettings };
+  const selection = [object.id];
+  vi.stubGlobal('window', { aidraw: { applyTransaction: request }, setTimeout: vi.fn() }); useEditorStore.setState({ snapshot: snapshot(live), selectedEntityIds: selection, selectedEntityId: object.id, selectedTool: 'select' });
+  const lifetime = { mounted: true, pending: false }; const setSelectedObjects = vi.fn(useEditorStore.getState().setSelectedEntities);
+  const context: Record<string, unknown> = { document, selected: object.id, selectedObjects: selection, applyTransaction: useEditorStore.getState().apply, useEditorStore: (select: (state: unknown) => unknown) => select(useEditorStore.getState()), snapSettings: document.snapSettings, setSelectedObjects, setSelected: vi.fn(useEditorStore.getState().setSelectedEntity), structuredClone, nowIso, createId, HUMAN_ACTOR, notify: vi.fn(), applySelection: (label: string, operations: CanvasTransaction['operations'], onConfirmed: () => void) => applyIllustrationSelectionEdit(useEditorStore, lifetime, document, selection, label, operations, onConfirmed) };
   context.apply = callback(component, 'apply', context);
   const run = () => component === 'ArtboardInspector' ? callback(component, 'replaceSnapping', context)({ grid: true }) : callback(component, 'replace', context)({ ...(component === 'IllustrationLayers' ? layer : object), name: 'Edited' }, 'Rename');
-  return { document, request, run, current: () => live, inverse: () => inverse, setLive(next: IllustrationDocument) { live = next; useEditorStore.setState({ snapshot: snapshot(live) }); } };
+  return { document, layer, object, request, run, setSelectedObjects, action: (name: string) => callback(component, name, context)(name === 'remove' ? layer : object), current: () => live, inverse: () => inverse, setLive(next: IllustrationDocument) { live = next; useEditorStore.setState({ snapshot: snapshot(live) }); } };
 }
+const flush = async () => { for (let index = 0; index < 6; index++) await Promise.resolve(); };
 afterEach(() => vi.unstubAllGlobals());
 describe('illustration inspector source ownership', () => {
   it.each(components)('%s cannot edit a different document with cloned IDs', async (component) => {
@@ -43,5 +47,34 @@ describe('illustration inspector source ownership', () => {
       for (const [id, entry] of Object.entries(restored[collection])) expect(entry).toEqual({ ...f.document[collection][id], revision: entry.revision, updatedAt: entry.updatedAt });
     }
     expect(restored.snapSettings).toEqual(f.document.snapSettings);
+  });
+});
+
+describe('illustration outliner selection completion', () => {
+  it('keeps object selection while deletion is pending and after refusal', async () => {
+    const f = fixture('IllustrationLayers'); let resolve!: (value: { status: 'conflict' }) => void;
+    f.request.mockImplementationOnce(() => new Promise((done) => { resolve = done; })); f.action('deleteObject'); expect(f.setSelectedObjects).not.toHaveBeenCalled();
+    resolve({ status: 'conflict' }); await flush(); expect(f.setSelectedObjects).not.toHaveBeenCalled();
+  });
+  it('clears a selected object only after its vector layer deletion is confirmed', async () => {
+    const f = fixture('IllustrationLayers'); let resolve!: (value: { status: 'committed' }) => void;
+    f.request.mockImplementationOnce(() => new Promise((done) => { resolve = done; })); f.action('remove'); expect(f.setSelectedObjects).not.toHaveBeenCalled();
+    resolve({ status: 'committed' }); await flush(); expect(f.setSelectedObjects).toHaveBeenCalledExactlyOnceWith([]);
+  });
+  it('does not select a duplicate after a newer selection', async () => {
+    const f = fixture('IllustrationLayers'); let resolve!: (value: { status: 'committed' }) => void;
+    f.request.mockImplementationOnce(() => new Promise((done) => { resolve = done; })); f.action('duplicateObject'); useEditorStore.getState().setSelectedEntities(['newer']);
+    resolve({ status: 'committed' }); await flush(); expect(f.setSelectedObjects).not.toHaveBeenCalled();
+  });
+  it('keeps valid duplicate artwork, selects its new identity and excludes overlapping deletion', async () => {
+    const f = fixture('IllustrationLayers'); f.action('duplicateObject'); f.action('deleteObject'); await flush(); expect(f.request).toHaveBeenCalledOnce();
+    const copy = Object.values(f.current().objects).find((entry) => entry.id !== f.object.id)!; expect(copy).toMatchObject({ name: 'Shape copy', type: 'shape', width: 4, height: 3 }); expect(f.setSelectedObjects).toHaveBeenCalledExactlyOnceWith([copy.id]);
+  });
+  it('deletes a vector layer with its selected artwork and restores both through canonical Undo', async () => {
+    const f = fixture('IllustrationLayers'); f.action('remove'); await flush();
+    expect(f.current().objects[f.object.id]).toBeUndefined(); expect(f.current().layers[f.layer.id]).toBeUndefined(); expect(f.setSelectedObjects).toHaveBeenCalledExactlyOnceWith([]);
+    const restored = applyTransaction(f.current(), f.inverse()).document as IllustrationDocument;
+    expect(restored.objects).toEqual(f.document.objects); expect(restored.layerIds).toEqual(f.document.layerIds);
+    expect(restored.layers[f.layer.id]).toEqual({ ...f.layer, revision: restored.layers[f.layer.id].revision, updatedAt: restored.layers[f.layer.id].updatedAt });
   });
 });

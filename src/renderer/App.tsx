@@ -224,6 +224,7 @@ import { resolveScopedAnimationTagId, type ScopedAnimationTagSelection } from ".
 import { shortcutHelpRequested, toolRailFocusIndex } from "./shortcuts";
 import { createIllustrationClipboardActions } from "./illustration-clipboard";
 import { createIllustrationDeleteActions } from "./illustration-delete";
+import { useIllustrationSelectionEdit } from "./illustration-selection-edit";
 import {
   shortcutActionForEvent,
   shortcutActionIdForTool,
@@ -2143,6 +2144,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
   const setSelected = useEditorStore((state) => state.setSelectedEntity);
   const selectedObjects = useEditorStore((state) => state.selectedEntityIds);
   const setSelectedObjects = useEditorStore((state) => state.setSelectedEntities);
+  const applySelection = useIllustrationSelectionEdit(document, selectedObjects);
   const toggleSelectedObject = useEditorStore(
     (state) => state.toggleSelectedEntity,
   );
@@ -2204,8 +2206,10 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
           }))
         : [];
     operations.push({ kind: "illustration.layer.delete", layerId: layer.id });
-    void apply(`Delete ${layer.name}`, operations);
-    if (selected === layer.id) setSelected(undefined);
+    const removedIds = new Set([layer.id, ...(layer.type === "vector" ? layer.objectIds : [])]);
+    void applySelection(`Delete ${layer.name}`, operations, () => {
+      if (selectedObjects.some((id) => removedIds.has(id))) setSelectedObjects(selectedObjects.filter((id) => !removedIds.has(id)));
+    });
   };
   const replaceObject = (object: IllustrationObject, label: string) =>
     void apply(label, [
@@ -2246,26 +2250,20 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
       layer?.type === "vector"
         ? Math.max(0, layer.objectIds.indexOf(object.id) + 1)
         : undefined;
-    void (async () => {
-      if (
-        await apply(`Duplicate ${object.name}`, [
-          { kind: "illustration.object.add", object: copy, index },
-        ])
-      )
-        setSelectedObjects([copy.id]);
-    })();
+    void applySelection(`Duplicate ${object.name}`, [
+      { kind: "illustration.object.add", object: copy, index },
+    ], () => setSelectedObjects([copy.id]));
   };
   const deleteObject = (object: IllustrationObject) => {
-    void apply(`Delete ${object.name}`, [
+    void applySelection(`Delete ${object.name}`, [
       {
         kind: "illustration.object.delete",
         objectId: object.id,
         expectedRevision: object.revision,
       },
-    ]);
-    setSelectedObjects(
-      selectedObjects.filter((objectId) => objectId !== object.id),
-    );
+    ], () => {
+      if (selectedObjects.includes(object.id)) setSelectedObjects(selectedObjects.filter((objectId) => objectId !== object.id));
+    });
   };
   const objectMatches = (objectId: string, visited = new Set<string>()): boolean => {
     if (!normalizedQuery || visited.has(objectId)) return !normalizedQuery;
