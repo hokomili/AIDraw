@@ -96,7 +96,7 @@ describe('tileset source-sheet review presentation', () => {
       tileset,
       sourceSprite,
       selectedTileId: 0,
-      onCommit: () => undefined,
+      onCommit: async () => false,
     }));
     const describedBy = editor.match(/aria-describedby="([^"]+-legend)"/u)?.[1];
     expect(describedBy).toBeDefined();
@@ -169,7 +169,7 @@ describe('tileset source-sheet review presentation', () => {
       palette: [],
       tileset,
       selectedTileId: 0,
-      onCommit: () => undefined,
+      onCommit: async () => false,
     }));
     expect(markup).toContain('class="tileset-reslice-error" role="alert"');
     expect(markup).toContain('<strong>Re-slice unavailable</strong>');

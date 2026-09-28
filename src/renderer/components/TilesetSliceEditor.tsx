@@ -8,6 +8,7 @@ import {
   type TilesetSliceLayout,
 } from '../../common/tileset-reslice';
 import { drawSpriteThumbnail } from '../canvas/pixel-bitmap';
+import { usePointerState } from '../canvas/use-pointer-state';
 import { tilesetSliceReviewIdentity, type SliceDraft } from './tileset-slice-review';
 
 interface TilesetSliceEditorProps {
@@ -15,7 +16,7 @@ interface TilesetSliceEditorProps {
   tileset: PixelTileset;
   sourceSprite?: PixelSprite;
   selectedTileId: number;
-  onCommit: (tileset: PixelTileset, selectedTileId: number, impact: TilesetResliceImpact) => void;
+  onCommit: (tileset: PixelTileset, selectedTileId: number, impact: TilesetResliceImpact) => Promise<boolean>;
 }
 
 function draftFor(tileset: PixelTileset): SliceDraft {
@@ -51,6 +52,7 @@ export interface TilesetSliceReviewProps {
   draftChanged: boolean;
   requiresAcknowledgement: boolean;
   acknowledged: boolean;
+  pending?: boolean;
   onRemapChange: (remap: TilesetMetadataRemap) => void;
   onAcknowledgedChange: (acknowledged: boolean) => void;
   onReset: () => void;
@@ -73,6 +75,7 @@ export function TilesetSliceReview({
   draftChanged,
   requiresAcknowledgement,
   acknowledged,
+  pending = false,
   onRemapChange,
   onAcknowledgedChange,
   onReset,
@@ -84,8 +87,8 @@ export function TilesetSliceReview({
   return <>
     <fieldset className="tileset-remap-options">
       <legend>Metadata remap</legend>
-      <label><input type="radio" name={radioName} checked={remap === 'source-position'} onChange={() => onRemapChange('source-position')} /><span><strong>Follow source positions</strong><small>Keep metadata on cells whose top-left source pixel still exists.</small></span></label>
-      <label><input type="radio" name={radioName} checked={remap === 'tile-id'} onChange={() => onRemapChange('tile-id')} /><span><strong>Keep tile IDs</strong><small>Keep metadata on the same numbered tiles when those IDs still exist.</small></span></label>
+      <label><input type="radio" name={radioName} aria-disabled={pending} checked={remap === 'source-position'} onChange={() => onRemapChange('source-position')} /><span><strong>Follow source positions</strong><small>Keep metadata on cells whose top-left source pixel still exists.</small></span></label>
+      <label><input type="radio" name={radioName} aria-disabled={pending} checked={remap === 'tile-id'} onChange={() => onRemapChange('tile-id')} /><span><strong>Keep tile IDs</strong><small>Keep metadata on the same numbered tiles when those IDs still exist.</small></span></label>
     </fieldset>
     {result.kind === 'error'
       ? <p className="tileset-reslice-error" role="alert"><strong>Re-slice unavailable</strong><span>{result.message}</span></p>
@@ -97,8 +100,8 @@ export function TilesetSliceReview({
           <div><dt>Dropped metadata</dt><dd>{result.impact.droppedMetadataTiles} tiles · {result.impact.droppedAnimationFrames} animation frames · {result.impact.droppedCollisionShapes} collisions · {result.impact.droppedCustomProperties} properties · {result.impact.droppedWangColors} Wang colors · {result.impact.droppedWangTiles} Wang assignments</dd></div>
         </dl>
       </section>}
-    {requiresAcknowledgement && <label className="tileset-reslice-ack"><input type="checkbox" checked={acknowledged} onChange={(event) => onAcknowledgedChange(event.target.checked)} /><span><strong>Review required</strong><small>I reviewed how this re-slice moves or drops metadata.</small></span></label>}
-    <div className="tileset-reslice-actions"><button type="button" disabled={!layoutChanged && !draftChanged} onClick={onReset}>Reset</button><button type="button" className="primary" disabled={applyDisabled} onClick={onApply}>Apply re-slice</button></div>
+    {requiresAcknowledgement && <label className="tileset-reslice-ack"><input type="checkbox" aria-disabled={pending} checked={acknowledged} onChange={(event) => onAcknowledgedChange(event.target.checked)} /><span><strong>Review required</strong><small>I reviewed how this re-slice moves or drops metadata.</small></span></label>}
+    <div className="tileset-reslice-actions"><button type="button" aria-disabled={pending || undefined} disabled={!layoutChanged && !draftChanged} onClick={onReset}>Reset</button><button type="button" className="primary" aria-disabled={pending || undefined} disabled={applyDisabled} onClick={onApply}>{pending ? 'Applying re-slice…' : 'Apply re-slice'}</button></div>
   </>;
 }
 
@@ -106,6 +109,10 @@ export function TilesetSliceEditor({ palette, tileset, sourceSprite, selectedTil
   const [draft, setDraft] = useState<SliceDraft>(() => draftFor(tileset));
   const [remap, setRemap] = useState<TilesetMetadataRemap>('source-position');
   const [acknowledgedReview, setAcknowledgedReview] = useState<string>();
+  const [pending, setPending, pendingRef] = usePointerState(false);
+  const [commitError, setCommitError] = useState<string>();
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const patternId = useId().replaceAll(':', '');
   const legendId = `${patternId}-legend`;
@@ -142,7 +149,7 @@ export function TilesetSliceEditor({ palette, tileset, sourceSprite, selectedTil
   // external source/metadata change must disable Apply before any effect runs.
   const reviewIdentity = tilesetSliceReviewIdentity(tileset, sourceSprite, draft, remap);
   const acknowledged = acknowledgedReview === reviewIdentity;
-  const setAcknowledged = (value: boolean) => setAcknowledgedReview(value ? reviewIdentity : undefined);
+  const setAcknowledged = (value: boolean) => { if (!pendingRef.current) setAcknowledgedReview(value ? reviewIdentity : undefined); };
 
   const selectedTile = tileset.tiles[selectedTileId] ?? {
     sourceX: tileset.margin + selectedTileId % tileset.columns * (tileset.tileWidth + tileset.spacing),
@@ -153,14 +160,17 @@ export function TilesetSliceEditor({ palette, tileset, sourceSprite, selectedTil
   const currentGridHeight = tileset.rows * (tileset.tileHeight + tileset.spacing) - tileset.spacing;
   const draftGridWidth = draftTileset.columns * (draftTileset.tileWidth + draftTileset.spacing) - draftTileset.spacing;
   const draftGridHeight = draftTileset.rows * (draftTileset.tileHeight + draftTileset.spacing) - draftTileset.spacing;
-  const setField = (field: keyof SliceDraft, value: string) => { setDraft((current) => ({ ...current, [field]: value })); setAcknowledged(false); };
-  const apply = () => {
-    if (!plan || !layoutChanged || (requiresAcknowledgement && !acknowledged)) return;
+  const setField = (field: keyof SliceDraft, value: string) => { if (pendingRef.current) return; setDraft((current) => ({ ...current, [field]: value })); setAcknowledged(false); };
+  const apply = async () => {
+    if (pendingRef.current || !plan || !layoutChanged || (requiresAcknowledgement && !acknowledged)) return;
     const nextSelected = plan.mapTileId(selectedTileId) ?? Math.min(selectedTileId, plan.tileset.columns * plan.tileset.rows - 1);
-    onCommit(plan.tileset, nextSelected, plan.impact);
+    setPending(true); setCommitError(undefined);
+    try { await onCommit(plan.tileset, nextSelected, plan.impact); }
+    catch { if (mounted.current) setCommitError('The re-slice could not be confirmed. Check the tileset before trying again.'); }
+    finally { if (mounted.current) setPending(false); }
   };
 
-  return <div className="tileset-slice-editor">
+  return <div className="tileset-slice-editor" aria-busy={pending}>
     <div className="section-heading"><span>Source-sheet slicing</span><small>Preview before apply</small></div>
     {sourceSprite && previewSize && <>
       <div className="tileset-sheet-preview" role="img" aria-label={`Source sprite with current and draft ${tileset.name} crop grids`} aria-describedby={legendId} style={{ aspectRatio: `${sourceSprite.width} / ${sourceSprite.height}` }}>
@@ -178,10 +188,10 @@ export function TilesetSliceEditor({ palette, tileset, sourceSprite, selectedTil
       <TilesetSliceLegend id={legendId} />
     </>}
     <div className="tileset-slice-grid">
-      <label className="field"><span>Tile width</span><input type="number" min="1" step="1" value={draft.tileWidth} onChange={(event) => setField('tileWidth', event.target.value)} /></label>
-      <label className="field"><span>Tile height</span><input type="number" min="1" step="1" value={draft.tileHeight} onChange={(event) => setField('tileHeight', event.target.value)} /></label>
-      <label className="field"><span>Margin</span><input type="number" min="0" step="1" value={draft.margin} onChange={(event) => setField('margin', event.target.value)} /></label>
-      <label className="field"><span>Spacing</span><input type="number" min="0" step="1" value={draft.spacing} onChange={(event) => setField('spacing', event.target.value)} /></label>
+      <label className="field"><span>Tile width</span><input type="number" min="1" step="1" readOnly={pending} value={draft.tileWidth} onChange={(event) => setField('tileWidth', event.target.value)} /></label>
+      <label className="field"><span>Tile height</span><input type="number" min="1" step="1" readOnly={pending} value={draft.tileHeight} onChange={(event) => setField('tileHeight', event.target.value)} /></label>
+      <label className="field"><span>Margin</span><input type="number" min="0" step="1" readOnly={pending} value={draft.margin} onChange={(event) => setField('margin', event.target.value)} /></label>
+      <label className="field"><span>Spacing</span><input type="number" min="0" step="1" readOnly={pending} value={draft.spacing} onChange={(event) => setField('spacing', event.target.value)} /></label>
     </div>
     <TilesetSliceReview
       result={'error' in planned
@@ -192,11 +202,13 @@ export function TilesetSliceEditor({ palette, tileset, sourceSprite, selectedTil
       draftChanged={draftChanged}
       requiresAcknowledgement={requiresAcknowledgement}
       acknowledged={acknowledged}
-      onRemapChange={(nextRemap) => { setRemap(nextRemap); setAcknowledged(false); }}
+      pending={pending}
+      onRemapChange={(nextRemap) => { if (pendingRef.current) return; setRemap(nextRemap); setAcknowledged(false); }}
       onAcknowledgedChange={setAcknowledged}
-      onReset={() => { setDraft(draftFor(tileset)); setAcknowledged(false); }}
+      onReset={() => { if (pendingRef.current) return; setDraft(draftFor(tileset)); setAcknowledged(false); }}
       onApply={apply}
       radioName={`${patternId}-remap`}
     />
+    {commitError && <p className="tileset-reslice-error" role="alert">{commitError}</p>}
   </div>;
 }
