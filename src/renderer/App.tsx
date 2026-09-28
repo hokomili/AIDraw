@@ -481,21 +481,39 @@ function NewDocumentDialog({
   const [customPresets, setCustomPresets] = useState<DocumentPreset[]>([]);
   const [presetName, setPresetName] = useState("");
   const [savingPreset, setSavingPreset] = useState(false);
+  const [deletingPreset, setDeletingPreset] = useState(false);
+  const dialogActions = useRef({ open: true, pending: false });
+  const changedPresetIds = useRef(new Set<string>());
+  const busy = creating || savingPreset || deletingPreset;
   const definition = newDocumentDefinitions.find(
     (entry) => entry.kind === kind,
   )!;
 
   useEffect(() => {
+    const actions = dialogActions.current;
+    actions.open = true;
+    return () => { actions.open = false; };
+  }, []);
+
+  const mergeLoadedPresets = (presets: DocumentPreset[]) => {
+    setCustomPresets((current) => [
+      ...presets.filter((preset) => !changedPresetIds.current.has(preset.id) && !current.some((entry) => entry.id === preset.id)),
+      ...current,
+    ]);
+  };
+
+  useEffect(() => {
     let active = true;
     void window.aidraw.listDocumentPresets().then((presets) => {
-      if (active) setCustomPresets(presets);
+      if (active && dialogActions.current.open) mergeLoadedPresets(presets);
     }).catch(() => {
-      if (active) notify("Custom document presets could not be loaded.", "warning");
+      if (active && dialogActions.current.open) notify("Custom document presets could not be loaded.", "warning");
     });
     return () => { active = false; };
   }, [notify]);
 
   const chooseKind = (next: NewDocumentKind) => {
+    if (!dialogActions.current.open || dialogActions.current.pending) return;
     const defaults = newDocumentDefinitions.find(
       (entry) => entry.kind === next,
     )!;
@@ -521,6 +539,7 @@ function NewDocumentDialog({
   };
 
   const applyPreset = (preset: DocumentPreset) => {
+    if (!dialogActions.current.open || dialogActions.current.pending) return;
     const options = preset.options;
     setWidth(String(options.width ?? definition.width));
     setHeight(String(options.height ?? definition.height));
@@ -537,29 +556,67 @@ function NewDocumentDialog({
   };
 
   const savePreset = async () => {
-    if (!presetName.trim()) return;
+    if (!presetName.trim() || !dialogActions.current.open || dialogActions.current.pending) return;
+    dialogActions.current.pending = true;
     setSavingPreset(true);
     try {
       const preset = await window.aidraw.saveDocumentPreset({ name: presetName, options: configuredOptions() });
+      if (!dialogActions.current.open) return;
+      changedPresetIds.current.add(preset.id);
       setCustomPresets((current) => [...current.filter((entry) => entry.id !== preset.id), preset]);
       setPresetName("");
       notify(`Saved document preset “${preset.name}”.`, "success");
-    } catch (error) {
-      notify(error instanceof Error ? error.message : "The document preset could not be saved.", "error");
+    } catch {
+      if (dialogActions.current.open) notify("Preset saving could not be confirmed. Check the preset list before trying again.", "warning");
     } finally {
-      setSavingPreset(false);
+      dialogActions.current.pending = false;
+      if (dialogActions.current.open) setSavingPreset(false);
     }
+  };
+
+  const deletePreset = async (id: string) => {
+    if (!dialogActions.current.open || dialogActions.current.pending) return;
+    dialogActions.current.pending = true;
+    setDeletingPreset(true);
+    try {
+      const { deleted } = await window.aidraw.deleteDocumentPreset(id);
+      if (!dialogActions.current.open || !deleted) return;
+      changedPresetIds.current.add(id);
+      setCustomPresets((current) => current.filter((entry) => entry.id !== id));
+    } catch {
+      if (dialogActions.current.open) notify("Preset deletion could not be confirmed. Check the preset list before trying again.", "warning");
+    } finally {
+      dialogActions.current.pending = false;
+      if (dialogActions.current.open) setDeletingPreset(false);
+    }
+  };
+
+  const close = () => {
+    if (!dialogActions.current.open) return;
+    dialogActions.current.open = false;
+    onClose();
+  };
+
+  const holdPendingFields = (event: React.SyntheticEvent) => {
+    if (dialogActions.current.open && !dialogActions.current.pending) return;
+    event.preventDefault();
+    event.stopPropagation();
   };
 
   const create = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!dialogActions.current.open || dialogActions.current.pending) return;
     const options: NewDocumentOptions = { ...configuredOptions(), name: name.trim() || undefined };
+    dialogActions.current.pending = true;
     setCreating(true);
     try {
       await newDocument(options);
-      onClose();
+      if (dialogActions.current.open) close();
+    } catch {
+      if (dialogActions.current.open) notify("Document creation could not be confirmed. Check the workspace before trying again.", "warning");
     } finally {
-      setCreating(false);
+      dialogActions.current.pending = false;
+      if (dialogActions.current.open) setCreating(false);
     }
   };
 
@@ -567,10 +624,11 @@ function NewDocumentDialog({
     <ModalShell
       title="New document"
       description="Choose a workspace, then configure its canvas before creating it."
-      onClose={onClose}
+      onClose={close}
       className="new-document-dialog"
     >
       <form onSubmit={(event) => void create(event)}>
+        <fieldset className="new-document-fields" disabled={busy} aria-busy={busy} onClickCapture={holdPendingFields} onChangeCapture={holdPendingFields} onBlurCapture={holdPendingFields}>
         <div className="new-document-body">
           <div
             className="new-document-kind-grid"
@@ -714,7 +772,7 @@ function NewDocumentDialog({
                 const active = pixelDimension(width) === preset.options.width && pixelDimension(height) === preset.options.height;
                 return <div className={`custom-document-preset ${active ? "is-active" : ""}`} key={preset.id}>
                   <button type="button" onClick={() => applyPreset(preset)}><strong>{preset.name}</strong><small>{preset.options.width} × {preset.options.height}</small></button>
-                  <button type="button" className="delete-custom-preset" aria-label={`Delete ${preset.name} preset`} title="Delete preset" onClick={() => void window.aidraw.deleteDocumentPreset(preset.id).then(({ deleted }) => { if (deleted) setCustomPresets((current) => current.filter((entry) => entry.id !== preset.id)); })}><X size={13} /></button>
+                  <button type="button" className="delete-custom-preset" aria-label={`Delete ${preset.name} preset`} title="Delete preset" onClick={() => void deletePreset(preset.id)}><X size={13} /></button>
                 </div>;
               })}
             </div>}
@@ -820,18 +878,19 @@ function NewDocumentDialog({
             )}
           </div>
         </div>
+        </fieldset>
         <footer className="modal-footer">
           <button
             type="button"
             className="secondary-modal-button"
-            onClick={onClose}
+            onClick={close}
           >
             Cancel
           </button>
           <button
             type="submit"
             className="primary-modal-button"
-            disabled={creating}
+            disabled={busy}
           >
             <FilePlus2 size={16} />
             {creating ? "Creating…" : `Create ${definition.label}`}
