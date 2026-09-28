@@ -52,9 +52,7 @@ describe('tile-object production source wiring', () => {
     expect(canvas).toContain('if (update.nextPixelIndex !== undefined) setPixelIndex(update.nextPixelIndex)');
     expect(canvas).toContain('transforms: activeTileTransforms');
     expect(canvas).toContain('clientPointToTilemapObjectAnchor');
-    expect(canvas).toContain('plan.expectedDocumentRevision === undefined');
-    expect(canvas).toContain("? await apply('Place tile object', operations)");
-    expect(canvas).toContain(": await applyGuarded('Place tile object', operations, plan.expectedDocumentRevision)");
+    expect(canvas).toContain("await applyGuarded('Place tile object', operations, plan.expectedDocumentRevision ?? action.context.documentRevision)");
     expect(canvas).toContain('expectedSpriteDependencies: plan.expectedSpriteDependencies');
     expect(canvas).toContain('authorableTileObjectTilesets');
     expect(canvas).toContain('tileObjectCollectionIds.map((id) => <option');
@@ -68,7 +66,7 @@ describe('tile-object production source wiring', () => {
     const lock = canvas.indexOf('objectIds: [liveMap.id, liveTileset.id]');
     const documentRecheck = canvas.indexOf("lockedDocument.id !== liveDocument.id");
     const secondTilesetCheck = canvas.indexOf('requireTileObjectPlacementTileset(lockedDocument, lockedMap, liveTileset.id, liveTileset.revision)');
-    const submit = canvas.indexOf("apply('Place tile object'");
+    const submit = canvas.indexOf("applyGuarded('Place tile object'");
     expect(firstTilesetCheck).toBeGreaterThan(0);
     expect(lock).toBeGreaterThan(firstTilesetCheck);
     expect(documentRecheck).toBeGreaterThan(lock);

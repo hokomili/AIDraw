@@ -1357,6 +1357,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
 
   const placeTileObject = async (event: ReactPointerEvent<HTMLCanvasElement>): Promise<void> => {
     if (!tilemap || event.button !== 0) return;
+    const action = beginSelectionAction();
+    if (!selectionActionCurrent(action)) return;
     const snapshot = useEditorStore.getState().snapshot;
     const liveDocument = snapshot?.activeDocument;
     if (!liveDocument || liveDocument.kind !== 'pixel' || liveDocument.id !== document.id) { notify('The active pixel document changed. Re-select the object layer and try again.', 'warning'); return; }
@@ -1388,31 +1390,32 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       notify(`${error instanceof Error ? error.message : 'The tile object could not be admitted.'} No map object was created.`, 'warning');
       return;
     }
-    const lock = await window.aidraw.acquireHumanLock({ documentId: liveDocument.id, objectIds: [liveMap.id, liveTileset.id] });
-    if (!lock.acquired) { notify(lock.reason ?? 'The complete map is busy. No tile object was created.', 'warning'); return; }
     try {
-      const lockedDocument = useEditorStore.getState().snapshot?.activeDocument;
-      if (!lockedDocument || lockedDocument.kind !== 'pixel' || lockedDocument.id !== liveDocument.id) { notify('The active document changed while tile-object placement waited for its lock. Nothing was submitted.', 'warning'); return; }
-      const lockedMap = lockedDocument.pixelAssets[liveMap.id];
-      if (!lockedMap || lockedMap.type !== 'tilemap' || lockedMap.revision !== plan.expectedRevision || !lockedMap.tilesetIds.includes(liveTileset.id)) { notify('The map changed while tile-object placement waited for its lock. Re-observe it and try again.', 'warning'); return; }
-      if (plan.expectedDocumentRevision !== undefined && lockedDocument.revision !== plan.expectedDocumentRevision) { notify('The image-collection project changed while tile-object placement waited for its lock. Re-observe it and try again.', 'warning'); return; }
-      try { requireTileObjectPlacementTileset(lockedDocument, lockedMap, liveTileset.id, liveTileset.revision); }
-      catch (error) { notify(`${error instanceof Error ? error.message : 'The selected tileset changed while placement waited for its lock.'} Re-observe it and try again.`, 'warning'); return; }
-      const operations: CanvasOperation[] = [{
-        kind: 'pixel.asset.replace',
-        asset: plan.asset,
-        expectedRevision: plan.expectedRevision,
-        ...(plan.expectedSpriteDependencies ? { expectedSpriteDependencies: plan.expectedSpriteDependencies } : {}),
-      }];
-      const committed = plan.expectedDocumentRevision === undefined
-        ? await apply('Place tile object', operations)
-        : await applyGuarded('Place tile object', operations, plan.expectedDocumentRevision);
-      if (committed) {
-        setSelectedEntity(plan.object.id); setRightPanel('layers'); setTool('select');
+      const lock = await window.aidraw.acquireHumanLock({ documentId: liveDocument.id, objectIds: [liveMap.id, liveTileset.id] });
+      if (!lock.acquired) { notify(lock.reason ?? 'The complete map is busy. No tile object was created.', 'warning'); return; }
+      try {
+        if (!selectionActionCurrent(action)) return;
+        const lockedDocument = useEditorStore.getState().snapshot?.activeDocument;
+        if (!lockedDocument || lockedDocument.kind !== 'pixel' || lockedDocument.id !== liveDocument.id) { notify('The active document changed while tile-object placement waited for its lock. Nothing was submitted.', 'warning'); return; }
+        const lockedMap = lockedDocument.pixelAssets[liveMap.id];
+        if (!lockedMap || lockedMap.type !== 'tilemap' || lockedMap.revision !== plan.expectedRevision || !lockedMap.tilesetIds.includes(liveTileset.id)) { notify('The map changed while tile-object placement waited for its lock. Re-observe it and try again.', 'warning'); return; }
+        if (plan.expectedDocumentRevision !== undefined && lockedDocument.revision !== plan.expectedDocumentRevision) { notify('The image-collection project changed while tile-object placement waited for its lock. Re-observe it and try again.', 'warning'); return; }
+        try { requireTileObjectPlacementTileset(lockedDocument, lockedMap, liveTileset.id, liveTileset.revision); }
+        catch (error) { notify(`${error instanceof Error ? error.message : 'The selected tileset changed while placement waited for its lock.'} Re-observe it and try again.`, 'warning'); return; }
+        const operations: CanvasOperation[] = [{
+          kind: 'pixel.asset.replace',
+          asset: plan.asset,
+          expectedRevision: plan.expectedRevision,
+          ...(plan.expectedSpriteDependencies ? { expectedSpriteDependencies: plan.expectedSpriteDependencies } : {}),
+        }];
+        const committed = await applyGuarded('Place tile object', operations, plan.expectedDocumentRevision ?? action.context.documentRevision);
+        if (committed && selectionActionCurrent(action, true)) {
+          setSelectedEntity(plan.object.id); setRightPanel('layers'); setTool('select');
+        }
+      } finally {
+        if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId);
       }
-    } finally {
-      if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId);
-    }
+    } catch { notify('Could not confirm tile-object placement. Check the map before trying again.', 'warning'); }
   };
 
   const observeMapTileGesturePlan = (): MapTileAuthoringPlan | undefined => {

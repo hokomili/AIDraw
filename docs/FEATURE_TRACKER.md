@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+September 28 tile-object placement correction: waiting placements stop after newer target/command choices, and late commit replies preserve newer selection and tools. Atlas placements now carry the document revision alongside existing map/tileset checks. Twenty-three distinct focused checks, typecheck and lint pass. Native acceptance and feature statuses remain unchanged; remaining canvas async commands are under source review.
+
 September 28 map-point correction: queued Ctrl-delete and Alt-insert stop when the user changes target or cancels the command, and document revision guards cover changes after dispatch. Thirty-six distinct focused checks, typecheck and lint pass. Native acceptance and feature statuses remain unchanged. Tile-object placement has the same remaining command/completion ownership gap and is the next source correction.
 
 September 28 stamp action correction: pending file/copy/apply actions hold their input and ignore old dialog replies; file imports still require explicit review. Captures/imports/deletions cannot replace newer stamp choices, and scope changes retire obsolete dialogs. Tile built-ins do not redirect library edits to pixel stamps. Twenty-seven focused checks, typecheck and lint pass. Native acceptance and feature statuses remain unchanged; map-object point shortcuts and their lock waits are the next review.
