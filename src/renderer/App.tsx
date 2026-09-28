@@ -3746,13 +3746,13 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
   const layerTable = Object.fromEntries(layers.map((layer) => [layer.id, layer]));
   const flattenedLayers = asset.type === "sprite" || asset.type === "tilemap" ? flattenLayerTree(layerTable, asset.layerIds, collapsedLayerIds) : [];
   const updateAsset = (next: typeof asset, label: string) =>
-    void apply(label, [
+    apply(label, [
       {
         kind: "pixel.asset.replace",
         asset: next,
         expectedRevision: asset.revision,
       },
-    ]);
+    ], document.id, document.revision);
   const updateMapMode = (next: typeof asset, label: string) => updateAsset(next, label);
   const updateLayer = (
     layer: PixelLayer | TilemapLayer,
@@ -3780,9 +3780,7 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
         ...next.layers[layer.id],
         ...patch,
       } as TilemapLayer;
-    if (objectEdit) {
-      void apply(label, [{ kind: "pixel.asset.replace", asset: next, expectedRevision: asset.revision }], document.id);
-    } else updateAsset(next, label);
+    return updateAsset(next, label);
   };
   const removeLayer = (layer: PixelLayer | TilemapLayer) => {
     const removing = new Set<string>();
