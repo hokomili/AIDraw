@@ -950,6 +950,8 @@ function DocumentActivityBadge({ document }: { document: DocumentTab }) {
 function DocumentTabs() {
   const snapshot = useEditorStore((state) => state.snapshot);
   const activate = useEditorStore((state) => state.activate);
+  const notify = useEditorStore((state) => state.notify);
+  const closePendingRef = useRef(false);
   const [creating, setCreating] = useState<NewDocumentKind>();
   const [showAll, setShowAll] = useState(false);
   const [batchExporting, setBatchExporting] = useState(false);
@@ -1096,9 +1098,21 @@ function DocumentTabs() {
   };
 
   const closeDocumentTab = async (documentId: string, restoreFocus: boolean) => {
+    if (closePendingRef.current) return;
+    closePendingRef.current = true;
     if (restoreFocus) focusAfterCloseRef.current = true;
-    const result = await window.aidraw.closeDocument(documentId);
-    if (!result.closed && restoreFocus) focusAfterCloseRef.current = false;
+    try {
+      const result = await window.aidraw.closeDocument(documentId);
+      if (!result.closed) {
+        if (restoreFocus) focusAfterCloseRef.current = false;
+        if (result.reason && result.reason !== "cancelled") notify(result.reason, "warning");
+      }
+    } catch {
+      if (restoreFocus) focusAfterCloseRef.current = false;
+      notify("Closing could not be confirmed. Check the open documents before trying again.", "warning");
+    } finally {
+      closePendingRef.current = false;
+    }
   };
 
   const closeAllTabs = (restoreFocus: boolean) => {

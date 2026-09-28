@@ -46,6 +46,7 @@ function createHarness(input: {
     documents: {
       listTabs: () => input.tabs.map((entry) => ({ ...entry })),
       getDocument: (documentId) => documents.get(documentId),
+      getDocumentCloseVersion: (documentId) => documents.has(documentId) ? `${documentId}:${documents.get(documentId)!.revision}` : undefined,
       save,
       close,
     },
@@ -69,6 +70,39 @@ function createHarness(input: {
 }
 
 describe('batch document workflows', () => {
+  it('does not discard a document changed while Close All confirmation is open', async () => {
+    const document = illustration('changed', 'Changed during confirmation'); document.dirty = true;
+    const harness = createHarness({ documents: [document], tabs: [tab(document)] });
+    vi.mocked(harness.dependencies.confirmCloseAll).mockImplementation(async () => { document.revision += 1; return 'discard-all'; });
+    const result = await harness.workflows.closeAllDocuments(); expect(result.items[0]).toMatchObject({ status: 'failed' }); expect(harness.close).not.toHaveBeenCalled();
+  });
+
+  it('keeps edits made while an earlier document is closing', async () => {
+    const first = illustration('first', 'First'); const later = illustration('later', 'Later');
+    const harness = createHarness({ documents: [first, later], tabs: [tab(first, { dirty: false }), tab(later, { dirty: false })], close: async () => { later.dirty = true; later.revision += 1; return { closed: true }; } });
+    const result = await harness.workflows.closeAllDocuments(); expect(result.items.map((item) => item.status)).toEqual(['closed', 'failed']); expect(harness.close).toHaveBeenCalledOnce();
+  });
+
+  it('keeps unsaved edits left after Save All and never adds newly opened tabs to its save targets', async () => {
+    const document = illustration('original', 'Original'); document.dirty = true;
+    const tabs = [tab(document, { filePath: 'original.aidraw' })]; const harness = createHarness({ documents: [document], tabs, closeDecisions: ['save-all'] });
+    vi.mocked(harness.dependencies.confirmCloseAll).mockImplementation(async () => { tabs.push(tab(illustration('new', 'New tab'))); return 'save-all'; });
+    const result = await harness.workflows.closeAllDocuments(); expect(result.items[0]).toMatchObject({ status: 'failed' }); expect(harness.close).not.toHaveBeenCalled(); expect(harness.save).toHaveBeenCalledExactlyOnceWith(document.id, 'original.aidraw');
+  });
+
+  it('closes unchanged discarded targets and successfully saved targets', async () => {
+    const document = illustration('unchanged', 'Unchanged'); document.dirty = true;
+    const discard = createHarness({ documents: [document], tabs: [tab(document)], closeDecisions: ['discard-all'] }); expect((await discard.workflows.closeAllDocuments()).items[0].status).toBe('closed');
+    const saved = createHarness({ documents: [document], tabs: [tab(document, { filePath: 'saved.aidraw' })], closeDecisions: ['save-all'], save: async (_id, path) => { document.dirty = false; return path; } }); expect((await saved.workflows.closeAllDocuments()).items[0].status).toBe('closed');
+  });
+
+  it('does not save a changed or reopened target after Save All confirmation', async () => {
+    const document = illustration('changed', 'Changed'); document.dirty = true;
+    const harness = createHarness({ documents: [document], tabs: [tab(document, { filePath: 'existing.aidraw' })] });
+    vi.mocked(harness.dependencies.confirmCloseAll).mockImplementation(async () => { document.revision += 1; return 'save-all'; });
+    const result = await harness.workflows.closeAllDocuments(); expect(result.items[0]).toMatchObject({ status: 'failed' }); expect(harness.save).not.toHaveBeenCalled(); expect(harness.close).not.toHaveBeenCalled();
+  });
+
   it('returns an honest Save All cancellation before changing any document', async () => {
     const documents = ['one', 'two', 'three'].map((id) => illustration(id, `Drawing ${id}`));
     const harness = createHarness({

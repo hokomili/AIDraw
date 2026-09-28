@@ -245,6 +245,14 @@ export class DocumentService extends EventEmitter {
     return this.documentIncarnations.get(documentId);
   }
 
+  /** Internal close-confirmation guard; checkpoints may change without a document revision. */
+  getDocumentCloseVersion(documentId: Id): string | undefined {
+    const document = this.documents.get(documentId);
+    const incarnation = this.documentIncarnations.get(documentId);
+    if (!document || !incarnation) return undefined;
+    return JSON.stringify([incarnation, document.revision, [...(this.checkpoints.get(documentId)?.keys() ?? [])]]);
+  }
+
   getDocuments(): AIDrawDocument[] {
     return [...this.documents.values()].map((document) => structuredClone(document));
   }

@@ -227,6 +227,7 @@ async function saveDocument(documentId?: string, saveAs = false) {
   if (!id) return { saved: false, cancelled: true };
   const document = service.getDocument(id);
   if (!document) return { saved: false, cancelled: true };
+  const incarnation = service.getDocumentIncarnation(id);
   let filePath = saveAs ? undefined : document.filePath;
   if (!filePath) {
     const result = await dialog.showSaveDialog(mainWindow!, {
@@ -238,6 +239,7 @@ async function saveDocument(documentId?: string, saveAs = false) {
     if (result.canceled || !result.filePath) return { saved: false, cancelled: true };
     filePath = result.filePath;
   }
+  if (service.getDocumentIncarnation(id) !== incarnation) throw new Error('The drawing was closed or reopened while choosing where to save. Save it again from its current tab.');
   const destination = await service.save(id, filePath);
   return { saved: true, filePath: destination };
 }
@@ -491,6 +493,7 @@ function registerIpc(): void {
   handle(IPC.closeAllDocuments, () => closeAllDocuments());
   handle(IPC.closeDocument, async (_event, id: string, force = false) => {
     const document = service.getDocument(id);
+    const closeVersion = service.getDocumentCloseVersion(id);
     if (document?.dirty && !force) {
       const decision = await dialog.showMessageBox(mainWindow!, {
         type: 'warning',
@@ -503,9 +506,12 @@ function registerIpc(): void {
         noLink: true,
       });
       if (decision.response === 1) return { closed: false, reason: 'cancelled' };
+      if (decision.response !== 0 && decision.response !== 2) return { closed: false, reason: 'cancelled' };
+      if (service.getDocumentCloseVersion(id) !== closeVersion) return { closed: false, reason: 'The drawing changed while confirmation was open. Review it before closing again.' };
       if (decision.response === 0) {
         const saved = await saveDocument(id);
         if (!saved.saved) return { closed: false, reason: 'cancelled' };
+        if (service.getDocumentCloseVersion(id) !== closeVersion || service.getDocument(id)?.dirty) return { closed: false, reason: 'The drawing changed while saving. Review its unsaved changes before closing again.' };
       }
       return service.close(id, true);
     }
@@ -1079,6 +1085,7 @@ async function initializeApplication(): Promise<void> {
     documents: {
       listTabs: () => service.snapshot().documents,
       getDocument: (documentId) => service.getDocument(documentId),
+      getDocumentCloseVersion: (documentId) => service.getDocumentCloseVersion(documentId),
       save: (documentId, filePath) => service.save(documentId, filePath),
       close: (documentId, force) => service.close(documentId, force),
     },

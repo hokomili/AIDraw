@@ -28,6 +28,7 @@ export type BatchCloseDecision = 'save-all' | 'cancel' | 'discard-all';
 export interface BatchDocumentGateway {
   listTabs(): DocumentTab[];
   getDocument(documentId: string): AIDrawDocument | undefined;
+  getDocumentCloseVersion(documentId: string): string | undefined;
   save(documentId: string, filePath: string): Promise<string>;
   close(documentId: string, force: true): Promise<{ closed: boolean; reason?: string }>;
 }
@@ -79,7 +80,10 @@ export class BatchDocumentWorkflows {
   }
 
   async saveAllDocuments(): Promise<BatchDocumentResult> {
-    const tabs = this.dependencies.documents.listTabs();
+    return this.saveDocuments(this.dependencies.documents.listTabs());
+  }
+
+  private async saveDocuments(tabs: DocumentTab[], closeVersions?: ReadonlyMap<string, string | undefined>): Promise<BatchDocumentResult> {
     const unsaved = tabs.filter((tab) => !tab.filePath);
     let directory: string | undefined;
     if (unsaved.length) {
@@ -99,6 +103,9 @@ export class BatchDocumentWorkflows {
           continue;
         }
         const target = tab.filePath ?? await this.availablePath(directory!, safeBatchFileStem(tab.name), 'aidraw', reserved);
+        if (closeVersions && this.dependencies.documents.getDocumentCloseVersion(tab.id) !== closeVersions.get(tab.id)) {
+          throw new Error('The drawing changed while preparing to close. Review it before saving and closing again.');
+        }
         const filePath = await this.dependencies.documents.save(tab.id, target);
         items.push({ documentId: tab.id, name: tab.name, status: 'saved', filePath });
       } catch (error) {
@@ -203,7 +210,9 @@ export class BatchDocumentWorkflows {
 
   async closeAllDocuments(): Promise<BatchDocumentResult> {
     const tabs = this.dependencies.documents.listTabs();
+    const closeVersions = new Map(tabs.map((tab) => [tab.id, this.dependencies.documents.getDocumentCloseVersion(tab.id)]));
     const dirty = tabs.filter((tab) => tab.dirty);
+    let discard = false;
     if (dirty.length) {
       const names = dirty.slice(0, 12).map((tab) => `• ${tab.name}`).join('\n');
       const overflow = dirty.length > 12 ? `\n…and ${dirty.length - 12} more.` : '';
@@ -215,12 +224,18 @@ export class BatchDocumentWorkflows {
       });
       if (decision === 'cancel') return { cancelled: true, items: [] };
       if (decision === 'save-all') {
-        const saved = await this.saveAllDocuments();
+        const saved = await this.saveDocuments(tabs, closeVersions);
         if (saved.cancelled || saved.items.some((item) => item.status === 'failed')) return saved;
       }
+      discard = decision === 'discard-all';
     }
     const items: BatchDocumentResult['items'] = [];
     for (const tab of tabs) {
+      const current = this.dependencies.documents.getDocument(tab.id);
+      if (current && (this.dependencies.documents.getDocumentCloseVersion(tab.id) !== closeVersions.get(tab.id) || (!discard && current.dirty))) {
+        items.push({ documentId: tab.id, name: tab.name, status: 'failed', error: 'The drawing changed or still has unsaved changes. Review it before closing again.' });
+        continue;
+      }
       const closed = await this.dependencies.documents.close(tab.id, true);
       items.push({
         documentId: tab.id,
