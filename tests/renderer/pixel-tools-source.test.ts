@@ -143,6 +143,9 @@ describe('pixel tool renderer wiring', () => {
     expect(lifecycle).toContain('deleteBitmapFontGlyph(current.bitmapFonts, request.expectedFont, request.character)');
     expect(lifecycle.match(/const current = currentBitmapDocument\(\);/gu)).toHaveLength(5);
     expect(lifecycle.match(/\], current\.revision\)/gu)).toHaveLength(5);
+    expect(source).toContain('key={fontLibraryOpen}');
+    expect(lifecycle.match(/fontLibraryOpeningRef\.current === fontLibraryOpen/gu)).toHaveLength(2);
+    expect(lifecycle).not.toContain('setBitmapFontId(renamed.font.id)');
     expect(source).toContain('pixelLibraryEditDocumentRevision(document, operations)');
     expect(lifecycle).toContain("apply('Create bitmap font', [{ kind: 'pixel.bitmap-fonts.replace'");
     expect(lifecycle).toContain("apply('Delete bitmap font', [{ kind: 'pixel.bitmap-fonts.replace'");

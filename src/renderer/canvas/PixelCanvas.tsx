@@ -294,7 +294,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const [selectionScaleOpen, setSelectionScaleOpen] = useState(false);
   const [glyphMapperOpen, setGlyphMapperOpen] = useState<string>();
   const [glyphSheetMapperOpen, setGlyphSheetMapperOpen] = useState<string>();
-  const [fontLibraryOpen, setFontLibraryOpen] = useState(false);
+  const [fontLibraryOpen, setFontLibraryOpen, fontLibraryOpeningRef] = usePointerState<string | undefined>(undefined);
   const [bitmapFontId, setBitmapFontId] = useState(document.bitmapFonts[0]?.id ?? '');
   const [clipboardAvailable, setClipboardAvailable] = useState(Boolean(localSelectionClipboard));
   const [mapObjectGesture, setMapObjectGesture, mapObjectGestureRef] = usePointerState<MapObjectGesture | undefined>(undefined);
@@ -1921,7 +1921,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const creation = createEmptyBitmapFont(current.bitmapFonts, { id: createId('bitmap-font'), ...request });
     const applied = await apply('Create bitmap font', [{ kind: 'pixel.bitmap-fonts.replace', fonts: creation.fonts }], current.revision);
     if (applied) {
-      setBitmapFontId(creation.font.id);
+      if (fontLibraryOpen && fontLibraryOpeningRef.current === fontLibraryOpen) setBitmapFontId(creation.font.id);
       notify(`Created empty bitmap font ${creation.font.name}. Map characters with Glyph or Glyph sheet before painting text.`, 'success');
     }
     return applied;
@@ -1932,7 +1932,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const deletion = deleteBitmapFont(current.bitmapFonts, fontId);
     const applied = await apply('Delete bitmap font', [{ kind: 'pixel.bitmap-fonts.replace', fonts: deletion.fonts }], current.revision);
     if (applied) {
-      setBitmapFontId(deletion.selectedFontId);
+      if (fontLibraryOpen && fontLibraryOpeningRef.current === fontLibraryOpen) setBitmapFontId(deletion.selectedFontId);
       notify(`Deleted bitmap font ${deletion.font.name}. Existing bitmap text remains rasterized in its cels.`, 'success');
     }
     return applied;
@@ -1943,7 +1943,6 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const renamed = renameBitmapFont(current.bitmapFonts, request.expectedFont, request.name);
     const applied = await apply('Rename bitmap font', [{ kind: 'pixel.bitmap-fonts.replace', fonts: renamed.fonts }], current.revision);
     if (applied) {
-      setBitmapFontId(renamed.font.id);
       notify(`Renamed bitmap font to ${renamed.font.name}.`, 'success');
     }
     return applied;
@@ -2084,7 +2083,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       <PlaybackLanes playbacks={playbacks} />
       {tileset && <div className="tileset-canvas-label"><Grid3X3 size={14} /><span><strong>Tileset source</strong><small>{tileset.tileWidth} × {tileset.tileHeight}px cells · metadata in Layers</small></span></div>}
       <div className="pixel-floating-controls">
-        <button className={fontLibraryOpen ? 'is-active' : ''} aria-expanded={fontLibraryOpen} onClick={() => { setFontLibraryOpen(true); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setBitmapTextPoint(undefined); }} title="Manage document-owned bitmap fonts and mapped glyphs"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Fonts</button>
+        <button className={fontLibraryOpen ? 'is-active' : ''} aria-expanded={Boolean(fontLibraryOpen)} onClick={() => { setFontLibraryOpen(createId('font-dialog')); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setBitmapTextPoint(undefined); }} title="Manage document-owned bitmap fonts and mapped glyphs"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Fonts</button>
         {hasTimeline && <button className={onionSkin ? 'is-active' : ''} aria-pressed={onionSkin} onClick={() => setOnionSkinPreferences({ ...onionSettings, enabled: !onionSkin })} title="Onion skin"><Eye size={14} /> Onion</button>}
         {hasTimeline && <button className={onionSettingsOpen ? 'is-active' : ''} aria-expanded={onionSettingsOpen} aria-controls="onion-skin-settings" onClick={() => { setOnionSettingsOpen((open) => !open); setExposureGridOpen(false); }} title="Configure bounded onion skin frames, tint, and opacity"><SlidersHorizontal size={13} /> Onion setup</button>}
         {sprite && <button className={wrapEditing ? 'is-active' : ''} aria-pressed={wrapEditing} onClick={() => setWrapEditing((value) => !value)} title="Preview and edit through repeated copies across opposite sprite edges"><Repeat2 size={14} /> Wrap edit</button>}
@@ -2208,6 +2207,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       {exposureGridOpen && sprite && activeFrameId && <CelExposureGrid key={`${document.id}:${sprite.id}`} sprite={sprite} activeFrameId={activeFrameId} activeLayerId={selectedEntityId} onSelect={(nextFrameId, layerId) => { selectFrame(nextFrameId); setSelectedEntity(layerId); }} onToggleLink={(layerId, nextFrameId) => void toggleCelExposureLink(layerId, nextFrameId)} onClose={() => { setExposureGridOpen(false); exposureGridToggleRef.current?.focus(); }} />}
       {onionSettingsOpen && hasTimeline && sprite && <OnionSkinSettingsPanel settings={onionSettings} onChange={(settings) => setOnionSkinPreferences({ ...settings, enabled: onionSkin })} onClose={() => setOnionSettingsOpen(false)} />}
       {fontLibraryOpen && <BitmapFontLibraryDialog
+        key={fontLibraryOpen}
         fonts={document.bitmapFonts}
         selectedFontId={selectedBitmapFontId}
         onSelectedFontChange={setBitmapFontId}
@@ -2216,7 +2216,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         onRename={renameSelectedBitmapFont}
         onEditGlyph={editSelectedBitmapGlyph}
         onDeleteGlyph={removeSelectedBitmapGlyph}
-        onClose={() => setFontLibraryOpen(false)}
+        onClose={() => setFontLibraryOpen(undefined)}
       />}
       {glyphMapperOpen && sprite && <BitmapGlyphMapperDialog
         key={glyphMapperOpen}
@@ -2225,7 +2225,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         captureError={selectedGlyphCapture.error}
         selectedFontId={selectedBitmapFontId}
         onSelectedFontChange={setBitmapFontId}
-        onManageFonts={() => { setGlyphMapperOpen(undefined); setFontLibraryOpen(true); }}
+        onManageFonts={() => { setGlyphMapperOpen(undefined); setFontLibraryOpen(createId('font-dialog')); }}
         onSubmit={async ({ fontId, character, advance, lineHeight }) => {
           const opening = glyphMapperOpen;
           const font = document.bitmapFonts.find((entry) => entry.id === fontId);
@@ -2245,7 +2245,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         readIndex={compositePixelReader(sprite, activeFrameId)}
         selectedFontId={selectedBitmapFontId}
         onSelectedFontChange={setBitmapFontId}
-        onManageFonts={() => { setGlyphSheetMapperOpen(undefined); setFontLibraryOpen(true); }}
+        onManageFonts={() => { setGlyphSheetMapperOpen(undefined); setFontLibraryOpen(createId('font-dialog')); }}
         onSubmit={async ({ fontId, characters, columns, advance, lineHeight }) => {
           const opening = glyphSheetMapperOpen;
           const font = document.bitmapFonts.find((entry) => entry.id === fontId);
@@ -2260,7 +2260,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         }}
         onClose={() => setGlyphSheetMapperOpen(undefined)}
       />}
-      {bitmapTextPoint && sprite && <BitmapTextDialog fonts={document.bitmapFonts} selectedFontId={selectedBitmapFontId} origin={bitmapTextPoint} spriteSize={{ width: sprite.width, height: sprite.height }} paletteIndex={pixelIndex} wrap={wrapEditing} onSelectedFontChange={setBitmapFontId} onManageFonts={() => { setBitmapTextPoint(undefined); setFontLibraryOpen(true); }} onSubmit={addBitmapText} onFontsReplace={(fonts) => apply('Replace bitmap font library', [{ kind: 'pixel.bitmap-fonts.replace', fonts }])} onClose={() => setBitmapTextPoint(undefined)} />}
+      {bitmapTextPoint && sprite && <BitmapTextDialog fonts={document.bitmapFonts} selectedFontId={selectedBitmapFontId} origin={bitmapTextPoint} spriteSize={{ width: sprite.width, height: sprite.height }} paletteIndex={pixelIndex} wrap={wrapEditing} onSelectedFontChange={setBitmapFontId} onManageFonts={() => { setBitmapTextPoint(undefined); setFontLibraryOpen(createId('font-dialog')); }} onSubmit={addBitmapText} onFontsReplace={(fonts) => apply('Replace bitmap font library', [{ kind: 'pixel.bitmap-fonts.replace', fonts }])} onClose={() => setBitmapTextPoint(undefined)} />}
       {stampCaptureOpen && (sprite || tilemap) && <EntryDialog
         title="Save reusable stamp"
         description={sprite ? "The current selection is captured with exact palette indices, including transparent cells and its center anchor." : "The current map selection is captured with exact 32-bit GIDs, transformations, empty cells, and its center anchor."}

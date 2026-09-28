@@ -86,6 +86,11 @@ export function BitmapFontLibraryDialog({
   const [glyphFocus, setGlyphFocus] = useState({ x: 0, y: 0 });
   const glyphCellFocusRegistry = useRef(createBitmapGlyphCellFocusRegistry<HTMLButtonElement>());
   const [busy, setBusy] = useState<'create' | 'delete-font' | 'rename' | 'edit-glyph' | 'delete-glyph'>();
+  const pending = useRef(false);
+  const active = useRef(true);
+  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const close = () => { active.current = false; onClose(); };
+  const change = (update: () => void) => { if (!pending.current && active.current) { update(); setActionError(undefined); } };
   const [deleteFontArmed, setDeleteFontArmed] = useState(false);
   const [deleteGlyphArmed, setDeleteGlyphArmed] = useState(false);
   const [actionError, setActionError] = useState<string>();
@@ -138,70 +143,73 @@ export function BitmapFontLibraryDialog({
 
   const create = async (event: FormEvent) => {
     event.preventDefault();
-    if (createError) return;
-    setBusy('create'); setActionError(undefined);
+    if (createError || pending.current || !active.current) return;
+    pending.current = true; setBusy('create'); setActionError(undefined);
     try {
       const applied = await onCreate({ name: name.trim(), lineHeight: lineHeightValue });
-      if (applied) onClose();
+      if (!active.current) return;
+      if (applied) close();
       else setActionError('The empty bitmap font was not created. The document was left unchanged.');
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : 'The empty bitmap font could not be created.');
-    } finally { setBusy(undefined); }
+      if (active.current) setActionError(error instanceof Error ? error.message : 'The empty bitmap font could not be created.');
+    } finally { pending.current = false; if (active.current) setBusy(undefined); }
   };
 
   const removeFont = async () => {
-    if (!font || deleteError) return;
+    if (!font || deleteError || pending.current || !active.current) return;
     if (!deleteFontArmed) { setDeleteFontArmed(true); setActionError(undefined); return; }
-    setBusy('delete-font'); setActionError(undefined);
+    pending.current = true; setBusy('delete-font'); setActionError(undefined);
     try {
       const applied = await onDelete(font.id);
-      if (applied) onClose();
+      if (!active.current) return;
+      if (applied) close();
       else setActionError('The bitmap font was not deleted. The document was left unchanged.');
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : 'The bitmap font could not be deleted.');
-    } finally { setBusy(undefined); }
+      if (active.current) setActionError(error instanceof Error ? error.message : 'The bitmap font could not be deleted.');
+    } finally { pending.current = false; if (active.current) setBusy(undefined); }
   };
 
   const rename = async (event: FormEvent) => {
     event.preventDefault();
-    if (!font || renameError) return;
-    setBusy('rename'); setActionError(undefined);
+    if (!font || renameError || pending.current || !active.current) return;
+    pending.current = true; setBusy('rename'); setActionError(undefined);
     try {
       if (!await onRename({ expectedFont: structuredClone(font), name: renameName.trim() })) setActionError('The bitmap font was not renamed. Review the current library and try again.');
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : 'The bitmap font could not be renamed.');
-    } finally { setBusy(undefined); }
+      if (active.current) setActionError(error instanceof Error ? error.message : 'The bitmap font could not be renamed.');
+    } finally { pending.current = false; if (active.current) setBusy(undefined); }
   };
 
   const editGlyph = async (event: FormEvent) => {
     event.preventDefault();
-    if (!font || !glyphCandidate.glyph || glyphCandidate.lineHeight === undefined || glyphCandidate.error || !resolvedCharacter) return;
-    setBusy('edit-glyph'); setActionError(undefined);
+    if (!font || !glyphCandidate.glyph || glyphCandidate.lineHeight === undefined || glyphCandidate.error || !resolvedCharacter || pending.current || !active.current) return;
+    pending.current = true; setBusy('edit-glyph'); setActionError(undefined);
     try {
       if (!await onEditGlyph({ expectedFont: structuredClone(font), character: resolvedCharacter, glyph: glyphCandidate.glyph, lineHeight: glyphCandidate.lineHeight })) setActionError('The bitmap glyph was not changed. Review the current mapping and try again.');
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : 'The bitmap glyph could not be changed.');
-    } finally { setBusy(undefined); }
+      if (active.current) setActionError(error instanceof Error ? error.message : 'The bitmap glyph could not be changed.');
+    } finally { pending.current = false; if (active.current) setBusy(undefined); }
   };
 
   const removeGlyph = async () => {
-    if (!font || !resolvedCharacter) return;
+    if (!font || !resolvedCharacter || pending.current || !active.current) return;
     if (!deleteGlyphArmed) { setDeleteGlyphArmed(true); setActionError(undefined); return; }
-    setBusy('delete-glyph'); setActionError(undefined);
+    pending.current = true; setBusy('delete-glyph'); setActionError(undefined);
     try {
       if (!await onDeleteGlyph({ expectedFont: structuredClone(font), character: resolvedCharacter })) setActionError('The bitmap glyph was not deleted. Review the current mapping and try again.');
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : 'The bitmap glyph could not be deleted.');
-    } finally { setBusy(undefined); }
+      if (active.current) setActionError(error instanceof Error ? error.message : 'The bitmap glyph could not be deleted.');
+    } finally { pending.current = false; if (active.current) setBusy(undefined); }
   };
 
   const updateDimension = (axis: BitmapGlyphDimensionAxis, value: string) => {
+    if (pending.current || !active.current) return;
     setGlyphEdit((current) => current ? updateBitmapGlyphDimensionDraft(current, axis, value) : current);
     setActionError(undefined);
   };
 
   const commitDimension = (axis: BitmapGlyphDimensionAxis) => {
-    if (!glyphEdit) return;
+    if (!glyphEdit || pending.current || !active.current) return;
     const result = commitBitmapGlyphDimensionDraft(glyphEdit, axis);
     setGlyphEdit(result.state);
     setGlyphFocus((current) => ({
@@ -212,6 +220,7 @@ export function BitmapFontLibraryDialog({
   };
 
   const handleDimensionKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>, axis: BitmapGlyphDimensionAxis) => {
+    if (pending.current || !active.current) return;
     if (event.key === 'Enter') {
       event.preventDefault();
       commitDimension(axis);
@@ -223,12 +232,13 @@ export function BitmapFontLibraryDialog({
   };
 
   const toggleGlyphCell = (x: number, y: number) => {
+    if (pending.current || !active.current) return;
     setGlyphEdit((current) => current ? { ...current, glyph: toggleBitmapGlyphCell(current.glyph, x, y) } : current);
     setActionError(undefined);
   };
 
   const handleGlyphCellKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, x: number, y: number) => {
-    if (!glyphDraft) return;
+    if (!glyphDraft || pending.current || !active.current) return;
     const action = bitmapGlyphGridKeyAction({ x, y, width: glyphDraft.width, height: glyphDraft.rows.length, key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey });
     if (!action) return;
     event.preventDefault();
@@ -245,9 +255,9 @@ export function BitmapFontLibraryDialog({
       title="Bitmap font assets"
       description="Create, rename, inspect, edit, or remove reusable document fonts and mapped Unicode glyphs through undoable library changes."
       className="bitmap-font-library-dialog"
-      onClose={onClose}
+      onClose={close}
     >
-      <div className="bitmap-font-library-body">
+      <div className="bitmap-font-library-body" aria-busy={Boolean(busy)}>
         <section className="bitmap-font-library-current" aria-labelledby="bitmap-font-library-current-title">
           <div>
             <strong id="bitmap-font-library-current-title">Current font</strong>
@@ -255,7 +265,7 @@ export function BitmapFontLibraryDialog({
           </div>
           <label className="dialog-field">
             <span>Selected font asset</span>
-            <select aria-label="Selected bitmap font asset" value={resolvedFontId} onChange={(event) => onSelectedFontChange(event.target.value)}>
+            <select aria-label="Selected bitmap font asset" value={resolvedFontId} disabled={Boolean(busy)} onChange={(event) => change(() => onSelectedFontChange(event.target.value))}>
               {fonts.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
             </select>
           </label>
@@ -264,7 +274,7 @@ export function BitmapFontLibraryDialog({
             <small>{Object.keys(font.glyphs).length} glyphs · {font.lineHeight}px line height</small>
           </div>}
           {font && <form className="bitmap-font-rename-form" onSubmit={(event) => void rename(event)}>
-            <label className="dialog-field"><span>Font name</span><input aria-label="Rename selected bitmap font" maxLength={200} value={renameName} onChange={(event) => { setRenameName(event.target.value); setActionError(undefined); }} /></label>
+            <label className="dialog-field"><span>Font name</span><input aria-label="Rename selected bitmap font" maxLength={200} value={renameName} readOnly={Boolean(busy)} onChange={(event) => change(() => setRenameName(event.target.value))} /></label>
             <button type="submit" className="secondary-modal-button" disabled={Boolean(renameError) || Boolean(busy)}>{busy === 'rename' ? 'Renaming…' : 'Apply font name'}</button>
           </form>}
           <p>Deleting this asset does not change text already painted into cels; those pixels are rasterized and have no live font reference.</p>
@@ -281,8 +291,8 @@ export function BitmapFontLibraryDialog({
             <small>No bundled glyphs are copied. Map characters with Glyph or Glyph sheet afterward.</small>
           </div>
           <div className="bitmap-font-create-fields">
-            <label className="dialog-field"><span>Font name</span><input aria-label="New bitmap font name" maxLength={200} value={name} onChange={(event) => { setName(event.target.value); setActionError(undefined); }} /></label>
-            <label className="dialog-field"><span>Line height</span><input aria-label="New bitmap font line height" type="number" min={1} max={128} value={lineHeight} onChange={(event) => { setLineHeight(event.target.value); setActionError(undefined); }} /></label>
+            <label className="dialog-field"><span>Font name</span><input aria-label="New bitmap font name" maxLength={200} value={name} readOnly={Boolean(busy)} onChange={(event) => change(() => setName(event.target.value))} /></label>
+            <label className="dialog-field"><span>Line height</span><input aria-label="New bitmap font line height" type="number" min={1} max={128} value={lineHeight} readOnly={Boolean(busy)} onChange={(event) => change(() => setLineHeight(event.target.value))} /></label>
           </div>
           {createError && <p className="entry-dialog-error" role="alert">{createError}</p>}
           <button type="submit" className="primary-modal-button" disabled={Boolean(createError) || Boolean(busy)}>{busy === 'create' ? 'Creating…' : 'Create empty font'}</button>
@@ -294,13 +304,13 @@ export function BitmapFontLibraryDialog({
             {font && <span>{characters.length} mapped</span>}
           </div>
           {!font || !characters.length || !glyph || !glyphDraft ? <div className="bitmap-font-empty-glyphs"><strong>This font has no mapped glyphs.</strong><span>Use Glyph or Glyph sheet on a sprite selection to add the first mapping.</span></div> : <>
-            <label className="dialog-field bitmap-font-character-field"><span>Mapped character</span><select aria-label="Selected mapped Unicode character" value={resolvedCharacter} onChange={(event) => setSelectedCharacter(event.target.value)}>{characters.map((character) => <option key={character} value={character}>{characterLabel(character)}</option>)}</select></label>
+            <label className="dialog-field bitmap-font-character-field"><span>Mapped character</span><select aria-label="Selected mapped Unicode character" value={resolvedCharacter} disabled={Boolean(busy)} onChange={(event) => change(() => setSelectedCharacter(event.target.value))}>{characters.map((character) => <option key={character} value={character}>{characterLabel(character)}</option>)}</select></label>
             <form className="bitmap-font-glyph-form" onSubmit={(event) => void editGlyph(event)}>
               <div className="bitmap-font-glyph-metrics">
-                <label><span>Width</span><input aria-label="Bitmap glyph width" type="number" min={1} max={64} value={glyphWidth} onChange={(event) => updateDimension('width', event.target.value)} onBlur={() => commitDimension('width')} onKeyDown={(event) => handleDimensionKeyDown(event, 'width')} /></label>
-                <label><span>Height</span><input aria-label="Bitmap glyph height" type="number" min={1} max={64} value={glyphHeight} onChange={(event) => updateDimension('height', event.target.value)} onBlur={() => commitDimension('height')} onKeyDown={(event) => handleDimensionKeyDown(event, 'height')} /></label>
-                <label><span>Advance</span><input aria-label="Bitmap glyph advance" type="number" min={1} max={128} value={glyphAdvance} onChange={(event) => { setGlyphAdvance(event.target.value); setActionError(undefined); }} /></label>
-                <label><span>Line height</span><input aria-label="Bitmap font line height" type="number" min={1} max={128} value={glyphLineHeight} onChange={(event) => { setGlyphLineHeight(event.target.value); setActionError(undefined); }} /></label>
+                <label><span>Width</span><input aria-label="Bitmap glyph width" type="number" min={1} max={64} value={glyphWidth} readOnly={Boolean(busy)} onChange={(event) => updateDimension('width', event.target.value)} onBlur={() => commitDimension('width')} onKeyDown={(event) => handleDimensionKeyDown(event, 'width')} /></label>
+                <label><span>Height</span><input aria-label="Bitmap glyph height" type="number" min={1} max={64} value={glyphHeight} readOnly={Boolean(busy)} onChange={(event) => updateDimension('height', event.target.value)} onBlur={() => commitDimension('height')} onKeyDown={(event) => handleDimensionKeyDown(event, 'height')} /></label>
+                <label><span>Advance</span><input aria-label="Bitmap glyph advance" type="number" min={1} max={128} value={glyphAdvance} readOnly={Boolean(busy)} onChange={(event) => change(() => setGlyphAdvance(event.target.value))} /></label>
+                <label><span>Line height</span><input aria-label="Bitmap font line height" type="number" min={1} max={128} value={glyphLineHeight} readOnly={Boolean(busy)} onChange={(event) => change(() => setGlyphLineHeight(event.target.value))} /></label>
               </div>
               <p className="bitmap-font-glyph-resize-note">Press Enter or leave a width or height field to resize from the top-left; Escape cancels that draft. Expansion adds clear cells; shrinking clips right or bottom cells.</p>
               <div className="bitmap-font-glyph-grid-scroll">
@@ -313,6 +323,7 @@ export function BitmapFontLibraryDialog({
                     className={cell === '#' ? 'is-ink' : ''}
                     aria-label={`Row ${y + 1}, column ${x + 1}: ${cell === '#' ? 'ink' : 'clear'}`}
                     aria-pressed={cell === '#'}
+                    aria-disabled={Boolean(busy)}
                     tabIndex={glyphFocus.x === x && glyphFocus.y === y ? 0 : -1}
                     ref={glyphCellFocusRegistry.current.refFor(x, y)}
                     onFocus={() => setGlyphFocus({ x, y })}
@@ -333,7 +344,7 @@ export function BitmapFontLibraryDialog({
         </section>
         {actionError && <p className="entry-dialog-error bitmap-font-library-action-error" role="alert">{actionError}</p>}
       </div>
-      <footer className="modal-footer"><button type="button" className="secondary-modal-button" onClick={onClose}>Close</button></footer>
+      <footer className="modal-footer"><button type="button" className="secondary-modal-button" onClick={close}>Close</button></footer>
     </EditorDialog>
   );
 }

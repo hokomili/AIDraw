@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+September 28 font-library submission correction: create/delete/rename/glyph actions cannot overlap, pending fields and grid cells stay fixed, and old completion cannot close a later library opening or rewrite its font choice. Twenty-six focused checks, typecheck and lint pass. Native acceptance and feature statuses remain unchanged. Font snapshot identity and unsaved glyph-draft retention are the next source review.
+
 September 28 glyph-mapper correction: both forms prevent duplicate pending requests and preserve submitted fields. Opening pauses animation at the displayed frame; target changes dismiss the draft, and replies can close only their own keyed opening. Twenty-three distinct focused checks, typecheck and lint pass. Native acceptance and feature statuses remain unchanged; font-library pending actions are the next review.
 
 September 28 bitmap-text allocation correction: scaled glyph ink is checked against one million authored placements before coordinate allocation; the dialog preserves oversized input with a clear recovery message instead of crashing. Valid text keeps exact coordinate semantics, direct deduplication reduces temporary arrays, and lock bounds avoid oversized argument spreading. Twenty-nine core/dialog tests and one focused authenticated MCP case pass, with typecheck/lint. The served operation help explains the bound. Native performance and feature statuses remain unchanged; glyph-mapper submission ownership follows.
