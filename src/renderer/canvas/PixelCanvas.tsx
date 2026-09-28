@@ -1898,8 +1898,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const authoredPoints = withSymmetry(bitmapTextCells(font, request.text, { x: point.x, y: point.y, letterSpacing: request.letterSpacing, lineSpacing: request.lineSpacing, scale: request.scale, align: request.align }));
     const points = wrapEditing ? wrapPixelPoints(authoredPoints, sprite.width, sprite.height) : authoredPoints.filter((entry) => entry.x >= 0 && entry.y >= 0 && entry.x < sprite.width && entry.y < sprite.height);
     if (!points.length) return;
-    const xs = points.map((entry) => entry.x); const ys = points.map((entry) => entry.y);
-    const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'pixel', assetId: sprite.id, x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs) + 1, height: Math.max(...ys) - Math.min(...ys) + 1 } });
+    const bounds = pixelSelectionBounds(points)!;
+    const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'pixel', assetId: sprite.id, ...bounds } });
     if (!lock.acquired) return;
     try {
       const layerId = editableSpriteLayer(sprite, selectedEntityId)?.id;

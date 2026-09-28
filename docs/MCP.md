@@ -143,7 +143,7 @@ Boolean operands may be valid while their result is unsupported: all four modes 
 In addition to the canonical reducer kinds, MCP accepts these validated semantic requests and expands them into one or more canonical revision-checked operations:
 
 - `pixel.flood-fill`, `pixel.replace-color`, atomic `pixel.palette.replace-delete`, index- or luminance-ordered `pixel.adjust-index`, and phase-aware 2×2/4×4/8×8 `pixel.ordered-dither`;
-- `pixel.bitmap-text.paint` for deterministic document-owned font assets with multiline spacing, integer scale, and alignment;
+- `pixel.bitmap-text.paint` for deterministic document-owned font assets with multiline spacing, integer scale, and alignment; expansion is limited to 1,000,000 scaled ink-cell placements before overlap removal or sprite clipping, with atomic refusal instead of partial text;
 - `pixel.selection.transform` with compact selection runs for move, horizontal/vertical flip, clockwise/counterclockwise 90° rotation, or independent 1×–64× integer scaling while preserving exact indexed pixels;
 - `pixel.image.quantize` for an embedded image asset using the document's area/OKLab/dither/alpha defaults;
 - `pixel.project-link.embed` for one hash-checked external link and `pixel.project-links.pack` for every healthy external link, both guarded by the pixel-document revision;

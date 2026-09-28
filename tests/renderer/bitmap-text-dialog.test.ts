@@ -6,6 +6,7 @@ import { BitmapTextDialog, type BitmapTextRequest } from '../../src/renderer/com
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[] }));
 vi.mock('react', async (original) => ({
   ...await original<typeof import('react')>(),
+  useMemo: (calculate: () => unknown) => calculate(),
   useState: (initial: unknown) => {
     const index = hooks.cursor++;
     if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial;
@@ -30,6 +31,7 @@ function render(props: Parameters<typeof BitmapTextDialog>[0]) {
     text: elements.find((entry) => entry.type === 'textarea')!.props,
     file: elements.find((entry) => entry.type === 'input' && entry.props.type === 'file')!.props,
     font: elements.find((entry) => entry.type === 'select')!.props,
+    scale: elements.find((entry) => entry.type === 'input' && entry.props.type === 'number')!.props,
     error: elements.find((entry) => entry.props.role === 'alert')?.props.children,
   };
 }
@@ -49,6 +51,17 @@ function chooseFile(view: ReturnType<typeof render>, content: Promise<string>) {
 const importedFont = () => JSON.stringify({ version: 1, font: { ...createDefaultBitmapFont(), id: 'imported-font', name: 'Imported' } });
 
 describe('bitmap text source callbacks', () => {
+  it('keeps oversized text editable with a visible budget error and recovers at a smaller scale', async () => {
+    const p = props(); p.fonts[0] = { ...p.fonts[0], lineHeight: 64, glyphs: { X: { width: 64, advance: 64, rows: Array.from({ length: 64 }, () => '#'.repeat(64)) } } };
+    render(p).text.onChange({ target: { value: 'X' } });
+    render(p).scale.onChange({ target: { value: '16' } });
+    const refused = render(p); expect(refused.error).toMatch(/1,000,000 scaled ink cells/); expect(refused.paint.disabled).toBe(true); expect(refused.text.value).toBe('X');
+    refused.paint.onClick(); expect(p.onSubmit).not.toHaveBeenCalled();
+    refused.scale.onChange({ target: { value: '1' } });
+    const ready = render(p); expect(ready.error).toBeUndefined(); expect(ready.paint.disabled).toBe(false);
+    ready.paint.onClick(); await flush(); expect(p.onSubmit).toHaveBeenCalledOnce();
+  });
+
   it('admits only one paint and holds draft changes even before rerender', async () => {
     const p = props(); const pending = deferred(); p.onSubmit.mockImplementation(() => pending.promise);
     const first = render(p); first.paint.onClick(); first.paint.onClick();

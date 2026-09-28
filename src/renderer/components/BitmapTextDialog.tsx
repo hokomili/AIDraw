@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { bitmapTextCells, measureBitmapText, resolveBitmapFontId, wrapPixelPoints, type BitmapFont } from '@aidraw/core';
 import { parseBitmapFontJson } from '../../common/bitmap-font-interchange';
 import { EditorDialog } from './EditorDialog';
@@ -25,11 +25,16 @@ export function BitmapTextDialog({ fonts, selectedFontId, origin, spriteSize, pa
   const resolvedFontId = resolveBitmapFontId(fonts, selectedFontId);
   const font = fonts.find((entry) => entry.id === resolvedFontId);
   useEffect(() => { if (active.current && resolvedFontId && resolvedFontId !== selectedFontId) onSelectedFontChange(resolvedFontId); }, [onSelectedFontChange, resolvedFontId, selectedFontId]);
-  const options = { x: origin.x, y: origin.y, letterSpacing, lineSpacing, scale, align };
-  const authoredPoints = font ? bitmapTextCells(font, text, options) : [];
-  const points = wrap ? wrapPixelPoints(authoredPoints, spriteSize.width, spriteSize.height) : authoredPoints;
-  const footprint = font ? measureBitmapText(font, text, options) : { width: 0, height: 0 };
-  const hasInk = authoredPoints.length > 0;
+  const preview = useMemo(() => {
+    const options = { x: origin.x, y: origin.y, letterSpacing, lineSpacing, scale, align };
+    try {
+      const authoredPoints = font ? bitmapTextCells(font, text, options) : [];
+      return { points: wrap ? wrapPixelPoints(authoredPoints, spriteSize.width, spriteSize.height) : authoredPoints, footprint: font ? measureBitmapText(font, text, options) : { width: 0, height: 0 }, hasInk: authoredPoints.length > 0, error: undefined };
+    } catch (failure) {
+      return { points: [], footprint: { width: 0, height: 0 }, hasInk: false, error: failure instanceof Error ? failure.message : 'The bitmap text preview could not be prepared.' };
+    }
+  }, [font, text, origin.x, origin.y, letterSpacing, lineSpacing, scale, align, wrap, spriteSize.width, spriteSize.height]);
+  const { points, footprint, hasInk } = preview;
   const visible = points.some((point) => point.x >= 0 && point.y >= 0 && point.x < spriteSize.width && point.y < spriteSize.height);
   const local = points.reduce((bounds, point) => ({ minX: Math.min(bounds.minX, point.x), minY: Math.min(bounds.minY, point.y), maxX: Math.max(bounds.maxX, point.x), maxY: Math.max(bounds.maxY, point.y) }), points.length ? { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity } : { minX: 0, minY: 0, maxX: 1, maxY: 1 });
   const run = async (action: () => Promise<void>) => {
@@ -63,7 +68,7 @@ export function BitmapTextDialog({ fonts, selectedFontId, origin, spriteSize, pa
         <CopyTextButton text={JSON.stringify({ version: 1, font }, null, 2)} label="Copy font JSON" disabled={!font} />
         <label className="bitmap-font-import">Import JSON<input type="file" disabled={busy} accept="application/json,.json" onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ''; if (file) void importFont(file); }} /></label>
       </div>
-      {error && <p className="entry-dialog-error" role="alert">{error}</p>}
+      {(preview.error || error) && <p className="entry-dialog-error" role="alert">{preview.error ?? error}</p>}
       <div className="bitmap-text-options">
         <label><span>Scale</span><input type="number" min="1" max="16" value={scale} readOnly={busy} onChange={(event) => change(() => setScale(Math.max(1, Math.min(16, Number(event.target.value) || 1))))} /></label>
         <label><span>Letter gap</span><input type="number" min="0" max="32" value={letterSpacing} readOnly={busy} onChange={(event) => change(() => setLetterSpacing(Math.max(0, Math.min(32, Number(event.target.value) || 0))))} /></label>
@@ -71,7 +76,7 @@ export function BitmapTextDialog({ fonts, selectedFontId, origin, spriteSize, pa
         <label><span>Anchor</span><select value={align} disabled={busy} onChange={(event) => change(() => setAlign(event.target.value as BitmapTextRequest['align']))}><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
       </div>
       <div className="bitmap-glyph-preview"><svg viewBox={`${local.minX} ${local.minY} ${Math.max(1, local.maxX - local.minX + 1)} ${Math.max(1, local.maxY - local.minY + 1)}`} preserveAspectRatio="xMidYMid meet" aria-label="Bitmap text glyph preview">{points.slice(0, 20_000).map((point) => <rect key={`${point.x},${point.y}`} x={point.x} y={point.y} width="1" height="1" />)}</svg><span><strong>{footprint.width} × {footprint.height}px</strong><small>palette index {paletteIndex} · anchor {origin.x}, {origin.y}</small></span></div>
-      {!hasInk ? <div className="entry-dialog-error">The selected font has no mapped ink for this text. Use Glyph or Glyph sheet to add characters.</div> : !visible && <div className="entry-dialog-error">The text falls completely outside the sprite.</div>}
+      {!preview.error && (!hasInk ? <div className="entry-dialog-error">The selected font has no mapped ink for this text. Use Glyph or Glyph sheet to add characters.</div> : !visible && <div className="entry-dialog-error">The text falls completely outside the sprite.</div>)}
     </div>
     <footer className="modal-footer"><button type="button" onClick={() => close(onClose)}>Cancel</button><button type="button" className="primary-modal-button" disabled={busy || !font || !text.trim() || !visible} onClick={() => void paint()}>{busy ? 'Applying…' : 'Paint editable pixels'}</button></footer>
   </EditorDialog>;

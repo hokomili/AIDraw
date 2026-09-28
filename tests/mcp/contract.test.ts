@@ -1387,6 +1387,29 @@ describe('authenticated stateful MCP contract', () => {
     const restoredPalette = documents.getDocument(document.id); if (!restoredPalette || restoredPalette.kind !== 'pixel') throw new Error('Expected pixel document'); const restoredSprite = restoredPalette.pixelAssets[initial.id]; if (restoredSprite.type !== 'sprite') throw new Error('Expected sprite'); expect(restoredPalette.palette).toHaveLength(textDocument.palette.length); expect(readPixel(Object.values(restoredSprite.cels).find((cel) => cel.frameId === firstFrameId)!, 2, 3)).toBe(4);
   });
 
+  it('advertises and atomically refuses oversized bitmap text before pixel expansion', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-text-budget-')); temporaryPaths.push(root);
+    const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), '1.0.0'); documents.initialize();
+    const host = new McpHost(documents, '1.0.0', join(root, 'port.json')); hosts.push(host); const started = await host.start('text-budget-token');
+    const client = await initializeClient(started.url, 'text-budget-token', 'text-budget-client');
+    await callTool(started.url, client.headers, 2, 'session_manage', { action: 'join', name: 'Text budget agent', model: 'contract-model', reasoningEffort: 'high', taskId: 'text-budget-contract' });
+    const created = await callTool(started.url, client.headers, 3, 'document_manage', { action: 'new', kind: 'sprite', name: 'Text budget', width: 8, height: 8 });
+    const document = created.activeDocument as ReturnType<DocumentService['snapshot']>['activeDocument']; if (!document || document.kind !== 'pixel') throw new Error('Expected pixel document');
+    const sprite = document.pixelAssets[document.activeAssetId]; if (sprite.type !== 'sprite') throw new Error('Expected sprite'); const cel = Object.values(sprite.cels)[0];
+    const font = { id: 'large-font', name: 'Large font', lineHeight: 64, glyphs: { A: { width: 64, advance: 64, rows: Array.from({ length: 64 }, () => '#'.repeat(64)) } } };
+    expect(await callTool(started.url, client.headers, 4, 'canvas_apply', { documentId: document.id, clientOperationId: 'text-budget-font', label: 'Create font', operations: [{ kind: 'pixel.bitmap-fonts.replace', fonts: [font] }], playback: { mode: 'instant', speed: 1 } })).toMatchObject({ status: 'committed' });
+    const before = structuredClone(documents.getDocument(document.id));
+    const help = await callTool(started.url, client.headers, 5, 'aidraw_help', { topic: 'operations', operation: 'pixel.bitmap-text.paint' });
+    expect(JSON.stringify(help)).toContain('1,000,000 cells');
+    const operation = { kind: 'pixel.bitmap-text.paint', spriteId: sprite.id, celId: cel.id, fontId: font.id, text: 'A'.repeat(2_000), x: 0, y: 0, index: 7, scale: 16, align: 'left', expectedRevision: cel.revision };
+    const refused = await callToolMessage(started.url, client.headers, 6, 'canvas_apply', { documentId: document.id, clientOperationId: 'text-budget-refusal', label: 'Oversized text', operations: [operation], playback: { mode: 'instant', speed: 1 } });
+    expect(refused.result?.isError, JSON.stringify(refused)).toBe(true); expect(JSON.stringify(refused)).toContain('1,000,000 scaled ink cells');
+    expect(documents.getDocument(document.id)).toEqual(before);
+    expect(await callTool(started.url, client.headers, 7, 'canvas_apply', { documentId: document.id, clientOperationId: 'text-budget-valid', label: 'Small text', operations: [{ ...operation, text: 'A', scale: 1 }], playback: { mode: 'instant', speed: 1 } })).toMatchObject({ status: 'committed' });
+    const after = documents.getDocument(document.id); if (!after || after.kind !== 'pixel') throw new Error('Expected pixel document'); const changed = after.pixelAssets[sprite.id]; if (changed.type !== 'sprite') throw new Error('Expected sprite');
+    expect(readPixel(changed.cels[cel.id], 0, 0)).toBe(7); expect(readPixel(changed.cels[cel.id], 7, 7)).toBe(7);
+  });
+
   it('embeds and packs hash-checked pixel project links through semantic operations', async () => {
     const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-')); temporaryPaths.push(root);
     const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), '1.0.0'); documents.initialize();

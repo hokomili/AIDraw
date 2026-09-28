@@ -8,6 +8,7 @@ const MAX_BITMAP_GLYPH_SHEET_CELLS = 65_536;
 export const MAX_BITMAP_FONTS = 64;
 export const MAX_BITMAP_FONT_NAME_LENGTH = 200;
 export const MAX_BITMAP_FONT_LINE_HEIGHT = 128;
+export const MAX_BITMAP_TEXT_CELLS = 1_000_000;
 
 export interface BitmapGlyphCapture {
   glyph: BitmapGlyph;
@@ -474,17 +475,35 @@ export function measureBitmapText(font: BitmapFont, text: string, options: Bitma
 
 export function bitmapTextCells(font: BitmapFont, text: string, options: BitmapTextOptions = {}): Array<{ x: number; y: number }> {
   const x = Math.trunc(options.x ?? 0); const y = Math.trunc(options.y ?? 0); const scale = Math.max(1, Math.min(16, Math.trunc(options.scale ?? 1))); const spacing = Math.max(0, Math.min(32, Math.trunc(options.letterSpacing ?? 0))); const lineSpacing = Math.max(0, Math.min(64, Math.trunc(options.lineSpacing ?? 0))); const align = options.align ?? 'left';
-  const lines = text.split('\n'); const measured = measureBitmapText(font, text, options); const result: Array<{ x: number; y: number }> = [];
+  const lines = text.split('\n');
+  const inkCounts = new Map<BitmapGlyph, number>();
+  let expandedCells = 0;
+  // Count authored placements before allocating pixels, including overlaps and off-canvas ink.
+  for (const line of lines) for (const character of line) {
+    const glyph = resolveGlyph(font, character);
+    let ink = inkCounts.get(glyph);
+    if (ink === undefined) {
+      ink = 0;
+      for (const row of glyph.rows) for (const cell of row) if (cell === '#') ink += 1;
+      inkCounts.set(glyph, ink);
+    }
+    expandedCells += ink * scale * scale;
+    if (expandedCells > MAX_BITMAP_TEXT_CELLS) throw new Error('Bitmap text exceeds 1,000,000 scaled ink cells. Use fewer characters or a smaller scale.');
+  }
+  const measured = measureBitmapText(font, text, options); const result = new Map<string, { x: number; y: number }>();
   lines.forEach((line, lineIndex) => {
     const width = measured.lineWidths[lineIndex]; let cursorX = align === 'center' ? x - Math.floor(width / 2) : align === 'right' ? x - width + 1 : x; const originY = y + lineIndex * (font.lineHeight + lineSpacing) * scale;
     for (const character of line) {
       const value = resolveGlyph(font, character);
       value.rows.forEach((row, rowIndex) => row.split('').forEach((pixel, column) => {
         if (pixel !== '#') return;
-        for (let dy = 0; dy < scale; dy += 1) for (let dx = 0; dx < scale; dx += 1) result.push({ x: cursorX + column * scale + dx, y: originY + rowIndex * scale + dy });
+        for (let dy = 0; dy < scale; dy += 1) for (let dx = 0; dx < scale; dx += 1) {
+          const point = { x: cursorX + column * scale + dx, y: originY + rowIndex * scale + dy };
+          result.set(`${point.x},${point.y}`, point);
+        }
       }));
       cursorX += (value.advance + spacing) * scale;
     }
   });
-  return [...new Map(result.map((point) => [`${point.x},${point.y}`, point])).values()];
+  return [...result.values()];
 }

@@ -6,6 +6,9 @@ export function operationPreconditions(kind: string): string[] {
     'For complete replacements, copy the observed record and change only the intended fields. Actor identity, revisions and timestamps are server-owned even where compatibility schemas accept them.',
   ];
   const rules: Record<string, string[]> = {
+    'pixel.bitmap-text.paint': [
+      'Use an observed document-owned bitmap font. Text is limited to 2,000 UTF-16 characters and scale to 1–16. Before allocating pixels, the expanded glyph ink must fit 1,000,000 cells, counting scale squared and every authored placement before overlap removal or sprite clipping. Reduce text length or scale after a budget refusal; no partial text is painted.',
+    ],
     'illustration.gradient.set': [
       'Select a path or filled shape. Coordinates x1/y1/x2/y2 are local object pixels, before its transform; they are not normalized 0–1 coordinates.',
       'For linear-gradient, endpoints define the gradient line. For radial-gradient, x1/y1 is the center and x2/y2 is a point on its radius; both Canvas circles share that center. A zero radial radius uses the final stop color.',
