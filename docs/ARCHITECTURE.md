@@ -1,5 +1,7 @@
 # Architecture
 
+Clear and Select All selection commands now begin a new canvas action before changing or validating the selection. This retires held/waiting drawing, pauses frame preview and invalidates older frame-action replies. Toolbar Clear follows the same path. An unsupported infinite or oversized Select All preserves the current selection while still cancelling the superseded drawing gesture.
+
 Shared symmetry expansion now checks its one-million authored-variant ceiling before reading or copying source points, including the no-symmetry copy path. Reflected points stream directly into the ordered final-value map instead of first building a complete intermediate variant array. This covers bitmap-text painting and other non-pointer callers as well as preview callers; text exceeding the bound fails before acquiring a paint lock.
 
 Stroke preview construction validates safe integer endpoints and bounds line/shape, stamp, brush and symmetry expansion before allocating their samples. Each expansion and retained preview is capped at one million cells; estimates count authored work before clipping or overlap removal. A refusal synchronously cancels the entire draft and releases its pending lock, preventing pointer release from committing a truncated stroke. Ordinary brushes and stamp previews merge by coordinate with first-position/last-value semantics; the one-pixel pixel-perfect pencil retains ordered revisits within its separate buffer cap.

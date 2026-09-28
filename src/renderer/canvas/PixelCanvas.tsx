@@ -2111,6 +2111,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   useEffect(() => {
     const onSelectionCommand = (event: Event) => {
       const command = (event as CustomEvent<PixelSelectionCommand>).detail;
+      if (command === 'clear' || command === 'select-all') beginSelectionAction();
       if (command === 'copy') void copyLocalSelection();
       else if (command === 'cut') void cutLocalSelection();
       else if (command === 'paste') void pasteLocalSelection();
@@ -2228,7 +2229,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           {sprite && <button onClick={() => openGlyphMapper(false)} title="Map selected nonzero indexed cells to a reusable bitmap-font character"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Glyph</button>}
           {sprite && <button onClick={() => openGlyphMapper(true)} title="Divide the indexed selection into uniform row-major bitmap-font glyph cells"><Table2 size={EDITOR_DENSITY.secondaryIcon} /> Glyph sheet</button>}
           <button onClick={() => void deleteSelection()} title="Delete selected pixels"><Trash2 size={13} /></button>
-          <button onClick={() => { setSelection([]); setSelectionOffset(undefined); }} title="Clear selection">Clear</button>
+          <button onClick={() => { beginSelectionAction(); setSelection([]); setSelectionOffset(undefined); }} title="Clear selection">Clear</button>
         </>}
         {clipboardAvailable && <button onClick={() => void pasteLocalSelection()} title={tilemap ? 'Paste the project-local tile selection at the cursor (Ctrl+V)' : 'Paste the private indexed selection or standard PNG at the cursor (Ctrl+V)'}><ClipboardPaste size={13} /> Paste</button>}
         <span>{cursor ? `${cursor.x}, ${cursor.y}` : '—, —'}</span>

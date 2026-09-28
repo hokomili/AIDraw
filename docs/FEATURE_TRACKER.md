@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+September 29 selection-command correction: Clear and Select All retire pending drawing before changing the selection; toolbar Clear shares that behavior. Five production-callback checks failed before correction and now pass with typecheck/lint. Native acceptance and feature statuses remain unchanged. The next workspace increment adds a focused-canvas keyboard route for moving selected pixels/tiles through the existing canonical transform.
+
 September 29 shared-symmetry correction: bitmap text and other callers cannot multiply admitted source cells into an unbounded reflected array. Exact ordering/final values remain, with no intermediate full variant array. Twelve focused checks, typecheck/lint and portability pass. Native acceptance and statuses remain unchanged. Next source correction: Clear/Select All do not currently retire an active or waiting drawing gesture.
 
 September 29 stroke-preview correction: oversized paths/brushes/stamps fail before expansion, accumulated unique previews stay bounded, and ordinary brush revisits no longer multiply retained cells. Pixel-perfect pencil order is preserved. Thirty-four distinct focused checks, typecheck and lint pass; native acceptance and feature statuses remain unchanged. The next source check covers symmetry expansion outside pointer previews, including bitmap text.
