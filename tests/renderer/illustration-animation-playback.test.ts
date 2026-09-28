@@ -39,7 +39,9 @@ function fixture(playback: 'ping-pong' | 'once' = 'ping-pong') {
   testState.store = { snapshot: { activeDocument: document }, selectedEntityIds: [], apply: vi.fn(), setSelectedEntities: vi.fn(), canvasAnimation: undefined, setCanvasAnimation: vi.fn((animation) => { testState.store.canvasAnimation = animation; }) };
   const render = () => {
     testState.cursor = 0; const elements = descendants(IllustrationAnimationPanel(props));
-    return { toggle: elements.find((element) => element.props.className === 'animation-play')!.props, scrub: elements.find((element) => element.props['aria-label'] === 'Illustration animation playhead')!.props };
+    const duration = elements.find((element) => element.props.title === 'Duration in seconds' || (element.type === 'input' && element.props.type === 'number'))!;
+    const field = descendants(typeof duration.type === 'function' ? (duration.type as (props: any) => ReactElement<any>)(duration.props) : duration);
+    return { duration: field.find((element) => element.type === 'input')!.props, error: field.find((element) => element.props.role === 'alert')?.props.children, toggle: elements.find((element) => element.props.className === 'animation-play')!.props, scrub: elements.find((element) => element.props['aria-label'] === 'Illustration animation playhead')!.props };
   };
   render(); render();
   return { document, props, render, state: () => testState.store.canvasAnimation, advance(ms: number) { vi.advanceTimersByTime(ms); return render(); } };
@@ -99,5 +101,31 @@ describe('illustration playback phase', () => {
     const revised = { ...f.document, revision: f.document.revision + 1 }; testState.store.snapshot.activeDocument = revised;
     vi.advanceTimersByTime(100); expect(f.state().illustrationTimeMs).toBe(200); expect(vi.getTimerCount()).toBe(0);
     f.props.document = revised; f.render(); f.advance(100); expect(f.state().illustrationTimeMs).toBe(300);
+  });
+});
+
+describe('illustration duration draft', () => {
+  const enter = () => ({ key: 'Enter', defaultPrevented: false, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn() });
+  const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
+
+  it('submits a completed seconds draft on Enter and retains refused timing', async () => {
+    const f = fixture(); testState.store.apply.mockResolvedValue(false);
+    f.render().duration.onChange?.({ currentTarget: { value: '2.3456' } });
+    f.render().duration.onKeyDown?.(enter()); await flush();
+    expect(testState.store.apply).toHaveBeenCalledExactlyOnceWith('Change illustration animation', [{ kind: 'illustration.animation.settings.replace', settings: { durationMs: 2346, framesPerSecond: 10, playback: 'ping-pong' }, expectedRevision: 0 }], f.document.id, 0);
+    expect(f.render().duration.value).toBe('2.3456'); expect(f.render().error).toMatch(/not applied/i);
+  });
+
+  it('retains its original settings callback across a newer canonical revision', async () => {
+    const f = fixture(); testState.store.apply.mockResolvedValue(false);
+    f.render().duration.onChange?.({ currentTarget: { value: '2.5' } });
+    const revised = { ...f.document, revision: 1, animation: { ...f.document.animation, framesPerSecond: 30 } }; f.props.document = revised; testState.store.snapshot.activeDocument = revised;
+    f.render().duration.onBlur({ target: { value: '2.5' } }); await flush();
+    expect(testState.store.apply.mock.calls[0]?.[1][0].settings.framesPerSecond).toBe(10); expect(testState.store.apply.mock.calls[0]?.[3]).toBe(0);
+  });
+
+  it('does not create history for a seconds draft that rounds to the same millisecond', async () => {
+    const f = fixture(); f.render().duration.onChange?.({ currentTarget: { value: '1.0004' } }); f.render().duration.onKeyDown?.(enter()); await flush();
+    expect(testState.store.apply).not.toHaveBeenCalled(); expect(f.render().duration.value).toBe(1);
   });
 });

@@ -12,6 +12,7 @@ import {
   type IllustrationKeyframeEasing,
 } from '@aidraw/core';
 import { useEditorStore } from '../store';
+import { ConfirmedNumberInput } from './ConfirmedNumberInput';
 
 function timeLabel(timeMs: number): string { return `${(timeMs / 1_000).toFixed(2)}s`; }
 
@@ -100,7 +101,7 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
     publish(restart ? 0 : currentTime, true);
   };
 
-  const changeSettings = (settings: Partial<IllustrationDocument['animation']>) => void apply('Change illustration animation', [{
+  const changeSettings = (settings: Partial<IllustrationDocument['animation']>) => apply('Change illustration animation', [{
     kind: 'illustration.animation.settings.replace',
     settings: { durationMs: document.animation.durationMs, framesPerSecond: document.animation.framesPerSecond, playback: document.animation.playback, ...settings },
     expectedRevision: document.revision,
@@ -137,8 +138,8 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
       </div>
     </div>
     <div className="animation-settings-grid">
-      <label><span>Duration</span><input key={`${document.id}:${document.animation.durationMs}`} type="number" min={0.1} max={600} step={0.1} defaultValue={document.animation.durationMs / 1_000} onBlur={(event) => { const durationMs = Math.round(Number(event.target.value) * 1_000); if (Number.isFinite(durationMs) && durationMs >= 1 && durationMs <= 600_000 && durationMs !== document.animation.durationMs) changeSettings({ durationMs }); }} /></label>
-      <label><span>FPS</span><select value={document.animation.framesPerSecond} onChange={(event) => changeSettings({ framesPerSecond: Number(event.target.value) })}>{[6, 8, 12, 15, 24, 30, 60].map((fps) => <option key={fps} value={fps}>{fps}</option>)}</select></label>
+      <label><span>Duration (s)</span><ConfirmedNumberInput key={document.id} aria-label="Illustration animation duration in seconds" title="Duration in seconds" min={0.001} max={600} step={0.1} value={document.animation.durationMs / 1_000} onCommit={(seconds) => { const durationMs = Math.round(seconds * 1_000); return durationMs === document.animation.durationMs ? true : changeSettings({ durationMs }); }} /></label>
+      <label><span>FPS</span><select value={document.animation.framesPerSecond} onChange={(event) => changeSettings({ framesPerSecond: Number(event.target.value) })}>{[...new Set([6, 8, 12, 15, 24, 30, 60, document.animation.framesPerSecond])].sort((left, right) => left - right).map((fps) => <option key={fps} value={fps}>{fps}</option>)}</select></label>
       <label><span>Playback</span><select value={document.animation.playback} onChange={(event) => changeSettings({ playback: event.target.value as IllustrationDocument['animation']['playback'] })}><option value="once">Once</option><option value="loop">Loop</option><option value="ping-pong">Ping-pong</option></select></label>
     </div>
     <div className="animation-keyframe-actions">
