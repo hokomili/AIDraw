@@ -6,6 +6,7 @@ import { resolveWritableMapTileLayer } from './map-layer-target';
 import { isMapCanvasTool } from '../map-tool-availability';
 import { mapObjectLayerWriteError } from '../map-object-editing';
 import { isWritableSpriteLayer, spriteCelEditDocumentRevision } from '../../common/sprite-layer-access';
+import { pixelLibraryEditDocumentRevision } from '../../common/pixel-library-edit';
 import { planSpriteFrameCelLink, spriteFrameCelLinkBlockReason } from '../../common/sprite-frame-cel-link';
 import { planSpriteFrameDuration, spriteFrameDurationDraftError } from '../../common/sprite-frame-duration';
 import { animationTagDraftConflict, planAnimationTagDelete, planAnimationTagEdit } from '../../common/animation-tag-edit';
@@ -396,7 +397,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const apply = useCallback((label: string, operations: CanvasOperation[], expectedDocumentRevision?: number) => {
     if (!mountedRef.current) return Promise.resolve(false);
     try {
-      const pixelEditRevision = spriteCelEditDocumentRevision(document, operations);
+      const pixelEditRevision = spriteCelEditDocumentRevision(document, operations) ?? pixelLibraryEditDocumentRevision(document, operations);
       return applyToActiveDocument(label, operations, document.id, expectedDocumentRevision ?? pixelEditRevision);
     } catch (error) {
       notify(error instanceof Error ? error.message : 'The selected sprite layer is unavailable. No pixels changed.', 'warning');
@@ -404,10 +405,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     }
   }, [applyToActiveDocument, document, notify]);
   const applyGuarded = useCallback((label: string, operations: CanvasOperation[], expectedDocumentRevision: number) => apply(label, operations, expectedDocumentRevision), [apply]);
-  const currentBitmapFonts = useCallback((): BitmapFont[] => {
+  const currentBitmapDocument = useCallback((): PixelDocument => {
     const activeDocument = useEditorStore.getState().snapshot?.activeDocument;
     if (!activeDocument || activeDocument.id !== document.id || activeDocument.kind !== 'pixel') throw new Error('The active pixel document changed. Reopen Bitmap font assets and try again.');
-    return activeDocument.bitmapFonts;
+    return activeDocument;
   }, [document.id]);
   const selectedEntityId = useEditorStore((state) => state.selectedEntityId);
   const setSelectedEntity = useEditorStore((state) => state.setSelectedEntity);
@@ -1936,8 +1937,9 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const createBitmapFont = async (request: { name: string; lineHeight: number }): Promise<boolean> => {
-    const creation = createEmptyBitmapFont(currentBitmapFonts(), { id: createId('bitmap-font'), ...request });
-    const applied = await apply('Create bitmap font', [{ kind: 'pixel.bitmap-fonts.replace', fonts: creation.fonts }]);
+    const current = currentBitmapDocument();
+    const creation = createEmptyBitmapFont(current.bitmapFonts, { id: createId('bitmap-font'), ...request });
+    const applied = await apply('Create bitmap font', [{ kind: 'pixel.bitmap-fonts.replace', fonts: creation.fonts }], current.revision);
     if (applied) {
       setBitmapFontId(creation.font.id);
       notify(`Created empty bitmap font ${creation.font.name}. Map characters with Glyph or Glyph sheet before painting text.`, 'success');
@@ -1946,8 +1948,9 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const removeBitmapFont = async (fontId: string): Promise<boolean> => {
-    const deletion = deleteBitmapFont(currentBitmapFonts(), fontId);
-    const applied = await apply('Delete bitmap font', [{ kind: 'pixel.bitmap-fonts.replace', fonts: deletion.fonts }]);
+    const current = currentBitmapDocument();
+    const deletion = deleteBitmapFont(current.bitmapFonts, fontId);
+    const applied = await apply('Delete bitmap font', [{ kind: 'pixel.bitmap-fonts.replace', fonts: deletion.fonts }], current.revision);
     if (applied) {
       setBitmapFontId(deletion.selectedFontId);
       notify(`Deleted bitmap font ${deletion.font.name}. Existing bitmap text remains rasterized in its cels.`, 'success');
@@ -1956,8 +1959,9 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const renameSelectedBitmapFont = async (request: BitmapFontRenameRequest): Promise<boolean> => {
-    const renamed = renameBitmapFont(currentBitmapFonts(), request.expectedFont, request.name);
-    const applied = await apply('Rename bitmap font', [{ kind: 'pixel.bitmap-fonts.replace', fonts: renamed.fonts }]);
+    const current = currentBitmapDocument();
+    const renamed = renameBitmapFont(current.bitmapFonts, request.expectedFont, request.name);
+    const applied = await apply('Rename bitmap font', [{ kind: 'pixel.bitmap-fonts.replace', fonts: renamed.fonts }], current.revision);
     if (applied) {
       setBitmapFontId(renamed.font.id);
       notify(`Renamed bitmap font to ${renamed.font.name}.`, 'success');
@@ -1966,15 +1970,17 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const editSelectedBitmapGlyph = async (request: BitmapFontGlyphEditRequest): Promise<boolean> => {
-    const edited = editBitmapFontGlyph(currentBitmapFonts(), request.expectedFont, request.character, request.glyph, request.lineHeight);
-    const applied = await apply('Edit bitmap font glyph', [{ kind: 'pixel.bitmap-fonts.replace', fonts: edited.fonts }]);
+    const current = currentBitmapDocument();
+    const edited = editBitmapFontGlyph(current.bitmapFonts, request.expectedFont, request.character, request.glyph, request.lineHeight);
+    const applied = await apply('Edit bitmap font glyph', [{ kind: 'pixel.bitmap-fonts.replace', fonts: edited.fonts }], current.revision);
     if (applied) notify(`Updated ${request.character} in ${edited.font.name}.`, 'success');
     return applied;
   };
 
   const removeSelectedBitmapGlyph = async (request: BitmapFontGlyphDeleteRequest): Promise<boolean> => {
-    const deleted = deleteBitmapFontGlyph(currentBitmapFonts(), request.expectedFont, request.character);
-    const applied = await apply('Delete bitmap font glyph', [{ kind: 'pixel.bitmap-fonts.replace', fonts: deleted.fonts }]);
+    const current = currentBitmapDocument();
+    const deleted = deleteBitmapFontGlyph(current.bitmapFonts, request.expectedFont, request.character);
+    const applied = await apply('Delete bitmap font glyph', [{ kind: 'pixel.bitmap-fonts.replace', fonts: deleted.fonts }], current.revision);
     if (applied) notify(`Deleted ${request.character} from ${deleted.font.name}. Existing cel pixels remain unchanged.`, 'success');
     return applied;
   };
