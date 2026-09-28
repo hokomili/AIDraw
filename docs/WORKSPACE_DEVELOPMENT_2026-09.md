@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Gradient numeric staging and row retirement
+
+Gradient coordinates and stop position/opacity percentages keep confirmed local numeric drafts. Enter/blur stages a complete finite value; only the existing Apply gradient action submits a canonical change. Focusing a numeric field captures the source fill before later canonical refresh. Empty/incomplete values restore their original number without staging zero, and percentage fields plus the CSS preview preserve fractional precision. Reset, confirmed Apply and stop insertion/deletion retire local numeric drafts. A synchronous draft version also retires old numeric/color/delete callbacks before repaint, preventing an old row index from editing a different stop after structural changes. Existing source confirmation, alpha and 2–32 stop limits remain authority.
+
 ### Gradient draft ownership
 
 Gradient edits retain their original fill and object-replacement callback across revisions, with stable document/object identity and explicit Reset to the current fill. Apply reads the latest synchronous draft once, holds controls pending confirmation and retains refused/uncertain work. Pristine/unchanged fills create no history; unmount retires input and completion. Stop insertion uses the latest draft and enforces the existing 32-stop maximum before repaint; repeated deletion likewise preserves the two-stop minimum. The existing sorted application, per-stop authored alpha and independent opacity remain unchanged. Action buttons wrap locally as Reset is added.
@@ -481,3 +485,6 @@ September 29 guide/snapping numeric confirmation: 49 distinct focused artboard/g
 
 
 September 29 gradient draft ownership: 22 distinct focused gradient/color checks plus typecheck/lint pass. Five predecessor cases reproduce stale duplicate Apply, source callback rebinding, a 33rd stop after repeated Add, missing uncertainty feedback and revision-key remounting. Corrected cases preserve alpha, refusal, Reset, no-op suppression, committed-snapshot ordering, unmount retirement and the two-stop deletion floor. Numeric staging and native gradient typing, focus, layout/rendering and IPC acceptance remain separate follow-up areas; this is modeled source evidence only.
+
+
+September 29 gradient numeric staging: 36 distinct focused gradient/color/shared-number checks plus typecheck/lint pass. Two predecessor cases reproduce empty-coordinate zero staging and rounded displayed percentages; the signed-fraction/source control already passed. A reset fixture initially asserted a new implementation key; it was corrected to model key lifecycle and assert the restored value, which also passed on the predecessor. One intermediate implementation case reproduced an old numeric row callback changing the next stop after deletion; synchronous version retirement fixes it and final coverage also checks old color/delete callbacks. Fractional CSS preview, explicit Reset, source capture and existing confirmation/alpha checks pass. Native numeric typing/focus/IME/layout/rendering/IPC acceptance remains deferred.
