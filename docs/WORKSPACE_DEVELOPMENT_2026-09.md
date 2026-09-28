@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Batch-export current settings
+
+Batch export reads the latest format, pixel scale and trimmed optional tag synchronously when submitted. Field handlers share the existing opening/pending guard, so saved callbacks cannot change settings while export is pending or after Close. Layout cleanup retires the opening before late results. Existing one-request admission, explicit retry, folder cancellation, static-format tag omission and the warning that closing does not stop export remain intact.
+
 ### Sprite-sheet slicing draft ownership
 
 The slicing preview and Import share one parser over current option values and retained raw numeric text. Required empty values remain visible and refuse submission; blank optional frame count restores all cells. Existing integer, source-size, geometry and frame limits remain authority. Read-order and checkbox changes merge without overwriting other edits. One synchronous pending gate holds all controls. Selection IDs key separate dialog instances; Cancel/layout cleanup retire callbacks and late completion, and old close callbacks cannot clear a newer selection. Refused/uncertain replies retain settings; pending copy explains that closing does not stop an admitted import.
@@ -607,3 +611,6 @@ September 29 sprite-sheet selection admission: 15 focused admission/import/layou
 
 
 September 29 sprite-sheet slicing draft ownership: 14 focused dialog/layout checks plus typecheck/lint and portability for 825 tracked + 2 untracked paths pass. Six predecessor cases reproduce stale complete options, empty margin submission, duplicate pending requests, repeated Cancel, post-cleanup submission and an old close clearing a newer image selection. The final case stops before its key assertion. Added cases cover optional-count clearing, fractional dimension refusal, explicit retry/cancellation, uncertain completion, pending Cancel and exactly one successful notification/close. The helper reuses existing integer/layout validation. These modeled controls do not establish native picker/number/checkbox/focus/layout or IPC acceptance.
+
+
+September 29 batch-export current settings: 13 focused draft/action checks plus typecheck/lint and portability for 827 tracked + 1 untracked paths pass. Four predecessor cases reproduce old format/scale/tag submission, changes while pending, and field writes after Close or cleanup. Existing isolated callback fixtures now expose live setting refs while retaining their cancellation/uncertainty/admission assertions. These source callbacks do not exercise native folder selection, filesystem writes, IPC or installed export acceptance.

@@ -15,7 +15,7 @@ function fixture() {
   let resolve!: (value: { cancelled?: boolean; items: unknown[] }) => void; let reject!: (error: Error) => void;
   const pending = new Promise<{ cancelled?: boolean; items: unknown[] }>((done, fail) => { resolve = done; reject = fail; }); const batchExportDocuments = vi.fn(() => pending);
   const context = { format: 'gif', scale: 4, animationTagName: ' Walk ', documentCount: 2, window: { aidraw: { batchExportDocuments } }, setRunning: vi.fn(), setResult: vi.fn(), setError: vi.fn(), onClose: vi.fn(), exportSession: { current: { open: true, pending: false } } };
-  return { context, batchExportDocuments, resolve, reject, run: callback('run', context) };
+  return { context, batchExportDocuments, resolve, reject, run: callback('run', { ...context, formatRef: { get current() { return context.format; } }, scaleRef: { get current() { return context.scale; } }, animationTagNameRef: { get current() { return context.animationTagName; } }, get documentCount() { return context.documentCount; } }) };
 }
 describe('batch export submission ownership', () => {
   it('admits one export before the disabled button renders', async () => {
