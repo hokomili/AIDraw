@@ -52,6 +52,53 @@ afterEach(() => {
 });
 
 describe('renderer workspace ordering and document isolation', () => {
+  it('contains failed bootstrap and exposes a recoverable loading error', async () => {
+    const bootstrap = vi.fn().mockRejectedValue(new Error('Connection lost'));
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: { aidraw: { bootstrap, onEvent: vi.fn(() => vi.fn()) } } });
+    useEditorStore.setState({ snapshot: undefined, loading: true });
+    await expect(useEditorStore.getState().initialize()).resolves.toBeUndefined();
+    expect(useEditorStore.getState().loading).toBe(false); expect(useEditorStore.getState()).toMatchObject({ initializationError: expect.stringContaining('could not load') });
+    expect(bootstrap).toHaveBeenCalledOnce();
+  });
+
+  it('admits one bootstrap while initialization is pending', async () => {
+    const document = createPixelDocument('sprite'); let resolve!: (value: EditorBootstrapSnapshot) => void;
+    const pending = new Promise<EditorBootstrapSnapshot>((done) => { resolve = done; }); const bootstrap = vi.fn(() => pending); const onEvent = vi.fn(() => vi.fn());
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: { aidraw: { bootstrap, onEvent } } }); useEditorStore.setState({ snapshot: undefined, loading: true });
+    const first = useEditorStore.getState().initialize(); const second = useEditorStore.getState().initialize();
+    resolve(bootstrapSnapshot(1, document)); await Promise.all([first, second]); expect(bootstrap).toHaveBeenCalledOnce(); expect(onEvent).toHaveBeenCalledOnce();
+  });
+
+  it('contains synchronous subscription failure without attempting bootstrap', async () => {
+    const bootstrap = vi.fn(); Object.defineProperty(globalThis, 'window', { configurable: true, value: { aidraw: { bootstrap, onEvent: () => { throw new Error('Preload unavailable'); } } } });
+    useEditorStore.setState({ snapshot: undefined, loading: true }); await expect(useEditorStore.getState().initialize()).resolves.toBeUndefined();
+    expect(useEditorStore.getState().loading).toBe(false); expect(bootstrap).not.toHaveBeenCalled();
+  });
+
+  it('retries explicitly, retires the previous subscription, and hydrates preferences without losing a newer event', async () => {
+    const old = createIllustrationDocument('Loaded'); const newer = createPixelDocument('sprite', 'Already received');
+    const callbacks: Array<(event: WorkspaceEvent) => void> = []; const stop = vi.fn(); let resolve!: (value: EditorBootstrapSnapshot) => void;
+    const bootstrap = vi.fn().mockRejectedValueOnce(new Error('Lost reply')).mockImplementationOnce(() => new Promise<EditorBootstrapSnapshot>((done) => { resolve = done; }));
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: { aidraw: { bootstrap, onEvent: (callback: (event: WorkspaceEvent) => void) => { callbacks.push(callback); return stop; } } } });
+    useEditorStore.setState({ snapshot: undefined, loading: true, reportPulse: 0 });
+    await useEditorStore.getState().initialize(); callbacks[0]({ type: 'workspace', snapshot: snapshot(3, newer) });
+    expect(useEditorStore.getState().initializationError).toBeTruthy();
+    const retry = useEditorStore.getState().initialize(); expect(useEditorStore.getState().initializationError).toBeUndefined(); expect(useEditorStore.getState().loading).toBe(true); expect(stop).toHaveBeenCalledOnce();
+    callbacks[0]({ type: 'workspace', snapshot: snapshot(99, old) }); expect(useEditorStore.getState().snapshot?.activeDocumentId).toBe(newer.id);
+    const durable = { ...DEFAULT_ONION_SKIN_PREFERENCES, enabled: false, previousFrames: 4 }; resolve(bootstrapSnapshot(2, old, durable)); await retry;
+    expect(bootstrap).toHaveBeenCalledTimes(2); expect(useEditorStore.getState().snapshot?.activeDocumentId).toBe(newer.id); expect(useEditorStore.getState().onionSkinPreferences).toEqual(durable); expect(useEditorStore.getState().loading).toBe(false);
+  });
+
+  it.each(['missing', 'mismatched', 'invalid-revision'] as const)('keeps malformed %s bootstrap recoverable', async (kind) => {
+    const document = createPixelDocument('sprite'); const value = bootstrapSnapshot(1, document);
+    if (kind === 'missing') { value.activeDocument = undefined; value.activeDocumentId = undefined; }
+    else if (kind === 'mismatched') value.activeDocumentId = 'wrong';
+    else value.workspaceRevision = -1;
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: { aidraw: { bootstrap: async () => value, onEvent: () => vi.fn() } } });
+    useEditorStore.setState({ snapshot: undefined, loading: true }); await useEditorStore.getState().initialize();
+    expect(useEditorStore.getState().loading).toBe(false); expect(useEditorStore.getState().initializationError).toBeTruthy(); expect(useEditorStore.getState().snapshot).toBeUndefined();
+  });
+
   it('retains successful, cancelled and warning file-command results without fabricating workspace state', async () => {
     const document = createPixelDocument('sprite'); const initial = snapshot(1, document);
     const saveDocument = vi.fn().mockResolvedValueOnce({ saved: true, filePath: 'drawing.aidraw' }).mockResolvedValueOnce({ saved: false });

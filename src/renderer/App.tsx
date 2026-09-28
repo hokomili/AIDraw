@@ -5883,15 +5883,16 @@ function StatusBar({ document }: { document: AIDrawDocument }) {
   );
 }
 
-function LoadingScreen() {
+function LoadingScreen({ error, onRetry }: { error?: string; onRetry: () => void }) {
   return (
-    <div className="loading-screen" role="status" aria-live="polite">
+    <div className="loading-screen" role={error ? "alert" : "status"} aria-live="polite">
       <span className="brand-mark large">
         <span />
         <span />
         <span />
       </span>
-      <strong>Warming up the canvas…</strong>
+      <strong>{error ? "The workspace is unavailable" : "Warming up the canvas…"}</strong>
+      {error && <><p>{error}</p><button type="button" className="primary-modal-button" onClick={onRetry}>Retry loading</button></>}
     </div>
   );
 }
@@ -5925,6 +5926,7 @@ export function App() {
   const initialize = useEditorStore((state) => state.initialize);
   const snapshot = useEditorStore((state) => state.snapshot);
   const loading = useEditorStore((state) => state.loading);
+  const initializationError = useEditorStore((state) => state.initializationError);
   const toast = useEditorStore((state) => state.toast);
   const canvasAnimation = useEditorStore((state) => state.canvasAnimation);
   const workspaceLayoutPreferences = useEditorStore((state) => state.workspaceLayoutPreferences);
@@ -6095,7 +6097,7 @@ export function App() {
     globalThis.document.title = title;
   }, [title]);
 
-  if (loading || !document) return <LoadingScreen />;
+  if (loading || initializationError || !document) return <LoadingScreen error={initializationError ?? (!loading && !document ? "The workspace has no active document. Try loading it again." : undefined)} onRetry={() => void initialize()} />;
   const requestedInspectorWidth = inspectorResizePreview ?? workspaceLayoutPreferences.inspectorExpandedWidth;
   const shownInspectorWidth = workspaceLayoutPreferences.inspectorCollapsed
     ? 0

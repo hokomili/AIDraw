@@ -19,6 +19,7 @@ type ToastTone = 'info' | 'success' | 'warning' | 'error';
 interface EditorState {
   snapshot?: WorkspaceSnapshot;
   loading: boolean;
+  initializationError?: string;
   selectedTool: EditorTool;
   primaryColor: string;
   secondaryColor: string;
@@ -76,6 +77,8 @@ interface EditorState {
 }
 
 let unsubscribe: (() => void) | undefined;
+let initialization: Promise<void> | undefined;
+let subscriptionGeneration = 0;
 
 type WorkspaceReconcileState = Pick<EditorState,
   'snapshot' | 'selectedTool' | 'brushSize' | 'zoom' | 'selectedEntityId' | 'selectedEntityIds' |
@@ -133,44 +136,56 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   reportPulse: 0,
   selectedEntityIds: [],
 
-  initialize: async () => {
-    unsubscribe?.();
-    unsubscribe = window.aidraw.onEvent((event) => {
-      if (event.type === 'workspace') set((state) => reconcileWorkspaceSnapshot(state, event.snapshot));
-      else if (event.type === 'playback') set((state) => {
-        const playbacks = { ...state.playbacks };
-        if (event.status === 'playing') {
-          const previous = playbacks[event.transactionId];
-          playbacks[event.transactionId] = {
-            documentId: event.documentId,
-            actor: event.actor,
-            label: event.label,
-            progress: Number.isFinite(event.progress) ? Math.max(0, Math.min(1, event.progress)) : 0,
-            operations: safePlaybackOperations(event.operations),
-            lane: event.lane,
-            replay: event.replay ?? previous?.replay ?? false,
-            sourceOperations: event.sourceOperations
-              ? safePlaybackOperations(event.sourceOperations)
-              : previous?.sourceOperations ?? [],
-          };
-        }
-        else delete playbacks[event.transactionId];
-        return { playbacks };
+  initialize: () => initialization ??= (async () => {
+    set({ loading: true, initializationError: undefined });
+    const generation = ++subscriptionGeneration;
+    try {
+      const previousUnsubscribe = unsubscribe;
+      unsubscribe = undefined;
+      previousUnsubscribe?.();
+      unsubscribe = window.aidraw.onEvent((event) => {
+        if (generation !== subscriptionGeneration) return;
+        if (event.type === 'workspace') set((state) => reconcileWorkspaceSnapshot(state, event.snapshot));
+        else if (event.type === 'playback') set((state) => {
+          const playbacks = { ...state.playbacks };
+          if (event.status === 'playing') {
+            const previous = playbacks[event.transactionId];
+            playbacks[event.transactionId] = {
+              documentId: event.documentId,
+              actor: event.actor,
+              label: event.label,
+              progress: Number.isFinite(event.progress) ? Math.max(0, Math.min(1, event.progress)) : 0,
+              operations: safePlaybackOperations(event.operations),
+              lane: event.lane,
+              replay: event.replay ?? previous?.replay ?? false,
+              sourceOperations: event.sourceOperations
+                ? safePlaybackOperations(event.sourceOperations)
+                : previous?.sourceOperations ?? [],
+            };
+          }
+          else delete playbacks[event.transactionId];
+          return { playbacks };
+        });
+        else if (event.type === 'interchange-report') set((state) => ({ reportPulse: state.reportPulse + 1 }));
       });
-      else if (event.type === 'interchange-report') set((state) => ({ reportPulse: state.reportPulse + 1 }));
-    });
-    const snapshot = await window.aidraw.bootstrap();
-    set((state) => ({
-      ...reconcileWorkspaceSnapshot(state, snapshot),
-      onionSkinPreferences: structuredClone(snapshot.onionSkinPreferences),
-      orderedDitherPreferences: structuredClone(snapshot.orderedDitherPreferences),
-      symmetryPreferences: structuredClone(snapshot.symmetryPreferences),
-      workspaceLayoutPreferences: structuredClone(snapshot.workspaceLayoutPreferences),
-      shortcutPreferences: structuredClone(snapshot.shortcutPreferences),
-      loading: false,
-    }));
-    if (snapshot.recoveryWarnings?.length) get().notify(snapshot.recoveryWarnings.join(' '), 'warning');
-  },
+      const snapshot = await window.aidraw.bootstrap();
+      if (!Number.isSafeInteger(snapshot.workspaceRevision) || snapshot.workspaceRevision < 0 || !snapshot.activeDocument || snapshot.activeDocumentId !== snapshot.activeDocument.id) {
+        throw new Error('Workspace bootstrap did not return an active document.');
+      }
+      set((state) => ({
+        ...reconcileWorkspaceSnapshot(state, snapshot),
+        onionSkinPreferences: structuredClone(snapshot.onionSkinPreferences),
+        orderedDitherPreferences: structuredClone(snapshot.orderedDitherPreferences),
+        symmetryPreferences: structuredClone(snapshot.symmetryPreferences),
+        workspaceLayoutPreferences: structuredClone(snapshot.workspaceLayoutPreferences),
+        shortcutPreferences: structuredClone(snapshot.shortcutPreferences),
+        loading: false,
+      }));
+      if (snapshot.recoveryWarnings?.length) get().notify(snapshot.recoveryWarnings.join(' '), 'warning');
+    } catch {
+      set({ loading: false, initializationError: 'AIDraw could not load the workspace. Try loading it again.' });
+    }
+  })().finally(() => { initialization = undefined; }),
   setSnapshot: (snapshot) => set((state) => reconcileWorkspaceSnapshot(state, snapshot)),
   setTool: (selectedTool) => set({ selectedTool }),
   setColor: (primaryColor) => set({ primaryColor }),
