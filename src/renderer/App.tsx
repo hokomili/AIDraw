@@ -2953,9 +2953,9 @@ function TextInspector({ object, onReplace }: { object: TextObject; onReplace: (
     }
   };
   const replace = (next: TextObject, label: string) => canStyle() ? transact(next, label) : Promise.resolve(false);
-  const applyStyle = (patch: Parameters<typeof applyTextStyleRange>[3], label: string) => {
+  const applyStyle = (patch: Parameters<typeof applyTextStyleRange>[3], label: string, range?: { start: number; end: number }) => {
     if (!canStyle()) return Promise.resolve(false);
-    const current = chosenRef.current.text === object.text ? chosenRef.current : { start: 0, end: 0 };
+    const current = range ?? (chosenRef.current.text === object.text ? chosenRef.current : { start: 0, end: 0 });
     return current.end > current.start ? replace(applyTextStyleRange(object, current.start, current.end, patch), label) : Promise.resolve(false);
   };
   return (
@@ -2967,10 +2967,10 @@ function TextInspector({ object, onReplace }: { object: TextObject; onReplace: (
       {edit && <small>Apply or reset the text draft before changing typography.</small>}
       <fieldset className="text-style-fields" disabled={styleBlocked}>
       <div className="two-fields">
-        <label className="field"><span>Font</span><input key={`${object.revision}:font:${selection.start}`} defaultValue={style.fontFamily} onBlur={(event) => applyStyle({ fontFamily: event.target.value.trim() || "Segoe UI" }, "Style text range")} /></label>
-        <label className="field"><span>Size</span><input key={`${object.revision}:size:${selection.start}`} type="number" min="1" max="500" defaultValue={style.fontSize} onBlur={(event) => applyStyle({ fontSize: Math.max(1, Math.min(500, Number(event.target.value))) }, "Style text range")} /></label>
+        <label className="field"><span>Font</span><ConfirmedTextInput key={`${object.id}:font:${selection.start}:${selection.end}`} aria-label="Text font family" disabled={styleBlocked || selection.end <= selection.start} maxLength={200} value={style.fontFamily} onCommit={(fontFamily) => applyStyle({ fontFamily }, "Style text range", selection)} /></label>
+        <label className="field"><span>Size</span><ConfirmedNumberInput key={`${object.id}:size:${selection.start}:${selection.end}`} aria-label="Text font size" disabled={styleBlocked || selection.end <= selection.start} min={1} max={500} step="any" value={style.fontSize} onCommit={(fontSize) => applyStyle({ fontSize }, "Style text range", selection)} /></label>
         <label className="field"><span>Weight</span><select value={style.fontWeight} onChange={(event) => applyStyle({ fontWeight: Number(event.target.value) }, "Style text range")}><option value="300">Light</option><option value="400">Regular</option><option value="500">Medium</option><option value="600">Semibold</option><option value="700">Bold</option><option value="800">Extra bold</option></select></label>
-        <label className="field"><span>Tracking</span><input key={`${object.revision}:tracking:${selection.start}`} type="number" min="-20" max="100" defaultValue={style.letterSpacing} onBlur={(event) => applyStyle({ letterSpacing: Math.max(-20, Math.min(100, Number(event.target.value))) }, "Style text range")} /></label>
+        <label className="field"><span>Tracking</span><ConfirmedNumberInput key={`${object.id}:tracking:${selection.start}:${selection.end}`} aria-label="Text tracking" disabled={styleBlocked || selection.end <= selection.start} min={-20} max={100} step="any" value={style.letterSpacing} onCommit={(letterSpacing) => applyStyle({ letterSpacing }, "Style text range", selection)} /></label>
       </div>
       <div className="typography-style-row">
         <label><input type="checkbox" checked={style.fontStyle === "italic"} disabled={styleBlocked || selection.end <= selection.start} onChange={(event) => applyStyle({ fontStyle: event.target.checked ? "italic" : "normal" }, "Style text range")} /> Italic</label>
@@ -2979,9 +2979,9 @@ function TextInspector({ object, onReplace }: { object: TextObject; onReplace: (
       </div>
       <div className="align-grid text-align-grid">{(["left", "center", "right", "justify"] as const).map((align) => <button className={object.align === align ? "is-active" : ""} key={align} onClick={() => replace({ ...object, align }, "Align text")}>{align}</button>)}</div>
       <div className="transform-grid">
-        <label><span>Box width</span><input key={`${object.revision}:text-width`} type="number" min="1" max="8192" defaultValue={object.width} onBlur={(event) => replace({ ...object, width: Math.max(1, Number(event.target.value)) }, "Resize text box")} /></label>
-        <label><span>Box height</span><input key={`${object.revision}:text-height`} type="number" min="1" max="8192" defaultValue={object.height} onBlur={(event) => replace({ ...object, height: Math.max(1, Number(event.target.value)) }, "Resize text box")} /></label>
-        <label><span>Line height</span><input key={`${object.revision}:line-height`} type="number" min="0.5" max="5" step="0.05" defaultValue={object.lineHeight} onBlur={(event) => replace({ ...object, lineHeight: Math.max(0.5, Math.min(5, Number(event.target.value))) }, "Change line height")} /></label>
+        <label><span>Box width</span><ConfirmedNumberInput key={`${object.id}:text-width`} aria-label="Text box width" disabled={styleBlocked} min={1} max={8192} step="any" value={object.width} onCommit={(width) => replace({ ...object, width }, "Resize text box")} /></label>
+        <label><span>Box height</span><ConfirmedNumberInput key={`${object.id}:text-height`} aria-label="Text box height" disabled={styleBlocked} min={1} max={8192} step="any" value={object.height} onCommit={(height) => replace({ ...object, height }, "Resize text box")} /></label>
+        <label><span>Line height</span><ConfirmedNumberInput key={`${object.id}:line-height`} aria-label="Text line height" disabled={styleBlocked} min={0.5} max={5} step={0.05} value={object.lineHeight} onCommit={(lineHeight) => replace({ ...object, lineHeight }, "Change line height")} /></label>
       </div>
       </fieldset>
       <small>Double-click visible unlocked text on the canvas, or select it and press Enter, to edit content in place. Range typography remains in this inspector. Text wraps to the box width; explicit line breaks, per-range style, alignment, tracking, and underline render identically in the editor and headless export.</small>

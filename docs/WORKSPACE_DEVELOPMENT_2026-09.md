@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Confirmed typography fields
+
+Font family, font size, tracking, text-box dimensions and line height use confirmed drafts with stable object/range keys. Empty numeric input restores the original value without history; font names trim and validate the canonical 200-character nonempty limit. Numeric values retain fractions and use the displayed limits. Fields retain their original object callback through revisions, and range fields also capture the exact selection where typing began, rather than consulting a later selection at blur. Refused drafts remain until corrected or reset with Escape. Range changes deliberately select a different field identity. Disabled text fields have inert handlers, and the existing content/style pending gate remains authoritative.
+
 ### Text-inspector content and selection ownership
 
 Unapplied illustration text keeps its original object and revision-bound callback through source refresh. Stable document/object identity preserves the draft; Reset deliberately restores the current text. Apply reads the latest draft before repaint, admits one request and holds content/style input until confirmation. Refusal/uncertainty retains text and reports feedback; unmount retires callbacks and replies. Unchanged text creates no transaction, and the canonical text-length limit is checked before expanding character styles. Typography is disabled while content is unapplied, with event-time guards as well as native disabled controls. Range styling reads the latest explicit selection synchronously; a changed canonical text value clears the old range until a new selection. Style and content changes share the pending gate. Existing per-character style/alpha and replacement/Undo contracts remain unchanged.
@@ -453,3 +457,6 @@ September 29 tile-variant seed confirmation: 27 distinct focused component/field
 
 
 September 29 text-inspector draft/selection ownership: 38 distinct focused inspector/color/native-text-source callback checks plus typecheck/lint pass. Six predecessor cases reproduce stale duplicate Apply, source rebinding, styling unapplied text, stale full-range styling, missing uncertainty feedback and revision-key remounting. Corrected coverage adds changed-content selection retirement, canonical length admission, no-op suppression, confirmed-snapshot ordering and unmount retirement; the existing mixed-alpha/style Undo case remains passing. The color fixture now models the component’s synchronous draft refs and fixed-lifetime hooks. These are modeled component/source checks; native selection, typing, IME, focus, layout and IPC acceptance remain deferred.
+
+
+September 29 typography field confirmation: 46 distinct focused typography/content/color/shared-field checks plus typecheck/lint pass. Eight predecessor cases reproduce empty numeric writes, font/box source rebinding and a typed font size applied to a later selection. Corrected cases retain fractional drafts and original ranges/callbacks, stable field keys, explicit Escape reset and inert font handlers while content is unapplied. Existing content ownership, alpha/Undo and shared field normalization/keyboard cases remain passing. Native typing, selection, IME, focus, layout and IPC acceptance remains deferred.

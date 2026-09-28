@@ -21,7 +21,7 @@ function panel(name: string, props: Record<string, unknown>, context: Record<str
   const component = app.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === name)!;
   const values: any[] = []; let cursor = 0;
   const renderComponent = evaluate(component.getText(app), {
-    Lock: 'span', Unlock: 'span', Trash2: 'span',
+    Lock: 'span', Unlock: 'span', Trash2: 'span', ConfirmedTextInput: 'input', ConfirmedNumberInput: 'input',
     useState(initial: any) { const index = cursor++; if (!(index in values)) values[index] = typeof initial === 'function' ? initial() : initial; return [values[index], (next: any) => { values[index] = typeof next === 'function' ? next(values[index]) : next; }]; },
     useRef(initial: any) { const index = cursor++; return values[index] ?? (values[index] = { current: initial }); },
     useLayoutEffect() {},

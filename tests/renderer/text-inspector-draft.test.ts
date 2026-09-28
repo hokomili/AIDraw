@@ -5,6 +5,8 @@ import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_TEXT_STYLE, MAX_ILLUSTRATION_TEXT_LENGTH, IDENTITY_TRANSFORM, applyTextStyleRange, replaceStyledText, textStyleAt, type TextObject } from '@aidraw/core';
 import { usePointerState } from '../../src/renderer/canvas/use-pointer-state';
+import { ConfirmedNumberInput } from '../../src/renderer/components/ConfirmedNumberInput';
+import { ConfirmedTextInput } from '../../src/renderer/components/ConfirmedTextInput';
 import { colorWithRgb } from '../../src/common/palette-color';
 
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[], writes: 0 }));
@@ -20,14 +22,20 @@ function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)
 const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'); const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const component = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'TextInspector')!;
-function evaluate(code: string, scope: object) { return runInNewContext(ts.transpileModule(`(${code})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { React: { createElement }, useState, useRef, useLayoutEffect, usePointerState, MAX_ILLUSTRATION_TEXT_LENGTH, applyTextStyleRange, replaceStyledText, textStyleAt, colorWithRgb, ...scope }); }
+function evaluate(code: string, scope: object) { return runInNewContext(ts.transpileModule(`(${code})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { React: { createElement }, useState, useRef, useLayoutEffect, usePointerState, ConfirmedNumberInput, ConfirmedTextInput, MAX_ILLUSTRATION_TEXT_LENGTH, applyTextStyleRange, replaceStyledText, textStyleAt, colorWithRgb, ...scope }); }
 function fixture() {
   let object = { id: 'text', revision: 0, text: 'abcdef', type: 'text', width: 100, height: 80, transform: { ...IDENTITY_TRANSFORM }, align: 'left', lineHeight: 1.2, ranges: [{ ...DEFAULT_TEXT_STYLE, start: 0, end: 6 }] } as TextObject;
   const originalObject = object; let resolve!: (value: boolean) => void;
   const original = vi.fn(() => new Promise<boolean>((done) => { resolve = done; })); const newer = vi.fn(async () => true); let onReplace = original;
   const panel = evaluate(component.getText(parsed), {});
   const render = () => { hooks.cursor = 0; const elements = descendants(panel({ object, onReplace })); return { text: elements.find((element) => element.type === 'textarea')!.props, apply: elements.find((element) => element.type === 'button' && element.props.children === 'Apply text')!.props, reset: elements.find((element) => element.type === 'button' && element.props.children === 'Reset text draft')?.props, color: elements.find((element) => element.props['aria-label'] === 'Text range color')!.props, error: elements.find((element) => element.props.role === 'alert')?.props.children }; };
-  return { render, original, newer, originalObject, resolve: (value: boolean) => resolve(value), refresh: (text = 'updated') => { object = { ...object, text, width: 300, revision: 1 }; onReplace = newer; } };
+  const renderField = (label: string) => {
+    hooks.cursor = 0; const tree = panel({ object, onReplace }); const block = descendants(tree).find((element) => element.type === 'label' && descendants(element).some((child) => child.type === 'span' && child.props.children === label))!;
+    const control = descendants(block).find((element) => element.type === 'input' || element.type === ConfirmedNumberInput || element.type === ConfirmedTextInput)!;
+    const elements = descendants(typeof control.type === 'function' ? (control.type as (props: any) => ReactElement<any>)(control.props) : control);
+    return { input: elements.find((element) => element.type === 'input')!.props, error: elements.find((element) => element.props.role === 'alert')?.props.children, control };
+  };
+  return { render, renderField, refreshStyle: () => { object = { ...object, revision: 1, width: 300 }; onReplace = newer; }, original, newer, originalObject, resolve: (value: boolean) => resolve(value), refresh: (text = 'updated') => { object = { ...object, text, width: 300, revision: 1 }; onReplace = newer; } };
 }
 describe('text inspector draft ownership', () => {
   it('submits the latest pre-repaint content only once and holds the pending draft', async () => {
@@ -75,5 +83,34 @@ describe('text inspector draft ownership', () => {
     let expression = ''; const visit = (node: ts.Node) => { if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(parsed) === 'TextInspector') expression = node.getText(parsed); ts.forEachChild(node, visit); }; visit(parsed);
     const identity = (id: string, revision: number) => (evaluate(expression, { TextInspector: 'div', document: { id }, object: { id: 'same', revision }, replace: vi.fn() }) as ReactElement).key;
     expect(identity('a', 0)).toBe(identity('a', 1)); expect(identity('a', 0)).not.toBe(identity('b', 0));
+  });
+});
+
+
+describe('text typography field confirmation', () => {
+  it.each(['Size', 'Tracking', 'Box width', 'Box height', 'Line height'])('does not replace %s while the numeric field is cleared', (label) => {
+    const f = fixture(); f.renderField(label).input.onChange?.({ currentTarget: { value: '' } }); f.renderField(label).input.onBlur({ target: { value: '' } }); expect(f.original).not.toHaveBeenCalled();
+  });
+
+  it('retains a complete font name with its original object through refresh', async () => {
+    const f = fixture(); const identity = f.renderField('Font').control.key; f.renderField('Font').input.onChange?.({ currentTarget: { value: '  Test Family  ' } }); f.refreshStyle(); expect(f.renderField('Font').control.key).toBe(identity); f.renderField('Font').input.onBlur({ target: { value: '  Test Family  ' } });
+    expect(f.original).toHaveBeenCalledExactlyOnceWith(applyTextStyleRange(f.originalObject, 0, 6, { fontFamily: 'Test Family' }), 'Style text range'); expect(f.newer).not.toHaveBeenCalled(); f.resolve(false); await flush(); expect(f.renderField('Font').input.value).toBe('  Test Family  '); expect(f.renderField('Font').error).toMatch(/retained/);
+  });
+
+  it('keeps a fractional box-size draft on its original object and resets explicitly after refusal', async () => {
+    const f = fixture(); f.renderField('Box width').input.onChange?.({ currentTarget: { value: '127.5' } }); f.refreshStyle(); f.renderField('Box width').input.onBlur({ target: { value: '127.5' } });
+    expect(f.original).toHaveBeenCalledExactlyOnceWith({ ...f.originalObject, width: 127.5 }, 'Resize text box'); expect(f.newer).not.toHaveBeenCalled(); f.resolve(false); await flush(); expect(f.renderField('Box width').input.value).toBe('127.5');
+    f.renderField('Box width').input.onKeyDown({ key: 'Escape', nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn() }); expect(f.renderField('Box width').input.value).toBe(300);
+  });
+
+  it('keeps font handlers inert while content is unapplied', () => {
+    const f = fixture(); f.render().text.onChange({ target: { value: 'new text' } }); const input = f.renderField('Font').input; expect(input.disabled).toBe(true);
+    input.onChange({ currentTarget: { value: 'Unexpected family' } }); input.onBlur(); expect(f.original).not.toHaveBeenCalled(); expect(f.renderField('Font').input.value).toBe(DEFAULT_TEXT_STYLE.fontFamily);
+  });
+
+  it('submits a font-size draft to the range where typing began before another selection repaints', async () => {
+    const f = fixture(); f.render().text.onSelect({ currentTarget: { selectionStart: 1, selectionEnd: 3 } }); const field = f.renderField('Size'); field.input.onChange?.({ currentTarget: { value: '24.5' } });
+    f.render().text.onSelect({ currentTarget: { selectionStart: 4, selectionEnd: 6 } }); field.input.onBlur({ target: { value: '24.5' } });
+    expect(f.original).toHaveBeenCalledExactlyOnceWith(applyTextStyleRange(f.originalObject, 1, 3, { fontSize: 24.5 }), 'Style text range'); f.resolve(true); await flush();
   });
 });
