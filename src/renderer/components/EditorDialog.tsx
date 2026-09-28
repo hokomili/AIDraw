@@ -88,27 +88,34 @@ export function EntryDialog({
 }) {
   const [value, setValue] = useState(initialValue);
   const [submitting, setSubmitting] = useState(false);
-  const error = validate?.(value);
+  const pendingSubmit = useRef(false);
+  const [submissionError, setSubmissionError] = useState<string>();
+  const validationError = validate?.(value);
+  const error = validationError ?? submissionError;
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (error) return;
+    if (validationError || pendingSubmit.current) return;
+    pendingSubmit.current = true;
+    setSubmissionError(undefined);
     setSubmitting(true);
-    try { await onSubmit(value); } finally { setSubmitting(false); }
+    try { await onSubmit(value); }
+    catch { setSubmissionError('Could not confirm the update. Check the current document before trying again.'); }
+    finally { pendingSubmit.current = false; setSubmitting(false); }
   };
   return (
     <EditorDialog title={title} description={description} onClose={onClose}>
-      <form onSubmit={(event) => void submit(event)}>
+      <form aria-busy={submitting} onSubmit={(event) => void submit(event)}>
         <div className="entry-dialog-body">
           <label className="dialog-field">
             <span>{label}</span>
-            <input autoFocus type={type} min={min} max={max} maxLength={type === 'text' ? maxLength : undefined} value={value} onChange={(event) => setValue(event.target.value)} aria-invalid={Boolean(error)} />
+            <input autoFocus type={type} min={min} max={max} maxLength={type === 'text' ? maxLength : undefined} value={value} readOnly={submitting} onChange={(event) => { if (!pendingSubmit.current) { setValue(event.target.value); setSubmissionError(undefined); } }} aria-invalid={Boolean(validationError)} />
           </label>
           {preview && <div className="entry-dialog-preview">{preview(value)}</div>}
           {error && <p className="entry-dialog-error" role="alert">{error}</p>}
         </div>
         <footer className="modal-footer">
           <button type="button" className="secondary-modal-button" onClick={onClose}>Cancel</button>
-          <button type="submit" className="primary-modal-button" disabled={Boolean(error) || submitting}>{submitting ? 'Applying…' : submitLabel}</button>
+          <button type="submit" className="primary-modal-button" disabled={Boolean(validationError) || submitting}>{submitting ? 'Applying…' : submitLabel}</button>
         </footer>
       </form>
     </EditorDialog>
