@@ -4144,9 +4144,16 @@ function TilesetPanel({
 }) {
   const apply = useEditorStore((state) => state.apply);
   const notify = useEditorStore((state) => state.notify);
-  const [selectedTileId, setSelectedTileId] = useState(0);
+  const tilesetActionLifetime = useRef({ mounted: true, pending: false, choice: 0, retire: undefined as (() => void) | undefined });
+  useEffect(() => {
+    const lifetime = tilesetActionLifetime.current; lifetime.mounted = true;
+    return () => { lifetime.mounted = false; lifetime.retire?.(); };
+  }, []);
+  const [selectedTileId, updateSelectedTileId] = useState(0);
+  const setSelectedTileId = (tileId: number) => { tilesetActionLifetime.current.choice++; updateSelectedTileId(tileId); };
   const [collisionType, setCollisionType] = useState<"rectangle" | "ellipse" | "polygon" | "polyline">("rectangle");
-  const [selectedCollisionIds, setSelectedCollisionIds] = useState<string[]>([]);
+  const [selectedCollisionIds, updateSelectedCollisionIds] = useState<string[]>([]);
+  const setSelectedCollisionIds = (ids: string[]) => { tilesetActionLifetime.current.choice++; updateSelectedCollisionIds(ids); };
   const [collisionPropertyName, setCollisionPropertyName] = useState("");
   const [collisionPropertyValue, setCollisionPropertyValue] = useState("");
   const [propertyName, setPropertyName] = useState("");
@@ -4155,6 +4162,33 @@ function TilesetPanel({
   const [drawingOffsetDraft, setDrawingOffsetDraft] = useState<{ tilesetId: string; revision: number; x: string; y: string }>();
   const [sourceOpening, setSourceOpening] = useState<ImageCollectionSourceOpening>();
   const [tileMoveOpening, setTileMoveOpening] = useState<ImageCollectionTileMoveOpening>();
+  const runTilesetAction = async (run: () => Promise<boolean> | boolean | undefined, onConfirmed: () => void) => {
+    const lifetime = tilesetActionLifetime.current;
+    const initial = useEditorStore.getState();
+    const scopeMatches = () => {
+      const active = useEditorStore.getState().snapshot?.activeDocument;
+      return lifetime.mounted && active?.kind === "pixel" && active.id === document.id && active.activeAssetId === tileset.id;
+    };
+    if (lifetime.pending || !scopeMatches()) return false;
+    const choice = lifetime.choice; const tool = initial.selectedTool;
+    let owned = true;
+    const isCurrent = () => {
+      const current = useEditorStore.getState(); const revision = current.snapshot?.activeDocument?.revision;
+      return owned && scopeMatches() && lifetime.choice === choice && current.selectedTool === tool && (revision === document.revision || revision === document.revision + 1);
+    };
+    if (!isCurrent()) return false;
+    const unsubscribe = useEditorStore.subscribe(() => { if (!isCurrent()) owned = false; });
+    lifetime.retire = () => { owned = false; unsubscribe(); };
+    lifetime.pending = true;
+    try {
+      const committed = await run();
+      if (committed && isCurrent()) onConfirmed();
+      return Boolean(committed);
+    } catch {
+      if (isCurrent()) notify("The tileset edit could not be confirmed. Check the tileset before trying again.", "warning");
+      return false;
+    } finally { unsubscribe(); lifetime.retire = undefined; lifetime.pending = false; }
+  };
   const imageCollection = !tileset.spriteAssetId;
   const collectionTileIds = imageCollection ? imageCollectionTileIds(tileset) : undefined;
   const effectiveSelectedTileId = imageCollection && collectionTileIds && !collectionTileIds.includes(selectedTileId)
@@ -4180,7 +4214,7 @@ function TilesetPanel({
         return;
       }
     }
-    void apply(label, [
+    return apply(label, [
       {
         kind: "pixel.asset.replace",
         asset: next,
@@ -4561,11 +4595,12 @@ function TilesetPanel({
       </div>
       {imageCollection && <><p className="tileset-slice-summary">Choose an exact sparse local ID to preview its own source and edit metadata. Append references one eligible project sprite above the authored span. Replace keeps the selected ID while changing its artwork everywhere. Move deliberately rewrites one non-highest tile and every proven direct reference into an existing gap without changing the span. Remove detaches only a selected tile proven unused.</p><div className="tileset-actions"><button type="button" onClick={() => setSourceOpening(createImageCollectionSourceOpening(document, "append", { tileset }))}>Append sprite source</button><button type="button" onClick={openSourceReplacement}>Replace tile {effectiveSelectedTileId} source</button><button type="button" onClick={openTileMove}>Move tile {effectiveSelectedTileId} into gap</button><button type="button" onClick={openSourceRemoval}>Remove unused tile {effectiveSelectedTileId}</button></div></>}
       {!imageCollection && <TilesetSliceEditor key={`${tileset.id}:${tileset.revision}`} palette={document.palette} tileset={tileset} sourceSprite={sourceSprite?.type === "sprite" ? sourceSprite : undefined} selectedTileId={selectedTileId} onCommit={(next, nextSelectedTileId, impact) => {
-        const droppedEntries = impact.droppedAnimationFrames + impact.droppedCollisionShapes + impact.droppedCustomProperties + impact.droppedWangColors + impact.droppedWangTiles;
-        if (impact.droppedMetadataTiles > 0 || droppedEntries > 0) notify(`Re-sliced after explicit review; ${impact.droppedMetadataTiles} metadata-addressed tile${impact.droppedMetadataTiles === 1 ? "" : "s"} and ${droppedEntries} metadata entr${droppedEntries === 1 ? "y" : "ies"} no longer fit.`, "warning");
-        replace(next, "Re-slice tileset");
-        setSelectedTileId(nextSelectedTileId);
-        setSelectedCollisionIds([]);
+        void runTilesetAction(() => replace(next, "Re-slice tileset"), () => {
+          const droppedEntries = impact.droppedAnimationFrames + impact.droppedCollisionShapes + impact.droppedCustomProperties + impact.droppedWangColors + impact.droppedWangTiles;
+          if (impact.droppedMetadataTiles > 0 || droppedEntries > 0) notify(`Re-sliced after explicit review; ${impact.droppedMetadataTiles} metadata-addressed tile${impact.droppedMetadataTiles === 1 ? "" : "s"} and ${droppedEntries} metadata entr${droppedEntries === 1 ? "y" : "ies"} no longer fit.`, "warning");
+          setSelectedTileId(nextSelectedTileId);
+          setSelectedCollisionIds([]);
+        });
       }} />}
       <div className="section-heading"><span>{imageCollection ? "Sparse tiles" : "Tiles"}</span><small>Select one to edit metadata</small></div>
       <TilesetTileChooser
