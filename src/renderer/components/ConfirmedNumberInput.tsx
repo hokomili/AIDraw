@@ -8,6 +8,7 @@ export interface ConfirmedNumberInputProps {
   max?: number;
   step?: number | 'any';
   integer?: boolean;
+  disabled?: boolean;
   onCommit: FieldCommit<number>;
 }
 
@@ -18,7 +19,11 @@ function numberDraftValue(raw: string, original: number, min: number | undefined
   return Math.max(min ?? -Infinity, Math.min(max ?? Infinity, integer ? Math.round(parsed) : parsed));
 }
 
-export function ConfirmedNumberInput({ value, min, max, integer = false, onCommit, ...labels }: ConfirmedNumberInputProps) {
+export function ConfirmedNumberInput({ value, min, max, integer = false, disabled = false, onCommit, ...labels }: ConfirmedNumberInputProps) {
   const { input, error } = useConfirmedFieldDraft(value, (raw, original) => ({ value: numberDraftValue(raw, original, min, max, integer) }), onCommit);
-  return <><input {...labels} type="number" min={min} max={max} {...input} />{error && <small role="alert">{error}</small>}</>;
+  return <><input {...labels} type="number" min={min} max={max} disabled={disabled} {...input}
+    onChange={(event) => { if (!disabled) input.onChange(event); }}
+    onBlur={() => { if (!disabled) input.onBlur(); }}
+    onKeyDown={(event) => { if (!disabled) input.onKeyDown(event); }}
+  />{error && <small role="alert">{error}</small>}</>;
 }

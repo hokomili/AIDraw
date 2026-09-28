@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Map-shape coordinate drafts
+
+Generic map-object X/Y/width/height fields retain incomplete signed/fractional text until Enter or blur. They use confirmed numeric drafts with exact document/map/layer/object keys and original revision-bound callbacks. Dimension normalization remains a submission step; refused values remain visible. The layer replacement addresses the exact object ID and preserves its neighbors. Locked controls stay disabled and their field handlers are inert; existing live layer ancestry/source admission remains authoritative. Each field contains its feedback so a refused draft does not add another cell to the inspector row.
+
 ### Tile-object drafts
 
 Tile-object geometry and typed-property edits capture their original object snapshot and revision-bound callback at the first draft change. The editor stays mounted across map revisions while document/map/layer/object identity isolates separate targets. Pristine fields follow the current object; unfinished drafts survive refresh and cannot silently rebase. Reset discards a draft and uses current state, while selecting an existing property deliberately begins a new edit from that displayed source. All geometry/Set/Delete actions share one synchronous pending gate, read the latest text before repaint, retain refused/uncertain drafts and retire on layout cleanup. Only confirmed Set clears its own property draft; deleting another property leaves other drafts alone. Existing validation, exact imported property keys, fixed GID/type and canonical replacement/Undo remain authority.
@@ -404,3 +408,6 @@ September 29 tile-object draft confirmation and refresh: 18 distinct focused com
 
 
 September 29 illustration numeric confirmation: 26 focused production-field/source/shared-control checks plus typecheck/lint pass. Three predecessor cases reproduce refused text loss, interception of handled Enter (the first case of the keyboard matrix) and cloned-ID draft collision. Corrected coverage retains signed fractional input and original source, full key ownership, Escape reset and parent canonical false/true results. The shared control keeps numeric step support and adds the native `any` step for illustration. Native input/focus/IME/IPC acceptance remains deferred.
+
+
+September 29 map-shape coordinate drafts: 36 focused production-field, mixed-inspector, shared-control and source/reducer checks plus typecheck/lint pass. Five predecessor cases reproduce immediate incomplete/normalized coordinate writes or disabled callback dispatch; the combined locked/document-key case stopped before its key assertion. Corrected cases cover original callback/object order across refresh, signed fractions, minimum dimensions, refused text, document isolation and all existing layer ancestry states. Native input/focus/layout/IPC acceptance remains deferred.
