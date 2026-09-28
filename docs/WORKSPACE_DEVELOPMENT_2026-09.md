@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Current dither preference transitions
+
+Dither configuration, preset Save/Apply/Delete, and phase confirmation read the current human-local preference store at action time. Consecutive actions merge with the latest settings rather than replacing them with a prior render snapshot. Phase text uses synchronous draft storage; commit reads that latest draft, preserves changes to the other axis, and retains the existing authority check that cancels a draft after its matrix/value source changes. Reset reads current normalized settings. Persistence, preset limits and indexed-paint kernels are unchanged.
+
 ### Dither input and preset-dialog ownership
 
 Phase fields leave handled/composing/modified Enter/Escape untouched. Plain Enter consumes propagation and blurs for the existing single commit; plain Escape consumes and resets, while Tab remains native. Preset Save validates the latest trimmed name and clears it synchronously only on success, preventing an older name or a repeated successful Save from being submitted. Refused names remain editable. Close and layout cleanup retire Save/Apply/Delete and input callbacks. Existing human-local preset limits and persistence semantics remain unchanged.
@@ -572,3 +576,6 @@ September 29 tile-animation transaction ownership: 34 focused drag/editor/previe
 
 
 September 29 dither input and preset-dialog ownership: 14 distinct focused dither dialog/settings/preference checks pass, plus typecheck/lint and portability for 820 tracked + 1 untracked paths. Five new predecessor cases reproduce stale/empty/refused-name submission, repeated Close and handled Enter interception; the key matrix stops on its first handled event. Initial settings checks also expose two older literal-source assertions for loading and selection filtering; both are corrected to the existing implementation and the affected case passes. Final tests cover modifier/composition/Tab behavior, single Save, refusal retention and closed actions. These source checks do not establish native typing/focus/IME or restart-persistence acceptance.
+
+
+September 29 current dither preference transitions: 19 focused context/settings/common/store checks plus typecheck/lint and portability for 821 tracked + 1 untracked paths pass. Five predecessor cases reproduce Save reverting coverage, consecutive deletion restoring a preset, a setting edit undoing preset application, phase commit reading old text, and phase reset using old authority. The multi-axis case first fails on X; the authority case preserves canonical settings but fails at local draft reset. Final cases use the actual extracted ContextBar handlers with in-process state plus existing preference/store checks. Native key input, paint output and restart acceptance remain deferred.

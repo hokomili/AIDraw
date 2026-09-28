@@ -1889,10 +1889,10 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
   const orderedDitherPreferences = useEditorStore((state) => state.orderedDitherPreferences);
   const setOrderedDitherPreferences = useEditorStore((state) => state.setOrderedDitherPreferences);
   const { matrixSize: ditherMatrixSize, coverage: ditherCoverage, phaseX: ditherPhaseX, phaseY: ditherPhaseY } = orderedDitherPreferences.current;
-  const [ditherPhaseDraftState, setDitherPhaseDraftState] = useState<Record<'phaseX' | 'phaseY', OrderedDitherPhaseDraft>>(() => ({
+  const [ditherPhaseDraftState, setDitherPhaseDraftState, ditherPhaseDraftStateRef] = usePointerState<Record<'phaseX' | 'phaseY', OrderedDitherPhaseDraft>>({
     phaseX: createOrderedDitherPhaseDraft(ditherPhaseX, ditherMatrixSize),
     phaseY: createOrderedDitherPhaseDraft(ditherPhaseY, ditherMatrixSize),
-  }));
+  });
   const ditherPhaseDrafts = {
     phaseX: reconcileOrderedDitherPhaseDraft(ditherPhaseDraftState.phaseX, ditherPhaseX, ditherMatrixSize),
     phaseY: reconcileOrderedDitherPhaseDraft(ditherPhaseDraftState.phaseY, ditherPhaseY, ditherMatrixSize),
@@ -1934,6 +1934,7 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
       : { preset: { ...source, id: createId("brush-preset"), name: `${source.name} custom` }, existing: false });
   };
   const updateDitherConfiguration = (update: Partial<OrderedDitherConfiguration>): boolean => {
+    const orderedDitherPreferences = useEditorStore.getState().orderedDitherPreferences;
     try {
       setOrderedDitherPreferences(withOrderedDitherConfiguration(orderedDitherPreferences, update));
       return true;
@@ -1943,30 +1944,33 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
     }
   };
   const setDitherPhaseDraft = (axis: 'phaseX' | 'phaseY', value: string) => {
+    const latest = useEditorStore.getState().orderedDitherPreferences.current;
     setDitherPhaseDraftState((current) => ({
       ...current,
       [axis]: withOrderedDitherPhaseDraftText(
         reconcileOrderedDitherPhaseDraft(
           current[axis],
-          axis === 'phaseX' ? ditherPhaseX : ditherPhaseY,
-          ditherMatrixSize,
+          latest[axis],
+          latest.matrixSize,
         ),
         value,
       ),
     }));
   };
   const resetDitherPhaseDraft = (axis: 'phaseX' | 'phaseY') => {
+    const latest = useEditorStore.getState().orderedDitherPreferences.current;
     setDitherPhaseDraftState((current) => ({
       ...current,
       [axis]: createOrderedDitherPhaseDraft(
-        axis === 'phaseX' ? ditherPhaseX : ditherPhaseY,
-        ditherMatrixSize,
+        latest[axis],
+        latest.matrixSize,
       ),
     }));
   };
   const commitDitherPhase = (axis: 'phaseX' | 'phaseY') => {
+    const orderedDitherPreferences = useEditorStore.getState().orderedDitherPreferences;
     try {
-      const result = commitOrderedDitherPhaseDraft(orderedDitherPreferences, axis, ditherPhaseDrafts[axis]);
+      const result = commitOrderedDitherPhaseDraft(orderedDitherPreferences, axis, ditherPhaseDraftStateRef.current[axis]);
       setDitherPhaseDraftState((current) => ({ ...current, [axis]: result.draft }));
       if (result.status === 'invalid') {
         notify(result.message, 'warning');
@@ -1980,6 +1984,7 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
     }
   };
   const saveDitherPreset = (name: string): boolean => {
+    const orderedDitherPreferences = useEditorStore.getState().orderedDitherPreferences;
     try {
       setOrderedDitherPreferences(withSavedOrderedDitherPreset(orderedDitherPreferences, { id: createId("dither-preset"), name }));
       return true;
@@ -1989,10 +1994,12 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
     }
   };
   const applyDitherPreset = (presetId: string) => {
+    const orderedDitherPreferences = useEditorStore.getState().orderedDitherPreferences;
     try { setOrderedDitherPreferences(withAppliedOrderedDitherPreset(orderedDitherPreferences, presetId)); }
     catch (error) { notify(error instanceof Error ? error.message : "The ordered dither preset could not be applied.", "warning"); }
   };
   const deleteDitherPreset = (presetId: string) => {
+    const orderedDitherPreferences = useEditorStore.getState().orderedDitherPreferences;
     try { setOrderedDitherPreferences(withoutOrderedDitherPreset(orderedDitherPreferences, presetId)); }
     catch (error) { notify(error instanceof Error ? error.message : "The ordered dither preset could not be deleted.", "warning"); }
   };
