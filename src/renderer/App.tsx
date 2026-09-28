@@ -217,6 +217,7 @@ import { menuFocusIndex } from "./popover-navigation";
 import { resolveScopedAnimationTagId, type ScopedAnimationTagSelection } from "./animation-tag-timeline";
 import { shortcutHelpRequested, toolRailFocusIndex } from "./shortcuts";
 import { createIllustrationClipboardActions } from "./illustration-clipboard";
+import { createIllustrationDeleteActions } from "./illustration-delete";
 import {
   shortcutActionForEvent,
   shortcutActionIdForTool,
@@ -5924,6 +5925,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const deleteActions = createIllustrationDeleteActions({ getState: useEditorStore.getState, subscribe: useEditorStore.subscribe });
     const clipboardActions = createIllustrationClipboardActions({
       getState: useEditorStore.getState,
       subscribe: useEditorStore.subscribe,
@@ -5958,21 +5960,12 @@ export function App() {
         }
         if (active?.kind === "illustration" && state.selectedEntityIds.length) {
           event.preventDefault();
-          void state.apply(
-            "Delete objects",
-            state.selectedEntityIds
-              .filter((id) => active.objects[id])
-              .map((id) => ({
-                kind: "illustration.object.delete",
-                objectId: id,
-                expectedRevision: active.objects[id].revision,
-              })),
-          );
-          state.setSelectedEntities([]);
+          void deleteActions.run();
         }
         return;
       }
       if (event.key === "Escape") {
+        deleteActions.cancel();
         clipboardActions.cancel();
         const active = useEditorStore.getState().snapshot?.activeDocument;
         if (active?.kind === "pixel") window.dispatchEvent(new CustomEvent("aidraw:pixel-selection-command", { detail: "clear" }));
@@ -5988,6 +5981,7 @@ export function App() {
         void useEditorStore.getState().open();
       }
       if (event.key.toLowerCase() === "z") {
+        deleteActions.cancel();
         clipboardActions.cancel();
         event.preventDefault();
         void (event.shiftKey
@@ -5995,11 +5989,13 @@ export function App() {
           : useEditorStore.getState().undo());
       }
       if (event.key.toLowerCase() === "y") {
+        deleteActions.cancel();
         clipboardActions.cancel();
         event.preventDefault();
         void useEditorStore.getState().redo();
       }
       if (event.key.toLowerCase() === "c" || event.key.toLowerCase() === "x") {
+        deleteActions.cancel();
         event.preventDefault();
         const state = useEditorStore.getState();
         const active = state.snapshot?.activeDocument;
@@ -6010,6 +6006,7 @@ export function App() {
         if (!event.repeat) void clipboardActions.copy(event.key.toLowerCase() === "x");
       }
       if (event.key.toLowerCase() === "v") {
+        deleteActions.cancel();
         clipboardActions.cancel();
         event.preventDefault();
         if (useEditorStore.getState().snapshot?.activeDocument?.kind === "pixel") {
@@ -6035,7 +6032,7 @@ export function App() {
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("keydown", onKey); clipboardActions.dispose(); };
+    return () => { window.removeEventListener("keydown", onKey); clipboardActions.dispose(); deleteActions.dispose(); };
   }, [cancelInspectorResize]);
 
   const title = useMemo(

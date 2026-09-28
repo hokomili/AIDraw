@@ -22,7 +22,7 @@ function fixture(route: typeof routes[number]) {
     document: { querySelector: () => null }, HTMLInputElement: Element, HTMLTextAreaElement: Element, HTMLSelectElement: Element, HTMLElement: Element,
   };
   let name = 'onKeyDown'; let marker = ''; let path = 'App.tsx'; let key = 'Escape';
-  if (route === 'application') { name = 'onKey'; marker = 'aidraw:pixel-selection-command'; key = 'z'; Object.assign(context, { useEditorStore: { getState: () => ({ snapshot: { activeDocument: { kind: 'illustration' } }, undo: action }) }, shortcutActionForEvent: () => undefined, clipboardActions: { cancel: vi.fn() } }); }
+  if (route === 'application') { name = 'onKey'; marker = 'aidraw:pixel-selection-command'; key = 'z'; Object.assign(context, { useEditorStore: { getState: () => ({ snapshot: { activeDocument: { kind: 'illustration' } }, undo: action }) }, shortcutActionForEvent: () => undefined, clipboardActions: { cancel: vi.fn() }, deleteActions: { cancel: vi.fn() } }); }
   if (route === 'tool') { name = 'onKey'; marker = 'enabledTools.find'; key = 'b'; Object.assign(context, { enabledTools: [{ id: 'brush' }], shortcutPreferences: {}, mode: 'illustration', shortcutActionForEvent: () => ({ kind: 'tool', toolId: 'brush' }), setFocusedToolId: vi.fn(), setTool: action }); }
   if (route === 'help') { name = 'onShortcutHelp'; marker = 'setShortcutReferenceOpen'; key = 'F1'; Object.assign(context, { shortcutHelpRequested, setShortcutReferenceOpen: action }); }
   if (route === 'new') { marker = 'setCreating'; key = 'n'; Object.assign(context, { setShowAll: vi.fn(), setCreating: action }); }

@@ -35,7 +35,7 @@ function fixture() {
   const copySelection = vi.fn(() => copy.promise);
   const actions = createIllustrationClipboardActions({ getState: () => state, subscribe: (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; }, copySelection });
   class Element {}
-  const run = keyHandler({ clipboardActions: actions, window: { aidraw: { copySelection } }, document: { querySelector: () => null }, useEditorStore: { getState: () => state }, HTMLInputElement: Element, HTMLTextAreaElement: Element, HTMLSelectElement: Element, HTMLElement: Element, shortcutActionForEvent: () => undefined });
+  const run = keyHandler({ deleteActions: { cancel: vi.fn() }, clipboardActions: actions, window: { aidraw: { copySelection } }, document: { querySelector: () => null }, useEditorStore: { getState: () => state }, HTMLInputElement: Element, HTMLTextAreaElement: Element, HTMLSelectElement: Element, HTMLElement: Element, shortcutActionForEvent: () => undefined });
   const key = (key: string, repeat = false) => run({ key, repeat, ctrlKey: true, metaKey: false, shiftKey: false, target: {}, preventDefault: vi.fn() });
   const cut = () => key('x');
   return { state, copy, copySelection, cut, key, document, actions, apply, update, listeners };
