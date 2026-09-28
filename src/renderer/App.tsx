@@ -2847,9 +2847,44 @@ function ArtboardInspector({ document }: { document: IllustrationDocument }) {
   const applyTransaction = useEditorStore((state) => state.apply);
   const apply = (label: string, operations: Parameters<typeof applyTransaction>[1]) =>
     applyTransaction(label, operations, document.id, document.revision);
-  const [draft, setDraft] = useState(() => structuredClone(document.artboard));
-  const valid = Number.isInteger(draft.width) && draft.width >= 1 && draft.width <= 8192 && Number.isInteger(draft.height) && draft.height >= 1 && draft.height <= 8192 && Number.isInteger(draft.dpi) && draft.dpi >= 1 && draft.dpi <= 1200;
-  const changed = JSON.stringify(draft) !== JSON.stringify(document.artboard);
+  type Artboard = IllustrationDocument['artboard'];
+  type Values = { width: string; height: string; dpi: string; background: Artboard['background'] };
+  type Edit = { values: Values; original: Artboard; revision: number; commit: typeof apply };
+  const valuesFor = (artboard: Artboard): Values => ({ width: String(artboard.width), height: String(artboard.height), dpi: String(artboard.dpi), background: artboard.background });
+  const [edit, setEdit, editRef] = usePointerState<Edit | undefined>(undefined);
+  const [pending, setPending, pendingRef] = usePointerState(false);
+  const [error, setError] = useState<string>();
+  const mounted = useRef(true);
+  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const draft = edit?.values ?? valuesFor(document.artboard);
+  const parse = (values: Values, original: Artboard): Artboard | undefined => {
+    const width = Number(values.width); const height = Number(values.height); const dpi = Number(values.dpi);
+    if (!Number.isInteger(width) || width < 1 || width > 8192 || !Number.isInteger(height) || height < 1 || height > 8192 || !Number.isInteger(dpi) || dpi < 1 || dpi > 1200) return;
+    return { ...original, width, height, dpi, background: values.background };
+  };
+  const candidate = parse(draft, edit?.original ?? document.artboard);
+  const changed = Boolean(edit && candidate && JSON.stringify(candidate) !== JSON.stringify(edit.original));
+  const updateDraft = (update: (values: Values) => Values) => {
+    if (!mounted.current || pendingRef.current) return;
+    setEdit((current) => ({ values: update(current?.values ?? valuesFor(document.artboard)), original: current?.original ?? document.artboard, revision: current?.revision ?? document.revision, commit: current?.commit ?? apply })); setError(undefined);
+  };
+  const reset = () => { if (!mounted.current || pendingRef.current) return; setEdit(undefined); setError(undefined); };
+  const applyArtboard = async () => {
+    const submitted = editRef.current;
+    if (!mounted.current || pendingRef.current || !submitted) return;
+    const artboard = parse(submitted.values, submitted.original);
+    if (!artboard) { setError('Use whole dimensions from 1 to 8192 pixels and DPI from 1 to 1200.'); return; }
+    if (JSON.stringify(artboard) === JSON.stringify(submitted.original)) { reset(); return; }
+    setPending(true); setError(undefined);
+    try {
+      const confirmed = await submitted.commit('Resize artboard', [{ kind: 'illustration.artboard.replace', artboard, expectedRevision: submitted.revision }]);
+      if (!mounted.current) return;
+      if (confirmed) setEdit(undefined);
+      else setError('The artboard was not applied. Your draft is retained; Reset uses the current artboard.');
+    } catch {
+      if (mounted.current) setError('The artboard could not be confirmed. Check the current artboard before trying again.');
+    } finally { if (mounted.current) setPending(false); }
+  };
   const guides = document.guides ?? [];
   const snapSettings = document.snapSettings ?? { artboard: true, objects: true, guides: true, grid: false, pixel: false, gridSize: 16, tolerance: 8 };
   const replaceGuides = (next: typeof guides, label: string) => void apply(label, [{ kind: 'illustration.guides.replace', guides: next, expectedRevision: document.revision }]);
@@ -2858,13 +2893,14 @@ function ArtboardInspector({ document }: { document: IllustrationDocument }) {
     <div className="layer-inspector artboard-inspector">
       <div className="section-heading"><span>Artboard</span><small>px · sRGB</small></div>
       <div className="two-fields">
-        <label className="field"><span>Width</span><input aria-label="Artboard width" type="number" min="1" max="8192" value={draft.width} onChange={(event) => setDraft((current) => ({ ...current, width: Number(event.target.value) }))} /></label>
-        <label className="field"><span>Height</span><input aria-label="Artboard height" type="number" min="1" max="8192" value={draft.height} onChange={(event) => setDraft((current) => ({ ...current, height: Number(event.target.value) }))} /></label>
+        <label className="field"><span>Width</span><input aria-label="Artboard width" type="number" min="1" max="8192" value={draft.width} readOnly={pending} onChange={(event) => updateDraft((current) => ({ ...current, width: event.target.value }))} /></label>
+        <label className="field"><span>Height</span><input aria-label="Artboard height" type="number" min="1" max="8192" value={draft.height} readOnly={pending} onChange={(event) => updateDraft((current) => ({ ...current, height: event.target.value }))} /></label>
       </div>
-      <label className="field"><span>DPI</span><input aria-label="Artboard DPI" type="number" min="1" max="1200" value={draft.dpi} onChange={(event) => setDraft((current) => ({ ...current, dpi: Number(event.target.value) }))} /></label>
-      <label className="checkbox-row"><input type="checkbox" checked={draft.background === null} onChange={(event) => setDraft((current) => ({ ...current, background: event.target.checked ? null : '#fffdf7' }))} /><span>Transparent background</span></label>
-      {draft.background !== null && <label className="field"><span>Background</span><input aria-label="Artboard background color" type="color" value={draft.background.slice(0, 7)} onChange={(event) => setDraft((current) => ({ ...current, background: current.background === null ? null : colorWithRgb(current.background, event.target.value) }))} /></label>}
-      <button className="primary-button" disabled={!valid || !changed} onClick={() => void apply('Resize artboard', [{ kind: 'illustration.artboard.replace', artboard: draft, expectedRevision: document.revision }])}>Apply artboard</button>
+      <label className="field"><span>DPI</span><input aria-label="Artboard DPI" type="number" min="1" max="1200" value={draft.dpi} readOnly={pending} onChange={(event) => updateDraft((current) => ({ ...current, dpi: event.target.value }))} /></label>
+      <label className="checkbox-row"><input type="checkbox" checked={draft.background === null} disabled={pending} onChange={(event) => updateDraft((current) => ({ ...current, background: event.target.checked ? null : '#fffdf7' }))} /><span>Transparent background</span></label>
+      {draft.background !== null && <label className="field"><span>Background</span><input aria-label="Artboard background color" type="color" value={draft.background.slice(0, 7)} disabled={pending} onChange={(event) => updateDraft((current) => ({ ...current, background: current.background === null ? null : colorWithRgb(current.background, event.target.value) }))} /></label>}
+      <div className="text-draft-actions" aria-busy={pending}><button type="button" disabled={pending || !edit} onClick={reset}>Reset artboard draft</button><button type="button" className="primary-button" disabled={pending || !candidate || !changed} onClick={() => void applyArtboard()}>Apply artboard</button></div>
+      {error && <small role="alert">{error}</small>}
       <div className="section-heading"><span>Persistent guides</span><small>{guides.length}</small></div>
       <div className="guide-add-actions"><button onClick={() => replaceGuides([...guides, { id: createId('guide'), orientation: 'vertical', position: document.artboard.width / 2, color: '#2fa7a0', locked: false }], 'Add vertical guide')}>+ Vertical</button><button onClick={() => replaceGuides([...guides, { id: createId('guide'), orientation: 'horizontal', position: document.artboard.height / 2, color: '#e65f7d', locked: false }], 'Add horizontal guide')}>+ Horizontal</button></div>
       <div className="guide-list">{guides.map((guide) => <div className="guide-row" key={guide.id}>
@@ -6125,7 +6161,7 @@ function RightSidebar({
             </div>
             {document.kind === "illustration" ? (
               <>
-                <ArtboardInspector key={`${document.id}:${document.artboard.width}:${document.artboard.height}:${document.artboard.background}:${document.artboard.dpi}`} document={document} />
+                <ArtboardInspector key={`${document.id}:artboard`} document={document} />
                 <IllustrationLayers document={document} />
                 <ObjectInspector document={document} />
               </>

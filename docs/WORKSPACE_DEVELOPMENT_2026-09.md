@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Artboard draft confirmation
+
+Artboard width, height and DPI keep text drafts until explicit Apply validates the existing integer limits. The draft captures the original complete artboard, document revision and apply callback at its first change, including background/alpha changes. Stable document identity keeps unfinished work through artboard refresh; Reset deliberately reads current state. Apply reads current draft refs synchronously, admits one pending transaction and holds artboard controls until confirmation. Refusal/uncertainty retains values and reports feedback; unmount retires replies and handlers. Pristine and numerically unchanged drafts create no history. Guides and snapping remain independent canonical operations.
+
 ### Confirmed typography fields
 
 Font family, font size, tracking, text-box dimensions and line height use confirmed drafts with stable object/range keys. Empty numeric input restores the original value without history; font names trim and validate the canonical 200-character nonempty limit. Numeric values retain fractions and use the displayed limits. Fields retain their original object callback through revisions, and range fields also capture the exact selection where typing began, rather than consulting a later selection at blur. Refused drafts remain until corrected or reset with Escape. Range changes deliberately select a different field identity. Disabled text fields have inert handlers, and the existing content/style pending gate remains authoritative.
@@ -460,3 +464,6 @@ September 29 text-inspector draft/selection ownership: 38 distinct focused inspe
 
 
 September 29 typography field confirmation: 46 distinct focused typography/content/color/shared-field checks plus typecheck/lint pass. Eight predecessor cases reproduce empty numeric writes, font/box source rebinding and a typed font size applied to a later selection. Corrected cases retain fractional drafts and original ranges/callbacks, stable field keys, explicit Escape reset and inert font handlers while content is unapplied. Existing content ownership, alpha/Undo and shared field normalization/keyboard cases remain passing. Native typing, selection, IME, focus, layout and IPC acceptance remains deferred.
+
+
+September 29 artboard draft confirmation: 35 distinct focused artboard/color/inspector-source checks plus typecheck/lint pass. Five predecessor cases reproduce stale duplicate Apply, a draft rebound to a newer document revision, empty input becoming zero, missing uncertainty feedback and dimension-driven remounting. Corrected coverage includes explicit Reset, normalized no-ops, snapshot-before-confirmation, pending Reset refusal and unmount retirement. Existing background/guide alpha and exact authored Undo checks pass. Native typing, focus, layout and IPC acceptance remains deferred.
