@@ -63,7 +63,8 @@ describe("selected-tileset exact-ID chooser", () => {
       "image-collection tile ID 1022, not selected",
     ]);
     expect(buttons.map((button) => button.props["aria-pressed"])).toEqual([false, true, false]);
-    expect(buttons.every((button) => button.props.type === "button" && button.props.tabIndex !== -1)).toBe(true);
+    expect(buttons.every((button) => button.props.type === "button")).toBe(true);
+    expect(buttons.map((button) => button.props.tabIndex)).toEqual([-1, 0, -1]);
     (buttons[2].props.onClick as () => void)();
     expect(selected).toEqual([1022]);
     expect(tileIds).toEqual(before);
@@ -84,7 +85,7 @@ describe("selected-tileset exact-ID chooser", () => {
     );
     expect(app).toContain('import { TilesetTileChooser } from "./components/TilesetTileChooser"');
     expect(tilesetPanel).toContain("const collectionTileIds = imageCollection ? imageCollectionTileIds(tileset) : undefined;");
-    expect(tilesetPanel).toContain("? collectionTileIds[0]");
+    expect(tilesetPanel.includes(": collectionTileIds[0]")).toBe(true);
     expect(tilesetPanel).toContain("Array.from({ length: Math.min(tileCount, 256) }, (_, id) => id)");
     expect(chooserWiring).toContain("tileIds={displayedTileIds}");
     expect(chooserWiring).toContain("selectedTileId={effectiveSelectedTileId}");

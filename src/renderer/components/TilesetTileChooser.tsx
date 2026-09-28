@@ -1,4 +1,6 @@
 import { Check } from "lucide-react";
+import type { KeyboardEvent } from "react";
+import { paletteNavigationIndex as gridNavigationIndex } from "../palette-navigation";
 
 export interface TilesetTileChooserProps {
   sourceKind: "atlas" | "image-collection";
@@ -21,10 +23,25 @@ export function TilesetTileChooser({
       </p>
     );
   }
+  const selectedIndex = Math.max(0, tileIds.indexOf(selectedTileId));
+  const onTileKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const grid = event.currentTarget.closest(".tile-definition-grid");
+    const buttons = Array.from(grid?.querySelectorAll<HTMLButtonElement>("button[data-tile-id]") ?? []);
+    if (!buttons.length) return;
+    const nextRow = buttons.findIndex((button) => button.offsetTop !== buttons[0].offsetTop);
+    const next = gridNavigationIndex(event.key, index, tileIds.length, nextRow > 0 ? nextRow : buttons.length);
+    if (next === undefined || !buttons[next]) return;
+    event.preventDefault(); event.stopPropagation();
+    if (next === index) return;
+    onSelect(tileIds[next]);
+    buttons[next].focus({ preventScroll: true });
+    buttons[next].scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
 
   return (
-    <div className="tile-definition-grid" role="group" aria-label={`${sourceLabel} tile IDs`}>
-      {tileIds.map((tileId) => {
+    <div className="tile-definition-grid" role="group" aria-label={`${sourceLabel} tile IDs`} aria-description="Use arrow keys to choose a tile. Home and End choose the first and last displayed tiles.">
+      {tileIds.map((tileId, index) => {
         const selected = tileId === selectedTileId;
         return (
           <button
@@ -33,7 +50,10 @@ export function TilesetTileChooser({
             className={selected ? "is-active" : undefined}
             aria-label={`${sourceLabel} tile ID ${tileId}, ${selected ? "selected" : "not selected"}`}
             aria-pressed={selected}
+            data-tile-id={tileId}
+            tabIndex={index === selectedIndex ? 0 : -1}
             onClick={() => onSelect(tileId)}
+            onKeyDown={(event) => onTileKeyDown(event, index)}
           >
             {selected && <span className="tile-definition-state" aria-hidden="true"><Check /></span>}
             <span className="tile-definition-id" aria-hidden="true">ID <strong>{tileId}</strong></span>
