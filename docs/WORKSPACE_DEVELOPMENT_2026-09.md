@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Dither input and preset-dialog ownership
+
+Phase fields leave handled/composing/modified Enter/Escape untouched. Plain Enter consumes propagation and blurs for the existing single commit; plain Escape consumes and resets, while Tab remains native. Preset Save validates the latest trimmed name and clears it synchronously only on success, preventing an older name or a repeated successful Save from being submitted. Refused names remain editable. Close and layout cleanup retire Save/Apply/Delete and input callbacks. Existing human-local preset limits and persistence semantics remain unchanged.
+
 ### Tile-animation transaction ownership
 
 Add, delete, numeric/collection edits, move buttons and drag reorder share one synchronous confirmation gate for the current tile animation. Pending controls are disabled, and old callbacks cannot dispatch another request before repaint. Source document/tileset revision changes and unmount retire earlier controls; drag still retains its exact original frames and commit callback. Refused and uncertain results produce local feedback without automatic retry, and old-source feedback cannot replace the current view. Numeric drafts, existing source-bound canonical replacement and the independent duration-aware preview remain intact.
@@ -565,3 +569,6 @@ September 29 stamp-library current preview ownership: 16 focused stamp-dialog/su
 
 
 September 29 tile-animation transaction ownership: 34 focused drag/editor/preview/source/numeric checks plus typecheck/lint pass. Five predecessor cases reproduce six overlapping control requests, drag plus Add overlap, old callbacks after source refresh, an uncaught rejected confirmation and post-unmount resubmission. Corrected cases hold all mutation routes, display refusal/uncertainty, permit explicit retry and retire stale controls/replies. Existing exact drag ordering, sparse controls, numeric drafts and preview timing remain covered. Native drag/focus/keyboard/IPC acceptance remains deferred.
+
+
+September 29 dither input and preset-dialog ownership: 14 distinct focused dither dialog/settings/preference checks pass, plus typecheck/lint and portability for 820 tracked + 1 untracked paths. Five new predecessor cases reproduce stale/empty/refused-name submission, repeated Close and handled Enter interception; the key matrix stops on its first handled event. Initial settings checks also expose two older literal-source assertions for loading and selection filtering; both are corrected to the existing implementation and the affected case passes. Final tests cover modifier/composition/Tab behavior, single Save, refusal retention and closed actions. These source checks do not establish native typing/focus/IME or restart-persistence acceptance.

@@ -1,0 +1,35 @@
+import type { ReactElement } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DitherPresetDialog } from '../../src/renderer/components/DitherPresetDialog';
+import type { OrderedDitherPreferences } from '../../src/common/ordered-dither-preferences';
+
+const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[] }));
+vi.mock('react', async (original) => ({
+  ...await original<typeof import('react')>(), useCallback: (callback: unknown) => callback,
+  useState: (initial: any) => { const index = hooks.cursor++; if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial; return [hooks.values[index], (value: any) => { hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }]; },
+  useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
+  useLayoutEffect: (setup: () => (() => void) | undefined) => { const index = hooks.cursor++; if (hooks.values[index]) return; hooks.values[index] = true; const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup); },
+}));
+afterEach(() => { hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; });
+function render(props: Parameters<typeof DitherPresetDialog>[0]) {
+  hooks.cursor = 0; const elements: ReactElement<any>[] = [];
+  const visit = (value: any) => { if (Array.isArray(value)) value.forEach(visit); else if (value?.props) { elements.push(value); visit(value.props.children); } }; visit(DitherPresetDialog(props));
+  return { input: elements.find((entry) => entry.type === 'input')!.props, form: elements.find((entry) => entry.type === 'form')!.props, close: elements.find((entry) => entry.type === 'button' && entry.props.children === 'Close')!.props, apply: elements.find((entry) => entry.props['aria-label'] === 'Apply dither preset Fine')!.props, remove: elements.find((entry) => entry.props['aria-label'] === 'Delete dither preset Fine')!.props };
+}
+const event = () => ({ preventDefault: vi.fn() });
+function props() { const current = { matrixSize: 4 as const, coverage: 0.5, phaseX: 0, phaseY: 0 }; const preferences: OrderedDitherPreferences = { current, presets: [{ ...current, id: 'fine', name: 'Fine' }], activePresetId: null }; return { preferences, onSave: vi.fn(() => true), onApply: vi.fn(), onDelete: vi.fn(), onClose: vi.fn() }; }
+
+describe('dither preset current name and lifetime', () => {
+  it('saves the current trimmed name once before repaint', () => {
+    const p = props(); const view = render(p); view.input.onChange({ target: { value: '  Crosshatch  ' } }); view.form.onSubmit(event()); view.form.onSubmit(event()); expect(p.onSave).toHaveBeenCalledExactlyOnceWith('Crosshatch'); expect(render(p).input.value).toBe('');
+  });
+  it('rejects newly emptied input rather than saving the previous name', () => {
+    const p = props(); render(p).input.onChange({ target: { value: 'Crosshatch' } }); const view = render(p); view.input.onChange({ target: { value: '' } }); view.form.onSubmit(event()); expect(p.onSave).not.toHaveBeenCalled();
+  });
+  it('retains a refused name until explicit correction and retry', () => {
+    const p = props(); p.onSave.mockReturnValue(false); const view = render(p); view.input.onChange({ target: { value: 'Crosshatch' } }); view.form.onSubmit(event()); expect(p.onSave).toHaveBeenCalledOnce(); expect(render(p).input.value).toBe('Crosshatch'); p.onSave.mockReturnValue(true); render(p).form.onSubmit(event()); expect(p.onSave).toHaveBeenCalledTimes(2); expect(render(p).input.value).toBe('');
+  });
+  it('closes once and retires saving, applying and deleting', () => {
+    const p = props(); render(p).input.onChange({ target: { value: 'Crosshatch' } }); const view = render(p); view.close.onClick(); view.close.onClick(); view.form.onSubmit(event()); view.apply.onClick(); view.remove.onClick(); expect(p.onClose).toHaveBeenCalledOnce(); expect(p.onSave).not.toHaveBeenCalled(); expect(p.onApply).not.toHaveBeenCalled(); expect(p.onDelete).not.toHaveBeenCalled();
+  });
+});

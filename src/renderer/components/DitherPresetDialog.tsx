@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, type FormEvent } from 'react';
+import { usePointerState } from '../canvas/use-pointer-state';
 import {
   MAX_ORDERED_DITHER_PRESETS,
   MAX_ORDERED_DITHER_PRESET_NAME_LENGTH,
@@ -38,11 +39,12 @@ export function OrderedDitherPhaseInput({ axis, draft, onDraftChange, onCommit, 
         onChange={(event) => onDraftChange(event.target.value)}
         onBlur={onCommit}
         onKeyDown={(event) => {
+          if (event.defaultPrevented || event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
           if (event.key === 'Enter') {
-            event.preventDefault();
+            event.preventDefault(); event.stopPropagation();
             event.currentTarget.blur();
           } else if (event.key === 'Escape') {
-            event.preventDefault();
+            event.preventDefault(); event.stopPropagation();
             onCancel();
           }
         }}
@@ -52,21 +54,26 @@ export function OrderedDitherPhaseInput({ axis, draft, onDraftChange, onCommit, 
 }
 
 export function DitherPresetDialog({ preferences, onSave, onApply, onDelete, onClose }: DitherPresetDialogProps) {
-  const [name, setName] = useState('');
+  const [name, setName, nameRef] = usePointerState('');
+  const alive = useRef(true);
+  useLayoutEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  const close = () => { if (alive.current) { alive.current = false; onClose(); } };
   const nameError = orderedDitherPresetNameError(name);
   const active = preferences.activePresetId === null
     ? undefined
     : preferences.presets.find((preset) => preset.id === preferences.activePresetId);
   const save = (event: FormEvent) => {
     event.preventDefault();
-    if (!nameError && onSave(name.trim())) setName('');
+    if (!alive.current || preferences.presets.length >= MAX_ORDERED_DITHER_PRESETS) return;
+    const currentName = nameRef.current.trim();
+    if (!orderedDitherPresetNameError(currentName) && onSave(currentName) && alive.current) setName('');
   };
   return (
     <EditorDialog
       title="Ordered dither presets"
       description="Saved locally across restarts. Reuse matrix, coverage, and matrix-local phase without carrying document palette choices."
       className="dither-preset-dialog"
-      onClose={onClose}
+      onClose={close}
     >
       <div className="dither-preset-body">
         <div className="dither-current-summary">
@@ -80,22 +87,22 @@ export function DitherPresetDialog({ preferences, onSave, onApply, onDelete, onC
             const isActive = preset.id === preferences.activePresetId;
             return (
               <div key={preset.id} className={`dither-preset-row ${isActive ? 'is-active' : ''}`}>
-                <button type="button" onClick={() => onApply(preset.id)} disabled={isActive} aria-label={`${isActive ? 'Current' : 'Apply'} dither preset ${preset.name}`}>
+                <button type="button" onClick={() => { if (alive.current) onApply(preset.id); }} disabled={isActive} aria-label={`${isActive ? 'Current' : 'Apply'} dither preset ${preset.name}`}>
                   <strong>{preset.name}</strong>
                   <small>{preset.matrixSize}×{preset.matrixSize} · {Math.round(preset.coverage * 100)}% · phase {preset.phaseX},{preset.phaseY}</small>
                 </button>
-                <button type="button" className="delete-dither-preset" onClick={() => onDelete(preset.id)} aria-label={`Delete dither preset ${preset.name}`}>Delete</button>
+                <button type="button" className="delete-dither-preset" onClick={() => { if (alive.current) onDelete(preset.id); }} aria-label={`Delete dither preset ${preset.name}`}>Delete</button>
               </div>
             );
           })}
         </div>
         <form className="save-dither-preset" onSubmit={save}>
-          <label className="dialog-field"><span>Preset name</span><input aria-label="New dither preset name" maxLength={MAX_ORDERED_DITHER_PRESET_NAME_LENGTH} value={name} onChange={(event) => setName(event.target.value)} placeholder="Crosshatch 50" /></label>
+          <label className="dialog-field"><span>Preset name</span><input aria-label="New dither preset name" maxLength={MAX_ORDERED_DITHER_PRESET_NAME_LENGTH} value={name} onChange={(event) => { if (alive.current) setName(event.target.value); }} placeholder="Crosshatch 50" /></label>
           <button type="submit" disabled={Boolean(nameError) || preferences.presets.length >= MAX_ORDERED_DITHER_PRESETS}>Save current settings</button>
         </form>
         {name && nameError && <p className="entry-dialog-error" role="alert">{nameError}</p>}
       </div>
-      <footer className="modal-footer"><button type="button" className="secondary-modal-button" onClick={onClose}>Close</button></footer>
+      <footer className="modal-footer"><button type="button" className="secondary-modal-button" onClick={close}>Close</button></footer>
     </EditorDialog>
   );
 }
