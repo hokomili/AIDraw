@@ -1,0 +1,89 @@
+import { createElement, type ReactElement } from 'react';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import ts from 'typescript';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { TileMapObject } from '@aidraw/core';
+import { TileMapObjectInspector } from '../../src/renderer/components/TileMapObjectInspector';
+
+const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[], writes: 0 }));
+vi.mock('react', async (original) => ({
+  ...await original<typeof import('react')>(),
+  useState: (initial: any) => { const index = hooks.cursor++; if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial; return [hooks.values[index], (value: any) => { hooks.writes++; hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }]; },
+  useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
+  useCallback: (callback: unknown) => callback,
+  useLayoutEffect: (setup: () => (() => void) | undefined) => { const index = hooks.cursor++; if (hooks.values[index]) return; hooks.values[index] = true; const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup); },
+}));
+afterEach(() => { hooks.cleanups.forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.cleanups = []; hooks.writes = 0; });
+function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)) return value.flatMap(descendants); return value?.props ? [value, ...descendants(value.props.children)] : []; }
+const flush = async () => { for (let index = 0; index < 6; index++) await Promise.resolve(); };
+function fixture(disabled = false) {
+  const object: TileMapObject = { id: 'door', type: 'tile', gid: 0xa000_0011, x: 12.5, y: 31, width: 24, height: 32, rotation: 15, name: 'Door', className: 'portal', properties: { target: 'north' } };
+  let resolve!: (value: boolean) => void; let reject!: (error: Error) => void;
+  const onReplace = vi.fn<(object: TileMapObject, label: string) => Promise<boolean>>(() => new Promise<boolean>((done, fail) => { resolve = done; reject = fail; })); const onInvalid = vi.fn();
+  let current = object; let currentCommit = onReplace;
+  const render = () => { hooks.cursor = 0; return descendants(TileMapObjectInspector({ object: current, identity: 'Actors · tile 0 · D+H', disabled, onReplace: currentCommit, onInvalid })); };
+  const field = (label: string) => render().find((element) => element.props['aria-label'] === label)!.props;
+  const button = (text: string) => render().find((element) => element.type === 'button' && element.props.children === text)!.props;
+  return { object, field, button, onReplace, onInvalid, propertyRow: (key: string) => render().find((element) => element.props.className === 'tile-object-property-main' && element.props.children[0].props.children === key)!.props, setSource: (next: TileMapObject, commit = onReplace) => { current = next; currentCommit = commit; }, resolve: (value: boolean) => resolve(value), reject: () => reject(new Error('Reply lost')) };
+}
+describe('tile-object edit confirmation', () => {
+  it('retains exact typed property text through pending and refusal, clearing only confirmed Set', async () => {
+    const f = fixture(); f.field('Tile object property name').onChange({ target: { value: '  cost  ' } }); f.field('Tile object property type').onChange({ target: { value: 'number' } }); f.field('Tile object property value').onChange({ target: { value: '03.5' } });
+    f.button('Set').onClick(); expect(f.field('Tile object property name').value).toBe('  cost  '); expect(f.field('Tile object property value').value).toBe('03.5');
+    expect(f.onReplace.mock.calls[0][0]).toEqual({ ...f.object, properties: { target: 'north', cost: 3.5 } });
+    f.resolve(false); await flush(); expect(f.field('Tile object property value').value).toBe('03.5'); expect(f.onInvalid).toHaveBeenCalledWith(expect.stringMatching(/not applied/i));
+    f.button('Set').onClick(); f.resolve(true); await flush(); expect(f.field('Tile object property name').value).toBe(''); expect(f.field('Tile object property value').value).toBe('');
+  });
+
+  it('reads current pre-repaint drafts and serializes geometry, Set and Delete', async () => {
+    const f = fixture(); const apply = f.button('Apply tile object fields'); const remove = f.field('Delete tile object property target');
+    f.field('Tile object X').onChange({ target: { value: '14.25' } }); f.field('Tile object name').onChange({ target: { value: 'Gate' } }); apply.onClick(); apply.onClick(); remove.onClick();
+    expect(f.onReplace).toHaveBeenCalledExactlyOnceWith({ ...f.object, x: 14.25, name: 'Gate' }, 'Edit tile object');
+    f.field('Tile object X').onChange({ target: { value: '99' } }); expect(f.field('Tile object X').value).toBe('14.25');
+    f.resolve(true); await flush();
+  });
+
+  it('preserves unrelated drafts on property deletion and contains uncertain completion', async () => {
+    const f = fixture(); f.field('Tile object property name').onChange({ target: { value: 'later' } }); f.field('Tile object property value').onChange({ target: { value: 'unfinished' } });
+    f.field('Delete tile object property target').onClick(); f.resolve(true); await flush();
+    expect(f.field('Tile object property name').value).toBe('later'); expect(f.field('Tile object property value').value).toBe('unfinished');
+    f.button('Set').onClick(); f.reject(); await flush(); expect(f.onInvalid).toHaveBeenCalledWith(expect.stringMatching(/could not be confirmed/i)); expect(f.onReplace).toHaveBeenCalledTimes(2);
+  });
+
+  it('retires delayed completion and saved controls on unmount', async () => {
+    const f = fixture(); f.field('Tile object property name').onChange({ target: { value: 'cost' } }); const button = f.button('Set'); button.onClick();
+    hooks.cleanups.forEach((cleanup) => cleanup()); const writes = hooks.writes; f.resolve(true); await flush(); button.onClick();
+    expect(hooks.writes).toBe(writes); expect(f.onReplace).toHaveBeenCalledOnce(); expect(f.onInvalid).not.toHaveBeenCalled();
+  });
+
+  it('retains both drafts through source updates without rebasing their original callbacks', async () => {
+    const f = fixture(); f.field('Tile object X').onChange({ target: { value: '14' } }); f.field('Tile object property name').onChange({ target: { value: 'cost' } }); f.field('Tile object property value').onChange({ target: { value: '3' } });
+    const newer = vi.fn<(object: TileMapObject, label: string) => Promise<boolean>>(async () => true);
+    f.setSource({ ...f.object, x: 20, properties: { target: 'south' } }, newer);
+    expect(f.field('Tile object X').value).toBe('14'); expect(f.field('Tile object property value').value).toBe('3');
+    f.button('Set').onClick(); expect(f.onReplace.mock.calls[0][0].properties).toEqual({ target: 'north', cost: '3' }); f.resolve(false); await flush();
+    f.button('Apply tile object fields').onClick(); expect(f.onReplace.mock.calls[1][0]).toMatchObject({ x: 14, properties: { target: 'north' } }); f.resolve(false); await flush(); expect(newer).not.toHaveBeenCalled();
+    f.button('Reset tile object fields').onClick(); f.button('Reset property draft').onClick(); expect(f.field('Tile object X').value).toBe('20'); expect(f.field('Tile object property value').value).toBe('');
+    f.field('Tile object X').onChange({ target: { value: '21' } }); f.button('Apply tile object fields').onClick(); await flush(); expect(newer).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ x: 21, properties: { target: 'south' } }), 'Edit tile object');
+  });
+
+  it('treats selecting an existing property as a fresh edit of the current source', async () => {
+    const f = fixture(); f.field('Tile object property name').onChange({ target: { value: 'old draft' } });
+    const newer = vi.fn<(object: TileMapObject, label: string) => Promise<boolean>>(async () => true); f.setSource({ ...f.object, properties: { target: 'south', cost: 4 } }, newer);
+    f.propertyRow('target').onClick(); expect(f.field('Tile object property value').value).toBe('south'); f.field('Tile object property value').onChange({ target: { value: 'east' } }); f.button('Set').onClick(); await flush();
+    expect(newer).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ properties: { target: 'east', cost: 4 } }), 'Edit tile object property'); expect(f.onReplace).not.toHaveBeenCalled();
+  });
+
+  it('keeps a source refresh mounted while isolating documents with cloned IDs', () => {
+    const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'); const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX); let expression = '';
+    const visit = (node: ts.Node) => { if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(parsed) === 'TileMapObjectInspector') expression = node.getText(parsed); ts.forEachChild(node, visit); }; visit(parsed);
+    const key = (id: string, revision: number) => (runInNewContext(ts.transpileModule(`(${expression})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { React: { createElement }, TileMapObjectInspector, document: { id }, asset: { id: 'map', revision }, selectedLayer: { id: 'layer' }, selectedTileObject: { id: 'object' }, tileObjectIdentity: 'Door', tileObjectLayerError: undefined, replaceTileObject: vi.fn() }) as ReactElement).key;
+    expect(key('first', 0)).toBe(key('first', 1)); expect(key('first', 0)).not.toBe(key('second', 0));
+  });
+
+  it('guards disabled handlers as well as their native controls', () => {
+    const f = fixture(true); f.field('Tile object name').onChange({ target: { value: 'Changed' } }); f.button('Apply tile object fields').onClick(); f.field('Delete tile object property target').onClick();
+    expect(f.onReplace).not.toHaveBeenCalled(); expect(f.field('Tile object name').value).toBe('Door');
+  });
+});

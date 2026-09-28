@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
+import { usePointerState } from '../canvas/use-pointer-state';
 import type { TileMapObject } from '@aidraw/core';
 import {
   deleteTileObjectProperty,
@@ -7,6 +8,10 @@ import {
 } from '../../common/tile-object-authoring';
 
 type PropertyType = 'string' | 'number' | 'boolean';
+
+function fieldsFor(object: TileMapObject) {
+  return { x: String(object.x), y: String(object.y), width: String(object.width), height: String(object.height), rotation: String(object.rotation), name: object.name, className: object.className };
+}
 
 function propertyType(value: string | number | boolean): PropertyType {
   if (typeof value === 'number') return 'number';
@@ -42,74 +47,89 @@ export function TileMapObjectInspector({
   object: TileMapObject;
   identity: string;
   disabled?: boolean;
-  onReplace: (object: TileMapObject, label: string) => void;
+  onReplace: (object: TileMapObject, label: string) => Promise<boolean> | boolean | undefined;
   onInvalid: (message: string) => void;
 }) {
-  const [x, setX] = useState(String(object.x));
-  const [y, setY] = useState(String(object.y));
-  const [width, setWidth] = useState(String(object.width));
-  const [height, setHeight] = useState(String(object.height));
-  const [rotation, setRotation] = useState(String(object.rotation));
-  const [name, setName] = useState(object.name);
-  const [className, setClassName] = useState(object.className);
-  const [propertyName, setPropertyName] = useState('');
-  const [propertyTypeChoice, setPropertyTypeChoice] = useState<PropertyType>('string');
-  const [propertyValue, setPropertyValue] = useState('');
-
-  const resetDraft = () => {
-    setX(String(object.x)); setY(String(object.y)); setWidth(String(object.width)); setHeight(String(object.height));
-    setRotation(String(object.rotation)); setName(object.name); setClassName(object.className);
+  type Source = { object: TileMapObject; commit: typeof onReplace };
+  type FieldDraft = { values: ReturnType<typeof fieldsFor>; source: Source };
+  type PropertyDraft = { name: string; type: PropertyType; value: string; source?: Source };
+  const [fieldDraft, setFields, fieldsRef] = usePointerState<FieldDraft | undefined>(undefined);
+  const fields = fieldDraft?.values ?? fieldsFor(object);
+  const [property, setPropertyDraft, propertyRef] = usePointerState<PropertyDraft>({ name: '', type: 'string', value: '' });
+  const [pending, setPending, pendingRef] = usePointerState(false);
+  const mounted = useRef(true);
+  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const { x, y, width, height, rotation, name, className } = fields;
+  const { name: propertyName, type: propertyTypeChoice, value: propertyValue } = property;
+  const unavailable = () => disabled || !mounted.current || pendingRef.current;
+  const setField = (field: keyof typeof fields, value: string) => { if (!unavailable()) setFields((current) => ({ values: { ...(current?.values ?? fieldsFor(object)), [field]: value }, source: current?.source ?? { object, commit: onReplace } })); };
+  const changeProperty = (patch: Partial<typeof property>) => { if (!unavailable()) setPropertyDraft((current) => ({ ...current, ...patch, source: current.source ?? { object, commit: onReplace } })); };
+  const replace = async (next: TileMapObject, label: string, source: Source, onConfirmed?: () => void) => {
+    if (unavailable()) return;
+    if (sameEditableFields(next, source.object)) { onConfirmed?.(); return; }
+    setPending(true);
+    try {
+      const confirmed = await source.commit(next, label);
+      if (!mounted.current) return;
+      if (confirmed) onConfirmed?.();
+      else onInvalid('The tile object edit was not applied. Your drafts are retained; Reset discards them and uses the current object.');
+    } catch {
+      if (mounted.current) onInvalid('The tile object edit could not be confirmed. Check the current object before trying again.');
+    } finally { if (mounted.current) setPending(false); }
   };
   const applyFields = () => {
+    if (unavailable()) return;
+    const edit = fieldsRef.current; if (!edit) return;
+    const draft = edit.values;
     try {
-      const next = editTileObject(object, {
-        x: numberDraft(x, 'Tile-object X'), y: numberDraft(y, 'Tile-object Y'), width: numberDraft(width, 'Tile-object width'), height: numberDraft(height, 'Tile-object height'), rotation: numberDraft(rotation, 'Tile-object clockwise rotation'),
-        name, className, properties: object.properties,
+      const next = editTileObject(edit.source.object, {
+        x: numberDraft(draft.x, 'Tile-object X'), y: numberDraft(draft.y, 'Tile-object Y'), width: numberDraft(draft.width, 'Tile-object width'), height: numberDraft(draft.height, 'Tile-object height'), rotation: numberDraft(draft.rotation, 'Tile-object clockwise rotation'),
+        name: draft.name, className: draft.className, properties: edit.source.object.properties,
       });
-      if (sameEditableFields(next, object)) { resetDraft(); return; }
-      onReplace(next, 'Edit tile object');
+      void replace(next, 'Edit tile object', edit.source, () => setFields(undefined));
     } catch (error) {
       onInvalid(error instanceof Error ? error.message : 'The tile object fields are invalid.');
     }
   };
   const setProperty = () => {
+    if (unavailable()) return;
+    const draft = propertyRef.current; const source = draft.source ?? { object, commit: onReplace };
     try {
-      const exactExistingKey = Object.hasOwn(object.properties, propertyName);
-      const effectiveKey = exactExistingKey ? propertyName : propertyName.trim();
-      const next = setTileObjectProperty(object, propertyName, propertyTypeChoice, propertyValue);
-      if (sameEditableFields(next, object)) { setPropertyName(''); setPropertyValue(''); return; }
-      onReplace(next, Object.hasOwn(object.properties, effectiveKey) ? 'Edit tile object property' : 'Add tile object property');
-      setPropertyName(''); setPropertyValue('');
+      const exactExistingKey = Object.hasOwn(source.object.properties, draft.name);
+      const effectiveKey = exactExistingKey ? draft.name : draft.name.trim();
+      const next = setTileObjectProperty(source.object, draft.name, draft.type, draft.value);
+      void replace(next, Object.hasOwn(source.object.properties, effectiveKey) ? 'Edit tile object property' : 'Add tile object property', source, () => setPropertyDraft((current) => ({ ...current, name: '', value: '', source: undefined })));
     } catch (error) {
       onInvalid(error instanceof Error ? error.message : 'The tile object property is invalid.');
     }
   };
 
-  return <section className="tile-object-inspector" aria-label="Selected tile object">
+  return <section className="tile-object-inspector" aria-label="Selected tile object" aria-busy={pending}>
     <div className="section-heading"><span>Tile object</span><small>{identity}</small></div>
     <p className="tile-object-identity">Tile identity and transformed GID are fixed. Use the canvas Tile object tool to create another tile.</p>
     <div className="tile-object-field-grid">
-      <label className="field"><span>X</span><input aria-label="Tile object X" type="number" value={x} disabled={disabled} onChange={(event) => setX(event.target.value)} /></label>
-      <label className="field"><span>Y</span><input aria-label="Tile object Y" type="number" value={y} disabled={disabled} onChange={(event) => setY(event.target.value)} /></label>
-      <label className="field"><span>Width</span><input aria-label="Tile object width" type="number" min="1" value={width} disabled={disabled} onChange={(event) => setWidth(event.target.value)} /></label>
-      <label className="field"><span>Height</span><input aria-label="Tile object height" type="number" min="1" value={height} disabled={disabled} onChange={(event) => setHeight(event.target.value)} /></label>
-      <label className="field"><span>Clockwise rotation</span><input aria-label="Tile object clockwise rotation" type="number" value={rotation} disabled={disabled} onChange={(event) => setRotation(event.target.value)} /></label>
-      <label className="field"><span>Name</span><input aria-label="Tile object name" maxLength={200} value={name} disabled={disabled} onChange={(event) => setName(event.target.value)} /></label>
-      <label className="field"><span>Class</span><input aria-label="Tile object class" maxLength={200} value={className} disabled={disabled} onChange={(event) => setClassName(event.target.value)} /></label>
+      <label className="field"><span>X</span><input aria-label="Tile object X" type="number" value={x} disabled={disabled} readOnly={pending} onChange={(event) => setField('x', event.target.value)} /></label>
+      <label className="field"><span>Y</span><input aria-label="Tile object Y" type="number" value={y} disabled={disabled} readOnly={pending} onChange={(event) => setField('y', event.target.value)} /></label>
+      <label className="field"><span>Width</span><input aria-label="Tile object width" type="number" min="1" value={width} disabled={disabled} readOnly={pending} onChange={(event) => setField('width', event.target.value)} /></label>
+      <label className="field"><span>Height</span><input aria-label="Tile object height" type="number" min="1" value={height} disabled={disabled} readOnly={pending} onChange={(event) => setField('height', event.target.value)} /></label>
+      <label className="field"><span>Clockwise rotation</span><input aria-label="Tile object clockwise rotation" type="number" value={rotation} disabled={disabled} readOnly={pending} onChange={(event) => setField('rotation', event.target.value)} /></label>
+      <label className="field"><span>Name</span><input aria-label="Tile object name" maxLength={200} value={name} disabled={disabled} readOnly={pending} onChange={(event) => setField('name', event.target.value)} /></label>
+      <label className="field"><span>Class</span><input aria-label="Tile object class" maxLength={200} value={className} disabled={disabled} readOnly={pending} onChange={(event) => setField('className', event.target.value)} /></label>
     </div>
-    <div className="tile-object-actions"><button type="button" disabled={disabled} onClick={applyFields}>Apply tile object fields</button></div>
+    <div className="tile-object-actions"><button type="button" disabled={disabled || pending || !fieldDraft} onClick={() => { if (!unavailable()) setFields(undefined); }}>Reset tile object fields</button><button type="button" disabled={disabled || pending} onClick={applyFields}>Apply tile object fields</button></div>
     <div className="section-heading"><span>Typed properties</span><small>{Object.keys(object.properties).length}</small></div>
     <div className="tile-object-property-editor">
-      <input aria-label="Tile object property name" placeholder="name" maxLength={200} value={propertyName} disabled={disabled} onChange={(event) => setPropertyName(event.target.value)} />
-      <select aria-label="Tile object property type" value={propertyTypeChoice} disabled={disabled} onChange={(event) => { const next = event.target.value as PropertyType; setPropertyTypeChoice(next); if (next === 'boolean' && propertyValue !== 'true' && propertyValue !== 'false') setPropertyValue('false'); }}><option value="string">String</option><option value="number">Number</option><option value="boolean">Boolean</option></select>
+      <input aria-label="Tile object property name" placeholder="name" maxLength={200} value={propertyName} disabled={disabled} readOnly={pending} onChange={(event) => changeProperty({ name: event.target.value })} />
+      <select aria-label="Tile object property type" value={propertyTypeChoice} disabled={disabled || pending} onChange={(event) => { const next = event.target.value as PropertyType; const value = propertyRef.current.value; changeProperty({ type: next, value: next === 'boolean' && value !== 'true' && value !== 'false' ? 'false' : value }); }}><option value="string">String</option><option value="number">Number</option><option value="boolean">Boolean</option></select>
       {propertyTypeChoice === 'boolean'
-        ? <select aria-label="Tile object property value" value={propertyValue} disabled={disabled} onChange={(event) => setPropertyValue(event.target.value)}><option value="false">false</option><option value="true">true</option></select>
-        : <input aria-label="Tile object property value" value={propertyValue} disabled={disabled} onChange={(event) => setPropertyValue(event.target.value)} />}
-      <button type="button" disabled={disabled || (!Object.hasOwn(object.properties, propertyName) && !propertyName.trim())} onClick={setProperty}>Set</button>
+        ? <select aria-label="Tile object property value" value={propertyValue} disabled={disabled || pending} onChange={(event) => changeProperty({ value: event.target.value })}><option value="false">false</option><option value="true">true</option></select>
+        : <input aria-label="Tile object property value" value={propertyValue} disabled={disabled} readOnly={pending} onChange={(event) => changeProperty({ value: event.target.value })} />}
+      <button type="button" className="tile-object-property-reset" disabled={disabled || pending || !property.source} onClick={() => { if (!unavailable()) setPropertyDraft({ name: '', type: property.type, value: '' }); }}>Reset property draft</button>
+      <button type="button" disabled={disabled || pending || (!Object.hasOwn(object.properties, propertyName) && !propertyName.trim())} onClick={setProperty}>Set</button>
     </div>
     <div className="tile-object-property-list">{Object.entries(object.properties).map(([key, value]) => <div key={key}>
-      <button type="button" className="tile-object-property-main" disabled={disabled} onClick={() => { setPropertyName(key); setPropertyTypeChoice(propertyType(value)); setPropertyValue(String(value)); }}><strong>{key}</strong><span>{propertyType(value)} · {String(value)}</span></button>
-      <button type="button" disabled={disabled} aria-label={`Delete tile object property ${key}`} onClick={() => onReplace(deleteTileObjectProperty(object, key), 'Delete tile object property')}>×</button>
+      <button type="button" className="tile-object-property-main" disabled={disabled || pending} onClick={() => { if (!unavailable()) setPropertyDraft({ name: key, type: propertyType(value), value: String(value), source: { object, commit: onReplace } }); }}><strong>{key}</strong><span>{propertyType(value)} · {String(value)}</span></button>
+      <button type="button" disabled={disabled || pending} aria-label={`Delete tile object property ${key}`} onClick={() => { if (!unavailable()) void replace(deleteTileObjectProperty(object, key), 'Delete tile object property', { object, commit: onReplace }); }}>×</button>
     </div>)}</div>
   </section>;
 }

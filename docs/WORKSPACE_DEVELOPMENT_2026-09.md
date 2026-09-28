@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Tile-object drafts
+
+Tile-object geometry and typed-property edits capture their original object snapshot and revision-bound callback at the first draft change. The editor stays mounted across map revisions while document/map/layer/object identity isolates separate targets. Pristine fields follow the current object; unfinished drafts survive refresh and cannot silently rebase. Reset discards a draft and uses current state, while selecting an existing property deliberately begins a new edit from that displayed source. All geometry/Set/Delete actions share one synchronous pending gate, read the latest text before repaint, retain refused/uncertain drafts and retire on layout cleanup. Only confirmed Set clears its own property draft; deleting another property leaves other drafts alone. Existing validation, exact imported property keys, fixed GID/type and canonical replacement/Undo remain authority.
+
 ### Sprite canvas sizing
 
 The sprite size editor scopes its draft to the exact document, sprite and committed dimensions. Resize reads both latest draft strings synchronously, submits at most one pending request and leaves those fields read-only until it settles. Only confirmed success normalizes the displayed strings; refused or uncertain replies retain input with visible feedback and no automatic retry. Layout cleanup retires old controls and completion. Existing dimension normalization, top-left crop/expansion, source-revision checks and canonical resize/Undo remain unchanged.
@@ -392,3 +396,6 @@ September 29 text-range RGB alpha: 21 focused inspector/kernel/layout checks plu
 
 
 September 29 sprite size confirmation: 19 distinct focused sizing/component/source checks plus typecheck/lint pass. Four predecessor cases reproduce stale duplicate submissions, premature draft normalization, missing uncertain-result feedback and a draft key shared across cloned IDs in different documents. Corrected coverage also checks read-only pending fields, explicit retry and unmount retirement. One old literal key assertion was removed because the new behavior-level isolation case covers it; its remaining predecessor-route case then passed alone. Native size editing, focus and IPC acceptance remain deferred.
+
+
+September 29 tile-object draft confirmation and refresh: 18 distinct focused component/source/reducer checks plus typecheck/lint and portability (810 tracked + 1 untracked path) pass. Five predecessor cases reproduce early clearing, stale pre-repaint geometry, missing uncertain-result feedback, unmounted callbacks and disabled-handler dispatch. Added refresh cases cover original callback ownership, Reset, deliberate existing-property selection and document-isolated stable keys; the actual parent callback returns canonical false/true and preserves exact authored Undo. Reset actions wrap and occupy separate grid rows by source review. Native property/geometry input, focus, layout and IPC acceptance remain deferred.

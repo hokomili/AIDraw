@@ -2,10 +2,11 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HUMAN_ACTOR, applyTransaction, createId, createPixelDocument, nowIso, type CanvasOperation, type CanvasTransaction, type PixelDocument, type PixelSprite } from '@aidraw/core';
+import { HUMAN_ACTOR, applyTransaction, createId, createPixelDocument, nowIso, type CanvasOperation, type CanvasTransaction, type PixelDocument, type PixelSprite, type TileMapObject } from '@aidraw/core';
 import { useEditorStore } from '../../src/renderer/store';
 import type { AIDrawDesktopAPI, WorkspaceSnapshot } from '../../src/common/contracts';
 import { mapObjectLayerWriteError } from '../../src/renderer/map-object-editing';
+import { requireWritableTileObject } from '../../src/common/tile-object-authoring';
 import { moveLayerTreeEntry } from '../../src/common/layer-tree';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
@@ -55,6 +56,20 @@ describe('pixel layer inspector source admission', () => {
     const current = f.current().pixelAssets[f.asset.id]; if (current.type !== 'sprite') throw new Error('Expected sprite'); expect(current.layers[layer.id].name).toBe('Renamed');
     const restored = applyTransaction(f.current(), f.result().inverse).document as PixelDocument; const original = restored.pixelAssets[f.asset.id]; if (original.type !== 'sprite') throw new Error('Expected sprite'); expect(original.layers).toEqual(f.asset.layers);
   });
+  it('returns tile-object refusal and confirmation with exact authored Undo', async () => {
+    const f = fixture('tilemap'); if (f.asset.type !== 'tilemap') throw new Error('Expected map');
+    const layer = f.asset.layers[f.asset.layerIds[0]]; layer.type = 'object'; delete layer.chunks;
+    const object: TileMapObject = { id: 'door', type: 'tile', gid: 1, x: 0, y: 0, width: 16, height: 16, rotation: 0, name: 'Door', className: '', properties: { cost: 1 } };
+    layer.objects = [object]; f.setLive(structuredClone(f.document)); Object.assign(f.context, { selectedLayer: layer, requireWritableTileObject, Error });
+    const replace = callback('replaceTileObject', f.context); const next = { ...object, properties: { cost: 2 } };
+    f.requests.mockResolvedValueOnce({ status: 'conflict', message: 'Source changed' });
+    expect(await replace(next, 'Edit property')).toBe(false); expect(f.current()).toEqual(f.document);
+    expect(await replace(next, 'Edit property')).toBe(true);
+    const changed = f.current().pixelAssets[f.asset.id]; if (changed.type !== 'tilemap') throw new Error('Expected map'); expect(changed.layers[layer.id].objects).toEqual([next]);
+    const restored = (applyTransaction(f.current(), f.result().inverse).document as PixelDocument).pixelAssets[f.asset.id];
+    expect(restored).toEqual({ ...f.asset, revision: restored.revision, updatedAt: restored.updatedAt });
+  });
+
   it('binds object-layer content to the same observed document revision', async () => {
     const f = fixture('tilemap'); if (f.asset.type !== 'tilemap') throw new Error('Expected map'); const layer = f.asset.layers[f.asset.layerIds[0]]; layer.type = 'object'; layer.objects = []; delete layer.chunks;
     f.setLive(structuredClone(f.document)); await f.updateLayer(layer, { objects: [{ id: 'shape', type: 'rectangle', x: 0, y: 0, width: 8, height: 8, properties: {} }] }, 'Add object');
