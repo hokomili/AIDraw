@@ -4,7 +4,7 @@ import ts from 'typescript';
 import { applyTransaction, createId, createIllustrationDocument, HUMAN_ACTOR, IDENTITY_TRANSFORM, nowIso, type ShapeObject } from '@aidraw/core';
 import { describe, expect, it, vi } from 'vitest';
 import { createIllustrationClipboardActions } from '../../src/renderer/illustration-clipboard';
-import type { WorkspaceSnapshot } from '../../src/common/contracts';
+import type { ApplyTransactionResponse, WorkspaceSnapshot } from '../../src/common/contracts';
 
 type ClipboardState = ReturnType<Parameters<typeof createIllustrationClipboardActions>[0]['getState']>;
 
@@ -33,12 +33,13 @@ function fixture() {
   const listeners = new Set<(state: ClipboardState) => void>();
   const update = (values: Partial<ClipboardState>) => { Object.assign(state, values); listeners.forEach((listener) => listener(state)); };
   const copySelection = vi.fn(() => copy.promise);
-  const actions = createIllustrationClipboardActions({ getState: () => state, subscribe: (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; }, copySelection });
+  const paste = deferred<ApplyTransactionResponse>(); const pasteClipboard = vi.fn(() => paste.promise);
+  const actions = createIllustrationClipboardActions({ getState: () => state, subscribe: (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; }, copySelection, pasteClipboard });
   class Element {}
   const run = keyHandler({ deleteActions: { cancel: vi.fn() }, clipboardActions: actions, window: { aidraw: { copySelection } }, document: { querySelector: () => null }, useEditorStore: { getState: () => state }, HTMLInputElement: Element, HTMLTextAreaElement: Element, HTMLSelectElement: Element, HTMLElement: Element, shortcutActionForEvent: () => undefined });
   const key = (key: string, repeat = false) => run({ key, repeat, ctrlKey: true, metaKey: false, shiftKey: false, target: {}, preventDefault: vi.fn() });
   const cut = () => key('x');
-  return { state, copy, copySelection, cut, key, document, actions, apply, update, listeners };
+  return { state, copy, copySelection, cut, key, document, actions, apply, update, listeners, paste, pasteClipboard };
 }
 
 describe('illustration Cut keyboard ownership (source callbacks)', () => {
@@ -106,5 +107,26 @@ describe('illustration Cut keyboard ownership (source callbacks)', () => {
     const layer = undone.layers[before.layerIds[0]]; const originalLayer = before.layers[before.layerIds[0]];
     if (layer.type !== 'vector' || originalLayer.type !== 'vector') throw new Error('Expected vector layers');
     expect(layer.objectIds).toEqual(originalLayer.objectIds);
+  });
+
+  it('binds Paste to the displayed document, excludes held repeats and reports confirmed success', async () => {
+    const f = fixture(); f.key('v'); f.key('v', true); expect(f.pasteClipboard).toHaveBeenCalledExactlyOnceWith({ documentId: f.document.id, revision: f.document.revision });
+    expect(f.state.notify).not.toHaveBeenCalled(); f.paste.resolve({ status: 'committed' }); await flush(); expect(f.state.notify).toHaveBeenCalledWith('Pasted editable artwork.', 'success'); expect(f.apply).not.toHaveBeenCalled();
+  });
+
+  it('retires pending Cut before Paste and waits for the previous clipboard transfer to finish', async () => {
+    const f = fixture(); f.cut(); f.key('v'); expect(f.pasteClipboard).not.toHaveBeenCalled(); f.copy.resolve({ copied: true }); await flush(); expect(f.apply).not.toHaveBeenCalled();
+    f.key('v'); expect(f.pasteClipboard).toHaveBeenCalledOnce(); f.key('c'); expect(f.copySelection).toHaveBeenCalledOnce(); f.paste.resolve({ status: 'committed' }); await flush();
+  });
+
+  it('reports an uncertain Paste reply without replay, then permits explicit retry', async () => {
+    const f = fixture(); f.key('v'); f.paste.reject(new Error('Reply lost')); await flush(); expect(f.state.notify).toHaveBeenCalledWith(expect.stringContaining('Paste completion could not be confirmed'), 'warning'); expect(f.pasteClipboard).toHaveBeenCalledOnce();
+    f.pasteClipboard.mockResolvedValueOnce({ status: 'conflict', message: 'Changed document' }); f.key('v'); await flush(); expect(f.pasteClipboard).toHaveBeenCalledTimes(2); expect(f.state.notify).toHaveBeenCalledWith('Changed document', 'warning');
+  });
+
+  it.each(['document', 'dispose'] as const)('suppresses a successful Paste notice after %s changes', async (change) => {
+    const f = fixture(); f.key('v');
+    if (change === 'document') f.update({ snapshot: { ...f.state.snapshot!, activeDocumentId: 'other', activeDocument: { ...f.document, id: 'other' } } }); else f.actions.dispose();
+    f.paste.resolve({ status: 'committed' }); await flush(); expect(f.state.notify).not.toHaveBeenCalled();
   });
 });

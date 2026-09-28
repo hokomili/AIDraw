@@ -400,7 +400,7 @@ export interface AIDrawDesktopAPI {
   importSpriteSheet(selectionId: Id, options: SpriteSheetSliceOptions): Promise<SpriteSheetImportResult>;
   exportActiveDocument(format: ExportFormat, options?: ExportOptions): Promise<{ exported: boolean; filePath?: string; warnings: string[]; reportId?: Id; cancelled?: boolean }>;
   copySelection(objectIds: Id[], source?: ClipboardSelectionSource): Promise<{ copied: boolean; kind?: string }>;
-  pasteClipboard(): Promise<ApplyTransactionResponse>;
+  pasteClipboard(source?: ClipboardSelectionSource): Promise<ApplyTransactionResponse>;
   writeClipboardText(text: string): Promise<{ copied: true }>;
   writePixelSelectionClipboard(fragment: PixelSelectionFragment): Promise<{ copied: true }>;
   readPixelSelectionClipboard(request?: PixelSelectionPngPasteRequest): Promise<PixelSelectionClipboardReadResult>;

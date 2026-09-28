@@ -5930,6 +5930,7 @@ export function App() {
       getState: useEditorStore.getState,
       subscribe: useEditorStore.subscribe,
       copySelection: (ids, source) => window.aidraw.copySelection(ids, source),
+      pasteClipboard: (source) => window.aidraw.pasteClipboard(source),
     });
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return;
@@ -6013,18 +6014,7 @@ export function App() {
           window.dispatchEvent(new CustomEvent("aidraw:pixel-selection-command", { detail: "paste" }));
           return;
         }
-        void window.aidraw
-          .pasteClipboard()
-          .then((response) =>
-            useEditorStore
-              .getState()
-              .notify(
-                response.status === "committed"
-                  ? "Pasted editable artwork."
-                  : (response.message ?? "Nothing to paste."),
-                response.status === "committed" ? "success" : "warning",
-              ),
-          );
+        if (!event.repeat) void clipboardActions.paste();
       }
       if (event.key.toLowerCase() === "a" && useEditorStore.getState().snapshot?.activeDocument?.kind === "pixel") {
         event.preventDefault();

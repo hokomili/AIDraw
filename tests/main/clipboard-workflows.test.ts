@@ -132,6 +132,42 @@ function workflowDependencies(
 }
 
 describe('clipboard workflows', () => {
+  it('refuses malformed or stale Paste bindings before reading the clipboard', async () => {
+    const { document } = illustrationFixture(); const dependencies = workflowDependencies(document); const readHtml = vi.spyOn(dependencies.clipboard, 'readHtml'); const apply = vi.spyOn(dependencies, 'apply');
+    for (const source of [null, {}, { documentId: 'other', revision: 0 }, { documentId: document.id, revision: document.revision + 1 }, { documentId: document.id, revision: 0, extra: true }]) {
+      await expect(pasteFromClipboard(dependencies, source)).resolves.toMatchObject({ status: 'conflict' });
+    }
+    expect(readHtml).not.toHaveBeenCalled(); expect(apply).not.toHaveBeenCalled();
+    await expect(pasteFromClipboard(dependencies, { documentId: document.id, revision: document.revision })).resolves.toMatchObject({ status: 'conflict', message: 'Clipboard has no AIDraw objects or image.' }); expect(readHtml).toHaveBeenCalledOnce();
+  });
+
+  it('lets canonical revision admission reject a change queued after clipboard planning', async () => {
+    const { document, shape } = illustrationFixture(); const latest = { ...document, revision: document.revision + 1 };
+    const html = serializeAIDrawClipboardHtml(exportIllustrationFragment(document, [shape.id]), '<svg></svg>');
+    const dependencies = workflowDependencies(document, { html, apply: async (transaction) => {
+      try { applyTransaction(latest, transaction); return { status: 'committed' }; }
+      catch (error) { return { status: 'conflict', message: (error as Error).message }; }
+    } });
+    await expect(pasteFromClipboard(dependencies)).resolves.toMatchObject({ status: 'conflict' }); expect(Object.keys(latest.objects)).toEqual([shape.id]);
+  });
+
+  it('binds a pasted illustration fragment to its planning document revision', async () => {
+    const { document, shape } = illustrationFixture(); const apply = vi.fn(async () => ({ status: 'committed' as const }));
+    const html = serializeAIDrawClipboardHtml(exportIllustrationFragment(document, [shape.id]), '<svg></svg>');
+    await pasteFromClipboard(workflowDependencies(document, { html, apply }));
+    expect(apply).toHaveBeenCalledWith(expect.objectContaining({ documentId: document.id, expectedDocumentRevision: document.revision }));
+  });
+
+  it.each(['revision', 'document', 'closed'] as const)('refuses a delayed PNG plan after %s changes before conversion completes', async (change) => {
+    const original = createPixelDocument('sprite'); let live: AIDrawDocument | undefined = original; let finish!: (changes: Array<{ x: number; y: number; index: number }>) => void;
+    const quantizePng = vi.fn(() => new Promise<Array<{ x: number; y: number; index: number }>>((resolve) => { finish = resolve; }));
+    const apply = vi.fn(async () => ({ status: 'committed' as const }));
+    const dependencies = workflowDependencies(original, { png: tinyPng(), quantizePng, apply }); dependencies.getActiveDocument = () => live;
+    const pending = pasteFromClipboard(dependencies); expect(quantizePng).toHaveBeenCalledOnce();
+    live = change === 'closed' ? undefined : change === 'document' ? { ...original, id: 'other' } : { ...original, revision: original.revision + 1 }; finish([{ x: 0, y: 0, index: 1 }]);
+    await expect(pending).resolves.toMatchObject({ status: 'conflict' }); expect(apply).not.toHaveBeenCalled();
+  });
+
   it('binds a guarded copy to the requested document and revision before rendering or writing', async () => {
     const { document, shape } = illustrationFixture(); const write = vi.fn(); const renderPng = vi.fn(async () => tinyPng().bytes);
     const dependencies = workflowDependencies(document, { write, renderPng });
@@ -159,6 +195,9 @@ describe('clipboard workflows', () => {
     const preload = await readFile(new URL('../../src/preload/preload.ts', import.meta.url), 'utf8');
     const main = await readFile(new URL('../../src/main/main.ts', import.meta.url), 'utf8');
     expect(preload.includes('ipcRenderer.invoke(IPC.copySelection, objectIds, source)')).toBe(true);
+    expect(preload.includes('ipcRenderer.invoke(IPC.pasteClipboard, source)')).toBe(true);
+    expect(main.includes('pasteFromClipboard(clipboardDependencies(), source)')).toBe(true);
+    expect(main.includes('handle(IPC.pasteClipboard, (_event, source?: unknown) => pasteClipboard(source))')).toBe(true);
     expect(main.includes('copySelectionToClipboard(clipboardDependencies(), objectIds, source)')).toBe(true);
     expect(main.includes('copySelection(Array.isArray(objectIds) ? objectIds : [], source)')).toBe(true);
   });

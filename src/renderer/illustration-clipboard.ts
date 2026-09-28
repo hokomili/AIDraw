@@ -8,6 +8,7 @@ interface ClipboardHost {
   getState(): ClipboardState;
   subscribe(listener: (state: ClipboardState) => void): () => void;
   copySelection: AIDrawDesktopAPI['copySelection'];
+  pasteClipboard: AIDrawDesktopAPI['pasteClipboard'];
 }
 
 /** One transfer at a time; cancellation retires deletion, not an in-flight OS write. */
@@ -19,6 +20,26 @@ export function createIllustrationClipboardActions(host: ClipboardHost) {
   return {
     cancel() { retire(); },
     dispose() { disposed = true; retire(); unsubscribe(); },
+    async paste(): Promise<void> {
+      if (disposed) return;
+      retire();
+      if (pending) {
+        host.getState().notify('The previous clipboard transfer is still finishing. Try again when it completes.', 'info');
+        return;
+      }
+      const state = host.getState(); const document = state.snapshot?.activeDocument;
+      if (document?.kind !== 'illustration') return;
+      pending = true;
+      try {
+        const response = await host.pasteClipboard({ documentId: document.id, revision: document.revision });
+        if (!disposed && host.getState().snapshot?.activeDocument?.id === document.id) {
+          const committed = response.status === 'committed' || response.status === 'duplicate';
+          state.notify(committed ? 'Pasted editable artwork.' : (response.message ?? 'Nothing to paste.'), committed ? 'success' : 'warning');
+        }
+      } catch {
+        if (!disposed) state.notify('Paste completion could not be confirmed. Check the document before trying again.', 'warning');
+      } finally { pending = false; }
+    },
     async copy(cut: boolean): Promise<void> {
       if (disposed) return;
       if (pending) {

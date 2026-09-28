@@ -295,11 +295,7 @@ export function clipboardPngAsset(input: ClipboardPng): DocumentAsset {
   return asset;
 }
 
-export async function copySelectionToClipboard(
-  dependencies: ClipboardWorkflowDependencies,
-  objectIds: string[],
-  source?: unknown,
-): Promise<{ copied: boolean; kind?: string }> {
+function assertClipboardSource(document: AIDrawDocument | undefined, source: unknown): void {
   if (source !== undefined) {
     const expected = source as Partial<ClipboardSelectionSource> | null;
     if (!expected || typeof expected !== 'object' || Array.isArray(expected)
@@ -309,11 +305,19 @@ export async function copySelectionToClipboard(
       throw new Error('Clipboard source must identify an exact document and revision.');
     }
   }
-  const document = dependencies.getActiveDocument();
   const expected = source as ClipboardSelectionSource | undefined;
   if (expected && (document?.id !== expected.documentId || document.revision !== expected.revision)) {
-    throw new Error('The document changed before the clipboard copy began. Copy the current selection again.');
+    throw new Error('The document changed before the clipboard transfer began. Copy the current selection again.');
   }
+}
+
+export async function copySelectionToClipboard(
+  dependencies: ClipboardWorkflowDependencies,
+  objectIds: string[],
+  source?: unknown,
+): Promise<{ copied: boolean; kind?: string }> {
+  const document = dependencies.getActiveDocument();
+  assertClipboardSource(document, source);
   if (!document) return { copied: false };
   let fragment: AIDrawFragment;
   let standardDocument: AIDrawDocument;
@@ -344,9 +348,13 @@ export async function copySelectionToClipboard(
 
 export async function pasteFromClipboard(
   dependencies: ClipboardWorkflowDependencies,
+  source?: unknown,
 ): Promise<ApplyTransactionResponse> {
   const document = dependencies.getActiveDocument();
+  try { assertClipboardSource(document, source); }
+  catch (error) { return { status: 'conflict', message: error instanceof Error ? error.message : 'Invalid clipboard source.' }; }
   if (!document) return { status: 'conflict', message: 'No active document.' };
+  const expected = { documentId: document.id, revision: document.revision };
   const parsed = parseAIDrawClipboardHtml(dependencies.clipboard.readHtml());
   if (parsed.status === 'invalid') return { status: 'conflict', message: parsed.message };
   const operations: CanvasOperation[] = [];
@@ -396,8 +404,11 @@ export async function pasteFromClipboard(
       }
     }
   }
+  try { assertClipboardSource(dependencies.getActiveDocument(), expected); }
+  catch { return { status: 'conflict', message: 'The document changed while preparing the clipboard paste. Paste again into the current document.' }; }
   const transaction: CanvasTransaction = {
     id: createId('tx'), clientOperationId: createId('clipboard'), documentId: document.id, actor: HUMAN_ACTOR,
+    expectedDocumentRevision: expected.revision,
     label: 'Paste', createdAt: nowIso(), operations, playback: { mode: 'instant', speed: 1 },
   };
   return dependencies.apply(transaction);

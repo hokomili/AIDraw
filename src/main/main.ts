@@ -431,7 +431,7 @@ function clipboardDependencies(): ClipboardWorkflowDependencies {
 }
 
 const copySelection = (objectIds: string[], source?: unknown) => copySelectionToClipboard(clipboardDependencies(), objectIds, source);
-const pasteClipboard = () => pasteFromClipboard(clipboardDependencies());
+const pasteClipboard = (source?: unknown) => pasteFromClipboard(clipboardDependencies(), source);
 const writePixelSelectionClipboard = (value: unknown) => copyPixelSelectionToClipboard(clipboardDependencies(), value);
 const readPixelSelectionClipboard = (request?: unknown) => readPixelSelectionFromClipboard(clipboardDependencies(), request);
 
@@ -697,7 +697,7 @@ function registerIpc(): void {
     return { exported: true, filePath: target, warnings: artifact.report.warnings, reportId: report.id };
   });
   handle(IPC.copySelection, (_event, objectIds: string[], source?: unknown) => copySelection(Array.isArray(objectIds) ? objectIds : [], source));
-  handle(IPC.pasteClipboard, () => pasteClipboard());
+  handle(IPC.pasteClipboard, (_event, source?: unknown) => pasteClipboard(source));
   handle(IPC.writeClipboardText, (_event, value: unknown) => writeClipboardText(clipboard, value));
   handle(IPC.writePixelSelectionClipboard, (_event, value: unknown) => writePixelSelectionClipboard(value));
   handle(IPC.readPixelSelectionClipboard, (_event, request?: unknown) => readPixelSelectionClipboard(request));
