@@ -4159,7 +4159,8 @@ function TilesetPanel({
   const [propertyName, setPropertyName] = useState("");
   const [propertyValue, setPropertyValue] = useState("");
   const [selectedWangSetId, setSelectedWangSetId] = useState<string>();
-  const [drawingOffsetDraft, setDrawingOffsetDraft] = useState<{ tilesetId: string; revision: number; x: string; y: string }>();
+  const [drawingOffsetDraft, setDrawingOffsetDraft, drawingOffsetDraftRef] = usePointerState<{ tilesetId: string; revision: number; x: string; y: string } | undefined>(undefined);
+  const [drawingOffsetPending, setDrawingOffsetPending, drawingOffsetPendingRef] = usePointerState(false);
   const [sourceOpening, setSourceOpening] = useState<ImageCollectionSourceOpening>();
   const [tileMoveOpening, setTileMoveOpening] = useState<ImageCollectionTileMoveOpening>();
   const runTilesetAction = async (run: () => Promise<boolean> | boolean | undefined, onConfirmed: () => void) => {
@@ -4281,27 +4282,44 @@ function TilesetPanel({
     if (!imageCollection) next.tiles[effectiveSelectedTileId] = { ...structuredClone(selectedTile), ...patch };
     replace(next, label);
   };
-  const currentDrawingOffsetDraft = drawingOffsetDraft?.tilesetId === tileset.id && drawingOffsetDraft.revision === tileset.revision
-    ? drawingOffsetDraft
+  const getDrawingOffsetDraft = () => drawingOffsetDraftRef.current?.tilesetId === tileset.id
+    ? drawingOffsetDraftRef.current
     : { tilesetId: tileset.id, revision: tileset.revision, x: String(tileset.tileOffset.x), y: String(tileset.tileOffset.y) };
-  const parsedDrawingOffset = { x: Number(currentDrawingOffsetDraft.x), y: Number(currentDrawingOffsetDraft.y) };
-  const drawingOffsetDraftIsValid = [currentDrawingOffsetDraft.x, currentDrawingOffsetDraft.y].every((value) => value.trim())
-    && [parsedDrawingOffset.x, parsedDrawingOffset.y].every((value) => Number.isInteger(value) && Math.abs(value) <= MAX_TILESET_DRAWING_OFFSET);
-  const drawingOffsetDraftMatchesTileset = drawingOffsetDraftIsValid
+  const parseDrawingOffsetDraft = (draft: { x: string; y: string }) => {
+    const x = Number(draft.x); const y = Number(draft.y);
+    return [draft.x, draft.y].every((value) => value.trim())
+      && [x, y].every((value) => Number.isInteger(value) && Math.abs(value) <= MAX_TILESET_DRAWING_OFFSET) ? { x, y } : undefined;
+  };
+  const currentDrawingOffsetDraft = getDrawingOffsetDraft();
+  const parsedDrawingOffset = parseDrawingOffsetDraft(currentDrawingOffsetDraft);
+  const drawingOffsetDraftIsStale = currentDrawingOffsetDraft.revision !== tileset.revision;
+  const drawingOffsetDraftMatchesTileset = Boolean(parsedDrawingOffset
     && parsedDrawingOffset.x === tileset.tileOffset.x
-    && parsedDrawingOffset.y === tileset.tileOffset.y;
-  const applyDrawingOffset = () => {
-    const { x, y } = parsedDrawingOffset;
-    if (!drawingOffsetDraftIsValid) {
+    && parsedDrawingOffset.y === tileset.tileOffset.y);
+  const applyDrawingOffset = async () => {
+    if (drawingOffsetPendingRef.current || !tilesetActionLifetime.current.mounted) return;
+    const submitted = getDrawingOffsetDraft();
+    if (submitted.revision !== tileset.revision) {
+      notify("The tileset changed while you were editing. Reset the offset fields to the current values before applying.", "warning");
+      return;
+    }
+    const offset = parseDrawingOffsetDraft(submitted);
+    if (!offset) {
       notify(`Tileset drawing offsets must be whole pixels from −${MAX_TILESET_DRAWING_OFFSET.toLocaleString("en-US")} to ${MAX_TILESET_DRAWING_OFFSET.toLocaleString("en-US")}.`, "warning");
       return;
     }
-    if (drawingOffsetDraftMatchesTileset) {
+    const { x, y } = offset;
+    if (x === tileset.tileOffset.x && y === tileset.tileOffset.y) {
       setDrawingOffsetDraft(undefined);
       return;
     }
-    setDrawingOffsetDraft(undefined);
-    replace({ ...tileset, tileOffset: { x, y } }, "Change tileset drawing offset");
+    setDrawingOffsetPending(true);
+    try {
+      if (await replace({ ...tileset, tileOffset: { x, y } }, "Change tileset drawing offset")
+        && tilesetActionLifetime.current.mounted && drawingOffsetDraftRef.current === submitted) setDrawingOffsetDraft(undefined);
+    } catch {
+      if (tilesetActionLifetime.current.mounted && drawingOffsetDraftRef.current === submitted) notify("The drawing offset could not be confirmed. Check the tileset before trying again.", "warning");
+    } finally { if (tilesetActionLifetime.current.mounted) setDrawingOffsetPending(false); }
   };
   const appendSource = async (opening: ImageCollectionSourceOpening, { sourceIds }: { sourceIds: string[] }) => {
     const active = useEditorStore.getState().snapshot?.activeDocument;
@@ -4685,19 +4703,20 @@ function TilesetPanel({
         onChange={(properties, action) => updateTile({ collisions: selectedTile.collisions.map((entry) => entry.id === selectedCollision.id ? { ...entry, properties } : entry) }, action === "set" ? "Set collision property" : "Delete collision property")}
       />}
       <div className="section-heading"><span>Drawing offset</span><small>map pixels</small></div>
-      <div className="two-fields">
+      <div className="two-fields" aria-busy={drawingOffsetPending}>
         {(["x", "y"] as const).map((axis) => (
           <label className="field" key={axis}>
             <span>{axis.toUpperCase()} · {axis === "x" ? "right" : "down"} positive</span>
             <input
-              key={`${tileset.id}:${tileset.revision}:offset-${axis}`}
+              key={`${tileset.id}:offset-${axis}`}
               aria-label={`Tileset drawing offset ${axis.toUpperCase()}`}
               type="number"
               min={-MAX_TILESET_DRAWING_OFFSET}
               max={MAX_TILESET_DRAWING_OFFSET}
               step={1}
+              readOnly={drawingOffsetPending}
               value={currentDrawingOffsetDraft[axis]}
-              onChange={(event) => setDrawingOffsetDraft({ ...currentDrawingOffsetDraft, [axis]: event.currentTarget.value })}
+              onChange={(event) => { if (!drawingOffsetPendingRef.current) setDrawingOffsetDraft({ ...getDrawingOffsetDraft(), [axis]: event.currentTarget.value }); }}
               onKeyDown={(event) => {
                 if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.key !== "Enter") return;
                 event.preventDefault();
@@ -4708,7 +4727,8 @@ function TilesetPanel({
           </label>
         ))}
       </div>
-      <div className="tileset-actions"><button disabled={drawingOffsetDraftMatchesTileset} onClick={applyDrawingOffset}>Apply drawing offset</button></div>
+      <div className="tileset-actions"><button disabled={drawingOffsetDraftMatchesTileset || drawingOffsetDraftIsStale} aria-disabled={drawingOffsetPending} onClick={applyDrawingOffset}>{drawingOffsetPending ? "Applying offset…" : "Apply drawing offset"}</button><button disabled={!drawingOffsetDraft} aria-disabled={drawingOffsetPending} onClick={() => { if (!drawingOffsetPendingRef.current) setDrawingOffsetDraft(undefined); }}>Reset offset</button></div>
+      {drawingOffsetDraftIsStale && !drawingOffsetPending && <p className="fine-print" role="alert">The tileset changed. Your offset draft is retained; Reset offset loads the current values.</p>}
       <p className="fine-print">Moves this tileset’s tile-layer sprite artwork without moving map cells, grid geometry, or collision data.</p>
       {!imageCollection && <>
       <div className="section-heading"><span>Tile-object alignment</span><small>Tiled anchor</small></div>
