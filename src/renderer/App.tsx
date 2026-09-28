@@ -191,7 +191,8 @@ import type {
   PixelLinkAction,
   SpriteSheetSelection,
 } from "../common/contracts";
-import { calculateSpriteSheetLayout, type SpriteSheetSliceOptions } from "../common/sprite-sheet";
+import type { SpriteSheetSliceOptions } from "../common/sprite-sheet";
+import { prepareSpriteSheetDraft, type SpriteSheetNumberDrafts, type SpriteSheetNumberKey } from "./sprite-sheet-draft";
 import { IllustrationCanvas } from "./canvas/IllustrationCanvas";
 import { PixelCanvas } from "./canvas/PixelCanvas";
 import { useEditorStore, type EditorTool } from "./store";
@@ -1406,37 +1407,49 @@ function DocumentTabs() {
 
 function SpriteSheetImportDialog({ selection, onClose }: { selection: SpriteSheetSelection; onClose: () => void }) {
   const notify = useEditorStore((state) => state.notify);
-  const [options, setOptions] = useState<SpriteSheetSliceOptions>({ frameWidth: selection.suggestedFrameWidth, frameHeight: selection.suggestedFrameHeight, marginX: 0, marginY: 0, spacingX: 0, spacingY: 0, order: "rows", durationMs: 100, trimTransparent: false, skipEmpty: false });
-  const [busy, setBusy] = useState(false); const [submitError, setSubmitError] = useState<string>();
-  const layoutState = useMemo(() => { try { return { layout: calculateSpriteSheetLayout(selection.width, selection.height, options) }; } catch (error) { return { error: error instanceof Error ? error.message : String(error) }; } }, [options, selection.height, selection.width]);
-  const setNumber = (key: keyof SpriteSheetSliceOptions, value: string) => setOptions((current) => ({ ...current, [key]: value === "" && key === "frameCount" ? undefined : Number(value) }));
+  const [options, setOptions, optionsRef] = usePointerState<SpriteSheetSliceOptions>({ frameWidth: selection.suggestedFrameWidth, frameHeight: selection.suggestedFrameHeight, marginX: 0, marginY: 0, spacingX: 0, spacingY: 0, order: "rows", durationMs: 100, trimTransparent: false, skipEmpty: false });
+  const [numbers, setNumbers, numbersRef] = usePointerState<SpriteSheetNumberDrafts>({});
+  const [busy, setBusy, busyRef] = usePointerState(false); const [submitError, setSubmitError] = useState<string>();
+  const active = useRef(true);
+  useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const close = () => { if (active.current) { active.current = false; onClose(); } };
+  const available = () => active.current && !busyRef.current;
+  const layoutState = useMemo(() => prepareSpriteSheetDraft(selection.width, selection.height, options, numbers), [numbers, options, selection.height, selection.width]);
+  const setNumber = (key: SpriteSheetNumberKey, value: string) => { if (available()) { setNumbers((current) => ({ ...current, [key]: value })); setSubmitError(undefined); } };
+  const changeOptions = (update: Partial<SpriteSheetSliceOptions>) => { if (available()) { setOptions((current) => ({ ...current, ...update })); setSubmitError(undefined); } };
   const submit = async () => {
-    if (!layoutState.layout || busy) return; setBusy(true); setSubmitError(undefined);
+    if (!available()) return;
+    const current = prepareSpriteSheetDraft(selection.width, selection.height, optionsRef.current, numbersRef.current);
+    if (!current.layout || !current.options) { setSubmitError(current.error); return; }
+    setBusy(true); setSubmitError(undefined);
     try {
-      const result = await window.aidraw.importSpriteSheet(selection.id, options);
-      if (result.imported) { notify(`Imported ${layoutState.layout.frames.length} sprite-sheet cell${layoutState.layout.frames.length === 1 ? "" : "s"}. ${result.warnings.join(" ")}`, result.warnings.length ? "warning" : "success"); onClose(); }
-    } catch (error) { setSubmitError(error instanceof Error ? error.message : String(error)); }
-    finally { setBusy(false); }
+      const result = await window.aidraw.importSpriteSheet(selection.id, current.options);
+      if (!active.current) return;
+      if (result.imported) { notify(`Imported ${current.layout.frames.length} sprite-sheet cell${current.layout.frames.length === 1 ? "" : "s"}. ${result.warnings.join(" ")}`, result.warnings.length ? "warning" : "success"); close(); }
+      else if (!result.cancelled) setSubmitError(result.warnings.join(" ") || "The sprite sheet was not imported. Your slice settings are retained.");
+    } catch (error) { if (active.current) setSubmitError(`Import completion could not be confirmed. Check the document tabs before trying again. ${error instanceof Error ? error.message : String(error)}`); }
+    finally { if (active.current) setBusy(false); }
   };
-  return <ModalShell title={`Slice sprite sheet · ${selection.name}`} description={`${selection.width} × ${selection.height}px · selection expires at ${new Date(selection.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`} onClose={onClose} className="sprite-sheet-dialog">
-    <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+  return <ModalShell title={`Slice sprite sheet · ${selection.name}`} description={`${selection.width} × ${selection.height}px · selection expires at ${new Date(selection.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`} onClose={close} className="sprite-sheet-dialog">
+    <form noValidate aria-busy={busy} onSubmit={(event) => { event.preventDefault(); void submit(); }}>
       <div className="sprite-sheet-dialog-body">
         <div className="sprite-sheet-preview"><svg viewBox={`0 0 ${selection.width} ${selection.height}`} preserveAspectRatio="xMidYMid meet" aria-label="Sprite-sheet slice preview"><image href={selection.previewDataUrl} x="0" y="0" width={selection.width} height={selection.height} />{layoutState.layout?.frames.slice(0, 512).map((frame) => <rect key={frame.index} x={frame.x} y={frame.y} width={frame.width} height={frame.height} />)}</svg><small>{layoutState.layout ? `${layoutState.layout.frames.length} of ${layoutState.layout.availableFrames} cells · ${layoutState.layout.columns} columns × ${layoutState.layout.rows} rows` : layoutState.error}</small></div>
         <div className="sprite-sheet-fields">
-          <label className="dialog-field"><span>Frame width</span><div className="unit-input"><input autoFocus type="number" min="1" max="8192" value={options.frameWidth} onChange={(event) => setNumber("frameWidth", event.target.value)} /><em>px</em></div></label>
-          <label className="dialog-field"><span>Frame height</span><div className="unit-input"><input type="number" min="1" max="8192" value={options.frameHeight} onChange={(event) => setNumber("frameHeight", event.target.value)} /><em>px</em></div></label>
-          <label className="dialog-field"><span>Margin X</span><input type="number" min="0" max="8191" value={options.marginX} onChange={(event) => setNumber("marginX", event.target.value)} /></label>
-          <label className="dialog-field"><span>Margin Y</span><input type="number" min="0" max="8191" value={options.marginY} onChange={(event) => setNumber("marginY", event.target.value)} /></label>
-          <label className="dialog-field"><span>Spacing X</span><input type="number" min="0" max="8191" value={options.spacingX} onChange={(event) => setNumber("spacingX", event.target.value)} /></label>
-          <label className="dialog-field"><span>Spacing Y</span><input type="number" min="0" max="8191" value={options.spacingY} onChange={(event) => setNumber("spacingY", event.target.value)} /></label>
-          <label className="dialog-field"><span>Frame count</span><input type="number" min="1" max="4096" placeholder="All cells" value={options.frameCount ?? ""} onChange={(event) => setNumber("frameCount", event.target.value)} /></label>
-          <label className="dialog-field"><span>Read order</span><select value={options.order} onChange={(event) => setOptions({ ...options, order: event.target.value as SpriteSheetSliceOptions["order"] })}><option value="rows">Rows first</option><option value="columns">Columns first</option></select></label>
-          <label className="dialog-field"><span>Frame duration</span><div className="unit-input"><input type="number" min="1" max="60000" value={options.durationMs} onChange={(event) => setNumber("durationMs", event.target.value)} /><em>ms</em></div></label>
-          <div className="sprite-sheet-toggles"><label><input type="checkbox" checked={options.trimTransparent} onChange={(event) => setOptions({ ...options, trimTransparent: event.target.checked })} /><span><strong>Trim shared transparent border</strong><small>Keeps every frame aligned to one common crop.</small></span></label><label><input type="checkbox" checked={options.skipEmpty} onChange={(event) => setOptions({ ...options, skipEmpty: event.target.checked })} /><span><strong>Skip empty cells</strong><small>Fully transparent cells do not become frames.</small></span></label></div>
+          <label className="dialog-field"><span>Frame width</span><div className="unit-input"><input autoFocus type="number" min="1" max="8192" value={numbers.frameWidth ?? String(options.frameWidth)} readOnly={busy} onChange={(event) => setNumber("frameWidth", event.target.value)} /><em>px</em></div></label>
+          <label className="dialog-field"><span>Frame height</span><div className="unit-input"><input type="number" min="1" max="8192" value={numbers.frameHeight ?? String(options.frameHeight)} readOnly={busy} onChange={(event) => setNumber("frameHeight", event.target.value)} /><em>px</em></div></label>
+          <label className="dialog-field"><span>Margin X</span><input type="number" min="0" max="8191" value={numbers.marginX ?? String(options.marginX)} readOnly={busy} onChange={(event) => setNumber("marginX", event.target.value)} /></label>
+          <label className="dialog-field"><span>Margin Y</span><input type="number" min="0" max="8191" value={numbers.marginY ?? String(options.marginY)} readOnly={busy} onChange={(event) => setNumber("marginY", event.target.value)} /></label>
+          <label className="dialog-field"><span>Spacing X</span><input type="number" min="0" max="8191" value={numbers.spacingX ?? String(options.spacingX)} readOnly={busy} onChange={(event) => setNumber("spacingX", event.target.value)} /></label>
+          <label className="dialog-field"><span>Spacing Y</span><input type="number" min="0" max="8191" value={numbers.spacingY ?? String(options.spacingY)} readOnly={busy} onChange={(event) => setNumber("spacingY", event.target.value)} /></label>
+          <label className="dialog-field"><span>Frame count</span><input type="number" min="1" max="4096" placeholder="All cells" value={numbers.frameCount ?? (options.frameCount === undefined ? "" : String(options.frameCount))} readOnly={busy} onChange={(event) => setNumber("frameCount", event.target.value)} /></label>
+          <label className="dialog-field"><span>Read order</span><select value={options.order} disabled={busy} onChange={(event) => changeOptions({ order: event.target.value as SpriteSheetSliceOptions["order"] })}><option value="rows">Rows first</option><option value="columns">Columns first</option></select></label>
+          <label className="dialog-field"><span>Frame duration</span><div className="unit-input"><input type="number" min="1" max="60000" value={numbers.durationMs ?? String(options.durationMs)} readOnly={busy} onChange={(event) => setNumber("durationMs", event.target.value)} /><em>ms</em></div></label>
+          <div className="sprite-sheet-toggles"><label><input type="checkbox" checked={options.trimTransparent} disabled={busy} onChange={(event) => changeOptions({ trimTransparent: event.target.checked })} /><span><strong>Trim shared transparent border</strong><small>Keeps every frame aligned to one common crop.</small></span></label><label><input type="checkbox" checked={options.skipEmpty} disabled={busy} onChange={(event) => changeOptions({ skipEmpty: event.target.checked })} /><span><strong>Skip empty cells</strong><small>Fully transparent cells do not become frames.</small></span></label></div>
         </div>
         {(submitError || layoutState.error) && <p className="entry-dialog-error" role="alert">{submitError ?? layoutState.error}</p>}
       </div>
-      <footer className="modal-footer"><button type="button" className="secondary-modal-button" onClick={onClose}>Cancel</button><button type="submit" className="primary-modal-button" disabled={busy || !layoutState.layout}>{busy ? "Importing…" : "Create animated sprite"}</button></footer>
+      {busy && <p className="entry-dialog-error" role="status">Closing this dialog does not stop the import.</p>}
+      <footer className="modal-footer"><button type="button" className="secondary-modal-button" onClick={close}>Cancel</button><button type="submit" className="primary-modal-button" disabled={busy || !layoutState.layout}>{busy ? "Importing…" : "Create animated sprite"}</button></footer>
     </form>
   </ModalShell>;
 }
@@ -1686,7 +1699,7 @@ function TopBar({
           <Redo2 size={17} />
         </button>
       </div>
-      {spriteSheetSelection && <SpriteSheetImportDialog selection={spriteSheetSelection} onClose={() => setSpriteSheetSelection(undefined)} />}
+      {spriteSheetSelection && <SpriteSheetImportDialog key={spriteSheetSelection.id} selection={spriteSheetSelection} onClose={() => setSpriteSheetSelection((current) => current === spriteSheetSelection ? undefined : current)} />}
       <DocumentTabs />
       <div className="topbar-right">
         <button
