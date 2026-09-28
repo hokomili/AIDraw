@@ -67,8 +67,8 @@ describe('map projection source parity', () => {
     expect(interactive).toContain('selectScopedMapTileId({ documentId: document.id, mapId: tilemap.id, tilesetId: tileObjectTileset.id }, tileObjectTileset, event.target.value)');
     expect(interactive).toContain("applyGuarded('Place Current tile stamp', operations, pendingMapTilePlan.expectedDocumentRevision)");
     expect(interactive).toContain('await applyGuarded(label, operations, pendingMapTilePlan.expectedDocumentRevision)');
-    expect(interactive).toContain("const activeTileStamp = activeTileStampId === 'builtin-tile'");
-    expect(interactive).toContain('onChange={(event) => setActiveTileStampId(event.target.value)}');
+    expect(interactive).toContain('const activeTileStamp = resolveReusableStamp(document.tileStamps, tileStampChoice)');
+    expect(interactive).toContain('onChange={(event) => setTileStampChoice(reusableStampChoiceFromValue(event.target.value))}');
     expect(interactive).toContain('tilesetTileSourceAssetId(resolved.tileset, visibleLocalId)');
     expect(headless).toContain('tilesetTileSourceAssetId(resolved.tileset, renderedLocalId)');
     expect(app).toContain('nextTilesetFirstGid(assets.filter((asset): asset is PixelTileset => asset.type === "tileset"))');

@@ -1,5 +1,7 @@
 # Architecture
 
+Reusable stamp choices distinguish an explicit built-in tool from a saved stamp ID. The select element encodes saved IDs separately, so even IDs such as `builtin-plus`, `builtin-tile`, `builtin` or `saved:prefix` remain independently selectable. Choosing Built-in plus or Current tile remains explicit as the library changes; initial and removed-saved choices retain the existing first-stamp fallback. This is renderer-local selection only.
+
 The font editor retains the exact observed source behind its local drafts across structurally identical document snapshots. A changed same-ID font keeps those drafts visible and blocks selected-font mutations until explicit Reload replaces them; creating a separate font remains independent. Accepted edits advance the retained source only for that same source visit, so old callbacks cannot revive a previous font or overwrite a later reload. Rename and glyph drafts remain independent when the other is applied. Explicit reload resets both drafts and deletion confirmations; no file-format change is involved.
 
 The bitmap-font library shares one synchronous pending guard across creation, deletion, rename and glyph actions. Fields, font/character choices and glyph-cell editing stay fixed while applying, while Close remains available. Close/unmount retires the old opening's automatic close; canvas create/delete follow-ups select a font only for their original keyed library opening, and rename no longer rewrites selection. Canonical revision checks still decide whether a dispatched transaction commits.

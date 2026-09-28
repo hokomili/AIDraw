@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { usePointerState } from './use-pointer-state';
 import { createSpriteFrameActionGuard } from '../sprite-frame-action';
 import { useSpriteTimeline } from '../use-sprite-timeline';
+import { resolveReusableStamp, reusableStampChoiceFromValue, reusableStampOptionValue, type ReusableStampChoice } from '../stamp-selection';
 import { resolveWritableMapTileLayer } from './map-layer-target';
 import { isMapCanvasTool } from '../map-tool-availability';
 import { mapObjectLayerWriteError } from '../map-object-editing';
@@ -299,11 +300,13 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const [clipboardAvailable, setClipboardAvailable] = useState(Boolean(localSelectionClipboard));
   const [mapObjectGesture, setMapObjectGesture, mapObjectGestureRef] = usePointerState<MapObjectGesture | undefined>(undefined);
   const [stampPreview, setStampPreview, stampPreviewRef] = usePointerState<Array<PixelPoint & { index: number }>>([]);
-  const [activeStampId, setActiveStampId] = useState<string>();
+  const [stampChoice, setStampChoice] = useState<ReusableStampChoice>();
+  const setActiveStampId = (id: string | undefined) => setStampChoice(id === undefined ? undefined : { kind: 'saved', id });
   const [stampCaptureOpen, setStampCaptureOpen] = useState(false);
   const [stampLibraryOpen, setStampLibraryOpen] = useState(false);
   const [tileStampPreview, setTileStampPreview, tileStampPreviewRef] = usePointerState<Array<PixelPoint & { gid: number }>>([]);
-  const [activeTileStampId, setActiveTileStampId] = useState<string>();
+  const [tileStampChoice, setTileStampChoice] = useState<ReusableStampChoice>();
+  const setActiveTileStampId = (id: string | undefined) => setTileStampChoice(id === undefined ? undefined : { kind: 'saved', id });
   const [lockPromise, setLockPromise, lockPromiseRef] = usePointerState<Promise<{ acquired: boolean; lockId?: string }> | undefined>(undefined);
   const panGestureRef = useRef<{ clientX: number; clientY: number; origin: PixelPoint } | undefined>(undefined);
   const gestureEpochRef = useRef(0);
@@ -419,7 +422,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     catch (error) { return { error: error instanceof Error ? error.message : 'The selected glyph could not be captured.' }; }
   }, [activeFrameId, glyphMapperOpen, selection, sprite]);
   const activePaletteOverride = sprite && activeFrameId ? sprite.paletteOverrides[activeFrameId] : undefined;
-  const activeStamp = document.stamps.find((stamp) => stamp.id === activeStampId) ?? document.stamps[0];
+  const activeStamp = resolveReusableStamp(document.stamps, stampChoice);
   const placementStamp: PixelStamp = activeStamp ?? { id: 'builtin-plus', name: 'Built-in plus', width: 3, height: 3, anchorX: 1, anchorY: 1, cells: [{ x: 1, y: 1, index: pixelIndex }, { x: 0, y: 1, index: pixelIndex }, { x: 2, y: 1, index: pixelIndex }, { x: 1, y: 0, index: pixelIndex }, { x: 1, y: 2, index: pixelIndex }] };
   const activePaletteCycle = document.paletteCycles.find((cycle) => cycle.id === activePaletteCycleId) ?? document.paletteCycles[0];
   const attachedMapTilesets = useMemo(() => tilemap ? attachedMapTileAuthoringTilesets(document, tilemap) : [], [document, tilemap]);
@@ -483,9 +486,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     vFlip: { ...activeTileTransforms, vFlip: !activeTileTransforms.vFlip },
     diagonal: { ...activeTileTransforms, diagonal: !activeTileTransforms.diagonal },
   };
-  const activeTileStamp = activeTileStampId === 'builtin-tile'
-    ? undefined
-    : document.tileStamps.find((stamp) => stamp.id === activeTileStampId) ?? document.tileStamps[0];
+  const activeTileStamp = resolveReusableStamp(document.tileStamps, tileStampChoice);
   const idleCurrentTileGid = terrainTileset?.type === 'tileset' && validAuthoringTileId !== undefined && tilesetHasLocalId(terrainTileset, validAuthoringTileId)
     ? encodeTiledGid(terrainTileset.firstGid + validAuthoringTileId, activeTileTransforms)
     : 0;
@@ -2128,7 +2129,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         </>}
         {tilemap && tool !== 'terrain' && selectedVariantGroup && <TileVariantSeedControl key={`${tilemap.id}:${variantSeed}`} group={selectedVariantGroup} candidateCount={selectedVariantCount} seed={variantSeed} onSeedBlur={(seed) => changeVariantSeed(seed, 'Change tile variant seed')} onNewStroke={() => changeVariantSeed(nextTileVariantSeed(variantSeed), 'Start new tile-variant stroke seed')} />}
         {tool === 'stamp' && (sprite || tilemap) && <>
-          {sprite ? <select aria-label="Active reusable stamp" value={activeStamp?.id ?? 'builtin-plus'} onChange={(event) => setActiveStampId(event.target.value === 'builtin-plus' ? undefined : event.target.value)} title="Reusable stamp library"><option value="builtin-plus">Built-in plus</option>{document.stamps.map((stamp) => <option key={stamp.id} value={stamp.id}>{stamp.name}</option>)}</select> : <select aria-label="Active reusable tile stamp" value={activeTileStamp?.id ?? 'builtin-tile'} onChange={(event) => setActiveTileStampId(event.target.value)} title="Reusable tile stamp library"><option value="builtin-tile">Current tile</option>{document.tileStamps.map((stamp) => <option key={stamp.id} value={stamp.id}>{stamp.name}</option>)}</select>}
+          {sprite ? <select aria-label="Active reusable stamp" value={reusableStampOptionValue(activeStamp?.id)} onChange={(event) => setStampChoice(reusableStampChoiceFromValue(event.target.value))} title="Reusable stamp library"><option value="builtin">Built-in plus</option>{document.stamps.map((stamp) => <option key={stamp.id} value={reusableStampOptionValue(stamp.id)}>{stamp.name}</option>)}</select> : <select aria-label="Active reusable tile stamp" value={reusableStampOptionValue(activeTileStamp?.id)} onChange={(event) => setTileStampChoice(reusableStampChoiceFromValue(event.target.value))} title="Reusable tile stamp library"><option value="builtin">Current tile</option>{document.tileStamps.map((stamp) => <option key={stamp.id} value={reusableStampOptionValue(stamp.id)}>{stamp.name}</option>)}</select>}
           <button disabled={!selection.length} onClick={() => setStampCaptureOpen(true)} title="Capture the current selection as a reusable stamp"><Copy size={13} /> Capture</button>
           <button onClick={() => { setStampCaptureOpen(false); setStampLibraryOpen(true); }} title="Copy or import a bounded reusable stamp library as AIDraw JSON"><ClipboardPaste size={13} /> Library JSON</button>
           <button disabled={sprite ? !activeStamp : !activeTileStamp} onClick={() => void transformActiveStamp('flip-horizontal')} title="Flip saved stamp horizontally"><FlipHorizontal2 size={13} /></button>

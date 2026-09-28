@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+September 28 stamp-choice correction: Built-in plus remains selectable when saved stamps exist, and both stamp menus distinguish built-ins from every saved ID. Explicit built-in choice survives library changes; established first-stamp fallback remains for initial/missing saved choices. Fifteen distinct focused checks, typecheck and lint pass. Native acceptance and feature statuses remain unchanged; delayed stamp-library/capture replies are the next source review.
+
 September 28 font-draft correction: identical font snapshots no longer erase unfinished glyph edits. A changed font retains the draft with an explicit reload requirement, and old source callbacks cannot overwrite a later visit/reload. Applying a rename preserves the glyph draft; applying a glyph preserves the name draft. Twenty-four distinct focused checks, typecheck and lint pass. Native acceptance and feature statuses remain unchanged; remaining reusable-stamp dialog/selection ownership is the next review.
 
 September 28 font-library submission correction: create/delete/rename/glyph actions cannot overlap, pending fields and grid cells stay fixed, and old completion cannot close a later library opening or rewrite its font choice. Twenty-six focused checks, typecheck and lint pass. Native acceptance and feature statuses remain unchanged. Font snapshot identity and unsaved glyph-draft retention are the next source review.
