@@ -4,6 +4,7 @@ import { createSpriteFrameActionGuard } from '../sprite-frame-action';
 import { useSpriteTimeline } from '../use-sprite-timeline';
 import { resolveReusableStamp, reusableStampChoiceFromValue, reusableStampOptionValue, type ReusableStampChoice } from '../stamp-selection';
 import { resolveWritableMapTileLayer } from './map-layer-target';
+import { createGridSelectionFilter } from '../../common/grid-selection-filter';
 import { isMapCanvasTool } from '../map-tool-availability';
 import { mapObjectLayerWriteError } from '../map-object-editing';
 import { isWritableSpriteLayer, spriteCelEditDocumentRevision } from '../../common/sprite-layer-access';
@@ -268,6 +269,7 @@ function frameChanges(tool: string, start: PixelPoint, end: PixelPoint): PixelPo
 }
 
 export function PixelCanvas({ document }: { document: PixelDocument }) {
+  const filterSelectedPoints = useMemo(createGridSelectionFilter, []);
   const asset = document.pixelAssets[document.activeAssetId];
   const tileset = asset?.type === 'tileset' ? asset : undefined;
   const tilesetPreviewSourceId = tileset?.spriteAssetId;
@@ -1478,7 +1480,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       }
       const points = line.flatMap((entry) => brushPoints(entry, brushSize));
       setPreview((current) => {
-        const symmetric = withSymmetry(points); const constrained = tool === 'dither' && selection.length ? symmetric.filter((point) => selection.some((selected) => selected.x === point.x && selected.y === point.y)) : symmetric;
+        const symmetric = withSymmetry(points); const constrained = tool === 'dither' && selection.length ? filterSelectedPoints(symmetric, selection) : symmetric;
         const combined = [...current, ...constrained];
         return tool === 'pencil' && brushSize === 1 ? pixelPerfectStrokePoints(combined) : combined;
       });

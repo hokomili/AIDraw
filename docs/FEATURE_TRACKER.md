@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+September 28 dither-preview correction: selection membership no longer scans the full selection for each brush sample. Five focused checks, typecheck and lint pass. The reproduced 10,000-cell/1,000-point callback dropped from 9,500,500 selected-coordinate reads to 10,000, with exact output preserved. This is a source work-count result, not native latency acceptance. Remaining stroke/stamp preview allocation is next.
+
 September 28 selection-allocation correction: huge finite drags clip before allocation, oversized infinite/finite results are refused, and adding selections cannot grow beyond one million unique cells. Refusals retain the previous selection. Sixteen focused checks, typecheck/lint and portability pass; native acceptance and feature statuses remain unchanged. Next source review: dither strokes repeatedly scan every selected cell for each preview point.
 
 September 28 large-selection correction: bounds, sprite flips, map rotations and integer scaling no longer exceed JavaScript argument limits for admitted large selections. Invalid nonfinite scale factors are refused. Twenty-one focused checks, typecheck and lint pass. Native acceptance and feature statuses remain unchanged. Rectangular selection allocation and combined-selection limits are the next source correction.

@@ -1,5 +1,7 @@
 # Architecture
 
+Dither preview membership uses an index keyed by the immutable selection array, reading each selected cell once when that index is built. Later preview points use coordinate lookup while retaining their order, repeated samples and attributes. Weak source keys allow obsolete indexes to be collected with their selection arrays; the lookup uses the synchronous current selection even before a renderer refresh.
+
 Rectangular selection clips to a finite canvas before allocating cells and caps the resulting area at one million; infinite maps retain signed coordinates within the same cap. Invalid coordinates/extents fail before loops. Replacement and combined rectangle/lasso/wand selections also cap the final unique set at one million, counting duplicate additions only once. Failed previews cancel the draft; failed combinations retain the existing selection and display one warning.
 
 Selection bounds now scan integer coordinates in constant auxiliary space, without deduplication arrays or spread function arguments. Sprite transforms and grid transforms/scaling share those bounds, preserving coordinates and existing cell ceilings. Nonfinite scale factors are rejected before reading cells. This completes the shared-helper part missing from the earlier bitmap-text call-site cleanup.
