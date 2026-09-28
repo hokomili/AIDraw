@@ -4195,9 +4195,10 @@ function TilesetPanel({
   };
   const imageCollection = !tileset.spriteAssetId;
   const collectionTileIds = imageCollection ? imageCollectionTileIds(tileset) : undefined;
-  const effectiveSelectedTileId = imageCollection && collectionTileIds && !collectionTileIds.includes(selectedTileId)
-    ? collectionTileIds[0]
-    : selectedTileId;
+  const tileCount = imageCollection ? collectionTileIds?.length ?? 0 : tileset.columns * tileset.rows;
+  const effectiveSelectedTileId = collectionTileIds
+    ? collectionTileIds.includes(selectedTileId) ? selectedTileId : collectionTileIds[0]
+    : Math.max(0, Math.min(Number.isInteger(selectedTileId) ? selectedTileId : 0, tileCount - 1));
   const replace = (next: PixelTileset, label: string) => {
     let expectedSpriteDependencies: ReturnType<typeof imageCollectionSourceDependencyGuards> | undefined;
     if (imageCollection) {
@@ -4255,14 +4256,13 @@ function TilesetPanel({
     }
   };
   const sourceSprite = tileset.spriteAssetId ? document.pixelAssets[tileset.spriteAssetId] : undefined;
-  const tileCount = imageCollection ? collectionTileIds?.length ?? 0 : tileset.columns * tileset.rows;
   const displayedTileIds = imageCollection
     ? collectionTileIds ?? []
     : Array.from({ length: Math.min(tileCount, 256) }, (_, id) => id);
   const selectedTile = tileset.tiles[effectiveSelectedTileId] ?? (!imageCollection ? {
     id: effectiveSelectedTileId,
-    sourceX: tileset.margin + selectedTileId % tileset.columns * (tileset.tileWidth + tileset.spacing),
-    sourceY: tileset.margin + Math.floor(selectedTileId / tileset.columns) * (tileset.tileHeight + tileset.spacing),
+    sourceX: tileset.margin + effectiveSelectedTileId % tileset.columns * (tileset.tileWidth + tileset.spacing),
+    sourceY: tileset.margin + Math.floor(effectiveSelectedTileId / tileset.columns) * (tileset.tileHeight + tileset.spacing),
     probability: 1,
     animation: [],
     collisions: [],
@@ -4611,7 +4611,7 @@ function TilesetPanel({
         </span>
       </div>
       {imageCollection && <><p className="tileset-slice-summary">Choose an exact sparse local ID to preview its own source and edit metadata. Append references one eligible project sprite above the authored span. Replace keeps the selected ID while changing its artwork everywhere. Move deliberately rewrites one non-highest tile and every proven direct reference into an existing gap without changing the span. Remove detaches only a selected tile proven unused.</p><div className="tileset-actions"><button type="button" onClick={() => setSourceOpening(createImageCollectionSourceOpening(document, "append", { tileset }))}>Append sprite source</button><button type="button" onClick={openSourceReplacement}>Replace tile {effectiveSelectedTileId} source</button><button type="button" onClick={openTileMove}>Move tile {effectiveSelectedTileId} into gap</button><button type="button" onClick={openSourceRemoval}>Remove unused tile {effectiveSelectedTileId}</button></div></>}
-      {!imageCollection && <TilesetSliceEditor key={`${tileset.id}:${tileset.revision}`} palette={document.palette} tileset={tileset} sourceSprite={sourceSprite?.type === "sprite" ? sourceSprite : undefined} selectedTileId={selectedTileId} onCommit={(next, nextSelectedTileId, impact) => {
+      {!imageCollection && <TilesetSliceEditor key={`${tileset.id}:${tileset.revision}`} palette={document.palette} tileset={tileset} sourceSprite={sourceSprite?.type === "sprite" ? sourceSprite : undefined} selectedTileId={effectiveSelectedTileId} onCommit={(next, nextSelectedTileId, impact) => {
         return runTilesetAction(() => replace(next, "Re-slice tileset"), () => {
           const droppedEntries = impact.droppedAnimationFrames + impact.droppedCollisionShapes + impact.droppedCustomProperties + impact.droppedWangColors + impact.droppedWangTiles;
           if (impact.droppedMetadataTiles > 0 || droppedEntries > 0) notify(`Re-sliced after explicit review; ${impact.droppedMetadataTiles} metadata-addressed tile${impact.droppedMetadataTiles === 1 ? "" : "s"} and ${droppedEntries} metadata entr${droppedEntries === 1 ? "y" : "ies"} no longer fit.`, "warning");
