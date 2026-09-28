@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
 import { usePointerState } from './use-pointer-state';
 import { paletteSelectionIndex } from '../../common/palette-selection-index';
-import { paletteColorWithRgb } from '../../common/palette-color';
+import { colorWithRgb, paletteColorWithRgb } from '../../common/palette-color';
 import { createSpriteFrameActionGuard } from '../sprite-frame-action';
 import { useSpriteTimeline } from '../use-sprite-timeline';
 import { resolveReusableStamp, reusableStampChoiceFromValue, reusableStampOptionValue, type ReusableStampChoice } from '../stamp-selection';
@@ -2479,7 +2479,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
             <label className="dialog-field"><span>Start frame</span><select disabled={tagDraftState?.busy} value={tagDraft.fromFrameId} onChange={(event) => changeTagDraft({ fromFrameId: event.target.value })}>{sprite.frameIds.map((id, index) => <option key={id} value={id}>Frame {index + 1}</option>)}</select></label>
             <label className="dialog-field"><span>End frame</span><select disabled={tagDraftState?.busy} value={tagDraft.toFrameId} onChange={(event) => changeTagDraft({ toFrameId: event.target.value })}>{sprite.frameIds.map((id, index) => <option key={id} value={id}>Frame {index + 1}</option>)}</select></label>
             <label className="dialog-field"><span>Direction</span><select disabled={tagDraftState?.busy} value={tagDraft.direction} onChange={(event) => changeTagDraft({ direction: event.target.value as TagDraft['direction'] })}><option value="forward">Forward</option><option value="reverse">Reverse</option><option value="ping-pong">Ping-pong</option></select></label>
-            <label className="dialog-field"><span>Label color</span><input disabled={tagDraftState?.busy} type="color" value={tagDraft.color} onChange={(event) => changeTagDraft({ color: event.target.value })} /></label>
+            <label className="dialog-field"><span>Label color</span><input disabled={tagDraftState?.busy} type="color" value={tagDraft.color.slice(0, 7)} onChange={(event) => changeTagDraft({ color: colorWithRgb(tagDraft.color, event.target.value) })} /></label>
             <div className="entry-dialog-preview tag-range-preview"><strong>Tagged range</strong><span>{tagError ?? `${tagToIndex - tagFromIndex + 1} frames · ${tagDraft.direction}`}</span></div>
             {tagError && <p className="entry-dialog-error" role="alert">{tagError}</p>}
           </div>

@@ -3,7 +3,8 @@ import { usePointerState } from "./canvas/use-pointer-state";
 import { useSourceDrag } from "./use-source-drag";
 import { applyPaletteSelectionEdit } from "./palette-selection-action";
 import { paletteSelectionIndex } from "../common/palette-selection-index";
-import { paletteColorWithRgb } from "../common/palette-color";
+import { colorWithRgb, paletteColorWithRgb } from "../common/palette-color";
+import { colorWithOpacity } from "../common/color";
 import { applyPixelDeletionSelection } from "./pixel-deletion-selection";
 import { isMapCanvasTool } from "./map-tool-availability";
 import { CopyTextButton } from './components/CopyTextButton';
@@ -2860,14 +2861,14 @@ function ArtboardInspector({ document }: { document: IllustrationDocument }) {
       </div>
       <label className="field"><span>DPI</span><input aria-label="Artboard DPI" type="number" min="1" max="1200" value={draft.dpi} onChange={(event) => setDraft((current) => ({ ...current, dpi: Number(event.target.value) }))} /></label>
       <label className="checkbox-row"><input type="checkbox" checked={draft.background === null} onChange={(event) => setDraft((current) => ({ ...current, background: event.target.checked ? null : '#fffdf7' }))} /><span>Transparent background</span></label>
-      {draft.background !== null && <label className="field"><span>Background</span><input aria-label="Artboard background color" type="color" value={draft.background.slice(0, 7)} onChange={(event) => setDraft((current) => ({ ...current, background: event.target.value }))} /></label>}
+      {draft.background !== null && <label className="field"><span>Background</span><input aria-label="Artboard background color" type="color" value={draft.background.slice(0, 7)} onChange={(event) => setDraft((current) => ({ ...current, background: current.background === null ? null : colorWithRgb(current.background, event.target.value) }))} /></label>}
       <button className="primary-button" disabled={!valid || !changed} onClick={() => void apply('Resize artboard', [{ kind: 'illustration.artboard.replace', artboard: draft, expectedRevision: document.revision }])}>Apply artboard</button>
       <div className="section-heading"><span>Persistent guides</span><small>{guides.length}</small></div>
       <div className="guide-add-actions"><button onClick={() => replaceGuides([...guides, { id: createId('guide'), orientation: 'vertical', position: document.artboard.width / 2, color: '#2fa7a0', locked: false }], 'Add vertical guide')}>+ Vertical</button><button onClick={() => replaceGuides([...guides, { id: createId('guide'), orientation: 'horizontal', position: document.artboard.height / 2, color: '#e65f7d', locked: false }], 'Add horizontal guide')}>+ Horizontal</button></div>
       <div className="guide-list">{guides.map((guide) => <div className="guide-row" key={guide.id}>
         <select value={guide.orientation} disabled={guide.locked} onChange={(event) => replaceGuides(guides.map((entry) => entry.id === guide.id ? { ...entry, orientation: event.target.value as typeof guide.orientation } : entry), 'Turn guide')}><option value="vertical">V</option><option value="horizontal">H</option></select>
         <input aria-label={`${guide.orientation} guide position`} type="number" defaultValue={guide.position} disabled={guide.locked} onBlur={(event) => replaceGuides(guides.map((entry) => entry.id === guide.id ? { ...entry, position: Number(event.target.value) } : entry), 'Move guide')} />
-        <input aria-label="Guide color" type="color" value={guide.color.slice(0, 7)} onChange={(event) => replaceGuides(guides.map((entry) => entry.id === guide.id ? { ...entry, color: event.target.value } : entry), 'Color guide')} />
+        <input aria-label="Guide color" type="color" value={guide.color.slice(0, 7)} onChange={(event) => replaceGuides(guides.map((entry) => entry.id === guide.id ? { ...entry, color: colorWithRgb(entry.color, event.target.value) } : entry), 'Color guide')} />
         <button title={guide.locked ? 'Unlock guide' : 'Lock guide'} onClick={() => replaceGuides(guides.map((entry) => entry.id === guide.id ? { ...entry, locked: !entry.locked } : entry), guide.locked ? 'Unlock guide' : 'Lock guide')}>{guide.locked ? <Lock size={11} /> : <Unlock size={11} />}</button>
         <button title="Delete guide" onClick={() => replaceGuides(guides.filter((entry) => entry.id !== guide.id), 'Delete guide')}><Trash2 size={11} /></button>
       </div>)}</div>
@@ -2890,7 +2891,7 @@ function GradientEditor({ fill, newColor, onApply }: { fill: GradientFill; newCo
     for (let index = 1; index < ordered.length; index += 1) { const candidate = ordered[index].offset - ordered[index - 1].offset; if (candidate > gap) { gap = candidate; offset = (ordered[index].offset + ordered[index - 1].offset) / 2; } }
     setDraft((current) => ({ ...current, stops: [...current.stops, { offset, color: newColor, opacity: 1 }].sort((left, right) => left.offset - right.offset) }));
   };
-  const cssStops = [...draft.stops].sort((left, right) => left.offset - right.offset).map((stop) => `${stop.color}${Math.round((stop.opacity ?? 1) * 255).toString(16).padStart(2, "0")} ${Math.round(stop.offset * 100)}%`).join(", ");
+  const cssStops = [...draft.stops].sort((left, right) => left.offset - right.offset).map((stop) => `${colorWithOpacity(stop.color, stop.opacity)} ${Math.round(stop.offset * 100)}%`).join(", ");
   return (
     <div className="gradient-editor">
       <div className="gradient-preview" style={{ background: draft.kind === "radial-gradient" ? `radial-gradient(circle, ${cssStops})` : `linear-gradient(90deg, ${cssStops})` }} />
@@ -2899,7 +2900,7 @@ function GradientEditor({ fill, newColor, onApply }: { fill: GradientFill; newCo
       </div>
       <div className="gradient-stop-list">
         {draft.stops.map((stop, index) => <div className="gradient-stop-row" key={index}>
-          <input aria-label={`Gradient stop ${index + 1} color`} type="color" value={stop.color.slice(0, 7)} onChange={(event) => updateStop(index, { color: event.target.value })} />
+          <input aria-label={`Gradient stop ${index + 1} color`} type="color" value={stop.color.slice(0, 7)} onChange={(event) => updateStop(index, { color: colorWithRgb(stop.color, event.target.value) })} />
           <label><span>Position</span><input type="number" min="0" max="100" value={Math.round(stop.offset * 100)} onChange={(event) => updateStop(index, { offset: Math.max(0, Math.min(1, Number(event.target.value) / 100)) })} /></label>
           <label><span>Opacity</span><input type="number" min="0" max="100" value={Math.round((stop.opacity ?? 1) * 100)} onChange={(event) => updateStop(index, { opacity: Math.max(0, Math.min(1, Number(event.target.value) / 100)) })} /></label>
           <button title="Delete gradient stop" disabled={draft.stops.length <= 2} onClick={() => setDraft((current) => ({ ...current, stops: current.stops.filter((_, stopIndex) => stopIndex !== index) }))}><Trash2 size={12} /></button>
