@@ -82,11 +82,11 @@ import {
 } from '../components/BitmapFontLibraryDialog';
 import { OnionSkinSettingsPanel } from '../components/OnionSkinSettingsPanel';
 import { SpriteSymmetrySettingsPanel } from '../components/SpriteSymmetrySettingsPanel';
-import { AnimationFrameTagMembership, AnimationTagStrip } from '../components/AnimationTagTimeline';
+import { AnimationTagStrip } from '../components/AnimationTagTimeline';
+import { SpriteFrameStrip } from '../components/SpriteFrameStrip';
 import {
   animationAdvisoryDirection,
   animationTagMembershipsForFrames,
-  animationTagMembershipSummary,
   animationTagScopeMatches,
   resolveScopedAnimationTagId,
   type ScopedAnimationTagSelection,
@@ -1733,6 +1733,13 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     else setPan((current) => ({ x: current.x - event.deltaX, y: current.y - event.deltaY }));
   };
 
+  const selectFrame = (nextFrameId: string) => {
+    void cancelGesture();
+    setPlaying(false);
+    setPlayDirection(1);
+    setFrameId(nextFrameId);
+  };
+
   const addFrame = async (linked: boolean) => {
     if (!sprite) return;
     const timestamp = nowIso();
@@ -2052,9 +2059,9 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       {hasTimeline && sprite && (
         <section className="timeline" aria-label="Sprite animation timeline">
           <div className="timeline-playback">
-            <button aria-label="Previous frame" onClick={() => setFrameId(sprite.frameIds[Math.max(0, sprite.frameIds.indexOf(activeFrameId ?? '') - 1)])}><ChevronLeft size={15} /></button>
+            <button aria-label="Previous frame" onClick={() => selectFrame(sprite.frameIds[Math.max(0, sprite.frameIds.indexOf(activeFrameId ?? '') - 1)])}><ChevronLeft size={15} /></button>
             <button aria-label={playing ? 'Pause animation' : 'Play animation'} className="play-button" onClick={() => setPlaying((value) => !value)}>{playing ? <Pause size={15} /> : <Play size={15} />}</button>
-            <button aria-label="Next frame" onClick={() => setFrameId(sprite.frameIds[Math.min(sprite.frameIds.length - 1, sprite.frameIds.indexOf(activeFrameId ?? '') + 1)])}><ChevronRight size={15} /></button>
+            <button aria-label="Next frame" onClick={() => selectFrame(sprite.frameIds[Math.min(sprite.frameIds.length - 1, sprite.frameIds.indexOf(activeFrameId ?? '') + 1)])}><ChevronRight size={15} /></button>
             <button aria-label="Toggle ping-pong playback" aria-pressed={pingPong} className={pingPong ? 'is-active' : ''} title="Ping-pong playback" onClick={() => { setPingPong((value) => !value); setPlayDirection(1); }}><Repeat2 size={14} /></button>
           </div>
           <div className="timeline-label"><strong>Animation</strong><small>{sprite.frameIds.length} frames · {sprite.tags.length} tags</small><button onClick={() => openTagDialog()}>+ Tag</button></div>
@@ -2069,17 +2076,17 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
             <button aria-label="Delete active frame" onClick={() => void deleteFrame()} disabled={sprite.frameIds.length <= 1} title="Delete active frame"><Trash2 size={12} /></button>
           </div>
           {animationTagSpans.length > 0 && <AnimationTagStrip spans={animationTagSpans} activeFrameIndex={activeFrameIndex} selectedTagId={selectedTagId} onSelect={selectAnimationTag} onEdit={openTagDialog} />}
-          <div className="frame-strip">
-            {sprite.frameIds.map((id, index) => {
-              const membership = animationTagMemberships[index];
-              const membershipSummary = animationTagMembershipSummary(membership);
-              return <button key={id} aria-label={`Frame ${index + 1}, ${sprite.frames[id]?.durationMs ?? 100} milliseconds. ${membershipSummary}`} aria-current={id === activeFrameId ? 'true' : undefined} className={id === activeFrameId ? 'is-active' : ''} onClick={() => setFrameId(id)} onDoubleClick={() => setDurationFrameId(id)} title={`${membershipSummary} Double-click to edit duration.`}><span className="frame-thumb"><Grid3X3 size={13} /></span><AnimationFrameTagMembership membership={membership} /><small>{index + 1}</small><em>{sprite.frames[id]?.durationMs ?? 100}ms</em></button>;
-            })}
-            <button aria-label="Add frame" className="add-frame" title="Add frame (Alt: linked cel)" onClick={(event) => void addFrame(event.altKey)}>+</button>
-          </div>
+          <SpriteFrameStrip
+            sprite={sprite}
+            activeFrameId={activeFrameId}
+            memberships={animationTagMemberships}
+            onSelect={selectFrame}
+            onEditDuration={(id) => { selectFrame(id); setDurationFrameId(id); }}
+            onAdd={(linked) => void addFrame(linked)}
+          />
         </section>
       )}
-      {exposureGridOpen && sprite && activeFrameId && <CelExposureGrid key={`${sprite.id}:${sprite.revision}:${activeFrameId}:${selectedEntityId ?? ''}`} sprite={sprite} activeFrameId={activeFrameId} activeLayerId={selectedEntityId} onSelect={(nextFrameId, layerId) => { setFrameId(nextFrameId); setSelectedEntity(layerId); }} onToggleLink={(layerId, nextFrameId) => void toggleCelExposureLink(layerId, nextFrameId)} onClose={() => setExposureGridOpen(false)} />}
+      {exposureGridOpen && sprite && activeFrameId && <CelExposureGrid key={`${sprite.id}:${sprite.revision}:${activeFrameId}:${selectedEntityId ?? ''}`} sprite={sprite} activeFrameId={activeFrameId} activeLayerId={selectedEntityId} onSelect={(nextFrameId, layerId) => { selectFrame(nextFrameId); setSelectedEntity(layerId); }} onToggleLink={(layerId, nextFrameId) => void toggleCelExposureLink(layerId, nextFrameId)} onClose={() => setExposureGridOpen(false)} />}
       {onionSettingsOpen && hasTimeline && sprite && <OnionSkinSettingsPanel settings={onionSettings} onChange={(settings) => setOnionSkinPreferences({ ...settings, enabled: onionSkin })} onClose={() => setOnionSettingsOpen(false)} />}
       {fontLibraryOpen && <BitmapFontLibraryDialog
         fonts={document.bitmapFonts}

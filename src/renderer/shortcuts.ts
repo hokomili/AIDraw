@@ -63,6 +63,8 @@ const fixedShortcutSections: ShortcutSection[] = [
       { id: 'all-documents-menu', label: 'Move through the open All documents menu', keys: ['Arrow Up / Down', 'Home / End'] },
       { id: 'tool-rail', label: 'Move through the focused tool rail', keys: ['Arrow Up / Down', 'Home / End'] },
       { id: 'inspector-tabs', label: 'Move through focused inspector tabs', keys: ['Arrow Left / Right', 'Home / End'] },
+      { id: 'animation-frames', label: 'Select a frame in the focused animation strip', keys: ['Arrow Left / Right', 'Home / End'], scope: 'pixel' },
+      { id: 'frame-duration', label: 'Edit the focused animation frame duration', keys: ['F2'], scope: 'pixel' },
       { id: 'skip-canvas', label: 'Use the focus-visible Skip to canvas control', keys: ['Tab', 'Enter'] },
     ],
   },

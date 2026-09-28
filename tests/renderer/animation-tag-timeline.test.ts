@@ -105,7 +105,9 @@ describe('overlapping animation-tag timeline', () => {
     expect(canvas).toContain('const activeTag = sprite?.tags.find((tag) => tag.id === selectedTagId);');
     expect(canvas).not.toContain("?? sprite?.tags.find((tag) =>");
     expect(canvas).toContain('animationTagMembershipsForFrames(animationTagSpans, sprite?.frameIds.length ?? 0)');
-    expect(canvas).toContain('animationTagMembershipSummary(membership)');
+    expect(canvas).toContain('memberships={animationTagMemberships}');
+    const strip = await readFile(new URL('../../src/renderer/components/SpriteFrameStrip.tsx', import.meta.url), 'utf8');
+    expect(strip).toContain('animationTagMembershipSummary(membership)');
     expect(canvas).not.toContain('animationTagSpans.filter((span) => index >= span.fromIndex && index <= span.toIndex)');
     expect(canvas).toContain('resolveScopedAnimationTagId(selectedTagSelection, document.id, sprite?.id, animationTagSpans.map((span) => span.tag.id))');
     expect(canvas).toContain("direction: animationAdvisoryDirection(activeTag?.direction, pingPong)");
