@@ -101,6 +101,8 @@ describe('overlapping animation-tag timeline', () => {
       readFile(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8'),
       readFile(new URL('../../src/renderer/styles.css', import.meta.url), 'utf8'),
     ]);
+    expect(canvas).toContain('ref={addAnimationTagRef} onClick={() => openTagDialog()}');
+    expect(canvas).toContain('<EditorDialog returnFocusRef={addAnimationTagRef} title={tagDraft.id');
     expect(canvas).toContain('<AnimationTagStrip spans={animationTagSpans} activeFrameIndex={activeFrameIndex} selectedTagId={selectedTagId} onSelect={selectAnimationTag} onEdit={openTagDialog} />');
     expect(canvas).toContain('const activeTag = sprite?.tags.find((tag) => tag.id === selectedTagId);');
     expect(canvas).not.toContain("?? sprite?.tags.find((tag) =>");

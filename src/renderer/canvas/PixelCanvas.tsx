@@ -345,6 +345,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const [bitmapTextPoint, setBitmapTextPoint, bitmapTextPointRef] = usePointerState<PixelPoint | undefined>(undefined);
   const [exposureGridOpen, setExposureGridOpen] = useState(false);
   const exposureGridToggleRef = useRef<HTMLButtonElement>(null);
+  const addAnimationTagRef = useRef<HTMLButtonElement>(null);
   const [tagDraftState, setTagDraftState] = useState<ScopedTagDraft>();
   const tagSubmissions = useRef(new WeakSet<object>());
   const [selectedTagSelection, setSelectedTagSelection] = useState<ScopedAnimationTagSelection>();
@@ -2321,7 +2322,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
             <button aria-label="Next frame" onClick={() => selectFrame(sprite.frameIds[Math.min(sprite.frameIds.length - 1, sprite.frameIds.indexOf(activeFrameId ?? '') + 1)])}><ChevronRight size={15} /></button>
             <button aria-label="Toggle ping-pong playback" aria-pressed={pingPong} className={pingPong ? 'is-active' : ''} title="Ping-pong playback" onClick={() => { frameActions.supersede(); setPingPong((value) => !value); setPlayDirection(1); }}><Repeat2 size={14} /></button>
           </div>
-          <div className="timeline-label"><strong>Animation</strong><small>{sprite.frameIds.length} frames · {sprite.tags.length} tags</small><button onClick={() => openTagDialog()}>+ Tag</button></div>
+          <div className="timeline-label"><strong>Animation</strong><small>{sprite.frameIds.length} frames · {sprite.tags.length} tags</small><button ref={addAnimationTagRef} onClick={() => openTagDialog()}>+ Tag</button></div>
           <div className="timeline-frame-actions">
             <button aria-label="Move active frame left" onClick={() => void moveFrame(-1)} disabled={sprite.frameIds.indexOf(activeFrameId ?? '') <= 0} title="Move active frame left"><ArrowLeft size={12} /></button>
             <button aria-label="Move active frame right" onClick={() => void moveFrame(1)} disabled={sprite.frameIds.indexOf(activeFrameId ?? '') >= sprite.frameIds.length - 1} title="Move active frame right"><ArrowRight size={12} /></button>
@@ -2463,7 +2464,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         onSubmit={changeFrameDuration}
         onClose={() => updateTimeline({ durationDraft: undefined })}
       />}
-      {tagDraft && sprite && <EditorDialog title={tagDraft.id && tagDraftOrder >= 0 ? `Edit animation tag ${tagDraftOrder + 1} of ${sprite.tags.length}` : 'Add animation tag'} description={tagDraft.id ? 'Edit this exact independent tag; overlapping ranges and duplicate names remain separate.' : 'Name one independent exact frame range and choose how tagged playback traverses it.'} onClose={() => setTagDraftState(undefined)} className="animation-tag-dialog">
+      {tagDraft && sprite && <EditorDialog returnFocusRef={addAnimationTagRef} title={tagDraft.id && tagDraftOrder >= 0 ? `Edit animation tag ${tagDraftOrder + 1} of ${sprite.tags.length}` : 'Add animation tag'} description={tagDraft.id ? 'Edit this exact independent tag; overlapping ranges and duplicate names remain separate.' : 'Name one independent exact frame range and choose how tagged playback traverses it.'} onClose={() => setTagDraftState(undefined)} className="animation-tag-dialog">
         <form onSubmit={(event) => { event.preventDefault(); if (!tagError && !tagDraftState?.busy) void submitTag(); }}>
           <div className="entry-dialog-body tag-dialog-grid">
             <label className="dialog-field tag-name-field"><span>Name</span><input autoFocus disabled={tagDraftState?.busy} maxLength={120} value={tagDraft.name} onChange={(event) => changeTagDraft({ name: event.target.value })} aria-invalid={!tagDraft.name.trim()} /></label>

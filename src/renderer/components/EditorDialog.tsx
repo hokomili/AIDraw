@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { X } from 'lucide-react';
 import { useDialogFocusReturn } from '../use-dialog-focus-return';
 
@@ -7,17 +7,19 @@ export function EditorDialog({
   description,
   className = '',
   onClose,
+  returnFocusRef,
   children,
 }: {
   title: string;
   description?: string;
   className?: string;
   onClose: () => void;
+  returnFocusRef?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }) {
   const titleId = useId();
   const surfaceRef = useRef<HTMLElement>(null);
-  useDialogFocusReturn(surfaceRef);
+  useDialogFocusReturn(surfaceRef, returnFocusRef);
 
   useEffect(() => {
     const surface = surfaceRef.current;

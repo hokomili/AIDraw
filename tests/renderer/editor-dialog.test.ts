@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EditorDialog } from '../../src/renderer/components/EditorDialog';
 
-const state = vi.hoisted(() => ({ cleanups: [] as Array<() => void> }));
+const state = vi.hoisted(() => ({ cleanups: [] as Array<() => void>, focusReturn: vi.fn() }));
 vi.mock('react', async (importOriginal) => ({
   ...await importOriginal<typeof import('react')>(),
   useId: () => 'dialog-title',
@@ -10,10 +10,11 @@ vi.mock('react', async (importOriginal) => ({
     const cleanup = setup(); if (cleanup) state.cleanups.push(cleanup);
   },
 }));
-vi.mock('../../src/renderer/use-dialog-focus-return', () => ({ useDialogFocusReturn: () => undefined }));
+vi.mock('../../src/renderer/use-dialog-focus-return', () => ({ useDialogFocusReturn: state.focusReturn }));
 
 afterEach(() => {
   for (const cleanup of state.cleanups.splice(0)) cleanup();
+  state.focusReturn.mockClear();
   vi.unstubAllGlobals();
 });
 
@@ -25,6 +26,13 @@ function mountListener() {
 }
 
 describe('editor dialog Escape ownership', () => {
+  it('forwards the stable fallback for a removed opener', () => {
+    mountListener();
+    const fallback = { current: null };
+    EditorDialog({ title: 'Owned draft', onClose: vi.fn(), returnFocusRef: fallback, children: null });
+    expect(state.focusReturn).toHaveBeenLastCalledWith({ current: null }, fallback);
+  });
+
   it('preserves the dialog when its field has already consumed Escape', () => {
     const { target, onClose } = mountListener();
     const event = Object.assign(new Event('keydown', { cancelable: true }), { key: 'Escape' });

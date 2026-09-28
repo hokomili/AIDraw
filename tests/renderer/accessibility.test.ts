@@ -25,7 +25,7 @@ describe('editor accessibility baseline', () => {
     expect(app).toContain('aria-describedby={description ? descriptionId : undefined}');
     expect(app).toContain('useDialogFocusReturn(surfaceRef)');
     expect(focusReturn).toContain('opener?.isConnected');
-    expect(focusReturn).toContain('opener.focus({ preventScroll: true })');
+    expect(focusReturn).toContain('target.focus({ preventScroll: true })');
     expect(app).toContain('event.key !== "Tab"');
     expect(app).not.toMatch(/\bwindow\.(?:prompt|confirm|alert)\s*\(/);
   });
