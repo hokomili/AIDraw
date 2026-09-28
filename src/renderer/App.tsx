@@ -4145,6 +4145,7 @@ function TilesetPanel({
   const apply = useEditorStore((state) => state.apply);
   const notify = useEditorStore((state) => state.notify);
   const tilesetActionLifetime = useRef({ mounted: true, pending: false, choice: 0, retire: undefined as (() => void) | undefined });
+  const [tilesetActionPending, setTilesetActionPending] = useState(false);
   useEffect(() => {
     const lifetime = tilesetActionLifetime.current; lifetime.mounted = true;
     return () => { lifetime.mounted = false; lifetime.retire?.(); };
@@ -4158,7 +4159,8 @@ function TilesetPanel({
   const [collisionPropertyValue, setCollisionPropertyValue] = useState("");
   const [propertyName, setPropertyName] = useState("");
   const [propertyValue, setPropertyValue] = useState("");
-  const [selectedWangSetId, setSelectedWangSetId] = useState<string>();
+  const [selectedWangSetId, updateSelectedWangSetId] = useState<string>();
+  const setSelectedWangSetId = (id: string | undefined) => { tilesetActionLifetime.current.choice++; updateSelectedWangSetId(id); };
   const [drawingOffsetDraft, setDrawingOffsetDraft, drawingOffsetDraftRef] = usePointerState<{ tilesetId: string; revision: number; x: string; y: string } | undefined>(undefined);
   const [drawingOffsetPending, setDrawingOffsetPending, drawingOffsetPendingRef] = usePointerState(false);
   const [sourceOpening, setSourceOpening] = useState<ImageCollectionSourceOpening>();
@@ -4181,6 +4183,7 @@ function TilesetPanel({
     const unsubscribe = useEditorStore.subscribe(() => { if (!isCurrent()) owned = false; });
     lifetime.retire = () => { owned = false; unsubscribe(); };
     lifetime.pending = true;
+    setTilesetActionPending(true);
     try {
       const committed = await run();
       if (committed && isCurrent()) onConfirmed();
@@ -4188,7 +4191,7 @@ function TilesetPanel({
     } catch {
       if (isCurrent()) notify("The tileset edit could not be confirmed. Check the tileset before trying again.", "warning");
       return false;
-    } finally { unsubscribe(); lifetime.retire = undefined; lifetime.pending = false; }
+    } finally { unsubscribe(); lifetime.retire = undefined; lifetime.pending = false; if (lifetime.mounted) setTilesetActionPending(false); }
   };
   const imageCollection = !tileset.spriteAssetId;
   const collectionTileIds = imageCollection ? imageCollectionTileIds(tileset) : undefined;
@@ -4224,10 +4227,9 @@ function TilesetPanel({
       },
     ], document.id, imageCollection ? undefined : document.revision);
   };
-  const replaceWang = (next: PixelTileset, label: string) => {
+  const replaceWang = (next: PixelTileset, label: string, onConfirmed?: () => void) => {
     if (!imageCollection) {
-      replace(next, label);
-      return;
+      return onConfirmed ? runTilesetAction(() => replace(next, label), onConfirmed) : replace(next, label);
     }
     const active = useEditorStore.getState().snapshot?.activeDocument;
     if (active?.kind !== "pixel" || active.id !== document.id) {
@@ -4241,12 +4243,13 @@ function TilesetPanel({
     }
     try {
       const plan = planImageCollectionWangMutation(active, tileset, next);
-      void apply(label, [{
+      const commit = () => apply(label, [{
         kind: "pixel.asset.replace",
         asset: next,
         expectedRevision: tileset.revision,
         expectedSpriteDependencies: plan.expectedSpriteDependencies,
       }], active.id, plan.expectedDocumentRevision);
+      return onConfirmed ? runTilesetAction(commit, onConfirmed, plan.expectedDocumentRevision) : commit();
     } catch (error) {
       notify(`${error instanceof Error ? error.message : "The image-collection Wang metadata could not be admitted."} No Wang metadata changed.`, "warning");
     }
@@ -4275,12 +4278,14 @@ function TilesetPanel({
   const selectedCollisionSet = new Set(selectedCollisionIds);
   const selectedCollisions = selectedTile.collisions.filter((shape) => selectedCollisionSet.has(shape.id));
   const selectedCollision = selectedCollisions.length === 1 ? selectedCollisions[0] : undefined;
-  const updateTile = (patch: ImageCollectionTileMetadataPatch, label: string) => {
+  const updateTile = (patch: ImageCollectionTileMetadataPatch, label: string, onConfirmed?: () => void) => {
     const next = imageCollection
       ? replaceImageCollectionTileMetadata(tileset, effectiveSelectedTileId, patch)
       : structuredClone(tileset);
     if (!imageCollection) next.tiles[effectiveSelectedTileId] = { ...structuredClone(selectedTile), ...patch };
-    replace(next, label);
+    return onConfirmed
+      ? runTilesetAction(() => replace(next, label), onConfirmed, imageCollection ? useEditorStore.getState().snapshot?.activeDocument?.revision ?? document.revision : document.revision)
+      : replace(next, label);
   };
   const getDrawingOffsetDraft = () => drawingOffsetDraftRef.current?.tilesetId === tileset.id
     ? drawingOffsetDraftRef.current
@@ -4544,8 +4549,7 @@ function TilesetPanel({
         },
       ],
     };
-    replaceWang(upsertWangSet(tileset, wangSet), "Add Wang terrain");
-    setSelectedWangSetId(wangSet.id);
+    void replaceWang(upsertWangSet(tileset, wangSet), "Add Wang terrain", () => setSelectedWangSetId(wangSet.id));
   };
   const addCollision = () => {
     const shape = {
@@ -4558,8 +4562,7 @@ function TilesetPanel({
       properties: {},
       ...((collisionType === "polygon" || collisionType === "polyline") ? { points: [{ x: 0, y: 0 }, { x: selectedSource?.rect.width ?? tileset.tileWidth, y: 0 }, { x: selectedSource?.rect.width ?? tileset.tileWidth, y: selectedSource?.rect.height ?? tileset.tileHeight }, { x: 0, y: selectedSource?.rect.height ?? tileset.tileHeight }] } : {}),
     } as (typeof selectedTile)["collisions"][number];
-    updateTile({ collisions: [...selectedTile.collisions, shape] }, "Add tile collision");
-    setSelectedCollisionIds([shape.id]);
+    void updateTile({ collisions: [...selectedTile.collisions, shape] }, "Add tile collision", () => setSelectedCollisionIds([shape.id]));
   };
   const activeWangSet = tileset.wangSets.find((set) => set.id === selectedWangSetId) ?? tileset.wangSets[0];
   const activeTileWangId: WangSet["tiles"][number]["wangId"] = activeWangSet?.tiles.find((tile) => tile.tileId === effectiveSelectedTileId)?.wangId
@@ -4589,7 +4592,7 @@ function TilesetPanel({
     replaceWang(assignWangTile(tileset, activeWangSet.id, { tileId: effectiveSelectedTileId, wangId }), "Assign Wang terrain slot");
   };
   return (
-    <div className="tileset-panel">
+    <div className="tileset-panel" aria-busy={tilesetActionPending}>
       <div className="asset-heading">
         <span className="asset-kind tileset">
           <Grid3X3 size={15} />
@@ -4647,9 +4650,9 @@ function TilesetPanel({
       </div>
       <WangTerrainSetList sets={tileset.wangSets} activeSetId={activeWangSet?.id} onSelect={setSelectedWangSetId} />
       <div className="tileset-actions">
-        <button onClick={addTerrain}>+ Terrain</button>
+        <button aria-disabled={tilesetActionPending} onClick={addTerrain}>+ Terrain</button>
         <button aria-label={activeWangSet ? `Add Wang color to set ${activeWangSet.name}, ID ${activeWangSet.id}` : "Add Wang color; no terrain set selected"} disabled={!activeWangSet} onClick={addWangColor}>+ Color</button>
-        <button aria-label={activeWangSet ? `Delete Wang terrain set ${activeWangSet.name}, ID ${activeWangSet.id}` : "Delete Wang terrain; no set selected"} disabled={!activeWangSet} onClick={() => { if (!activeWangSet) return; replaceWang(deleteWangSet(tileset, activeWangSet.id), "Delete Wang terrain"); setSelectedWangSetId(undefined); }}>Delete terrain</button>
+        <button aria-label={activeWangSet ? `Delete Wang terrain set ${activeWangSet.name}, ID ${activeWangSet.id}` : "Delete Wang terrain; no set selected"} disabled={!activeWangSet} aria-disabled={tilesetActionPending} onClick={() => { if (!activeWangSet) return; void replaceWang(deleteWangSet(tileset, activeWangSet.id), "Delete Wang terrain", () => setSelectedWangSetId(undefined)); }}>Delete terrain</button>
       </div>
       {activeWangSet && <WangTerrainSetEditor
         set={activeWangSet}
@@ -4667,18 +4670,19 @@ function TilesetPanel({
       </WangTerrainSetEditor>}
       </>
       <div className="section-heading"><span>Tile {effectiveSelectedTileId} collisions</span><small>{selectedTile.collisions.length}</small></div>
-      <div className="tileset-actions"><select aria-label="Collision shape type" value={collisionType} onChange={(event) => setCollisionType(event.target.value as typeof collisionType)}><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="polygon">Polygon</option><option value="polyline">Polyline</option></select><button onClick={addCollision}>+ Shape</button></div>
+      <div className="tileset-actions"><select aria-label="Collision shape type" value={collisionType} onChange={(event) => setCollisionType(event.target.value as typeof collisionType)}><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="polygon">Polygon</option><option value="polyline">Polyline</option></select><button aria-disabled={tilesetActionPending} onClick={addCollision}>+ Shape</button></div>
       <CollisionShapeManager
         tileId={effectiveSelectedTileId}
         shapes={selectedTile.collisions}
         selectedIds={selectedCollisionIds}
+        pending={tilesetActionPending}
         fallbackWidth={selectedSource?.rect.width ?? tileset.tileWidth}
         fallbackHeight={selectedSource?.rect.height ?? tileset.tileHeight}
         onSelect={setSelectedCollisionIds}
         onChange={(shapeId, patch, label) => updateTile({ collisions: selectedTile.collisions.map((entry) => entry.id === shapeId ? { ...entry, ...patch } : entry) }, label)}
         onInvalid={(message) => notify(message, "warning")}
-        onDelete={(shapeId) => { updateTile({ collisions: selectedTile.collisions.filter((shape) => shape.id !== shapeId) }, "Delete collision"); setSelectedCollisionIds(selectedCollisionIds.filter((id) => id !== shapeId)); }}
-        onDeleteSelected={(shapeIds) => { const deleted = new Set(shapeIds); updateTile({ collisions: selectedTile.collisions.filter((shape) => !deleted.has(shape.id)) }, shapeIds.length === 1 ? "Delete collision" : `Delete ${shapeIds.length} collisions`); setSelectedCollisionIds([]); }}
+        onDelete={(shapeId) => { void updateTile({ collisions: selectedTile.collisions.filter((shape) => shape.id !== shapeId) }, "Delete collision", () => setSelectedCollisionIds(selectedCollisionIds.filter((id) => id !== shapeId))); }}
+        onDeleteSelected={(shapeIds) => { const deleted = new Set(shapeIds); void updateTile({ collisions: selectedTile.collisions.filter((shape) => !deleted.has(shape.id)) }, shapeIds.length === 1 ? "Delete collision" : `Delete ${shapeIds.length} collisions`, () => setSelectedCollisionIds(selectedCollisionIds.filter((id) => !deleted.has(id)))); }}
       >
         <CollisionShapeEditor documentId={document.id} tilesetId={tileset.id} sprite={selectedSource?.sprite ?? (sourceSprite?.type === "sprite" ? sourceSprite : undefined)} palette={document.palette} sourceX={selectedSource?.rect.x ?? selectedTile.sourceX} sourceY={selectedSource?.rect.y ?? selectedTile.sourceY} width={selectedSource?.rect.width ?? tileset.tileWidth} height={selectedSource?.rect.height ?? tileset.tileHeight} shapes={selectedTile.collisions} selectedIds={selectedCollisionIds} onSelect={setSelectedCollisionIds} onCommit={(shapes, label) => { const changed = new Map(shapes.map((shape) => [shape.id, shape])); updateTile({ collisions: selectedTile.collisions.map((entry) => changed.get(entry.id) ?? entry) }, label); }} />
       </CollisionShapeManager>

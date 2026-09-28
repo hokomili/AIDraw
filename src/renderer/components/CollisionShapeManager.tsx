@@ -11,6 +11,7 @@ interface CollisionShapeManagerProps {
   tileId: number;
   shapes: CollisionShape[];
   selectedIds: string[];
+  pending?: boolean;
   fallbackWidth: number;
   fallbackHeight: number;
   children: ReactNode;
@@ -35,6 +36,7 @@ export function CollisionShapeManager({
   tileId,
   shapes,
   selectedIds,
+  pending = false,
   fallbackWidth,
   fallbackHeight,
   children,
@@ -86,6 +88,7 @@ export function CollisionShapeManager({
           className="tile-collision-delete-selected"
           aria-label={`Delete ${activeSelectedIds.length} selected collision shape${activeSelectedIds.length === 1 ? "" : "s"} from tile ${tileId}`}
           disabled={activeSelectedIds.length === 0}
+          aria-disabled={pending}
           onClick={() => onDeleteSelected(activeSelectedIds)}
         >
           <Trash2 aria-hidden="true" />
@@ -152,6 +155,7 @@ export function CollisionShapeManager({
                   className="tile-collision-delete"
                   aria-label={`Delete collision shape ${shapeNumber}, ID ${shape.id}`}
                   title={`Delete collision shape ${shapeNumber}, ID ${shape.id}`}
+                  aria-disabled={pending}
                   onClick={() => onDelete(shape.id)}
                 >
                   <Trash2 aria-hidden="true" />

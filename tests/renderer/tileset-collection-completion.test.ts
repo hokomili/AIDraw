@@ -32,7 +32,7 @@ function fixture(route: typeof routes[number]) {
   const context: Record<string, any> = {
     ...authoring, ...sourceOpening, ...tileMoveOpening, planImageCollectionTileIdMove, Error, JSON,
     document, tileset, tilesetActionLifetime: { current: lifetime }, notify: vi.fn(),
-    setSelectedTileId: vi.fn(), setSelectedCollisionIds: vi.fn(),
+    setSelectedTileId: vi.fn(), setSelectedCollisionIds: vi.fn(), setTilesetActionPending: vi.fn(),
     useEditorStore: { getState: () => ({ snapshot: { activeDocument: active }, selectedTool: 'select' }), subscribe: (listen: () => void) => { listeners.add(listen); return () => listeners.delete(listen); } },
   };
   const apply = vi.fn<(label: string, operations: CanvasOperation[], id: string, revision: number) => Promise<boolean>>(() => new Promise<boolean>((yes, no) => { resolve = yes; reject = no; })); context.apply = apply;
