@@ -112,8 +112,9 @@ describe('overlapping animation-tag timeline', () => {
     expect(canvas).toContain('resolveScopedAnimationTagId(selectedTagSelection, document.id, sprite?.id, animationTagSpans.map((span) => span.tag.id))');
     expect(canvas).toContain("direction: animationAdvisoryDirection(activeTag?.direction, pingPong)");
     expect(canvas).not.toContain("playDirection < 0 ? 'reverse' : 'forward'");
-    expect(canvas).toContain('const tagDraft = animationTagScopeMatches(tagDraftState, document.id, sprite?.id) && tagDraftTargetExists ? tagDraftState?.draft : undefined;');
-    expect(canvas).toContain('if (!animationTagScopeMatches(tagDraftState, document.id, sprite.id)) return;');
+    expect(canvas).toContain('const tagDraftScopeCurrent = animationTagScopeMatches(tagDraftState, document.id, sprite?.id) && tagDraftState?.activeAssetId === document.activeAssetId;');
+    expect(canvas).toContain('const tagDraft = tagDraftScopeCurrent && tagDraftTargetExists ? tagDraftState?.draft : undefined;');
+    expect(canvas).toContain('if (!animationTagScopeMatches(captured, document.id, sprite.id)) return;');
     expect(canvas).toContain('pixelAnimationFrames(sprite, selectedTagId)');
     expect(canvas).toContain('`Edit animation tag ${tagDraftOrder + 1} of ${sprite.tags.length}`');
     expect(canvas).toContain('overlapping ranges and duplicate names remain separate');
