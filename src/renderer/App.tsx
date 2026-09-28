@@ -2105,6 +2105,7 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
       }}
     />}
     {brushLibraryOpen && document.kind === "illustration" && <BrushLibraryDialog
+      key={`${document.id}:brush-library`}
       document={document}
       onClose={() => setBrushLibraryOpen(false)}
       onApply={async (plan) => {

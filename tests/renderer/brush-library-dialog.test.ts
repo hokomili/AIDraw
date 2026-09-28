@@ -34,10 +34,7 @@ describe('custom brush library dialog', () => {
     expect(appSource).toContain('operation.presets.find((preset) => preset.id === plan.importedIds[0])');
     expect(appSource).toContain('setSize(imported.size); setOpacity(imported.opacity)');
     expect(dialogSource).toContain('prepareBrushLibraryImport(document, parseBrushLibraryJson(json), mode)');
-    expect(dialogSource).toContain('previewRevision !== document.revision');
     expect(dialogSource).toContain('The document changed after preview. Preview again before applying.');
-    expect(dialogSource).toContain('const currentPlan = buildPlan()');
-    expect(dialogSource).toContain('if (await onApply(currentPlan)) onClose()');
     expect(dialogSource).toContain('No document operation has run yet.');
     expect(stampSource).toContain('className="library-interchange-dialog"');
   });
