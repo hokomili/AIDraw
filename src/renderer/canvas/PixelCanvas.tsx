@@ -106,7 +106,7 @@ import { BitmapTextDialog, type BitmapTextRequest } from '../components/BitmapTe
 import { bresenham } from './geometry';
 import { clientPointToIsometricTile, clientPointToOrthogonalTile, clientPointToPixel, clientPointToTilemapObjectAnchor } from './pixel-coordinates';
 import { pixelSelectionBounds, transformPixelSelection, type PixelSelectionTransform } from '../../common/pixel-selection';
-import { MAX_GRID_LASSO_VERTICES, appendGridLassoPoint, captureGridSelection, combineGridSelection, createGridLassoDraft, placeGridClipboard, rasterizeGridLasso, scaleGridSelection, transformGridSelection, type GridLassoDraft, type GridSelectionClipboard } from '../../common/grid-selection';
+import { MAX_GRID_LASSO_VERTICES, appendGridLassoPoint, captureGridSelection, combineGridSelection, createGridLassoDraft, placeGridClipboard, rasterizeGridLasso, rasterizeGridRectangle, scaleGridSelection, transformGridSelection, type GridLassoDraft, type GridSelectionClipboard } from '../../common/grid-selection';
 import type { PixelSelectionFragment } from '../../common/document-fragment';
 import { planPixelSelectionPaste } from '../../common/pixel-selection-clipboard';
 import { drawBoundedGridChecker } from '../../common/grid-checker';
@@ -265,12 +265,6 @@ function frameChanges(tool: string, start: PixelPoint, end: PixelPoint): PixelPo
   if (tool === 'rectangle') return rectangleOutline(start, end);
   if (tool === 'ellipse') return ellipsePixels(start.x, start.y, end.x, end.y);
   return [];
-}
-
-function rectangleFill(start: PixelPoint, end: PixelPoint): PixelPoint[] {
-  const result: PixelPoint[] = [];
-  for (let y = Math.min(start.y, end.y); y <= Math.max(start.y, end.y); y += 1) for (let x = Math.min(start.x, end.x); x <= Math.max(start.x, end.x); x += 1) result.push({ x, y });
-  return result;
 }
 
 export function PixelCanvas({ document }: { document: PixelDocument }) {
@@ -1455,7 +1449,13 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const updatePreview = (from: PixelPoint, point: PixelPoint): void => {
     const cursor = cursorRef.current;
     const selection = selectionRef.current;
-    if (tool === 'select') setPreview(rectangleFill(from, point));
+    if (tool === 'select') {
+      try { setPreview(rasterizeGridRectangle(from, point, tilemap?.infinite ? undefined : { width: logical.gridWidth, height: logical.gridHeight })); }
+      catch (error) {
+        notify(`${error instanceof Error ? error.message : 'Rectangle selection could not be evaluated.'} Selection was unchanged.`, 'warning');
+        void cancelGesture();
+      }
+    }
     else if (['line', 'rectangle', 'ellipse'].includes(tool)) setPreview(withSymmetry(frameChanges(tool, from, point)));
     else {
       const line = cursor ? bresenham(cursor.x, cursor.y, point.x, point.y) : [point];
@@ -1483,6 +1483,11 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         return tool === 'pencil' && brushSize === 1 ? pixelPerfectStrokePoints(combined) : combined;
       });
     }
+  };
+
+  const commitGridSelection = (points: PixelPoint[]) => {
+    try { setSelection(combineGridSelection(selectionRef.current, points, selectionCombination.current)); }
+    catch (error) { notify(`${error instanceof Error ? error.message : 'Selection could not be combined.'} Selection was unchanged.`, 'warning'); }
   };
 
   const editMapPoint = async (layerId: string, object: MapObject, label: string) => {
@@ -1580,7 +1585,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       if (spritePoint.x < 0 || spritePoint.y < 0 || spritePoint.x >= sprite.width || spritePoint.y >= sprite.height) return;
       const selected = floodPixelRegion({ width: sprite.width, height: sprite.height, start: spritePoint, read: compositePixelReader(sprite, activeFrameId) });
       if (!selected.ok) notify(pixelToolLimitMessage('Magic-wand selection', selected), 'warning');
-      else setSelection((current) => combineGridSelection(current, pixelRegionPoints(selected.runs), combination));
+      else commitGridSelection(pixelRegionPoints(selected.runs));
       setPreview([]); setBulkPreview([]); return;
     }
     if (tool === 'select' && combination === 'replace' && selection.some((entry) => entry.x === point.x && entry.y === point.y)) { setStart(point); setCursor(point); setPreview([]); setSelectionOffset({ x: 0, y: 0 }); return; }
@@ -1724,12 +1729,12 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const placedStamp = sprite && wrapEditing ? wrapPixelPoints(stampPreview, sprite.width, sprite.height) : stampPreview; const placedTiles = tileStampPreview; setStart(undefined); setPreview([]); setBulkPreview([]); setLassoPath([]); setStampPreview([]); setTileStampPreview([]);
     lassoDraftRef.current = undefined;
     if (selectionOffset && tool === 'select') { const offset = selectionOffset; setSelectionOffset(undefined); if (offset.x || offset.y) await transformSelection('move', offset); return; }
-    if (tool === 'select') { setSelection((current) => combineGridSelection(current, points, selectionCombination.current)); return; }
+    if (tool === 'select') { commitGridSelection(points); return; }
     if (tool === 'lasso') {
       try {
         const selected = rasterizeGridLasso(pendingLassoPath)
           .filter((point) => tilemap?.infinite || (point.x >= 0 && point.y >= 0 && point.x < logical.gridWidth && point.y < logical.gridHeight));
-        setSelection((current) => combineGridSelection(current, selected, selectionCombination.current));
+        commitGridSelection(selected);
       } catch (error) {
         notify(`${error instanceof Error ? error.message : 'Grid lasso could not be evaluated.'} Selection was unchanged.`, 'warning');
       }

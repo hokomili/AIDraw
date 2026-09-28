@@ -1,5 +1,7 @@
 # Architecture
 
+Rectangular selection clips to a finite canvas before allocating cells and caps the resulting area at one million; infinite maps retain signed coordinates within the same cap. Invalid coordinates/extents fail before loops. Replacement and combined rectangle/lasso/wand selections also cap the final unique set at one million, counting duplicate additions only once. Failed previews cancel the draft; failed combinations retain the existing selection and display one warning.
+
 Selection bounds now scan integer coordinates in constant auxiliary space, without deduplication arrays or spread function arguments. Sprite transforms and grid transforms/scaling share those bounds, preserving coordinates and existing cell ceilings. Nonfinite scale factors are rejected before reading cells. This completes the shared-helper part missing from the earlier bitmap-text call-site cleanup.
 
 Font-library deletion sends a cloned observed font to the action-time planner, matching rename and glyph edits. A newer same-ID font is refused before replacement even if its snapshot has not yet reached the dialog; unrelated library changes are preserved. The core planner still permits explicit current-ID deletion for immediate callers. Existing document-revision guards cover changes after planning.

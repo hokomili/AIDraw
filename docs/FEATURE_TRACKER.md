@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+September 28 selection-allocation correction: huge finite drags clip before allocation, oversized infinite/finite results are refused, and adding selections cannot grow beyond one million unique cells. Refusals retain the previous selection. Sixteen focused checks, typecheck/lint and portability pass; native acceptance and feature statuses remain unchanged. Next source review: dither strokes repeatedly scan every selected cell for each preview point.
+
 September 28 large-selection correction: bounds, sprite flips, map rotations and integer scaling no longer exceed JavaScript argument limits for admitted large selections. Invalid nonfinite scale factors are refused. Twenty-one focused checks, typecheck and lint pass. Native acceptance and feature statuses remain unchanged. Rectangular selection allocation and combined-selection limits are the next source correction.
 
 September 28 font-deletion correction: confirmation binds the observed font content, preventing removal of a newer same-ID font before the UI refreshes. Forty-nine distinct focused checks, typecheck and lint pass; native acceptance and feature statuses remain unchanged. Review found large selection bounds still spread coordinates into function arguments, despite the earlier bitmap-text call-site cleanup; that shared crash is the next correction.

@@ -12,7 +12,8 @@ export interface GridSelectionClipboard<T> {
 }
 
 export const MAX_GRID_LASSO_VERTICES = 4_096;
-export const MAX_GRID_LASSO_CANDIDATE_CELLS = 1_000_000;
+export const MAX_GRID_SELECTION_CELLS = 1_000_000;
+export const MAX_GRID_LASSO_CANDIDATE_CELLS = MAX_GRID_SELECTION_CELLS;
 export const MAX_GRID_LASSO_BOUNDARY_STEPS = 4_000_000;
 
 export interface GridLassoDraft {
@@ -104,12 +105,39 @@ export function appendGridLassoPoint(draft: GridLassoDraft, point: PixelSelectio
 }
 
 export function combineGridSelection(current: PixelSelectionPoint[], incoming: PixelSelectionPoint[], mode: SelectionCombination): PixelSelectionPoint[] {
+  const checked = (points: PixelSelectionPoint[]) => {
+    if (points.length > MAX_GRID_SELECTION_CELLS) throw new Error('Selections are limited to one million cells.');
+    return points;
+  };
+  if (mode === 'replace') return checked(uniquePoints(incoming));
   const selected = new Map(uniquePoints(current).map((point) => [point.x + ',' + point.y, point]));
+  if (mode === 'add') {
+    for (const point of incoming) {
+      if (!Number.isInteger(point.x) || !Number.isInteger(point.y)) continue;
+      selected.set(point.x + ',' + point.y, { x: point.x, y: point.y });
+      if (selected.size > MAX_GRID_SELECTION_CELLS) throw new Error('Selections are limited to one million cells.');
+    }
+    return checked([...selected.values()]);
+  }
   const next = new Map(uniquePoints(incoming).map((point) => [point.x + ',' + point.y, point]));
-  if (mode === 'replace') return [...next.values()];
-  if (mode === 'add') { for (const [key, point] of next) selected.set(key, point); return [...selected.values()]; }
-  if (mode === 'subtract') { for (const key of next.keys()) selected.delete(key); return [...selected.values()]; }
-  return [...selected].filter(([key]) => next.has(key)).map(([, point]) => point);
+  if (mode === 'subtract') { for (const key of next.keys()) selected.delete(key); return checked([...selected.values()]); }
+  return checked([...selected].filter(([key]) => next.has(key)).map(([, point]) => point));
+}
+
+/** Clip finite canvases before allocating an exact, bounded rectangle selection. */
+export function rasterizeGridRectangle(start: PixelSelectionPoint, end: PixelSelectionPoint, bounds?: { width: number; height: number }): PixelSelectionPoint[] {
+  if (![start.x, start.y, end.x, end.y].every(Number.isSafeInteger)) throw new Error('Rectangle selection coordinates must be safe integers.');
+  if (bounds && (![bounds.width, bounds.height].every(Number.isSafeInteger) || bounds.width < 1 || bounds.height < 1)) throw new Error('Rectangle selection bounds must be positive safe integers.');
+  const left = Math.max(Math.min(start.x, end.x), bounds ? 0 : -Infinity);
+  const top = Math.max(Math.min(start.y, end.y), bounds ? 0 : -Infinity);
+  const right = Math.min(Math.max(start.x, end.x), bounds ? bounds.width - 1 : Infinity);
+  const bottom = Math.min(Math.max(start.y, end.y), bounds ? bounds.height - 1 : Infinity);
+  if (right < left || bottom < top) return [];
+  const width = right - left + 1; const height = bottom - top + 1;
+  if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width > MAX_GRID_SELECTION_CELLS || height > Math.floor(MAX_GRID_SELECTION_CELLS / width)) throw new Error('Rectangular selections are limited to one million cells.');
+  const points: PixelSelectionPoint[] = [];
+  for (let y = top; y <= bottom; y += 1) for (let x = left; x <= right; x += 1) points.push({ x, y });
+  return points;
 }
 
 function validatedGridLasso(path: PixelSelectionPoint[]): {
