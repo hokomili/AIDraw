@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Shared entry-dialog current submission
+
+The shared entry dialog validates and submits its current text synchronously, including newly corrected or freshly emptied input before repaint. One pending submission still holds input. Cancel and dialog close retire the opening once; layout unmount retires controls and late error/busy updates. Caller-owned canonical confirmation and closing behavior remain unchanged, as do validation rules and native dialog focus return.
+
 ### Single-glyph metric continuity
 
 Untouched advance and line height follow the current capture/font defaults. Once typed, each metric retains its raw draft—including incomplete input—through capture and font refresh. Existing validation checks that draft against current glyph/font constraints. Reset metrics deliberately returns both fields to current defaults while preserving the character choice; pending and retired controls remain inert. Mapper footer actions wrap at narrow widths.
@@ -537,3 +541,6 @@ September 29 glyph-mapper current input and lifetime: 24 distinct focused mapper
 
 
 September 29 single-glyph metric continuity: 27 focused mapper/submission checks plus typecheck/lint pass. Two predecessor cases reproduce typed metrics and empty advance being overwritten by capture refresh; the untouched-default control already passes. Final cases retain typed values across equivalent snapshots and changed font line height, refuse incomplete input, and restore current defaults with Reset. The harness now executes source effects; a fixture-only unused parameter lint error was removed. Footer wrapping is a source layout change pending native visual/input acceptance.
+
+
+September 29 shared entry-dialog current submission: 18 focused entry/dialog/focus checks plus typecheck/lint pass. Five predecessor cases reproduce stale text submission, newly invalid text admitted, corrected text refused, repeated Cancel and a second submission after cleanup. The last two stop before later lifetime assertions; final cases also retain closed input and suppress late failure feedback. An earlier pending-Cancel fixture now asserts that closed controls remain inert. These modeled callbacks and focus-return checks do not establish native keyboard, focus or canonical IPC acceptance.

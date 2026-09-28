@@ -2,9 +2,11 @@ import { type ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EntryDialog } from '../../src/renderer/components/EditorDialog';
 
-const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0 }));
+const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[] }));
 vi.mock('react', async (original) => ({
   ...await original<typeof import('react')>(),
+  useCallback: (callback: unknown, dependencies: unknown[]) => { const index = hooks.cursor++; const previous = hooks.values[index]; if (!previous || !dependencies.every((value, i) => value === previous.dependencies[i])) hooks.values[index] = { callback, dependencies }; return hooks.values[index].callback; },
+  useLayoutEffect: (setup: () => (() => void) | undefined, dependencies: unknown[]) => { const index = hooks.cursor++; const previous = hooks.values[index]; if (previous && dependencies.every((value, i) => value === previous[i])) return; hooks.values[index] = dependencies; const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup); },
   useState: (initial: unknown) => {
     const index = hooks.cursor++;
     if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial;
@@ -12,7 +14,7 @@ vi.mock('react', async (original) => ({
   },
   useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
 }));
-afterEach(() => { hooks.values = []; hooks.cursor = 0; });
+afterEach(() => { hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; });
 
 function render(props: Parameters<typeof EntryDialog>[0]) {
   hooks.cursor = 0;
@@ -59,8 +61,7 @@ describe('entry dialog source submission callbacks', () => {
     expect(busy.input.value).toBe('Walk'); expect(busy.input.readOnly).toBe(true);
     busy.cancel.onClick(); expect(props.onClose).toHaveBeenCalledOnce();
     pending.resolve(); await flush();
-    const ready = render(props); expect(ready.input.readOnly).toBe(false);
-    ready.input.onChange({ target: { value: 'Run' } }); expect(render(props).input.value).toBe('Run');
+    const closed = render(props); closed.input.onChange({ target: { value: 'Run' } }); closed.form.onSubmit(event()); expect(render(props).input.value).toBe('Walk'); expect(props.onSubmit).toHaveBeenCalledOnce();
   });
 
   it('respects validation and recovers from a failed submit without an unhandled rejection', async () => {
@@ -76,5 +77,25 @@ describe('entry dialog source submission callbacks', () => {
     props.onSubmit.mockImplementation(() => Promise.resolve());
     view.form.onSubmit(event()); await flush();
     expect(props.onSubmit).toHaveBeenCalledTimes(2); expect(render(props).error).toBeUndefined();
+  });
+});
+
+
+describe('entry dialog latest input and lifetime', () => {
+  const props = () => ({ title: 'Name', label: 'Stamp name', initialValue: 'Walk', validate: (value: string) => value.trim() ? undefined : 'Enter a name.', onSubmit: vi.fn<(value: string) => Promise<void>>(async () => undefined), onClose: vi.fn() });
+  it('submits the latest text before repaint', async () => {
+    const p = props(); const view = render(p); view.input.onChange({ target: { value: 'Run' } }); view.form.onSubmit(event()); await flush(); expect(p.onSubmit).toHaveBeenCalledExactlyOnceWith('Run');
+  });
+  it('rejects newly invalid input instead of submitting the earlier valid text', () => {
+    const p = props(); const view = render(p); view.input.onChange({ target: { value: '' } }); view.form.onSubmit(event()); expect(p.onSubmit).not.toHaveBeenCalled(); expect(render(p).error).toBe('Enter a name.');
+  });
+  it('accepts a newly corrected value despite its earlier validation error', async () => {
+    const p = { ...props(), initialValue: '' }; const view = render(p); view.input.onChange({ target: { value: 'Run' } }); view.form.onSubmit(event()); await flush(); expect(p.onSubmit).toHaveBeenCalledExactlyOnceWith('Run');
+  });
+  it('closes once and retires both input and submission', () => {
+    const p = props(); const view = render(p); view.cancel.onClick(); view.cancel.onClick(); view.input.onChange({ target: { value: 'Run' } }); view.form.onSubmit(event()); expect(p.onClose).toHaveBeenCalledOnce(); expect(p.onSubmit).not.toHaveBeenCalled(); expect(render(p).input.value).toBe('Walk');
+  });
+  it('discards late failure feedback and callbacks after layout unmount', async () => {
+    const p = props(); const pending = deferred(); p.onSubmit.mockImplementation(() => pending.promise); const view = render(p); view.form.onSubmit(event()); hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); pending.reject(new Error('Late failure')); await flush(); view.form.onSubmit(event()); view.cancel.onClick(); expect(p.onSubmit).toHaveBeenCalledOnce(); expect(p.onClose).not.toHaveBeenCalled(); expect(render(p).error).toBeUndefined();
   });
 });

@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { X } from 'lucide-react';
+import { usePointerState } from '../canvas/use-pointer-state';
 import { useDialogFocusReturn } from '../use-dialog-focus-return';
 
 export function EditorDialog({
@@ -89,35 +90,41 @@ export function EntryDialog({
   onSubmit: (value: string) => void | Promise<void>;
   onClose: () => void;
 }) {
-  const [value, setValue] = useState(initialValue);
+  const [value, setValue, valueRef] = usePointerState(initialValue);
   const [submitting, setSubmitting] = useState(false);
   const pendingSubmit = useRef(false);
+  const active = useRef(true);
+  useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const close = () => { if (active.current) { active.current = false; onClose(); } };
   const [submissionError, setSubmissionError] = useState<string>();
   const validationError = validate?.(value);
   const error = validationError ?? submissionError;
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (validationError || pendingSubmit.current) return;
+    if (!active.current || pendingSubmit.current) return;
+    const submittedValue = valueRef.current;
+    const invalid = validate?.(submittedValue);
+    if (invalid) { setSubmissionError(invalid); return; }
     pendingSubmit.current = true;
     setSubmissionError(undefined);
     setSubmitting(true);
-    try { await onSubmit(value); }
-    catch { setSubmissionError('Could not confirm the update. Check the current document before trying again.'); }
-    finally { pendingSubmit.current = false; setSubmitting(false); }
+    try { await onSubmit(submittedValue); }
+    catch { if (active.current) setSubmissionError('Could not confirm the update. Check the current document before trying again.'); }
+    finally { pendingSubmit.current = false; if (active.current) setSubmitting(false); }
   };
   return (
-    <EditorDialog title={title} description={description} onClose={onClose}>
+    <EditorDialog title={title} description={description} onClose={close}>
       <form aria-busy={submitting} onSubmit={(event) => void submit(event)}>
         <div className="entry-dialog-body">
           <label className="dialog-field">
             <span>{label}</span>
-            <input autoFocus type={type} min={min} max={max} maxLength={type === 'text' ? maxLength : undefined} value={value} readOnly={submitting} onChange={(event) => { if (!pendingSubmit.current) { setValue(event.target.value); setSubmissionError(undefined); } }} aria-invalid={Boolean(validationError)} />
+            <input autoFocus type={type} min={min} max={max} maxLength={type === 'text' ? maxLength : undefined} value={value} readOnly={submitting} onChange={(event) => { if (active.current && !pendingSubmit.current) { setValue(event.target.value); setSubmissionError(undefined); } }} aria-invalid={Boolean(validationError)} />
           </label>
           {preview && <div className="entry-dialog-preview">{preview(value)}</div>}
           {error && <p className="entry-dialog-error" role="alert">{error}</p>}
         </div>
         <footer className="modal-footer">
-          <button type="button" className="secondary-modal-button" onClick={onClose}>Cancel</button>
+          <button type="button" className="secondary-modal-button" onClick={close}>Cancel</button>
           <button type="submit" className="primary-modal-button" disabled={Boolean(validationError) || submitting}>{submitting ? 'Applying…' : submitLabel}</button>
         </footer>
       </form>
