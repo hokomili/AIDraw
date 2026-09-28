@@ -3956,6 +3956,7 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
           />
         </div>
         <CustomPropertyEditor
+          key={`${document.id}:${asset.id}:map-properties`}
           title="Map properties"
           scopeLabel="Map"
           properties={asset.properties}
@@ -4637,6 +4638,7 @@ function TilesetPanel({
         <TileVariantPreview document={document} tileset={tileset} selectedTileId={effectiveSelectedTileId} group={selectedVariantGroup} candidates={selectedVariantCandidates} onSelect={(tileId) => { setSelectedTileId(tileId); setSelectedCollisionIds([]); }} />
         <TileAnimationEditor key={`${document.id}:${tileset.id}:${selectedTile.id}`} document={document} tileset={tileset} tile={selectedTile} tileCount={tileCount} availableTileIds={collectionTileIds} onChange={(animation, label) => updateTile({ animation }, label)} />
         <CustomPropertyEditor
+          key={`${document.id}:${tileset.id}:${effectiveSelectedTileId}:tile-properties`}
           title="Custom properties"
           scopeLabel="Tile"
           properties={selectedTile.properties}
@@ -4694,6 +4696,7 @@ function TilesetPanel({
       </CollisionShapeManager>
       {selectedCollisions.length > 1 && <small className="collision-selection-note">Drag the highlighted shapes together, or select exactly one collision to edit its points and custom properties.</small>}
       {selectedCollision && <CustomPropertyEditor
+        key={`${document.id}:${tileset.id}:${effectiveSelectedTileId}:${selectedCollision.id}:collision-properties`}
         title="Collision properties"
         scopeLabel="Collision"
         className="collision-property-editor"

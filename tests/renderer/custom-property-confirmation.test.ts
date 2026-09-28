@@ -1,0 +1,73 @@
+import type { ReactElement } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CustomPropertyEditor } from '../../src/renderer/components/CustomPropertyEditor';
+
+const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[], updates: 0 }));
+vi.mock('react', async (original) => ({
+  ...await original<typeof import('react')>(),
+  useState: (initial: any) => {
+    const index = hooks.cursor++; if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial;
+    return [hooks.values[index], (value: any) => { hooks.updates++; hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }];
+  },
+  useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
+  useCallback: (callback: unknown) => callback,
+  useLayoutEffect: (setup: () => (() => void) | undefined, deps: unknown[]) => {
+    const index = hooks.cursor++; const previous = hooks.values[index];
+    if (previous?.deps.every((value: unknown, i: number) => value === deps[i])) return;
+    previous?.cleanup?.(); const cleanup = setup(); hooks.values[index] = { deps: [...deps], cleanup };
+    if (cleanup) hooks.cleanups.push(cleanup);
+  },
+}));
+afterEach(() => { hooks.cleanups.forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.cleanups = []; hooks.updates = 0; });
+function descendants(value: any): ReactElement<any>[] {
+  if (Array.isArray(value)) return value.flatMap(descendants);
+  return value?.props ? [value, ...descendants(value.props.children)] : [];
+}
+const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
+function fixture() {
+  let resolve!: (value: boolean) => void; let reject!: (error: Error) => void;
+  const onChange = vi.fn(() => new Promise<boolean>((yes, no) => { resolve = yes; reject = no; }));
+  const props = { title: 'Tile properties', scopeLabel: 'Tile', properties: { kept: 'original' }, nameDraft: ' speed ', valueDraft: '0.25', onNameDraftChange: vi.fn((name: string) => { props.nameDraft = name; }), onValueDraftChange: vi.fn((value: string) => { props.valueDraft = value; }), onChange };
+  const render = () => {
+    hooks.cursor = 0; const elements = descendants(CustomPropertyEditor(props));
+    return { name: elements.find((e) => e.props['aria-label'] === 'Tile property name')!.props, value: elements.find((e) => e.props['aria-label'] === 'Tile property value')!.props, set: elements.find((e) => e.props.className === 'custom-property-set')!.props, remove: elements.find((e) => e.props['aria-label'] === 'Delete tile property kept')!.props, error: elements.find((e) => e.props.role === 'alert')?.props.children };
+  };
+  return { props, render, onChange, resolve: (value: boolean) => resolve(value), reject: () => reject(new Error('Reply lost')) };
+}
+
+describe('custom property confirmation', () => {
+  it('retains submitted name/value through pending and refusal, then clears on confirmed success', async () => {
+    const f = fixture(); const view = f.render(); view.set.onClick();
+    expect(f.props.nameDraft).toBe(' speed '); expect(f.props.valueDraft).toBe('0.25');
+    view.set.onClick(); view.remove.onClick(); expect(f.onChange).toHaveBeenCalledExactlyOnceWith({ kept: 'original', speed: 0.25 }, 'set');
+    expect(f.render().name.readOnly).toBe(true); view.name.onChange({ currentTarget: { value: 'ignored' } }); expect(f.props.nameDraft).toBe(' speed ');
+    f.resolve(false); await flush(); expect(f.props.nameDraft).toBe(' speed '); expect(f.render().error).toMatch(/not applied/i);
+    f.render().set.onClick(); f.resolve(true); await flush(); expect(f.props.nameDraft).toBe(''); expect(f.props.valueDraft).toBe(''); expect(f.render().error).toBeUndefined();
+    expect(f.props.properties).toEqual({ kept: 'original' });
+  });
+
+  it('submits both latest input values before repaint without losing exact text', () => {
+    const f = fixture(); const view = f.render();
+    view.name.onChange({ currentTarget: { value: '  description  ' } }); view.value.onChange({ currentTarget: { value: '  exact text  ' } }); view.set.onClick();
+    expect(f.onChange).toHaveBeenCalledExactlyOnceWith({ kept: 'original', description: '  exact text  ' }, 'set');
+  });
+
+  it('keeps a newer externally supplied draft even if it returns to the submitted text', async () => {
+    const f = fixture(); f.render().set.onClick();
+    f.props.nameDraft = 'other'; f.render(); f.props.nameDraft = ' speed '; f.render();
+    f.resolve(true); await flush(); expect(f.props.nameDraft).toBe(' speed '); expect(f.props.valueDraft).toBe('0.25');
+  });
+
+  it('contains uncertainty without replay and never clears drafts after unmount', async () => {
+    const f = fixture(); f.render().set.onClick(); f.reject(); await flush(); expect(f.onChange).toHaveBeenCalledOnce();
+    expect(f.render().error).toMatch(/could not be confirmed/i); expect(f.props.nameDraft).toBe(' speed ');
+    f.render().set.onClick(); hooks.cleanups.forEach((cleanup) => cleanup()); const updates = hooks.updates;
+    f.resolve(true); await flush(); expect(hooks.updates).toBe(updates); expect(f.props.onNameDraftChange).not.toHaveBeenCalled();
+  });
+
+  it('holds deletion pending and preserves the unsubmitted property draft on success', async () => {
+    const f = fixture(); const view = f.render(); view.remove.onClick(); view.set.onClick();
+    expect(f.onChange).toHaveBeenCalledExactlyOnceWith({}, 'delete'); expect(f.props.properties).toEqual({ kept: 'original' });
+    f.resolve(true); await flush(); expect(f.props.nameDraft).toBe(' speed '); expect(f.props.valueDraft).toBe('0.25');
+  });
+});

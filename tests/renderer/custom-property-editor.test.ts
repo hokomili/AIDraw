@@ -1,7 +1,7 @@
 import { Children, createElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFile } from 'node:fs/promises';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   CustomPropertyEditor,
@@ -13,6 +13,17 @@ import {
   type CustomPropertyAction,
   type CustomPropertyValue,
 } from '../../src/renderer/custom-properties';
+
+// These presentation fixtures have no rerenders; async lifecycle coverage lives
+// in custom-property-confirmation.test.ts.
+vi.mock('react', async (original) => ({
+  ...await original<typeof import('react')>(),
+  useState: (initial: unknown) => [initial, () => undefined],
+  useRef: (initial: unknown) => ({ current: initial }),
+  useCallback: (callback: unknown) => callback,
+  useEffect: () => undefined,
+  useLayoutEffect: (setup: () => void) => setup(),
+}));
 
 function descendantElements(node: ReactNode): ReactElement[] {
   if (!isValidElement(node)) return [];
@@ -103,7 +114,7 @@ describe('legacy custom-property presentation', () => {
     expect(empty).toContain('role="status">No collision custom properties.</p>');
   });
 
-  it('routes add, overwrite, and exact deletion while leaving source objects immutable and drafts surface-owned', () => {
+  it('routes add, overwrite, and exact deletion while leaving source objects immutable and drafts surface-owned', async () => {
     const before = structuredClone(retained);
     const changes: Array<{ properties: Record<string, CustomPropertyValue>; action: CustomPropertyAction }> = [];
     const names: string[] = [];
@@ -113,7 +124,7 @@ describe('legacy custom-property presentation', () => {
       nameDraft: '  __proto__  ', valueDraft: 'false',
       onNameDraftChange: (value) => names.push(value),
       onValueDraftChange: (value) => values.push(value),
-      onChange: (properties, action) => changes.push({ properties, action }),
+      onChange: (properties, action) => { changes.push({ properties, action }); return true; },
     });
     const elements = descendantElements(tree);
     const buttons = elements.filter((element) => element.type === 'button') as Array<ReactElement<Record<string, unknown>>>;
@@ -122,8 +133,8 @@ describe('legacy custom-property presentation', () => {
     expect(inputs.every((input) => input.props.tabIndex !== -1)).toBe(true);
     const byLabel = (label: string) => buttons.find((button) => button.props['aria-label'] === label)!;
     expect(byLabel('Overwrite map property __proto__')).toBeDefined();
-    (byLabel('Overwrite map property __proto__').props.onClick as () => void)();
-    (byLabel('Delete map property   spaced key  ').props.onClick as () => void)();
+    await (byLabel('Overwrite map property __proto__').props.onClick as () => Promise<void>)();
+    await (byLabel('Delete map property   spaced key  ').props.onClick as () => Promise<void>)();
     expect(changes).toHaveLength(2);
     expect(changes[0].action).toBe('set');
     expect(Object.hasOwn(changes[0].properties, '__proto__')).toBe(true);
@@ -135,10 +146,10 @@ describe('legacy custom-property presentation', () => {
       nameDraft: '  fresh  ', valueDraft: '  exact value  ',
       onNameDraftChange: (value) => names.push(value),
       onValueDraftChange: (value) => values.push(value),
-      onChange: (properties, action) => changes.push({ properties, action }),
+      onChange: (properties, action) => { changes.push({ properties, action }); return true; },
     });
     const addButton = descendantElements(addTree).find((element) => element.type === 'button' && (element as ReactElement<Record<string, unknown>>).props['aria-label'] === 'Add map property fresh') as ReactElement<Record<string, unknown>>;
-    (addButton.props.onClick as () => void)();
+    await (addButton.props.onClick as () => Promise<void>)();
     expect(changes[2].action).toBe('set');
     expect(Object.keys(changes[2].properties)).toEqual([...Object.keys(retained), 'fresh']);
     expect(changes[2].properties.fresh).toBe('  exact value  ');
