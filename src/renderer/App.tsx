@@ -2,6 +2,7 @@ import { paletteCycleDraftError, planPaletteCycleEdit, type PaletteCycleEditSour
 import { usePointerState } from "./canvas/use-pointer-state";
 import { applyPaletteSelectionEdit } from "./palette-selection-action";
 import { paletteSelectionIndex } from "../common/palette-selection-index";
+import { paletteColorWithRgb } from "../common/palette-color";
 import { isMapCanvasTool } from "./map-tool-availability";
 import { CopyTextButton } from './components/CopyTextButton';
 import {
@@ -4762,14 +4763,13 @@ function PalettePanel({ document }: { document: PixelDocument }) {
   const selectedUsage = useMemo(() => countPaletteIndexUsage(document, index, PALETTE_USAGE_REVIEW_LIMIT), [document, index]);
   const customOverride = index > 0 && Object.values(document.pixelAssets).some((asset) => asset.type === "sprite" && Object.values(asset.paletteOverrides).some((override) => override[index] && JSON.stringify(override[index]) !== JSON.stringify(document.palette[index])));
   const updateSelectedColor = async (color: string) => {
+    const nextColor = paletteColorWithRgb(document.palette[index].color, color, index);
+    if (nextColor.toLowerCase() === document.palette[index].color.toLowerCase()) return;
     const palette = structuredClone(document.palette);
-    palette[index] = {
-      ...palette[index],
-      color: index === 0 ? `${color}00` : color,
-    };
+    palette[index] = { ...palette[index], color: nextColor };
     await applyPaletteSelection("Update palette color", [
       { kind: "pixel.palette.replace", palette },
-    ], () => setColor(color));
+    ], () => setColor(nextColor));
   };
   const openNewCycle = () => {
     const fromIndex = Math.max(1, Math.min(index || 1, Math.max(1, document.palette.length - 2)));

@@ -194,6 +194,7 @@ export function PaletteControls({
           <input
             aria-label={`Edit selected palette color for index ${selectedIndex}, ${selected.name}`}
             type="color"
+            title="Change RGB; existing opacity is preserved"
             value={selected.color.slice(0, 7)}
             onChange={(event) => onColorChange(event.target.value)}
           />

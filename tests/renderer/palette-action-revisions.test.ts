@@ -5,6 +5,7 @@ import { applyTransaction as reduceTransaction, HUMAN_ACTOR, createPixelDocument
 import type { AIDrawDesktopAPI, WorkspaceSnapshot } from '../../src/common/contracts';
 import { useEditorStore } from '../../src/renderer/store';
 import { applyPaletteSelectionEdit } from '../../src/renderer/palette-selection-action';
+import { paletteColorWithRgb } from '../../src/common/palette-color';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
@@ -17,7 +18,7 @@ function callback(name: string, context: Record<string, unknown>) {
 function fixture(committed = true) {
   const document = createPixelDocument('sprite', 'Palette source'); document.revision = 4;
   const applyTransaction = vi.fn(async () => committed); const setColor = vi.fn();
-  const context: Record<string, unknown> = { document, applyTransaction, index: 2, storedIndex: 2, structuredClone, setColor, useEditorStore: (selector: (state: unknown) => unknown) => selector({ apply: applyTransaction }) };
+  const context: Record<string, unknown> = { document, applyTransaction, index: 2, storedIndex: 2, structuredClone, paletteColorWithRgb, setColor, useEditorStore: (selector: (state: unknown) => unknown) => selector({ apply: applyTransaction }) };
   Object.assign(context.useEditorStore as object, { getState: () => ({ snapshot: snapshot(document), pixelIndex: context.index, primaryColor: '#654321', selectedTool: 'pencil', apply: context.applyTransaction, notify: vi.fn() }), subscribe: () => () => undefined });
   context.paletteMountedRef = { current: true }; context.applyPaletteSelectionEdit = applyPaletteSelectionEdit;
   context.applyPaletteSelection = callback('applyPaletteSelection', context);
@@ -29,6 +30,15 @@ function snapshot(document: PixelDocument): WorkspaceSnapshot {
   return { workspaceRevision: 1, activeDocument: document, activeDocumentId: document.id, documents: [], jobs: [], mcp: { running: true, sessions: [] }, canUndo: false, canRedo: false, agentHistories: [], checkpoints: [] };
 }
 describe('palette action source revisions', () => {
+  it('does not create history for an unchanged RGB value with differently cased alpha', async () => {
+    const f = fixture(); f.document.palette[2].color = '#ABCDFF8F'; await f.update('#abcdff'); expect(f.applyTransaction).not.toHaveBeenCalled(); expect(f.setColor).not.toHaveBeenCalled();
+  });
+  it('retains alpha in palette RGB edits and the confirmed foreground color', async () => {
+    const f = fixture(); f.document.palette[2].color = '#11223380'; await f.update('#abcdef');
+    expect(f.applyTransaction.mock.calls[0]).toEqual(['Update palette color', [{ kind: 'pixel.palette.replace', palette: f.document.palette.map((entry, index) => index === 2 ? { ...entry, color: '#abcdef80' } : entry) }], f.document.id, 4]);
+    expect(f.setColor).toHaveBeenCalledWith('#abcdef80');
+  });
+
   it.each([300, Number.NaN])('edits the resolved paint color without replacing a retained atlas choice (%s)', async (storedIndex) => {
     const f = fixture(); f.context.index = 1; f.context.storedIndex = storedIndex;
     const host = f.context.useEditorStore as { getState(): Record<string, unknown> }; const state = host.getState(); host.getState = () => ({ ...state, pixelIndex: storedIndex });

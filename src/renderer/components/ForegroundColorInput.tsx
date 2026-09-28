@@ -1,5 +1,6 @@
 import type { AIDrawDocument, CanvasOperation } from '@aidraw/core';
 import { paletteSelectionIndex } from '../../common/palette-selection-index';
+import { paletteColorWithRgb } from '../../common/palette-color';
 
 interface ForegroundColorInputProps {
   document: AIDrawDocument;
@@ -28,12 +29,12 @@ export function ForegroundColorInput({ document, primaryColor, pixelIndex, anima
     if (document.kind === 'illustration') { setColor(rgb); return; }
     if (!palette || !entry) return;
     const nextPalette = structuredClone(palette);
-    nextPalette[index] = { ...entry, color: index === 0 ? `${rgb}00` : rgb };
-    if (nextPalette[index].color === entry.color) return;
+    nextPalette[index] = { ...entry, color: paletteColorWithRgb(entry.color, rgb, index) };
+    if (nextPalette[index].color.toLowerCase() === entry.color.toLowerCase()) return;
     const operation: CanvasOperation = asset?.type === 'sprite' && frameId && override
       ? { kind: 'pixel.asset.replace', asset: { ...asset, paletteOverrides: { ...asset.paletteOverrides, [frameId]: nextPalette } }, expectedRevision: asset.revision }
       : { kind: 'pixel.palette.replace', palette: nextPalette };
     void apply('Update foreground palette color', [operation], document.id, document.revision);
   };
-  return <input aria-label="Foreground color" type="color" value={color.slice(0, 7)} disabled={document.kind === 'pixel' && !entry} onChange={(event) => change(event.target.value)} />;
+  return <input aria-label="Foreground color" title={document.kind === 'pixel' ? 'Change RGB; existing opacity is preserved' : undefined} type="color" value={color.slice(0, 7)} disabled={document.kind === 'pixel' && !entry} onChange={(event) => change(event.target.value)} />;
 }

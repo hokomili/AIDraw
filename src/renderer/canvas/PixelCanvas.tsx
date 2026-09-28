@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
 import { usePointerState } from './use-pointer-state';
 import { paletteSelectionIndex } from '../../common/palette-selection-index';
+import { paletteColorWithRgb } from '../../common/palette-color';
 import { createSpriteFrameActionGuard } from '../sprite-frame-action';
 import { useSpriteTimeline } from '../use-sprite-timeline';
 import { resolveReusableStamp, reusableStampChoiceFromValue, reusableStampOptionValue, type ReusableStampChoice } from '../stamp-selection';
@@ -2019,8 +2020,9 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
 
   const changeOverrideColor = async (color: string) => {
     if (!sprite || !activeFrameId || !sprite.paletteOverrides[activeFrameId]?.[pixelIndex]) return;
-    const nextColor = pixelIndex === 0 ? `${color}00` : color;
-    if (sprite.paletteOverrides[activeFrameId][pixelIndex].color === nextColor) return;
+    const currentColor = sprite.paletteOverrides[activeFrameId][pixelIndex].color;
+    const nextColor = paletteColorWithRgb(currentColor, color, pixelIndex);
+    if (currentColor.toLowerCase() === nextColor.toLowerCase()) return;
     beginFrameAction();
     const palette = structuredClone(sprite.paletteOverrides[activeFrameId]); palette[pixelIndex].color = nextColor;
     const next = setPixelFramePaletteOverride(sprite, activeFrameId, palette);
@@ -2332,7 +2334,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
             <button aria-label={activeFrameLinked ? 'Unlink active frame cels' : 'Link active frame cels to previous frame'} disabled={Boolean(frameCelLinkBlocked)} className={activeFrameLinked ? 'is-active' : ''} onClick={() => void toggleCelLink()} title={frameCelLinkBlocked ?? (activeFrameLinked ? 'Unlink active frame cels' : 'Link active frame cels to previous frame')}>{activeFrameLinked ? <Unlink2 size={12} /> : <Link2 size={12} />}</button>
             <button ref={exposureGridToggleRef} aria-label="Toggle cel exposure grid" aria-expanded={exposureGridOpen} className={exposureGridOpen ? 'is-active' : ''} onClick={() => { setExposureGridOpen((open) => !open); setOnionSettingsOpen(false); }} title="Open layer-by-frame cel exposure grid"><Table2 size={12} /></button>
             <button aria-label={activePaletteOverride ? 'Use document palette' : 'Create per-frame palette override'} aria-pressed={Boolean(activePaletteOverride)} className={activePaletteOverride ? 'is-active' : ''} onClick={() => void togglePaletteOverride()} title={activePaletteOverride ? 'Use document palette' : 'Create per-frame palette override'}><Palette size={12} /></button>
-            {activePaletteOverride?.[pixelIndex] && <input aria-label="Active frame palette color" type="color" value={activePaletteOverride[pixelIndex].color.slice(0, 7)} onChange={(event) => void changeOverrideColor(event.target.value)} />}
+            {activePaletteOverride?.[pixelIndex] && <input aria-label="Active frame palette color" title="Change RGB; existing opacity is preserved" type="color" value={activePaletteOverride[pixelIndex].color.slice(0, 7)} onChange={(event) => void changeOverrideColor(event.target.value)} />}
             <button aria-label="Delete active frame" onClick={() => void deleteFrame()} disabled={sprite.frameIds.length <= 1} title="Delete active frame"><Trash2 size={12} /></button>
           </div>
           {animationTagSpans.length > 0 && <AnimationTagStrip spans={animationTagSpans} activeFrameIndex={activeFrameIndex} selectedTagId={selectedTagId} onSelect={selectAnimationTag} onEdit={openTagDialog} />}

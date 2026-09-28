@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { CanvasOperationSchema, HUMAN_ACTOR, applyTransaction, createId, createPixelDocument, nowIso, setPixelFramePaletteOverride, type CanvasOperation, type PixelDocument } from '@aidraw/core';
+import { paletteColorWithRgb } from '../../src/common/palette-color';
 import { describe, expect, it, vi } from 'vitest';
 
 const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
@@ -20,11 +21,22 @@ function fixture(override = true, index = 1) {
   if (override) sprite.paletteOverrides[activeFrameId] = structuredClone(document.palette);
   const apply = vi.fn<(label: string, operations: CanvasOperation[], revision?: number) => Promise<boolean>>(async () => true);
   const beginFrameAction = vi.fn();
-  const context = { document, sprite, activeFrameId, pixelIndex: index, apply, beginFrameAction, structuredClone, setPixelFramePaletteOverride };
+  const context = { document, sprite, activeFrameId, pixelIndex: index, apply, beginFrameAction, structuredClone, setPixelFramePaletteOverride, paletteColorWithRgb };
   return { ...context, toggle: callback('togglePaletteOverride', context), change: callback('changeOverrideColor', context) };
 }
 
 describe('frame palette action admission', () => {
+  it.each(['00', '80', 'ff'])('retains existing %s alpha during frame RGB edits', async (alpha) => {
+    const f = fixture(); f.sprite.paletteOverrides[f.activeFrameId][1].color = '#112233' + alpha;
+    await f.change('#112233'); expect(f.apply).not.toHaveBeenCalled();
+    await f.change('#abcdef'); const operation = f.apply.mock.calls[0][1][0];
+    if (operation.kind !== 'pixel.asset.replace' || operation.asset.type !== 'sprite') throw new Error('Expected sprite');
+    expect(operation.asset.paletteOverrides[f.activeFrameId][1].color).toBe('#abcdef' + alpha);
+    const applied = applyTransaction(f.document, transaction(f.document, [operation], 4));
+    const restored = applyTransaction(applied.document, applied.inverse).document as PixelDocument;
+    const original = restored.pixelAssets[f.sprite.id]; if (original.type !== 'sprite') throw new Error('Expected sprite'); expect(original.paletteOverrides).toEqual(f.sprite.paletteOverrides);
+  });
+
   it('preserves protected transparent index zero in the color picker request', async () => {
     const f = fixture(true, 0); await f.change('#123456'); const [, operations] = f.apply.mock.calls[0];
     expect(CanvasOperationSchema.safeParse(operations[0]).success).toBe(true);

@@ -12,6 +12,19 @@ function fixture() {
 }
 
 describe('foreground color follows indexed paint', () => {
+  it.each([false, true])('retains imported alpha during an RGB edit (override=%s)', (withOverride) => {
+    const { document, sprite } = fixture(); const frameId = sprite.frameIds[0];
+    if (withOverride) sprite.paletteOverrides[frameId] = structuredClone(document.palette);
+    (withOverride ? sprite.paletteOverrides[frameId] : document.palette)[1].color = '#11223380';
+    const apply = vi.fn<(label: string, operations: CanvasOperation[]) => Promise<boolean>>(async () => true);
+    const input = ForegroundColorInput({ document, pixelIndex: 1, primaryColor: '#ffffff', apply, setColor: vi.fn() }) as ReactElement<{ onChange(event: { target: { value: string } }): void }>;
+    input.props.onChange({ target: { value: '#112233' } }); expect(apply).not.toHaveBeenCalled();
+    input.props.onChange({ target: { value: '#abcdef' } });
+    const operation = apply.mock.calls[0][1][0];
+    const color = operation.kind === 'pixel.palette.replace' ? operation.palette[1].color : operation.kind === 'pixel.asset.replace' && operation.asset.type === 'sprite' ? operation.asset.paletteOverrides[frameId][1].color : undefined;
+    expect(color).toBe('#abcdef80');
+  });
+
   it.each([300, Number.NaN])('uses the first paint color when a retained index is unavailable (%s)', (pixelIndex) => {
     const { document } = fixture(); const apply = vi.fn(async () => true);
     const input = ForegroundColorInput({ document, pixelIndex, primaryColor: '#ffffff', apply, setColor: vi.fn() }) as ReactElement<{ value: string; disabled: boolean; onChange(event: { target: { value: string } }): void }>;
