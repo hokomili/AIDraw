@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import { usePointerState } from './canvas/use-pointer-state';
 
 export type FieldCommit<T> = (value: T) => Promise<boolean> | boolean | undefined;
@@ -10,7 +10,7 @@ export function useConfirmedFieldDraft<T extends string | number>(value: T, norm
   const [pending, setPending, pendingRef] = usePointerState(false);
   const [error, setError] = useState<string>();
   const mounted = useRef(true);
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const editRef = useRef<{ draft: string; original: T; normalize: typeof normalize; commit: FieldCommit<T> } | undefined>(undefined);
   const finish = async (cancel = false) => {
     if (pendingRef.current || !mounted.current) return;

@@ -14,7 +14,7 @@ vi.mock('react', async (original) => ({
   },
   useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
   useCallback: (callback: unknown) => callback,
-  useEffect: (setup: () => (() => void) | undefined) => {
+  useLayoutEffect: (setup: () => (() => void) | undefined) => {
     const index = hooks.cursor++; if (hooks.values[index]) return;
     hooks.values[index] = true; const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup);
   },
