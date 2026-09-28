@@ -3,6 +3,7 @@ import type { WangSet } from "@aidraw/core";
 import { Trash2 } from "lucide-react";
 import { colorWithRgb } from "../../common/palette-color";
 import { ConfirmedNumberInput } from "./ConfirmedNumberInput";
+import { ConfirmedTextInput } from "./ConfirmedTextInput";
 
 interface WangTerrainSetListProps {
   sets: WangSet[];
@@ -13,7 +14,7 @@ interface WangTerrainSetListProps {
 interface WangTerrainSetEditorProps {
   set: WangSet;
   children: ReactNode;
-  onRename: (name: string) => void;
+  onRename: (name: string) => Promise<boolean> | boolean | undefined;
   onChangeType: (type: WangSet["type"]) => void;
   onChangeColor: (
     colorIndex: number,
@@ -80,14 +81,11 @@ export function WangTerrainSetEditor({
       <div className="wang-set-fields">
         <label className="field">
           <span>Set name</span>
-          <input
-            key={`${set.id}:${set.name}`}
+          <ConfirmedTextInput
             aria-label={`Wang set ${set.id} name`}
-            defaultValue={set.name}
-            onBlur={(event) => {
-              const name = event.currentTarget.value.trim();
-              if (name && name !== set.name) onRename(name);
-            }}
+            value={set.name}
+            maxLength={100}
+            onCommit={onRename}
           />
         </label>
         <label className="field">
@@ -126,10 +124,11 @@ export function WangTerrainSetEditor({
               </label>
               <label className="wang-color-field is-name">
                 <span>Name</span>
-                <input
+                <ConfirmedTextInput
                   aria-label={`Wang color ${color.id} name`}
                   value={color.name}
-                  onChange={(event) => onChangeColor(colorIndex, { name: event.currentTarget.value }, "Rename Wang color")}
+                  maxLength={100}
+                  onCommit={(name) => onChangeColor(colorIndex, { name }, "Rename Wang color")}
                 />
               </label>
               <label className="wang-color-field is-probability">

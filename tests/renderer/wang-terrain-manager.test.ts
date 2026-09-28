@@ -111,7 +111,7 @@ describe('Wang terrain set and color manager', () => {
     const editor = WangTerrainSetEditor({
       set: sets[0],
       children: createElement('div'),
-      onRename: (name) => events.push(['rename', name]),
+      onRename: (name) => { events.push(['rename', name]); return true; },
       onChangeType: (type) => events.push(['type', type]),
       onChangeColor: (index, patch, label) => { events.push(['color', index, patch, label]); return true; },
       onDeleteColor: (id) => events.push(['delete', id]),
@@ -121,10 +121,10 @@ describe('Wang terrain set and color manager', () => {
     expect(controls.every((control) => control.props.disabled !== true && control.props.tabIndex !== -1)).toBe(true);
 
     const byLabel = (label: string) => controls.find((control) => control.props['aria-label'] === label)!;
-    (byLabel(`Wang set ${sets[0].id} name`).props.onBlur as (event: { currentTarget: { value: string } }) => void)({ currentTarget: { value: '  Renamed set  ' } });
+    (byLabel(`Wang set ${sets[0].id} name`).props.onCommit as (value: string) => void)('Renamed set');
     (byLabel(`Wang set ${sets[0].id} mode`).props.onChange as (event: { currentTarget: { value: string } }) => void)({ currentTarget: { value: 'corner' } });
     (byLabel('Wang color 7 value').props.onChange as (event: { currentTarget: { value: string } }) => void)({ currentTarget: { value: '#abcdef' } });
-    (byLabel('Wang color 7 name').props.onChange as (event: { currentTarget: { value: string } }) => void)({ currentTarget: { value: 'New color name' } });
+    (byLabel('Wang color 7 name').props.onCommit as (value: string) => void)('New color name');
     (byLabel('Wang color 7 probability').props.onCommit as (value: number) => void)(0);
     (byLabel(`Delete Wang color ${longColorName}, ID 7`).props.onClick as () => void)();
     expect(events).toEqual([
