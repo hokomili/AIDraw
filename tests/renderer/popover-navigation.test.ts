@@ -36,7 +36,7 @@ describe('renderer popover keyboard navigation', () => {
     expect(app).toContain('aria-haspopup="menu"');
     expect(app).toContain('onKeyDown={handleAllTabsMenuKeys}');
     expect(app).toContain('menuFocusIndex(event.key, currentIndex, items.length)');
-    expect(app).toContain('items?.[resolvedAllTabsFocusIndex]?.focus()');
+    expect(app.includes("?.querySelector<HTMLButtonElement>('[role=\"menuitem\"][tabindex=\"0\"]')")).toBe(true);
     expect(app).toContain('tabIndex={resolvedAllTabsFocusIndex === index ? 0 : -1}');
     expect(app).toContain('role="group" aria-label="All-document actions"');
     expect((app.match(/role="menuitem"/gu) ?? []).length).toBeGreaterThanOrEqual(4);

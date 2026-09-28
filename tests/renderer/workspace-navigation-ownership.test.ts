@@ -111,3 +111,60 @@ describe('document window-key ownership', () => {
     const creation = documentWindowKeys('create'); creation.cleanup(); expect(creation.listeners.size).toBe(0);
   });
 });
+
+function allDocumentsFocus() {
+  const component = parsed.statements.find((node): node is ts.FunctionDeclaration => ts.isFunctionDeclaration(node) && node.name?.text === 'DocumentTabs')!;
+  const effects: Array<{ expression: string; dependencies: string; cleanup?: () => void; prior?: unknown[] }> = [];
+  const visit = (node: ts.Node) => {
+    if (ts.isCallExpression(node) && ['useEffect', 'useLayoutEffect'].includes(node.expression.getText(parsed))) {
+      const expression = node.arguments[0].getText(parsed);
+      if (expression.includes('allTabsMenuRef') || expression.includes('allTabsRef')) effects.push({ expression, dependencies: node.arguments[1].getText(parsed) });
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(component);
+  if (!effects.length) throw new Error('Missing All documents effects');
+  const document = { activeElement: 'trigger' };
+  const buttons = [0, 1, 2].map((index) => ({ focus: vi.fn(() => { document.activeElement = `item-${index}`; }) }));
+  let selected = 1; let nextFrame = 0;
+  const frames = new Map<number, () => void>();
+  const context = {
+    document, showAll: false, resolvedAllTabsFocusIndex: selected,
+    allTabsMenuRef: { current: { querySelectorAll: () => buttons, querySelector: () => buttons[selected] } },
+    allTabsRef: { current: { contains: () => false } }, allTabsButtonRef: { current: { focus: vi.fn() } }, setShowAll: vi.fn(),
+    window: { addEventListener: vi.fn(), removeEventListener: vi.fn(), requestAnimationFrame: (callback: () => void) => { frames.set(++nextFrame, callback); return nextFrame; }, cancelAnimationFrame: (id: number) => frames.delete(id) },
+  };
+  const evaluate = (expression: string) => runInNewContext(`(() => { ${ts.transpileModule(`const value = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return value; })()`, context);
+  const render = (showAll: boolean, index = selected) => {
+    selected = index; context.showAll = showAll; context.resolvedAllTabsFocusIndex = index;
+    for (const effect of effects) {
+      const dependencies: unknown[] = evaluate(effect.dependencies);
+      if (effect.prior?.every((value, position) => value === dependencies[position])) continue;
+      effect.cleanup?.(); effect.cleanup = evaluate(effect.expression)(); effect.prior = dependencies;
+    }
+  };
+  return { document, buttons, render, flush: () => { for (const [id, callback] of frames) { frames.delete(id); callback(); } }, cleanup: () => effects.forEach((effect) => effect.cleanup?.()) };
+}
+
+describe('All documents opening focus', () => {
+  it('focuses the selected document on opening and preserves later Tab movement after navigation', () => {
+    const f = allDocumentsFocus(); f.render(false); f.render(true); f.flush();
+    expect(f.document.activeElement).toBe('item-1');
+    f.buttons[2].focus(); f.render(true, 2);
+    f.document.activeElement = 'next-control'; f.flush();
+    expect(f.document.activeElement).toBe('next-control');
+    expect(f.buttons[2].focus).toHaveBeenCalledOnce(); f.cleanup();
+  });
+  it('does not refocus after a document-list index changes and gives each reopening fresh focus', () => {
+    const f = allDocumentsFocus(); f.render(true); f.flush();
+    f.document.activeElement = 'next-control'; f.render(true, 0); f.flush();
+    expect(f.document.activeElement).toBe('next-control');
+    f.render(false); f.render(true, 2); f.flush();
+    expect(f.document.activeElement).toBe('item-2'); f.cleanup();
+  });
+  it('leaves no focus callback that can run after closing', () => {
+    const f = allDocumentsFocus(); f.render(true); f.render(false);
+    f.document.activeElement = 'trigger'; f.flush();
+    expect(f.document.activeElement).toBe('trigger'); f.cleanup();
+  });
+});

@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### All documents opening focus
+
+The All documents menu focuses its selected tab stop in layout after opening. Arrow navigation moves focus directly; later focus-index changes and document-list updates schedule no additional focus move. Closing leaves no queued focus work, and reopening selects the new opening's tab stop. Existing event ownership and trigger focus return remain unchanged.
+
 ### Document-window keyboard ownership
 
 New document accepts exactly one of Ctrl or Meta with N; Shift intentionally selects the sprite variant, while Alt and combined Ctrl+Meta remain unclaimed. Existing modal, handled and composing guards remain. The All documents popover consumes only plain Escape, closes and returns focus; modified Escape remains with its owner. Listener cleanup and local Arrow/Home/End navigation are unchanged.
@@ -670,3 +674,6 @@ September 29 document-type chooser keyboard route: 59 distinct focused creation/
 
 
 September 29 document-window keyboard ownership: 28 focused workspace-navigation/document-tab/popover checks plus typecheck/lint pass. Seven predecessor cases reproduce three extra-modifier New document activations and four modified-Escape dismissals; thirteen controls already pass. Actual extracted window listeners retain Ctrl/Meta+N, their shifted sprite variants, modal/composition/handled guards, plain Escape focus return and cleanup. These modeled events do not establish native keyboard-layout, AltGraph, focus, accessibility or OS shortcut acceptance.
+
+
+September 29 All documents opening focus: 31 focused workspace-navigation/document-tab/popover checks plus typecheck/lint pass. Two predecessor cases reproduce delayed focus stealing after an arrow/index update and a document-list index change; the close-cleanup control already passes. Final modeled effects preserve later Tab movement and give reopening fresh selected-item focus. The earlier literal source assertion now names the selected tab-stop query. Native Tab/focus timing, assistive technology and visual acceptance remain deferred.

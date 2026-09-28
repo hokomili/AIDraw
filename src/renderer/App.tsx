@@ -1109,14 +1109,14 @@ function DocumentTabs() {
     return () => window.cancelAnimationFrame(frame);
   }, [documents]);
 
+  useLayoutEffect(() => {
+    if (showAll) allTabsMenuRef.current
+      ?.querySelector<HTMLButtonElement>('[role="menuitem"][tabindex="0"]')
+      ?.focus();
+  }, [showAll]);
+
   useEffect(() => {
     if (!showAll) return;
-    const focusFrame = window.requestAnimationFrame(() => {
-      const items = allTabsMenuRef.current?.querySelectorAll<HTMLButtonElement>(
-        '[role="menuitem"]',
-      );
-      items?.[resolvedAllTabsFocusIndex]?.focus();
-    });
     const onPointerDown = (event: PointerEvent) => {
       if (!allTabsRef.current?.contains(event.target as Node))
         setShowAll(false);
@@ -1133,11 +1133,10 @@ function DocumentTabs() {
     window.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("keydown", onKeyDown, true);
     return () => {
-      window.cancelAnimationFrame(focusFrame);
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("keydown", onKeyDown, true);
     };
-  }, [resolvedAllTabsFocusIndex, showAll]);
+  }, [showAll]);
 
   const scrollTabs = (direction: -1 | 1) => {
     const viewport = viewportRef.current;
