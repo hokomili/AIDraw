@@ -1,5 +1,6 @@
 import { paletteCycleDraftError, planPaletteCycleEdit, type PaletteCycleEditSource } from "../common/palette-cycle-edit";
 import { usePointerState } from "./canvas/use-pointer-state";
+import { useSourceDrag } from "./use-source-drag";
 import { applyPaletteSelectionEdit } from "./palette-selection-action";
 import { paletteSelectionIndex } from "../common/palette-selection-index";
 import { paletteColorWithRgb } from "../common/palette-color";
@@ -2160,7 +2161,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
     () => new Set(),
   );
   const [renamingObjectId, setRenamingObjectId] = useState<string>();
-  const [draggedObjectId, setDraggedObjectId] = useState<string>();
+  const [draggedObjectId, setDraggedObjectId, currentDraggedObjectId] = useSourceDrag<string>(JSON.stringify([document.id, document.revision]));
   const selectionAnchor = useRef<string | undefined>(undefined);
   const selectedLayer = selected ? document.layers[selected] : undefined;
   const normalizedQuery = query.trim().toLocaleLowerCase();
@@ -2307,11 +2308,11 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
     target: IllustrationObject,
     targetLayer: Extract<IllustrationLayer, { type: "vector" }>,
   ) => {
+    const sourceId = currentDraggedObjectId();
+    if (!sourceId) return;
     event.preventDefault();
     event.stopPropagation();
-    const source = draggedObjectId
-      ? document.objects[draggedObjectId]
-      : undefined;
+    const source = document.objects[sourceId];
     setDraggedObjectId(undefined);
     if (!source || source.id === target.id) return;
     const targetIndex = targetLayer.objectIds.indexOf(target.id);
@@ -2424,6 +2425,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                   }}
                   onDragEnd={() => setDraggedObjectId(undefined)}
                   onDragOver={(event) => {
+                    if (!currentDraggedObjectId()) return;
                     event.preventDefault();
                     event.dataTransfer.dropEffect = "move";
                   }}
@@ -2584,13 +2586,15 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                 className={`layer-row ${selected === id ? "is-selected" : ""}`}
                 style={{ "--layer-depth": depth } as React.CSSProperties}
                 onDragOver={(event) => {
-                  if (layer.type === "vector" && draggedObjectId)
+                  if (layer.type === "vector" && currentDraggedObjectId())
                     event.preventDefault();
                 }}
                 onDrop={(event) => {
-                  if (layer.type !== "vector" || !draggedObjectId) return;
+                  const sourceId = currentDraggedObjectId();
+                  if (layer.type !== "vector" || !sourceId) return;
                   event.preventDefault();
-                  const source = document.objects[draggedObjectId];
+                  event.stopPropagation();
+                  const source = document.objects[sourceId];
                   setDraggedObjectId(undefined);
                   if (source)
                     moveObject(source, layer.id, layer.objectIds.length);
@@ -3747,7 +3751,7 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
   const [mapPropertyValue, setMapPropertyValue] = useState("");
   const [mapObjectType, setMapObjectType] = useState<"rectangle" | "ellipse" | "polygon" | "polyline">("rectangle");
   const [collapsedLayerIds, setCollapsedLayerIds] = useState<Set<string>>(() => new Set());
-  const [draggedLayerId, setDraggedLayerId] = useState<string>();
+  const [, setDraggedLayerId, currentDraggedLayerId] = useSourceDrag<string>(JSON.stringify([document.id, document.revision, asset?.id, asset?.revision]));
   const deletionLifetime = useRef({ mounted: true, pending: false });
   const [deletionPending, setDeletionPending] = useState(false);
   useEffect(() => {
@@ -3863,7 +3867,8 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
   };
   const descendants = (id: string): Set<string> => layerTreeDescendants(layerTable, id);
   const dropLayer = (event: React.DragEvent<HTMLDivElement>, target: PixelLayer | TilemapLayer) => {
-    event.preventDefault(); const source = draggedLayerId ? layerTable[draggedLayerId] : undefined; setDraggedLayerId(undefined); if (!source || source.id === target.id) return;
+    const sourceId = currentDraggedLayerId(); if (!sourceId) return;
+    event.preventDefault(); event.stopPropagation(); const source = layerTable[sourceId]; setDraggedLayerId(undefined); if (!source || source.id === target.id) return;
     if (event.altKey && target.type === "group") { moveLayer(source, target.id); setCollapsedLayerIds((current) => { const next = new Set(current); next.delete(target.id); return next; }); return; }
     const siblings = target.parentId ? layerTable[target.parentId]?.childIds ?? [] : asset.type === "sprite" || asset.type === "tilemap" ? asset.layerIds : []; const targetIndex = siblings.indexOf(target.id); const sourceIndex = siblings.indexOf(source.id); const adjustedTarget = sourceIndex >= 0 && sourceIndex < targetIndex ? targetIndex - 1 : targetIndex; const bounds = event.currentTarget.getBoundingClientRect(); const visuallyAbove = event.clientY < bounds.top + bounds.height / 2; moveLayer(source, target.parentId, Math.max(0, adjustedTarget + (visuallyAbove ? 1 : 0)));
   };
@@ -3978,7 +3983,7 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
             draggable
             onDragStart={() => setDraggedLayerId(layer.id)}
             onDragEnd={() => setDraggedLayerId(undefined)}
-            onDragOver={(event) => event.preventDefault()}
+            onDragOver={(event) => { if (currentDraggedLayerId()) event.preventDefault(); }}
             onDrop={(event) => dropLayer(event, layer)}
           >
             {layer.type === "group" ? <button className="layer-collapse" title={collapsedLayerIds.has(layer.id) ? "Expand group" : "Collapse group"} onClick={() => setCollapsedLayerIds((current) => { const next = new Set(current); if (next.has(layer.id)) next.delete(layer.id); else next.add(layer.id); return next; })}>{collapsedLayerIds.has(layer.id) ? <ChevronRight size={12} /> : <ChevronDown size={12} />}</button> : <span className="layer-collapse-placeholder" />}
