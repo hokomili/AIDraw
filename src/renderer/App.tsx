@@ -533,6 +533,18 @@ function NewDocumentDialog({
     setDraftField("height", String(defaults.height));
   };
 
+  const handleKindKeys = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!dialogActions.current.open || dialogActions.current.pending || event.defaultPrevented || event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="radio"]')];
+    const index = buttons.findIndex((button) => button === event.target || button.contains(event.target as Node));
+    if (index < 0) return;
+    const key = event.key === "ArrowRight" ? "ArrowDown" : event.key === "ArrowLeft" ? "ArrowUp" : event.key;
+    const next = menuFocusIndex(key, index, buttons.length);
+    if (next === undefined || !newDocumentDefinitions[next]) return;
+    event.preventDefault(); event.stopPropagation();
+    chooseKind(newDocumentDefinitions[next].kind); buttons[next].focus();
+  };
+
   const configuration = prepareNewDocumentOptions(draft);
   const creation = prepareNewDocumentOptions(draft, true);
   const configuredOptions = (includeName = false): NewDocumentOptions | undefined => prepareNewDocumentOptions(draftRef.current, includeName).options;
@@ -627,6 +639,8 @@ function NewDocumentDialog({
             className="new-document-kind-grid"
             role="radiogroup"
             aria-label="Document type"
+            aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home End"
+            onKeyDown={handleKindKeys}
           >
             {newDocumentDefinitions.map((entry) => {
               const KindIcon = entry.icon;
@@ -635,6 +649,7 @@ function NewDocumentDialog({
                   type="button"
                   role="radio"
                   aria-checked={kind === entry.kind}
+                  tabIndex={kind === entry.kind ? 0 : -1}
                   className={`new-document-kind ${kind === entry.kind ? "is-selected" : ""}`}
                   key={entry.kind}
                   onClick={() => chooseKind(entry.kind)}

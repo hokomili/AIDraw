@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Document-type chooser keyboard route
+
+The New document type chooser places only its selected type in the Tab sequence. Arrow keys move and select in definition order with wrapping; Home/End choose the first/last type and focus that button. Modified, handled and composing events remain with their owner. Enter/Space/Tab retain native button/focus behavior, and pending or closed dialogs cannot navigate. This focus-local route uses the existing kind-selection behavior, including retaining authored dimensions when the same type is selected again; it does not add a global shortcut or change saved remappings.
+
 ### Custom document-preset effective matching
 
 Custom-preset highlighting and its pressed accessibility state compare the complete effective configuration: type, dimensions, background, orientation, storage and tile geometry. Matching uses the same pure draft transformation as application, preserving the existing defaults and partial-preset behavior. RGB letter case does not create a false difference, while alpha and explicit transparent mode remain meaningful. Presets with omitted dimensions display their effective defaults. Document names and preset labels remain independent of reusable configuration.
@@ -656,3 +660,6 @@ September 29 current document-creation configuration: 39 distinct focused draft/
 
 
 September 29 custom document-preset effective matching: 40 focused creation/action/background checks plus typecheck/lint and portability for 834 tracked paths pass. Three predecessor cases reproduce an active marker after RGB changed, a map preset marked active despite different map settings, and a default-dimension preset never marked active; these stop before later pressed-state/label assertions. The equivalent RGB-case control already passes. Application and matching now share one pure draft transformation. Modeled JSX/callback assertions do not establish native pressed-state accessibility, colors, focus or layout acceptance.
+
+
+September 29 document-type chooser keyboard route: 59 distinct focused creation/action/modal checks plus typecheck/lint and portability for 834 tracked paths pass. Seven predecessor cases reproduce four tab stops and missing Arrow/Home/End selection; three owner/native/pending controls already pass. Initial typechecking found the React composition flag was read at the wrong event level; source and fixture now use nativeEvent.isComposing, and all ten affected key cases pass. Modeled selection/focus callbacks do not establish native key delivery, screen-reader interaction, visual focus or keyboard-layout acceptance.

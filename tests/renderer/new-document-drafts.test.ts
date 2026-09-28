@@ -7,6 +7,7 @@ import type { DocumentPreset, NewDocumentKind } from '../../src/common/contracts
 import { usePointerState } from '../../src/renderer/canvas/use-pointer-state';
 import { colorWithRgb } from '../../src/common/palette-color';
 import { newDocumentConfigurationsMatch, newDocumentPresetDraft, prepareNewDocumentOptions } from '../../src/renderer/new-document-draft';
+import { menuFocusIndex } from '../../src/renderer/popover-navigation';
 import { pixelDimension } from '../../src/renderer/pixel-project-sizing';
 
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, effects: [] as (() => void)[], writes: 0 }));
@@ -26,11 +27,11 @@ function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)
 const change = (value: string) => ({ target: { value } }); const event = () => ({ preventDefault: vi.fn() }); const flush = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
 function fixture(initialKind: NewDocumentKind = 'illustration', presets: DocumentPreset[] = []) {
   const newDocument = vi.fn(() => new Promise<void>(() => {})); const notify = vi.fn(); const onClose = vi.fn(); const saveDocumentPreset = vi.fn(() => new Promise<DocumentPreset>(() => {}));
-  const context = { ...tags, React: { createElement }, useState, useRef, useEffect, useLayoutEffect, useCallback, usePointerState, newDocumentConfigurationsMatch, newDocumentPresetDraft, prepareNewDocumentOptions, pixelDimension, colorWithRgb, newDocumentDefinitions: runInNewContext(compile(values.newDocumentDefinitions), tags), documentPresets: runInNewContext(compile(values.documentPresets), tags), useEditorStore: (select: (state: any) => any) => select({ newDocument, notify }), window: { aidraw: { listDocumentPresets: vi.fn(async () => presets), saveDocumentPreset, deleteDocumentPreset: vi.fn(async () => ({ deleted: true })) } } };
+  const context = { ...tags, React: { createElement }, useState, useRef, useEffect, useLayoutEffect, useCallback, usePointerState, menuFocusIndex, newDocumentConfigurationsMatch, newDocumentPresetDraft, prepareNewDocumentOptions, pixelDimension, colorWithRgb, newDocumentDefinitions: runInNewContext(compile(values.newDocumentDefinitions), tags), documentPresets: runInNewContext(compile(values.documentPresets), tags), useEditorStore: (select: (state: any) => any) => select({ newDocument, notify }), window: { aidraw: { listDocumentPresets: vi.fn(async () => presets), saveDocumentPreset, deleteDocumentPreset: vi.fn(async () => ({ deleted: true })) } } };
   const panel = runInNewContext(compile(component.getText(parsed)), context);
   const render = () => { hooks.cursor = 0; const elements = descendants(panel({ initialKind, onClose })); hooks.effects.splice(0).forEach((effect) => effect());
     const button = (text: string) => elements.find((entry) => entry.type === 'button' && (entry.props.children === text || entry.props['aria-label'] === text || descendants(entry).some((child) => child.type === 'strong' && child.props.children === text)))!.props;
-    return { presetState: (name: string) => elements.find((entry) => entry.type === 'div' && entry.props.className?.startsWith('custom-document-preset ') && descendants(entry).some((child) => child.type === 'strong' && child.props.children === name))!.props, storageChoice: elements.find((entry) => entry.type === 'TilemapStorageChoice')?.props, input: (label: string) => (elements.find((entry) => (entry.type === 'input' || entry.type === 'select') && entry.props['aria-label'] === label) ?? descendants(elements.find((entry) => entry.type === 'label' && descendants(entry).some((child) => child.type === 'span' && child.props.children === label))).find((entry) => entry.type === 'input'))!.props, button, form: elements.find((entry) => entry.type === 'form')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
+    return { kindGroup: elements.find((entry) => entry.props.role === 'radiogroup')!.props, kindButtons: elements.filter((entry) => entry.props.role === 'radio').map((entry) => entry.props), presetState: (name: string) => elements.find((entry) => entry.type === 'div' && entry.props.className?.startsWith('custom-document-preset ') && descendants(entry).some((child) => child.type === 'strong' && child.props.children === name))!.props, storageChoice: elements.find((entry) => entry.type === 'TilemapStorageChoice')?.props, input: (label: string) => (elements.find((entry) => (entry.type === 'input' || entry.type === 'select') && entry.props['aria-label'] === label) ?? descendants(elements.find((entry) => entry.type === 'label' && descendants(entry).some((child) => child.type === 'span' && child.props.children === label))).find((entry) => entry.type === 'input'))!.props, button, form: elements.find((entry) => entry.type === 'form')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
   };
   return { render, newDocument, saveDocumentPreset, onClose, notify };
 }
@@ -88,5 +89,30 @@ describe('custom document-preset effective matching', () => {
   });
   it('keeps matching for an equivalent RGB case change while retaining alpha', async () => {
     const preset: DocumentPreset = { id: 'case', name: 'Case', kind: 'illustration', options: { kind: 'illustration', width: 128, height: 128, background: '#AABBCC80' }, createdAt: '2026-09-29', updatedAt: '2026-09-29' }; const f = fixture('illustration', [preset]); f.render(); await flush(); f.render().button('Case').onClick(); f.render().input('Artboard background color').onChange(change('#aabbcc')); expect(f.render().presetState('Case').className).toContain('is-active');
+  });
+});
+
+
+function kindKey(view: ReturnType<ReturnType<typeof fixture>['render']>, key: string, start: number, flags: Record<string, unknown> = {}) {
+  const controls: Array<{ focus: ReturnType<typeof vi.fn>; contains: (value: unknown) => boolean }> = [];
+  for (let i = 0; i < view.kindButtons.length; i++) controls.push({ focus: vi.fn(), contains: (value) => value === controls[i] });
+  const input = { key, target: controls[start], currentTarget: { querySelectorAll: () => controls }, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...flags, nativeEvent: { isComposing: Boolean(flags.isComposing) } };
+  view.kindGroup.onKeyDown?.(input); return { input, controls };
+}
+describe('document-type chooser keyboard route', () => {
+  it('places only the selected type in the Tab sequence', () => {
+    const f = fixture('sprite'); expect(f.render().kindButtons.map((button) => button.tabIndex)).toEqual([-1, 0, -1, -1]);
+  });
+  it.each([['ArrowRight', 0, 1], ['ArrowLeft', 0, 3], ['ArrowDown', 1, 2], ['ArrowUp', 2, 1], ['Home', 3, 0], ['End', 0, 3]] as const)('selects and focuses %s from %s to %s', (key, start, next) => {
+    const kinds: NewDocumentKind[] = ['illustration', 'sprite', 'tilemap', 'project']; const f = fixture(kinds[start]); const { input, controls } = kindKey(f.render(), key, start); expect(f.render().kindButtons[next]['aria-checked']).toBe(true); expect(controls[next].focus).toHaveBeenCalledOnce(); expect(input.preventDefault).toHaveBeenCalledOnce(); expect(input.stopPropagation).toHaveBeenCalledOnce(); expect(f.render().kindButtons.map((button) => button.tabIndex)).toEqual(kinds.map((_, index) => index === next ? 0 : -1));
+  });
+  it('preserves modified, handled and composing navigation', () => {
+    const f = fixture('sprite'); for (const flag of ['ctrlKey', 'metaKey', 'altKey', 'shiftKey', 'defaultPrevented', 'isComposing']) { const { input, controls } = kindKey(f.render(), 'ArrowRight', 1, { [flag]: true }); expect(input.preventDefault).not.toHaveBeenCalled(); controls.forEach((control) => expect(control.focus).not.toHaveBeenCalled()); expect(f.render().kindButtons[1]['aria-checked']).toBe(true); }
+  });
+  it('leaves Enter, Space and Tab to their native controls', () => {
+    const f = fixture('sprite'); for (const key of ['Enter', ' ', 'Tab']) { const { input, controls } = kindKey(f.render(), key, 1); expect(input.preventDefault).not.toHaveBeenCalled(); controls.forEach((control) => expect(control.focus).not.toHaveBeenCalled()); }
+  });
+  it('retires navigation while creation is pending and after Cancel', () => {
+    const f = fixture('sprite'); const view = f.render(); view.form.onSubmit(event()); const pending = kindKey(view, 'ArrowRight', 1); expect(pending.input.preventDefault).not.toHaveBeenCalled(); expect(f.render().kindButtons[1]['aria-checked']).toBe(true); view.button('Cancel').onClick(); const closed = kindKey(view, 'ArrowRight', 1); expect(closed.input.preventDefault).not.toHaveBeenCalled(); closed.controls.forEach((control) => expect(control.focus).not.toHaveBeenCalled());
   });
 });
