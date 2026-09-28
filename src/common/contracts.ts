@@ -23,6 +23,11 @@ import type { ShortcutPreferences } from './shortcut-preferences';
 export type NewDocumentKind = 'illustration' | 'sprite' | 'tilemap' | 'project';
 export type ExportFormat = 'png' | 'jpeg' | 'webp' | 'svg' | 'pdf' | 'psd' | 'gif' | 'apng' | 'sprite-sheet' | 'tiled-json' | 'tiled-xml';
 
+export interface ExportDocumentSource {
+  documentId: Id;
+  revision: number;
+}
+
 export interface ExportOptions {
   /** Integer nearest-neighbor multiplier used by scalable pixel exports. */
   scale?: number;
@@ -398,7 +403,7 @@ export interface AIDrawDesktopAPI {
   managePixelLink(documentId: Id, linkId: Id, action: PixelLinkAction): Promise<PixelLinkActionResult>;
   selectSpriteSheet(): Promise<{ selection?: SpriteSheetSelection; cancelled?: boolean }>;
   importSpriteSheet(selectionId: Id, options: SpriteSheetSliceOptions): Promise<SpriteSheetImportResult>;
-  exportActiveDocument(format: ExportFormat, options?: ExportOptions): Promise<{ exported: boolean; filePath?: string; warnings: string[]; reportId?: Id; cancelled?: boolean }>;
+  exportActiveDocument(format: ExportFormat, options?: ExportOptions, source?: ExportDocumentSource): Promise<{ exported: boolean; filePath?: string; warnings: string[]; reportId?: Id; cancelled?: boolean }>;
   copySelection(objectIds: Id[], source?: ClipboardSelectionSource): Promise<{ copied: boolean; kind?: string }>;
   pasteClipboard(source?: ClipboardSelectionSource): Promise<ApplyTransactionResponse>;
   writeClipboardText(text: string): Promise<{ copied: true }>;

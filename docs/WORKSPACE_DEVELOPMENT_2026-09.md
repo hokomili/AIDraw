@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Reviewed document export
+
+Each Export menu opening owns a document ID/revision and distinct callback lifetime. Format submission reads current scale/tag/cycle settings, validates current palette-cycle format/timing eligibility and captures the active source frame. Cycle choices are scoped to the exact document and sprite. Source changes, dismissal, a later opening and unmount retire old callbacks; one pending request holds reopening. The optional reviewed-source argument travels unchanged through preload and is checked by the main handler before rendering. Once admitted, the existing cloned document remains the export snapshot across later edits and file dialogs. Callers without the optional source retain their existing behavior. Uncertain replies report failure without replay, and modified/composing/handled Escape remains with its owner. Native path approval and companion overwrite rules are unchanged.
+
 ### Batch-export current settings
 
 Batch export reads the latest format, pixel scale and trimmed optional tag synchronously when submitted. Field handlers share the existing opening/pending guard, so saved callbacks cannot change settings while export is pending or after Close. Layout cleanup retires the opening before late results. Existing one-request admission, explicit retry, folder cancellation, static-format tag omission and the warning that closing does not stop export remain intact.
@@ -614,3 +618,6 @@ September 29 sprite-sheet slicing draft ownership: 14 focused dialog/layout chec
 
 
 September 29 batch-export current settings: 13 focused draft/action checks plus typecheck/lint and portability for 827 tracked + 1 untracked paths pass. Four predecessor cases reproduce old format/scale/tag submission, changes while pending, and field writes after Close or cleanup. Existing isolated callback fixtures now expose live setting refs while retaining their cancellation/uncertainty/admission assertions. These source callbacks do not exercise native folder selection, filesystem writes, IPC or installed export acceptance.
+
+
+September 29 reviewed document export: 22 focused menu/popover/main-admission/preload checks plus typecheck/lint and portability for 828 tracked + 2 untracked paths pass. Five main/preload predecessor cases reproduce rendering despite mismatched/malformed reviewed sources and dropped source forwarding; two admitted-snapshot/legacy controls already pass. Six renderer predecessor cases reproduce stale scale/tag and absent source, duplicate requests, changed document/revision dispatch, cycle carryover across reused IDs and revived format callbacks. Final additions cover current cycle eligibility, uncertainty/explicit retry, layout retirement and Escape modifiers. These actual extracted functions use modeled hooks/IPC/file-dialog dependencies, not native file dialogs, filesystem export, OS keys or installed acceptance.

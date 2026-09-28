@@ -1474,14 +1474,17 @@ function TopBar({
   const canUndo = useEditorStore((state) => state.snapshot?.canUndo);
   const canRedo = useEditorStore((state) => state.snapshot?.canRedo);
   const snapshot = useEditorStore((state) => state.snapshot);
-  const canvasAnimation = useEditorStore((state) => state.canvasAnimation);
   const notify = useEditorStore((state) => state.notify);
   const shortcutPreferences = useEditorStore((state) => state.shortcutPreferences);
   const inspectorShortcut = shortcutChordForAction(shortcutPreferences, "toggle-inspector");
-  const [exporting, setExporting] = useState(false);
-  const [exportScale, setExportScale] = useState(1);
-  const [exportTagSelection, setExportTagSelection] = useState<ScopedAnimationTagSelection>();
-  const [exportPaletteCycleId, setExportPaletteCycleId] = useState("");
+  const [exportOpening, setExportOpening, exportOpeningRef] = usePointerState<{ documentId: string; revision: number } | undefined>(undefined);
+  const exporting = Boolean(exportOpening);
+  const [exportPending, setExportPending, exportPendingRef] = usePointerState(false);
+  const [exportScale, setExportScale, exportScaleRef] = usePointerState(1);
+  const [exportTagSelection, setExportTagSelection, exportTagSelectionRef] = usePointerState<ScopedAnimationTagSelection | undefined>(undefined);
+  const [exportCycleSelection, setExportCycleSelection, exportCycleSelectionRef] = usePointerState<{ documentId: string; spriteId: string; cycleId: string } | undefined>(undefined);
+  const exportActive = useRef(true);
+  useLayoutEffect(() => { exportActive.current = true; return () => { exportActive.current = false; exportOpeningRef.current = undefined; }; }, [exportOpeningRef]);
   const [spriteSheetSelection, setSpriteSheetSelection] = useState<SpriteSheetSelection>();
   const exportWrapRef = useRef<HTMLDivElement>(null);
   const exportButtonRef = useRef<HTMLButtonElement>(null);
@@ -1491,10 +1494,8 @@ function TopBar({
   const exportSprite = document?.kind === "pixel" && document.pixelAssets[document.activeAssetId]?.type === "sprite" ? document.pixelAssets[document.activeAssetId] as PixelSprite : undefined;
   const exportTagSpans = useMemo(() => exportSprite ? pixelAnimationTagSpans(exportSprite) : [], [exportSprite]);
   const exportTagId = resolveScopedAnimationTagId(exportTagSelection, document?.id, exportSprite?.id, exportTagSpans.map((span) => span.tag.id));
-  const selectedExportCycle = document?.kind === "pixel" ? document.paletteCycles.find((cycle) => cycle.id === exportPaletteCycleId) : undefined;
-  const exportFrameId = exportSprite && canvasAnimation?.activeAssetId === exportSprite.id && canvasAnimation.activeFrameId && exportSprite.frames[canvasAnimation.activeFrameId]
-    ? canvasAnimation.activeFrameId
-    : exportSprite?.frameIds[0];
+  const resolveExportCycle = (selection: typeof exportCycleSelection) => document?.kind === "pixel" && selection?.documentId === document.id && selection.spriteId === exportSprite?.id ? document.paletteCycles.find((cycle) => cycle.id === selection.cycleId) : undefined;
+  const selectedExportCycle = resolveExportCycle(exportCycleSelection);
   const exportChoices =
     document?.kind === "pixel"
       ? [
@@ -1515,33 +1516,63 @@ function TopBar({
         ]
       : ["png", "jpeg", "webp", "svg", "pdf", "psd", ...(document?.animation.keyframeIds.length ? ["gif", "apng"] : [])];
 
+  useLayoutEffect(() => { setExportOpening(undefined); }, [document?.id, document?.revision, setExportOpening]);
+  const canEditExport = () => exportActive.current && Boolean(exportOpening) && exportOpeningRef.current === exportOpening && !exportPendingRef.current;
+  const toggleExport = () => {
+    if (!exportActive.current || exportPendingRef.current) return;
+    if (exportOpeningRef.current) { if (exportOpeningRef.current === exportOpening) setExportOpening(undefined); return; }
+    const current = useEditorStore.getState().snapshot?.activeDocument;
+    if (document && current?.id === document.id && current.revision === document.revision) setExportOpening({ documentId: document.id, revision: document.revision });
+  };
+  const runExport = async (format: Parameters<typeof window.aidraw.exportActiveDocument>[0]) => {
+    if (!canEditExport() || !exportOpening || !exportChoices.includes(format)) return;
+    const current = useEditorStore.getState();
+    if (current.snapshot?.activeDocument?.id !== exportOpening.documentId || current.snapshot.activeDocument.revision !== exportOpening.revision) {
+      setExportOpening(undefined); notify("The document changed before export. Reopen Export and review its settings again.", "warning"); return;
+    }
+    const selectedExportCycle = resolveExportCycle(exportCycleSelectionRef.current);
+    const exportTagId = resolveScopedAnimationTagId(exportTagSelectionRef.current, document?.id, exportSprite?.id, exportTagSpans.map((span) => span.tag.id));
+    if (selectedExportCycle && (!["gif", "apng", "sprite-sheet"].includes(format) || (format === "gif" && selectedExportCycle.stepMs % 10 !== 0))) return;
+    const scale = document?.kind === "pixel" && !["psd", "tiled-json", "tiled-xml"].includes(format) ? exportScaleRef.current : 1;
+    const canvasAnimation = current.canvasAnimation;
+    const exportFrameId = exportSprite && canvasAnimation?.activeAssetId === exportSprite.id && canvasAnimation.activeFrameId && exportSprite.frames[canvasAnimation.activeFrameId]
+      ? canvasAnimation.activeFrameId : exportSprite?.frameIds[0];
+    setExportPending(true); setExportOpening(undefined); exportButtonRef.current?.focus();
+    try {
+      const result = await window.aidraw.exportActiveDocument(format, {
+        scale,
+        animationTagId: ["gif", "apng", "sprite-sheet"].includes(format) && !selectedExportCycle && exportTagId ? exportTagId : undefined,
+        paletteCycleId: ["gif", "apng", "sprite-sheet"].includes(format) ? selectedExportCycle?.id : undefined,
+        paletteCycleFrameId: ["gif", "apng", "sprite-sheet"].includes(format) && selectedExportCycle ? exportFrameId : undefined,
+      }, exportOpening);
+      if (!exportActive.current) return;
+      if (result.exported) notify(`Exported ${result.filePath}`, result.warnings.length ? "warning" : "success");
+      else if (result.warnings.length) notify(result.warnings.join(" "), "warning");
+    } catch { if (exportActive.current) notify("Export completion could not be confirmed. Check the destination before trying again.", "error"); }
+    finally { if (exportActive.current) setExportPending(false); }
+  };
+
   useEffect(() => {
-    if (!exporting) return;
+    if (!exportOpening) return;
     const focusFrame = window.requestAnimationFrame(() => {
-      exportMenuRef.current
+      if (exportOpeningRef.current === exportOpening) exportMenuRef.current
         ?.querySelector<HTMLElement>('select, button:not(:disabled)')
         ?.focus();
     });
     const onPointerDown = (event: PointerEvent) => {
-      if (!exportWrapRef.current?.contains(event.target as Node))
-        setExporting(false);
+      if (exportOpeningRef.current === exportOpening && !exportWrapRef.current?.contains(event.target as Node)) setExportOpening(undefined);
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing) return;
+      if (exportOpeningRef.current !== exportOpening || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
       if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      setExporting(false);
-      exportButtonRef.current?.focus();
+      event.preventDefault(); event.stopImmediatePropagation(); setExportOpening(undefined); exportButtonRef.current?.focus();
     };
-    window.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("pointerdown", onPointerDown); window.addEventListener("keydown", onKeyDown, true);
     return () => {
       window.cancelAnimationFrame(focusFrame);
-      window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("pointerdown", onPointerDown); window.removeEventListener("keydown", onKeyDown, true);
     };
-  }, [exporting]);
+  }, [exportOpening, exportOpeningRef, setExportOpening]);
 
   return (
     <header className="topbar">
@@ -1601,7 +1632,9 @@ function TopBar({
             aria-haspopup="dialog"
             aria-expanded={exporting}
             aria-controls={exportMenuId}
-            onClick={() => setExporting((value) => !value)}
+            disabled={exportPending || !document}
+            aria-busy={exportPending}
+            onClick={toggleExport}
           >
             <Download size={16} />
           </button>
@@ -1623,9 +1656,7 @@ function TopBar({
                   <select
                     aria-label="Pixel export scale"
                     value={exportScale}
-                    onChange={(event) =>
-                      setExportScale(Number(event.target.value))
-                    }
+                    onChange={(event) => { if (canEditExport()) setExportScale(Number(event.target.value)); }}
                   >
                     <option value={1}>1× Native</option>
                     <option value={2}>2×</option>
@@ -1636,8 +1667,8 @@ function TopBar({
                   </select>
                 </label>
               )}
-              {exportSprite && exportTagSpans.length > 0 && <label className="export-scale-control"><span><strong>Animation range</strong><small>One exact tag · GIF, APNG, sheet</small></span><select aria-label="Animation export range" disabled={Boolean(selectedExportCycle)} value={exportTagId ?? ""} onChange={(event) => { setExportTagSelection(event.target.value && document ? { documentId: document.id, spriteId: exportSprite.id, tagId: event.target.value } : undefined); setExportPaletteCycleId(""); }}><option value="">Full timeline</option>{exportTagSpans.map((span) => <option key={span.tag.id} value={span.tag.id}>{span.tag.name} · tag {span.order + 1} · F{span.fromIndex + 1}–F{span.toIndex + 1} · {span.tag.direction}</option>)}</select></label>}
-              {exportSprite && document?.kind === "pixel" && document.paletteCycles.length > 0 && <label className="export-scale-control"><span><strong>Palette-cycle output</strong><small>{selectedExportCycle && selectedExportCycle.stepMs % 10 !== 0 ? "APNG/sheet exact · GIF needs 10 ms steps" : "GIF/APNG/sheet · active frame"}</small></span><select aria-label="Palette-cycle export" value={selectedExportCycle?.id ?? ""} onChange={(event) => { setExportPaletteCycleId(event.target.value); if (event.target.value) setExportTagSelection(undefined); }}><option value="">Timeline or tag animation</option>{document.paletteCycles.map((cycle) => <option key={cycle.id} value={cycle.id}>{cycle.name} · {cycle.toIndex - cycle.fromIndex + 1} steps · {cycle.stepMs} ms</option>)}</select></label>}
+              {exportSprite && exportTagSpans.length > 0 && <label className="export-scale-control"><span><strong>Animation range</strong><small>One exact tag · GIF, APNG, sheet</small></span><select aria-label="Animation export range" disabled={Boolean(selectedExportCycle)} value={exportTagId ?? ""} onChange={(event) => { if (canEditExport()) { setExportTagSelection(event.target.value && document ? { documentId: document.id, spriteId: exportSprite.id, tagId: event.target.value } : undefined); setExportCycleSelection(undefined); } }}><option value="">Full timeline</option>{exportTagSpans.map((span) => <option key={span.tag.id} value={span.tag.id}>{span.tag.name} · tag {span.order + 1} · F{span.fromIndex + 1}–F{span.toIndex + 1} · {span.tag.direction}</option>)}</select></label>}
+              {exportSprite && document?.kind === "pixel" && document.paletteCycles.length > 0 && <label className="export-scale-control"><span><strong>Palette-cycle output</strong><small>{selectedExportCycle && selectedExportCycle.stepMs % 10 !== 0 ? "APNG/sheet exact · GIF needs 10 ms steps" : "GIF/APNG/sheet · active frame"}</small></span><select aria-label="Palette-cycle export" value={selectedExportCycle?.id ?? ""} onChange={(event) => { if (canEditExport()) { setExportCycleSelection(event.target.value && document ? { documentId: document.id, spriteId: exportSprite.id, cycleId: event.target.value } : undefined); if (event.target.value) setExportTagSelection(undefined); } }}><option value="">Timeline or tag animation</option>{document.paletteCycles.map((cycle) => <option key={cycle.id} value={cycle.id}>{cycle.name} · {cycle.toIndex - cycle.fromIndex + 1} steps · {cycle.stepMs} ms</option>)}</select></label>}
               {exportChoices.map((format) => {
                 const scalable =
                   document?.kind === "pixel" &&
@@ -1648,28 +1679,7 @@ function TopBar({
                     key={format}
                     disabled={Boolean(selectedExportCycle && (!['gif', 'apng', 'sprite-sheet'].includes(format) || (format === "gif" && selectedExportCycle.stepMs % 10 !== 0)))}
                     title={selectedExportCycle && !['gif', 'apng', 'sprite-sheet'].includes(format) ? "Palette-cycle output is available only for GIF, APNG, and sprite sheet." : undefined}
-                    onClick={async () => {
-                      setExporting(false);
-                      exportButtonRef.current?.focus();
-                      const result = await window.aidraw.exportActiveDocument(
-                        format as Parameters<
-                          typeof window.aidraw.exportActiveDocument
-                        >[0],
-                        {
-                          scale,
-                          animationTagId: ["gif", "apng", "sprite-sheet"].includes(format) && !selectedExportCycle && exportTagId ? exportTagId : undefined,
-                          paletteCycleId: ["gif", "apng", "sprite-sheet"].includes(format) ? selectedExportCycle?.id : undefined,
-                          paletteCycleFrameId: ["gif", "apng", "sprite-sheet"].includes(format) && selectedExportCycle ? exportFrameId : undefined,
-                        },
-                      );
-                      if (result.exported)
-                        notify(
-                          `Exported ${result.filePath}`,
-                          result.warnings.length ? "warning" : "success",
-                        );
-                      else if (result.warnings.length)
-                        notify(result.warnings.join(" "), "warning");
-                    }}
+                    onClick={() => void runExport(format as Parameters<typeof window.aidraw.exportActiveDocument>[0])}
                   >
                     <span>{format.replace("-", " ").toUpperCase()}</span>
                     {selectedExportCycle && ["gif", "apng", "sprite-sheet"].includes(format) ? <small>{selectedExportCycle.name}</small> : scale > 1 && <small>{scale}×</small>}

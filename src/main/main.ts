@@ -5,7 +5,7 @@ import { link, mkdir, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CanvasTransactionSchema, HUMAN_ACTOR, createId, nowIso, type AsyncJob, type CanvasOperation } from '@aidraw/core';
-import { IPC, type BatchDocumentResult, type DocumentPresetInput, type EngineStatus, type ExportOptions, type HumanLockRequest, type InterchangeReportInput, type NewDocumentOptions, type PixelLinkAction, type PixelLinkActionResult } from '../common/contracts';
+import { IPC, type BatchDocumentResult, type DocumentPresetInput, type EngineStatus, type ExportDocumentSource, type ExportOptions, type HumanLockRequest, type InterchangeReportInput, type NewDocumentOptions, type PixelLinkAction, type PixelLinkActionResult } from '../common/contracts';
 import { EDITOR_CONTENT_VIEWPORT, MACOS_EDITOR_WINDOW_CHROME, editorOuterMinimumSize } from '../common/editor-layout';
 import { MAX_PALETTE_FILE_BYTES, applyPortablePalette, parsePaletteFile, serializePaletteFile, type PaletteFileFormat, type PaletteImportMode } from '../common/palette-interchange';
 import type { DocumentService } from './document-service';
@@ -700,9 +700,10 @@ function registerIpc(): void {
       return { imported: true, documentId: document.id, warnings: imported.warnings, reportId: report.id };
     } finally { selection.importing = false; }
   });
-  handle(IPC.exportActiveDocument, async (_event, format: ExportFormat, options: ExportOptions = {}) => {
+  handle(IPC.exportActiveDocument, async (_event, format: ExportFormat, options: ExportOptions = {}, source?: ExportDocumentSource) => {
     const id = service.getActiveDocumentId(); const document = id ? service.getDocument(id) : undefined;
     if (!document) return { exported: false, warnings: ['No active document.'] };
+    if (source !== undefined && (source?.documentId !== document.id || source?.revision !== document.revision)) return { exported: false, warnings: ['The document changed before export. Reopen Export and review its settings again.'] };
     const artifact = await engineRuntime.rasterUtilities.exportDocument(document, format, options);
     const scale = options.scale ?? 1;
     const result = await dialog.showSaveDialog(mainWindow!, {
