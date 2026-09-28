@@ -4,6 +4,7 @@ import ts from 'typescript';
 import { applyTransaction as reduceTransaction, HUMAN_ACTOR, createPixelDocument, nowIso, type CanvasTransaction, type PixelDocument } from '@aidraw/core';
 import type { AIDrawDesktopAPI, WorkspaceSnapshot } from '../../src/common/contracts';
 import { useEditorStore } from '../../src/renderer/store';
+import { applyPaletteSelectionEdit } from '../../src/renderer/palette-selection-action';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
@@ -17,6 +18,9 @@ function fixture(committed = true) {
   const document = createPixelDocument('sprite', 'Palette source'); document.revision = 4;
   const applyTransaction = vi.fn(async () => committed); const setColor = vi.fn();
   const context: Record<string, unknown> = { document, applyTransaction, index: 2, structuredClone, setColor, useEditorStore: (selector: (state: unknown) => unknown) => selector({ apply: applyTransaction }) };
+  Object.assign(context.useEditorStore as object, { getState: () => ({ snapshot: snapshot(document), pixelIndex: context.index, primaryColor: '#654321', selectedTool: 'pencil', apply: context.applyTransaction, notify: vi.fn() }), subscribe: () => () => undefined });
+  context.paletteMountedRef = { current: true }; context.applyPaletteSelectionEdit = applyPaletteSelectionEdit;
+  context.applyPaletteSelection = callback('applyPaletteSelection', context);
   context.apply = callback('apply', context);
   return { context, document, applyTransaction, setColor, update: callback('updateSelectedColor', context) };
 }
@@ -25,6 +29,14 @@ function snapshot(document: PixelDocument): WorkspaceSnapshot {
   return { workspaceRevision: 1, activeDocument: document, activeDocumentId: document.id, documents: [], jobs: [], mcp: { running: true, sessions: [] }, canUndo: false, canRedo: false, agentHistories: [], checkpoints: [] };
 }
 describe('palette action source revisions', () => {
+  it('does not replace a newer palette choice with a delayed color reply', async () => {
+    const f = fixture(); let resolve!: (value: boolean) => void; f.applyTransaction.mockImplementation(() => new Promise<boolean>((done) => { resolve = done; }));
+    const pending = f.update('#abcdef'); f.context.index = 3; resolve(true); await pending; expect(f.setColor).not.toHaveBeenCalled();
+  });
+  it('does not replace a newer selected index with a delayed reorder reply', async () => {
+    const f = fixture(); let resolve!: (value: boolean) => void; f.applyTransaction.mockImplementation(() => new Promise<boolean>((done) => { resolve = done; })); f.context.setIndex = vi.fn();
+    const pending = callback('movePaletteEntry', f.context)(1); f.context.index = 5; resolve(true); await pending; expect(f.context.setIndex).not.toHaveBeenCalled();
+  });
   it('binds the planned palette replacement to its source document and revision', async () => {
     const f = fixture(); await f.update('#abcdef'); expect(f.applyTransaction).toHaveBeenCalledWith('Update palette color', expect.arrayContaining([expect.objectContaining({ kind: 'pixel.palette.replace' })]), f.document.id, 4);
   });
@@ -36,14 +48,14 @@ describe('palette action source revisions', () => {
     const transaction: CanvasTransaction = { id: 'newer', clientOperationId: 'newer', actor: HUMAN_ACTOR, documentId: f.document.id, expectedDocumentRevision: 4, label: 'Newer palette', createdAt: nowIso(), operations: [{ kind: 'pixel.palette.replace', palette }] };
     let live = reduceTransaction(f.document, transaction).document as PixelDocument; const before = structuredClone(live);
     const applyTransaction = vi.fn<AIDrawDesktopAPI['applyTransaction']>(async (request) => { try { live = reduceTransaction(live, request).document as PixelDocument; return { status: 'committed' }; } catch { return { status: 'conflict', message: 'Document changed' }; } });
-    Object.defineProperty(globalThis, 'window', { configurable: true, value: { aidraw: { applyTransaction }, setTimeout: vi.fn() } }); useEditorStore.setState({ snapshot: snapshot(live), primaryColor: '#654321' });
-    f.context.applyTransaction = useEditorStore.getState().apply; f.context.setColor = useEditorStore.getState().setColor; await f.update('#abcdef');
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: { aidraw: { applyTransaction }, setTimeout: vi.fn() } }); useEditorStore.setState({ snapshot: snapshot(live), primaryColor: '#654321', pixelIndex: 2 });
+    f.context.useEditorStore = useEditorStore; f.context.applyTransaction = useEditorStore.getState().apply; f.context.setColor = useEditorStore.getState().setColor; await f.update('#abcdef');
     expect(applyTransaction).toHaveBeenCalledOnce(); expect(live).toEqual(before); expect(useEditorStore.getState().primaryColor).toBe('#654321');
   });
   it('does not dispatch an old palette callback into another active document', async () => {
     const f = fixture(); const other = createPixelDocument('sprite', 'Other'); const applyTransaction = vi.fn();
     Object.defineProperty(globalThis, 'window', { configurable: true, value: { aidraw: { applyTransaction }, setTimeout: vi.fn() } }); useEditorStore.setState({ snapshot: snapshot(other) });
-    f.context.applyTransaction = useEditorStore.getState().apply; await f.update('#abcdef'); expect(applyTransaction).not.toHaveBeenCalled(); expect(f.setColor).not.toHaveBeenCalled();
+    f.context.useEditorStore = useEditorStore; f.context.applyTransaction = useEditorStore.getState().apply; await f.update('#abcdef'); expect(applyTransaction).not.toHaveBeenCalled(); expect(f.setColor).not.toHaveBeenCalled();
   });
   it('retains ordinary confirmed color behavior and transparent index zero', async () => {
     const f = fixture(); await f.update('#abcdef'); expect(f.setColor).toHaveBeenCalledWith('#abcdef');

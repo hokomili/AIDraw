@@ -1,5 +1,6 @@
 import { paletteCycleDraftError, planPaletteCycleEdit, type PaletteCycleEditSource } from "../common/palette-cycle-edit";
 import { usePointerState } from "./canvas/use-pointer-state";
+import { applyPaletteSelectionEdit } from "./palette-selection-action";
 import { isMapCanvasTool } from "./map-tool-availability";
 import { CopyTextButton } from './components/CopyTextButton';
 import {
@@ -4712,6 +4713,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
   const [cycleDraft, setCycleDraft, cycleDraftRef] = usePointerState<PaletteCycle | undefined>(undefined);
   const cycleSourceRef = useRef<(PaletteCycleEditSource & { id: string; pending: boolean }) | undefined>(undefined);
   const paletteMountedRef = useRef(true);
+  const applyPaletteSelection = (label: string, operations: CanvasOperation[], onConfirmed: () => void) => applyPaletteSelectionEdit({ getState: useEditorStore.getState, subscribe: useEditorStore.subscribe, isCurrent: () => paletteMountedRef.current }, document, index, label, operations, onConfirmed);
   const [cyclePending, setCyclePending] = useState(false);
   const [cycleActionError, setCycleActionError] = useState<string>();
   useEffect(() => {
@@ -4745,9 +4747,9 @@ function PalettePanel({ document }: { document: PixelDocument }) {
       ...palette[index],
       color: index === 0 ? `${color}00` : color,
     };
-    if (await apply("Update palette color", [
+    await applyPaletteSelection("Update palette color", [
       { kind: "pixel.palette.replace", palette },
-    ])) setColor(color);
+    ], () => setColor(color));
   };
   const openNewCycle = () => {
     const fromIndex = Math.max(1, Math.min(index || 1, Math.max(1, document.palette.length - 2)));
@@ -4778,24 +4780,24 @@ function PalettePanel({ document }: { document: PixelDocument }) {
   const movePaletteEntry = async (direction: -1 | 1) => {
     const target = index + direction; if (index <= 0 || target <= 0 || target >= document.palette.length) return;
     const entryIds = document.palette.map((entry) => entry.id); [entryIds[index], entryIds[target]] = [entryIds[target], entryIds[index]];
-    if (await apply("Reorder palette color", [{ kind: "pixel.palette.reorder", entryIds, expectedRevision: document.revision }])) setIndex(target);
+    await applyPaletteSelection("Reorder palette color", [{ kind: "pixel.palette.reorder", entryIds, expectedRevision: document.revision }], () => setIndex(target));
   };
   const deletePaletteEntry = async () => {
     if (index <= 0 || selectedUsage || customOverride) return;
     const entryIds = document.palette.map((entry) => entry.id); const [removedId] = entryIds.splice(index, 1); entryIds.push(removedId);
     const reordered = entryIds.map((id) => document.palette.find((entry) => entry.id === id)!); const oldToNew = new Map(document.palette.map((entry, oldIndex) => [oldIndex, entryIds.indexOf(entry.id)]));
     const cycles = document.paletteCycles.flatMap((cycle) => { const members = Array.from({ length: cycle.toIndex - cycle.fromIndex + 1 }, (_, offset) => cycle.fromIndex + offset).filter((member) => member !== index).map((member) => oldToNew.get(member)!).filter((member) => member < reordered.length - 1); return members.length ? [{ ...cycle, fromIndex: Math.min(...members), toIndex: Math.max(...members) }] : []; });
-    if (await apply("Delete unused palette color", [{ kind: "pixel.palette.reorder", entryIds, expectedRevision: document.revision }, { kind: "pixel.palette-cycles.replace", cycles }, { kind: "pixel.palette.replace", palette: reordered.slice(0, -1) }])) setIndex(Math.min(index, reordered.length - 2));
+    await applyPaletteSelection("Delete unused palette color", [{ kind: "pixel.palette.reorder", entryIds, expectedRevision: document.revision }, { kind: "pixel.palette-cycles.replace", cycles }, { kind: "pixel.palette.replace", palette: reordered.slice(0, -1) }], () => setIndex(Math.min(index, reordered.length - 2)));
   };
   const replaceAndDeletePaletteEntry = async () => {
     if (index <= 0) return;
     try {
       const target = replacementIndex === index || replacementIndex >= document.palette.length ? 0 : replacementIndex;
-      if (await apply("Replace and delete palette color", replaceAndDeletePaletteIndexOperations(document, index, target))) {
+      await applyPaletteSelection("Replace and delete palette color", replaceAndDeletePaletteIndexOperations(document, index, target), () => {
         const nextTarget = target > index ? target - 1 : target;
         setIndex(Math.min(nextTarget, document.palette.length - 2));
         setReplacementIndex(0);
-      }
+      });
     } catch (error) { notify(error instanceof Error ? error.message : String(error), "error"); }
   };
   const importPalette = async () => {

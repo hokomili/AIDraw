@@ -206,12 +206,12 @@ describe("indexed palette controls", () => {
       readFile(new URL("../../src/renderer/App.tsx", import.meta.url), "utf8"),
       readFile(new URL("../../packages/core/src/palette.ts", import.meta.url), "utf8"),
     ]);
-    const panel = app.slice(app.indexOf("function PalettePanel"), app.indexOf("function AssetPanel"));
+    const panel = app.slice(app.indexOf("function PalettePanel"), app.indexOf("function AgentSetupResultDialog"));
     expect(panel).toContain("countPaletteIndexUsage(document, index, PALETTE_USAGE_REVIEW_LIMIT)");
-    expect(panel).toContain('apply("Update palette color", [');
+    expect(panel).toContain('applyPaletteSelection("Update palette color", [');
     expect(panel).toContain('apply("Add palette color", [{');
-    expect(panel).toContain('apply("Delete unused palette color", [{ kind: "pixel.palette.reorder"');
-    expect(panel).toContain('apply("Replace and delete palette color", replaceAndDeletePaletteIndexOperations(document, index, target))');
+    expect(panel).toContain('applyPaletteSelection("Delete unused palette color", [{ kind: "pixel.palette.reorder"');
+    expect(panel).toContain('applyPaletteSelection("Replace and delete palette color", replaceAndDeletePaletteIndexOperations(document, index, target),');
     expect(panel).toContain("setIndex(Math.min(nextTarget, document.palette.length - 2))");
     expect(panel).toContain("setReplacementIndex(0)");
     expect(panel).toContain("onImport={() => void importPalette()}");
