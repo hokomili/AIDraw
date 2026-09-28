@@ -6,6 +6,7 @@ import { resolveWritableMapTileLayer } from './map-layer-target';
 import { isMapCanvasTool } from '../map-tool-availability';
 import { mapObjectLayerWriteError } from '../map-object-editing';
 import { isWritableSpriteLayer, spriteCelEditDocumentRevision } from '../../common/sprite-layer-access';
+import { planSpriteFrameCelLink, spriteFrameCelLinkBlockReason } from '../../common/sprite-frame-cel-link';
 import {
   decodeTiledGid,
   decodeTilemapChunk,
@@ -49,7 +50,6 @@ import {
   tilesetHasLocalId,
   tilesetTileSourceAssetId,
   setPixelCelLinked,
-  setPixelFrameCelsLinked,
   setPixelFramePaletteOverride,
   stepPaletteByLuminance,
   transformPixelStamp,
@@ -1824,11 +1824,12 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
 
   const toggleCelLink = async () => {
     if (!sprite || !activeFrameId) return;
-    const frameIndex = sprite.frameIds.indexOf(activeFrameId); const rawCels = Object.values(sprite.cels).filter((cel) => cel.frameId === activeFrameId); const linked = rawCels.some((cel) => Boolean(cel.linkedToCelId));
-    if (!linked && frameIndex <= 0) { notify('The first frame has no previous cels to link.', 'warning'); return; }
+    const rawCels = Object.values(sprite.cels).filter((cel) => cel.frameId === activeFrameId); const linked = rawCels.some((cel) => Boolean(cel.linkedToCelId));
+    let operation: CanvasOperation;
+    try { operation = planSpriteFrameCelLink(sprite, activeFrameId, !linked); }
+    catch (error) { notify(error instanceof Error ? error.message : 'Those frame cels are unavailable. No cels changed.', 'warning'); return; }
     beginFrameAction();
-    const next = setPixelFrameCelsLinked(sprite, activeFrameId, !linked);
-    await apply(linked ? 'Unlink frame cels' : 'Link frame cels', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }]);
+    await apply(linked ? 'Unlink frame cels' : 'Link frame cels', [operation]);
   };
 
   const toggleCelExposureLink = async (layerId: string, targetFrameId: string) => {
@@ -1996,6 +1997,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const tagDraftOrder = tagDraft?.id && sprite ? sprite.tags.findIndex((tag) => tag.id === tagDraft.id) : -1;
   const tagError = !tagDraft?.name.trim() ? 'Enter a tag name.' : tagFromIndex < 0 || tagToIndex < tagFromIndex ? 'The end frame must be at or after the start frame.' : undefined;
   const activeFrameLinked = Boolean(sprite && activeFrameId && Object.values(sprite.cels).some((cel) => cel.frameId === activeFrameId && cel.linkedToCelId));
+  const frameCelLinkBlocked = sprite && activeFrameId ? spriteFrameCelLinkBlockReason(sprite, activeFrameId, !activeFrameLinked) : 'Select a frame first.';
 
   return (
     <div className="canvas-container pixel-canvas-container" ref={containerRef}>
@@ -2123,7 +2125,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
             <button aria-label="Move active frame left" onClick={() => void moveFrame(-1)} disabled={sprite.frameIds.indexOf(activeFrameId ?? '') <= 0} title="Move active frame left"><ArrowLeft size={12} /></button>
             <button aria-label="Move active frame right" onClick={() => void moveFrame(1)} disabled={sprite.frameIds.indexOf(activeFrameId ?? '') >= sprite.frameIds.length - 1} title="Move active frame right"><ArrowRight size={12} /></button>
             <button aria-label="Duplicate active frame" onClick={() => void duplicateFrame()} title="Duplicate active frame"><Copy size={12} /></button>
-            <button aria-label={activeFrameLinked ? 'Unlink active frame cels' : 'Link active frame cels to previous frame'} className={activeFrameLinked ? 'is-active' : ''} onClick={() => void toggleCelLink()} title={activeFrameLinked ? 'Unlink active frame cels' : 'Link active frame cels to previous frame'}>{activeFrameLinked ? <Unlink2 size={12} /> : <Link2 size={12} />}</button>
+            <button aria-label={activeFrameLinked ? 'Unlink active frame cels' : 'Link active frame cels to previous frame'} disabled={Boolean(frameCelLinkBlocked)} className={activeFrameLinked ? 'is-active' : ''} onClick={() => void toggleCelLink()} title={frameCelLinkBlocked ?? (activeFrameLinked ? 'Unlink active frame cels' : 'Link active frame cels to previous frame')}>{activeFrameLinked ? <Unlink2 size={12} /> : <Link2 size={12} />}</button>
             <button ref={exposureGridToggleRef} aria-label="Toggle cel exposure grid" aria-expanded={exposureGridOpen} className={exposureGridOpen ? 'is-active' : ''} onClick={() => { setExposureGridOpen((open) => !open); setOnionSettingsOpen(false); }} title="Open layer-by-frame cel exposure grid"><Table2 size={12} /></button>
             <button aria-label={activePaletteOverride ? 'Use document palette' : 'Create per-frame palette override'} aria-pressed={Boolean(activePaletteOverride)} className={activePaletteOverride ? 'is-active' : ''} onClick={() => void togglePaletteOverride()} title={activePaletteOverride ? 'Use document palette' : 'Create per-frame palette override'}><Palette size={12} /></button>
             {activePaletteOverride?.[pixelIndex] && <input aria-label="Active frame palette color" type="color" value={activePaletteOverride[pixelIndex].color.slice(0, 7)} onChange={(event) => void changeOverrideColor(event.target.value)} />}
