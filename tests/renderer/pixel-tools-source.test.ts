@@ -163,7 +163,7 @@ describe('pixel tool renderer wiring', () => {
     const start = source.indexOf('const addBitmapText = async');
     const action = source.slice(start, source.indexOf('const createBitmapFont = async', start));
     expect(source).toContain('[bitmapTextPoint, setBitmapTextPoint, bitmapTextPointRef] = usePointerState');
-    expect(source).toContain('[activeFrameId, selectedEntityId, tool, setBitmapTextPoint]');
+    expect(source).toContain('[activeFrameId, selectedEntityId, tool, setBitmapTextPoint, setStampCaptureOpen]');
     expect(action).toContain('const action = beginSelectionAction()');
     expect(action).toContain('bitmapTextPointRef.current === point && selectionActionCurrent(action)');
     expect(action).toContain("cel && current() && await applySelectionAction(action, 'Add bitmap text'");

@@ -63,7 +63,13 @@ describe('stamp library dialog', () => {
     expect(dialogSource).toContain('plan.expectedDocumentRevision !== document.revision');
     expect(dialogSource).toContain('The document changed after preview. Preview again before applying.');
     expect(dialogSource).not.toContain('const currentPlan = buildPlan()');
-    expect(dialogSource).toContain('if (await onApply(plan)) onClose()');
+    expect(dialogSource).toContain('const applied = await onApply(plan)');
+    expect(dialogSource).toContain('if (!active.current) return');
+    expect(dialogSource).toContain('if (applied) close()');
+    expect(canvasSource).toContain('applied && current(true) && stampLibraryOpeningRef.current === opening');
+    expect(canvasSource).toContain('return applied');
+    expect(canvasSource).toContain('key={stampCaptureOpen}'); expect(canvasSource).toContain('key={stampLibraryOpen}');
+    expect(canvasSource).toContain('intent === stampChoiceIntent.current && selectionActionCurrent(action, committed)');
     expect(dialogSource).toContain('Apply uses this frozen, document-bound preview.');
     expect(dialogSource).toContain('sourceFirstGid');
     expect(dialogSource).toContain('sourceAssetId');

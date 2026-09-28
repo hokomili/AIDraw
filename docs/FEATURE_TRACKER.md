@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+September 28 stamp action correction: pending file/copy/apply actions hold their input and ignore old dialog replies; file imports still require explicit review. Captures/imports/deletions cannot replace newer stamp choices, and scope changes retire obsolete dialogs. Tile built-ins do not redirect library edits to pixel stamps. Twenty-seven focused checks, typecheck and lint pass. Native acceptance and feature statuses remain unchanged; map-object point shortcuts and their lock waits are the next review.
+
 September 28 stamp-choice correction: Built-in plus remains selectable when saved stamps exist, and both stamp menus distinguish built-ins from every saved ID. Explicit built-in choice survives library changes; established first-stamp fallback remains for initial/missing saved choices. Fifteen distinct focused checks, typecheck and lint pass. Native acceptance and feature statuses remain unchanged; delayed stamp-library/capture replies are the next source review.
 
 September 28 font-draft correction: identical font snapshots no longer erase unfinished glyph edits. A changed font retains the draft with an explicit reload requirement, and old source callbacks cannot overwrite a later visit/reload. Applying a rename preserves the glyph draft; applying a glyph preserves the name draft. Twenty-four distinct focused checks, typecheck and lint pass. Native acceptance and feature statuses remain unchanged; remaining reusable-stamp dialog/selection ownership is the next review.

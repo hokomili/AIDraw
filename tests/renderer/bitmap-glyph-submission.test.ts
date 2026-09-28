@@ -76,5 +76,5 @@ it('binds mapper completion to one opening and retires target changes in the can
   const opening = source.slice(source.indexOf('const openGlyphMapper ='), source.indexOf('const createBitmapFont ='));
   expect(opening).toContain('void cancelGesture(); pauseFramePlayback(); frameActions.supersede();');
   expect(opening).toContain("createId('glyph-dialog')"); expect(opening).toContain("createId('glyph-sheet-dialog')");
-  expect(source).toContain('setBitmapTextPoint(undefined); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); }, [activeFrameId, selectedEntityId, tool, setBitmapTextPoint]');
+  expect(source).toContain('setBitmapTextPoint(undefined); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setStampCaptureOpen(undefined); }, [activeFrameId, selectedEntityId, tool, setBitmapTextPoint, setStampCaptureOpen]');
 });

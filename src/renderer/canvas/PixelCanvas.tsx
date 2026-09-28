@@ -300,12 +300,15 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const [clipboardAvailable, setClipboardAvailable] = useState(Boolean(localSelectionClipboard));
   const [mapObjectGesture, setMapObjectGesture, mapObjectGestureRef] = usePointerState<MapObjectGesture | undefined>(undefined);
   const [stampPreview, setStampPreview, stampPreviewRef] = usePointerState<Array<PixelPoint & { index: number }>>([]);
-  const [stampChoice, setStampChoice] = useState<ReusableStampChoice>();
+  const stampChoiceIntent = useRef(0);
+  const [stampChoice, updateStampChoice] = useState<ReusableStampChoice>();
+  const setStampChoice = (choice: ReusableStampChoice) => { stampChoiceIntent.current += 1; updateStampChoice(choice); };
   const setActiveStampId = (id: string | undefined) => setStampChoice(id === undefined ? undefined : { kind: 'saved', id });
-  const [stampCaptureOpen, setStampCaptureOpen] = useState(false);
-  const [stampLibraryOpen, setStampLibraryOpen] = useState(false);
+  const [stampCaptureOpen, setStampCaptureOpen, stampCaptureOpeningRef] = usePointerState<string | undefined>(undefined);
+  const [stampLibraryOpen, setStampLibraryOpen, stampLibraryOpeningRef] = usePointerState<string | undefined>(undefined);
   const [tileStampPreview, setTileStampPreview, tileStampPreviewRef] = usePointerState<Array<PixelPoint & { gid: number }>>([]);
-  const [tileStampChoice, setTileStampChoice] = useState<ReusableStampChoice>();
+  const [tileStampChoice, updateTileStampChoice] = useState<ReusableStampChoice>();
+  const setTileStampChoice = (choice: ReusableStampChoice) => { stampChoiceIntent.current += 1; updateTileStampChoice(choice); };
   const setActiveTileStampId = (id: string | undefined) => setTileStampChoice(id === undefined ? undefined : { kind: 'saved', id });
   const [lockPromise, setLockPromise, lockPromiseRef] = usePointerState<Promise<{ acquired: boolean; lockId?: string }> | undefined>(undefined);
   const panGestureRef = useRef<{ clientX: number; clientY: number; origin: PixelPoint } | undefined>(undefined);
@@ -1086,6 +1089,16 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     return committed && selectionActionCurrent(action, true);
   };
 
+  const beginStampAction = () => {
+    const action = beginSelectionAction(); const intent = ++stampChoiceIntent.current;
+    return (committed = false) => intent === stampChoiceIntent.current && selectionActionCurrent(action, committed);
+  };
+  const openStampDialog = (library: boolean) => {
+    void cancelGesture(); pauseFramePlayback(); frameActions.supersede(); stampChoiceIntent.current += 1;
+    setStampCaptureOpen(library ? undefined : createId('stamp-capture-dialog'));
+    setStampLibraryOpen(library ? createId('stamp-library-dialog') : undefined);
+  };
+
   const transformSelection = async (transform: PixelSelectionTransform, offset: PixelPoint = { x: 0, y: 0 }) => {
     if (!selection.length) return;
     const action = beginSelectionAction(); if (!selectionActionCurrent(action)) return;
@@ -1270,23 +1283,27 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const captureSelectionAsStamp = async (name: string) => {
-    if (!selection.length) return;
+    const opening = stampCaptureOpen;
+    if (!selection.length || !opening || stampCaptureOpeningRef.current !== opening) return;
+    const current = beginStampAction(); if (!current()) return;
     if (tilemap) {
       const layer = activeTileLayerEntry?.layer;
       if (!layer || layer.type !== 'tile' || !layer.chunks) return;
       const stamp = captureTileStamp(createId('tile-stamp'), name, selection, (x, y) => readTileAt(layer.chunks!, x, y));
-      if (await apply('Save reusable tile stamp', [{ kind: 'pixel.tile-stamps.replace', stamps: [...document.tileStamps, stamp] }])) { setActiveTileStampId(stamp.id); setStampCaptureOpen(false); }
+      if (await apply('Save reusable tile stamp', [{ kind: 'pixel.tile-stamps.replace', stamps: [...document.tileStamps, stamp] }]) && current(true) && stampCaptureOpeningRef.current === opening) { setActiveTileStampId(stamp.id); setStampCaptureOpen(undefined); }
       return;
     }
     if (!sprite || !activeFrameId) return;
     const layerId = editableSpriteLayer(sprite, selectedEntityId)?.id; const cel = layerId ? celFor(sprite, layerId, activeFrameId) : undefined;
     if (!cel) return;
     const stamp = capturePixelStamp(createId('stamp'), name, selection, (x, y) => readPixel(cel, x, y));
-    if (await apply('Save reusable pixel stamp', [{ kind: 'pixel.stamps.replace', stamps: [...document.stamps, stamp] }])) { setActiveStampId(stamp.id); setStampCaptureOpen(false); }
+    if (await apply('Save reusable pixel stamp', [{ kind: 'pixel.stamps.replace', stamps: [...document.stamps, stamp] }]) && current(true) && stampCaptureOpeningRef.current === opening) { setActiveStampId(stamp.id); setStampCaptureOpen(undefined); }
   };
 
   const transformActiveStamp = async (transform: PixelStampTransform) => {
-    if (tilemap && activeTileStamp) {
+    const current = beginStampAction(); if (!current()) return;
+    if (tilemap) {
+      if (!activeTileStamp) return;
       const stamps = document.tileStamps.map((stamp) => stamp.id === activeTileStamp.id ? transformTileStamp(stamp, transform) : stamp);
       await apply(transform.replaceAll('-', ' ') + ' tile stamp', [{ kind: 'pixel.tile-stamps.replace', stamps }]); return;
     }
@@ -1296,14 +1313,16 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const deleteActiveStamp = async () => {
-    if (tilemap && activeTileStamp) {
+    const current = beginStampAction(); if (!current()) return;
+    if (tilemap) {
+      if (!activeTileStamp) return;
       const stamps = document.tileStamps.filter((stamp) => stamp.id !== activeTileStamp.id);
-      if (await apply('Delete reusable tile stamp', [{ kind: 'pixel.tile-stamps.replace', stamps }])) setActiveTileStampId(stamps[0]?.id);
+      if (await apply('Delete reusable tile stamp', [{ kind: 'pixel.tile-stamps.replace', stamps }]) && current(true)) setActiveTileStampId(stamps[0]?.id);
       return;
     }
     if (!activeStamp) return;
     const stamps = document.stamps.filter((stamp) => stamp.id !== activeStamp.id);
-    if (await apply('Delete reusable pixel stamp', [{ kind: 'pixel.stamps.replace', stamps }])) setActiveStampId(stamps[0]?.id);
+    if (await apply('Delete reusable pixel stamp', [{ kind: 'pixel.stamps.replace', stamps }]) && current(true)) setActiveStampId(stamps[0]?.id);
   };
 
   const cancelGesture = useCallback((): Promise<void> => {
@@ -1322,10 +1341,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
 
   useLayoutEffect(() => () => {
     void cancelGesture();
-    setSelection([]); setCursor(undefined); setBitmapTextPoint(undefined); setSelectionScaleOpen(false); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined);
-  }, [cancelGesture, document.id, document.activeAssetId, sprite?.id, setSelection, setCursor, setBitmapTextPoint]);
+    setSelection([]); setCursor(undefined); setBitmapTextPoint(undefined); setSelectionScaleOpen(false); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setStampCaptureOpen(undefined); setStampLibraryOpen(undefined);
+  }, [cancelGesture, document.id, document.activeAssetId, sprite?.id, setSelection, setCursor, setBitmapTextPoint, setStampCaptureOpen, setStampLibraryOpen]);
 
-  useLayoutEffect(() => () => { setBitmapTextPoint(undefined); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); }, [activeFrameId, selectedEntityId, tool, setBitmapTextPoint]);
+  useLayoutEffect(() => () => { setBitmapTextPoint(undefined); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setStampCaptureOpen(undefined); }, [activeFrameId, selectedEntityId, tool, setBitmapTextPoint, setStampCaptureOpen]);
 
   const readGestureContext = (): PixelGestureContext | undefined => {
     const state = useEditorStore.getState(); const current = state.snapshot?.activeDocument;
@@ -2130,8 +2149,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         {tilemap && tool !== 'terrain' && selectedVariantGroup && <TileVariantSeedControl key={`${tilemap.id}:${variantSeed}`} group={selectedVariantGroup} candidateCount={selectedVariantCount} seed={variantSeed} onSeedBlur={(seed) => changeVariantSeed(seed, 'Change tile variant seed')} onNewStroke={() => changeVariantSeed(nextTileVariantSeed(variantSeed), 'Start new tile-variant stroke seed')} />}
         {tool === 'stamp' && (sprite || tilemap) && <>
           {sprite ? <select aria-label="Active reusable stamp" value={reusableStampOptionValue(activeStamp?.id)} onChange={(event) => setStampChoice(reusableStampChoiceFromValue(event.target.value))} title="Reusable stamp library"><option value="builtin">Built-in plus</option>{document.stamps.map((stamp) => <option key={stamp.id} value={reusableStampOptionValue(stamp.id)}>{stamp.name}</option>)}</select> : <select aria-label="Active reusable tile stamp" value={reusableStampOptionValue(activeTileStamp?.id)} onChange={(event) => setTileStampChoice(reusableStampChoiceFromValue(event.target.value))} title="Reusable tile stamp library"><option value="builtin">Current tile</option>{document.tileStamps.map((stamp) => <option key={stamp.id} value={reusableStampOptionValue(stamp.id)}>{stamp.name}</option>)}</select>}
-          <button disabled={!selection.length} onClick={() => setStampCaptureOpen(true)} title="Capture the current selection as a reusable stamp"><Copy size={13} /> Capture</button>
-          <button onClick={() => { setStampCaptureOpen(false); setStampLibraryOpen(true); }} title="Copy or import a bounded reusable stamp library as AIDraw JSON"><ClipboardPaste size={13} /> Library JSON</button>
+          <button disabled={!selection.length} onClick={() => openStampDialog(false)} title="Capture the current selection as a reusable stamp"><Copy size={13} /> Capture</button>
+          <button onClick={() => openStampDialog(true)} title="Copy or import a bounded reusable stamp library as AIDraw JSON"><ClipboardPaste size={13} /> Library JSON</button>
           <button disabled={sprite ? !activeStamp : !activeTileStamp} onClick={() => void transformActiveStamp('flip-horizontal')} title="Flip saved stamp horizontally"><FlipHorizontal2 size={13} /></button>
           <button disabled={sprite ? !activeStamp : !activeTileStamp} onClick={() => void transformActiveStamp('flip-vertical')} title="Flip saved stamp vertically"><FlipVertical2 size={13} /></button>
           <button disabled={sprite ? !activeStamp : !activeTileStamp} onClick={() => void transformActiveStamp('rotate-clockwise')} title="Rotate saved stamp 90° clockwise"><RotateCw size={13} /></button>
@@ -2263,6 +2282,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       />}
       {bitmapTextPoint && sprite && <BitmapTextDialog fonts={document.bitmapFonts} selectedFontId={selectedBitmapFontId} origin={bitmapTextPoint} spriteSize={{ width: sprite.width, height: sprite.height }} paletteIndex={pixelIndex} wrap={wrapEditing} onSelectedFontChange={setBitmapFontId} onManageFonts={() => { setBitmapTextPoint(undefined); setFontLibraryOpen(createId('font-dialog')); }} onSubmit={addBitmapText} onFontsReplace={(fonts) => apply('Replace bitmap font library', [{ kind: 'pixel.bitmap-fonts.replace', fonts }])} onClose={() => setBitmapTextPoint(undefined)} />}
       {stampCaptureOpen && (sprite || tilemap) && <EntryDialog
+        key={stampCaptureOpen}
         title="Save reusable stamp"
         description={sprite ? "The current selection is captured with exact palette indices, including transparent cells and its center anchor." : "The current map selection is captured with exact 32-bit GIDs, transformations, empty cells, and its center anchor."}
         label="Stamp name"
@@ -2272,26 +2292,30 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         validate={(value) => !value.trim() ? 'Enter a stamp name.' : (sprite ? document.stamps : document.tileStamps).some((stamp) => stamp.name.toLocaleLowerCase() === value.trim().toLocaleLowerCase()) ? 'Use a unique stamp name.' : undefined}
         preview={() => { const bounds = pixelSelectionBounds(selection); return <><strong>Indexed footprint</strong><span>{bounds ? `${bounds.width} × ${bounds.height}${sprite ? 'px' : ' tiles'} · ${selection.length} selected cells` : 'Selection unavailable'}</span></>; }}
         onSubmit={captureSelectionAsStamp}
-        onClose={() => setStampCaptureOpen(false)}
+        onClose={() => setStampCaptureOpen(undefined)}
       />}
       {stampLibraryOpen && (sprite || tilemap) && <StampLibraryDialog
+        key={stampLibraryOpen}
         document={document}
         map={tilemap}
         onApply={async (plan) => {
+          const opening = stampLibraryOpen;
+          const current = beginStampAction();
+          if (!opening || stampLibraryOpeningRef.current !== opening || !current()) return false;
           const applied = await applyToActiveDocument(
             `Import reusable ${plan.kind} stamp library`,
             plan.operations,
             plan.expectedDocumentId,
             plan.expectedDocumentRevision,
           );
-          if (applied) {
+          if (applied && current(true) && stampLibraryOpeningRef.current === opening) {
             const activeId = plan.importedIds.at(-1);
             if (plan.kind === 'pixel') setActiveStampId(activeId);
             else setActiveTileStampId(activeId);
           }
           return applied;
         }}
-        onClose={() => setStampLibraryOpen(false)}
+        onClose={() => setStampLibraryOpen(undefined)}
       />}
       {selectionScaleOpen && <EntryDialog
         title="Integer-scale selection"

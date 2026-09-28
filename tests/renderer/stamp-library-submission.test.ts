@@ -1,0 +1,95 @@
+import type { ReactElement } from 'react';
+import { createPixelDocument } from '@aidraw/core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { serializePixelStampLibrary, type StampLibraryImportPlan } from '../../src/common/stamp-library-interchange';
+import { StampLibraryDialog } from '../../src/renderer/components/StampLibraryDialog';
+
+const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[] }));
+vi.mock('react', async (original) => ({
+  ...await original<typeof import('react')>(),
+  useState: (initial: unknown) => { const index = hooks.cursor++; if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial; return [hooks.values[index], (value: any) => { hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }]; },
+  useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
+  useEffect: (setup: () => (() => void) | undefined, dependencies: unknown[]) => {
+    const index = hooks.cursor++; if (hooks.values[index]) return; hooks.values[index] = dependencies;
+    const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup);
+  },
+}));
+afterEach(() => { hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; vi.unstubAllGlobals(); });
+
+function render(props: Parameters<typeof StampLibraryDialog>[0]) {
+  hooks.cursor = 0; const elements: ReactElement<any>[] = [];
+  const visit = (value: any) => { if (Array.isArray(value)) value.forEach(visit); else if (value?.props) { elements.push(value); visit(value.props.children); } };
+  visit(StampLibraryDialog(props));
+  const button = (label: string) => elements.find((entry) => entry.type === 'button' && entry.props.children === label)!.props;
+  return {
+    json: elements.find((entry) => entry.type === 'textarea')!.props,
+    file: elements.find((entry) => entry.type === 'input' && entry.props.type === 'file')!.props,
+    replace: elements.filter((entry) => entry.type === 'input' && entry.props.type === 'radio')[1].props,
+    preview: button('Preview import'), copy: button('Copy current JSON'), cancel: button('Cancel'),
+    apply: elements.find((entry) => entry.type === 'button' && entry.props.className === 'primary-modal-button')!.props,
+    notices: elements.filter((entry) => entry.props.role === 'status').map((entry) => entry.props.children),
+    error: elements.find((entry) => entry.props.role === 'alert')?.props.children,
+  };
+}
+function deferred<T = void>() { let resolve!: (value: T) => void; let reject!: (value: unknown) => void; const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; }
+const flush = async () => { for (let i = 0; i < 6; i += 1) await Promise.resolve(); };
+function fixture() {
+  const document = createPixelDocument('sprite'); document.stamps = [{ id: 'dot', name: 'Dot', width: 1, height: 1, anchorX: 0, anchorY: 0, cells: [{ x: 0, y: 0, index: 1 }] }];
+  return { document, onApply: vi.fn<(plan: StampLibraryImportPlan) => Promise<boolean>>(async () => true), onClose: vi.fn() };
+}
+function prepare(p: ReturnType<typeof fixture>) {
+  render(p).json.onChange({ target: { value: serializePixelStampLibrary(p.document) } });
+  render(p).preview.onClick(); return render(p);
+}
+function fileEvent(text: () => Promise<string>) { return { target: { files: [{ size: 100, name: 'stamps.json', text }] }, currentTarget: { value: 'stamps.json' } }; }
+
+describe('stamp library asynchronous callbacks', () => {
+  it('applies one frozen preview and holds JSON/mode while blocking other asynchronous actions', async () => {
+    const p = fixture(); const pending = deferred<boolean>(); p.onApply.mockImplementation(() => pending.promise);
+    const clipboard = vi.fn(); vi.stubGlobal('window', { aidraw: { writeClipboardText: clipboard } });
+    const view = prepare(p); const before = view.json.value; const read = vi.fn(async () => 'new file');
+    view.apply.onClick(); view.apply.onClick(); view.copy.onClick(); view.file.onChange(fileEvent(read));
+    view.json.onChange({ target: { value: 'new draft' } }); view.replace.onChange(); view.preview.onClick();
+    expect(p.onApply).toHaveBeenCalledOnce(); expect(p.onApply.mock.calls[0][0]).toMatchObject({ expectedDocumentId: p.document.id, expectedDocumentRevision: p.document.revision, mode: 'append' });
+    expect(clipboard).not.toHaveBeenCalled(); expect(read).not.toHaveBeenCalled();
+    const busy = render(p); expect(busy.json.value).toBe(before); expect(busy.json.readOnly).toBe(true); expect(busy.apply.disabled).toBe(true);
+    pending.resolve(true); await flush(); expect(p.onClose).toHaveBeenCalledOnce();
+  });
+
+  it('does not close again when a committed import returns after Cancel', async () => {
+    const p = fixture(); const pending = deferred<boolean>(); p.onApply.mockImplementation(() => pending.promise);
+    const view = prepare(p); view.apply.onClick(); view.cancel.onClick(); pending.resolve(true); await flush();
+    expect(p.onClose).toHaveBeenCalledOnce();
+  });
+
+  it('retires file reads on Close without changing a new opening', async () => {
+    const p = fixture(); const read = deferred<string>(); const view = render(p);
+    view.file.onChange(fileEvent(() => read.promise)); view.cancel.onClick();
+    hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); hooks.values = [];
+    const next = fixture(); render(next).json.onChange({ target: { value: 'new opening draft' } });
+    read.resolve(serializePixelStampLibrary(p.document)); await flush();
+    expect(render(next).json.value).toBe('new opening draft'); expect(p.onApply).not.toHaveBeenCalled();
+  });
+
+  it('requires explicit preview after a file finishes reading', async () => {
+    const p = fixture(); const read = deferred<string>(); const view = render(p);
+    view.file.onChange(fileEvent(() => read.promise)); view.json.onChange({ target: { value: 'later typing' } });
+    expect(render(p).json.readOnly).toBe(true);
+    const json = serializePixelStampLibrary(p.document); read.resolve(json); await flush();
+    const loaded = render(p); expect(loaded.json.value).toBe(json); expect(loaded.apply.disabled).toBe(true); expect(p.onApply).not.toHaveBeenCalled();
+    loaded.preview.onClick(); expect(render(p).apply.disabled).toBe(false);
+  });
+
+  it('keeps the JSON after a rejected apply and requires a new explicit preview', async () => {
+    const p = fixture(); p.onApply.mockRejectedValue(new Error('Disconnected'));
+    const view = prepare(p); const json = view.json.value; view.apply.onClick(); await flush();
+    const failed = render(p); expect(failed.json.value).toBe(json); expect(failed.error).toBe('Disconnected'); expect(failed.apply.disabled).toBe(true);
+    p.onApply.mockResolvedValue(true); failed.preview.onClick(); render(p).apply.onClick(); await flush(); expect(p.onApply).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses a frozen preview after the document revision changes', () => {
+    const p = fixture(); prepare(p); const newer = { ...p, document: { ...p.document, revision: p.document.revision + 1 } };
+    const view = render(newer); view.apply.onClick(); expect(p.onApply).not.toHaveBeenCalled(); expect(view.apply.disabled).toBe(true);
+    expect(view.notices).toContain('The document changed after preview. Preview again before applying.');
+  });
+});
