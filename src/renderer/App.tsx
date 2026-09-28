@@ -4569,7 +4569,7 @@ function TilesetPanel({
   const activeTileWangId: WangSet["tiles"][number]["wangId"] = activeWangSet?.tiles.find((tile) => tile.tileId === effectiveSelectedTileId)?.wangId
     ?? [0, 0, 0, 0, 0, 0, 0, 0];
   const updateWangSet = (nextSet: WangSet, label: string) => {
-    replaceWang(upsertWangSet(tileset, nextSet), label);
+    return replaceWang(upsertWangSet(tileset, nextSet), label);
   };
   const addWangColor = () => {
     if (!activeWangSet) return;
@@ -4585,7 +4585,7 @@ function TilesetPanel({
     label: string,
   ) => {
     if (!activeWangSet) return;
-    updateWangSet({
+    return updateWangSet({
       ...activeWangSet,
       colors: activeWangSet.colors.map((entry, index) => index === colorIndex ? { ...entry, ...patch } : entry),
     }, label);
@@ -4659,6 +4659,7 @@ function TilesetPanel({
         <button aria-label={activeWangSet ? `Delete Wang terrain set ${activeWangSet.name}, ID ${activeWangSet.id}` : "Delete Wang terrain; no set selected"} disabled={!activeWangSet} aria-disabled={tilesetActionPending} onClick={() => { if (!activeWangSet) return; void replaceWang(deleteWangSet(tileset, activeWangSet.id), "Delete Wang terrain", () => setSelectedWangSetId(undefined)); }}>Delete terrain</button>
       </div>
       {activeWangSet && <WangTerrainSetEditor
+        key={`${document.id}:${tileset.id}:${activeWangSet.id}`}
         set={activeWangSet}
         onRename={(name) => updateWangSet({ ...activeWangSet, name }, "Rename Wang set")}
         onChangeType={(type) => updateWangSet({ ...activeWangSet, type }, "Change Wang set mode")}

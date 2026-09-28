@@ -25,7 +25,8 @@ function fixture(sets: WangSet[]) {
     live = result.document as PixelDocument; inverse = result.inverse; confirmed?.(); return Promise.resolve(true);
   });
   const notify = vi.fn(); const context = { document, tileset, activeWangSet: sets[0], effectiveSelectedTileId: 0, createId, upsertWangSet, upsertWangColor, replaceWang, notify, setSelectedWangSetId: vi.fn() };
-  return { tileset, replaceWang, notify, run: (name: string) => callback(name, context)(), current: () => live.pixelAssets[tileset.id] as PixelTileset, restored: () => (applyTransaction(live, inverse).document as PixelDocument).pixelAssets[tileset.id] };
+  Object.assign(context, { updateWangSet: callback('updateWangSet', context) });
+  return { tileset, replaceWang, notify, run: (name: string, ...args: unknown[]) => callback(name, context)(...args), current: () => live.pixelAssets[tileset.id] as PixelTileset, restored: () => (applyTransaction(live, inverse).document as PixelDocument).pixelAssets[tileset.id] };
 }
 
 describe('Wang color IDs are local to each terrain set', () => {
@@ -46,5 +47,22 @@ describe('Wang color IDs are local to each terrain set', () => {
     const f = fixture([terrain('Full colors', Array.from({ length: 255 }, (_, index) => index + 1))]);
     expect(() => f.run('addWangColor')).not.toThrow(); expect(f.replaceWang).not.toHaveBeenCalled(); expect(f.current()).toEqual(f.tileset);
     expect(f.notify).toHaveBeenCalledWith(expect.stringContaining('255 colors'), 'warning');
+  });
+});
+
+describe('Wang field confirmation', () => {
+  it('returns canonical confirmation through both field callbacks and preserves authored Undo', async () => {
+    const f = fixture([terrain('Grass', [7])]);
+    expect(await f.run('updateWangColor', 0, { probability: 0.25 }, 'Change Wang probability')).toBe(true);
+    expect(f.current().wangSets[0].colors[0].probability).toBe(0.25);
+    expect(f.restored()).toMatchObject({ wangSets: f.tileset.wangSets });
+  });
+
+  it('returns a refused field edit without claiming confirmation', async () => {
+    const tileset = createPixelTileset('Terrain', 'source', 16, 16, 1, 1); tileset.wangSets = [terrain('Grass', [7])];
+    const context = { tileset, activeWangSet: tileset.wangSets[0], upsertWangSet, replaceWang: vi.fn(async () => false) };
+    Object.assign(context, { updateWangSet: callback('updateWangSet', context) });
+    expect(await callback('updateWangColor', context)(0, { probability: 0.25 }, 'Change Wang probability')).toBe(false);
+    expect(tileset.wangSets[0].colors[0].probability).toBe(1);
   });
 });

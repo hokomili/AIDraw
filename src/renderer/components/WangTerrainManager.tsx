@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { WangSet } from "@aidraw/core";
 import { Trash2 } from "lucide-react";
 import { colorWithRgb } from "../../common/palette-color";
+import { ConfirmedNumberInput } from "./ConfirmedNumberInput";
 
 interface WangTerrainSetListProps {
   sets: WangSet[];
@@ -18,7 +19,7 @@ interface WangTerrainSetEditorProps {
     colorIndex: number,
     patch: Partial<Pick<WangSet["colors"][number], "color" | "name" | "probability">>,
     label: string,
-  ) => void;
+  ) => Promise<boolean> | boolean | undefined;
   onDeleteColor: (colorId: number) => void;
 }
 
@@ -133,13 +134,12 @@ export function WangTerrainSetEditor({
               </label>
               <label className="wang-color-field is-probability">
                 <span>Probability</span>
-                <input
+                <ConfirmedNumberInput
                   aria-label={`Wang color ${color.id} probability`}
-                  type="number"
-                  min="0"
-                  step="0.05"
+                  min={0}
+                  step={0.05}
                   value={color.probability}
-                  onChange={(event) => onChangeColor(colorIndex, { probability: Math.max(0, Number(event.currentTarget.value) || 0) }, "Change Wang probability")}
+                  onCommit={(probability) => onChangeColor(colorIndex, { probability }, "Change Wang probability")}
                 />
               </label>
               <button

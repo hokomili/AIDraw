@@ -7,6 +7,7 @@ export interface ConfirmedNumberInputProps {
   value: number;
   min?: number;
   max?: number;
+  step?: number;
   integer?: boolean;
   onCommit: (value: number) => Promise<boolean> | boolean | undefined;
 }
@@ -61,4 +62,3 @@ export function ConfirmedNumberInput({ value, min, max, integer = false, onCommi
     }}
   />{error && <small role="alert">{error}</small>}</>;
 }
-

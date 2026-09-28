@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TileAnimationFrameManager } from '../../src/renderer/components/TileAnimationEditor';
 import { CollisionShapeManager } from '../../src/renderer/components/CollisionShapeManager';
+import { WangTerrainSetEditor } from '../../src/renderer/components/WangTerrainManager';
 
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[], updates: 0 }));
 vi.mock('react', async (original) => ({
@@ -26,14 +27,16 @@ function descendants(value: any): ReactElement<any>[] {
 }
 const key = (value: string, overrides: Record<string, unknown> = {}) => ({ key: value, defaultPrevented: false, nativeEvent: { isComposing: false }, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides });
 const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
-function fixture(kind: 'animation' | 'collision-x' | 'collision-width' = 'animation') {
+function fixture(kind: 'animation' | 'collision-x' | 'collision-width' | 'wang-probability' = 'animation') {
   let resolve!: (value: boolean) => void; let reject!: (error: Error) => void;
   const onChange = vi.fn(() => new Promise<boolean>((yes, no) => { resolve = yes; reject = no; }));
   const render = (durationMs = 100, commit: (...args: any[]) => Promise<boolean> = onChange) => {
     const manager = kind === 'animation'
       ? TileAnimationFrameManager({ tileId: 0, animation: [{ tileId: 0, durationMs }], tileCount: 2, preview: null, canDropFrame: () => false, onDropFrame: vi.fn(), onDraggedFrameIndexChange: vi.fn(), onDropFrameIndexChange: vi.fn(), onChange: commit })
-      : CollisionShapeManager({ tileId: 0, shapes: [{ id: 'hit-box', type: 'rectangle', x: durationMs, y: 0, width: durationMs, height: 10, properties: {} }], selectedIds: [], fallbackWidth: 16, fallbackHeight: 16, children: null, onSelect: vi.fn(), onChange: commit, onInvalid: vi.fn(), onDelete: vi.fn(), onDeleteSelected: vi.fn() });
-    const field = descendants(manager).find((entry) => kind === 'animation' ? typeof entry.type === 'function' && entry.props.title === 'Duration (ms)' : entry.props['aria-label'] === `Collision shape 1, ID hit-box, ${kind === 'collision-x' ? 'X' : 'width'}`)!;
+      : kind === 'wang-probability'
+        ? WangTerrainSetEditor({ set: { id: 'terrain', name: 'Terrain', type: 'mixed', colors: [{ id: 7, name: 'Grass', color: '#12345680', probability: durationMs, tileId: 0 }], tiles: [] }, children: null, onRename: vi.fn(), onChangeType: vi.fn(), onChangeColor: commit, onDeleteColor: vi.fn() })
+        : CollisionShapeManager({ tileId: 0, shapes: [{ id: 'hit-box', type: 'rectangle', x: durationMs, y: 0, width: durationMs, height: 10, properties: {} }], selectedIds: [], fallbackWidth: 16, fallbackHeight: 16, children: null, onSelect: vi.fn(), onChange: commit, onInvalid: vi.fn(), onDelete: vi.fn(), onDeleteSelected: vi.fn() });
+    const field = descendants(manager).find((entry) => kind === 'animation' ? typeof entry.type === 'function' && entry.props.title === 'Duration (ms)' : entry.props['aria-label'] === (kind === 'wang-probability' ? 'Wang color 7 probability' : `Collision shape 1, ID hit-box, ${kind === 'collision-x' ? 'X' : 'width'}`))!;
     hooks.cursor = 0; const tree = typeof field.type === 'function' ? (field.type as (props: any) => ReactElement<any>)(field.props) : field; const elements = descendants(tree);
     return { input: elements.find((entry) => entry.type === 'input')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
   };
@@ -90,5 +93,16 @@ describe('collision numeric drafts', () => {
   it('normalizes collision dimensions to their minimum only at confirmation submission', async () => {
     const f = fixture('collision-width'); const view = enterDraft(f, '0.25'); expect(f.onChange).not.toHaveBeenCalled(); view.input.onKeyDown(key('Enter'));
     expect(f.onChange).toHaveBeenCalledExactlyOnceWith('hit-box', { width: 1 }, 'Resize collision'); f.resolve(true); await flush(); expect(f.render(1).input.value).toBe(1);
+  });
+});
+
+describe('Wang probability drafts', () => {
+  it('retains intermediate probability text and submits one complete fraction until confirmed', async () => {
+    const f = fixture('wang-probability'); enterDraft(f, ''); expect(f.onChange).not.toHaveBeenCalled();
+    const view = enterDraft(f, '0.25'); expect(f.onChange).not.toHaveBeenCalled(); expect(view.input.step).toBe(0.05);
+    view.input.onKeyDown(key('Enter')); view.input.onBlur();
+    expect(f.onChange).toHaveBeenCalledExactlyOnceWith(0, { probability: 0.25 }, 'Change Wang probability');
+    f.resolve(false); await flush(); expect(f.render().input.value).toBe('0.25'); expect(f.render().error).toMatch(/draft.*retained/i);
+    f.render().input.onBlur(); f.resolve(true); await flush(); expect(f.render(0.25).input.value).toBe(0.25);
   });
 });
