@@ -51,11 +51,11 @@ export function textStyleAt(object: TextObject, index: number): TextStyle {
   return range ? styleOf(range) : { ...DEFAULT_TEXT_STYLE };
 }
 
-export function applyTextStyleRange(object: TextObject, start: number, end: number, patch: Partial<TextStyle>): TextObject {
+export function applyTextStyleRange(object: TextObject, start: number, end: number, patch: Partial<TextStyle> | ((style: Readonly<TextStyle>) => Partial<TextStyle>)): TextObject {
   const from = Math.max(0, Math.min(object.text.length, Math.floor(start))); const to = Math.max(from, Math.min(object.text.length, Math.floor(end)));
   if (from === to) throw new Error('Select at least one text character to style.');
   const styles = stylesByCharacter(object.text, object.ranges, textStyleAt(object, from));
-  for (let index = from; index < to; index += 1) styles[index] = { ...styles[index], ...patch };
+  for (let index = from; index < to; index += 1) styles[index] = { ...styles[index], ...(typeof patch === 'function' ? patch(styles[index]) : patch) };
   return { ...structuredClone(object), ranges: rangesFromStyles(styles) };
 }
 

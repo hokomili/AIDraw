@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
-import { HUMAN_ACTOR, applyTransaction, createId, createIllustrationDocument, createPixelDocument, nowIso, type AIDrawDocument, type CanvasOperation, type IllustrationDocument } from '@aidraw/core';
+import { DEFAULT_TEXT_STYLE, HUMAN_ACTOR, IDENTITY_TRANSFORM, applyTextStyleRange, applyTransaction, createId, createIllustrationDocument, createPixelDocument, nowIso, replaceStyledText, textStyleAt, type TextObject, type AIDrawDocument, type CanvasOperation, type IllustrationDocument } from '@aidraw/core';
 import { colorWithRgb } from '../../src/common/palette-color';
 import { colorWithOpacity } from '../../src/common/color';
 import { planAnimationTagEdit } from '../../src/common/animation-tag-edit';
@@ -72,6 +72,30 @@ describe('RGB edits retain authored alpha', () => {
     render().find((element) => element.type === 'button' && element.props.children === 'Apply gradient')!.props.onClick();
     expect(onApply).toHaveBeenCalledExactlyOnceWith({ ...fill, stops: [{ ...fill.stops[0], color: '#abcdef' + alpha }, fill.stops[1]] });
     expect(fill.stops[0].color).toBe('#123456' + alpha);
+  });
+
+  it('changes selected text RGB while preserving each run’s alpha, typography and Undo', () => {
+    const document = createIllustrationDocument(); const layer = Object.values(document.layers).find((entry) => entry.type === 'vector')!; const time = nowIso();
+    const object: TextObject = {
+      id: 'text', revision: 0, name: 'Text', createdAt: time, updatedAt: time, createdBy: HUMAN_ACTOR.id, layerId: layer.id,
+      visible: true, locked: false, opacity: 1, blendMode: 'normal', transform: { ...IDENTITY_TRANSFORM }, type: 'text', text: 'abcdef', width: 100, height: 80, align: 'left', lineHeight: 1.2,
+      ranges: [
+        { ...DEFAULT_TEXT_STYLE, start: 0, end: 2, color: '#12345600' },
+        { ...DEFAULT_TEXT_STYLE, start: 2, end: 4, color: '#65432180', fontWeight: 700 },
+        { ...DEFAULT_TEXT_STYLE, start: 4, end: 6, color: '#abcdef', underline: true },
+      ],
+    };
+    document.objects[object.id] = object; layer.objectIds.push(object.id);
+    const onReplace = vi.fn(); const render = panel('TextInspector', { object, onReplace }, { textStyleAt, applyTextStyleRange, replaceStyledText });
+    render().find((element) => element.type === 'textarea')!.props.onSelect({ currentTarget: { selectionStart: 1, selectionEnd: 5 } });
+    field(render(), 'Text range color').onChange({ target: { value: '#aa55cc' } });
+    const edited = onReplace.mock.calls[0][0] as TextObject;
+    expect(Array.from({ length: 6 }, (_, index) => textStyleAt(edited, index).color)).toEqual(['#12345600', '#aa55cc00', '#aa55cc80', '#aa55cc80', '#aa55cc', '#abcdef']);
+    expect(textStyleAt(edited, 2).fontWeight).toBe(700); expect(textStyleAt(edited, 4).underline).toBe(true);
+    const result = apply(document, [{ kind: 'illustration.object.replace', object: edited, expectedRevision: object.revision }]);
+    const restored = applyTransaction(result.document, result.inverse).document as IllustrationDocument;
+    expect((restored.objects[object.id] as TextObject).ranges).toEqual(object.ranges);
+    expect(object.ranges[1].color).toBe('#65432180');
   });
 
   it.each(['linear-gradient', 'radial-gradient'])('composes embedded alpha with stop opacity in the %s preview', (kind) => {

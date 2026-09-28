@@ -88,7 +88,6 @@ import type {
   PixelTileset,
   RasterBrushPreset,
   TextObject,
-  TextStyle,
   TileMapObject,
   TileObjectAlignment,
   TilemapLayer,
@@ -2915,7 +2914,7 @@ function TextInspector({ object, onReplace }: { object: TextObject; onReplace: (
   const [draftText, setDraftText] = useState(object.text);
   const [selection, setSelection] = useState({ start: 0, end: object.text.length });
   const style = textStyleAt(object, selection.start);
-  const applyStyle = (patch: Partial<TextStyle>, label: string) => { if (selection.end > selection.start) onReplace(applyTextStyleRange(object, selection.start, selection.end, patch), label); };
+  const applyStyle = (patch: Parameters<typeof applyTextStyleRange>[3], label: string) => { if (selection.end > selection.start) onReplace(applyTextStyleRange(object, selection.start, selection.end, patch), label); };
   return (
     <div className="typography-editor">
       <div className="section-heading"><span>Typography</span><small>{selection.end > selection.start ? `${selection.start}–${selection.end}` : "Select text to style"}</small></div>
@@ -2930,7 +2929,7 @@ function TextInspector({ object, onReplace }: { object: TextObject; onReplace: (
       <div className="typography-style-row">
         <label><input type="checkbox" checked={style.fontStyle === "italic"} disabled={selection.end <= selection.start} onChange={(event) => applyStyle({ fontStyle: event.target.checked ? "italic" : "normal" }, "Style text range")} /> Italic</label>
         <label><input type="checkbox" checked={Boolean(style.underline)} disabled={selection.end <= selection.start} onChange={(event) => applyStyle({ underline: event.target.checked }, "Style text range")} /> Underline</label>
-        <input aria-label="Text range color" type="color" value={style.color.slice(0, 7)} disabled={selection.end <= selection.start} onChange={(event) => applyStyle({ color: event.target.value }, "Style text range")} />
+        <input aria-label="Text range color" type="color" value={style.color.slice(0, 7)} disabled={selection.end <= selection.start} onChange={(event) => applyStyle((current) => ({ color: colorWithRgb(current.color, event.target.value) }), "Style text range")} />
       </div>
       <div className="align-grid text-align-grid">{(["left", "center", "right", "justify"] as const).map((align) => <button className={object.align === align ? "is-active" : ""} key={align} onClick={() => onReplace({ ...object, align }, "Align text")}>{align}</button>)}</div>
       <div className="transform-grid">

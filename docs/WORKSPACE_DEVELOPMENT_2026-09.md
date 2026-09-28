@@ -74,6 +74,8 @@ The Wang RGB picker preserves any stored alpha byte and creates no edit when the
 
 Animation-tag, artboard-background, guide and gradient-stop RGB controls preserve their existing optional alpha byte. Tag inputs display only RGB while saving the complete authored color. Gradient previews combine embedded color alpha with separate stop opacity through the same color helper as Canvas paint and SVG export, avoiding invalid ten-digit CSS colors. Existing draft/source admission and canonical operations are unchanged.
 
+Text-range RGB editing preserves the independent alpha of every selected character style. The shared text kernel accepts either its existing constant patch or a style-dependent patch, then retains the existing normalization and range merging. The inspector uses that path for RGB only; surrounding characters and typography remain unchanged, with ordinary object replacement and Undo.
+
 Wang probability fields retain local numeric drafts until Enter/blur and canonical confirmation. Clearing or typing an intermediate fraction creates no transaction; refusal retains the complete draft. The existing 0.05 step and nonnegative bound remain. Both parent field callbacks return the canonical result, and the set editor is keyed to document/tileset/set identity so another terrain cannot inherit a draft.
 
 Wang set and color names use the same confirmed-draft lifecycle as numeric fields. Enter/blur submits a complete trimmed name within the existing 1–100 character contract; invalid names remain visible with corrective feedback. Clearing a name while replacing it creates no intermediate canonical request. Drafts retain their initiating callback and normalization across newer canonical values, pending edits exclude overlap, and Escape resets to the latest canonical value. Shared draft behavior lives in one renderer hook; file schemas and transactions are unchanged.
@@ -380,3 +382,6 @@ September 29 illustration duration drafts: 29 focused component/field/source che
 
 
 September 29 authored color alpha: 40 focused production-control, source, tag-reducer and color-helper checks plus typecheck/lint pass. Eleven predecessor cases reproduce lost alpha in tag/artboard/gradient edits and invalid linear/radial preview colors; the combined artboard/guide cases stopped on the artboard assertion before reaching guide assertions. Corrected coverage includes guide alpha, exact tag/artboard/guide Undo, independent gradient-stop opacity and sorted previews. Typecheck caught and corrected the fixture’s document type name. Native color-picker/rendering/IPC acceptance remains deferred.
+
+
+September 29 text-range RGB alpha: 21 focused inspector/kernel/layout checks plus typecheck/lint pass. The predecessor reproduced transparent and partially transparent selected characters becoming opaque. The correction preserves mixed alpha and other typography across a partial selection, untouched surrounding characters and canonical Undo. Existing constant-style edits and text layout remain covered. Native text selection/color-picker/IPC acceptance remains deferred.
