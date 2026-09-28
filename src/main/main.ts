@@ -336,9 +336,10 @@ async function runApprovedFileJob(job: AsyncJob): Promise<void> {
     if (job.kind === 'import' && action === 'open' && requestedPath) output = await service.openForFileJob(requestedPath);
     else if (job.kind === 'import' && action === 'project-link-relink' && requestedPath && result?.documentId && typeof request.projectLinkId === 'string') {
       const document = service.getDocument(result.documentId); if (!document || document.kind !== 'pixel') throw new Error('Project-link relink requires an open pixel document.');
+      const incarnation = service.getDocumentIncarnation(document.id); if (!incarnation) throw new Error('The project is no longer open.');
       const bytes = await readApprovedProjectLinkSource(requestedPath, 'The relink source changed while it was being read; submit it again.');
       const prepared = preparePixelLinkRelink(document, request.projectLinkId, requestedPath, bytes);
-      const response = await service.apply({ id: createId('tx'), clientOperationId: createId('project-link-relink'), documentId: document.id, actor: job.actor, label: `Relink project asset · ${basename(requestedPath)}`, createdAt: nowIso(), operations: prepared.operations, playback: { mode: 'instant', speed: 1 } });
+      const response = await service.apply({ id: createId('tx'), clientOperationId: createId('project-link-relink'), documentId: document.id, expectedDocumentRevision: document.revision, actor: job.actor, label: `Relink project asset · ${basename(requestedPath)}`, createdAt: nowIso(), operations: prepared.operations, playback: { mode: 'instant', speed: 1 } }, { expectedDocumentIncarnationId: incarnation, expectedDocumentFilePath: document.filePath });
       if (response.status !== 'committed' && response.status !== 'duplicate') throw new Error(response.message ?? 'The project link could not be relinked.');
       const report = await recordInterchangeReport({ kind: 'import', status: 'completed', actor: job.actor, documentIds: [document.id], documentNames: [document.name], format: 'project-link-source', sourcePaths: [requestedPath], destinationPaths: [], warnings: [], rasterized: [] });
       output = { linkId: request.projectLinkId, path: requestedPath, relativePath: prepared.relativePath, reportId: report.id };
@@ -348,8 +349,9 @@ async function runApprovedFileJob(job: AsyncJob): Promise<void> {
       const spriteSheet = request.spriteSheet && typeof request.spriteSheet === 'object' ? validateSpriteSheetSliceOptions(request.spriteSheet as unknown as SpriteSheetSliceOptions) : undefined;
       if (paletteMode) {
         if (!result?.documentId) throw new Error('Palette import requires a target document.'); const document = service.getDocument(result.documentId); if (!document || document.kind !== 'pixel') throw new Error('Palette import requires an open pixel document.');
+        const incarnation = service.getDocumentIncarnation(document.id); if (!incarnation) throw new Error('The palette document is no longer open.');
         const bytes = await readApprovedPaletteSource(requestedPath); const parsed = parsePaletteFile(bytes, extname(requestedPath)); const applied = applyPortablePalette(document.palette, parsed.entries, paletteMode, () => createId('palette'));
-        const response = await service.apply({ id: createId('tx'), clientOperationId: createId('palette-import'), documentId: document.id, actor: job.actor, label: paletteMode === 'append-unique' ? `Append palette · ${parsed.name}` : `Import palette slots · ${parsed.name}`, createdAt: nowIso(), operations: [{ kind: 'pixel.palette.replace', palette: applied.palette }], playback: { mode: 'instant', speed: 1 } });
+        const response = await service.apply({ id: createId('tx'), clientOperationId: createId('palette-import'), documentId: document.id, expectedDocumentRevision: document.revision, actor: job.actor, label: paletteMode === 'append-unique' ? `Append palette · ${parsed.name}` : `Import palette slots · ${parsed.name}`, createdAt: nowIso(), operations: [{ kind: 'pixel.palette.replace', palette: applied.palette }], playback: { mode: 'instant', speed: 1 } }, { expectedDocumentIncarnationId: incarnation });
         if (response.status !== 'committed' && response.status !== 'duplicate') throw new Error(response.message ?? 'Palette import could not be committed.'); const warnings = [...parsed.warnings, ...applied.warnings];
         const report = await recordInterchangeReport({ kind: 'import', status: 'completed', actor: job.actor, documentIds: [document.id], documentNames: [document.name], format: `palette-${parsed.format}`, sourcePaths: [requestedPath], destinationPaths: [], warnings, rasterized: [] }); output = { imported: [document.id], added: applied.added, updated: applied.updated, skipped: applied.skipped, warnings, reportId: report.id };
       } else {
@@ -366,10 +368,18 @@ async function runApprovedFileJob(job: AsyncJob): Promise<void> {
     }
     else if (job.kind === 'export' && action === 'project-link-extract' && requestedPath && result?.documentId && typeof request.projectLinkId === 'string') {
       const document = service.getDocument(result.documentId); if (!document || document.kind !== 'pixel') throw new Error('Project-link extraction requires an open pixel document.');
+      const incarnation = service.getDocumentIncarnation(document.id); if (!incarnation) throw new Error('The project is no longer open.');
       const { link: projectLink, bytes } = verifiedPixelLinkCache(document, request.projectLinkId);
-      const relativePath = portableProjectAssetPath(document, requestedPath); await assertOverwriteAuthority(requestedPath, approvedOverwrites); await writeApprovedTarget(requestedPath, bytes, approvedOverwrites);
-      const response = await service.apply({ id: createId('tx'), clientOperationId: createId('project-link-extract'), documentId: document.id, actor: job.actor, label: `Extract project link · ${projectLink.name}`, createdAt: nowIso(), operations: [{ kind: 'pixel.links.replace', linkedAssets: externalizePixelLink(document, projectLink.id, relativePath), expectedRevision: document.revision }], playback: { mode: 'instant', speed: 1 } });
-      if (response.status !== 'committed' && response.status !== 'duplicate') throw new Error(response.message ?? 'The project link could not be extracted.');
+      const relativePath = portableProjectAssetPath(document, requestedPath); await assertOverwriteAuthority(requestedPath, approvedOverwrites);
+      const current = service.getDocument(document.id);
+      if (!current || service.getDocumentIncarnation(document.id) !== incarnation || current.revision !== document.revision || current.filePath !== document.filePath) throw new Error('The project changed before extraction. Submit a new request from its current state.');
+      await writeApprovedTarget(requestedPath, bytes, approvedOverwrites);
+      try {
+        const response = await service.apply({ id: createId('tx'), clientOperationId: createId('project-link-extract'), documentId: document.id, expectedDocumentRevision: document.revision, actor: job.actor, label: `Extract project link · ${projectLink.name}`, createdAt: nowIso(), operations: [{ kind: 'pixel.links.replace', linkedAssets: externalizePixelLink(document, projectLink.id, relativePath), expectedRevision: document.revision }], playback: { mode: 'instant', speed: 1 } }, { expectedDocumentIncarnationId: incarnation, expectedDocumentFilePath: document.filePath });
+        if (response.status !== 'committed' && response.status !== 'duplicate') throw new Error(response.message ?? 'The project link could not be extracted.');
+      } catch {
+        throw new Error('The requested file was written, but the project-link update could not be confirmed. Inspect the project and destination before submitting another request.');
+      }
       const report = await recordInterchangeReport({ kind: 'export', status: 'completed', actor: job.actor, documentIds: [document.id], documentNames: [document.name], format: 'project-link-source', sourcePaths: [], destinationPaths: [requestedPath], warnings: [], rasterized: [] });
       output = { linkId: projectLink.id, path: requestedPath, relativePath, reportId: report.id };
     }
