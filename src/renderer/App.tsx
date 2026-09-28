@@ -1483,9 +1483,10 @@ function TopBar({
   const [exportScale, setExportScale, exportScaleRef] = usePointerState(1);
   const [exportTagSelection, setExportTagSelection, exportTagSelectionRef] = usePointerState<ScopedAnimationTagSelection | undefined>(undefined);
   const [exportCycleSelection, setExportCycleSelection, exportCycleSelectionRef] = usePointerState<{ documentId: string; spriteId: string; cycleId: string } | undefined>(undefined);
-  const exportActive = useRef(true);
-  useLayoutEffect(() => { exportActive.current = true; return () => { exportActive.current = false; exportOpeningRef.current = undefined; }; }, [exportOpeningRef]);
-  const [spriteSheetSelection, setSpriteSheetSelection] = useState<SpriteSheetSelection>();
+  const topBarActive = useRef(true);
+  useLayoutEffect(() => { topBarActive.current = true; return () => { topBarActive.current = false; exportOpeningRef.current = undefined; }; }, [exportOpeningRef]);
+  const [spriteSheetSelection, setSpriteSheetSelection, spriteSheetSelectionRef] = usePointerState<SpriteSheetSelection | undefined>(undefined);
+  const [importPending, setImportPending, importPendingRef] = usePointerState(false);
   const exportWrapRef = useRef<HTMLDivElement>(null);
   const exportButtonRef = useRef<HTMLButtonElement>(null);
   const exportMenuRef = useRef<HTMLDivElement>(null);
@@ -1517,12 +1518,32 @@ function TopBar({
       : ["png", "jpeg", "webp", "svg", "pdf", "psd", ...(document?.animation.keyframeIds.length ? ["gif", "apng"] : [])];
 
   useLayoutEffect(() => { setExportOpening(undefined); }, [document?.id, document?.revision, setExportOpening]);
-  const canEditExport = () => exportActive.current && Boolean(exportOpening) && exportOpeningRef.current === exportOpening && !exportPendingRef.current;
+  const canEditExport = () => topBarActive.current && Boolean(exportOpening) && exportOpeningRef.current === exportOpening && !exportPendingRef.current;
   const toggleExport = () => {
-    if (!exportActive.current || exportPendingRef.current) return;
+    if (!topBarActive.current || exportPendingRef.current) return;
     if (exportOpeningRef.current) { if (exportOpeningRef.current === exportOpening) setExportOpening(undefined); return; }
     const current = useEditorStore.getState().snapshot?.activeDocument;
     if (document && current?.id === document.id && current.revision === document.revision) setExportOpening({ documentId: document.id, revision: document.revision });
+  };
+  const chooseImport = async (kind: "artwork" | "sprite-sheet") => {
+    if (!topBarActive.current || importPendingRef.current || spriteSheetSelectionRef.current) return;
+    setImportPending(true);
+    try {
+      if (kind === "artwork") {
+        const pixelMode = useEditorStore.getState().snapshot?.activeDocument?.kind === "pixel";
+        const result = await window.aidraw.importFiles(pixelMode);
+        if (!topBarActive.current) return;
+        if (result.warnings.length) notify(result.warnings.join(" "), "warning");
+        else if (result.imported) notify(`Imported ${result.imported} document${result.imported === 1 ? "" : "s"}.`, "success");
+      } else {
+        const result = await window.aidraw.selectSpriteSheet();
+        if (topBarActive.current && result.selection) setSpriteSheetSelection(result.selection);
+      }
+    } catch (error) {
+      if (topBarActive.current) notify(kind === "artwork"
+        ? "Import completion could not be confirmed. Check the document tabs before trying again."
+        : `The sprite-sheet selection could not be prepared. ${error instanceof Error ? error.message : String(error)}`, "error");
+    } finally { if (topBarActive.current) setImportPending(false); }
   };
   const runExport = async (format: Parameters<typeof window.aidraw.exportActiveDocument>[0]) => {
     if (!canEditExport() || !exportOpening || !exportChoices.includes(format)) return;
@@ -1545,11 +1566,11 @@ function TopBar({
         paletteCycleId: ["gif", "apng", "sprite-sheet"].includes(format) ? selectedExportCycle?.id : undefined,
         paletteCycleFrameId: ["gif", "apng", "sprite-sheet"].includes(format) && selectedExportCycle ? exportFrameId : undefined,
       }, exportOpening);
-      if (!exportActive.current) return;
+      if (!topBarActive.current) return;
       if (result.exported) notify(`Exported ${result.filePath}`, result.warnings.length ? "warning" : "success");
       else if (result.warnings.length) notify(result.warnings.join(" "), "warning");
-    } catch { if (exportActive.current) notify("Export completion could not be confirmed. Check the destination before trying again.", "error"); }
-    finally { if (exportActive.current) setExportPending(false); }
+    } catch { if (topBarActive.current) notify("Export completion could not be confirmed. Check the destination before trying again.", "error"); }
+    finally { if (topBarActive.current) setExportPending(false); }
   };
 
   useEffect(() => {
@@ -1598,22 +1619,13 @@ function TopBar({
           className="icon-button"
           title="Import artwork"
           aria-label="Import artwork"
-          onClick={async () => {
-            const result = await window.aidraw.importFiles(
-              document?.kind === "pixel",
-            );
-            if (result.warnings.length)
-              notify(result.warnings.join(" "), "warning");
-            else if (result.imported)
-              notify(
-                `Imported ${result.imported} document${result.imported === 1 ? "" : "s"}.`,
-                "success",
-              );
-          }}
+          disabled={importPending || Boolean(spriteSheetSelection)}
+          aria-busy={importPending}
+          onClick={() => void chooseImport("artwork")}
         >
           <Upload size={16} />
         </button>
-        <button className="icon-button" title="Slice a sprite-sheet image" aria-label="Slice a sprite-sheet image" onClick={async () => { try { const result = await window.aidraw.selectSpriteSheet(); if (result.selection) setSpriteSheetSelection(result.selection); } catch (error) { notify(error instanceof Error ? error.message : String(error), "error"); } }}><Grid3X3 size={16} /></button>
+        <button className="icon-button" title="Slice a sprite-sheet image" aria-label="Slice a sprite-sheet image" disabled={importPending || Boolean(spriteSheetSelection)} aria-busy={importPending} onClick={() => void chooseImport("sprite-sheet")}><Grid3X3 size={16} /></button>
         <button
           className="icon-button"
           title="Save (Ctrl+S)"

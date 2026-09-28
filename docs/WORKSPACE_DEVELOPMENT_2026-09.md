@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Toolbar import-picker ownership
+
+Artwork import and sprite-sheet selection share one synchronous pending gate and hold both picker buttons until their request finishes. The artwork request reads current pixel/illustration mode at admission. A prepared slicing dialog holds new picker requests until explicitly closed; its selection ref updates synchronously. Toolbar cleanup retires old picker callbacks and late selection/toast results. Failures expose feedback and allow an explicit retry without automatic replay. This guard covers these two toolbar routes; it does not redefine other file workflows or cancel an already admitted import.
+
 ### Reviewed document export
 
 Each Export menu opening owns a document ID/revision and distinct callback lifetime. Format submission reads current scale/tag/cycle settings, validates current palette-cycle format/timing eligibility and captures the active source frame. Cycle choices are scoped to the exact document and sprite. Source changes, dismissal, a later opening and unmount retire old callbacks; one pending request holds reopening. The optional reviewed-source argument travels unchanged through preload and is checked by the main handler before rendering. Once admitted, the existing cloned document remains the export snapshot across later edits and file dialogs. Callers without the optional source retain their existing behavior. Uncertain replies report failure without replay, and modified/composing/handled Escape remains with its owner. Native path approval and companion overwrite rules are unchanged.
@@ -621,3 +625,6 @@ September 29 batch-export current settings: 13 focused draft/action checks plus 
 
 
 September 29 reviewed document export: 22 focused menu/popover/main-admission/preload checks plus typecheck/lint and portability for 828 tracked + 2 untracked paths pass. Five main/preload predecessor cases reproduce rendering despite mismatched/malformed reviewed sources and dropped source forwarding; two admitted-snapshot/legacy controls already pass. Six renderer predecessor cases reproduce stale scale/tag and absent source, duplicate requests, changed document/revision dispatch, cycle carryover across reused IDs and revived format callbacks. Final additions cover current cycle eligibility, uncertainty/explicit retry, layout retirement and Escape modifiers. These actual extracted functions use modeled hooks/IPC/file-dialog dependencies, not native file dialogs, filesystem export, OS keys or installed acceptance.
+
+
+September 29 toolbar import-picker ownership: 28 focused toolbar/export/slicing checks plus typecheck/lint and portability for 830 tracked paths pass. Six predecessor cases reproduce overlapping artwork/sheet requests, old callbacks after cleanup, late import notification/selection writes and a new picker replacing an open slicing flow. Added cases contain each picker failure, allow explicit retry and read the current import mode before a confirmed notification. These modeled toolbar/IPC callbacks do not exercise native chooser overlap, filesystem imports, focus or installed acceptance.

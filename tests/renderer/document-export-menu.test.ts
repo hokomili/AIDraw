@@ -2,9 +2,10 @@ import { createElement, useState, useRef, useEffect, useLayoutEffect, useMemo, u
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
-import { createPixelDocument, pixelAnimationTagSpans, type PixelSprite } from '@aidraw/core';
+import { createIllustrationDocument, createPixelDocument, pixelAnimationTagSpans, type AIDrawDocument, type PixelSprite } from '@aidraw/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { usePointerState } from '../../src/renderer/canvas/use-pointer-state';
+import type { SpriteSheetSelection } from '../../src/common/contracts';
 import { resolveScopedAnimationTagId } from '../../src/renderer/animation-tag-timeline';
 
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, effects: [] as (() => void)[], writes: 0, listeners: new Map<string, (event: any) => void>() }));
@@ -25,17 +26,24 @@ const change = (value: string) => ({ target: { value } });
 const flush = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
 function fixture() {
   const document = createPixelDocument('sprite'); const sprite = document.pixelAssets[document.activeAssetId] as PixelSprite; sprite.tags = [{ id: 'walk', name: 'Walk', fromFrameId: sprite.frameIds[0], toFrameId: sprite.frameIds[0], direction: 'forward', color: '#ff0000' }]; document.paletteCycles = [{ id: 'cycle', name: 'Water', fromIndex: 1, toIndex: 3, direction: 'forward', stepMs: 100 }];
-  const notify = vi.fn(); const state = { snapshot: { activeDocument: document, mcp: { sessions: [] } }, canvasAnimation: { activeAssetId: sprite.id, activeFrameId: sprite.frameIds[0] }, notify };
+  const notify = vi.fn(); const state = { snapshot: { activeDocument: document as AIDrawDocument, mcp: { sessions: [] } }, canvasAnimation: { activeAssetId: sprite.id, activeFrameId: sprite.frameIds[0] }, notify };
   const store = Object.assign((select: (state: any) => any) => select(state), { getState: () => state }); let resolve!: (value: { exported: boolean; warnings: string[]; filePath?: string }) => void;
   const exportActiveDocument = vi.fn(() => new Promise<{ exported: boolean; warnings: string[]; filePath?: string }>((done) => { resolve = done; }));
-  const panel = runInNewContext(ts.transpileModule(`(${component.getText(parsed)})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { ...tags, React: { createElement }, useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback, useId: () => 'export-menu', usePointerState, useEditorStore: store, pixelAnimationTagSpans, resolveScopedAnimationTagId, shortcutChordForAction: () => 'i', shortcutChordLabel: () => 'I', shortcutAriaKeyShortcuts: () => 'I', window: { aidraw: { exportActiveDocument }, requestAnimationFrame: () => 1, cancelAnimationFrame: vi.fn(), addEventListener: (key: string, listener: (event: any) => void) => hooks.listeners.set(key, listener), removeEventListener: (key: string) => hooks.listeners.delete(key) } });
+  let resolveImport!: (value: { imported: number; warnings: string[] }) => void;
+  let resolveSelection!: (value: { selection?: SpriteSheetSelection; cancelled?: boolean }) => void;
+  const importFiles = vi.fn(() => new Promise<{ imported: number; warnings: string[] }>((done) => { resolveImport = done; }));
+  const selectSpriteSheet = vi.fn(() => new Promise<{ selection?: SpriteSheetSelection; cancelled?: boolean }>((done) => { resolveSelection = done; }));
+  const panel = runInNewContext(ts.transpileModule(`(${component.getText(parsed)})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { ...tags, React: { createElement }, useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback, useId: () => 'export-menu', usePointerState, useEditorStore: store, pixelAnimationTagSpans, resolveScopedAnimationTagId, shortcutChordForAction: () => 'i', shortcutChordLabel: () => 'I', shortcutAriaKeyShortcuts: () => 'I', window: { aidraw: { exportActiveDocument, importFiles, selectSpriteSheet }, requestAnimationFrame: () => 1, cancelAnimationFrame: vi.fn(), addEventListener: (key: string, listener: (event: any) => void) => hooks.listeners.set(key, listener), removeEventListener: (key: string) => hooks.listeners.delete(key) } });
   const render = () => { hooks.cursor = 0; const elements = descendants(panel({ inspectorCollapsed: false, onOpenShortcuts: vi.fn(), onOpenAgentActivity: vi.fn(), onToggleInspector: vi.fn() })); hooks.effects.splice(0).forEach((effect) => effect()); return {
+    artwork: elements.find((entry) => entry.props['aria-label'] === 'Import artwork')!.props,
+    sheet: elements.find((entry) => entry.props['aria-label'] === 'Slice a sprite-sheet image')!.props,
+    selection: elements.find((entry) => entry.type === 'SpriteSheetImportDialog')?.props,
     toggle: elements.find((entry) => entry.props['aria-label'] === 'Export document')!.props,
     input: (label: string) => elements.find((entry) => entry.props['aria-label'] === label)!.props,
     format: (label: string) => elements.find((entry) => entry.type === 'button' && descendants(entry).some((child) => child.type === 'span' && child.props.children === label))!.props,
   }; };
   const open = () => { const view = render(); if (!view.toggle['aria-expanded']) view.toggle.onClick(); return render(); };
-  return { document, sprite, state, render, open, exportActiveDocument, notify, resolve: (value = { exported: false, warnings: [] as string[] }) => resolve(value) };
+  return { document, sprite, state, render, open, exportActiveDocument, importFiles, selectSpriteSheet, resolveImport: (value: { imported: number; warnings: string[] }) => resolveImport(value), resolveSelection: (value: { selection?: SpriteSheetSelection; cancelled?: boolean }) => resolveSelection(value), notify, resolve: (value = { exported: false, warnings: [] as string[] }) => resolve(value) };
 }
 
 describe('reviewed single-document export', () => {
@@ -65,6 +73,31 @@ describe('reviewed single-document export', () => {
     const f = fixture(); f.open(); const key = hooks.listeners.get('keydown')!;
     for (const property of ['defaultPrevented', 'isComposing', 'ctrlKey', 'metaKey', 'altKey', 'shiftKey']) { const event = { key: 'Escape', [property]: true, preventDefault: vi.fn(), stopImmediatePropagation: vi.fn() }; key(event); expect(event.preventDefault).not.toHaveBeenCalled(); expect(f.render().toggle['aria-expanded']).toBe(true); }
     const plain = { key: 'Escape', preventDefault: vi.fn(), stopImmediatePropagation: vi.fn() }; key(plain); expect(plain.preventDefault).toHaveBeenCalledOnce(); expect(plain.stopImmediatePropagation).toHaveBeenCalledOnce(); expect(f.render().toggle['aria-expanded']).toBe(false);
+  });
+
+});
+
+
+describe('toolbar artwork and sprite-sheet picker ownership', () => {
+  it.each(['artwork', 'sheet'] as const)('admits one %s request and holds both pickers', async (kind) => {
+    const f = fixture(); const view = f.render(); view[kind].onClick(); view.artwork.onClick(); view.sheet.onClick(); expect(f.importFiles.mock.calls.length + f.selectSpriteSheet.mock.calls.length).toBe(1); expect(f.render().artwork.disabled).toBe(true); expect(f.render().sheet.disabled).toBe(true);
+    if (kind === 'artwork') f.resolveImport({ imported: 0, warnings: [] }); else f.resolveSelection({ cancelled: true }); await flush(); expect(f.render().artwork.disabled).toBe(false); expect(f.render().sheet.disabled).toBe(false); expect(f.notify).not.toHaveBeenCalled();
+  });
+  it('retires old picker callbacks on toolbar cleanup', () => {
+    const f = fixture(); const view = f.render(); hooks.values.forEach((value) => value?.cleanup?.()); view.artwork.onClick(); view.sheet.onClick(); expect(f.importFiles).not.toHaveBeenCalled(); expect(f.selectSpriteSheet).not.toHaveBeenCalled();
+  });
+  it.each(['artwork', 'sheet'] as const)('ignores a late %s result after cleanup', async (kind) => {
+    const f = fixture(); f.render()[kind].onClick(); hooks.values.forEach((value) => value?.cleanup?.()); const writes = hooks.writes;
+    if (kind === 'artwork') f.resolveImport({ imported: 1, warnings: [] }); else f.resolveSelection({ selection: { id: 'sheet', name: 'Sheet', width: 32, height: 32, previewDataUrl: 'data:image/png;base64,fixture', suggestedFrameWidth: 16, suggestedFrameHeight: 16, expiresAt: new Date().toISOString() } }); await flush(); expect(f.notify).not.toHaveBeenCalled(); expect(hooks.writes).toBe(writes);
+  });
+  it('holds new pickers until the current slicing dialog closes', async () => {
+    const f = fixture(); const view = f.render(); view.sheet.onClick(); const selection = { id: 'sheet', name: 'Sheet', width: 32, height: 32, previewDataUrl: 'data:image/png;base64,fixture', suggestedFrameWidth: 16, suggestedFrameHeight: 16, expiresAt: new Date().toISOString() }; f.resolveSelection({ selection }); await flush(); view.sheet.onClick(); view.artwork.onClick(); expect(f.selectSpriteSheet).toHaveBeenCalledOnce(); expect(f.importFiles).not.toHaveBeenCalled(); expect(f.render().selection.selection).toBe(selection); f.render().selection.onClose(); f.render().artwork.onClick(); expect(f.importFiles).toHaveBeenCalledOnce();
+  });
+  it.each(['artwork', 'sheet'] as const)('contains %s picker failure and permits an explicit retry', async (kind) => {
+    const f = fixture(); if (kind === 'artwork') f.importFiles.mockRejectedValueOnce(new Error('Reply lost')); else f.selectSpriteSheet.mockRejectedValueOnce(new Error('Invalid image')); f.render()[kind].onClick(); await flush(); expect(f.notify).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/could not be/), 'error'); expect(f.render()[kind].disabled).toBe(false); f.render()[kind].onClick(); expect(f.importFiles.mock.calls.length + f.selectSpriteSheet.mock.calls.length).toBe(2);
+  });
+  it('captures the current import mode and reports a confirmed import', async () => {
+    const f = fixture(); const view = f.render(); f.state.snapshot.activeDocument = createIllustrationDocument(); view.artwork.onClick(); expect(f.importFiles).toHaveBeenCalledExactlyOnceWith(false); f.resolveImport({ imported: 2, warnings: [] }); await flush(); expect(f.notify).toHaveBeenCalledExactlyOnceWith('Imported 2 documents.', 'success');
   });
 
 });
