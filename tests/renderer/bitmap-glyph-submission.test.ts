@@ -7,7 +7,7 @@ import { BitmapGlyphSheetMapperDialog } from '../../src/renderer/components/Bitm
 
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[] }));
 vi.mock('react', async (original) => ({
-  ...await original<typeof import('react')>(), useEffect: () => undefined,
+  ...await original<typeof import('react')>(), useEffect: (setup: () => (() => void) | undefined, dependencies: unknown[]) => { const index = hooks.cursor++; const previous = hooks.values[index]; if (previous && dependencies.every((value, i) => value === previous[i])) return; hooks.values[index] = dependencies; const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup); },
   useCallback: (callback: unknown, dependencies: unknown[]) => { const index = hooks.cursor++; const previous = hooks.values[index]; if (!previous || !dependencies.every((value, i) => value === previous.dependencies[i])) hooks.values[index] = { callback, dependencies }; return hooks.values[index].callback; },
   useLayoutEffect: (setup: () => (() => void) | undefined, dependencies: unknown[]) => { const index = hooks.cursor++; const previous = hooks.values[index]; if (previous && dependencies.every((value, i) => value === previous[i])) return; hooks.values[index] = dependencies; const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup); }, useMemo: (calculate: () => unknown) => calculate(),
   useState: (initial: unknown) => {
@@ -27,6 +27,7 @@ function render(component: (props: any) => ReactElement, props: any) {
     submit: elements.find((entry) => entry.type === 'button' && entry.props.type === 'submit')!.props,
     field: elements.find((entry) => entry.props['aria-label'] === 'Bitmap glyph character' || entry.props['aria-label'] === 'Bitmap glyph sheet character order')!.props,
     font: elements.find((entry) => entry.type === 'select')!.props,
+    reset: elements.find((entry) => entry.type === 'button' && entry.props.children === 'Reset metrics')?.props,
     manage: elements.find((entry) => entry.type === 'button' && entry.props.children === 'Manage fonts')?.props,
     input: (label: string) => elements.find((entry) => entry.props['aria-label'] === label)!.props,
     cancel: elements.find((entry) => entry.type === 'button' && entry.props.children === 'Cancel')!.props,
@@ -110,4 +111,24 @@ it('binds mapper completion to one opening and retires target changes in the can
   expect(opening).toContain('void cancelGesture(); pauseFramePlayback(); frameActions.supersede();');
   expect(opening).toContain("createId('glyph-dialog')"); expect(opening).toContain("createId('glyph-sheet-dialog')");
   expect(source).toContain('setBitmapTextPoint(undefined); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setStampCaptureOpen(undefined); }, [activeFrameId, selectedEntityId, tool, setBitmapTextPoint, setStampCaptureOpen]');
+});
+
+
+describe('single glyph metric draft continuity', () => {
+  const props = () => { const font = createDefaultBitmapFont(); return { fonts: [font], selectedFontId: font.id, capture: captureBitmapGlyph([{ x: 0, y: 0 }], () => 1), onSubmit: vi.fn(async () => true), onClose: vi.fn() }; };
+  it('retains typed metrics across equivalent capture snapshots and changed canonical minimums', () => {
+    const p = props(); const view = render(BitmapGlyphMapperDialog, p); view.input('Bitmap glyph advance').onChange({ target: { value: '12' } }); view.input('Bitmap font line height').onChange({ target: { value: '16' } });
+    const refreshed = { ...p, capture: structuredClone(p.capture) }; render(BitmapGlyphMapperDialog, refreshed); let kept = render(BitmapGlyphMapperDialog, refreshed); expect(kept.input('Bitmap glyph advance').value).toBe('12'); expect(kept.input('Bitmap font line height').value).toBe('16');
+    const taller = { ...refreshed, fonts: [{ ...p.fonts[0], lineHeight: 20 }] }; render(BitmapGlyphMapperDialog, taller); kept = render(BitmapGlyphMapperDialog, taller); expect(kept.input('Bitmap glyph advance').value).toBe('12'); expect(kept.input('Bitmap font line height').value).toBe('16');
+  });
+
+  it('keeps an incomplete metric editable through refresh and restores current defaults only on Reset', () => {
+    const p = props(); const view = render(BitmapGlyphMapperDialog, p); view.input('Bitmap glyph advance').onChange({ target: { value: '' } });
+    const refreshed = { ...p, capture: captureBitmapGlyph([{ x: 0, y: 0 }, { x: 1, y: 0 }], () => 1), fonts: [{ ...p.fonts[0], lineHeight: 12 }] }; render(BitmapGlyphMapperDialog, refreshed); let next = render(BitmapGlyphMapperDialog, refreshed); expect(next.input('Bitmap glyph advance').value).toBe(''); next.form.onSubmit(event()); expect(p.onSubmit).not.toHaveBeenCalled();
+    next.reset!.onClick(); next = render(BitmapGlyphMapperDialog, refreshed); expect(next.input('Bitmap glyph advance').value).toBe(String(refreshed.capture.glyph.advance)); expect(next.input('Bitmap font line height').value).toBe('12'); expect(next.reset!.disabled).toBe(true);
+  });
+
+  it('lets untouched defaults follow changed capture geometry', () => {
+    const p = props(); render(BitmapGlyphMapperDialog, p); const refreshed = { ...p, capture: captureBitmapGlyph([{ x: 0, y: 0 }, { x: 1, y: 0 }], () => 1) }; render(BitmapGlyphMapperDialog, refreshed); expect(render(BitmapGlyphMapperDialog, refreshed).input('Bitmap glyph advance').value).toBe(String(refreshed.capture.glyph.advance));
+  });
 });

@@ -44,10 +44,9 @@ export function BitmapGlyphMapperDialog({
   onClose: () => void;
 }) {
   const resolvedFontId = resolveBitmapFontId(fonts, selectedFontId);
-  const initialFont = fonts.find((entry) => entry.id === resolvedFontId);
   const [character, setCharacter, characterRef] = usePointerState('A');
-  const [advance, setAdvance, advanceRef] = usePointerState(String(capture?.glyph.advance ?? 1));
-  const [lineHeight, setLineHeight, lineHeightRef] = usePointerState(String(initialFont ? Math.max(initialFont.lineHeight, minimumBitmapFontLineHeight(initialFont, capture?.glyph)) : capture?.glyph.rows.length ?? 1));
+  const [advanceDraft, setAdvance, advanceRef] = usePointerState<string | undefined>(undefined);
+  const [lineHeightDraft, setLineHeight, lineHeightRef] = usePointerState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const active = useRef(true);
@@ -58,23 +57,21 @@ export function BitmapGlyphMapperDialog({
   const [submitError, setSubmitError] = useState<string>();
   const font = fonts.find((entry) => entry.id === resolvedFontId);
   const minimumLineHeight = font ? minimumBitmapFontLineHeight(font, capture?.glyph) : capture?.glyph.rows.length ?? 1;
+  const defaultAdvance = String(capture?.glyph.advance ?? 1);
+  const defaultLineHeight = String(Math.max(font?.lineHeight ?? 1, minimumLineHeight));
+  const advance = advanceDraft ?? defaultAdvance;
+  const lineHeight = lineHeightDraft ?? defaultLineHeight;
 
   useEffect(() => {
     if (resolvedFontId && resolvedFontId !== selectedFontId) onSelectedFontChange?.(resolvedFontId);
   }, [onSelectedFontChange, resolvedFontId, selectedFontId]);
-
-  useEffect(() => {
-    if (!capture) return;
-    setAdvance(String(capture.glyph.advance));
-    setLineHeight(String(Math.max(font?.lineHeight ?? 1, minimumLineHeight)));
-  }, [capture, font?.lineHeight, minimumLineHeight, setAdvance, setLineHeight]);
 
   const validationError = useMemo(() => mappingError(font, capture, captureError, character, advance, lineHeight), [advance, capture, captureError, character, font, lineHeight]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!active.current || !font || !capture || pending.current || fontChoice.current !== font.id) return;
-    const latest = { character: characterRef.current, advance: advanceRef.current, lineHeight: lineHeightRef.current };
+    const latest = { character: characterRef.current, advance: advanceRef.current ?? defaultAdvance, lineHeight: lineHeightRef.current ?? defaultLineHeight };
     const error = mappingError(font, capture, captureError, latest.character, latest.advance, latest.lineHeight);
     if (error) { setSubmitError(error); return; }
     pending.current = true;
@@ -116,6 +113,7 @@ export function BitmapGlyphMapperDialog({
         </div>
         <footer className="modal-footer">
           {onManageFonts && <button type="button" className="secondary-modal-button" onClick={() => close(true)}>Manage fonts</button>}
+          <button type="button" className="secondary-modal-button" disabled={busy || (advanceDraft === undefined && lineHeightDraft === undefined)} onClick={() => change(() => { setAdvance(undefined); setLineHeight(undefined); })}>Reset metrics</button>
           <button type="button" className="secondary-modal-button" onClick={() => close()}>Cancel</button>
           <button type="submit" className="primary-modal-button" disabled={busy || Boolean(validationError)}>{busy ? 'Mapping…' : replacing ? 'Replace glyph' : 'Map glyph'}</button>
         </footer>

@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Single-glyph metric continuity
+
+Untouched advance and line height follow the current capture/font defaults. Once typed, each metric retains its raw draft—including incomplete input—through capture and font refresh. Existing validation checks that draft against current glyph/font constraints. Reset metrics deliberately returns both fields to current defaults while preserving the character choice; pending and retired controls remain inert. Mapper footer actions wrap at narrow widths.
+
 ### Glyph-mapper current input and lifetime
 
 Single-glyph and sheet mapping read the latest character order and numeric drafts at submission. The same existing validation/planning rules drive preview and admission; unchanged sheet input reuses its bounded preview, while changed input is checked before dispatch. A pending font selection cannot map to the previous font before repaint. Cancel, dialog close and Manage fonts retire the opening once, and layout unmount retires input and late feedback. The single pending gate, explicit retry, optional sheet-metric defaults and canonical source/transaction contracts are preserved.
@@ -530,3 +534,6 @@ September 29 bitmap-font selection ownership: 41 distinct focused submission/lib
 
 
 September 29 glyph-mapper current input and lifetime: 24 distinct focused mapper/submission checks plus typecheck/lint pass. Ten predecessor failures cover stale characters/metrics, newly empty text, repeated Cancel/Manage and mapping to the previous font for both dialogs. Close/manage/font-selection cases stop at their first mismatch. Final cases exercise retired controls and the new selected font, and two added unmount cases suppress late failure feedback and resubmission. The earlier post-Cancel fixture no longer expects an unmounted dialog to become enabled; it now asserts retired callbacks remain inert. Source input/lifetime evidence does not establish native typing/focus/preview or IPC acceptance.
+
+
+September 29 single-glyph metric continuity: 27 focused mapper/submission checks plus typecheck/lint pass. Two predecessor cases reproduce typed metrics and empty advance being overwritten by capture refresh; the untouched-default control already passes. Final cases retain typed values across equivalent snapshots and changed font line height, refuse incomplete input, and restore current defaults with Reset. The harness now executes source effects; a fixture-only unused parameter lint error was removed. Footer wrapping is a source layout change pending native visual/input acceptance.

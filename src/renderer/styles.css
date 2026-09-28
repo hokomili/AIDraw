@@ -993,3 +993,6 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .guide-position-field { min-width: 0; display: grid; gap: 3px; }
 
 .gradient-actions { flex-wrap: wrap; }
+
+/* Keep mapper actions available when metric reset adds a fourth footer action. */
+.bitmap-glyph-mapper-dialog .modal-footer { flex-wrap: wrap; }
