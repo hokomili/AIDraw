@@ -65,7 +65,7 @@ let batchDocumentWorkflows: BatchDocumentWorkflows;
 let engineQuitPending = false;
 let engineReadyPromise: Promise<void> | undefined;
 let resumeEditorRecovery = (): void => {};
-const pendingSpriteSheets = new Map<string, { filePath: string; sha256: string; name: string; mimeType: 'image/png' | 'image/jpeg' | 'image/webp'; expiresAt: number }>();
+const pendingSpriteSheets = new Map<string, { filePath: string; sha256: string; name: string; mimeType: 'image/png' | 'image/jpeg' | 'image/webp'; expiresAt: number; importing?: boolean }>();
 function reportGracefulShutdownFailure(error: unknown): void {
   process.stderr.write(`AIDraw graceful shutdown failed: ${error instanceof Error ? error.message : String(error)}\n`);
   resumeEditorRecovery();
@@ -691,10 +691,14 @@ function registerIpc(): void {
   });
   handle(IPC.importSpriteSheet, async (_event, selectionId: string, input: SpriteSheetSliceOptions) => {
     const selection = pendingSpriteSheets.get(selectionId); if (!selection || selection.expiresAt <= Date.now()) { pendingSpriteSheets.delete(selectionId); throw new Error('The sprite-sheet selection expired; choose the image again.'); }
+    if (selection.importing) throw new Error('This sprite-sheet selection is already being imported.');
     const options = validateSpriteSheetSliceOptions(input);
-    const imported = await engineRuntime.rasterUtilities.importSpriteSheet(selection.filePath, { options, name: selection.name, mimeType: selection.mimeType, expectedSha256: selection.sha256 }); const document = imported.documents[0]; service.addDocument(document); pendingSpriteSheets.delete(selectionId);
-    const report = await recordInterchangeReport({ kind: 'import', status: 'completed', actor: HUMAN_ACTOR, documentIds: [document.id], documentNames: [document.name], format: 'sprite-sheet-image', sourcePaths: [selection.filePath], destinationPaths: [], warnings: imported.warnings, rasterized: [] });
-    return { imported: true, documentId: document.id, warnings: imported.warnings, reportId: report.id };
+    selection.importing = true;
+    try {
+      const imported = await engineRuntime.rasterUtilities.importSpriteSheet(selection.filePath, { options, name: selection.name, mimeType: selection.mimeType, expectedSha256: selection.sha256 }); const document = imported.documents[0]; service.addDocument(document); pendingSpriteSheets.delete(selectionId);
+      const report = await recordInterchangeReport({ kind: 'import', status: 'completed', actor: HUMAN_ACTOR, documentIds: [document.id], documentNames: [document.name], format: 'sprite-sheet-image', sourcePaths: [selection.filePath], destinationPaths: [], warnings: imported.warnings, rasterized: [] });
+      return { imported: true, documentId: document.id, warnings: imported.warnings, reportId: report.id };
+    } finally { selection.importing = false; }
   });
   handle(IPC.exportActiveDocument, async (_event, format: ExportFormat, options: ExportOptions = {}) => {
     const id = service.getActiveDocumentId(); const document = id ? service.getDocument(id) : undefined;
