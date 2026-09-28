@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
 import { usePointerState } from './use-pointer-state';
+import { createSpriteFrameActionGuard } from '../sprite-frame-action';
 import { resolveWritableMapTileLayer } from './map-layer-target';
 import { isMapCanvasTool } from '../map-tool-availability';
 import { mapObjectLayerWriteError } from '../map-object-editing';
@@ -337,6 +338,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const [frameId, setFrameId] = useState(sprite?.frameIds[0]);
   const [tileAnimationTimeMs, setTileAnimationTimeMs] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const framePlaybackTimer = useRef<number | undefined>(undefined);
   const [pingPong, setPingPong] = useState(false);
   const [playDirection, setPlayDirection] = useState<1 | -1>(1);
   const [onionSettingsOpen, setOnionSettingsOpen] = useState(false);
@@ -413,6 +415,14 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const playbackMap = useEditorStore((state) => state.playbacks);
   const playbacks = Object.values(playbackMap).filter((entry) => entry.documentId === document.id);
   const activeFrameId = sprite?.frameIds.includes(frameId ?? '') ? frameId : sprite?.frameIds[0];
+  const frameActions = useMemo(() => createSpriteFrameActionGuard(() => {
+    const current = useEditorStore.getState().snapshot?.activeDocument;
+    if (!mountedRef.current || current?.kind !== 'pixel' || current.id !== document.id || current.activeAssetId !== document.activeAssetId) return false;
+    const asset = current.pixelAssets[current.activeAssetId];
+    const currentSpriteId = asset?.type === 'sprite' ? asset.id : asset?.type === 'tileset' ? asset.spriteAssetId : undefined;
+    return currentSpriteId === sprite?.id;
+  }), [document.id, document.activeAssetId, sprite?.id]);
+  useLayoutEffect(() => { frameActions.attach(); return () => frameActions.detach(); }, [frameActions]);
   const animationTagSpans = useMemo(() => sprite ? pixelAnimationTagSpans(sprite) : [], [sprite]);
   const selectedTagId = resolveScopedAnimationTagId(selectedTagSelection, document.id, sprite?.id, animationTagSpans.map((span) => span.tag.id));
   const tagDraftTargetExists = !tagDraftState?.draft.id || Boolean(sprite?.tags.some((tag) => tag.id === tagDraftState.draft.id));
@@ -571,13 +581,15 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const currentIndex = playbackFrames.indexOf(activeFrameId ?? playbackFrames[0]);
     const current = sprite.frames[playbackFrames[Math.max(0, currentIndex)]];
     const timeout = window.setTimeout(() => {
+      framePlaybackTimer.current = undefined;
       const direction = animationAdvisoryDirection(tag?.direction, pingPong); let nextDirection = direction === 'reverse' ? -1 : playDirection; let nextIndex = currentIndex < 0 ? (direction === 'reverse' ? playbackFrames.length - 1 : 0) : currentIndex + nextDirection;
       if (direction === 'ping-pong' && (nextIndex < 0 || nextIndex >= playbackFrames.length)) { nextDirection = nextDirection === 1 ? -1 : 1; setPlayDirection(nextDirection); nextIndex = currentIndex + nextDirection; }
       if (direction === 'forward') nextIndex = (Math.max(0, currentIndex) + 1) % playbackFrames.length;
       if (direction === 'reverse') nextIndex = (currentIndex <= 0 ? playbackFrames.length : currentIndex) - 1;
       setFrameId(playbackFrames[Math.max(0, Math.min(playbackFrames.length - 1, nextIndex))]);
     }, current?.durationMs ?? 100);
-    return () => window.clearTimeout(timeout);
+    framePlaybackTimer.current = timeout;
+    return () => { window.clearTimeout(timeout); if (framePlaybackTimer.current === timeout) framePlaybackTimer.current = undefined; };
   }, [activeFrameId, pingPong, playDirection, playing, selectedTagId, sprite]);
 
   useEffect(() => {
@@ -1435,6 +1447,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (tool === 'zoom') { setZoom(zoom * (event.shiftKey ? 0.5 : 2)); return; }
     if (tool === 'hand' || event.button === 1) { panGestureRef.current = { clientX: event.clientX, clientY: event.clientY, origin: pan }; setStart(point); setCursor(point); return; }
     if (!sprite && !tilemap) return;
+    if (sprite) { frameActions.supersede(); pauseFramePlayback(); }
     if (tilemap && !isMapCanvasTool(tool)) {
       notify('This tool is available for sprites only. Choose a map tool; no map cell changed.', 'warning');
       return;
@@ -1734,15 +1747,36 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     else setPan((current) => ({ x: current.x - event.deltaX, y: current.y - event.deltaY }));
   };
 
+  const pauseFramePlayback = (resetDirection = true) => {
+    if (framePlaybackTimer.current !== undefined) window.clearTimeout(framePlaybackTimer.current);
+    framePlaybackTimer.current = undefined;
+    setPlaying(false);
+    if (resetDirection) setPlayDirection(1);
+  };
+
+  const beginFrameAction = () => {
+    void cancelGesture();
+    pauseFramePlayback();
+    const selectedLayer = useEditorStore.getState().selectedEntityId;
+    const accept = frameActions.begin();
+    return () => {
+      const current = useEditorStore.getState();
+      // A later canonical edit (including Undo) also supersedes this action's
+      // optional UI follow-up. The transaction result itself remains untouched.
+      return selectedLayer === current.selectedEntityId && (current.snapshot?.activeDocument?.revision ?? Infinity) <= document.revision + 1 && accept();
+    };
+  };
+
   const selectFrame = (nextFrameId: string) => {
     void cancelGesture();
-    setPlaying(false);
-    setPlayDirection(1);
+    pauseFramePlayback();
+    frameActions.supersede();
     setFrameId(nextFrameId);
   };
 
   const addFrame = async (linked: boolean) => {
     if (!sprite) return;
+    const acceptSelection = beginFrameAction();
     const timestamp = nowIso();
     const newFrameId = createId('frame');
     const frame = { id: newFrameId, revision: 0, name: `Frame ${sprite.frameIds.length + 1}`, createdAt: timestamp, updatedAt: timestamp, createdBy: HUMAN_ACTOR.id, durationMs: 100 };
@@ -1754,24 +1788,27 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         createdBy: HUMAN_ACTOR.id, layerId, frameId: newFrameId, chunks: {}, linkedToCelId: linked ? source?.id : undefined,
       };
     });
-    if (await apply(linked ? 'Add linked frame' : 'Add frame', [{ kind: 'pixel.frame.add', spriteId: sprite.id, frame, cels, expectedRevision: sprite.revision }])) setFrameId(newFrameId);
+    if (await apply(linked ? 'Add linked frame' : 'Add frame', [{ kind: 'pixel.frame.add', spriteId: sprite.id, frame, cels, expectedRevision: sprite.revision }]) && acceptSelection()) setFrameId(newFrameId);
   };
 
   const duplicateFrame = async () => {
     if (!sprite || !activeFrameId) return;
+    const acceptSelection = beginFrameAction();
     const duplicate = duplicatePixelFrame(sprite, activeFrameId, { actorId: HUMAN_ACTOR.id, timestamp: nowIso() });
-    if (await apply('Duplicate frame', [{ kind: 'pixel.frame.add', spriteId: sprite.id, ...duplicate, expectedRevision: sprite.revision }])) setFrameId(duplicate.frame.id);
+    if (await apply('Duplicate frame', [{ kind: 'pixel.frame.add', spriteId: sprite.id, ...duplicate, expectedRevision: sprite.revision }]) && acceptSelection()) setFrameId(duplicate.frame.id);
   };
 
   const deleteFrame = async () => {
     if (!sprite || !activeFrameId || sprite.frameIds.length <= 1) return;
+    const acceptSelection = beginFrameAction();
     const index = sprite.frameIds.indexOf(activeFrameId); const nextFrame = sprite.frameIds[index + 1] ?? sprite.frameIds[index - 1];
-    if (await apply('Delete frame', [{ kind: 'pixel.frame.delete', spriteId: sprite.id, frameId: activeFrameId, expectedRevision: sprite.revision }])) setFrameId(nextFrame);
+    if (await apply('Delete frame', [{ kind: 'pixel.frame.delete', spriteId: sprite.id, frameId: activeFrameId, expectedRevision: sprite.revision }]) && acceptSelection()) setFrameId(nextFrame);
   };
 
   const moveFrame = async (direction: -1 | 1) => {
     if (!sprite || !activeFrameId) return;
     const index = sprite.frameIds.indexOf(activeFrameId); const target = index + direction; if (target < 0 || target >= sprite.frameIds.length) return;
+    beginFrameAction();
     const next = reorderPixelFrame(sprite, activeFrameId, direction);
     await apply(direction < 0 ? 'Move frame left' : 'Move frame right', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }]);
   };
@@ -1780,6 +1817,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (!sprite || !activeFrameId) return;
     const frameIndex = sprite.frameIds.indexOf(activeFrameId); const rawCels = Object.values(sprite.cels).filter((cel) => cel.frameId === activeFrameId); const linked = rawCels.some((cel) => Boolean(cel.linkedToCelId));
     if (!linked && frameIndex <= 0) { notify('The first frame has no previous cels to link.', 'warning'); return; }
+    beginFrameAction();
     const next = setPixelFrameCelsLinked(sprite, activeFrameId, !linked);
     await apply(linked ? 'Unlink frame cels' : 'Link frame cels', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }]);
   };
@@ -1790,18 +1828,21 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (!layer || layer.type !== 'pixel' || !raw) { notify('That cel exposure is unavailable.', 'warning'); return; }
     if (!isWritableSpriteLayer(sprite, layerId)) { notify('Show and unlock the pixel layer and its parent groups before changing its cel exposure.', 'warning'); return; }
     if (!linked && sprite.frameIds.indexOf(targetFrameId) <= 0) { notify('The first frame has no previous cel to link.', 'warning'); return; }
+    beginFrameAction();
     const next = setPixelCelLinked(sprite, layerId, targetFrameId, !linked);
-    if (await apply(linked ? `Unlink ${layer.name} cel` : `Link ${layer.name} cel`, [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }])) { setFrameId(targetFrameId); setSelectedEntity(layerId); }
+    await apply(linked ? `Unlink ${layer.name} cel` : `Link ${layer.name} cel`, [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }]);
   };
 
   const togglePaletteOverride = async () => {
     if (!sprite || !activeFrameId) return;
+    beginFrameAction();
     const next = setPixelFramePaletteOverride(sprite, activeFrameId, sprite.paletteOverrides[activeFrameId] ? undefined : document.palette);
     await apply(next.paletteOverrides[activeFrameId] ? 'Enable frame palette' : 'Use document palette', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }]);
   };
 
   const changeOverrideColor = async (color: string) => {
     if (!sprite || !activeFrameId || !sprite.paletteOverrides[activeFrameId]?.[pixelIndex]) return;
+    beginFrameAction();
     const palette = structuredClone(sprite.paletteOverrides[activeFrameId]); palette[pixelIndex].color = color;
     const next = setPixelFramePaletteOverride(sprite, activeFrameId, palette);
     await apply('Edit frame palette color', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }]);
@@ -1876,7 +1917,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const current = sprite.frames[durationFrameId];
     const durationMs = Number(value);
     if (!current || !Number.isInteger(durationMs) || durationMs < 1 || durationMs > 60_000) return;
-    if (await apply('Change frame duration', [{ kind: 'pixel.frame.replace', spriteId: sprite.id, frame: { ...current, durationMs }, expectedRevision: current.revision }])) setDurationFrameId(undefined);
+    const acceptCompletion = beginFrameAction();
+    if (await apply('Change frame duration', [{ kind: 'pixel.frame.replace', spriteId: sprite.id, frame: { ...current, durationMs }, expectedRevision: current.revision }]) && acceptCompletion()) setDurationFrameId(undefined);
   };
 
   const openTagDialog = (tagId?: string) => {
@@ -1887,6 +1929,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const selectAnimationTag = (tagId?: string) => {
+    frameActions.supersede();
+    void cancelGesture();
     if (!tagId) { setSelectedTagSelection(undefined); return; }
     const tag = sprite?.tags.find((entry) => entry.id === tagId);
     if (!sprite || !tag) return;
@@ -2061,9 +2105,9 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         <section className="timeline" aria-label="Sprite animation timeline">
           <div className="timeline-playback">
             <button aria-label="Previous frame" onClick={() => selectFrame(sprite.frameIds[Math.max(0, sprite.frameIds.indexOf(activeFrameId ?? '') - 1)])}><ChevronLeft size={15} /></button>
-            <button aria-label={playing ? 'Pause animation' : 'Play animation'} className="play-button" onClick={() => setPlaying((value) => !value)}>{playing ? <Pause size={15} /> : <Play size={15} />}</button>
+            <button aria-label={playing ? 'Pause animation' : 'Play animation'} className="play-button" onClick={() => { frameActions.supersede(); void cancelGesture(); if (playing) pauseFramePlayback(false); else setPlaying(true); }}>{playing ? <Pause size={15} /> : <Play size={15} />}</button>
             <button aria-label="Next frame" onClick={() => selectFrame(sprite.frameIds[Math.min(sprite.frameIds.length - 1, sprite.frameIds.indexOf(activeFrameId ?? '') + 1)])}><ChevronRight size={15} /></button>
-            <button aria-label="Toggle ping-pong playback" aria-pressed={pingPong} className={pingPong ? 'is-active' : ''} title="Ping-pong playback" onClick={() => { setPingPong((value) => !value); setPlayDirection(1); }}><Repeat2 size={14} /></button>
+            <button aria-label="Toggle ping-pong playback" aria-pressed={pingPong} className={pingPong ? 'is-active' : ''} title="Ping-pong playback" onClick={() => { frameActions.supersede(); setPingPong((value) => !value); setPlayDirection(1); }}><Repeat2 size={14} /></button>
           </div>
           <div className="timeline-label"><strong>Animation</strong><small>{sprite.frameIds.length} frames · {sprite.tags.length} tags</small><button onClick={() => openTagDialog()}>+ Tag</button></div>
           <div className="timeline-frame-actions">
