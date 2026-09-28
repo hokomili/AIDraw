@@ -1,0 +1,62 @@
+import type { ReactElement } from 'react';
+import { createIllustrationDocument, HUMAN_ACTOR, IDENTITY_TRANSFORM, nowIso } from '@aidraw/core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { IllustrationAnimationPanel } from '../../src/renderer/components/IllustrationAnimationPanel';
+
+const testState = vi.hoisted(() => ({ hooks: [] as any[], cursor: 0, store: {} as any }));
+vi.mock('../../src/renderer/store', () => ({ useEditorStore: Object.assign((selector: (state: any) => unknown) => selector(testState.store), { getState: () => testState.store }) }));
+vi.mock('react', async (original) => ({
+  ...await original<typeof import('react')>(),
+  useState: (initial: any) => {
+    const index = testState.cursor++; if (!(index in testState.hooks)) testState.hooks[index] = typeof initial === 'function' ? initial() : initial;
+    return [testState.hooks[index], (value: any) => { testState.hooks[index] = typeof value === 'function' ? value(testState.hooks[index]) : value; }];
+  },
+  useRef: (initial: unknown) => { const index = testState.cursor++; return testState.hooks[index] ?? (testState.hooks[index] = { current: initial }); },
+  useCallback: (callback: unknown) => callback,
+  useEffect: (setup: () => (() => void) | undefined, deps: unknown[]) => {
+    const index = testState.cursor++; const previous = testState.hooks[index];
+    if (previous?.deps.length === deps.length && previous.deps.every((value: unknown, i: number) => Object.is(value, deps[i]))) return;
+    previous?.cleanup?.(); testState.hooks[index] = { deps: [...deps], cleanup: setup() };
+  },
+}));
+beforeEach(() => { vi.useFakeTimers(); vi.stubGlobal('window', { setInterval, clearInterval }); });
+afterEach(() => { for (const value of testState.hooks) value?.cleanup?.(); testState.hooks = []; testState.cursor = 0; vi.useRealTimers(); vi.unstubAllGlobals(); });
+function descendants(value: any): ReactElement<any>[] {
+  if (Array.isArray(value)) return value.flatMap(descendants);
+  return value?.props ? [value, ...descendants(value.props.children)] : [];
+}
+function fixture(playback: 'ping-pong' | 'once' = 'ping-pong') {
+  const document = createIllustrationDocument(); const layer = Object.values(document.layers).find((entry) => entry.type === 'vector')!; const timestamp = nowIso();
+  const identity = { revision: 0, createdAt: timestamp, updatedAt: timestamp, createdBy: HUMAN_ACTOR.id };
+  document.objects.shape = { ...identity, id: 'shape', type: 'shape', shape: 'rectangle', cornerRadius: 0, name: 'Shape', layerId: layer.id, visible: true, locked: false, opacity: 1, blendMode: 'normal', transform: { ...IDENTITY_TRANSFORM }, width: 4, height: 3, fill: { kind: 'solid', color: '#abcdef' }, stroke: { paint: { kind: 'none' }, width: 0, opacity: 1, lineCap: 'round', lineJoin: 'round', dash: [] } };
+  layer.objectIds.push('shape');
+  document.animation = { ...document.animation, durationMs: 1000, framesPerSecond: 10, playback, keyframeIds: ['pose'], keyframes: { pose: { ...identity, id: 'pose', name: 'Pose', objectId: 'shape', timeMs: 0, transform: { ...IDENTITY_TRANSFORM }, opacity: 1, visible: true, easing: 'linear' } } };
+  testState.store = { snapshot: { activeDocument: document }, selectedEntityIds: [], apply: vi.fn(), setSelectedEntities: vi.fn(), canvasAnimation: undefined, setCanvasAnimation: vi.fn((animation) => { testState.store.canvasAnimation = animation; }) };
+  const render = () => {
+    testState.cursor = 0; const elements = descendants(IllustrationAnimationPanel({ document }));
+    return { toggle: elements.find((element) => element.props.className === 'animation-play')!.props, scrub: elements.find((element) => element.props['aria-label'] === 'Illustration animation playhead')!.props };
+  };
+  render(); render();
+  return { render, state: () => testState.store.canvasAnimation, advance(ms: number) { vi.advanceTimersByTime(ms); return render(); } };
+}
+
+describe('illustration playback phase', () => {
+  it('resumes a paused ping-pong preview in the same reverse direction', () => {
+    const f = fixture(); f.render().toggle.onClick(); f.render(); f.advance(1300); expect(f.state().illustrationTimeMs).toBe(700);
+    f.render().toggle.onClick(); f.render(); expect(f.state().playing).toBe(false); expect(vi.getTimerCount()).toBe(0);
+    f.advance(5000); expect(f.state().illustrationTimeMs).toBe(700);
+    f.render().toggle.onClick(); f.render(); f.advance(100); expect(f.state().illustrationTimeMs).toBe(600);
+  });
+
+  it('deliberate scrubbing starts forward from the chosen time', () => {
+    const f = fixture(); f.render().toggle.onClick(); f.render(); f.advance(1300);
+    f.render().scrub.onChange({ target: { value: '250' } }); f.render(); expect(f.state()).toMatchObject({ playing: false, illustrationTimeMs: 250 });
+    f.render().toggle.onClick(); f.render(); f.advance(100); expect(f.state().illustrationTimeMs).toBe(350);
+  });
+
+  it('restarts a finished one-shot preview at zero', () => {
+    const f = fixture('once'); f.render().toggle.onClick(); f.render(); f.advance(1000); expect(f.state()).toMatchObject({ playing: false, illustrationTimeMs: 1000 }); expect(vi.getTimerCount()).toBe(0);
+    f.render().toggle.onClick(); f.render(); expect(f.state()).toMatchObject({ playing: true, illustrationTimeMs: 0 });
+    f.advance(100); expect(f.state().illustrationTimeMs).toBe(100);
+  });
+});

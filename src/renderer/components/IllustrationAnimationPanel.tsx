@@ -65,7 +65,9 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
     if (!document.animation.keyframeIds.length) return;
     if (playing) { publish(timeMs, false); return; }
     const restart = document.animation.playback === 'once' && timeMs >= document.animation.durationMs;
-    elapsedRef.current = restart ? 0 : timeMs;
+    // Keep the full phase when resuming: the displayed ping-pong time alone
+    // cannot distinguish the forward and reverse halves of the cycle.
+    if (restart) elapsedRef.current = 0;
     publish(restart ? 0 : timeMs, true);
   };
 
