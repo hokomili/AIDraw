@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
 import { usePointerState } from './use-pointer-state';
 import { createSpriteFrameActionGuard } from '../sprite-frame-action';
+import { useSpriteTimeline } from '../use-sprite-timeline';
 import { resolveWritableMapTileLayer } from './map-layer-target';
 import { isMapCanvasTool } from '../map-tool-availability';
 import { mapObjectLayerWriteError } from '../map-object-editing';
@@ -335,12 +336,14 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const panGestureRef = useRef<{ clientX: number; clientY: number; origin: PixelPoint } | undefined>(undefined);
   const gestureEpochRef = useRef(0);
   const mountedRef = useRef(true);
-  const [frameId, setFrameId] = useState(sprite?.frameIds[0]);
+  const { frameId, playing, playDirection, durationFrameId, update: updateTimeline } = useSpriteTimeline(JSON.stringify([document.id, document.activeAssetId, sprite?.id]), sprite?.frameIds ?? []);
+  const setFrameId = useCallback((frameId: string | undefined) => updateTimeline({ frameId }), [updateTimeline]);
+  const setPlaying = (playing: boolean) => updateTimeline({ playing });
+  const setPlayDirection = useCallback((playDirection: 1 | -1) => updateTimeline({ playDirection }), [updateTimeline]);
+  const setDurationFrameId = (durationFrameId: string | undefined) => updateTimeline({ durationFrameId });
   const [tileAnimationTimeMs, setTileAnimationTimeMs] = useState(0);
-  const [playing, setPlaying] = useState(false);
   const framePlaybackTimer = useRef<number | undefined>(undefined);
   const [pingPong, setPingPong] = useState(false);
-  const [playDirection, setPlayDirection] = useState<1 | -1>(1);
   const [onionSettingsOpen, setOnionSettingsOpen] = useState(false);
   const [symmetrySettingsOpen, setSymmetrySettingsOpen] = useState(false);
   const [wrapEditing, setWrapEditing] = useState(false);
@@ -360,7 +363,6 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const [tileObjectTilesetChoice, setTileObjectTilesetChoice] = useState<CurrentMapTileScope>();
   const [tileObjectTileDraft, setTileObjectTileDraft] = useState<CurrentMapTileDraft>();
   const [bitmapTextPoint, setBitmapTextPoint] = useState<PixelPoint>();
-  const [durationFrameId, setDurationFrameId] = useState<string>();
   const [exposureGridOpen, setExposureGridOpen] = useState(false);
   const exposureGridToggleRef = useRef<HTMLButtonElement>(null);
   const [tagDraftState, setTagDraftState] = useState<ScopedTagDraft>();
@@ -422,7 +424,14 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const currentSpriteId = asset?.type === 'sprite' ? asset.id : asset?.type === 'tileset' ? asset.spriteAssetId : undefined;
     return currentSpriteId === sprite?.id;
   }), [document.id, document.activeAssetId, sprite?.id]);
-  useLayoutEffect(() => { frameActions.attach(); return () => frameActions.detach(); }, [frameActions]);
+  useLayoutEffect(() => {
+    frameActions.attach();
+    return () => {
+      frameActions.detach();
+      if (framePlaybackTimer.current !== undefined) window.clearTimeout(framePlaybackTimer.current);
+      framePlaybackTimer.current = undefined;
+    };
+  }, [frameActions]);
   const animationTagSpans = useMemo(() => sprite ? pixelAnimationTagSpans(sprite) : [], [sprite]);
   const selectedTagId = resolveScopedAnimationTagId(selectedTagSelection, document.id, sprite?.id, animationTagSpans.map((span) => span.tag.id));
   const tagDraftTargetExists = !tagDraftState?.draft.id || Boolean(sprite?.tags.some((tag) => tag.id === tagDraftState.draft.id));
@@ -590,7 +599,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     }, current?.durationMs ?? 100);
     framePlaybackTimer.current = timeout;
     return () => { window.clearTimeout(timeout); if (framePlaybackTimer.current === timeout) framePlaybackTimer.current = undefined; };
-  }, [activeFrameId, pingPong, playDirection, playing, selectedTagId, sprite]);
+  }, [activeFrameId, pingPong, playDirection, playing, selectedTagId, setFrameId, setPlayDirection, sprite]);
 
   useEffect(() => {
     if (animationTagScopeMatches(selectedTagSelection, document.id, sprite?.id) && !selectedTagId) setSelectedTagSelection(undefined);
