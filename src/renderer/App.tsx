@@ -4187,7 +4187,7 @@ function TilesetPanel({
         expectedRevision: tileset.revision,
         ...(expectedSpriteDependencies ? { expectedSpriteDependencies } : {}),
       },
-    ], imageCollection ? document.id : undefined);
+    ], document.id, imageCollection ? undefined : document.revision);
   };
   const replaceWang = (next: PixelTileset, label: string) => {
     if (!imageCollection) {

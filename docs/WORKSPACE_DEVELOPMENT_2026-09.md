@@ -44,6 +44,8 @@ An animation-tag editor retains the original exact tag separately from its draft
 
 ### Canvas command ownership
 
+Atlas tileset replacements bind the displayed document ID and revision as well as the tileset revision. Image-collection replacements retain their existing document identity and exact sprite-dependency guards, allowing unrelated document changes; specialized collection plans keep their explicit live/reviewed revision contracts.
+
 Project asset creation, selection and packing, and both pixel/illustration layer creation bind transactions to the displayed document ID and revision. An old panel cannot dispatch into another document with cloned entity IDs, and stale planning cannot add layers or assets after intervening canonical changes. Image-collection creation retains its explicit live planning revision.
 
 Illustration outliner, object inspector and artboard inspector transactions likewise retain the displayed document ID/revision, including delegated layer filters, guides, snapping, object transforms and structural operations. Existing nested entity revision checks remain; a document-level change also invalidates plans that otherwise share unchanged entity revisions.
@@ -275,3 +277,5 @@ September 29 illustration outliner selection ownership: 13 distinct focused help
 September 29 object-inspector structural completion: 14 focused production-callback/helper checks plus typecheck/lint pass. Eight predecessor cases reproduced seven stale/immediate selection writes plus Delete clearing selection before refusal. Each route now retains pending/refused selection and performs its confirmed selection change only while still owned. Tests invoke real boolean/material/path planners with a modeled store/apply result; they do not establish new canonical geometry, native focus or IPC acceptance.
 
 September 29 inline field keyboard ownership: five focused production-JSX callback checks plus typecheck/lint pass; all five failed on the predecessor. The cases cover handled/composing/all modified Enter, ordinary consumed Enter, native Tab, and composing versus plain rename Escape. They model field blur/value changes and do not establish native IME or focus acceptance.
+
+September 29 atlas tileset source admission: eight focused callback/store/reducer/slice-source checks plus typecheck/lint pass. Two predecessor cases reproduced foreign-document dispatch and stale atlas edits; the valid control lacked document revision forwarding. The initial fixture mistakenly treated the low-level document constructor’s active sprite as an atlas; it was corrected to create a real tileset before the three product failures were observed again. Final checks retain exact authored offset Undo, image-collection edits across unrelated rename and changed-source refusal. Native tileset/IPC acceptance remains deferred; re-slice selection and notice completion is the next separate issue.
