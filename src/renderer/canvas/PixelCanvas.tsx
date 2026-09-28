@@ -19,7 +19,6 @@ import {
   captureTileStamp,
   bitmapTextCells,
   createEmptyBitmapFont,
-  measureBitmapText,
   createPixelCelReader,
   cycledPaletteIndex,
   deleteBitmapFont,
@@ -61,7 +60,6 @@ import {
   wrapPixelPoints,
   type CanvasOperation,
   type MapObject,
-  type BitmapFont,
   type AnimationTag,
   type BitmapGlyphCapture,
   type PixelIndexRun,
@@ -102,7 +100,7 @@ import { CurrentMapTileControl } from '../components/CurrentMapTileControl';
 import { TileVariantSeedControl } from '../components/TileVariantSeedControl';
 import { collectReplayMasks, replayPointKey, replayTileLayerKey } from '../replay';
 import { EditorDialog, EntryDialog } from '../components/EditorDialog';
-import { CopyTextButton } from '../components/CopyTextButton';
+import { BitmapTextDialog, type BitmapTextRequest } from '../components/BitmapTextDialog';
 import { bresenham } from './geometry';
 import { clientPointToIsometricTile, clientPointToOrthogonalTile, clientPointToPixel, clientPointToTilemapObjectAnchor } from './pixel-coordinates';
 import { pixelSelectionBounds, transformPixelSelection, type PixelSelectionTransform } from '../../common/pixel-selection';
@@ -123,7 +121,6 @@ import { coveringRasterViewportRegion, createGridRasterRegionFilter, tilemapChun
 import { onionSkinLayers } from '../../common/onion-skin';
 import { effectiveSpriteSymmetry, expandSpriteSymmetry, withSpriteSymmetryAxes, withSpriteSymmetryMode } from '../../common/sprite-symmetry';
 import { renderedTilesetArtworkSize, resolveRenderedTilesetTileSource, tileAnimationFrameAt, tilesetTileSourceRect } from '../../common/tile-animation';
-import { parseBitmapFontJson } from '../../common/bitmap-font-interchange';
 import { composedVisibleTilemapLayers, tilemapLayerScreenTranslation, type ComposedTilemapLayer } from '../../common/tilemap-layer-composition';
 import { cancelPixelGesture, pixelGestureContextMatches, releasePendingPixelLocks, type PixelGestureContext } from '../../common/pixel-gesture';
 import { pixelSelectionActionMatches, type PixelSelectionAction } from '../../common/pixel-selection-action';
@@ -274,34 +271,6 @@ function rectangleFill(start: PixelPoint, end: PixelPoint): PixelPoint[] {
   return result;
 }
 
-interface BitmapTextRequest { text: string; fontId: string; letterSpacing: number; lineSpacing: number; scale: number; align: 'left' | 'center' | 'right' }
-
-function BitmapTextDialog({ fonts, selectedFontId, origin, spriteSize, paletteIndex, wrap, onSelectedFontChange, onManageFonts, onSubmit, onFontsReplace, onClose }: { fonts: BitmapFont[]; selectedFontId?: string; origin: PixelPoint; spriteSize: { width: number; height: number }; paletteIndex: number; wrap: boolean; onSelectedFontChange: (fontId: string) => void; onManageFonts: () => void; onSubmit: (request: BitmapTextRequest) => Promise<void>; onFontsReplace: (fonts: BitmapFont[]) => Promise<boolean>; onClose: () => void }) {
-  const [text, setText] = useState('PIXEL'); const [letterSpacing, setLetterSpacing] = useState(0); const [lineSpacing, setLineSpacing] = useState(0); const [scale, setScale] = useState(1); const [align, setAlign] = useState<BitmapTextRequest['align']>('left'); const [busy, setBusy] = useState(false); const [importError, setImportError] = useState<string>(); const resolvedFontId = resolveBitmapFontId(fonts, selectedFontId); const font = fonts.find((entry) => entry.id === resolvedFontId);
-  useEffect(() => { if (resolvedFontId && resolvedFontId !== selectedFontId) onSelectedFontChange(resolvedFontId); }, [onSelectedFontChange, resolvedFontId, selectedFontId]);
-  const options = { x: origin.x, y: origin.y, letterSpacing, lineSpacing, scale, align }; const authoredPoints = font ? bitmapTextCells(font, text, options) : []; const points = wrap ? wrapPixelPoints(authoredPoints, spriteSize.width, spriteSize.height) : authoredPoints; const footprint = font ? measureBitmapText(font, text, options) : { width: 0, height: 0 }; const hasInk = authoredPoints.length > 0; const visible = points.some((point) => point.x >= 0 && point.y >= 0 && point.x < spriteSize.width && point.y < spriteSize.height); const local = points.length ? { minX: Math.min(...points.map((point) => point.x)), minY: Math.min(...points.map((point) => point.y)), maxX: Math.max(...points.map((point) => point.x)), maxY: Math.max(...points.map((point) => point.y)) } : { minX: 0, minY: 0, maxX: 1, maxY: 1 };
-  const importFont = async (file: File) => {
-    setImportError(undefined);
-    try {
-      if (file.size > 1024 * 1024) throw new Error('Bitmap font JSON is limited to 1 MiB.');
-      const next = parseBitmapFontJson(await file.text(), fonts.map((entry) => entry.id));
-      if (!(await onFontsReplace([...fonts, next]))) throw new Error('The bitmap font could not be added to this document.');
-      onSelectedFontChange(next.id);
-    } catch (error) { setImportError(error instanceof Error ? error.message : String(error)); }
-  };
-  return <EditorDialog title="Add bitmap text" description="Document-owned glyphs render identically in the editor, headless MCP, replay, and export." className="bitmap-text-dialog" onClose={onClose}>
-    <div className="bitmap-text-body">
-      <label className="dialog-field"><span>Text</span><textarea autoFocus rows={3} maxLength={2_000} value={text} onChange={(event) => setText(event.target.value)} /></label>
-      <div className="bitmap-font-row"><label className="dialog-field"><span>Bitmap font asset</span><select value={font?.id ?? ''} onChange={(event) => onSelectedFontChange(event.target.value)}>{fonts.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label><button type="button" onClick={onManageFonts}>Manage fonts</button><CopyTextButton text={JSON.stringify({ version: 1, font }, null, 2)} label="Copy font JSON" disabled={!font} /><label className="bitmap-font-import">Import JSON<input type="file" accept="application/json,.json" onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ''; if (file) void importFont(file); }} /></label></div>
-      {importError && <p className="entry-dialog-error" role="alert">{importError}</p>}
-      <div className="bitmap-text-options"><label><span>Scale</span><input type="number" min="1" max="16" value={scale} onChange={(event) => setScale(Math.max(1, Math.min(16, Number(event.target.value) || 1)))} /></label><label><span>Letter gap</span><input type="number" min="0" max="32" value={letterSpacing} onChange={(event) => setLetterSpacing(Math.max(0, Math.min(32, Number(event.target.value) || 0)))} /></label><label><span>Line gap</span><input type="number" min="0" max="64" value={lineSpacing} onChange={(event) => setLineSpacing(Math.max(0, Math.min(64, Number(event.target.value) || 0)))} /></label><label><span>Anchor</span><select value={align} onChange={(event) => setAlign(event.target.value as BitmapTextRequest['align'])}><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label></div>
-      <div className="bitmap-glyph-preview"><svg viewBox={`${local.minX} ${local.minY} ${Math.max(1, local.maxX - local.minX + 1)} ${Math.max(1, local.maxY - local.minY + 1)}`} preserveAspectRatio="xMidYMid meet" aria-label="Bitmap text glyph preview">{points.slice(0, 20_000).map((point) => <rect key={`${point.x},${point.y}`} x={point.x} y={point.y} width="1" height="1" />)}</svg><span><strong>{footprint.width} × {footprint.height}px</strong><small>palette index {paletteIndex} · anchor {origin.x}, {origin.y}</small></span></div>
-      {!hasInk ? <div className="entry-dialog-error">The selected font has no mapped ink for this text. Use Glyph or Glyph sheet to add characters.</div> : !visible && <div className="entry-dialog-error">The text falls completely outside the sprite.</div>}
-    </div>
-    <footer className="modal-footer"><button type="button" onClick={onClose}>Cancel</button><button type="button" className="primary-modal-button" disabled={busy || !font || !text.trim() || !visible} onClick={async () => { if (!font) return; setBusy(true); try { await onSubmit({ text, fontId: font.id, letterSpacing, lineSpacing, scale, align }); } finally { setBusy(false); } }}>{busy ? 'Painting…' : 'Paint editable pixels'}</button></footer>
-  </EditorDialog>;
-}
-
 export function PixelCanvas({ document }: { document: PixelDocument }) {
   const asset = document.pixelAssets[document.activeAssetId];
   const tileset = asset?.type === 'tileset' ? asset : undefined;
@@ -365,7 +334,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const wangTerrainGesturePlanRef = useRef<WangTerrainSelectionPlan | undefined>(undefined);
   const [tileObjectTilesetChoice, setTileObjectTilesetChoice] = useState<CurrentMapTileScope>();
   const [tileObjectTileDraft, setTileObjectTileDraft] = useState<CurrentMapTileDraft>();
-  const [bitmapTextPoint, setBitmapTextPoint] = useState<PixelPoint>();
+  const [bitmapTextPoint, setBitmapTextPoint, bitmapTextPointRef] = usePointerState<PixelPoint | undefined>(undefined);
   const [exposureGridOpen, setExposureGridOpen] = useState(false);
   const exposureGridToggleRef = useRef<HTMLButtonElement>(null);
   const [tagDraftState, setTagDraftState] = useState<ScopedTagDraft>();
@@ -1353,7 +1322,9 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   useLayoutEffect(() => () => {
     void cancelGesture();
     setSelection([]); setCursor(undefined); setBitmapTextPoint(undefined); setSelectionScaleOpen(false);
-  }, [cancelGesture, document.id, document.activeAssetId, sprite?.id, setSelection, setCursor]);
+  }, [cancelGesture, document.id, document.activeAssetId, sprite?.id, setSelection, setCursor, setBitmapTextPoint]);
+
+  useLayoutEffect(() => () => { setBitmapTextPoint(undefined); }, [activeFrameId, selectedEntityId, tool, setBitmapTextPoint]);
 
   const readGestureContext = (): PixelGestureContext | undefined => {
     const state = useEditorStore.getState(); const current = state.snapshot?.activeDocument;
@@ -1921,6 +1892,9 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const frame = activeFrameId;
     const font = document.bitmapFonts.find((entry) => entry.id === request.fontId);
     if (!sprite || !point || !frame || !request.text.trim() || !font) return;
+    const action = beginSelectionAction();
+    const current = () => bitmapTextPointRef.current === point && selectionActionCurrent(action);
+    if (!current()) return;
     const authoredPoints = withSymmetry(bitmapTextCells(font, request.text, { x: point.x, y: point.y, letterSpacing: request.letterSpacing, lineSpacing: request.lineSpacing, scale: request.scale, align: request.align }));
     const points = wrapEditing ? wrapPixelPoints(authoredPoints, sprite.width, sprite.height) : authoredPoints.filter((entry) => entry.x >= 0 && entry.y >= 0 && entry.x < sprite.width && entry.y < sprite.height);
     if (!points.length) return;
@@ -1930,7 +1904,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     try {
       const layerId = editableSpriteLayer(sprite, selectedEntityId)?.id;
       const cel = layerId ? celFor(sprite, layerId, frame) : undefined;
-      if (cel && await apply('Add bitmap text', [{ kind: 'pixel.cel.set', spriteId: sprite.id, celId: cel.id, changes: uniqueChanges(points, pixelIndex), expectedRevision: cel.revision }])) setBitmapTextPoint(undefined);
+      if (cel && current() && await applySelectionAction(action, 'Add bitmap text', [{ kind: 'pixel.cel.set', spriteId: sprite.id, celId: cel.id, changes: uniqueChanges(points, pixelIndex), expectedRevision: cel.revision }]) && bitmapTextPointRef.current === point) setBitmapTextPoint(undefined);
     } finally {
       if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId);
     }

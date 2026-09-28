@@ -1,0 +1,78 @@
+import { useEffect, useRef, useState } from 'react';
+import { bitmapTextCells, measureBitmapText, resolveBitmapFontId, wrapPixelPoints, type BitmapFont } from '@aidraw/core';
+import { parseBitmapFontJson } from '../../common/bitmap-font-interchange';
+import { EditorDialog } from './EditorDialog';
+import { CopyTextButton } from './CopyTextButton';
+
+export interface BitmapTextRequest { text: string; fontId: string; letterSpacing: number; lineSpacing: number; scale: number; align: 'left' | 'center' | 'right' }
+
+export function BitmapTextDialog({ fonts, selectedFontId, origin, spriteSize, paletteIndex, wrap, onSelectedFontChange, onManageFonts, onSubmit, onFontsReplace, onClose }: {
+  fonts: BitmapFont[]; selectedFontId?: string; origin: { x: number; y: number }; spriteSize: { width: number; height: number }; paletteIndex: number; wrap: boolean;
+  onSelectedFontChange: (fontId: string) => void; onManageFonts: () => void; onSubmit: (request: BitmapTextRequest) => Promise<void>; onFontsReplace: (fonts: BitmapFont[]) => Promise<boolean>; onClose: () => void;
+}) {
+  const [text, setText] = useState('PIXEL');
+  const [letterSpacing, setLetterSpacing] = useState(0);
+  const [lineSpacing, setLineSpacing] = useState(0);
+  const [scale, setScale] = useState(1);
+  const [align, setAlign] = useState<BitmapTextRequest['align']>('left');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const pending = useRef(false);
+  const active = useRef(true);
+  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const close = (callback: () => void) => { active.current = false; callback(); };
+  const change = (callback: () => void) => { if (!pending.current && active.current) { setError(undefined); callback(); } };
+  const resolvedFontId = resolveBitmapFontId(fonts, selectedFontId);
+  const font = fonts.find((entry) => entry.id === resolvedFontId);
+  useEffect(() => { if (active.current && resolvedFontId && resolvedFontId !== selectedFontId) onSelectedFontChange(resolvedFontId); }, [onSelectedFontChange, resolvedFontId, selectedFontId]);
+  const options = { x: origin.x, y: origin.y, letterSpacing, lineSpacing, scale, align };
+  const authoredPoints = font ? bitmapTextCells(font, text, options) : [];
+  const points = wrap ? wrapPixelPoints(authoredPoints, spriteSize.width, spriteSize.height) : authoredPoints;
+  const footprint = font ? measureBitmapText(font, text, options) : { width: 0, height: 0 };
+  const hasInk = authoredPoints.length > 0;
+  const visible = points.some((point) => point.x >= 0 && point.y >= 0 && point.x < spriteSize.width && point.y < spriteSize.height);
+  const local = points.reduce((bounds, point) => ({ minX: Math.min(bounds.minX, point.x), minY: Math.min(bounds.minY, point.y), maxX: Math.max(bounds.maxX, point.x), maxY: Math.max(bounds.maxY, point.y) }), points.length ? { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity } : { minX: 0, minY: 0, maxX: 1, maxY: 1 });
+  const run = async (action: () => Promise<void>) => {
+    if (pending.current || !active.current) return;
+    pending.current = true; setBusy(true); setError(undefined);
+    try { await action(); }
+    catch (failure) { if (active.current) setError(failure instanceof Error ? failure.message : 'Could not confirm the update. Check the current document before trying again.'); }
+    finally { pending.current = false; if (active.current) setBusy(false); }
+  };
+  const importFont = (file: File) => run(async () => {
+    if (file.size > 1024 * 1024) throw new Error('Bitmap font JSON is limited to 1 MiB.');
+    const content = await file.text();
+    if (!active.current) return;
+    const next = parseBitmapFontJson(content, fonts.map((entry) => entry.id));
+    if (!(await onFontsReplace([...fonts, next]))) throw new Error('The bitmap font could not be added to this document.');
+    if (active.current) onSelectedFontChange(next.id);
+  });
+  const paint = () => {
+    if (!font || !text.trim() || !visible) return;
+    return run(async () => {
+      try { await onSubmit({ text, fontId: font.id, letterSpacing, lineSpacing, scale, align }); }
+      catch { throw new Error('Could not confirm the update. Check the current document before trying again.'); }
+    });
+  };
+  return <EditorDialog title="Add bitmap text" description="Document-owned glyphs render identically in the editor, headless MCP, replay, and export." className="bitmap-text-dialog" onClose={() => close(onClose)}>
+    <div className="bitmap-text-body" aria-busy={busy}>
+      <label className="dialog-field"><span>Text</span><textarea autoFocus rows={3} maxLength={2_000} value={text} readOnly={busy} onChange={(event) => change(() => setText(event.target.value))} /></label>
+      <div className="bitmap-font-row">
+        <label className="dialog-field"><span>Bitmap font asset</span><select value={font?.id ?? ''} disabled={busy} onChange={(event) => change(() => onSelectedFontChange(event.target.value))}>{fonts.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
+        <button type="button" onClick={() => close(onManageFonts)}>Manage fonts</button>
+        <CopyTextButton text={JSON.stringify({ version: 1, font }, null, 2)} label="Copy font JSON" disabled={!font} />
+        <label className="bitmap-font-import">Import JSON<input type="file" disabled={busy} accept="application/json,.json" onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ''; if (file) void importFont(file); }} /></label>
+      </div>
+      {error && <p className="entry-dialog-error" role="alert">{error}</p>}
+      <div className="bitmap-text-options">
+        <label><span>Scale</span><input type="number" min="1" max="16" value={scale} readOnly={busy} onChange={(event) => change(() => setScale(Math.max(1, Math.min(16, Number(event.target.value) || 1))))} /></label>
+        <label><span>Letter gap</span><input type="number" min="0" max="32" value={letterSpacing} readOnly={busy} onChange={(event) => change(() => setLetterSpacing(Math.max(0, Math.min(32, Number(event.target.value) || 0))))} /></label>
+        <label><span>Line gap</span><input type="number" min="0" max="64" value={lineSpacing} readOnly={busy} onChange={(event) => change(() => setLineSpacing(Math.max(0, Math.min(64, Number(event.target.value) || 0))))} /></label>
+        <label><span>Anchor</span><select value={align} disabled={busy} onChange={(event) => change(() => setAlign(event.target.value as BitmapTextRequest['align']))}><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+      </div>
+      <div className="bitmap-glyph-preview"><svg viewBox={`${local.minX} ${local.minY} ${Math.max(1, local.maxX - local.minX + 1)} ${Math.max(1, local.maxY - local.minY + 1)}`} preserveAspectRatio="xMidYMid meet" aria-label="Bitmap text glyph preview">{points.slice(0, 20_000).map((point) => <rect key={`${point.x},${point.y}`} x={point.x} y={point.y} width="1" height="1" />)}</svg><span><strong>{footprint.width} × {footprint.height}px</strong><small>palette index {paletteIndex} · anchor {origin.x}, {origin.y}</small></span></div>
+      {!hasInk ? <div className="entry-dialog-error">The selected font has no mapped ink for this text. Use Glyph or Glyph sheet to add characters.</div> : !visible && <div className="entry-dialog-error">The text falls completely outside the sprite.</div>}
+    </div>
+    <footer className="modal-footer"><button type="button" onClick={() => close(onClose)}>Cancel</button><button type="button" className="primary-modal-button" disabled={busy || !font || !text.trim() || !visible} onClick={() => void paint()}>{busy ? 'Applying…' : 'Paint editable pixels'}</button></footer>
+  </EditorDialog>;
+}

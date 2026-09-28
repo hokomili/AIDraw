@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+September 28 bitmap-text correction: paint/import actions are serialized, pending fields stay fixed, closed dialogs stop undispatched imports, and old results cannot change a newer font choice or text draft. Paint rechecks the original placement/context after waiting for a lock; frame/layer/tool changes dismiss that target. Sixteen focused callback/source checks, typecheck and lint pass. Native acceptance remains deferred. Review also found unbounded expanded text allocation from valid large glyphs; that bounded-rendering correction follows.
+
 September 28 library concurrency correction: whole stamp and bitmap-font replacements now carry their source document revision, preserving concurrent library changes instead of overwriting them. Font actions that read live contents bind that same live snapshot. Twenty focused helper/reducer/font UI checks, typecheck and lint pass. Existing operations and feature statuses remain unchanged; bitmap-text pending-lock/dialog ownership is the next source correction.
 
 September 28 shared entry-dialog correction: repeated Enter cannot dispatch a second pending edit, and the submitted field stays read-only while applying. Callback failures retain the value and show an explicit confirmation warning without an automatic retry. Six focused source-callback checks, typecheck and lint pass. Native acceptance and feature statuses remain unchanged; remaining library/text asynchronous ownership is under review.

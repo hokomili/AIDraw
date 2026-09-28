@@ -132,7 +132,8 @@ describe('pixel tool renderer wiring', () => {
     expect(source).toContain('selectedFontId={selectedBitmapFontId}');
     expect(source).toContain('onSelectedFontChange={setBitmapFontId}');
     expect(source).toContain('onManageFonts');
-    expect(source).toContain('The selected font has no mapped ink for this text. Use Glyph or Glyph sheet to add characters.');
+    const textDialog = await readFile(new URL('../../src/renderer/components/BitmapTextDialog.tsx', import.meta.url), 'utf8');
+    expect(textDialog).toContain('The selected font has no mapped ink for this text. Use Glyph or Glyph sheet to add characters.');
     expect(source).toContain('resolveBitmapFontId(document.bitmapFonts, bitmapFontId)');
     expect(source).toContain('useEditorStore.getState().snapshot?.activeDocument');
     expect(lifecycle).toContain("createEmptyBitmapFont(current.bitmapFonts, { id: createId('bitmap-font'), ...request })");
@@ -152,6 +153,19 @@ describe('pixel tool renderer wiring', () => {
     expect(lifecycle).not.toContain("kind: 'pixel.cel.set'");
     expect(lifecycle).not.toContain('setSelection(');
     expect(lifecycle).toContain('Existing bitmap text remains rasterized in its cels.');
+  });
+
+  it('retires bitmap text targets and checks the original draft around delayed locks and commits', async () => {
+    const source = await readFile(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
+    const start = source.indexOf('const addBitmapText = async');
+    const action = source.slice(start, source.indexOf('const createBitmapFont = async', start));
+    expect(source).toContain('[bitmapTextPoint, setBitmapTextPoint, bitmapTextPointRef] = usePointerState');
+    expect(source).toContain('[activeFrameId, selectedEntityId, tool, setBitmapTextPoint]');
+    expect(action).toContain('const action = beginSelectionAction()');
+    expect(action).toContain('bitmapTextPointRef.current === point && selectionActionCurrent(action)');
+    expect(action).toContain("cel && current() && await applySelectionAction(action, 'Add bitmap text'");
+    expect(action).toContain('&& bitmapTextPointRef.current === point) setBitmapTextPoint(undefined)');
+    expect(action).toMatch(/finally\s*\{\s*if \(lock\.lockId\) await window\.aidraw\.releaseHumanLock/);
   });
 
   it('publishes private plus standard-PNG sprite selections while retaining the project-local tile clipboard fail closed', async () => {
