@@ -4,6 +4,7 @@ import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { combineGridSelection, rasterizeGridRectangle } from '../../src/common/grid-selection';
 import { createGridSelectionFilter } from '../../src/common/grid-selection-filter';
+import { assertPixelPreviewWork, mergePixelPreviewPoints, pixelPreviewLineLength } from '../../src/common/pixel-preview';
 
 const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('PixelCanvas.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -23,9 +24,9 @@ describe('bounded selection production callbacks (source, not native dispatch)',
     let reads = 0;
     const selection = Array.from({ length: 10000 }, (_, x) => ({ get x() { reads += 1; return x; }, y: 1 }));
     const brush = Array.from({ length: 1000 }, (_, x) => ({ x: 9000 + x, y: 1 }));
-    const setPreview = vi.fn((update: (current: { x: number; y: number }[]) => unknown) => update([]));
-    handler('updatePreview', { tool: 'dither', cursorRef: {}, selectionRef: { current: selection }, brushSize: 1, brushPoints: () => brush, withSymmetry: (points: unknown) => points, filterSelectedPoints: createGridSelectionFilter(), setPreview })({ x: 0, y: 0 }, { x: 9000, y: 1 });
-    expect(setPreview.mock.results[0].value).toEqual(brush);
+    const setPreview = vi.fn();
+    handler('updatePreview', { tool: 'dither', cursorRef: {}, selectionRef: { current: selection }, brushSize: 1, brushPoints: () => brush.map(({ x }) => ({ x: x - 9000, y: 0 })), previewRef: { current: [] }, symmetry: { mode: 'none' }, assertPixelPreviewWork, mergePixelPreviewPoints, pixelPreviewLineLength, withSymmetry: (points: unknown) => points, filterSelectedPoints: createGridSelectionFilter(), setPreview })({ x: 0, y: 0 }, { x: 9000, y: 1 });
+    expect(setPreview.mock.calls[0][0]).toEqual(brush);
     expect(reads).toBeLessThanOrEqual(selection.length);
   });
 

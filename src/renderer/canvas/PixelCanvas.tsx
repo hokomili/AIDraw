@@ -5,6 +5,7 @@ import { useSpriteTimeline } from '../use-sprite-timeline';
 import { resolveReusableStamp, reusableStampChoiceFromValue, reusableStampOptionValue, type ReusableStampChoice } from '../stamp-selection';
 import { resolveWritableMapTileLayer } from './map-layer-target';
 import { createGridSelectionFilter } from '../../common/grid-selection-filter';
+import { assertPixelPreviewWork, mergePixelPreviewPoints, pixelPreviewLineLength } from '../../common/pixel-preview';
 import { isMapCanvasTool } from '../map-tool-availability';
 import { mapObjectLayerWriteError } from '../map-object-editing';
 import { isWritableSpriteLayer, spriteCelEditDocumentRevision } from '../../common/sprite-layer-access';
@@ -1457,14 +1458,25 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         notify(`${error instanceof Error ? error.message : 'Rectangle selection could not be evaluated.'} Selection was unchanged.`, 'warning');
         void cancelGesture();
       }
+      return;
     }
-    else if (['line', 'rectangle', 'ellipse'].includes(tool)) setPreview(withSymmetry(frameChanges(tool, from, point)));
-    else {
+    try {
+      const copies = symmetry.mode === 'both' ? 4 : symmetry.mode === 'none' ? 1 : 2;
+      if (['line', 'rectangle', 'ellipse'].includes(tool)) {
+        const lineLength = pixelPreviewLineLength(from, point);
+        const shapeCells = tool === 'line' ? lineLength : 2 * (Math.abs(point.x - from.x) + Math.abs(point.y - from.y) + 2);
+        assertPixelPreviewWork(shapeCells * copies);
+        setPreview(withSymmetry(frameChanges(tool, from, point)));
+        return;
+      }
+      const lineLength = pixelPreviewLineLength(cursor ?? point, point);
+      if (tool === 'stamp' && sprite) assertPixelPreviewWork(lineLength * placementStamp.cells.length * copies);
+      else if (tool === 'stamp' && tilemap) assertPixelPreviewWork(lineLength * placementTileStamp.cells.length);
       const line = cursor ? bresenham(cursor.x, cursor.y, point.x, point.y) : [point];
       if (tool === 'stamp' && sprite) {
         const placed = withSymmetry(line.flatMap((entry) => placePixelStamp(placementStamp, entry.x, entry.y, wrapEditing ? undefined : { width: sprite.width, height: sprite.height }).changes));
-        setStampPreview((current) => [...new Map([...current, ...placed].map((entry) => [`${entry.x},${entry.y}`, entry])).values()]);
-        setPreview((current) => [...new Map([...current, ...placed].map((entry) => [`${entry.x},${entry.y}`, { x: entry.x, y: entry.y }])).values()]);
+        const next = mergePixelPreviewPoints(stampPreviewRef.current, placed);
+        setStampPreview(next); setPreview(next.map(({ x, y }) => ({ x, y })));
         return;
       }
       if (tool === 'stamp' && tilemap) {
@@ -1474,16 +1486,24 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           ? { ...placementTileStamp, cells: [{ x: 0, y: 0, gid: gesturePlan.rawGid }] }
           : placementTileStamp);
         const placed = line.flatMap((entry) => placeTileStamp(exactPlacementStamp, entry.x, entry.y, bounds).changes);
-        setTileStampPreview((current) => [...new Map([...current, ...placed].map((entry) => [entry.x + ',' + entry.y, entry])).values()]);
-        setPreview((current) => [...new Map([...current, ...placed].map((entry) => [entry.x + ',' + entry.y, { x: entry.x, y: entry.y }])).values()]);
+        const next = mergePixelPreviewPoints(tileStampPreviewRef.current, placed);
+        setTileStampPreview(next); setPreview(next.map(({ x, y }) => ({ x, y })));
         return;
       }
-      const points = line.flatMap((entry) => brushPoints(entry, brushSize));
-      setPreview((current) => {
-        const symmetric = withSymmetry(points); const constrained = tool === 'dither' && selection.length ? filterSelectedPoints(symmetric, selection) : symmetric;
-        const combined = [...current, ...constrained];
-        return tool === 'pencil' && brushSize === 1 ? pixelPerfectStrokePoints(combined) : combined;
-      });
+      const diameter = Math.max(1, Math.round(brushSize));
+      assertPixelPreviewWork(diameter * diameter);
+      const stencil = brushPoints({ x: 0, y: 0 }, diameter);
+      assertPixelPreviewWork(lineLength * stencil.length * copies);
+      const points = line.flatMap((entry) => stencil.map((offset) => ({ x: entry.x + offset.x, y: entry.y + offset.y })));
+      const symmetric = withSymmetry(points);
+      const constrained = tool === 'dither' && selection.length ? filterSelectedPoints(symmetric, selection) : symmetric;
+      if (tool === 'pencil' && brushSize === 1) {
+        assertPixelPreviewWork(previewRef.current.length + constrained.length);
+        setPreview(pixelPerfectStrokePoints([...previewRef.current, ...constrained]));
+      } else setPreview(mergePixelPreviewPoints(previewRef.current, constrained));
+    } catch (error) {
+      notify(`${error instanceof Error ? error.message : 'Stroke preview could not be evaluated.'} Nothing was applied.`, 'warning');
+      void cancelGesture();
     }
   };
 
