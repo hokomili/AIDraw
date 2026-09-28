@@ -19,6 +19,18 @@ export function pixelGestureContextMatches(captured: PixelGestureContext, curren
     && captured.entityId === current.entityId && captured.tool === current.tool);
 }
 
+/** Release a resolved lock even when a newer intent has retired the waiting edit. */
+export async function runCurrentPixelLockAction(
+  pending: Promise<PendingPixelLockResult>,
+  isCurrent: () => boolean,
+  apply: () => Promise<boolean>,
+  release: (lockId: string) => Promise<unknown>,
+): Promise<boolean> {
+  const lock = await pending;
+  try { return lock.acquired && isCurrent() ? await apply() : false; }
+  finally { if (lock.lockId) await release(lock.lockId); }
+}
+
 export async function releasePendingPixelLocks(
   pendingLocks: readonly Promise<PendingPixelLockResult>[],
   releaseLock: (lockId: string) => Promise<unknown>,

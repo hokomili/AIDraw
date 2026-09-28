@@ -123,7 +123,7 @@ import { onionSkinLayers } from '../../common/onion-skin';
 import { effectiveSpriteSymmetry, expandSpriteSymmetry, withSpriteSymmetryAxes, withSpriteSymmetryMode } from '../../common/sprite-symmetry';
 import { renderedTilesetArtworkSize, resolveRenderedTilesetTileSource, tileAnimationFrameAt, tilesetTileSourceRect } from '../../common/tile-animation';
 import { composedVisibleTilemapLayers, tilemapLayerScreenTranslation, type ComposedTilemapLayer } from '../../common/tilemap-layer-composition';
-import { cancelPixelGesture, pixelGestureContextMatches, releasePendingPixelLocks, type PixelGestureContext } from '../../common/pixel-gesture';
+import { cancelPixelGesture, pixelGestureContextMatches, releasePendingPixelLocks, runCurrentPixelLockAction, type PixelGestureContext } from '../../common/pixel-gesture';
 import { pixelSelectionActionMatches, type PixelSelectionAction } from '../../common/pixel-selection-action';
 import { BoundedResourceCache } from '../../common/bounded-resource-cache';
 import { drawPixelSpriteRegion, pixelSpriteRegionPlan } from '../../common/pixel-sprite-render';
@@ -1481,6 +1481,23 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     }
   };
 
+  const editMapPoint = async (layerId: string, object: MapObject, label: string) => {
+    if (!tilemap || object.type === 'tile') return;
+    const action = beginSelectionAction();
+    if (!selectionActionCurrent(action)) return;
+    const next = structuredClone(tilemap); const layer = next.layers[layerId];
+    if (layer?.type !== 'object' || !layer.objects?.some((entry) => entry.id === object.id)) return;
+    layer.objects = layer.objects.map((entry) => entry.id === object.id ? object : entry);
+    try {
+      await runCurrentPixelLockAction(
+        window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [tilemap.id] }),
+        () => selectionActionCurrent(action),
+        () => applyGuarded(label, [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: tilemap.revision }], action.context.documentRevision),
+        (lockId) => window.aidraw.releaseHumanLock(lockId),
+      );
+    } catch { notify('Could not confirm the map-point update. Check the object before trying again.', 'warning'); }
+  };
+
   const onPointerDown = async (event: ReactPointerEvent<HTMLCanvasElement>) => {
     void cancelGesture();
     const selection = selectionRef.current;
@@ -1525,8 +1542,19 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       }
       if (hit) {
         const objectBounds = hit.object.type === 'tile' ? { x: hit.object.x - hit.object.width, y: hit.object.y - hit.object.height, width: hit.object.width * 2, height: hit.object.height * 2 } : mapObjectBounds(hit.object); const unitScale = tilemap.orientation === 'orthogonal' ? view.scale / tilemap.tileWidth : view.scale / Math.max(tilemap.tileWidth, tilemap.tileHeight); const handleThreshold = 9 / Math.max(0.001, unitScale); const pointIndex = selectedEntityId === hit.object.id && hit.object.type !== 'tile' && hit.object.points ? hit.object.points.findIndex((entry) => Math.hypot(hit.object.x + entry.x - hit.point.x, hit.object.y + entry.y - hit.point.y) <= handleThreshold) : -1; const atHandle = selectedEntityId === hit.object.id && (hit.object.type === 'tile' ? Boolean(hit.tilePlacement && Math.hypot(hit.rasterPoint.x - hit.tilePlacement.resizeHandle.x, hit.rasterPoint.y - hit.tilePlacement.resizeHandle.y) <= 9) : (hit.object.type === 'rectangle' || hit.object.type === 'ellipse') && Math.hypot(hit.point.x - (objectBounds.x + objectBounds.width), hit.point.y - (objectBounds.y + objectBounds.height)) <= handleThreshold);
-        if (hit.object.type !== 'tile' && selectedEntityId === hit.object.id && pointIndex >= 0 && event.ctrlKey) { const minimum = hit.object.type === 'polygon' ? 3 : 2; if (!hit.object.points || hit.object.points.length <= minimum) return; const next = structuredClone(tilemap); const layer = next.layers[hit.layer.id]; if (layer.type === 'object') { const object = deleteMapObjectPoint(hit.object, pointIndex); layer.objects = (layer.objects ?? []).map((entry) => entry.id === object.id ? object : entry); void (async () => { const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [tilemap.id] }); try { if (lock.acquired) await apply('Delete map object point', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: tilemap.revision }]); } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); } })(); } return; }
-        if (hit.object.type !== 'tile' && selectedEntityId === hit.object.id && pointIndex < 0 && event.altKey && hit.object.points) { const nearest = nearestMapObjectSegment(hit.object, hit.point); if (nearest && nearest.distance <= handleThreshold) { const next = structuredClone(tilemap); const layer = next.layers[hit.layer.id]; if (layer.type === 'object') { const object = insertMapObjectPoint(hit.object, nearest.segmentIndex, nearest.point); layer.objects = (layer.objects ?? []).map((entry) => entry.id === object.id ? object : entry); void (async () => { const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [tilemap.id] }); try { if (lock.acquired) await apply('Insert map object point', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: tilemap.revision }]); } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); } })(); } return; } }
+        if (hit.object.type !== 'tile' && selectedEntityId === hit.object.id && pointIndex >= 0 && event.ctrlKey) {
+          const minimum = hit.object.type === 'polygon' ? 3 : 2;
+          if (!hit.object.points || hit.object.points.length <= minimum) return;
+          void editMapPoint(hit.layer.id, deleteMapObjectPoint(hit.object, pointIndex), 'Delete map object point');
+          return;
+        }
+        if (hit.object.type !== 'tile' && selectedEntityId === hit.object.id && pointIndex < 0 && event.altKey && hit.object.points) {
+          const nearest = nearestMapObjectSegment(hit.object, hit.point);
+          if (nearest && nearest.distance <= handleThreshold) {
+            void editMapPoint(hit.layer.id, insertMapObjectPoint(hit.object, nearest.segmentIndex, nearest.point), 'Insert map object point');
+            return;
+          }
+        }
         if (hit.object.type === 'tile') {
           try { requireWritableTileObject(tilemap, hit.layer.id, hit.object.id); }
           catch (error) { notify(`${error instanceof Error ? error.message : 'This tile object is not writable.'} Nothing was moved or resized.`, 'warning'); return; }

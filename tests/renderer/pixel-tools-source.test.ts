@@ -2,6 +2,20 @@ import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 
 describe('pixel tool renderer wiring', () => {
+  it('routes both discrete map-point shortcuts through current-command lock ownership and a captured document revision', async () => {
+    const source = await readFile(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
+    const start = source.indexOf('const editMapPoint = async');
+    expect(start).toBeGreaterThan(-1);
+    const edit = source.slice(start, source.indexOf('const onPointerDown = async', start));
+    expect(edit).toContain('const action = beginSelectionAction()');
+    expect(edit).toContain('runCurrentPixelLockAction(');
+    expect(edit).toContain('() => selectionActionCurrent(action)');
+    expect(edit).toContain('expectedRevision: tilemap.revision }], action.context.documentRevision)');
+    expect(edit).toContain('window.aidraw.releaseHumanLock(lockId)');
+    expect(source.includes("editMapPoint(hit.layer.id, deleteMapObjectPoint(hit.object, pointIndex), 'Delete map object point')")).toBe(true);
+    expect(source.includes("editMapPoint(hit.layer.id, insertMapObjectPoint(hit.object, nearest.segmentIndex, nearest.point), 'Insert map object point')")).toBe(true);
+  });
+
   it('uses shared bounded kernels and compact region commits', async () => {
     const source = await readFile(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
     expect(source).toContain('floodPixelRegion');

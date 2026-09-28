@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+September 28 map-point correction: queued Ctrl-delete and Alt-insert stop when the user changes target or cancels the command, and document revision guards cover changes after dispatch. Thirty-six distinct focused checks, typecheck and lint pass. Native acceptance and feature statuses remain unchanged. Tile-object placement has the same remaining command/completion ownership gap and is the next source correction.
+
 September 28 stamp action correction: pending file/copy/apply actions hold their input and ignore old dialog replies; file imports still require explicit review. Captures/imports/deletions cannot replace newer stamp choices, and scope changes retire obsolete dialogs. Tile built-ins do not redirect library edits to pixel stamps. Twenty-seven focused checks, typecheck and lint pass. Native acceptance and feature statuses remain unchanged; map-object point shortcuts and their lock waits are the next review.
 
 September 28 stamp-choice correction: Built-in plus remains selectable when saved stamps exist, and both stamp menus distinguish built-ins from every saved ID. Explicit built-in choice survives library changes; established first-stamp fallback remains for initial/missing saved choices. Fifteen distinct focused checks, typecheck and lint pass. Native acceptance and feature statuses remain unchanged; delayed stamp-library/capture replies are the next source review.
