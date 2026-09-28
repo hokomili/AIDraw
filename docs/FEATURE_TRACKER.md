@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+September 29 shared-symmetry correction: bitmap text and other callers cannot multiply admitted source cells into an unbounded reflected array. Exact ordering/final values remain, with no intermediate full variant array. Twelve focused checks, typecheck/lint and portability pass. Native acceptance and statuses remain unchanged. Next source correction: Clear/Select All do not currently retire an active or waiting drawing gesture.
+
 September 29 stroke-preview correction: oversized paths/brushes/stamps fail before expansion, accumulated unique previews stay bounded, and ordinary brush revisits no longer multiply retained cells. Pixel-perfect pencil order is preserved. Thirty-four distinct focused checks, typecheck and lint pass; native acceptance and feature statuses remain unchanged. The next source check covers symmetry expansion outside pointer previews, including bitmap text.
 
 September 28 dither-preview correction: selection membership no longer scans the full selection for each brush sample. Five focused checks, typecheck and lint pass. The reproduced 10,000-cell/1,000-point callback dropped from 9,500,500 selected-coordinate reads to 10,000, with exact output preserved. This is a source work-count result, not native latency acceptance. Remaining stroke/stamp preview allocation is next.

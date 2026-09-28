@@ -38,6 +38,16 @@ function fixture(tool: string) {
 }
 
 describe('production preview allocation admission (source, not native dispatch)', () => {
+  it('refuses oversized bitmap-text symmetry before requesting a lock or dispatching a paint', async () => {
+    const point = { x: 1, y: 2 }; const acquireHumanLock = vi.fn(); const applySelectionAction = vi.fn();
+    const cells = Array.from({ length: 250001 }, (_, index) => ({ x: index % 501, y: Math.floor(index / 501) }));
+    const paint = handler('addBitmapText', { bitmapTextPoint: point, bitmapTextPointRef: { current: point }, activeFrameId: 'frame', document: { bitmapFonts: [{ id: 'font' }] }, sprite: {}, beginSelectionAction: () => ({}), selectionActionCurrent: () => true,
+      bitmapTextCells: () => cells, withSymmetry: (points: { x: number; y: number }[]) => expandSpriteSymmetry(points, { mode: 'both', horizontalAxis: 0, verticalAxis: 0 }), window: { aidraw: { acquireHumanLock } }, applySelectionAction,
+    });
+    await expect(paint({ text: 'large text', fontId: 'font' })).rejects.toThrow(/Symmetry expansion is limited/);
+    expect(acquireHumanLock).not.toHaveBeenCalled(); expect(applySelectionAction).not.toHaveBeenCalled(); expect(cells).toHaveLength(250001);
+  });
+
   it('cancels an over-budget release gesture synchronously and releases its delayed lock without committing', async () => {
     const f = fixture('line'); let resolve!: (value: { acquired: boolean; lockId: string }) => void;
     const pending = new Promise<{ acquired: boolean; lockId: string }>((yes) => { resolve = yes; });

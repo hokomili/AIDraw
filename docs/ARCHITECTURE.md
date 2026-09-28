@@ -1,5 +1,7 @@
 # Architecture
 
+Shared symmetry expansion now checks its one-million authored-variant ceiling before reading or copying source points, including the no-symmetry copy path. Reflected points stream directly into the ordered final-value map instead of first building a complete intermediate variant array. This covers bitmap-text painting and other non-pointer callers as well as preview callers; text exceeding the bound fails before acquiring a paint lock.
+
 Stroke preview construction validates safe integer endpoints and bounds line/shape, stamp, brush and symmetry expansion before allocating their samples. Each expansion and retained preview is capped at one million cells; estimates count authored work before clipping or overlap removal. A refusal synchronously cancels the entire draft and releases its pending lock, preventing pointer release from committing a truncated stroke. Ordinary brushes and stamp previews merge by coordinate with first-position/last-value semantics; the one-pixel pixel-perfect pencil retains ordered revisits within its separate buffer cap.
 
 Dither preview membership uses an index keyed by the immutable selection array, reading each selected cell once when that index is built. Later preview points use coordinate lookup while retaining their order, repeated samples and attributes. Weak source keys allow obsolete indexes to be collected with their selection arrays; the lookup uses the synchronous current selection even before a renderer refresh.

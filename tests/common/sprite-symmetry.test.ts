@@ -10,6 +10,21 @@ import {
 } from '../../src/common/sprite-symmetry';
 
 describe('human-local sprite symmetry', () => {
+  it.each(['none', 'horizontal', 'vertical', 'both'] as const)('bounds %s expansion before reading or allocating authored cells', (mode) => {
+    const copies = mode === 'both' ? 4 : mode === 'none' ? 1 : 2;
+    const points = new Array<{ x: number; y: number }>(Math.floor(1000000 / copies) + 1);
+    let reads = 0;
+    Object.defineProperty(points, 0, { get() { reads += 1; throw new Error('Read before admission'); } });
+    expect(() => expandSpriteSymmetry(points, { mode, horizontalAxis: 0, verticalAxis: 0 })).toThrow(/Symmetry expansion is limited/);
+    expect(reads).toBe(0);
+  });
+
+  it('admits exactly one million authored variants and retains the final overlapping value', () => {
+    const points = Array.from({ length: 250000 }, (_, index) => ({ x: 0, y: 0, index }));
+    expect(expandSpriteSymmetry(points, { mode: 'both', horizontalAxis: 0, verticalAxis: 0 })).toEqual([{ x: 0, y: 0, index: 249999 }]);
+    expect(points[0].index).toBe(0);
+  });
+
   it('preserves the predecessor centered reflection exactly for odd and even sprites', () => {
     const preferences = withSpriteSymmetryMode({ mode: DEFAULT_SPRITE_SYMMETRY_PREFERENCES.mode, bindings: [] }, 'both');
     for (const [width, height] of [[5, 3], [6, 4]]) {

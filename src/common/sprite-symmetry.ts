@@ -3,6 +3,7 @@ export type SpriteSymmetryMode = (typeof SPRITE_SYMMETRY_MODES)[number];
 
 export const MAX_SPRITE_SYMMETRY_BINDINGS = 128;
 export const MAX_SPRITE_SYMMETRY_ID_LENGTH = 256;
+export const MAX_SPRITE_SYMMETRY_CELLS = 1_000_000;
 
 export interface SpriteSymmetryAxisBinding {
   documentId: string;
@@ -136,19 +137,20 @@ export function expandSpriteSymmetry<T extends { x: number; y: number }>(
   points: readonly T[],
   symmetry: Pick<EffectiveSpriteSymmetry, 'mode' | 'horizontalAxis' | 'verticalAxis'>,
 ): T[] {
+  const copies = symmetry.mode === 'none' ? 1 : symmetry.mode === 'both' ? 4 : 2;
+  if (points.length > Math.floor(MAX_SPRITE_SYMMETRY_CELLS / copies)) throw new Error('Symmetry expansion is limited to one million authored cells. Reduce the artwork or turn off a symmetry axis.');
   if (symmetry.mode === 'none') return points.map((point) => ({ ...point }));
-  const expanded: T[] = [];
-  for (const point of points) {
-    expanded.push({ ...point });
-    if (symmetry.mode === 'horizontal' || symmetry.mode === 'both') expanded.push({ ...point, x: 2 * symmetry.horizontalAxis - point.x });
-    if (symmetry.mode === 'vertical' || symmetry.mode === 'both') expanded.push({ ...point, y: 2 * symmetry.verticalAxis - point.y });
-    if (symmetry.mode === 'both') expanded.push({ ...point, x: 2 * symmetry.horizontalAxis - point.x, y: 2 * symmetry.verticalAxis - point.y });
-  }
   const unique = new Map<string, T>();
-  for (const point of expanded) {
+  const retain = (point: T) => {
     const key = `${point.x},${point.y}`;
     if (unique.has(key)) unique.delete(key);
     unique.set(key, point);
+  };
+  for (const point of points) {
+    retain({ ...point });
+    if (symmetry.mode === 'horizontal' || symmetry.mode === 'both') retain({ ...point, x: 2 * symmetry.horizontalAxis - point.x });
+    if (symmetry.mode === 'vertical' || symmetry.mode === 'both') retain({ ...point, y: 2 * symmetry.verticalAxis - point.y });
+    if (symmetry.mode === 'both') retain({ ...point, x: 2 * symmetry.horizontalAxis - point.x, y: 2 * symmetry.verticalAxis - point.y });
   }
   return [...unique.values()];
 }
