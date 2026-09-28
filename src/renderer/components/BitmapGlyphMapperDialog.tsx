@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { bitmapFontCharacterError, minimumBitmapFontLineHeight, resolveBitmapFontId, type BitmapFont, type BitmapGlyphCapture } from '@aidraw/core';
 import { EditorDialog } from './EditorDialog';
 
@@ -34,6 +34,7 @@ export function BitmapGlyphMapperDialog({
   const [advance, setAdvance] = useState(String(capture?.glyph.advance ?? 1));
   const [lineHeight, setLineHeight] = useState(String(initialFont ? Math.max(initialFont.lineHeight, minimumBitmapFontLineHeight(initialFont, capture?.glyph)) : capture?.glyph.rows.length ?? 1));
   const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
   const [submitError, setSubmitError] = useState<string>();
   const font = fonts.find((entry) => entry.id === resolvedFontId);
   const minimumLineHeight = font ? minimumBitmapFontLineHeight(font, capture?.glyph) : capture?.glyph.rows.length ?? 1;
@@ -63,15 +64,17 @@ export function BitmapGlyphMapperDialog({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (validationError || !font || !capture) return;
+    if (validationError || !font || !capture || pending.current) return;
+    pending.current = true;
     setBusy(true); setSubmitError(undefined);
     try {
       const applied = await onSubmit({ fontId: font.id, character, advance: Number(advance), lineHeight: Number(lineHeight) });
       if (!applied) setSubmitError('The glyph mapping was not applied. The document was left unchanged.');
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'The glyph mapping could not be applied.');
-    } finally { setBusy(false); }
+    } finally { pending.current = false; setBusy(false); }
   };
+  const change = (update: () => void) => { if (!pending.current) { update(); setSubmitError(undefined); } };
 
   const replacing = Boolean(font?.glyphs[character]);
   return (
@@ -81,13 +84,13 @@ export function BitmapGlyphMapperDialog({
       className="bitmap-glyph-mapper-dialog"
       onClose={onClose}
     >
-      <form onSubmit={(event) => void submit(event)}>
+      <form aria-busy={busy} onSubmit={(event) => void submit(event)}>
         <div className="entry-dialog-body bitmap-glyph-mapper-body">
           <div className="bitmap-glyph-map-fields">
-            <label className="dialog-field"><span>Font asset</span><select autoFocus value={font?.id ?? ''} onChange={(event) => { onSelectedFontChange?.(event.target.value); setSubmitError(undefined); }}>{fonts.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
-            <label className="dialog-field"><span>Character</span><input aria-label="Bitmap glyph character" value={character} maxLength={4} onChange={(event) => { setCharacter(event.target.value); setSubmitError(undefined); }} aria-invalid={Boolean(bitmapFontCharacterError(character))} /></label>
-            <label className="dialog-field"><span>Advance</span><input aria-label="Bitmap glyph advance" type="number" min={1} max={128} value={advance} onChange={(event) => { setAdvance(event.target.value); setSubmitError(undefined); }} /></label>
-            <label className="dialog-field"><span>Line height</span><input aria-label="Bitmap font line height" type="number" min={minimumLineHeight} max={128} value={lineHeight} onChange={(event) => { setLineHeight(event.target.value); setSubmitError(undefined); }} /></label>
+            <label className="dialog-field"><span>Font asset</span><select autoFocus value={font?.id ?? ''} disabled={busy} onChange={(event) => change(() => onSelectedFontChange?.(event.target.value))}>{fonts.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
+            <label className="dialog-field"><span>Character</span><input aria-label="Bitmap glyph character" value={character} maxLength={4} readOnly={busy} onChange={(event) => change(() => setCharacter(event.target.value))} aria-invalid={Boolean(bitmapFontCharacterError(character))} /></label>
+            <label className="dialog-field"><span>Advance</span><input aria-label="Bitmap glyph advance" type="number" min={1} max={128} value={advance} readOnly={busy} onChange={(event) => change(() => setAdvance(event.target.value))} /></label>
+            <label className="dialog-field"><span>Line height</span><input aria-label="Bitmap font line height" type="number" min={minimumLineHeight} max={128} value={lineHeight} readOnly={busy} onChange={(event) => change(() => setLineHeight(event.target.value))} /></label>
           </div>
           {capture && <div className="bitmap-glyph-capture-preview">
             <svg role="img" aria-label={`Captured glyph preview, ${capture.glyph.width} by ${capture.glyph.rows.length} pixels`} viewBox={`0 0 ${capture.glyph.width} ${capture.glyph.rows.length}`} shapeRendering="crispEdges">
