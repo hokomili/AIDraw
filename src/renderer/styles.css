@@ -489,6 +489,7 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .field > span { font-size: var(--ui-type-caption); }
 .field input, .field select, .field textarea { font-size: var(--ui-type-label); }
 .export-scale-control select, .all-tabs-batch-actions button { min-height: var(--ui-hit-secondary); font-size: var(--ui-type-caption); }
+.all-tabs-batch-actions button[aria-disabled="true"] { opacity: 0.55; cursor: default; }
 .object-inspector > .section-heading button,
 .align-grid button,
 .paint-actions button,

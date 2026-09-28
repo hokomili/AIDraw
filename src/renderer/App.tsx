@@ -985,7 +985,9 @@ function DocumentTabs() {
   const snapshot = useEditorStore((state) => state.snapshot);
   const activate = useEditorStore((state) => state.activate);
   const notify = useEditorStore((state) => state.notify);
-  const closePendingRef = useRef(false);
+  const fileActionPendingRef = useRef(false);
+  const fileActionsMountedRef = useRef(true);
+  const [fileActionPending, setFileActionPending] = useState(false);
   const [creating, setCreating] = useState<NewDocumentKind>();
   const [showAll, setShowAll] = useState(false);
   const [batchExporting, setBatchExporting] = useState(false);
@@ -996,13 +998,18 @@ function DocumentTabs() {
   const allTabsRef = useRef<HTMLDivElement>(null);
   const allTabsButtonRef = useRef<HTMLButtonElement>(null);
   const allTabsMenuRef = useRef<HTMLDivElement>(null);
-  const focusAfterCloseRef = useRef(false);
+  const focusAfterCloseRef = useRef<string | undefined>(undefined);
   const allTabsMenuId = useId();
-  const documents = snapshot?.documents ?? [];
+  const documents = useMemo(() => snapshot?.documents ?? [], [snapshot?.documents]);
   const resolvedAllTabsFocusIndex = Math.min(
     allTabsFocusIndex,
     Math.max(0, documents.length + 2),
   );
+
+  useEffect(() => {
+    fileActionsMountedRef.current = true;
+    return () => { fileActionsMountedRef.current = false; };
+  }, []);
 
   useEffect(
     () =>
@@ -1083,15 +1090,19 @@ function DocumentTabs() {
   }, [documents.length, snapshot?.activeDocumentId]);
 
   useEffect(() => {
-    if (!focusAfterCloseRef.current) return;
-    focusAfterCloseRef.current = false;
+    const closingId = focusAfterCloseRef.current;
+    if (!closingId || documents.some((entry) => entry.id === closingId)) return;
     const frame = window.requestAnimationFrame(() => {
+      if (focusAfterCloseRef.current !== closingId) return;
+      focusAfterCloseRef.current = undefined;
+      const focused = globalThis.document.activeElement;
+      if (focused && focused !== globalThis.document.body && focused.isConnected) return;
       viewportRef.current
         ?.querySelector<HTMLButtonElement>('.document-tab[tabindex="0"]')
         ?.focus();
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [documents.length, snapshot?.activeDocumentId]);
+  }, [documents]);
 
   useEffect(() => {
     if (!showAll) return;
@@ -1132,26 +1143,45 @@ function DocumentTabs() {
   };
 
   const closeDocumentTab = async (documentId: string, restoreFocus: boolean) => {
-    if (closePendingRef.current) return;
-    closePendingRef.current = true;
-    if (restoreFocus) focusAfterCloseRef.current = true;
+    if (!fileActionsMountedRef.current || fileActionPendingRef.current) return;
+    fileActionPendingRef.current = true;
+    setFileActionPending(true);
+    if (restoreFocus) focusAfterCloseRef.current = documentId;
     try {
       const result = await window.aidraw.closeDocument(documentId);
+      if (!fileActionsMountedRef.current) return;
       if (!result.closed) {
-        if (restoreFocus) focusAfterCloseRef.current = false;
+        if (focusAfterCloseRef.current === documentId) focusAfterCloseRef.current = undefined;
         if (result.reason && result.reason !== "cancelled") notify(result.reason, "warning");
       }
     } catch {
-      if (restoreFocus) focusAfterCloseRef.current = false;
-      notify("Closing could not be confirmed. Check the open documents before trying again.", "warning");
+      if (focusAfterCloseRef.current === documentId) focusAfterCloseRef.current = undefined;
+      if (fileActionsMountedRef.current) notify("Closing could not be confirmed. Check the open documents before trying again.", "warning");
     } finally {
-      closePendingRef.current = false;
+      fileActionPendingRef.current = false;
+      if (fileActionsMountedRef.current) setFileActionPending(false);
     }
   };
 
   const closeAllTabs = (restoreFocus: boolean) => {
     if (restoreFocus) allTabsButtonRef.current?.focus();
     setShowAll(false);
+  };
+
+  const runBatchFileAction = async (action: "save" | "close") => {
+    if (!fileActionsMountedRef.current || fileActionPendingRef.current) return;
+    fileActionPendingRef.current = true;
+    setFileActionPending(true);
+    closeAllTabs(true);
+    try {
+      const result = await (action === "save" ? window.aidraw.saveAllDocuments() : window.aidraw.closeAllDocuments());
+      if (fileActionsMountedRef.current && !result.cancelled) setBatchReport({ title: action === "save" ? "Save All complete" : "Close All complete", result });
+    } catch {
+      if (fileActionsMountedRef.current) notify(action === "save" ? "Save All completion could not be confirmed. Check the drawings and their files before trying again." : "Close All completion could not be confirmed. Check the open documents before trying again.", "warning");
+    } finally {
+      fileActionPendingRef.current = false;
+      if (fileActionsMountedRef.current) setFileActionPending(false);
+    }
   };
 
   const toggleAllTabs = () => {
@@ -1327,7 +1357,7 @@ function DocumentTabs() {
                 </button>
               ))}
             </div>
-            <div className="all-tabs-batch-actions" role="group" aria-label="All-document actions"><button type="button" role="menuitem" tabIndex={resolvedAllTabsFocusIndex === documents.length ? 0 : -1} onClick={async () => { closeAllTabs(true); const result = await window.aidraw.saveAllDocuments(); if (!result.cancelled) setBatchReport({ title: "Save All complete", result }); }}><Save size={13} /> Save all</button><button type="button" role="menuitem" tabIndex={resolvedAllTabsFocusIndex === documents.length + 1 ? 0 : -1} onClick={() => { closeAllTabs(true); setBatchExporting(true); }}><Download size={13} /> Batch export</button><button type="button" role="menuitem" tabIndex={resolvedAllTabsFocusIndex === documents.length + 2 ? 0 : -1} className="is-danger" onClick={async () => { closeAllTabs(true); const result = await window.aidraw.closeAllDocuments(); if (!result.cancelled) setBatchReport({ title: "Close All complete", result }); }}><X size={13} /> Close all</button></div>
+            <div className="all-tabs-batch-actions" role="group" aria-label="All-document actions"><button type="button" role="menuitem" tabIndex={resolvedAllTabsFocusIndex === documents.length ? 0 : -1} aria-disabled={fileActionPending} onClick={() => void runBatchFileAction("save")}><Save size={13} /> Save all</button><button type="button" role="menuitem" tabIndex={resolvedAllTabsFocusIndex === documents.length + 1 ? 0 : -1} onClick={() => { closeAllTabs(true); setBatchExporting(true); }}><Download size={13} /> Batch export</button><button type="button" role="menuitem" tabIndex={resolvedAllTabsFocusIndex === documents.length + 2 ? 0 : -1} className="is-danger" aria-disabled={fileActionPending} onClick={() => void runBatchFileAction("close")}><X size={13} /> Close all</button></div>
           </div>
         )}
       </div>
@@ -1349,7 +1379,7 @@ function DocumentTabs() {
           />
         )}
         {batchExporting && <BatchExportDialog documentCount={documents.length} onClose={() => setBatchExporting(false)} />}
-        {batchReport && <BatchResultDialog title={batchReport.title} result={batchReport.result} onClose={() => setBatchReport(undefined)} />}
+        {batchReport && !creating && !batchExporting && <BatchResultDialog title={batchReport.title} result={batchReport.result} onClose={() => setBatchReport(undefined)} />}
       </div>
     </div>
   );
