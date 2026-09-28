@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Brush-preset source admission
+
+Each brush-preset opening retains its document ID, revision and cloned custom-brush library. Save and Delete construct replacements from that opening and pass its exact source to canonical confirmation. Document changes and later openings retire previous callbacks; late completion cannot close a newer editor or retarget its brush selection. Refusal retains the opening. This source boundary preserves illustration behavior alongside the sprite workflow work.
+
 ### Current dither preference transitions
 
 Dither configuration, preset Save/Apply/Delete, and phase confirmation read the current human-local preference store at action time. Consecutive actions merge with the latest settings rather than replacing them with a prior render snapshot. Phase text uses synchronous draft storage; commit reads that latest draft, preserves changes to the other axis, and retains the existing authority check that cancels a draft after its matrix/value source changes. Reset reads current normalized settings. Persistence, preset limits and indexed-paint kernels are unchanged.
@@ -579,3 +583,6 @@ September 29 dither input and preset-dialog ownership: 14 distinct focused dithe
 
 
 September 29 current dither preference transitions: 19 focused context/settings/common/store checks plus typecheck/lint and portability for 821 tracked + 1 untracked paths pass. Five predecessor cases reproduce Save reverting coverage, consecutive deletion restoring a preset, a setting edit undoing preset application, phase commit reading old text, and phase reset using old authority. The multi-axis case first fails on X; the authority case preserves canonical settings but fails at local draft reset. Final cases use the actual extracted ContextBar handlers with in-process state plus existing preference/store checks. Native key input, paint output and restart acceptance remain deferred.
+
+
+September 29 brush-preset source admission: 16 distinct focused source/library checks plus typecheck/lint and portability for 822 tracked + 1 untracked paths pass. Five predecessor cases reproduce newer-library replacement, missing delete source, old-document dispatch, late Save closing a later opening, and absent captured source metadata. The metadata case stops before its independent-clone assertion. Added cases preserve refusal, confirm selection only on success and suppress late deletion fallback in another document. These extracted ContextBar callback checks do not exercise native controls or canonical IPC; release and installed acceptance remain separate.

@@ -1822,8 +1822,8 @@ function BrushPresetDialog({
 }: {
   initial: RasterBrushPreset;
   canDelete: boolean;
-  onSave: (preset: RasterBrushPreset) => Promise<void>;
-  onDelete: () => Promise<void>;
+  onSave: (preset: RasterBrushPreset) => Promise<boolean>;
+  onDelete: () => Promise<boolean>;
   onClose: () => void;
 }) {
   const [preset, setPreset] = useState(() => structuredClone(initial));
@@ -1903,7 +1903,14 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
   const canvasAnimation = useEditorStore((state) => state.canvasAnimation);
   const apply = useEditorStore((state) => state.apply);
   const notify = useEditorStore((state) => state.notify);
-  const [brushEditor, setBrushEditor] = useState<{ preset: RasterBrushPreset; existing: boolean }>();
+  const [brushEditor, setBrushEditor, brushEditorRef] = usePointerState<{
+    preset: RasterBrushPreset; existing: boolean; openingId: string;
+    sourceDocumentId: string; sourceRevision: number; sourcePresets: RasterBrushPreset[];
+  } | undefined>(undefined);
+  useLayoutEffect(() => {
+    setBrushEditor(undefined);
+    return () => { brushEditorRef.current = undefined; };
+  }, [document.id, document.kind, brushEditorRef, setBrushEditor]);
   const [brushLibraryOpen, setBrushLibraryOpen] = useState(false);
   const [ditherPresetsOpen, setDitherPresetsOpen] = useState(false);
   const isBrush = [
@@ -1928,10 +1935,13 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
     setBrushPreset(id); setSize(preset.size); setOpacity(preset.opacity);
   };
   const openBrushEditor = () => {
-    const source = resolveRasterBrushPreset(brushPreset, customBrushes);
-    setBrushEditor(activeCustomBrush
-      ? { preset: source, existing: true }
-      : { preset: { ...source, id: createId("brush-preset"), name: `${source.name} custom` }, existing: false });
+    if (document.kind !== "illustration" || useEditorStore.getState().snapshot?.activeDocument?.id !== document.id) return;
+    const source = structuredClone(resolveRasterBrushPreset(brushPreset, customBrushes));
+    setBrushEditor({
+      preset: activeCustomBrush ? source : { ...source, id: createId("brush-preset"), name: `${source.name} custom` },
+      existing: Boolean(activeCustomBrush), openingId: createId("brush-dialog"),
+      sourceDocumentId: document.id, sourceRevision: document.revision, sourcePresets: structuredClone(customBrushes),
+    });
   };
   const updateDitherConfiguration = (update: Partial<OrderedDitherConfiguration>): boolean => {
     const orderedDitherPreferences = useEditorStore.getState().orderedDitherPreferences;
@@ -2097,20 +2107,28 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
       onClose={() => setDitherPresetsOpen(false)}
     />}
     {brushEditor && document.kind === "illustration" && <BrushPresetDialog
-      key={brushEditor.preset.id}
+      key={brushEditor.openingId}
       initial={brushEditor.preset}
       canDelete={brushEditor.existing}
-      onClose={() => setBrushEditor(undefined)}
+      onClose={() => setBrushEditor((current) => current === brushEditor ? undefined : current)}
       onSave={async (preset) => {
+        if (brushEditorRef.current !== brushEditor || useEditorStore.getState().snapshot?.activeDocument?.id !== brushEditor.sourceDocumentId) return false;
         const normalized = { ...preset, name: preset.name.trim() };
-        const presets = brushEditor.existing ? customBrushes.map((entry) => entry.id === normalized.id ? normalized : entry) : [...customBrushes, normalized];
-        if (await apply(brushEditor.existing ? "Edit custom brush" : "Create custom brush", [{ kind: "illustration.brush-presets.replace", presets }])) {
+        const presets = brushEditor.existing ? brushEditor.sourcePresets.map((entry) => entry.id === normalized.id ? normalized : entry) : [...brushEditor.sourcePresets, normalized];
+        const applied = await apply(brushEditor.existing ? "Edit custom brush" : "Create custom brush", [{ kind: "illustration.brush-presets.replace", presets }], brushEditor.sourceDocumentId, brushEditor.sourceRevision);
+        if (applied && brushEditorRef.current === brushEditor && useEditorStore.getState().snapshot?.activeDocument?.id === brushEditor.sourceDocumentId) {
           setBrushPreset(normalized.id); setSize(normalized.size); setOpacity(normalized.opacity);
-          setBrushEditor(undefined);
+          setBrushEditor((current) => current === brushEditor ? undefined : current);
         }
+        return applied;
       }}
       onDelete={async () => {
-        if (await apply("Delete custom brush", [{ kind: "illustration.brush-presets.replace", presets: customBrushes.filter((entry) => entry.id !== brushEditor.preset.id) }])) { chooseBrush("hard-round"); setBrushEditor(undefined); }
+        if (brushEditorRef.current !== brushEditor || useEditorStore.getState().snapshot?.activeDocument?.id !== brushEditor.sourceDocumentId) return false;
+        const applied = await apply("Delete custom brush", [{ kind: "illustration.brush-presets.replace", presets: brushEditor.sourcePresets.filter((entry) => entry.id !== brushEditor.preset.id) }], brushEditor.sourceDocumentId, brushEditor.sourceRevision);
+        if (applied && brushEditorRef.current === brushEditor && useEditorStore.getState().snapshot?.activeDocument?.id === brushEditor.sourceDocumentId) {
+          chooseBrush("hard-round"); setBrushEditor((current) => current === brushEditor ? undefined : current);
+        }
+        return applied;
       }}
     />}
     {brushLibraryOpen && document.kind === "illustration" && <BrushLibraryDialog
