@@ -352,6 +352,11 @@ export type WorkspaceEvent =
   | { type: 'job'; job: AsyncJob }
   | { type: 'interchange-report'; report: InterchangeReport };
 
+export interface ClipboardSelectionSource {
+  documentId: Id;
+  revision: number;
+}
+
 export interface AIDrawDesktopAPI {
   bootstrap(): Promise<EditorBootstrapSnapshot>;
   newDocument(options: NewDocumentOptions): Promise<WorkspaceSnapshot>;
@@ -394,7 +399,7 @@ export interface AIDrawDesktopAPI {
   selectSpriteSheet(): Promise<{ selection?: SpriteSheetSelection; cancelled?: boolean }>;
   importSpriteSheet(selectionId: Id, options: SpriteSheetSliceOptions): Promise<SpriteSheetImportResult>;
   exportActiveDocument(format: ExportFormat, options?: ExportOptions): Promise<{ exported: boolean; filePath?: string; warnings: string[]; reportId?: Id; cancelled?: boolean }>;
-  copySelection(objectIds: Id[]): Promise<{ copied: boolean; kind?: string }>;
+  copySelection(objectIds: Id[], source?: ClipboardSelectionSource): Promise<{ copied: boolean; kind?: string }>;
   pasteClipboard(): Promise<ApplyTransactionResponse>;
   writeClipboardText(text: string): Promise<{ copied: true }>;
   writePixelSelectionClipboard(fragment: PixelSelectionFragment): Promise<{ copied: true }>;

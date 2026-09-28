@@ -216,6 +216,7 @@ import { documentTabFocusIndex } from "./document-tabs";
 import { menuFocusIndex } from "./popover-navigation";
 import { resolveScopedAnimationTagId, type ScopedAnimationTagSelection } from "./animation-tag-timeline";
 import { shortcutHelpRequested, toolRailFocusIndex } from "./shortcuts";
+import { createIllustrationClipboardActions } from "./illustration-clipboard";
 import {
   shortcutActionForEvent,
   shortcutActionIdForTool,
@@ -5917,6 +5918,11 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const clipboardActions = createIllustrationClipboardActions({
+      getState: useEditorStore.getState,
+      subscribe: useEditorStore.subscribe,
+      copySelection: (ids, source) => window.aidraw.copySelection(ids, source),
+    });
     const onKey = (event: KeyboardEvent) => {
       if (globalThis.document.querySelector('[aria-modal="true"]')) return;
       if (
@@ -5935,6 +5941,7 @@ export function App() {
         return;
       }
       if (event.key === "Delete" || event.key === "Backspace") {
+        clipboardActions.cancel();
         const state = useEditorStore.getState();
         const active = state.snapshot?.activeDocument;
         if (active?.kind === "pixel") {
@@ -5959,6 +5966,7 @@ export function App() {
         return;
       }
       if (event.key === "Escape") {
+        clipboardActions.cancel();
         const active = useEditorStore.getState().snapshot?.activeDocument;
         if (active?.kind === "pixel") window.dispatchEvent(new CustomEvent("aidraw:pixel-selection-command", { detail: "clear" }));
         return;
@@ -5973,12 +5981,14 @@ export function App() {
         void useEditorStore.getState().open();
       }
       if (event.key.toLowerCase() === "z") {
+        clipboardActions.cancel();
         event.preventDefault();
         void (event.shiftKey
           ? useEditorStore.getState().redo()
           : useEditorStore.getState().undo());
       }
       if (event.key.toLowerCase() === "y") {
+        clipboardActions.cancel();
         event.preventDefault();
         void useEditorStore.getState().redo();
       }
@@ -5990,30 +6000,10 @@ export function App() {
           window.dispatchEvent(new CustomEvent("aidraw:pixel-selection-command", { detail: event.key.toLowerCase() === "x" ? "cut" : "copy" }));
           return;
         }
-        void window.aidraw
-          .copySelection(state.selectedEntityIds)
-          .then((result) => {
-            if (result.copied)
-              state.notify("Copied editable artwork, SVG, and PNG.", "success");
-          });
-        if (event.key.toLowerCase() === "x") {
-          const active = state.snapshot?.activeDocument;
-          if (active?.kind === "illustration") {
-            void state.apply(
-              "Cut objects",
-              state.selectedEntityIds
-                .filter((id) => active.objects[id])
-                .map((id) => ({
-                  kind: "illustration.object.delete",
-                  objectId: id,
-                  expectedRevision: active.objects[id].revision,
-                })),
-            );
-            state.setSelectedEntities([]);
-          }
-        }
+        if (!event.repeat) void clipboardActions.copy(event.key.toLowerCase() === "x");
       }
       if (event.key.toLowerCase() === "v") {
+        clipboardActions.cancel();
         event.preventDefault();
         if (useEditorStore.getState().snapshot?.activeDocument?.kind === "pixel") {
           window.dispatchEvent(new CustomEvent("aidraw:pixel-selection-command", { detail: "paste" }));
@@ -6038,7 +6028,7 @@ export function App() {
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => { window.removeEventListener("keydown", onKey); clipboardActions.dispose(); };
   }, [cancelInspectorResize]);
 
   const title = useMemo(

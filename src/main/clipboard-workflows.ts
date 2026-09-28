@@ -14,7 +14,7 @@ import {
   type PaletteEntry,
   type PixelDocument,
 } from '@aidraw/core';
-import type { ApplyTransactionResponse, PixelSelectionClipboardReadResult, PixelSelectionPngPasteRequest } from '../common/contracts';
+import type { ApplyTransactionResponse, ClipboardSelectionSource, PixelSelectionClipboardReadResult, PixelSelectionPngPasteRequest } from '../common/contracts';
 import {
   MAX_FRAGMENT_BYTES,
   exportIllustrationFragment,
@@ -298,8 +298,22 @@ export function clipboardPngAsset(input: ClipboardPng): DocumentAsset {
 export async function copySelectionToClipboard(
   dependencies: ClipboardWorkflowDependencies,
   objectIds: string[],
+  source?: unknown,
 ): Promise<{ copied: boolean; kind?: string }> {
+  if (source !== undefined) {
+    const expected = source as Partial<ClipboardSelectionSource> | null;
+    if (!expected || typeof expected !== 'object' || Array.isArray(expected)
+      || typeof expected.documentId !== 'string' || !expected.documentId
+      || !Number.isSafeInteger(expected.revision) || expected.revision! < 0
+      || Object.keys(expected).some((key) => key !== 'documentId' && key !== 'revision')) {
+      throw new Error('Clipboard source must identify an exact document and revision.');
+    }
+  }
   const document = dependencies.getActiveDocument();
+  const expected = source as ClipboardSelectionSource | undefined;
+  if (expected && (document?.id !== expected.documentId || document.revision !== expected.revision)) {
+    throw new Error('The document changed before the clipboard copy began. Copy the current selection again.');
+  }
   if (!document) return { copied: false };
   let fragment: AIDrawFragment;
   let standardDocument: AIDrawDocument;

@@ -132,6 +132,37 @@ function workflowDependencies(
 }
 
 describe('clipboard workflows', () => {
+  it('binds a guarded copy to the requested document and revision before rendering or writing', async () => {
+    const { document, shape } = illustrationFixture(); const write = vi.fn(); const renderPng = vi.fn(async () => tinyPng().bytes);
+    const dependencies = workflowDependencies(document, { write, renderPng });
+    for (const source of [{ documentId: 'other-document', revision: document.revision }, { documentId: document.id, revision: document.revision + 1 }]) {
+      await expect(copySelectionToClipboard(dependencies, [shape.id], source)).rejects.toThrow('changed before');
+    }
+    expect(renderPng).not.toHaveBeenCalled(); expect(write).not.toHaveBeenCalled();
+    await expect(copySelectionToClipboard(dependencies, [shape.id], { documentId: document.id, revision: document.revision })).resolves.toEqual({ copied: true, kind: 'illustration-objects' });
+    expect(renderPng).toHaveBeenCalledOnce(); expect(write).toHaveBeenCalledOnce();
+    expect(parseAIDrawClipboardHtml(write.mock.calls[0][0].html)).toMatchObject({ status: 'valid', fragment: { objects: [shape] } });
+  });
+
+  it('refuses malformed copy bindings and an absent requested document without clipboard effects', async () => {
+    const { document, shape } = illustrationFixture(); const write = vi.fn(); const renderPng = vi.fn(async () => tinyPng().bytes);
+    const dependencies = workflowDependencies(document, { write, renderPng });
+    for (const source of [null, [], 'source', {}, { documentId: '', revision: 0 }, { documentId: document.id, revision: -1 }, { documentId: document.id, revision: NaN }, { documentId: document.id, revision: 0.5 }, { documentId: document.id, revision: 0, extra: true }]) {
+      await expect(copySelectionToClipboard(dependencies, [shape.id], source)).rejects.toThrow('exact document');
+    }
+    dependencies.getActiveDocument = () => undefined;
+    await expect(copySelectionToClipboard(dependencies, [shape.id], { documentId: document.id, revision: document.revision })).rejects.toThrow('changed before');
+    expect(renderPng).not.toHaveBeenCalled(); expect(write).not.toHaveBeenCalled();
+  });
+
+  it('forwards the optional copy binding through the production preload and IPC handler', async () => {
+    const preload = await readFile(new URL('../../src/preload/preload.ts', import.meta.url), 'utf8');
+    const main = await readFile(new URL('../../src/main/main.ts', import.meta.url), 'utf8');
+    expect(preload.includes('ipcRenderer.invoke(IPC.copySelection, objectIds, source)')).toBe(true);
+    expect(main.includes('copySelectionToClipboard(clipboardDependencies(), objectIds, source)')).toBe(true);
+    expect(main.includes('copySelection(Array.isArray(objectIds) ? objectIds : [], source)')).toBe(true);
+  });
+
   it('round-trips the versioned, checksummed private HTML envelope and rejects tampering', () => {
     const { document, shape } = illustrationFixture();
     const fragment = exportIllustrationFragment(document, [shape.id]);
