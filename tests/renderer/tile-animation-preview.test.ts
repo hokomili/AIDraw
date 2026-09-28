@@ -21,6 +21,11 @@ vi.mock('react', async (original) => {
       return [hooks.values[index], (value: any) => { hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }];
     },
     useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
+    useCallback: (callback: unknown, deps: unknown[]) => {
+      const index = hooks.cursor++; const previous = hooks.values[index];
+      if (previous?.deps.length === deps.length && previous.deps.every((value: unknown, i: number) => Object.is(value, deps[i]))) return previous.callback;
+      hooks.values[index] = { deps: [...deps], callback }; return callback;
+    },
     useMemo: (factory: () => unknown) => factory(),
     useEffect: effect,
     useLayoutEffect: effect,
@@ -70,5 +75,17 @@ describe('tile-animation preview scheduling', () => {
     expect(f.advance(1000).label).toContain('frame 2'); f.render().toggle.onClick(); f.render();
     expect(f.advance(149).label).toContain('frame 2'); expect(f.advance(1).label).toContain('frame 3');
     expect(f.advance(150).label).toContain('frame 1'); resetHooks(); expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('cancels Pause immediately before repaint can advance another frame', () => {
+    const f = fixture([100, 100]); const view = f.render(); view.toggle.onClick();
+    expect(vi.getTimerCount()).toBe(0); vi.advanceTimersByTime(100);
+    expect(f.render().label).toContain('frame 1, tile 0'); expect(f.render().toggle['aria-label']).toBe('Play animation preview');
+  });
+
+  it('restarts the current frame duration after a pause/resume pair before repaint', () => {
+    const f = fixture([100, 100]); f.render(); f.advance(40);
+    const view = f.render(); view.toggle.onClick(); view.toggle.onClick(); f.render();
+    expect(f.advance(99).label).toContain('frame 1, tile 0'); expect(f.advance(1).label).toContain('frame 2, tile 1');
   });
 });

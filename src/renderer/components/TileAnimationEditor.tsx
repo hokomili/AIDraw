@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, GripVertical, Pause, Play, Plus, Trash2 } from 'lucide-react';
 import type { PixelDocument, PixelTileset, TileDefinition } from '@aidraw/core';
 
@@ -17,9 +17,15 @@ interface TileAnimationEditorProps {
 
 function TileAnimationPreview({ document, tileset, tile }: Pick<TileAnimationEditorProps, 'document' | 'tileset' | 'tile'>) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const timerRef = useRef<number | undefined>(undefined);
   const frames = tile.animation.length ? tile.animation : [{ tileId: tile.id, durationMs: 100 }];
   const [frameIndex, setFrameIndex] = useState(0);
-  const [playing, setPlaying] = useState(() => tile.animation.length > 1 && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const [transport, setTransport] = useState(() => ({ playing: tile.animation.length > 1 && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches }));
+  const playing = transport.playing;
+  const stopTimer = useCallback(() => {
+    if (timerRef.current !== undefined) window.clearTimeout(timerRef.current);
+    timerRef.current = undefined;
+  }, []);
   const activeIndex = Math.min(frameIndex, frames.length - 1);
   const frame = frames[activeIndex];
   const source = useMemo(() => {
@@ -42,11 +48,14 @@ function TileAnimationPreview({ document, tileset, tile }: Pick<TileAnimationEdi
     drawSpriteRegionThumbnail(context, source.sprite, source.sprite.frameIds[0], document.palette, source.rect, canvas.width, canvas.height);
   }, [document.palette, source, tileset.tileHeight, tileset.tileWidth]);
 
-  useEffect(() => {
-    if (!playing || tile.animation.length < 2) return undefined;
-    const timeout = window.setTimeout(() => setFrameIndex((activeIndex + 1) % tile.animation.length), Math.min(frame.durationMs, 2_147_483_647));
-    return () => window.clearTimeout(timeout);
-  }, [activeIndex, frame.durationMs, playing, tile.animation.length]);
+  useLayoutEffect(() => {
+    if (!transport.playing || tile.animation.length < 2) return undefined;
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = undefined;
+      setFrameIndex((activeIndex + 1) % tile.animation.length);
+    }, Math.min(frame.durationMs, 2_147_483_647));
+    return stopTimer;
+  }, [activeIndex, frame.durationMs, transport, tile.animation.length, stopTimer]);
 
   return (
     <div className="tile-animation-preview">
@@ -57,7 +66,7 @@ function TileAnimationPreview({ document, tileset, tile }: Pick<TileAnimationEdi
         <strong>{tile.animation.length ? `Frame ${activeIndex + 1} of ${tile.animation.length}` : 'Static tile'}</strong>
         <small>{source ? `Tile ${frame.tileId} · ${source.rect.width} × ${source.rect.height}px${tile.animation.length ? ` · ${frame.durationMs} ms` : ''}` : 'Source sprite unavailable'}</small>
       </div>
-      {tile.animation.length > 1 && <button type="button" title={playing ? 'Pause animation preview' : 'Play animation preview'} aria-label={playing ? 'Pause animation preview' : 'Play animation preview'} onClick={() => setPlaying((value) => !value)}>{playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}<span>{playing ? 'Pause preview' : 'Play preview'}</span></button>}
+      {tile.animation.length > 1 && <button type="button" title={playing ? 'Pause animation preview' : 'Play animation preview'} aria-label={playing ? 'Pause animation preview' : 'Play animation preview'} onClick={() => { stopTimer(); setTransport((current) => ({ playing: !current.playing })); }}>{playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}<span>{playing ? 'Pause preview' : 'Play preview'}</span></button>}
     </div>
   );
 }
