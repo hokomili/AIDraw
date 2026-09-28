@@ -2887,8 +2887,8 @@ function ArtboardInspector({ document }: { document: IllustrationDocument }) {
   };
   const guides = document.guides ?? [];
   const snapSettings = document.snapSettings ?? { artboard: true, objects: true, guides: true, grid: false, pixel: false, gridSize: 16, tolerance: 8 };
-  const replaceGuides = (next: typeof guides, label: string) => void apply(label, [{ kind: 'illustration.guides.replace', guides: next, expectedRevision: document.revision }]);
-  const replaceSnapping = (patch: Partial<typeof snapSettings>) => void apply('Change snapping', [{ kind: 'illustration.snap-settings.replace', settings: { ...snapSettings, ...patch }, expectedRevision: document.revision }]);
+  const replaceGuides = (next: typeof guides, label: string) => apply(label, [{ kind: 'illustration.guides.replace', guides: next, expectedRevision: document.revision }]);
+  const replaceSnapping = (patch: Partial<typeof snapSettings>) => apply('Change snapping', [{ kind: 'illustration.snap-settings.replace', settings: { ...snapSettings, ...patch }, expectedRevision: document.revision }]);
   return (
     <div className="layer-inspector artboard-inspector">
       <div className="section-heading"><span>Artboard</span><small>px · sRGB</small></div>
@@ -2905,7 +2905,7 @@ function ArtboardInspector({ document }: { document: IllustrationDocument }) {
       <div className="guide-add-actions"><button onClick={() => replaceGuides([...guides, { id: createId('guide'), orientation: 'vertical', position: document.artboard.width / 2, color: '#2fa7a0', locked: false }], 'Add vertical guide')}>+ Vertical</button><button onClick={() => replaceGuides([...guides, { id: createId('guide'), orientation: 'horizontal', position: document.artboard.height / 2, color: '#e65f7d', locked: false }], 'Add horizontal guide')}>+ Horizontal</button></div>
       <div className="guide-list">{guides.map((guide) => <div className="guide-row" key={guide.id}>
         <select value={guide.orientation} disabled={guide.locked} onChange={(event) => replaceGuides(guides.map((entry) => entry.id === guide.id ? { ...entry, orientation: event.target.value as typeof guide.orientation } : entry), 'Turn guide')}><option value="vertical">V</option><option value="horizontal">H</option></select>
-        <input aria-label={`${guide.orientation} guide position`} type="number" defaultValue={guide.position} disabled={guide.locked} onBlur={(event) => replaceGuides(guides.map((entry) => entry.id === guide.id ? { ...entry, position: Number(event.target.value) } : entry), 'Move guide')} />
+        <span className="guide-position-field"><ConfirmedNumberInput key={`${document.id}:${guide.id}:position`} aria-label={`${guide.orientation} guide position`} min={-1000000} max={1000000} step="any" value={guide.position} disabled={guide.locked} onCommit={(position) => replaceGuides(guides.map((entry) => entry.id === guide.id ? { ...entry, position } : entry), 'Move guide')} /></span>
         <input aria-label="Guide color" type="color" value={guide.color.slice(0, 7)} onChange={(event) => replaceGuides(guides.map((entry) => entry.id === guide.id ? { ...entry, color: colorWithRgb(entry.color, event.target.value) } : entry), 'Color guide')} />
         <button title={guide.locked ? 'Unlock guide' : 'Lock guide'} onClick={() => replaceGuides(guides.map((entry) => entry.id === guide.id ? { ...entry, locked: !entry.locked } : entry), guide.locked ? 'Unlock guide' : 'Lock guide')}>{guide.locked ? <Lock size={11} /> : <Unlock size={11} />}</button>
         <button title="Delete guide" onClick={() => replaceGuides(guides.filter((entry) => entry.id !== guide.id), 'Delete guide')}><Trash2 size={11} /></button>
@@ -2914,7 +2914,7 @@ function ArtboardInspector({ document }: { document: IllustrationDocument }) {
       <div className="snap-settings-grid">
         {([['artboard', 'Artboard'], ['objects', 'Objects'], ['guides', 'Guides'], ['grid', 'Grid'], ['pixel', 'Pixels']] as const).map(([key, label]) => <label className="checkbox-row" key={key}><input type="checkbox" checked={snapSettings[key]} onChange={(event) => replaceSnapping({ [key]: event.target.checked })} /><span>{label}</span></label>)}
       </div>
-      <div className="two-fields"><label className="field"><span>Grid size</span><input type="number" min="1" max="4096" value={snapSettings.gridSize} onChange={(event) => replaceSnapping({ gridSize: Math.max(1, Number(event.target.value)) })} /></label><label className="field"><span>Tolerance</span><input type="number" min="0" max="128" value={snapSettings.tolerance} onChange={(event) => replaceSnapping({ tolerance: Math.max(0, Number(event.target.value)) })} /></label></div>
+      <div className="two-fields"><label className="field"><span>Grid size</span><ConfirmedNumberInput key={`${document.id}:snap-grid-size`} aria-label="Snap grid size" min={1} max={4096} step="any" value={snapSettings.gridSize} onCommit={(gridSize) => replaceSnapping({ gridSize })} /></label><label className="field"><span>Tolerance</span><ConfirmedNumberInput key={`${document.id}:snap-tolerance`} aria-label="Snap tolerance" min={0} max={128} step="any" value={snapSettings.tolerance} onCommit={(tolerance) => replaceSnapping({ tolerance })} /></label></div>
     </div>
   );
 }

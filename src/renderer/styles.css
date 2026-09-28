@@ -989,3 +989,5 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .text-style-fields { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: 8px; }
 .text-draft-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .text-draft-actions > button { flex: 1 1 auto; }
+
+.guide-position-field { min-width: 0; display: grid; gap: 3px; }

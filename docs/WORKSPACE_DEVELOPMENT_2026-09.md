@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Guide and snapping numeric drafts
+
+Guide position, grid size and snapping tolerance use confirmed numeric drafts with stable document/guide keys. They retain signed/fractional values within the existing canonical bounds, skip empty/pristine no-op writes and capture their original complete guides/settings plus document revision at first edit. Refusal retains input for correction or Escape reset. Guide locking continues to disable position edits, and guide feedback stays within its grid cell. The parent guide/snapping replacements now return canonical confirmation; their source guards, alpha preservation and Undo are unchanged.
+
 ### Artboard draft confirmation
 
 Artboard width, height and DPI keep text drafts until explicit Apply validates the existing integer limits. The draft captures the original complete artboard, document revision and apply callback at its first change, including background/alpha changes. Stable document identity keeps unfinished work through artboard refresh; Reset deliberately reads current state. Apply reads current draft refs synchronously, admits one pending transaction and holds artboard controls until confirmation. Refusal/uncertainty retains values and reports feedback; unmount retires replies and handlers. Pristine and numerically unchanged drafts create no history. Guides and snapping remain independent canonical operations.
@@ -467,3 +471,6 @@ September 29 typography field confirmation: 46 distinct focused typography/conte
 
 
 September 29 artboard draft confirmation: 35 distinct focused artboard/color/inspector-source checks plus typecheck/lint pass. Five predecessor cases reproduce stale duplicate Apply, a draft rebound to a newer document revision, empty input becoming zero, missing uncertainty feedback and dimension-driven remounting. Corrected coverage includes explicit Reset, normalized no-ops, snapshot-before-confirmation, pending Reset refusal and unmount retirement. Existing background/guide alpha and exact authored Undo checks pass. Native typing, focus, layout and IPC acceptance remains deferred.
+
+
+September 29 guide/snapping numeric confirmation: 49 distinct focused artboard/guide/snapping/shared-field/color/source checks plus typecheck/lint and portability (819 tracked paths) pass. Five predecessor cases reproduce immediate grid/tolerance writes, unchanged-guide history, guide revision rebinding and per-keystroke fractional tolerance submission. Corrected coverage retains original full settings, signed fractions and refusal; the actual source-bound snapping callback now returns canonical false/true while preserving exact authored Undo. Native guide/input/focus/layout/IPC acceptance remains deferred.
