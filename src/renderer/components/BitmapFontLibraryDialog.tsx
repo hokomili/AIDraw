@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
   bitmapFontCreationError,
   bitmapFontDeletionError,
@@ -22,6 +22,7 @@ import {
   type BitmapGlyphDimensionAxis,
   type BitmapGlyphDimensionDraftState,
 } from '../bitmap-font-editor';
+import { usePointerState } from '../canvas/use-pointer-state';
 import { EditorDialog } from './EditorDialog';
 import { useBitmapFontDraftSource } from '../use-bitmap-font-draft-source';
 
@@ -57,6 +58,19 @@ function characterLabel(character: string): string {
   return /^\s$/u.test(character) || codePoint < 0x20 || codePoint === 0x7f ? code : `${character} · ${code}`;
 }
 
+function prepareGlyphEdit(font: BitmapFont | undefined, character: string, edit: BitmapGlyphDimensionDraftState | undefined, advance: string, lineHeight: string, conflict?: string): { glyph?: BitmapGlyph; lineHeight?: number; error?: string } {
+  if (conflict) return { error: conflict };
+  if (!font || !edit || !character) return {};
+  try {
+    if (edit.width !== String(edit.glyph.width) || edit.height !== String(edit.glyph.rows.length)) return { error: 'Commit or cancel the width and height drafts before applying glyph changes.' };
+    const glyph = { ...edit.glyph, advance: Number(advance) };
+    const nextLineHeight = Number(lineHeight);
+    return { glyph, lineHeight: nextLineHeight, error: bitmapFontGlyphEditError(font, character, glyph, nextLineHeight) };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : 'The bitmap glyph metrics are invalid.' };
+  }
+}
+
 export function BitmapFontLibraryDialog({
   fonts,
   selectedFontId,
@@ -84,20 +98,20 @@ export function BitmapFontLibraryDialog({
   const conflict = sourceChanged ? 'The selected font changed. Your draft is kept. Reload the current font to replace this draft before applying.' : undefined;
   const initialCharacter = font ? resolveBitmapFontCharacter(font) : '';
   const initialGlyph = initialCharacter && font ? font.glyphs[initialCharacter] : undefined;
-  const [name, setName] = useState(`Font ${fonts.length + 1}`);
-  const [lineHeight, setLineHeight] = useState('8');
-  const [renameName, setRenameName] = useState(font?.name ?? '');
+  const [name, setName, nameRef] = usePointerState(`Font ${fonts.length + 1}`);
+  const [lineHeight, setLineHeight, lineHeightRef] = usePointerState('8');
+  const [renameName, setRenameName, renameNameRef] = usePointerState(font?.name ?? '');
   const [selectedCharacter, setSelectedCharacter] = useState(initialCharacter);
-  const [glyphEdit, setGlyphEdit] = useState<BitmapGlyphDimensionDraftState | undefined>(() => initialGlyph ? createBitmapGlyphDimensionDraft(initialGlyph) : undefined);
-  const [glyphAdvance, setGlyphAdvance] = useState(initialGlyph ? String(initialGlyph.advance) : '');
-  const [glyphLineHeight, setGlyphLineHeight] = useState(font ? String(font.lineHeight) : '');
+  const [glyphEdit, setGlyphEdit, glyphEditRef] = usePointerState<BitmapGlyphDimensionDraftState | undefined>(initialGlyph ? createBitmapGlyphDimensionDraft(initialGlyph) : undefined);
+  const [glyphAdvance, setGlyphAdvance, glyphAdvanceRef] = usePointerState(initialGlyph ? String(initialGlyph.advance) : '');
+  const [glyphLineHeight, setGlyphLineHeight, glyphLineHeightRef] = usePointerState(font ? String(font.lineHeight) : '');
   const [glyphFocus, setGlyphFocus] = useState({ x: 0, y: 0 });
   const glyphCellFocusRegistry = useRef(createBitmapGlyphCellFocusRegistry<HTMLButtonElement>());
   const [busy, setBusy] = useState<'create' | 'delete-font' | 'rename' | 'edit-glyph' | 'delete-glyph'>();
   const pending = useRef(false);
   const active = useRef(true);
-  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
-  const close = () => { active.current = false; onClose(); };
+  useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const close = () => { if (active.current) { active.current = false; onClose(); } };
   const change = (update: () => void) => { if (!pending.current && active.current) { update(); setActionError(undefined); } };
   const [deleteFontArmed, setDeleteFontArmed] = useState(false);
   const [deleteGlyphArmed, setDeleteGlyphArmed] = useState(false);
@@ -116,18 +130,7 @@ export function BitmapFontLibraryDialog({
   const glyphWidth = glyphEdit?.width ?? '';
   const glyphHeight = glyphEdit?.height ?? '';
 
-  const glyphCandidate = useMemo<{ glyph?: BitmapGlyph; lineHeight?: number; error?: string }>(() => {
-    if (conflict) return { error: conflict };
-    if (!font || !glyph || !glyphDraft || !resolvedCharacter) return {};
-    const advance = Number(glyphAdvance); const nextLineHeight = Number(glyphLineHeight);
-    try {
-      if (glyphWidth !== String(glyphDraft.width) || glyphHeight !== String(glyphDraft.rows.length)) return { error: 'Commit or cancel the width and height drafts before applying glyph changes.' };
-      const candidate = { ...glyphDraft, advance };
-      return { glyph: candidate, lineHeight: nextLineHeight, error: bitmapFontGlyphEditError(font, resolvedCharacter, candidate, nextLineHeight) };
-    } catch (error) {
-      return { error: error instanceof Error ? error.message : 'The bitmap glyph metrics are invalid.' };
-    }
-  }, [conflict, font, glyph, glyphAdvance, glyphDraft, glyphHeight, glyphLineHeight, glyphWidth, resolvedCharacter]);
+  const glyphCandidate = useMemo(() => prepareGlyphEdit(font, resolvedCharacter, glyphEdit, glyphAdvance, glyphLineHeight, conflict), [conflict, font, glyphAdvance, glyphEdit, glyphLineHeight, resolvedCharacter]);
 
   useEffect(() => {
     if (resolvedFontId && resolvedFontId !== selectedFontId) onSelectedFontChange(resolvedFontId);
@@ -138,7 +141,7 @@ export function BitmapFontLibraryDialog({
     setDeleteGlyphArmed(false);
     setActionError(undefined);
     setRenameName(currentFontName);
-  }, [currentFontId, currentFontName]);
+  }, [currentFontId, currentFontName, setRenameName]);
 
   useEffect(() => {
     setSelectedCharacter(resolvedCharacter);
@@ -148,7 +151,7 @@ export function BitmapFontLibraryDialog({
     setGlyphFocus({ x: 0, y: 0 });
     setDeleteGlyphArmed(false);
     setActionError(undefined);
-  }, [glyph, currentFontId, currentFontLineHeight, resolvedCharacter]);
+  }, [glyph, currentFontId, currentFontLineHeight, resolvedCharacter, setGlyphAdvance, setGlyphEdit, setGlyphLineHeight]);
 
   const reload = () => change(() => {
     reloadFont();
@@ -163,10 +166,13 @@ export function BitmapFontLibraryDialog({
 
   const create = async (event: FormEvent) => {
     event.preventDefault();
-    if (createError || pending.current || !active.current) return;
+    if (pending.current || !active.current) return;
+    const request = { name: nameRef.current.trim(), lineHeight: Number(lineHeightRef.current) };
+    const error = bitmapFontCreationError(fonts, request.name, request.lineHeight);
+    if (error) { setActionError(error); return; }
     pending.current = true; setBusy('create'); setActionError(undefined);
     try {
-      const applied = await onCreate({ name: name.trim(), lineHeight: lineHeightValue });
+      const applied = await onCreate(request);
       if (!active.current) return;
       if (applied) close();
       else setActionError('The empty bitmap font was not created. The document was left unchanged.');
@@ -191,12 +197,15 @@ export function BitmapFontLibraryDialog({
 
   const rename = async (event: FormEvent) => {
     event.preventDefault();
-    if (!font || renameError || pending.current || !active.current) return;
+    if (!font || pending.current || !active.current) return;
+    const nextName = renameNameRef.current.trim();
+    const error = conflict ?? bitmapFontRenameError(font, nextName);
+    if (error) { setActionError(error); return; }
     pending.current = true; setBusy('rename'); setActionError(undefined);
     try {
-      const applied = await onRename({ expectedFont: structuredClone(font), name: renameName.trim() });
+      const applied = await onRename({ expectedFont: structuredClone(font), name: nextName });
       if (!active.current) return;
-      if (applied) acceptFont({ ...font, name: renameName.trim() });
+      if (applied) acceptFont({ ...font, name: nextName });
       else setActionError('The bitmap font was not renamed. Review the current library and try again.');
     } catch (error) {
       if (active.current) setActionError(error instanceof Error ? error.message : 'The bitmap font could not be renamed.');
@@ -205,12 +214,15 @@ export function BitmapFontLibraryDialog({
 
   const editGlyph = async (event: FormEvent) => {
     event.preventDefault();
-    if (!font || !glyphCandidate.glyph || glyphCandidate.lineHeight === undefined || glyphCandidate.error || !resolvedCharacter || pending.current || !active.current) return;
+    if (!font || !resolvedCharacter || pending.current || !active.current) return;
+    const candidate = prepareGlyphEdit(font, resolvedCharacter, glyphEditRef.current, glyphAdvanceRef.current, glyphLineHeightRef.current, conflict);
+    if (candidate.error) { setActionError(candidate.error); return; }
+    if (!candidate.glyph || candidate.lineHeight === undefined) return;
     pending.current = true; setBusy('edit-glyph'); setActionError(undefined);
     try {
-      const applied = await onEditGlyph({ expectedFont: structuredClone(font), character: resolvedCharacter, glyph: glyphCandidate.glyph, lineHeight: glyphCandidate.lineHeight });
+      const applied = await onEditGlyph({ expectedFont: structuredClone(font), character: resolvedCharacter, glyph: candidate.glyph, lineHeight: candidate.lineHeight });
       if (!active.current) return;
-      if (applied) acceptFont(upsertBitmapFontGlyph(font, resolvedCharacter, glyphCandidate.glyph, glyphCandidate.lineHeight));
+      if (applied) acceptFont(upsertBitmapFontGlyph(font, resolvedCharacter, candidate.glyph, candidate.lineHeight));
       else setActionError('The bitmap glyph was not changed. Review the current mapping and try again.');
     } catch (error) {
       if (active.current) setActionError(error instanceof Error ? error.message : 'The bitmap glyph could not be changed.');
@@ -238,8 +250,9 @@ export function BitmapFontLibraryDialog({
   };
 
   const commitDimension = (axis: BitmapGlyphDimensionAxis) => {
-    if (!glyphEdit || pending.current || !active.current) return;
-    const result = commitBitmapGlyphDimensionDraft(glyphEdit, axis);
+    const edit = glyphEditRef.current;
+    if (!edit || pending.current || !active.current) return;
+    const result = commitBitmapGlyphDimensionDraft(edit, axis);
     setGlyphEdit(result.state);
     setGlyphFocus((current) => ({
       x: Math.min(current.x, result.state.glyph.width - 1),
@@ -253,23 +266,26 @@ export function BitmapFontLibraryDialog({
     if (event.key === 'Enter') {
       event.preventDefault(); event.stopPropagation();
       commitDimension(axis);
-    } else if (event.key === 'Escape' && glyphEdit) {
+    } else if (event.key === 'Escape' && glyphEditRef.current) {
       event.preventDefault(); event.stopPropagation();
-      setGlyphEdit(cancelBitmapGlyphDimensionDraft(glyphEdit, axis));
+      setGlyphEdit(cancelBitmapGlyphDimensionDraft(glyphEditRef.current, axis));
       setActionError(undefined);
     }
   };
 
   const toggleGlyphCell = (x: number, y: number) => {
     if (pending.current || !active.current) return;
-    setGlyphEdit((current) => current ? { ...current, glyph: toggleBitmapGlyphCell(current.glyph, x, y) } : current);
+    const edit = glyphEditRef.current;
+    if (!edit || x < 0 || y < 0 || x >= edit.glyph.width || y >= edit.glyph.rows.length) return;
+    setGlyphEdit({ ...edit, glyph: toggleBitmapGlyphCell(edit.glyph, x, y) });
     setActionError(undefined);
   };
 
   const handleGlyphCellKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, x: number, y: number) => {
-    if (!glyphDraft || pending.current || !active.current || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.shiftKey || (event.ctrlKey && event.metaKey)) return;
+    const currentGlyphDraft = glyphEditRef.current?.glyph;
+    if (!currentGlyphDraft || pending.current || !active.current || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.shiftKey || (event.ctrlKey && event.metaKey)) return;
     if ((event.ctrlKey || event.metaKey) && event.key !== 'Home' && event.key !== 'End') return;
-    const action = bitmapGlyphGridKeyAction({ x, y, width: glyphDraft.width, height: glyphDraft.rows.length, key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey });
+    const action = bitmapGlyphGridKeyAction({ x, y, width: currentGlyphDraft.width, height: currentGlyphDraft.rows.length, key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey });
     if (!action) return;
     event.preventDefault(); event.stopPropagation();
     if (action.activate) {

@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Bitmap-font latest-draft submission
+
+Font creation/rename and mapped-glyph Apply read current text, metrics and cells synchronously. They share the render-time validation rules, so freshly cleared fields or unfinished dimensions cannot dispatch an older valid value. Dimension Enter/blur and Escape likewise read the current draft; Apply can use the newly resized cells before repaint. Grid input consults current bounds and ignores callbacks for removed cells. One pending request still holds all library inputs; observed source conflict, exact-font confirmation and independent draft retention remain unchanged. Close is idempotent and layout cleanup retires handlers/replies.
+
 ### Bitmap-font keyboard ownership
 
 Glyph dimension confirmation/reset leaves handled, composing and modified keys with their input owner. Plain Enter/Escape consumes propagation; native Tab remains unchanged. The glyph grid consumes only its own unhandled navigation and activation, preserving Control/Command Home and End corner movement while ignoring other modified activation/navigation. Repeated activation still toggles once.
@@ -509,3 +513,6 @@ September 29 bitmap-text numeric drafts: 23 focused dialog/core-budget/pixel-sou
 
 
 September 29 bitmap-font keyboard ownership: 23 focused library/submission checks plus typecheck/lint pass. Three predecessor cases fail: the dimension and grid ownership matrices each stop at their first handled Enter, and plain dimension confirmation lacks propagation consumption. Final matrices include composing/modifier cases, dimension commit/reset, native Tab, repeat suppression and Control+End focus/roving-tab behavior. These are modeled source events, not native focus, IME or keyboard acceptance.
+
+
+September 29 bitmap-font latest-draft submission: 36 distinct focused submission/library/source checks plus typecheck/lint pass. Seven predecessor failures cover stale create name/line height, newly empty creation fields (two cases), omitted immediate rename/glyph submission, older glyph submission despite an unfinished dimension, and repeated Close. The combined dimension case initially stops at unsafe submission; corrected resize-then-Apply passes. An added removed-cell/unmount case passes. Lint exposed missing stable setter dependencies; these were added, the hook fixture now models stable useCallback identity, and all 24 affected submission cases pass again. Existing exact-font conflict/reload, independent drafts, serialized requests and uncertain completion remain covered. Native typing/focus/IME and canonical IPC acceptance remain deferred.

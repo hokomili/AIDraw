@@ -5,7 +5,17 @@ import { BitmapFontLibraryDialog, type BitmapFontGlyphEditRequest } from '../../
 
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[] }));
 vi.mock('react', async (original) => ({
-  ...await original<typeof import('react')>(), useMemo: (calculate: () => unknown) => calculate(),
+  ...await original<typeof import('react')>(), useCallback: (callback: unknown, dependencies: unknown[]) => {
+    const index = hooks.cursor++; const previous = hooks.values[index];
+    if (!previous || !dependencies.every((value, i) => value === previous.dependencies[i])) hooks.values[index] = { callback, dependencies };
+    return hooks.values[index].callback;
+  },
+  useLayoutEffect: (setup: () => (() => void) | undefined, dependencies: unknown[]) => {
+    const index = hooks.cursor++; const previous = hooks.values[index];
+    if (previous && dependencies.every((value, i) => value === previous[i])) return;
+    hooks.values[index] = dependencies; const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup);
+  },
+  useMemo: (calculate: () => unknown) => calculate(),
   useState: (initial: unknown) => { const index = hooks.cursor++; if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial; return [hooks.values[index], (value: any) => { hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }]; },
   useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
   useEffect: (setup: () => (() => void) | undefined, dependencies: unknown[]) => {
@@ -164,4 +174,53 @@ describe('bitmap font input key ownership', () => {
     render(p).cell.onKeyDown(key(' ', { repeat: true })); expect(render(p).cell['aria-pressed']).toBe(!original);
     const view = render(p); const focus = vi.fn(); view.cells.at(-1)!.ref({ focus }); const end = key('End', { ctrlKey: true }); view.cell.onKeyDown(end); expect(end.stopPropagation).toHaveBeenCalledOnce(); expect(focus).toHaveBeenCalledOnce(); expect(render(p).cells.findIndex((cell) => cell.tabIndex === 0)).toBe(view.cells.length - 1);
   });
+});
+
+
+describe('bitmap font latest draft admission', () => {
+  it('creates from the latest complete name and line height before repaint', async () => {
+    const p = props(); const view = render(p);
+    view.field('New bitmap font name').onChange({ target: { value: '  Dialogue  ' } });
+    view.field('New bitmap font line height').onChange({ target: { value: '13' } });
+    view.create(); await flush();
+    expect(p.onCreate).toHaveBeenCalledExactlyOnceWith({ name: 'Dialogue', lineHeight: 13 });
+  });
+
+  it.each(['New bitmap font name', 'New bitmap font line height'])('rejects a newly emptied %s instead of submitting its older valid value', (label) => {
+    const p = props(); const view = render(p); view.field(label).onChange({ target: { value: '' } }); view.create();
+    expect(p.onCreate).not.toHaveBeenCalled();
+  });
+
+  it('renames from the latest text even when the rendered name was unchanged', async () => {
+    const p = props(); const view = render(p); view.field('Rename selected bitmap font').onChange({ target: { value: '  Dialogue  ' } }); view.rename(); await flush();
+    expect(p.onRename).toHaveBeenCalledExactlyOnceWith({ expectedFont: p.fonts[0], name: 'Dialogue' });
+  });
+
+  it('applies the latest cells and metrics together before repaint', async () => {
+    const p = props(); const view = render(p); view.cell.onClick();
+    view.field('Bitmap glyph advance').onChange({ target: { value: '12' } });
+    view.field('Bitmap font line height').onChange({ target: { value: '15' } }); view.glyph(); await flush();
+    const original = p.fonts[0].glyphs[' '];
+    expect(p.onEditGlyph).toHaveBeenCalledExactlyOnceWith({ expectedFont: p.fonts[0], character: ' ', glyph: { ...original, advance: 12, rows: ['#' + original.rows[0].slice(1), ...original.rows.slice(1)] }, lineHeight: 15 });
+  });
+
+  it('blocks uncommitted dimensions and submits their latest resized cells only after confirmation', async () => {
+    const p = props(); const first = render(p); first.cell.onClick(); const view = render(p);
+    view.field('Bitmap glyph width').onChange({ target: { value: '12' } }); view.glyph(); expect(p.onEditGlyph).not.toHaveBeenCalled();
+    view.field('Bitmap glyph width').onBlur(); view.glyph(); await flush();
+    expect(p.onEditGlyph).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ glyph: expect.objectContaining({ width: 12, rows: ['#...........', ...Array(6).fill('............')] }) }));
+  });
+
+  it('closes once and retires draft events', () => {
+    const p = props(); const view = render(p); view.close(); view.close(); expect(p.onClose).toHaveBeenCalledOnce();
+    view.create(); view.field('New bitmap font name').onChange({ target: { value: 'Retired' } }); expect(p.onCreate).not.toHaveBeenCalled();
+  });
+});
+
+
+it('ignores a removed cell callback after a dimension commit and retires callbacks on unmount', () => {
+  const p = props(); const view = render(p); const oldCell = view.cells.at(-1)!;
+  view.field('Bitmap glyph width').onChange({ target: { value: '1' } }); view.field('Bitmap glyph width').onBlur();
+  expect(() => oldCell.onClick()).not.toThrow(); expect(render(p).grid['aria-colcount']).toBe(1);
+  hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); view.create(); view.close(); expect(p.onCreate).not.toHaveBeenCalled(); expect(p.onClose).not.toHaveBeenCalled();
 });
