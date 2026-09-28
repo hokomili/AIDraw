@@ -244,8 +244,12 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set((state) => reconcileWorkspaceSnapshot({ ...state, brushSize: snapshot.activeDocument?.kind === 'pixel' ? state.brushSize : 12 }, snapshot));
   },
   activate: async (documentId) => {
-    const snapshot = await window.aidraw.activateDocument(documentId);
-    set((state) => reconcileWorkspaceSnapshot(state, snapshot));
+    try {
+      const snapshot = await window.aidraw.activateDocument(documentId);
+      set((state) => reconcileWorkspaceSnapshot(state, snapshot));
+    } catch {
+      get().notify('Document activation could not be confirmed. Check the active tab before trying again.', 'warning');
+    }
   },
   apply: async (label, operations, expectedDocumentId, expectedDocumentRevision) => {
     const document = get().snapshot?.activeDocument;
@@ -294,12 +298,20 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
   save: async (saveAs = false) => {
     const id = get().snapshot?.activeDocumentId;
-    const result = saveAs ? await window.aidraw.saveDocumentAs(id) : await window.aidraw.saveDocument(id);
-    if (result.saved) get().notify(`Saved ${result.filePath ?? 'document'}`, 'success');
+    try {
+      const result = saveAs ? await window.aidraw.saveDocumentAs(id) : await window.aidraw.saveDocument(id);
+      if (result.saved) get().notify(`Saved ${result.filePath ?? 'document'}`, 'success');
+    } catch {
+      get().notify('Save completion could not be confirmed. Check the document and destination before saving again.', 'warning');
+    }
   },
   open: async () => {
-    const result = await window.aidraw.openDocuments();
-    if (result.warnings.length) get().notify(result.warnings.join(' '), 'warning');
-    else if (result.opened.length) get().notify(`Opened ${result.opened.length} document${result.opened.length === 1 ? '' : 's'}.`, 'success');
+    try {
+      const result = await window.aidraw.openDocuments();
+      if (result.warnings.length) get().notify(result.warnings.join(' '), 'warning');
+      else if (result.opened.length) get().notify(`Opened ${result.opened.length} document${result.opened.length === 1 ? '' : 's'}.`, 'success');
+    } catch {
+      get().notify('Opening documents could not be confirmed. Check the workspace before trying again.', 'warning');
+    }
   },
 }));

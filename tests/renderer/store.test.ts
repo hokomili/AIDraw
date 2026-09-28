@@ -52,6 +52,41 @@ afterEach(() => {
 });
 
 describe('renderer workspace ordering and document isolation', () => {
+  it('retains successful, cancelled and warning file-command results without fabricating workspace state', async () => {
+    const document = createPixelDocument('sprite'); const initial = snapshot(1, document);
+    const saveDocument = vi.fn().mockResolvedValueOnce({ saved: true, filePath: 'drawing.aidraw' }).mockResolvedValueOnce({ saved: false });
+    const saveDocumentAs = vi.fn().mockResolvedValueOnce({ saved: true, filePath: 'copy.aidraw' });
+    const openDocuments = vi.fn().mockResolvedValueOnce({ opened: ['one'], warnings: [] }).mockResolvedValueOnce({ opened: ['one'], warnings: ['Recovered image warning'] }).mockResolvedValueOnce({ opened: [], warnings: [] });
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: { aidraw: { saveDocument, saveDocumentAs, openDocuments }, setTimeout: vi.fn() } });
+    useEditorStore.setState({ snapshot: initial, toast: undefined });
+    await useEditorStore.getState().save(); expect(saveDocument).toHaveBeenCalledWith(document.id); expect(useEditorStore.getState().toast).toMatchObject({ tone: 'success', message: 'Saved drawing.aidraw' });
+    useEditorStore.setState({ toast: undefined }); await useEditorStore.getState().save(); expect(useEditorStore.getState().toast).toBeUndefined();
+    await useEditorStore.getState().save(true); expect(saveDocumentAs).toHaveBeenCalledExactlyOnceWith(document.id); expect(useEditorStore.getState().toast?.message).toBe('Saved copy.aidraw');
+    await useEditorStore.getState().open(); expect(useEditorStore.getState().toast).toMatchObject({ tone: 'success', message: 'Opened 1 document.' });
+    await useEditorStore.getState().open(); expect(useEditorStore.getState().toast).toMatchObject({ tone: 'warning', message: 'Recovered image warning' });
+    useEditorStore.setState({ toast: undefined }); await useEditorStore.getState().open(); expect(useEditorStore.getState().toast).toBeUndefined(); expect(useEditorStore.getState().snapshot).toBe(initial);
+  });
+
+  it('retains ordered activation responses and accepts an explicit retry after failure', async () => {
+    const old = createIllustrationDocument('Old tab'); const current = createPixelDocument('sprite', 'Current tab');
+    const activateDocument = vi.fn().mockRejectedValueOnce(new Error('Lost reply')).mockResolvedValueOnce(snapshot(3, old)).mockResolvedValueOnce(snapshot(5, old));
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: { aidraw: { activateDocument }, setTimeout: vi.fn() } });
+    useEditorStore.setState({ snapshot: snapshot(4, current), toast: undefined });
+    await useEditorStore.getState().activate(old.id); expect(activateDocument).toHaveBeenCalledOnce(); expect(useEditorStore.getState().snapshot?.activeDocumentId).toBe(current.id);
+    await useEditorStore.getState().activate(old.id); expect(useEditorStore.getState().snapshot?.activeDocumentId).toBe(current.id);
+    await useEditorStore.getState().activate(old.id); expect(useEditorStore.getState().snapshot?.activeDocumentId).toBe(old.id); expect(activateDocument).toHaveBeenCalledTimes(3);
+  });
+
+  it.each(['activate', 'save', 'save-as', 'open'] as const)('contains a %s failure and preserves an already received workspace event', async (action) => {
+    const document = createPixelDocument('sprite', 'Before'); const newer = createIllustrationDocument('Delivered workspace');
+    const call = vi.fn(async () => { useEditorStore.getState().setSnapshot(snapshot(2, newer)); throw new Error('Reply lost'); });
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: { aidraw: { activateDocument: call, saveDocument: call, saveDocumentAs: call, openDocuments: call }, setTimeout: vi.fn() } });
+    useEditorStore.setState({ snapshot: snapshot(1, document), toast: undefined });
+    const pending = action === 'activate' ? useEditorStore.getState().activate(newer.id) : action === 'open' ? useEditorStore.getState().open() : useEditorStore.getState().save(action === 'save-as');
+    await expect(pending).resolves.toBeUndefined(); expect(call).toHaveBeenCalledOnce(); expect(useEditorStore.getState().snapshot?.activeDocumentId).toBe(newer.id);
+    expect(useEditorStore.getState().toast).toMatchObject({ tone: 'warning', message: expect.stringContaining('could not be confirmed') });
+  });
+
   it('preserves a delivered canonical snapshot when the edit reply is lost, without rollback or automatic retry', async () => {
     const document = createPixelDocument('sprite', 'Before'); let committed = 0;
     const applyTransaction = vi.fn<AIDrawDesktopAPI['applyTransaction']>(async (transaction) => {
