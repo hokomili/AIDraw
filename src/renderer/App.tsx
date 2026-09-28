@@ -2984,6 +2984,7 @@ function LayerFilterStack({ layer, onReplace }: { layer: IllustrationLayer; onRe
 function ObjectInspector({ document }: { document: IllustrationDocument }) {
   const selectedIds = useEditorStore((state) => state.selectedEntityIds);
   const setSelected = useEditorStore((state) => state.setSelectedEntities);
+  const applySelection = useIllustrationSelectionEdit(document, selectedIds);
   const applyTransaction = useEditorStore((state) => state.apply);
   const apply = (label: string, operations: Parameters<typeof applyTransaction>[1]) =>
     applyTransaction(label, operations, document.id, document.revision);
@@ -3047,7 +3048,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         expectedRevision: entry.revision,
       }));
       operations.push({ kind: "illustration.object.add", object: result });
-      if (await apply(`${mode} paths`, operations)) setSelected([result.id]);
+      await applySelection(`${mode} paths`, operations, () => setSelected([result.id]));
     } catch (error) {
       notify(error instanceof Error ? error.message : String(error), "error");
     }
@@ -3062,13 +3063,13 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
     }
     try {
       const material = buildPolishedGoldMaterial(document, object);
-      if (await apply("Apply Polished Gold material", material.operations)) {
+      await applySelection("Apply Polished Gold material", material.operations, () => {
         setSelected(material.selectedObjectIds);
         notify(
           "Polished Gold created as an editable reflection stack.",
           "success",
         );
-      }
+      });
     } catch (error) {
       notify(error instanceof Error ? error.message : String(error), "error");
     }
@@ -3142,9 +3143,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         expectedRevision: entry.revision,
       })),
     ];
-    void (async () => {
-      if (await apply("Group objects", operations)) setSelected([group.id]);
-    })();
+    void applySelection("Group objects", operations, () => setSelected([group.id]));
   };
   const pathObjects = objects.filter(
     (entry): entry is Extract<IllustrationObject, { type: "path" }> =>
@@ -3212,8 +3211,8 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
               : undefined,
         });
       }
-      if (await apply(object.closed ? "Cut closed path" : "Split path", operations))
-        setSelected(secondaryId ? [object.id, secondaryId] : [object.id]);
+      await applySelection(object.closed ? "Cut closed path" : "Split path", operations,
+        () => setSelected(secondaryId ? [object.id, secondaryId] : [object.id]));
     } catch (error) {
       notify(error instanceof Error ? error.message : String(error), "error");
     }
@@ -3227,21 +3226,18 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
     const secondary = pathObjects[0];
     try {
       const joined = joinPathObjects(primary, secondary, "nearest");
-      if (
-        await apply("Join paths", [
-          {
-            kind: "illustration.object.replace",
-            object: joined,
-            expectedRevision: primary.revision,
-          },
-          {
-            kind: "illustration.object.delete",
-            objectId: secondary.id,
-            expectedRevision: secondary.revision,
-          },
-        ])
-      )
-        setSelected([primary.id]);
+      await applySelection("Join paths", [
+        {
+          kind: "illustration.object.replace",
+          object: joined,
+          expectedRevision: primary.revision,
+        },
+        {
+          kind: "illustration.object.delete",
+          objectId: secondary.id,
+          expectedRevision: secondary.revision,
+        },
+      ], () => setSelected([primary.id]));
     } catch (error) {
       notify(error instanceof Error ? error.message : String(error), "error");
     }
@@ -3260,15 +3256,15 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         </button>
         <button
           onClick={() => {
-            void apply(
+            void applySelection(
               "Delete objects",
               objects.map((entry) => ({
                 kind: "illustration.object.delete",
                 objectId: entry.id,
                 expectedRevision: entry.revision,
               })),
+              () => setSelected([]),
             );
-            setSelected([]);
           }}
         >
           <Trash2 size={12} /> Delete
@@ -3603,7 +3599,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         </select>
       </label>
       <div className="mask-actions">
-        {selectionMask && <button onClick={() => { const targets = objects.slice(0, -1); const operations: CanvasOperation[] = targets.map((entry) => ({ kind: "illustration.object.replace", object: { ...entry, maskObjectId: selectionMask.id }, expectedRevision: entry.revision })); operations.push({ kind: "illustration.object.replace", object: { ...selectionMask, visible: false }, expectedRevision: selectionMask.revision }); void (async () => { if (await apply("Mask selected objects", operations)) setSelected(targets.map((entry) => entry.id)); })(); }}><Layers3 size={12} /> Use top object as mask</button>}
+        {selectionMask && <button onClick={() => { const targets = objects.slice(0, -1); const operations: CanvasOperation[] = targets.map((entry) => ({ kind: "illustration.object.replace", object: { ...entry, maskObjectId: selectionMask.id }, expectedRevision: entry.revision })); operations.push({ kind: "illustration.object.replace", object: { ...selectionMask, visible: false }, expectedRevision: selectionMask.revision }); void applySelection("Mask selected objects", operations, () => setSelected(targets.map((entry) => entry.id))); }}><Layers3 size={12} /> Use top object as mask</button>}
         {objects.some((entry) => entry.maskObjectId) && <button onClick={() => void apply("Clear object masks", objects.filter((entry) => entry.maskObjectId).map((entry) => ({ kind: "illustration.object.replace", object: { ...entry, maskObjectId: undefined }, expectedRevision: entry.revision })))}>Clear selected masks</button>}
       </div>
       <div className="section-heading">
