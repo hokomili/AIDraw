@@ -1,0 +1,61 @@
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import ts from 'typescript';
+import { CanvasOperationSchema, HUMAN_ACTOR, applyTransaction, createId, createPixelDocument, nowIso, setPixelFramePaletteOverride, type CanvasOperation, type PixelDocument } from '@aidraw/core';
+import { describe, expect, it, vi } from 'vitest';
+
+const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
+const parsed = ts.createSourceFile('PixelCanvas.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+function callback(name: string, context: Record<string, unknown>): (...args: any[]) => Promise<void> {
+  let expression = ''; const visit = (node: ts.Node) => { if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === name) expression = node.initializer!.getText(parsed); ts.forEachChild(node, visit); }; visit(parsed);
+  if (!expression) throw new Error(`Missing callback ${name}`);
+  return runInNewContext(`(${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText.replace(/^const action = /, '').trim().replace(/;$/, '')})`, context);
+}
+function transaction(document: PixelDocument, operations: CanvasOperation[], expectedDocumentRevision?: number) {
+  return { id: createId('tx'), clientOperationId: createId('op'), documentId: document.id, actor: HUMAN_ACTOR, createdAt: nowIso(), label: 'Frame palette', operations, expectedDocumentRevision };
+}
+function fixture(override = true, index = 1) {
+  const document = createPixelDocument('sprite'); const sprite = document.pixelAssets[document.activeAssetId]; if (sprite.type !== 'sprite') throw new Error('Expected sprite');
+  document.revision = 4; const activeFrameId = sprite.frameIds[0];
+  if (override) sprite.paletteOverrides[activeFrameId] = structuredClone(document.palette);
+  const apply = vi.fn<(label: string, operations: CanvasOperation[], revision?: number) => Promise<boolean>>(async () => true);
+  const beginFrameAction = vi.fn();
+  const context = { document, sprite, activeFrameId, pixelIndex: index, apply, beginFrameAction, structuredClone, setPixelFramePaletteOverride };
+  return { ...context, toggle: callback('togglePaletteOverride', context), change: callback('changeOverrideColor', context) };
+}
+
+describe('frame palette action admission', () => {
+  it('preserves protected transparent index zero in the color picker request', async () => {
+    const f = fixture(true, 0); await f.change('#123456'); const [, operations] = f.apply.mock.calls[0];
+    expect(CanvasOperationSchema.safeParse(operations[0]).success).toBe(true);
+    const result = applyTransaction(f.document, transaction(f.document, operations, f.apply.mock.calls[0][2]));
+    if (result.document.kind !== 'pixel') throw new Error('Expected pixel document');
+    const changed = result.document.pixelAssets[f.sprite.id]; if (changed.type !== 'sprite') throw new Error('Expected sprite');
+    expect(changed.paletteOverrides[f.activeFrameId][0].color).toBe('#12345600');
+  });
+  it('does not enable a stale copy after a newer base-palette color edit', async () => {
+    const f = fixture(false); const palette = structuredClone(f.document.palette); palette[3].color = '#abcdef';
+    let live = applyTransaction(f.document, transaction(f.document, [{ kind: 'pixel.palette.replace', palette }])).document as PixelDocument;
+    expect(live.pixelAssets[f.sprite.id].revision).toBe(f.sprite.revision); const before = structuredClone(live);
+    f.apply.mockImplementation(async (_label, operations, revision) => { try { live = applyTransaction(live, transaction(live, operations, revision)).document as PixelDocument; return true; } catch { return false; } });
+    await f.toggle(); expect(live).toEqual(before);
+  });
+  it('omits an unchanged palette color edit, including transparent RGB', async () => {
+    for (const index of [0, 1]) { const f = fixture(true, index); await f.change(f.document.palette[index].color.slice(0, 7)); expect(f.apply).not.toHaveBeenCalled(); expect(f.beginFrameAction).not.toHaveBeenCalled(); }
+  });
+  it('keeps exact color identity and canonical Undo while binding the source revision', async () => {
+    const f = fixture(); await f.change('#abcdef'); expect(f.beginFrameAction).toHaveBeenCalledOnce();
+    const [, operations, revision] = f.apply.mock.calls[0]; expect(revision).toBe(4);
+    const changed = applyTransaction(f.document, transaction(f.document, operations, revision)); const restored = applyTransaction(changed.document, changed.inverse).document as PixelDocument;
+    const sprite = restored.pixelAssets[f.sprite.id]; if (sprite.type !== 'sprite') throw new Error('Expected sprite'); expect(sprite.paletteOverrides).toEqual(f.sprite.paletteOverrides);
+  });
+  it.each([false, true])('binds enable/clear to the observed document revision (override=%s)', async (override) => {
+    const f = fixture(override); await f.toggle(); const [, operations, revision] = f.apply.mock.calls[0]; expect(revision).toBe(4); expect(f.beginFrameAction).toHaveBeenCalledOnce();
+    const applied = applyTransaction(f.document, transaction(f.document, operations, revision)); const sprite = (applied.document as PixelDocument).pixelAssets[f.sprite.id]; if (sprite.type !== 'sprite') throw new Error('Expected sprite');
+    expect(sprite.paletteOverrides[f.activeFrameId]).toEqual(override ? undefined : f.document.palette);
+    const restored = applyTransaction(applied.document, applied.inverse).document as PixelDocument; const original = restored.pixelAssets[f.sprite.id]; if (original.type !== 'sprite') throw new Error('Expected sprite'); expect(original.paletteOverrides).toEqual(f.sprite.paletteOverrides);
+  });
+  it('ignores an unavailable frame palette color', async () => {
+    const f = fixture(false); await f.change('#abcdef'); expect(f.apply).not.toHaveBeenCalled();
+  });
+});

@@ -2014,15 +2014,17 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (!sprite || !activeFrameId) return;
     beginFrameAction();
     const next = setPixelFramePaletteOverride(sprite, activeFrameId, sprite.paletteOverrides[activeFrameId] ? undefined : document.palette);
-    await apply(next.paletteOverrides[activeFrameId] ? 'Enable frame palette' : 'Use document palette', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }]);
+    await apply(next.paletteOverrides[activeFrameId] ? 'Enable frame palette' : 'Use document palette', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }], document.revision);
   };
 
   const changeOverrideColor = async (color: string) => {
     if (!sprite || !activeFrameId || !sprite.paletteOverrides[activeFrameId]?.[pixelIndex]) return;
+    const nextColor = pixelIndex === 0 ? `${color}00` : color;
+    if (sprite.paletteOverrides[activeFrameId][pixelIndex].color === nextColor) return;
     beginFrameAction();
-    const palette = structuredClone(sprite.paletteOverrides[activeFrameId]); palette[pixelIndex].color = color;
+    const palette = structuredClone(sprite.paletteOverrides[activeFrameId]); palette[pixelIndex].color = nextColor;
     const next = setPixelFramePaletteOverride(sprite, activeFrameId, palette);
-    await apply('Edit frame palette color', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }]);
+    await apply('Edit frame palette color', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }], document.revision);
   };
 
   const addBitmapText = async (request: BitmapTextRequest) => {
