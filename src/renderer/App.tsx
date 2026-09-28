@@ -95,6 +95,7 @@ import type {
   WangSet,
 } from "@aidraw/core";
 import {
+  CanvasOperationSchema,
   HUMAN_ACTOR,
   IDENTITY_TRANSFORM,
   MAX_ILLUSTRATION_TEXT_LENGTH,
@@ -1826,48 +1827,78 @@ function BrushPresetDialog({
   onDelete: () => Promise<boolean>;
   onClose: () => void;
 }) {
-  const [preset, setPreset] = useState(() => structuredClone(initial));
-  const [saving, setSaving] = useState(false);
-  const numberField = (
-    label: string,
-    value: number,
-    onChange: (value: number) => void,
-    min: number,
-    max: number,
-    step = 0.01,
-  ) => (
-    <label className="dialog-field">
-      <span>{label}</span>
-      <input type="number" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} />
-    </label>
-  );
-  const setDynamics = <K extends keyof RasterBrushPreset["dynamics"]>(key: K, value: RasterBrushPreset["dynamics"][K]) =>
-    setPreset((current) => ({ ...current, dynamics: { ...current.dynamics, [key]: value } }));
+  const fields = [
+    { key: "size", label: "Default size", min: 1, max: 500, step: 1 },
+    { key: "opacity", label: "Opacity", min: 0.01, max: 1 },
+    { key: "flow", label: "Flow", min: 0.01, max: 1 },
+    { key: "hardness", label: "Hardness", min: 0, max: 1 },
+    { key: "spacing", label: "Spacing × size", min: 0.01, max: 4 },
+    { key: "stabilization", label: "Stabilization", min: 0, max: 1 },
+    { key: "scatter", label: "Scatter", min: 0, max: 2 },
+    { key: "sizeJitter", label: "Size jitter", min: 0, max: 1 },
+    { key: "opacityJitter", label: "Opacity jitter", min: 0, max: 1 },
+    { key: "angle", label: "Angle", min: -180, max: 180, step: 1 },
+    { key: "roundness", label: "Roundness", min: 0.05, max: 1 },
+    { key: "wetness", label: "Wetness", min: 0, max: 1 },
+    { key: "granulation", label: "Granulation", min: 0, max: 1 },
+  ] as const;
+  type NumberKey = typeof fields[number]["key"];
+  type NumberDrafts = Partial<Record<NumberKey, string>>;
+  const [preset, setPreset, presetRef] = usePointerState(structuredClone(initial));
+  const [numbers, setNumbers, numbersRef] = usePointerState<NumberDrafts>({});
+  const [pending, setPending, pendingRef] = usePointerState<"save" | "delete" | undefined>(undefined);
+  const [error, setError] = useState<string>();
+  const active = useRef(true);
+  useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const close = () => { if (active.current) { active.current = false; onClose(); } };
+  const available = () => active.current && !pendingRef.current;
+  const numberValue = (recipe: RasterBrushPreset, key: NumberKey) =>
+    key === "size" || key === "opacity" || key === "flow" || key === "hardness" ? recipe[key] : recipe.dynamics[key];
+  const parseDraft = (recipe: RasterBrushPreset, drafts: NumberDrafts): { preset?: RasterBrushPreset; error?: string; field?: NumberKey | "name" } => {
+    const next = { ...recipe, name: recipe.name.trim(), dynamics: { ...recipe.dynamics } };
+    if (!next.name || next.name.length > 200) return { error: "Name must contain 1–200 characters.", field: "name" };
+    for (const { key, label, min, max } of fields) {
+      const text = drafts[key] ?? String(numberValue(recipe, key));
+      const value = Number(text);
+      if (!text.trim() || !Number.isFinite(value) || value < min || value > max) return { error: `${label} must be a number from ${min} to ${max}.`, field: key };
+      if (key === "size" || key === "opacity" || key === "flow" || key === "hardness") next[key] = value;
+      else next.dynamics[key] = value;
+    }
+    if (!CanvasOperationSchema.safeParse({ kind: "illustration.brush-presets.replace", presets: [next] }).success) return { error: "The brush recipe is invalid. Check its settings before saving." };
+    return { preset: next };
+  };
+  const validation = parseDraft(preset, numbers);
+  const confirm = async (action: "save" | "delete") => {
+    if (!available() || (action === "delete" && !canDelete)) return;
+    const current = action === "save" ? parseDraft(presetRef.current, numbersRef.current) : undefined;
+    if (current && !current.preset) { setError(current.error); return; }
+    setPending(action); setError(undefined);
+    try {
+      const applied = action === "save" ? await onSave(current!.preset!) : await onDelete();
+      if (!active.current) return;
+      if (applied) close();
+      else setError("The brush preset change was not applied. Your draft is retained.");
+    } catch {
+      if (active.current) setError("The brush preset change could not be confirmed. Check the current library before trying again.");
+    } finally { if (active.current) setPending(undefined); }
+  };
   return (
-    <EditorDialog title={canDelete ? "Edit custom brush" : "Create custom brush"} description="The complete dab recipe is stored with every stroke, so headless export and replay stay reproducible." className="brush-preset-dialog" onClose={onClose}>
-      <form onSubmit={(event) => { event.preventDefault(); setSaving(true); void onSave(preset).finally(() => setSaving(false)); }}>
+    <EditorDialog title={canDelete ? "Edit custom brush" : "Create custom brush"} description="The complete dab recipe is stored with every stroke, so headless export and replay stay reproducible." className="brush-preset-dialog" onClose={close}>
+      <form noValidate aria-busy={Boolean(pending)} onSubmit={(event) => { event.preventDefault(); void confirm("save"); }}>
         <div className="entry-dialog-body brush-preset-grid">
-          <label className="dialog-field brush-name-field"><span>Name</span><input autoFocus maxLength={200} value={preset.name} onChange={(event) => setPreset((current) => ({ ...current, name: event.target.value }))} /></label>
-          <label className="dialog-field"><span>Tip</span><select value={preset.dynamics.tip} onChange={(event) => setDynamics("tip", event.target.value as RasterBrushPreset["dynamics"]["tip"])}><option value="round">Round</option><option value="flat">Flat</option><option value="chalk">Chalk</option><option value="watercolor">Watercolor</option></select></label>
-          {numberField("Default size", preset.size, (value) => setPreset((current) => ({ ...current, size: value })), 1, 500, 1)}
-          {numberField("Opacity", preset.opacity, (value) => setPreset((current) => ({ ...current, opacity: value })), 0.01, 1)}
-          {numberField("Flow", preset.flow, (value) => setPreset((current) => ({ ...current, flow: value })), 0.01, 1)}
-          {numberField("Hardness", preset.hardness, (value) => setPreset((current) => ({ ...current, hardness: value })), 0, 1)}
-          {numberField("Spacing × size", preset.dynamics.spacing, (value) => setDynamics("spacing", value), 0.01, 4)}
-          {numberField("Stabilization", preset.dynamics.stabilization, (value) => setDynamics("stabilization", value), 0, 1)}
-          {numberField("Scatter", preset.dynamics.scatter, (value) => setDynamics("scatter", value), 0, 2)}
-          {numberField("Size jitter", preset.dynamics.sizeJitter, (value) => setDynamics("sizeJitter", value), 0, 1)}
-          {numberField("Opacity jitter", preset.dynamics.opacityJitter, (value) => setDynamics("opacityJitter", value), 0, 1)}
-          {numberField("Angle", preset.dynamics.angle, (value) => setDynamics("angle", value), -180, 180, 1)}
-          {numberField("Roundness", preset.dynamics.roundness, (value) => setDynamics("roundness", value), 0.05, 1)}
-          {numberField("Wetness", preset.dynamics.wetness, (value) => setDynamics("wetness", value), 0, 1)}
-          {numberField("Granulation", preset.dynamics.granulation, (value) => setDynamics("granulation", value), 0, 1)}
+          <label className="dialog-field brush-name-field"><span>Name</span><input autoFocus maxLength={200} value={preset.name} readOnly={Boolean(pending)} aria-invalid={validation.field === "name"} onChange={(event) => { if (available()) { setPreset((current) => ({ ...current, name: event.target.value })); setError(undefined); } }} /></label>
+          <label className="dialog-field"><span>Tip</span><select value={preset.dynamics.tip} disabled={Boolean(pending)} onChange={(event) => { if (available()) { setPreset((current) => ({ ...current, dynamics: { ...current.dynamics, tip: event.target.value as RasterBrushPreset["dynamics"]["tip"] } })); setError(undefined); } }}><option value="round">Round</option><option value="flat">Flat</option><option value="chalk">Chalk</option><option value="watercolor">Watercolor</option></select></label>
+          {fields.map((field) => <label key={field.key} className="dialog-field">
+            <span>{field.label}</span>
+            <input type="number" min={field.min} max={field.max} step={"step" in field ? field.step : 0.01} value={numbers[field.key] ?? String(numberValue(preset, field.key))} readOnly={Boolean(pending)} aria-invalid={validation.field === field.key} onChange={(event) => { if (available()) { setNumbers((current) => ({ ...current, [field.key]: event.target.value })); setError(undefined); } }} />
+          </label>)}
+          {(validation.error ?? error) && <p className="entry-dialog-error brush-name-field" role="alert">{validation.error ?? error}</p>}
         </div>
         <footer className="modal-footer brush-preset-footer">
-          {canDelete && <button type="button" className="danger-button" onClick={() => void onDelete()}>Delete preset</button>}
+          {canDelete && <button type="button" className="danger-button" disabled={Boolean(pending)} onClick={() => void confirm("delete")}>{pending === "delete" ? "Deleting…" : "Delete preset"}</button>}
           <span />
-          <button type="button" className="secondary-modal-button" onClick={onClose}>Cancel</button>
-          <button type="submit" className="primary-modal-button" disabled={saving || !preset.name.trim()}>{saving ? "Saving…" : "Save preset"}</button>
+          <button type="button" className="secondary-modal-button" onClick={close}>Cancel</button>
+          <button type="submit" className="primary-modal-button" disabled={Boolean(pending) || !validation.preset}>{pending === "save" ? "Saving…" : "Save preset"}</button>
         </footer>
       </form>
     </EditorDialog>

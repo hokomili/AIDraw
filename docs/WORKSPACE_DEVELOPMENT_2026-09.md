@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Brush-preset draft and action ownership
+
+Brush-preset Save reads current name, tip and numeric text before repaint, trims the name and validates the complete recipe against the existing canonical operation schema. Numeric drafts retain empty/incomplete text and finite signed/fractional values inside the existing ranges. Save and Delete share one synchronous pending gate; inputs and both mutations remain held until confirmation. Refused and uncertain replies retain the draft and expose feedback. Cancel and layout cleanup retire old actions and late replies; confirmed completion closes only the current opening. Deleting an existing preset remains available even when its unsaved draft is invalid.
+
 ### Brush-preset source admission
 
 Each brush-preset opening retains its document ID, revision and cloned custom-brush library. Save and Delete construct replacements from that opening and pass its exact source to canonical confirmation. Document changes and later openings retire previous callbacks; late completion cannot close a newer editor or retarget its brush selection. Refusal retains the opening. This source boundary preserves illustration behavior alongside the sprite workflow work.
@@ -586,3 +590,6 @@ September 29 current dither preference transitions: 19 focused context/settings/
 
 
 September 29 brush-preset source admission: 16 distinct focused source/library checks plus typecheck/lint and portability for 822 tracked + 1 untracked paths pass. Five predecessor cases reproduce newer-library replacement, missing delete source, old-document dispatch, late Save closing a later opening, and absent captured source metadata. The metadata case stops before its independent-clone assertion. Added cases preserve refusal, confirm selection only on success and suppress late deletion fallback in another document. These extracted ContextBar callback checks do not exercise native controls or canonical IPC; release and installed acceptance remain separate.
+
+
+September 29 brush-preset draft and action ownership: 27 focused dialog/source/library checks plus typecheck/lint and portability for 823 tracked + 1 untracked paths pass. Seven predecessor cases reproduce stale full-recipe input, overlapping Save/Delete in both directions, incomplete and newly empty drafts being submitted, repeated Cancel and post-cleanup dispatch. Several cases stop before their later lifetime/draft assertions. A corrected button fixture now finds the Delete control during its Deleting label; an unused mock-parameter lint error was corrected. Added cases cover uncertain Save/Delete replies, pending Cancel, confirmed Delete with an invalid local draft, exact fractional/signed values and nonfinite refusal. This models source callbacks and validation, not native number entry, focus, layout or canonical IPC acceptance.
