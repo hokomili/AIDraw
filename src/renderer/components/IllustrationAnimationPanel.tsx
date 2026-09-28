@@ -73,7 +73,7 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
     kind: 'illustration.animation.settings.replace',
     settings: { durationMs: document.animation.durationMs, framesPerSecond: document.animation.framesPerSecond, playback: document.animation.playback, ...settings },
     expectedRevision: document.revision,
-  }]);
+  }], document.id, document.revision);
 
   const keyframesAtPlayhead = selectedObjects.flatMap((object) => illustrationKeyframesForObject(document, object.id).filter((keyframe) => keyframe.timeMs === Math.round(timeMs)));
   const captureKeyframes = async () => {
@@ -87,10 +87,10 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
       };
       operations.push({ kind: 'illustration.animation.keyframe.upsert', keyframe, expectedRevision: existing?.revision });
     }
-    await apply(keyframesAtPlayhead.length ? 'Update illustration keyframe' : 'Add illustration keyframe', operations);
+    await apply(keyframesAtPlayhead.length ? 'Update illustration keyframe' : 'Add illustration keyframe', operations, document.id, document.revision);
   };
 
-  const deleteAtPlayhead = () => void apply('Delete illustration keyframe', keyframesAtPlayhead.map((keyframe) => ({ kind: 'illustration.animation.keyframe.delete', keyframeId: keyframe.id, expectedRevision: keyframe.revision })));
+  const deleteAtPlayhead = () => void apply('Delete illustration keyframe', keyframesAtPlayhead.map((keyframe) => ({ kind: 'illustration.animation.keyframe.delete', keyframeId: keyframe.id, expectedRevision: keyframe.revision })), document.id, document.revision);
   const orderedKeyframes = document.animation.keyframeIds.map((id) => document.animation.keyframes[id]).filter((entry) => Boolean(entry)).sort((left, right) => left.timeMs - right.timeMs || left.objectId.localeCompare(right.objectId));
 
   return <div className="illustration-animation-panel">
