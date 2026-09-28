@@ -149,7 +149,7 @@ describe('Wang terrain set and color manager', () => {
     expect(app).toContain('<WangTerrainSetList sets={tileset.wangSets} activeSetId={activeWangSet?.id} onSelect={setSelectedWangSetId} />');
     expect(app).toContain('<WangTerrainSetEditor');
     expect(app).toContain('onChangeColor={updateWangColor}');
-    expect(app).toContain('`Add Wang color to set ${activeWangSet.name}, ID ${activeWangSet.id}`');
+    expect(app.includes('Add Wang color to set ${activeWangSet.name}, ID ${activeWangSet.id}')).toBe(true);
     expect(app).toContain('`Delete Wang terrain set ${activeWangSet.name}, ID ${activeWangSet.id}`');
     expect(app).toContain('replaceWang(upsertWangSet(tileset, nextSet), label)');
     expect(app).toContain('replaceWang(deleteWangColor(tileset, activeWangSet.id, colorId), "Delete Wang color")');

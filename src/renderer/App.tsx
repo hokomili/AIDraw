@@ -4517,13 +4517,14 @@ function TilesetPanel({
   };
   const addTerrain = () => {
     const terrainId = tileset.wangSets.length + 1;
+    const colorId = 1;
     const wangSet: WangSet = {
       id: createId("wang"),
       name: `Terrain ${terrainId}`,
       type: "mixed",
       colors: [
         {
-          id: terrainId,
+          id: colorId,
           name: `Terrain ${terrainId}`,
           color:
             document.palette[
@@ -4537,14 +4538,14 @@ function TilesetPanel({
         {
           tileId: effectiveSelectedTileId,
           wangId: [
-            terrainId,
-            terrainId,
-            terrainId,
-            terrainId,
-            terrainId,
-            terrainId,
-            terrainId,
-            terrainId,
+            colorId,
+            colorId,
+            colorId,
+            colorId,
+            colorId,
+            colorId,
+            colorId,
+            colorId,
           ],
         },
       ],
@@ -4572,7 +4573,10 @@ function TilesetPanel({
   };
   const addWangColor = () => {
     if (!activeWangSet) return;
-    const colorId = Math.max(0, ...activeWangSet.colors.map((color) => color.id)) + 1;
+    const usedIds = new Set(activeWangSet.colors.map((color) => color.id));
+    let colorId = 1;
+    while (colorId <= 255 && usedIds.has(colorId)) colorId++;
+    if (colorId > 255) { notify("This Wang terrain already has 255 colors. Remove a color before adding another.", "warning"); return; }
     replaceWang(upsertWangColor(tileset, activeWangSet.id, { id: colorId, name: "Terrain " + colorId, color: document.palette[Math.min(colorId + 3, document.palette.length - 1)]?.color ?? "#ff6b7a", tileId: effectiveSelectedTileId, probability: 1 }), "Add Wang color");
   };
   const updateWangColor = (
@@ -4651,7 +4655,7 @@ function TilesetPanel({
       <WangTerrainSetList sets={tileset.wangSets} activeSetId={activeWangSet?.id} onSelect={setSelectedWangSetId} />
       <div className="tileset-actions">
         <button aria-disabled={tilesetActionPending} onClick={addTerrain}>+ Terrain</button>
-        <button aria-label={activeWangSet ? `Add Wang color to set ${activeWangSet.name}, ID ${activeWangSet.id}` : "Add Wang color; no terrain set selected"} disabled={!activeWangSet} onClick={addWangColor}>+ Color</button>
+        <button aria-label={activeWangSet ? `Add Wang color to set ${activeWangSet.name}, ID ${activeWangSet.id}${activeWangSet.colors.length >= 255 ? "; 255-color limit reached" : ""}` : "Add Wang color; no terrain set selected"} disabled={!activeWangSet || activeWangSet.colors.length >= 255} onClick={addWangColor}>+ Color</button>
         <button aria-label={activeWangSet ? `Delete Wang terrain set ${activeWangSet.name}, ID ${activeWangSet.id}` : "Delete Wang terrain; no set selected"} disabled={!activeWangSet} aria-disabled={tilesetActionPending} onClick={() => { if (!activeWangSet) return; void replaceWang(deleteWangSet(tileset, activeWangSet.id), "Delete Wang terrain", () => setSelectedWangSetId(undefined)); }}>Delete terrain</button>
       </div>
       {activeWangSet && <WangTerrainSetEditor
