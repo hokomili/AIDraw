@@ -4163,7 +4163,7 @@ function TilesetPanel({
   const [drawingOffsetPending, setDrawingOffsetPending, drawingOffsetPendingRef] = usePointerState(false);
   const [sourceOpening, setSourceOpening] = useState<ImageCollectionSourceOpening>();
   const [tileMoveOpening, setTileMoveOpening] = useState<ImageCollectionTileMoveOpening>();
-  const runTilesetAction = async (run: () => Promise<boolean> | boolean | undefined, onConfirmed: () => void) => {
+  const runTilesetAction = async (run: () => Promise<boolean> | boolean | undefined, onConfirmed: () => void, sourceRevision = document.revision) => {
     const lifetime = tilesetActionLifetime.current;
     const initial = useEditorStore.getState();
     const scopeMatches = () => {
@@ -4175,7 +4175,7 @@ function TilesetPanel({
     let owned = true;
     const isCurrent = () => {
       const current = useEditorStore.getState(); const revision = current.snapshot?.activeDocument?.revision;
-      return owned && scopeMatches() && lifetime.choice === choice && current.selectedTool === tool && (revision === document.revision || revision === document.revision + 1);
+      return owned && scopeMatches() && lifetime.choice === choice && current.selectedTool === tool && (revision === sourceRevision || revision === sourceRevision + 1);
     };
     if (!isCurrent()) return false;
     const unsubscribe = useEditorStore.subscribe(() => { if (!isCurrent()) owned = false; });
@@ -4348,17 +4348,15 @@ function TilesetPanel({
       const selectedSourceId = sourceIds[0];
       if (!selectedSourceId) throw new Error("Choose one exact sprite source to append.");
       const plan = appendImageCollectionSource(active, targetId, selectedSourceId);
-      const applied = await apply("Append image-collection source", [{
+      return await runTilesetAction(() => apply("Append image-collection source", [{
         kind: "pixel.asset.replace",
         asset: plan.tileset,
         expectedRevision: openingTarget.revision,
         expectedSpriteDependencies: plan.expectedSpriteDependencies,
-      }], active.id, active.revision);
-      if (applied) {
+      }], active.id, active.revision), () => {
         setSelectedTileId(plan.tileId);
         setSelectedCollisionIds([]);
-      }
-      return applied;
+      }, active.revision);
     } catch (error) {
       notify(error instanceof Error ? error.message : "The image-collection source could not be appended.", "warning");
       return false;
@@ -4393,17 +4391,15 @@ function TilesetPanel({
       if (plan.previousSourceId !== openingTarget.sourceId || JSON.stringify(plan.impact) !== JSON.stringify(opening.impact)) {
         throw new Error("The replacement source or document-wide impact changed. Close this chooser and reopen it before trying again.");
       }
-      const applied = await apply("Replace image-collection source", [{
+      return await runTilesetAction(() => apply("Replace image-collection source", [{
         kind: "pixel.asset.replace",
         asset: plan.tileset,
         expectedRevision: openingTarget.revision,
         expectedSpriteDependencies: plan.expectedSpriteDependencies,
-      }], active.id, opening.documentRevision);
-      if (applied) {
+      }], active.id, opening.documentRevision), () => {
         setSelectedTileId(plan.tileId);
         setSelectedCollisionIds([]);
-      }
-      return applied;
+      }, active.revision);
     } catch (error) {
       notify(error instanceof Error ? error.message : "The image-collection source could not be replaced.", "warning");
       return false;
@@ -4436,17 +4432,15 @@ function TilesetPanel({
       if (plan.sourceId !== openingTarget.sourceId || JSON.stringify(plan.proof) !== JSON.stringify(opening.removalProof)) {
         throw new Error("The selected source or unused-reference proof changed. Close this chooser and reopen it before trying again.");
       }
-      const applied = await apply("Remove unused image-collection source", [{
+      return await runTilesetAction(() => apply("Remove unused image-collection source", [{
         kind: "pixel.asset.replace",
         asset: plan.tileset,
         expectedRevision: openingTarget.revision,
         expectedSpriteDependencies: plan.expectedSpriteDependencies,
-      }], active.id, opening.documentRevision);
-      if (applied) {
+      }], active.id, opening.documentRevision), () => {
         setSelectedTileId(imageCollectionTileIds(plan.tileset)[0]);
         setSelectedCollisionIds([]);
-      }
-      return applied;
+      }, active.revision);
     } catch (error) {
       notify(error instanceof Error ? error.message : "The unused image-collection source could not be removed.", "warning");
       return false;
@@ -4502,17 +4496,15 @@ function TilesetPanel({
       if (JSON.stringify(plan.impact) !== JSON.stringify(review.impact)) {
         throw new Error("The canonical tile-move plan no longer matches the frozen review. Close this review and reopen it.");
       }
-      const applied = await apply(
+      return await runTilesetAction(() => apply(
         "Move image-collection tile ID",
         plan.operations,
         active.id,
         opening.documentRevision,
-      );
-      if (applied) {
+      ), () => {
         setSelectedTileId(review.destinationTileId);
         setSelectedCollisionIds([]);
-      }
-      return applied;
+      }, active.revision);
     } catch (error) {
       notify(error instanceof Error ? error.message : "The reviewed image-collection tile move could not be applied.", "warning");
       return false;

@@ -243,7 +243,7 @@ describe('image-collection authoring surface', () => {
     expect(app).toContain('imageCollectionAuthoringGuardError(document, active, tileset.id)');
     expect(app).toContain('imageCollectionSourceDependencyGuards(document, tileset)');
     expect(app).toContain('...(expectedSpriteDependencies ? { expectedSpriteDependencies } : {})');
-    expect(app).toContain('imageCollection ? document.id : undefined');
+    expect(app.includes('document.id, imageCollection ? undefined : document.revision')).toBe(true);
     expect(app).toContain('createImageCollectionTileset(active, name ?? "Image collection", authoredSourceIds)');
     expect(app).toContain('imageCollectionSourceOpeningGuardError(opening, document)');
     expect(app).toContain('imageCollectionSourceOpeningGuardError(opening, active)');
