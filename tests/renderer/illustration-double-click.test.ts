@@ -104,7 +104,7 @@ describe('illustration canvas double-click routing', () => {
 
   it('cancels an uncommitted path on Escape without a canonical edit', () => {
     const f = fixture(); f.down(f.event(10, 10)); f.down(f.event(80, 60));
-    const event = { key: 'Escape', preventDefault: vi.fn(), stopPropagation: vi.fn() };
+    const event = { key: 'Escape', nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn() };
     f.key(event);
     expect(f.pathPointsRef.current).toEqual([]);
     expect(event.preventDefault).toHaveBeenCalledOnce();

@@ -310,6 +310,7 @@ function ModalShell({
       if (!surfaceRef.current?.contains(document.activeElement)) focusableElements()[0]?.focus();
     });
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
       if (!surfaceRef.current) return;
       if (event.key === "Escape") {
         event.preventDefault();
@@ -918,6 +919,7 @@ function DocumentTabs() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
       if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "n")
         return;
       if (globalThis.document.querySelector('[aria-modal="true"]')) return;
@@ -1008,6 +1010,7 @@ function DocumentTabs() {
         setShowAll(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
       if (event.key !== "Escape") return;
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -1352,6 +1355,7 @@ function TopBar({
         setExporting(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
       if (event.key !== "Escape") return;
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -1585,6 +1589,7 @@ export function ToolRail({ document }: { document: AIDrawDocument }) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
       if (
         globalThis.document.querySelector('[aria-modal="true"]') ||
         event.ctrlKey ||
@@ -5885,6 +5890,7 @@ export function App() {
 
   useEffect(() => {
     const onShortcutHelp = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
       if (!shortcutHelpRequested(event)) return;
       if (event.key !== "F1" && (
         event.target instanceof HTMLInputElement ||
@@ -5924,6 +5930,7 @@ export function App() {
       copySelection: (ids, source) => window.aidraw.copySelection(ids, source),
     });
     const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
       if (globalThis.document.querySelector('[aria-modal="true"]')) return;
       if (
         event.target instanceof HTMLInputElement ||

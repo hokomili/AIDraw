@@ -1864,7 +1864,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const onCanvasKeyDown = (event: ReactKeyboardEvent<HTMLCanvasElement>) => {
-    if (event.defaultPrevented || event.target !== event.currentTarget) return;
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.target !== event.currentTarget) return;
     if (event.key === 'Escape' && (startRef.current || mapObjectGestureRef.current || lockPromiseRef.current || selectionOffsetRef.current || selectionNudgePendingRef.current)) {
       event.preventDefault(); event.stopPropagation(); void cancelGesture(); return;
     }
