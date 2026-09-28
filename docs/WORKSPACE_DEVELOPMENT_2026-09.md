@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Bitmap-font selection ownership
+
+Each font/character selection visit owns its edit, metric, grid, rename and deletion callbacks. An explicit font/character switch or reload retires those callbacks immediately, and selecting away then back creates a new visit. Layout effects initialize the new selection before paint. Old callbacks cannot apply earlier cells to another mapping, modify its metrics or reuse an armed delete confirmation. Pending actions remain serialized, and failed replies for a retired selection cannot overwrite the current feedback. Existing independently retained drafts, explicit font conflict/reload and exact-library canonical guards remain authoritative.
+
 ### Bitmap-font latest-draft submission
 
 Font creation/rename and mapped-glyph Apply read current text, metrics and cells synchronously. They share the render-time validation rules, so freshly cleared fields or unfinished dimensions cannot dispatch an older valid value. Dimension Enter/blur and Escape likewise read the current draft; Apply can use the newly resized cells before repaint. Grid input consults current bounds and ignores callbacks for removed cells. One pending request still holds all library inputs; observed source conflict, exact-font confirmation and independent draft retention remain unchanged. Close is idempotent and layout cleanup retires handlers/replies.
@@ -516,3 +520,6 @@ September 29 bitmap-font keyboard ownership: 23 focused library/submission check
 
 
 September 29 bitmap-font latest-draft submission: 36 distinct focused submission/library/source checks plus typecheck/lint pass. Seven predecessor failures cover stale create name/line height, newly empty creation fields (two cases), omitted immediate rename/glyph submission, older glyph submission despite an unfinished dimension, and repeated Close. The combined dimension case initially stops at unsafe submission; corrected resize-then-Apply passes. An added removed-cell/unmount case passes. Lint exposed missing stable setter dependencies; these were added, the hook fixture now models stable useCallback identity, and all 24 affected submission cases pass again. Existing exact-font conflict/reload, independent drafts, serialized requests and uncertain completion remain covered. Native typing/focus/IME and canonical IPC acceptance remain deferred.
+
+
+September 29 bitmap-font selection ownership: 41 distinct focused submission/library/source checks pass, with typecheck and targeted lint. Four predecessor cases reproduce an earlier glyph Apply after switching, an earlier font rename after switching, revived cell callbacks after returning to a character, and an armed deletion of the old character. The first two stop before later field/deletion assertions. The corrected initial run passes 39/40; its remaining fixture assumed a glyph grid for an empty font. Allowing absent grid/cell fixtures makes that case pass, and five final selection cases include pending failure-feedback retirement. Memoized selection identity retains its dependencies; the fixture now models useMemo identity. Native focus/selection/keyboard/IPC remains deferred; no fresh release acceptance is asserted.

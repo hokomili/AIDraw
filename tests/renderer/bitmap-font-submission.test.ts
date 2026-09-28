@@ -15,7 +15,11 @@ vi.mock('react', async (original) => ({
     if (previous && dependencies.every((value, i) => value === previous[i])) return;
     hooks.values[index] = dependencies; const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup);
   },
-  useMemo: (calculate: () => unknown) => calculate(),
+  useMemo: (calculate: () => unknown, dependencies: unknown[]) => {
+    const index = hooks.cursor++; const previous = hooks.values[index];
+    if (!previous || !dependencies.every((value, i) => value === previous.dependencies[i])) hooks.values[index] = { value: calculate(), dependencies };
+    return hooks.values[index].value;
+  },
   useState: (initial: unknown) => { const index = hooks.cursor++; if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial; return [hooks.values[index], (value: any) => { hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }]; },
   useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
   useEffect: (setup: () => (() => void) | undefined, dependencies: unknown[]) => {
@@ -38,9 +42,9 @@ function render(props: Parameters<typeof BitmapFontLibraryDialog>[0]) {
   return { field, create: () => form('create').onSubmit(event()), rename: () => form('rename').onSubmit(event()), glyph: () => form('glyph').onSubmit(event()),
     deleteFont: () => deleteButtons[0].onClick(), deleteGlyph: () => deleteButtons[1].onClick(),
     close: () => find((entry) => entry.type === 'button' && entry.props.children === 'Close').onClick(),
-    cell: find((entry) => entry.props.role === 'gridcell'),
+    cell: elements.find((entry) => entry.props.role === 'gridcell')?.props,
     cells: elements.filter((entry) => entry.props.role === 'gridcell').map((entry) => entry.props),
-    grid: find((entry) => entry.props.role === 'grid'),
+    grid: elements.find((entry) => entry.props.role === 'grid')?.props,
     error: elements.find((entry) => entry.props.className === 'entry-dialog-error bitmap-font-library-action-error')?.props.children,
     conflict: elements.find((entry) => entry.props.className === 'bitmap-font-library-conflict')?.props,
     reload: elements.find((entry) => entry.type === 'button' && entry.props.children === 'Reload current font')?.props.onClick,
@@ -223,4 +227,38 @@ it('ignores a removed cell callback after a dimension commit and retires callbac
   view.field('Bitmap glyph width').onChange({ target: { value: '1' } }); view.field('Bitmap glyph width').onBlur();
   expect(() => oldCell.onClick()).not.toThrow(); expect(render(p).grid['aria-colcount']).toBe(1);
   hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); view.create(); view.close(); expect(p.onCreate).not.toHaveBeenCalled(); expect(p.onClose).not.toHaveBeenCalled();
+});
+
+
+describe('bitmap font selection ownership', () => {
+  it('retires the previous glyph immediately when the character selection changes', () => {
+    const p = props(); render(p).cell.onClick(); const old = render(p);
+    old.field('Selected mapped Unicode character').onChange({ target: { value: 'A' } }); old.glyph(); expect(p.onEditGlyph).not.toHaveBeenCalled();
+    render(p); const next = render(p); const original = next.cells.map((cell) => cell['aria-pressed']);
+    old.cell.onClick(); old.field('Bitmap glyph advance').onChange({ target: { value: '99' } }); old.field('Bitmap glyph width').onChange({ target: { value: '1' } }); old.field('Bitmap glyph width').onBlur();
+    const kept = render(p); expect(kept.cells.map((cell) => cell['aria-pressed'])).toEqual(original); expect(kept.field('Bitmap glyph advance').value).toBe(String(p.fonts[0].glyphs.A.advance)); expect(kept.grid['aria-colcount']).toBe(p.fonts[0].glyphs.A.width);
+  });
+
+  it('retires font actions at font selection and requires a new delete confirmation', async () => {
+    const p = props(); let view = render(p); view.field('Rename selected bitmap font').onChange({ target: { value: 'Old draft' } }); view.deleteFont(); view = render(p);
+    view.field('Selected bitmap font asset').onChange({ target: { value: 'second' } }); view.rename(); view.deleteFont(); expect(p.onRename).not.toHaveBeenCalled(); expect(p.onDelete).not.toHaveBeenCalled();
+    const second = { ...p, selectedFontId: 'second' }; render(second); const next = render(second); next.deleteFont(); expect(p.onDelete).not.toHaveBeenCalled(); render(second).deleteFont(); await flush(); expect(p.onDelete).toHaveBeenCalledExactlyOnceWith({ expectedFont: p.fonts[1] });
+  });
+
+  it('does not revive an old glyph callback after selecting away and back', () => {
+    const p = props(); const old = render(p); old.field('Selected mapped Unicode character').onChange({ target: { value: 'A' } }); render(p);
+    render(p).field('Selected mapped Unicode character').onChange({ target: { value: ' ' } }); render(p); const before = render(p).cell['aria-pressed']; old.cell.onClick(); expect(render(p).cell['aria-pressed']).toBe(before);
+  });
+
+  it('keeps an armed glyph deletion with the character that was actually confirmed', () => {
+    const p = props(); render(p).deleteGlyph(); const armed = render(p); armed.field('Selected mapped Unicode character').onChange({ target: { value: 'A' } }); render(p); render(p); armed.deleteGlyph(); expect(p.onDeleteGlyph).not.toHaveBeenCalled();
+    render(p).deleteGlyph(); expect(p.onDeleteGlyph).not.toHaveBeenCalled(); render(p).deleteGlyph(); expect(p.onDeleteGlyph).toHaveBeenCalledExactlyOnceWith({ expectedFont: p.fonts[0], character: 'A' });
+  });
+});
+
+
+it('retires failure feedback after an external font selection change while an edit is pending', async () => {
+  const p = props(); const pending = deferred(); p.onRename.mockImplementation(() => pending.promise);
+  prepare(p, 'rename').rename(); const other = { ...p, selectedFontId: 'second' }; render(other); const next = render(other); expect(next.field('Rename selected bitmap font').readOnly).toBe(true);
+  pending.resolve(false); await flush(); const settled = render(other); expect(settled.error).toBeUndefined(); expect(settled.field('Rename selected bitmap font').readOnly).toBe(false); expect(settled.field('Rename selected bitmap font').value).toBe('Second');
 });
