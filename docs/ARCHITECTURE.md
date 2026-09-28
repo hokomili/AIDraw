@@ -1,5 +1,7 @@
 # Architecture
 
+Font-library deletion sends a cloned observed font to the action-time planner, matching rename and glyph edits. A newer same-ID font is refused before replacement even if its snapshot has not yet reached the dialog; unrelated library changes are preserved. The core planner still permits explicit current-ID deletion for immediate callers. Existing document-revision guards cover changes after planning.
+
 Tile-object placement retains the original command across lock acquisition and canonical completion. Changed context or a cancelled/newer command prevents submission; every atlas and image-collection placement carries its captured document revision. The resulting object, tool and Layers panel are selected only if the completing command still owns the UI. Existing tileset, sprite-dependency and map guards remain. Uncertain acquisition/commit failures are reported without retry or a rollback claim.
 
 Map-object point insert/delete shortcuts retain command and canvas ownership across their human-lock wait. A newer command, target or document revision retires the pending edit; the transaction also carries the captured document revision in addition to the map revision. Every resolved lock is released after refusal, completion or failure. These discrete edits share the existing canonical asset replacement and history.

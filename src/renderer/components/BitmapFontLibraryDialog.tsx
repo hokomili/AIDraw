@@ -35,6 +35,10 @@ export interface BitmapFontRenameRequest {
   name: string;
 }
 
+export interface BitmapFontDeleteRequest {
+  expectedFont: BitmapFont;
+}
+
 export interface BitmapFontGlyphEditRequest {
   expectedFont: BitmapFont;
   character: string;
@@ -68,7 +72,7 @@ export function BitmapFontLibraryDialog({
   selectedFontId?: string;
   onSelectedFontChange: (fontId: string) => void;
   onCreate: (request: BitmapFontCreationRequest) => boolean | Promise<boolean>;
-  onDelete: (fontId: string) => boolean | Promise<boolean>;
+  onDelete: (request: BitmapFontDeleteRequest) => boolean | Promise<boolean>;
   onRename: (request: BitmapFontRenameRequest) => boolean | Promise<boolean>;
   onEditGlyph: (request: BitmapFontGlyphEditRequest) => boolean | Promise<boolean>;
   onDeleteGlyph: (request: BitmapFontGlyphDeleteRequest) => boolean | Promise<boolean>;
@@ -176,7 +180,7 @@ export function BitmapFontLibraryDialog({
     if (!deleteFontArmed) { setDeleteFontArmed(true); setActionError(undefined); return; }
     pending.current = true; setBusy('delete-font'); setActionError(undefined);
     try {
-      const applied = await onDelete(font.id);
+      const applied = await onDelete({ expectedFont: structuredClone(font) });
       if (!active.current) return;
       if (applied) close();
       else setActionError('The bitmap font was not deleted. The document was left unchanged.');

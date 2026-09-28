@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+September 28 font-deletion correction: confirmation binds the observed font content, preventing removal of a newer same-ID font before the UI refreshes. Forty-nine distinct focused checks, typecheck and lint pass; native acceptance and feature statuses remain unchanged. Review found large selection bounds still spread coordinates into function arguments, despite the earlier bitmap-text call-site cleanup; that shared crash is the next correction.
+
 September 28 tile-object placement correction: waiting placements stop after newer target/command choices, and late commit replies preserve newer selection and tools. Atlas placements now carry the document revision alongside existing map/tileset checks. Twenty-three distinct focused checks, typecheck and lint pass. Native acceptance and feature statuses remain unchanged; remaining canvas async commands are under source review.
 
 September 28 map-point correction: queued Ctrl-delete and Alt-insert stop when the user changes target or cancels the command, and document revision guards cover changes after dispatch. Thirty-six distinct focused checks, typecheck and lint pass. Native acceptance and feature statuses remain unchanged. Tile-object placement has the same remaining command/completion ownership gap and is the next source correction.

@@ -151,7 +151,7 @@ describe('pixel tool renderer wiring', () => {
     expect(source).toContain('resolveBitmapFontId(document.bitmapFonts, bitmapFontId)');
     expect(source).toContain('useEditorStore.getState().snapshot?.activeDocument');
     expect(lifecycle).toContain("createEmptyBitmapFont(current.bitmapFonts, { id: createId('bitmap-font'), ...request })");
-    expect(lifecycle).toContain('deleteBitmapFont(current.bitmapFonts, fontId)');
+    expect(lifecycle).toContain('deleteBitmapFont(current.bitmapFonts, request.expectedFont)');
     expect(lifecycle).toContain('renameBitmapFont(current.bitmapFonts, request.expectedFont, request.name)');
     expect(lifecycle).toContain('editBitmapFontGlyph(current.bitmapFonts, request.expectedFont, request.character, request.glyph, request.lineHeight)');
     expect(lifecycle).toContain('deleteBitmapFontGlyph(current.bitmapFonts, request.expectedFont, request.character)');

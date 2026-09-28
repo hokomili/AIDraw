@@ -53,6 +53,15 @@ function prepare(p: ReturnType<typeof props>, action: typeof cases[number]['acti
 }
 
 describe('bitmap font library pending actions', () => {
+  it('submits the exact confirmed font content for deletion, independent of later input-object mutation', async () => {
+    const p = props(); const observed = structuredClone(p.fonts[0]);
+    const armed = prepare(p, 'deleteFont'); await armed.deleteFont();
+    expect(p.onDelete).toHaveBeenCalledExactlyOnceWith({ expectedFont: observed });
+    const request = p.onDelete.mock.calls[0] as unknown as [{ expectedFont: BitmapFont }];
+    p.fonts[0].glyphs.A.advance += 1;
+    expect(request[0].expectedFont).toEqual(observed);
+  });
+
   it('retains an unfinished glyph and rename across identical font snapshots', () => {
     const p = props(); const first = render(p); first.cell.onClick();
     first.field('Rename selected bitmap font').onChange({ target: { value: 'My draft name' } });

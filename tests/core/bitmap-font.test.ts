@@ -163,7 +163,7 @@ describe('bitmap fonts', () => {
     if (createRestored.kind !== 'pixel') throw new Error('Expected pixel document');
     expect(createRestored.bitmapFonts).toEqual(document.bitmapFonts);
 
-    const deletion = deleteBitmapFont(created.document.bitmapFonts, creation.font.id);
+    const deletion = deleteBitmapFont(created.document.bitmapFonts, structuredClone(creation.font));
     const deleted = applyTransaction(created.document, {
       id: createId('tx'), clientOperationId: createId('op'), documentId: document.id, actor: HUMAN_ACTOR,
       label: 'Delete bitmap font', createdAt: nowIso(), playback: { mode: 'instant', speed: 1 },
@@ -178,6 +178,32 @@ describe('bitmap fonts', () => {
     if (deleteRestored.kind !== 'pixel') throw new Error('Expected pixel document');
     expect(deleteRestored.bitmapFonts).toEqual(creation.fonts);
     expect(deleteRestored).toMatchObject(visualState);
+  });
+
+  it.each(['name', 'line-height', 'glyph-ink', 'glyph-metrics', 'glyph-membership'] as const)('refuses observed-font deletion after a newer %s edit', (change) => {
+    const observed = createDefaultBitmapFont();
+    const current = structuredClone(observed);
+    if (change === 'name') current.name += ' revised';
+    if (change === 'line-height') current.lineHeight += 1;
+    if (change === 'glyph-ink') current.glyphs.A.rows[0] = '#####';
+    if (change === 'glyph-metrics') current.glyphs.A.advance += 1;
+    if (change === 'glyph-membership') delete current.glyphs.A;
+    const fonts = createEmptyBitmapFont([current], { id: 'other', name: 'Keep', lineHeight: 8 }).fonts;
+    const before = structuredClone(fonts);
+    // An ID alone deliberately selects the action-time font; the dialog must supply its observed content.
+    expect(deleteBitmapFont(fonts, observed.id).fonts).toHaveLength(1);
+    expect(() => deleteBitmapFont(fonts, observed)).toThrow(/font changed/i);
+    expect(fonts).toEqual(before);
+  });
+
+  it('deletes an identical observed font while preserving concurrent edits to other fonts', () => {
+    const observed = createDefaultBitmapFont();
+    const fonts = createEmptyBitmapFont([structuredClone(observed)], { id: 'other', name: 'Keep newer name', lineHeight: 11 }).fonts;
+    const deletion = deleteBitmapFont(fonts, observed);
+    expect(deletion.fonts).toEqual([fonts[1]]);
+    expect(deletion.selectedFontId).toBe('other');
+    expect(() => deleteBitmapFont([fonts[1]], observed)).toThrow(/no longer exists/i);
+    expect(() => deleteBitmapFont([fonts[0]], observed)).toThrow(/Create another font/i);
   });
 
   it('captures only selected nonzero indexed cells inside bounded glyph geometry', () => {

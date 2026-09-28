@@ -142,8 +142,9 @@ export function bitmapFontDeletionError(fonts: ReadonlyArray<BitmapFont>, fontId
   return undefined;
 }
 
-/** Plan removal of one future font asset; already-rasterized cel pixels are outside this library. */
-export function deleteBitmapFont(fonts: ReadonlyArray<BitmapFont>, fontId: string): BitmapFontDeletion {
+/** Plan removal by current ID or an exact observed font; already-rasterized cels are outside this library. */
+export function deleteBitmapFont(fonts: ReadonlyArray<BitmapFont>, target: string | BitmapFont): BitmapFontDeletion {
+  const fontId = typeof target === 'string' ? target : requireCurrentBitmapFont(fonts, target).id;
   const validationError = bitmapFontDeletionError(fonts, fontId);
   if (validationError) throw new Error(validationError);
   const font = fonts.find((entry) => entry.id === fontId)!;

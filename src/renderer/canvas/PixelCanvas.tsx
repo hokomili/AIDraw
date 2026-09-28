@@ -79,6 +79,7 @@ import { BitmapGlyphMapperDialog } from '../components/BitmapGlyphMapperDialog';
 import { BitmapGlyphSheetMapperDialog } from '../components/BitmapGlyphSheetMapperDialog';
 import {
   BitmapFontLibraryDialog,
+  type BitmapFontDeleteRequest,
   type BitmapFontGlyphDeleteRequest,
   type BitmapFontGlyphEditRequest,
   type BitmapFontRenameRequest,
@@ -1978,9 +1979,9 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     return applied;
   };
 
-  const removeBitmapFont = async (fontId: string): Promise<boolean> => {
+  const removeBitmapFont = async (request: BitmapFontDeleteRequest): Promise<boolean> => {
     const current = currentBitmapDocument();
-    const deletion = deleteBitmapFont(current.bitmapFonts, fontId);
+    const deletion = deleteBitmapFont(current.bitmapFonts, request.expectedFont);
     const applied = await apply('Delete bitmap font', [{ kind: 'pixel.bitmap-fonts.replace', fonts: deletion.fonts }], current.revision);
     if (applied) {
       if (fontLibraryOpen && fontLibraryOpeningRef.current === fontLibraryOpen) setBitmapFontId(deletion.selectedFontId);
