@@ -27,9 +27,9 @@ export function EditorDialog({
     const initial = surface?.querySelector<HTMLElement>('[autofocus], input, select, textarea, button');
     if (!surface?.contains(document.activeElement)) initial?.focus({ preventScroll: true });
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing) return;
-      if (event.key === 'Escape' && !event.defaultPrevented) {
-        event.preventDefault();
+      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === 'Escape' && !event.shiftKey) {
+        event.preventDefault(); event.stopPropagation();
         onClose();
         return;
       }
@@ -39,8 +39,8 @@ export function EditorDialog({
       if (!focusable.length) return;
       const first = focusable[0];
       const last = focusable.at(-1)!;
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); event.stopPropagation(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); event.stopPropagation(); first.focus(); }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {

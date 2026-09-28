@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Dialog keyboard ownership
+
+The shared dialog leaves Control/Command/Alt key combinations and composing or already-handled events with their owner. Shift+Escape also remains untouched. Plain Escape closes and consumes propagation; ordinary Tab/Shift+Tab consumes propagation only when wrapping focus at the dialog edge. Existing focus return and ordinary in-dialog Tab behavior remain unchanged.
+
 ### Shared entry-dialog current submission
 
 The shared entry dialog validates and submits its current text synchronously, including newly corrected or freshly emptied input before repaint. One pending submission still holds input. Cancel and dialog close retire the opening once; layout unmount retires controls and late error/busy updates. Caller-owned canonical confirmation and closing behavior remain unchanged, as do validation rules and native dialog focus return.
@@ -544,3 +548,6 @@ September 29 single-glyph metric continuity: 27 focused mapper/submission checks
 
 
 September 29 shared entry-dialog current submission: 18 focused entry/dialog/focus checks plus typecheck/lint pass. Five predecessor cases reproduce stale text submission, newly invalid text admitted, corrected text refused, repeated Cancel and a second submission after cleanup. The last two stop before later lifetime assertions; final cases also retain closed input and suppress late failure feedback. An earlier pending-Cancel fixture now asserts that closed controls remain inert. These modeled callbacks and focus-return checks do not establish native keyboard, focus or canonical IPC acceptance.
+
+
+September 29 dialog keyboard ownership: 24 focused dialog/entry/focus checks plus typecheck/lint pass. Four modified-Escape predecessor cases fail immediately. Two initial Tab cases had an incomplete surface fixture; after adding querySelector, predecessor assertions reproduce modified Tab interception and missing plain-Tab propagation consumption. Final cases include all modifier/composition checks, plain Escape and both Tab edge directions. This models event/focus callbacks, not native accessibility, OS shortcuts, IME or keyboard acceptance.
