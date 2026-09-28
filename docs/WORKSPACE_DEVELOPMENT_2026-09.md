@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Map setup and layer metadata drafts
+
+Map dimensions, tile dimensions, layer parallax and pixel-layer names use confirmed fields keyed to their exact document/asset/layer identity. Empty numeric text restores its original value without a write; complete map/tile dimensions round and clamp to the displayed bounds on submission. Parallax keeps signed fractions. Layer names trim and validate the canonical 200-character limit. Edits retain their original callbacks across canonical refresh, while refused drafts stay available for correction or Escape reset. Existing map mode, layer source checks and canonical replacement operations remain unchanged.
+
 ### Map-shape coordinate drafts
 
 Generic map-object X/Y/width/height fields retain incomplete signed/fractional text until Enter or blur. They use confirmed numeric drafts with exact document/map/layer/object keys and original revision-bound callbacks. Dimension normalization remains a submission step; refused values remain visible. The layer replacement addresses the exact object ID and preserves its neighbors. Locked controls stay disabled and their field handlers are inert; existing live layer ancestry/source admission remains authoritative. Each field contains its feedback so a refused draft does not add another cell to the inspector row.
@@ -425,3 +429,6 @@ September 29 copy-text source ownership: three focused modeled component cases p
 
 
 September 29 numeric crop confirmation: 26 distinct focused component/source/crop-kernel checks plus typecheck/lint pass. Four predecessor cases reproduce stale duplicate form submission, rebinding a draft to newer image geometry, missing uncertainty feedback and revision-key remounting. Added coverage retains original callbacks, refusal, Reset, source identity, validation, no-op suppression and unmount retirement. An old literal revision-key assertion was replaced by behavioral source-key coverage. Reset/Apply wrapping is source-reviewed; native crop input/focus/layout/IPC acceptance remains deferred.
+
+
+September 29 map setup and layer metadata: 34 focused production-field/shared-control/source/disclosure checks plus typecheck/lint pass. Seven predecessor cases reproduce four empty dimensions submitted as one, two parallax zero writes while clearing, and a layer rename rebound to newer source. Corrected coverage preserves original map/layer callbacks, rounded dimensions, signed fractions, refusal and current-value Escape reset. Source review verifies explicit identity keys and indicated limits. Native field/focus/layout/IPC acceptance remains deferred.

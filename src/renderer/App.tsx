@@ -3954,10 +3954,10 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
       ><div className="tilemap-settings">
         <div className="section-heading"><span>Map geometry</span><small>{asset.infinite ? "Sparse infinite chunks" : "Finite bounds"}</small></div>
         <div className="tilemap-setting-grid">
-          <label className="field"><span>Width</span><input key={"map-width-" + asset.width} type="number" min="1" max="1048576" defaultValue={asset.width} onBlur={(event) => { const width = Math.max(1, Math.round(Number(event.target.value))); if (width !== asset.width) updateAsset({ ...asset, width }, "Resize tilemap width"); }} /></label>
-          <label className="field"><span>Height</span><input key={"map-height-" + asset.height} type="number" min="1" max="1048576" defaultValue={asset.height} onBlur={(event) => { const height = Math.max(1, Math.round(Number(event.target.value))); if (height !== asset.height) updateAsset({ ...asset, height }, "Resize tilemap height"); }} /></label>
-          <label className="field"><span>Tile width</span><input key={"map-tile-width-" + asset.tileWidth} type="number" min="1" max="1024" defaultValue={asset.tileWidth} onBlur={(event) => { const tileWidth = Math.max(1, Math.round(Number(event.target.value))); if (tileWidth !== asset.tileWidth) updateAsset({ ...asset, tileWidth }, "Change map tile width"); }} /></label>
-          <label className="field"><span>Tile height</span><input key={"map-tile-height-" + asset.tileHeight} type="number" min="1" max="1024" defaultValue={asset.tileHeight} onBlur={(event) => { const tileHeight = Math.max(1, Math.round(Number(event.target.value))); if (tileHeight !== asset.tileHeight) updateAsset({ ...asset, tileHeight }, "Change map tile height"); }} /></label>
+          <label className="field"><span>Width</span><ConfirmedNumberInput key={`${document.id}:${asset.id}:width`} aria-label="Map width" min={1} max={1048576} integer value={asset.width} onCommit={(width) => updateAsset({ ...asset, width }, "Resize tilemap width")} /></label>
+          <label className="field"><span>Height</span><ConfirmedNumberInput key={`${document.id}:${asset.id}:height`} aria-label="Map height" min={1} max={1048576} integer value={asset.height} onCommit={(height) => updateAsset({ ...asset, height }, "Resize tilemap height")} /></label>
+          <label className="field"><span>Tile width</span><ConfirmedNumberInput key={`${document.id}:${asset.id}:tileWidth`} aria-label="Map tile width" min={1} max={1024} integer value={asset.tileWidth} onCommit={(tileWidth) => updateAsset({ ...asset, tileWidth }, "Change map tile width")} /></label>
+          <label className="field"><span>Tile height</span><ConfirmedNumberInput key={`${document.id}:${asset.id}:tileHeight`} aria-label="Map tile height" min={1} max={1024} integer value={asset.tileHeight} onCommit={(tileHeight) => updateAsset({ ...asset, tileHeight }, "Change map tile height")} /></label>
           <label className="field"><span>Orientation</span><select value={asset.orientation} onChange={(event) => updateMapMode({ ...asset, orientation: event.target.value as typeof asset.orientation }, "Change map orientation")}><option value="orthogonal">Orthogonal</option><option value="isometric">Isometric</option></select></label>
           <TilemapStorageChoice
             context="existing"
@@ -4054,14 +4054,12 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
         <div className="layer-inspector">
           <label className="field">
             <span>Name</span>
-            <input
-              key={`${selectedLayer.id}:${selectedLayer.name}`}
-              defaultValue={selectedLayer.name}
-              onBlur={(event) => {
-                const name = event.target.value.trim();
-                if (name && name !== selectedLayer.name)
-                  updateLayer(selectedLayer, { name }, "Rename layer");
-              }}
+            <ConfirmedTextInput
+              key={`${document.id}:${asset.id}:${selectedLayer.id}:name`}
+              aria-label="Layer name"
+              maxLength={200}
+              value={selectedLayer.name}
+              onCommit={(name) => updateLayer(selectedLayer, { name }, "Rename layer")}
             />
           </label>
           <label className="field">
@@ -4132,7 +4130,7 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
             onApply={(offsetX, offsetY) => updateLayer(selectedLayer, { offsetX, offsetY }, "Change layer drawing offset")}
             onInvalid={() => notify(`Layer drawing offsets must be whole map pixels from −${MAX_TILEMAP_LAYER_OFFSET.toLocaleString("en-US")} to ${MAX_TILEMAP_LAYER_OFFSET.toLocaleString("en-US")}.`, "warning")}
           />}
-          {"parallaxX" in selectedLayer && <div className="two-fields"><label className="field"><span>Parallax X</span><input type="number" step="0.1" value={selectedLayer.parallaxX} onChange={(event) => updateLayer(selectedLayer, { parallaxX: Number(event.target.value) }, "Change layer parallax")} /></label><label className="field"><span>Parallax Y</span><input type="number" step="0.1" value={selectedLayer.parallaxY} onChange={(event) => updateLayer(selectedLayer, { parallaxY: Number(event.target.value) }, "Change layer parallax")} /></label></div>}
+          {"parallaxX" in selectedLayer && <div className="two-fields"><label className="field"><span>Parallax X</span><ConfirmedNumberInput key={`${document.id}:${asset.id}:${selectedLayer.id}:parallaxX`} aria-label="Layer parallax X" step={0.1} value={selectedLayer.parallaxX} onCommit={(parallaxX) => updateLayer(selectedLayer, { parallaxX }, "Change layer parallax")} /></label><label className="field"><span>Parallax Y</span><ConfirmedNumberInput key={`${document.id}:${asset.id}:${selectedLayer.id}:parallaxY`} aria-label="Layer parallax Y" step={0.1} value={selectedLayer.parallaxY} onCommit={(parallaxY) => updateLayer(selectedLayer, { parallaxY }, "Change layer parallax")} /></label></div>}
           {selectedLayer.type === "object" && asset.type === "tilemap" && <div className="map-object-editor">
             <div className="section-heading"><span>Map objects</span><small>{selectedLayer.objects?.length ?? 0}</small></div>
             <div className="tileset-actions"><select aria-label="New map object type" disabled={Boolean(tileObjectLayerError)} value={mapObjectType} onChange={(event) => setMapObjectType(event.target.value as typeof mapObjectType)}><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="polygon">Polygon</option><option value="polyline">Polyline</option></select><button disabled={Boolean(tileObjectLayerError)} onClick={() => { const points = mapObjectType === "polygon" || mapObjectType === "polyline" ? [{ x: 0, y: 0 }, { x: asset.tileWidth, y: 0 }, { x: asset.tileWidth, y: asset.tileHeight }, { x: 0, y: asset.tileHeight }] : undefined; updateLayer(selectedLayer, { objects: [...(selectedLayer.objects ?? []), { id: createId("map-object"), type: mapObjectType, x: 0, y: 0, width: asset.tileWidth, height: asset.tileHeight, points, properties: {} }] }, "Add map object"); }}>+ Object</button></div>

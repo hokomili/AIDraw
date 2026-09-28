@@ -28,14 +28,14 @@ function descendants(value: any): ReactElement<any>[] {
 }
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-function field(label: string, context: Record<string, unknown>) {
+function field(label: string, context: Record<string, unknown>, component?: string) {
   let expression = '';
   const visit = (node: ts.Node) => {
     if (ts.isJsxElement(node) && node.openingElement.tagName.getText(parsed) === 'label' && node.getText(parsed).includes(`<span>${label}</span>`)) {
       const input = node.children.find(ts.isJsxSelfClosingElement); if (input) expression = input.getText(parsed);
     }
     ts.forEachChild(node, visit);
-  }; visit(parsed); expect(expression).not.toBe('');
+  }; visit(component ? parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === component)! : parsed); expect(expression).not.toBe('');
   return runInNewContext(ts.transpileModule(`(${expression})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { React: { createElement }, ConfirmedNumberInput, ConfirmedTextInput, TILE_VARIANT_GROUP_PROPERTY, ...context }) as ReactElement<any>;
 }
 const enter = () => ({ key: 'Enter', defaultPrevented: false, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn() });
@@ -67,5 +67,35 @@ describe('tile metadata field drafts', () => {
     const f = fixture('Random variant group'); f.render().input.onChange({ currentTarget: { value: '  ' } }); f.render().input.onKeyDown(enter());
     expect(f.updateTile).toHaveBeenCalledExactlyOnceWith({ properties: { retained: 'exact' } }, 'Change random variant group');
     f.resolve(false); await flush(); expect(f.render().input.value).toBe('  '); expect(f.context.selectedTile.properties[TILE_VARIANT_GROUP_PROPERTY]).toBe('grass');
+  });
+});
+
+
+describe('pixel map setup and layer metadata drafts', () => {
+  function mapFixture(label: string) {
+    let resolve!: (value: boolean) => void;
+    const commit = vi.fn(() => new Promise<boolean>((done) => { resolve = done; }));
+    const context = { document: { id: 'doc' }, asset: { id: 'map', width: 32, height: 16, tileWidth: 16, tileHeight: 16, name: 'Map' }, selectedLayer: { id: 'layer', name: 'Layer', parallaxX: 1, parallaxY: 1 }, updateAsset: commit, updateLayer: commit };
+    const render = () => { hooks.cursor = 0; const control = field(label, context, 'PixelLayers'); const tree = typeof control.type === 'function' ? (control.type as (props: any) => ReactElement<any>)(control.props) : control; const elements = descendants(tree); return { control, input: elements.find((element) => element.type === 'input')!.props, error: elements.find((element) => element.props.role === 'alert')?.props.children }; };
+    return { context, commit, render, resolve: (value: boolean) => resolve(value) };
+  }
+
+  it.each([['Width', 'width', 'Resize tilemap width'], ['Height', 'height', 'Resize tilemap height'], ['Tile width', 'tileWidth', 'Change map tile width'], ['Tile height', 'tileHeight', 'Change map tile height']])('keeps an empty %s local and binds a complete resize to its original map', async (label, property, action) => {
+    const f = mapFixture(label); f.render().input.onChange?.({ currentTarget: { value: '' } }); f.render().input.onBlur({ target: { value: '' } }); expect(f.commit).not.toHaveBeenCalled();
+    const original = f.context.asset; f.render().input.onChange({ currentTarget: { value: '127.8' } }); f.context.asset = { ...original, name: 'Newer' }; f.render().input.onBlur();
+    expect(f.commit).toHaveBeenCalledExactlyOnceWith({ ...original, [property]: 128 }, action); f.resolve(false); await flush(); expect(f.render().input.value).toBe('127.8'); expect(f.render().error).toMatch(/retained/i);
+  });
+
+  it.each([['Parallax X', 'parallaxX'], ['Parallax Y', 'parallaxY']])('submits a complete signed %s fraction after typing finishes', async (label, property) => {
+    const f = mapFixture(label); f.render().input.onChange({ currentTarget: { value: '' }, target: { value: '' } }); expect(f.commit).not.toHaveBeenCalled();
+    f.render().input.onChange({ currentTarget: { value: '-0.25' }, target: { value: '-0.25' } }); f.render().input.onKeyDown(enter());
+    expect(f.commit).toHaveBeenCalledExactlyOnceWith(f.context.selectedLayer, { [property]: -0.25 }, 'Change layer parallax'); f.resolve(false); await flush(); expect(f.render().input.value).toBe('-0.25'); expect(f.render().error).toMatch(/retained/i);
+  });
+
+  it('retains a layer name with its original source through an external rename', async () => {
+    const f = mapFixture('Name'); const original = f.context.selectedLayer;
+    f.render().input.onChange?.({ currentTarget: { value: '  Foreground  ' } }); f.context.selectedLayer = { ...original, name: 'Agent name' }; f.render().input.onBlur({ target: { value: '  Foreground  ' } });
+    expect(f.commit).toHaveBeenCalledExactlyOnceWith(original, { name: 'Foreground' }, 'Rename layer'); f.resolve(false); await flush(); expect(f.render().input.value).toBe('  Foreground  '); expect(f.render().error).toMatch(/retained/i);
+    f.render().input.onKeyDown({ key: 'Escape', nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn() }); expect(f.render().input.value).toBe('Agent name');
   });
 });
