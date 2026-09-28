@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
-import { createDefaultBitmapFont, createEmptyBitmapFont } from '@aidraw/core';
+import { createDefaultBitmapFont, createEmptyBitmapFont, upsertBitmapFontGlyph, type BitmapFont } from '@aidraw/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BitmapFontLibraryDialog } from '../../src/renderer/components/BitmapFontLibraryDialog';
+import { BitmapFontLibraryDialog, type BitmapFontGlyphEditRequest } from '../../src/renderer/components/BitmapFontLibraryDialog';
 
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[] }));
 vi.mock('react', async (original) => ({
@@ -30,6 +30,8 @@ function render(props: Parameters<typeof BitmapFontLibraryDialog>[0]) {
     close: () => find((entry) => entry.type === 'button' && entry.props.children === 'Close').onClick(),
     cell: find((entry) => entry.props.role === 'gridcell'),
     error: elements.find((entry) => entry.props.className === 'entry-dialog-error bitmap-font-library-action-error')?.props.children,
+    conflict: elements.find((entry) => entry.props.className === 'bitmap-font-library-conflict')?.props,
+    reload: elements.find((entry) => entry.type === 'button' && entry.props.children === 'Reload current font')?.props.onClick,
   };
 }
 function deferred() { let resolve!: (value: boolean) => void; const promise = new Promise<boolean>((yes) => { resolve = yes; }); return { promise, resolve }; }
@@ -51,6 +53,56 @@ function prepare(p: ReturnType<typeof props>, action: typeof cases[number]['acti
 }
 
 describe('bitmap font library pending actions', () => {
+  it('retains an unfinished glyph and rename across identical font snapshots', () => {
+    const p = props(); const first = render(p); first.cell.onClick();
+    first.field('Rename selected bitmap font').onChange({ target: { value: 'My draft name' } });
+    expect(render(p).cell['aria-pressed']).toBe(true);
+    const refreshed = { ...p, fonts: structuredClone(p.fonts) };
+    render(refreshed); // Flush source effects, then inspect the following render.
+    const kept = render(refreshed);
+    expect(kept.cell['aria-pressed']).toBe(true);
+    expect(kept.field('Rename selected bitmap font').value).toBe('My draft name');
+  });
+
+  it('keeps a conflicted glyph draft visible and blocks replacement until explicit reload', () => {
+    const p = props(); const first = render(p); first.cell.onClick();
+    first.field('Rename selected bitmap font').onChange({ target: { value: 'My draft name' } });
+    const updated = { ...p, fonts: p.fonts.map((font, i) => i ? font : { ...font, lineHeight: font.lineHeight + 1 }) };
+    render(updated); const conflicted = render(updated);
+    expect(conflicted.conflict).toBeDefined(); expect(conflicted.cell['aria-pressed']).toBe(true);
+    expect(conflicted.field('Rename selected bitmap font').value).toBe('My draft name');
+    conflicted.glyph(); conflicted.rename(); conflicted.deleteFont(); conflicted.deleteGlyph();
+    expect(p.onEditGlyph).not.toHaveBeenCalled(); expect(p.onRename).not.toHaveBeenCalled(); expect(p.onDelete).not.toHaveBeenCalled(); expect(p.onDeleteGlyph).not.toHaveBeenCalled();
+    conflicted.reload!(); render(updated); const reloaded = render(updated);
+    expect(reloaded.conflict).toBeUndefined(); expect(reloaded.cell['aria-pressed']).toBe(false);
+    expect(reloaded.field('Bitmap font line height').value).toBe(String(updated.fonts[0].lineHeight));
+    expect(reloaded.field('Rename selected bitmap font').value).toBe(updated.fonts[0].name);
+  });
+
+  it('advances the draft source after its own successful glyph edit and preserves subsequent edits', async () => {
+    let accepted!: BitmapFont; const initial = props();
+    const p = { ...initial, onEditGlyph: vi.fn(async (request: BitmapFontGlyphEditRequest) => { accepted = upsertBitmapFontGlyph(request.expectedFont, request.character, request.glyph, request.lineHeight); return true; }) };
+    const initialView = render(p); initialView.cell.onClick(); initialView.field('Rename selected bitmap font').onChange({ target: { value: 'Future name' } });
+    render(p).glyph(); await flush();
+    const committed = { ...p, fonts: [accepted, p.fonts[1]] }; render(committed);
+    const view = render(committed); expect(view.conflict).toBeUndefined(); expect(view.cell['aria-pressed']).toBe(true);
+    expect(view.field('Rename selected bitmap font').value).toBe('Future name');
+    view.cell.onClick(); const cloned = { ...committed, fonts: structuredClone(committed.fonts) }; render(cloned);
+    expect(render(cloned).cell['aria-pressed']).toBe(false);
+    expect(p.onEditGlyph).toHaveBeenCalledWith(expect.objectContaining({ expectedFont: initial.fonts[0] }));
+  });
+
+  it('keeps an unfinished glyph when a font rename succeeds', async () => {
+    const p = props(); const first = render(p); first.cell.onClick();
+    first.field('Rename selected bitmap font').onChange({ target: { value: 'Renamed font' } });
+    render(p).rename(); await flush();
+    const committed = { ...p, fonts: p.fonts.map((font, index) => index ? font : { ...font, name: 'Renamed font' }) };
+    render(committed); const view = render(committed);
+    expect(view.conflict).toBeUndefined(); expect(view.cell['aria-pressed']).toBe(true);
+    view.glyph(); await flush();
+    expect(p.onEditGlyph).toHaveBeenCalledWith(expect.objectContaining({ expectedFont: expect.objectContaining({ name: 'Renamed font' }) }));
+  });
+
   it.each(cases)('serializes $action with all other library mutations and holds draft fields', async ({ action, callback }) => {
     const p = props(); const pending = deferred(); p[callback].mockImplementation(() => pending.promise);
     const view = prepare(p, action); const originalName = view.field('New bitmap font name').value; const originalCell = view.cell['aria-pressed'];

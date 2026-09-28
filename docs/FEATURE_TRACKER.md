@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+September 28 font-draft correction: identical font snapshots no longer erase unfinished glyph edits. A changed font retains the draft with an explicit reload requirement, and old source callbacks cannot overwrite a later visit/reload. Applying a rename preserves the glyph draft; applying a glyph preserves the name draft. Twenty-four distinct focused checks, typecheck and lint pass. Native acceptance and feature statuses remain unchanged; remaining reusable-stamp dialog/selection ownership is the next review.
+
 September 28 font-library submission correction: create/delete/rename/glyph actions cannot overlap, pending fields and grid cells stay fixed, and old completion cannot close a later library opening or rewrite its font choice. Twenty-six focused checks, typecheck and lint pass. Native acceptance and feature statuses remain unchanged. Font snapshot identity and unsaved glyph-draft retention are the next source review.
 
 September 28 glyph-mapper correction: both forms prevent duplicate pending requests and preserve submitted fields. Opening pauses animation at the displayed frame; target changes dismiss the draft, and replies can close only their own keyed opening. Twenty-three distinct focused checks, typecheck and lint pass. Native acceptance and feature statuses remain unchanged; font-library pending actions are the next review.

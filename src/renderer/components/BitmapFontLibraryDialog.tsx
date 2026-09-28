@@ -8,6 +8,7 @@ import {
   resolveBitmapFontCharacter,
   resolveBitmapFontId,
   toggleBitmapGlyphCell,
+  upsertBitmapFontGlyph,
   type BitmapFont,
   type BitmapGlyph,
 } from '@aidraw/core';
@@ -22,6 +23,7 @@ import {
   type BitmapGlyphDimensionDraftState,
 } from '../bitmap-font-editor';
 import { EditorDialog } from './EditorDialog';
+import { useBitmapFontDraftSource } from '../use-bitmap-font-draft-source';
 
 export interface BitmapFontCreationRequest {
   name: string;
@@ -73,7 +75,9 @@ export function BitmapFontLibraryDialog({
   onClose: () => void;
 }) {
   const resolvedFontId = resolveBitmapFontId(fonts, selectedFontId);
-  const font = fonts.find((entry) => entry.id === resolvedFontId);
+  const currentFont = fonts.find((entry) => entry.id === resolvedFontId);
+  const { font, changed: sourceChanged, reload: reloadFont, accept: acceptFont } = useBitmapFontDraftSource(currentFont);
+  const conflict = sourceChanged ? 'The selected font changed. Your draft is kept. Reload the current font to replace this draft before applying.' : undefined;
   const initialCharacter = font ? resolveBitmapFontCharacter(font) : '';
   const initialGlyph = initialCharacter && font ? font.glyphs[initialCharacter] : undefined;
   const [name, setName] = useState(`Font ${fonts.length + 1}`);
@@ -99,15 +103,17 @@ export function BitmapFontLibraryDialog({
   const characters = useMemo(() => font ? orderedBitmapFontCharacters(font) : [], [font]);
   const lineHeightValue = Number(lineHeight);
   const createError = useMemo(() => bitmapFontCreationError(fonts, name, lineHeightValue), [fonts, lineHeightValue, name]);
-  const deleteError = font ? bitmapFontDeletionError(fonts, font.id) : 'The document has no available bitmap font.';
-  const renameError = font ? bitmapFontRenameError(font, renameName) : 'The selected bitmap font no longer exists.';
+  const deleteError = conflict ?? (font ? bitmapFontDeletionError(fonts, font.id) : 'The document has no available bitmap font.');
+  const renameError = conflict ?? (font ? bitmapFontRenameError(font, renameName) : 'The selected bitmap font no longer exists.');
   const currentFontId = font?.id;
   const currentFontName = font?.name ?? '';
+  const currentFontLineHeight = font?.lineHeight;
   const glyphDraft = glyphEdit?.glyph;
   const glyphWidth = glyphEdit?.width ?? '';
   const glyphHeight = glyphEdit?.height ?? '';
 
   const glyphCandidate = useMemo<{ glyph?: BitmapGlyph; lineHeight?: number; error?: string }>(() => {
+    if (conflict) return { error: conflict };
     if (!font || !glyph || !glyphDraft || !resolvedCharacter) return {};
     const advance = Number(glyphAdvance); const nextLineHeight = Number(glyphLineHeight);
     try {
@@ -117,7 +123,7 @@ export function BitmapFontLibraryDialog({
     } catch (error) {
       return { error: error instanceof Error ? error.message : 'The bitmap glyph metrics are invalid.' };
     }
-  }, [font, glyph, glyphAdvance, glyphDraft, glyphHeight, glyphLineHeight, glyphWidth, resolvedCharacter]);
+  }, [conflict, font, glyph, glyphAdvance, glyphDraft, glyphHeight, glyphLineHeight, glyphWidth, resolvedCharacter]);
 
   useEffect(() => {
     if (resolvedFontId && resolvedFontId !== selectedFontId) onSelectedFontChange(resolvedFontId);
@@ -132,14 +138,24 @@ export function BitmapFontLibraryDialog({
 
   useEffect(() => {
     setSelectedCharacter(resolvedCharacter);
-    const current = resolvedCharacter && font ? font.glyphs[resolvedCharacter] : undefined;
-    setGlyphEdit(current ? createBitmapGlyphDimensionDraft(current) : undefined);
-    setGlyphAdvance(current ? String(current.advance) : '');
-    setGlyphLineHeight(font ? String(font.lineHeight) : '');
+    setGlyphEdit(glyph ? createBitmapGlyphDimensionDraft(glyph) : undefined);
+    setGlyphAdvance(glyph ? String(glyph.advance) : '');
+    setGlyphLineHeight(currentFontLineHeight === undefined ? '' : String(currentFontLineHeight));
     setGlyphFocus({ x: 0, y: 0 });
     setDeleteGlyphArmed(false);
     setActionError(undefined);
-  }, [font, resolvedCharacter]);
+  }, [glyph, currentFontId, currentFontLineHeight, resolvedCharacter]);
+
+  const reload = () => change(() => {
+    reloadFont();
+    const character = currentFont ? resolveBitmapFontCharacter(currentFont, selectedCharacter) : '';
+    const currentGlyph = currentFont?.glyphs[character];
+    setRenameName(currentFont?.name ?? ''); setSelectedCharacter(character);
+    setGlyphEdit(currentGlyph ? createBitmapGlyphDimensionDraft(currentGlyph) : undefined);
+    setGlyphAdvance(currentGlyph ? String(currentGlyph.advance) : '');
+    setGlyphLineHeight(currentFont ? String(currentFont.lineHeight) : '');
+    setGlyphFocus({ x: 0, y: 0 }); setDeleteFontArmed(false); setDeleteGlyphArmed(false);
+  });
 
   const create = async (event: FormEvent) => {
     event.preventDefault();
@@ -174,7 +190,10 @@ export function BitmapFontLibraryDialog({
     if (!font || renameError || pending.current || !active.current) return;
     pending.current = true; setBusy('rename'); setActionError(undefined);
     try {
-      if (!await onRename({ expectedFont: structuredClone(font), name: renameName.trim() })) setActionError('The bitmap font was not renamed. Review the current library and try again.');
+      const applied = await onRename({ expectedFont: structuredClone(font), name: renameName.trim() });
+      if (!active.current) return;
+      if (applied) acceptFont({ ...font, name: renameName.trim() });
+      else setActionError('The bitmap font was not renamed. Review the current library and try again.');
     } catch (error) {
       if (active.current) setActionError(error instanceof Error ? error.message : 'The bitmap font could not be renamed.');
     } finally { pending.current = false; if (active.current) setBusy(undefined); }
@@ -185,18 +204,24 @@ export function BitmapFontLibraryDialog({
     if (!font || !glyphCandidate.glyph || glyphCandidate.lineHeight === undefined || glyphCandidate.error || !resolvedCharacter || pending.current || !active.current) return;
     pending.current = true; setBusy('edit-glyph'); setActionError(undefined);
     try {
-      if (!await onEditGlyph({ expectedFont: structuredClone(font), character: resolvedCharacter, glyph: glyphCandidate.glyph, lineHeight: glyphCandidate.lineHeight })) setActionError('The bitmap glyph was not changed. Review the current mapping and try again.');
+      const applied = await onEditGlyph({ expectedFont: structuredClone(font), character: resolvedCharacter, glyph: glyphCandidate.glyph, lineHeight: glyphCandidate.lineHeight });
+      if (!active.current) return;
+      if (applied) acceptFont(upsertBitmapFontGlyph(font, resolvedCharacter, glyphCandidate.glyph, glyphCandidate.lineHeight));
+      else setActionError('The bitmap glyph was not changed. Review the current mapping and try again.');
     } catch (error) {
       if (active.current) setActionError(error instanceof Error ? error.message : 'The bitmap glyph could not be changed.');
     } finally { pending.current = false; if (active.current) setBusy(undefined); }
   };
 
   const removeGlyph = async () => {
-    if (!font || !resolvedCharacter || pending.current || !active.current) return;
+    if (!font || !resolvedCharacter || sourceChanged || pending.current || !active.current) return;
     if (!deleteGlyphArmed) { setDeleteGlyphArmed(true); setActionError(undefined); return; }
     pending.current = true; setBusy('delete-glyph'); setActionError(undefined);
     try {
-      if (!await onDeleteGlyph({ expectedFont: structuredClone(font), character: resolvedCharacter })) setActionError('The bitmap glyph was not deleted. Review the current mapping and try again.');
+      const applied = await onDeleteGlyph({ expectedFont: structuredClone(font), character: resolvedCharacter });
+      if (!active.current) return;
+      if (applied) acceptFont({ ...font, glyphs: Object.fromEntries(Object.entries(font.glyphs).filter(([character]) => character !== resolvedCharacter)) });
+      else setActionError('The bitmap glyph was not deleted. Review the current mapping and try again.');
     } catch (error) {
       if (active.current) setActionError(error instanceof Error ? error.message : 'The bitmap glyph could not be deleted.');
     } finally { pending.current = false; if (active.current) setBusy(undefined); }
@@ -258,6 +283,7 @@ export function BitmapFontLibraryDialog({
       onClose={close}
     >
       <div className="bitmap-font-library-body" aria-busy={Boolean(busy)}>
+        {conflict && !busy && <div className="bitmap-font-library-conflict" role="alert"><p>{conflict}</p><button type="button" onClick={reload}>Reload current font</button></div>}
         <section className="bitmap-font-library-current" aria-labelledby="bitmap-font-library-current-title">
           <div>
             <strong id="bitmap-font-library-current-title">Current font</strong>
@@ -336,7 +362,7 @@ export function BitmapFontLibraryDialog({
               {glyphCandidate.error && <p className="bitmap-font-library-guidance">{glyphCandidate.error}</p>}
               <div className="bitmap-font-glyph-actions">
                 <button type="submit" className="primary-modal-button" disabled={Boolean(glyphCandidate.error) || Boolean(busy)}>{busy === 'edit-glyph' ? 'Applying…' : 'Apply glyph changes'}</button>
-                <button type="button" className="bitmap-font-delete-button" disabled={Boolean(busy)} onClick={() => void removeGlyph()}>{busy === 'delete-glyph' ? 'Deleting…' : deleteGlyphArmed ? `Confirm delete ${characterLabel(resolvedCharacter)}` : 'Delete glyph mapping'}</button>
+                <button type="button" className="bitmap-font-delete-button" disabled={Boolean(busy) || sourceChanged} onClick={() => void removeGlyph()}>{busy === 'delete-glyph' ? 'Deleting…' : deleteGlyphArmed ? `Confirm delete ${characterLabel(resolvedCharacter)}` : 'Delete glyph mapping'}</button>
               </div>
               {deleteGlyphArmed && <p className="bitmap-font-delete-confirmation" role="alert">This font may remain empty. Already-rasterized cel pixels are not changed.</p>}
             </form>
