@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Sprite canvas sizing
+
+The sprite size editor scopes its draft to the exact document, sprite and committed dimensions. Resize reads both latest draft strings synchronously, submits at most one pending request and leaves those fields read-only until it settles. Only confirmed success normalizes the displayed strings; refused or uncertain replies retain input with visible feedback and no automatic retry. Layout cleanup retires old controls and completion. Existing dimension normalization, top-left crop/expansion, source-revision checks and canonical resize/Undo remain unchanged.
+
 ### Keyboard and timeline
 
 Inline outliner rename and tileset drawing-offset Enter handlers leave handled/composing/modified keys untouched. Plain Enter is consumed before commit; plain rename Escape restores the original name and blurs once without bubbling into workspace commands. Native Tab is preserved.
@@ -385,3 +389,6 @@ September 29 authored color alpha: 40 focused production-control, source, tag-re
 
 
 September 29 text-range RGB alpha: 21 focused inspector/kernel/layout checks plus typecheck/lint pass. The predecessor reproduced transparent and partially transparent selected characters becoming opaque. The correction preserves mixed alpha and other typography across a partial selection, untouched surrounding characters and canonical Undo. Existing constant-style edits and text layout remain covered. Native text selection/color-picker/IPC acceptance remains deferred.
+
+
+September 29 sprite size confirmation: 19 distinct focused sizing/component/source checks plus typecheck/lint pass. Four predecessor cases reproduce stale duplicate submissions, premature draft normalization, missing uncertain-result feedback and a draft key shared across cloned IDs in different documents. Corrected coverage also checks read-only pending fields, explicit retry and unmount retirement. One old literal key assertion was removed because the new behavior-level isolation case covers it; its remaining predecessor-route case then passed alone. Native size editing, focus and IPC acceptance remain deferred.

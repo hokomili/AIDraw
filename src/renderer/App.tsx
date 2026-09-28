@@ -3928,7 +3928,7 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
       </div>
       {asset.type === "sprite" && (
         <PixelCanvasSizeEditor
-          key={pixelCanvasSizeEditorKey(asset)}
+          key={`${document.id}:${pixelCanvasSizeEditorKey(asset)}`}
           sprite={asset}
           onResize={(width, height) =>
             updateAsset(

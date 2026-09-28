@@ -229,7 +229,6 @@ describe('pixel project creation and sprite sizing presentation', () => {
     expect(app).toContain('await newDocument(options)');
     expect(app).toContain('<TilemapStorageChoice');
     expect(app).toContain('onChange={setInfinite}');
-    expect(app).toContain('key={pixelCanvasSizeEditorKey(asset)}');
     expect(app).toContain('resizePixelSpriteCanvas(asset, width, height)');
     expect(app).toContain('"Resize sprite canvas"');
     expect(sizing).not.toContain('resizePixelSpriteCanvas');

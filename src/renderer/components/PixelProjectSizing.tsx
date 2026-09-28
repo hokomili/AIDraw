@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Check, Maximize2 } from 'lucide-react';
 import type { PixelSprite } from '@aidraw/core';
+import { usePointerState } from '../canvas/use-pointer-state';
 import {
   MAX_PIXEL_DIMENSION,
   MIN_PIXEL_DIMENSION,
@@ -31,6 +32,7 @@ export function PixelCanvasSizeControls({
   onWidthChange,
   onHeightChange,
   onResize,
+  pending = false,
 }: {
   sprite: Pick<PixelSprite, 'id' | 'width' | 'height'>;
   width: string;
@@ -38,10 +40,11 @@ export function PixelCanvasSizeControls({
   onWidthChange: (value: string) => void;
   onHeightChange: (value: string) => void;
   onResize: (width: number, height: number) => void;
+  pending?: boolean;
 }) {
   const review = reviewPixelCanvasSize(sprite, width, height);
   const consequence = resizeConsequence(review);
-  return <section className="pixel-size-editor" aria-label="Sprite canvas size decision">
+  return <section className="pixel-size-editor" aria-label="Sprite canvas size decision" aria-busy={pending}>
     <div className="section-heading">
       <span>Sprite canvas</span>
       <small>Top-left anchor</small>
@@ -67,6 +70,7 @@ export function PixelCanvasSizeControls({
           min={MIN_PIXEL_DIMENSION}
           max={MAX_PIXEL_DIMENSION}
           value={width}
+          readOnly={pending}
           onChange={(event) => onWidthChange(event.target.value)}
         />
       </label>
@@ -79,16 +83,17 @@ export function PixelCanvasSizeControls({
           min={MIN_PIXEL_DIMENSION}
           max={MAX_PIXEL_DIMENSION}
           value={height}
+          readOnly={pending}
           onChange={(event) => onHeightChange(event.target.value)}
         />
       </label>
       <button
         type="button"
-        disabled={review.change === 'unchanged'}
-        onClick={() => onResize(review.draftWidth, review.draftHeight)}
+        disabled={pending || review.change === 'unchanged'}
+        onClick={() => { if (!pending && review.change !== 'unchanged') onResize(review.draftWidth, review.draftHeight); }}
       >
         <Maximize2 aria-hidden="true" />
-        <span>Resize</span>
+        <span>{pending ? 'Resizing…' : 'Resize'}</span>
       </button>
     </div>
     <div className={`pixel-size-consequence is-${review.change}`} role="status">
@@ -104,22 +109,40 @@ export function PixelCanvasSizeEditor({
   onResize,
 }: {
   sprite: PixelSprite;
-  onResize: (width: number, height: number) => void;
+  onResize: (width: number, height: number) => Promise<boolean> | boolean | undefined;
 }) {
-  const [width, setWidth] = useState(String(sprite.width));
-  const [height, setHeight] = useState(String(sprite.height));
-  return <PixelCanvasSizeControls
+  const [draft, setDraft, draftRef] = usePointerState({ width: String(sprite.width), height: String(sprite.height) });
+  const [pending, setPending, pendingRef] = usePointerState(false);
+  const [error, setError] = useState<string>();
+  const mounted = useRef(true);
+  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const setField = (field: 'width' | 'height', value: string) => {
+    if (!mounted.current || pendingRef.current) return;
+    setDraft((current) => ({ ...current, [field]: value })); setError(undefined);
+  };
+  const resize = async () => {
+    if (!mounted.current || pendingRef.current) return;
+    const review = reviewPixelCanvasSize(sprite, draftRef.current.width, draftRef.current.height);
+    if (review.change === 'unchanged') return;
+    setPending(true); setError(undefined);
+    try {
+      const confirmed = await onResize(review.draftWidth, review.draftHeight);
+      if (!mounted.current) return;
+      if (confirmed) setDraft({ width: String(review.draftWidth), height: String(review.draftHeight) });
+      else setError('The resize was not applied. Your draft is retained.');
+    } catch {
+      if (mounted.current) setError('The resize could not be confirmed. Check the current canvas before trying again.');
+    } finally { if (mounted.current) setPending(false); }
+  };
+  return <><PixelCanvasSizeControls
     sprite={sprite}
-    width={width}
-    height={height}
-    onWidthChange={setWidth}
-    onHeightChange={setHeight}
-    onResize={(nextWidth, nextHeight) => {
-      setWidth(String(nextWidth));
-      setHeight(String(nextHeight));
-      onResize(nextWidth, nextHeight);
-    }}
-  />;
+    width={draft.width}
+    height={draft.height}
+    pending={pending}
+    onWidthChange={(value) => setField('width', value)}
+    onHeightChange={(value) => setField('height', value)}
+    onResize={() => void resize()}
+  />{error && <p role="alert">{error}</p>}</>;
 }
 
 export function PixelCreationSizeReview({
