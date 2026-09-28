@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Bitmap-text numeric drafts
+
+Scale, letter gap and line gap retain raw text while editing. Empty/nonfinite values remain editable with explicit validation feedback and cannot paint. Complete values use the existing bitmap kernel’s truncation and limits; blur displays their normalized integers. Preview and Paint share the same parsed request, including Paint invoked before the field blurs, so fractional input cannot show one effective scale while dispatching another numeric representation. The original scaled-cell budget, wrapping and dialog ownership remain unchanged.
+
 ### Bitmap-text latest-input admission
 
 Bitmap text keeps one synchronous draft for content, scale, spacing and anchor, plus the latest font-choice intent. Paint reads those values before repaint and validates their actual mapped/visible ink and existing cell budget, reusing the rendered preview only when its draft and font still match. A blank or oversized new draft cannot submit an older valid preview. The renderer retains memoized preview dependencies on actual scalar geometry. Dialog cleanup retires ownership in the layout phase, and repeated Close/Manage callbacks close only once. Existing paint/import serialization, canonical placement/source guards and lock lifetimes remain unchanged.
@@ -495,3 +499,6 @@ September 29 gradient numeric staging: 36 distinct focused gradient/color/shared
 
 
 September 29 bitmap-text latest-input admission: 19 focused dialog/core-budget/pixel-source checks plus typecheck/lint pass. Four predecessor cases reproduce old text/options, old nonempty input after clearing, old selected font and repeated Close. The combined empty/budget predecessor case stopped at empty input; its final budget assertion now passes alongside the existing allocation-bound checks. Corrected coverage also retains import/paint exclusion, read cancellation, retired completion and explicit uncertainty retry. The component fixture now models synchronous refs and layout effects. Native input/font selection/preview/focus/IPC acceptance remains deferred.
+
+
+September 29 bitmap-text numeric drafts: 23 focused dialog/core-budget/pixel-source checks plus typecheck/lint pass. Four predecessor cases reproduce immediate numeric coercion while clearing scale/gaps or typing a fractional scale; the fractional case stopped before its normalization assertion. Final checks retain empty drafts with paint refusal, normalize to the kernel’s integer semantics, and preserve latest-input admission, budget recovery and pending ownership. Native typing/focus/IME/preview/IPC acceptance remains deferred.

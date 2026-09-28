@@ -7,16 +7,25 @@ import { CopyTextButton } from './CopyTextButton';
 
 export interface BitmapTextRequest { text: string; fontId: string; letterSpacing: number; lineSpacing: number; scale: number; align: 'left' | 'center' | 'right' }
 
-type BitmapTextDraft = Omit<BitmapTextRequest, 'fontId'>;
+type NumericField = 'scale' | 'letterSpacing' | 'lineSpacing';
+type BitmapTextDraft = Omit<BitmapTextRequest, 'fontId' | NumericField> & Record<NumericField, string>;
+const numberLimits = { scale: { min: 1, max: 16, label: 'scale' }, letterSpacing: { min: 0, max: 32, label: 'letter gap' }, lineSpacing: { min: 0, max: 64, label: 'line gap' } };
+
+function parseNumberDraft(raw: string, field: NumericField): number {
+  const { min, max, label } = numberLimits[field];
+  if (!raw.trim() || !Number.isFinite(Number(raw))) throw new Error(`Enter a ${label} from ${min} to ${max}.`);
+  return Math.max(min, Math.min(max, Math.trunc(Number(raw))));
+}
 
 function preparePreview(font: BitmapFont | undefined, draft: BitmapTextDraft, origin: { x: number; y: number }, spriteSize: { width: number; height: number }, wrap: boolean) {
-  const options = { ...origin, letterSpacing: draft.letterSpacing, lineSpacing: draft.lineSpacing, scale: draft.scale, align: draft.align };
   try {
+    const request = { ...draft, scale: parseNumberDraft(draft.scale, 'scale'), letterSpacing: parseNumberDraft(draft.letterSpacing, 'letterSpacing'), lineSpacing: parseNumberDraft(draft.lineSpacing, 'lineSpacing') };
+    const options = { ...origin, letterSpacing: request.letterSpacing, lineSpacing: request.lineSpacing, scale: request.scale, align: request.align };
     const authoredPoints = font ? bitmapTextCells(font, draft.text, options) : [];
     const points = wrap ? wrapPixelPoints(authoredPoints, spriteSize.width, spriteSize.height) : authoredPoints;
-    return { points, footprint: font ? measureBitmapText(font, draft.text, options) : { width: 0, height: 0 }, hasInk: authoredPoints.length > 0, visible: points.some((point) => point.x >= 0 && point.y >= 0 && point.x < spriteSize.width && point.y < spriteSize.height), error: undefined };
+    return { request, points, footprint: font ? measureBitmapText(font, draft.text, options) : { width: 0, height: 0 }, hasInk: authoredPoints.length > 0, visible: points.some((point) => point.x >= 0 && point.y >= 0 && point.x < spriteSize.width && point.y < spriteSize.height), error: undefined };
   } catch (failure) {
-    return { points: [], footprint: { width: 0, height: 0 }, hasInk: false, visible: false, error: failure instanceof Error ? failure.message : 'The bitmap text preview could not be prepared.' };
+    return { request: undefined, points: [], footprint: { width: 0, height: 0 }, hasInk: false, visible: false, error: failure instanceof Error ? failure.message : 'The bitmap text preview could not be prepared.' };
   }
 }
 
@@ -24,7 +33,7 @@ export function BitmapTextDialog({ fonts, selectedFontId, origin, spriteSize, pa
   fonts: BitmapFont[]; selectedFontId?: string; origin: { x: number; y: number }; spriteSize: { width: number; height: number }; paletteIndex: number; wrap: boolean;
   onSelectedFontChange: (fontId: string) => void; onManageFonts: () => void; onSubmit: (request: BitmapTextRequest) => Promise<void>; onFontsReplace: (fonts: BitmapFont[]) => Promise<boolean>; onClose: () => void;
 }) {
-  const [draft, setDraft, draftRef] = usePointerState<BitmapTextDraft>({ text: 'PIXEL', letterSpacing: 0, lineSpacing: 0, scale: 1, align: 'left' });
+  const [draft, setDraft, draftRef] = usePointerState<BitmapTextDraft>({ text: 'PIXEL', letterSpacing: '0', lineSpacing: '0', scale: '1', align: 'left' });
   const { text, letterSpacing, lineSpacing, scale, align } = draft;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -33,6 +42,13 @@ export function BitmapTextDialog({ fonts, selectedFontId, origin, spriteSize, pa
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const close = (callback: () => void) => { if (!active.current) return; active.current = false; callback(); };
   const change = (callback: () => void) => { if (!pending.current && active.current) { setError(undefined); callback(); } };
+  const normalizeNumber = (field: NumericField) => change(() => {
+    const current = draftRef.current;
+    try {
+      const value = String(parseNumberDraft(current[field], field));
+      if (value !== current[field]) setDraft({ ...current, [field]: value });
+    } catch { /* Keep incomplete text editable; preview exposes the validation error. */ }
+  });
   const resolvedFontId = resolveBitmapFontId(fonts, selectedFontId);
   const font = fonts.find((entry) => entry.id === resolvedFontId);
   const fontChoice = useRef(resolvedFontId);
@@ -62,9 +78,10 @@ export function BitmapTextDialog({ fonts, selectedFontId, origin, spriteSize, pa
     if (!selected || !submitted.text.trim()) return;
     const latest = submitted === draft && selected === font ? preview : preparePreview(selected, submitted, origin, spriteSize, wrap);
     if (latest.error) { setError(latest.error); return; }
-    if (!latest.visible) return;
+    const request = latest.request;
+    if (!latest.visible || !request) return;
     return run(async () => {
-      try { await onSubmit({ ...submitted, fontId: selected.id }); }
+      try { await onSubmit({ ...request, fontId: selected.id }); }
       catch { throw new Error('Could not confirm the update. Check the current document before trying again.'); }
     });
   };
@@ -79,9 +96,9 @@ export function BitmapTextDialog({ fonts, selectedFontId, origin, spriteSize, pa
       </div>
       {(preview.error || error) && <p className="entry-dialog-error" role="alert">{preview.error ?? error}</p>}
       <div className="bitmap-text-options">
-        <label><span>Scale</span><input type="number" min="1" max="16" value={scale} readOnly={busy} onChange={(event) => change(() => setDraft((current) => ({ ...current, scale: Math.max(1, Math.min(16, Number(event.target.value) || 1)) })))} /></label>
-        <label><span>Letter gap</span><input type="number" min="0" max="32" value={letterSpacing} readOnly={busy} onChange={(event) => change(() => setDraft((current) => ({ ...current, letterSpacing: Math.max(0, Math.min(32, Number(event.target.value) || 0)) })))} /></label>
-        <label><span>Line gap</span><input type="number" min="0" max="64" value={lineSpacing} readOnly={busy} onChange={(event) => change(() => setDraft((current) => ({ ...current, lineSpacing: Math.max(0, Math.min(64, Number(event.target.value) || 0)) })))} /></label>
+        <label><span>Scale</span><input type="number" min="1" max="16" value={scale} readOnly={busy} onBlur={() => normalizeNumber('scale')} onChange={(event) => change(() => setDraft((current) => ({ ...current, scale: event.target.value })))} /></label>
+        <label><span>Letter gap</span><input type="number" min="0" max="32" value={letterSpacing} readOnly={busy} onBlur={() => normalizeNumber('letterSpacing')} onChange={(event) => change(() => setDraft((current) => ({ ...current, letterSpacing: event.target.value })))} /></label>
+        <label><span>Line gap</span><input type="number" min="0" max="64" value={lineSpacing} readOnly={busy} onBlur={() => normalizeNumber('lineSpacing')} onChange={(event) => change(() => setDraft((current) => ({ ...current, lineSpacing: event.target.value })))} /></label>
         <label><span>Anchor</span><select value={align} disabled={busy} onChange={(event) => change(() => setDraft((current) => ({ ...current, align: event.target.value as BitmapTextRequest['align'] })))}><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
       </div>
       <div className="bitmap-glyph-preview"><svg viewBox={`${local.minX} ${local.minY} ${Math.max(1, local.maxX - local.minX + 1)} ${Math.max(1, local.maxY - local.minY + 1)}`} preserveAspectRatio="xMidYMid meet" aria-label="Bitmap text glyph preview">{points.slice(0, 20_000).map((point) => <rect key={`${point.x},${point.y}`} x={point.x} y={point.y} width="1" height="1" />)}</svg><span><strong>{footprint.width} × {footprint.height}px</strong><small>palette index {paletteIndex} · anchor {origin.x}, {origin.y}</small></span></div>

@@ -118,6 +118,14 @@ describe('bitmap text source callbacks', () => {
     expect(p.onSubmit.mock.calls[0][0].fontId).toBe('second');
   });
 
+  it.each([0, 1, 2])('keeps numeric field %i empty until a complete value is supplied', (index) => {
+    const p = props(); const view = render(p); view.numbers[index].onChange({ target: { value: '' } }); expect(render(p).numbers[index].value).toBe(''); view.paint.onClick(); expect(p.onSubmit).not.toHaveBeenCalled(); expect(render(p).error).toMatch(/Enter/); expect(render(p).paint.disabled).toBe(true);
+  });
+
+  it('normalizes complete numeric input with the bitmap kernel truncation before painting', async () => {
+    const p = props(); const view = render(p); view.scale.onChange({ target: { value: '02.75' } }); expect(render(p).scale.value).toBe('02.75'); render(p).scale.onBlur(); expect(render(p).scale.value).toBe('2'); render(p).paint.onClick(); await flush(); expect(p.onSubmit.mock.calls[0][0].scale).toBe(2);
+  });
+
   it('closes once when an old Cancel callback is invoked again', () => {
     const p = props(); const view = render(p); view.cancel.onClick(); view.cancel.onClick(); expect(p.onClose).toHaveBeenCalledOnce();
   });
