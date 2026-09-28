@@ -559,7 +559,7 @@ function NewDocumentDialog({
     setHeight(String(options.height ?? definition.height));
     if (kind === "illustration") {
       setBackgroundMode(options.background === null ? "transparent" : "solid");
-      if (typeof options.background === "string") setBackgroundColor(options.background.slice(0, 7));
+      if (typeof options.background === "string") setBackgroundColor(options.background);
     }
     if (kind === "tilemap") {
       setOrientation(options.orientation ?? "orthogonal");
@@ -824,9 +824,9 @@ function NewDocumentDialog({
                     <input
                       aria-label="Artboard background color"
                       type="color"
-                      value={backgroundColor}
+                      value={backgroundColor.slice(0, 7)}
                       onChange={(event) =>
-                        setBackgroundColor(event.target.value)
+                        setBackgroundColor((current) => colorWithRgb(current, event.target.value))
                       }
                     />
                   )}

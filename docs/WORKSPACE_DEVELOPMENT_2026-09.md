@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Reusable document-preset background alpha
+
+Applying an illustration preset retains its complete stored background color, including optional alpha. The native RGB color control receives only RGB and combines edits with the retained alpha. Transparent mode stays explicit, and normal six-digit opaque colors retain their existing shape. The configured options used for creation and preset saving therefore preserve the authored opacity without a schema or persistence change.
+
 ### Creation and slicing modal keyboard ownership
 
 The shared ModalShell leaves Ctrl/Meta/Alt navigation, modified Escape, handled keys and composition with their existing owner. Plain Escape consumes its own event before closing. Tab/Shift+Tab consume propagation only when the modal moves focus at an edge, recovers focus from outside or focuses an empty surface. Ordinary interior Tab remains native. Existing focus return and listener/frame cleanup are unchanged.
@@ -635,3 +639,6 @@ September 29 toolbar import-picker ownership: 28 focused toolbar/export/slicing 
 
 
 September 29 creation/slicing modal keyboard ownership: 39 focused ModalShell/editor-dialog/focus-return/slicing checks plus typecheck/lint and portability for 830 tracked + 1 untracked paths pass. Eleven predecessor cases reproduce four modified-Escape closures, modified-Tab interception, and missing propagation consumption for Escape plus five focus recovery/wrap paths. The Tab modifier matrix stops at Ctrl; two interior-Tab/cleanup controls already pass. Final cases retain those behaviors without native keyboard/focus/IME or accessibility claims.
+
+
+September 29 reusable document-preset background alpha: 25 focused preset-background/new-document/store checks plus typecheck/lint pass. Three predecessor cases reproduce alpha loss for translucent and zero-alpha presets and an eight-digit value sent to the native RGB control; the latter stops before its RGB-edit assertion. The opaque/transparent control already passes. Final options pass the existing NewDocumentOptions schema, and preset-store checks remain in-process filesystem evidence. Native color picking, created artwork rendering and installed persistence acceptance remain deferred.
