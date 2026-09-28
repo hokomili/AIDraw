@@ -1,0 +1,76 @@
+import { createElement, useState, useRef, useEffect, useLayoutEffect, useCallback, type ReactElement } from 'react';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import ts from 'typescript';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { DocumentPreset, NewDocumentKind } from '../../src/common/contracts';
+import { usePointerState } from '../../src/renderer/canvas/use-pointer-state';
+import { colorWithRgb } from '../../src/common/palette-color';
+import { prepareNewDocumentOptions } from '../../src/renderer/new-document-draft';
+import { pixelDimension } from '../../src/renderer/pixel-project-sizing';
+
+const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, effects: [] as (() => void)[], writes: 0 }));
+vi.mock('react', async (original) => {
+  const effect = (setup: () => (() => void) | undefined, deps: unknown[] = []) => { const index = hooks.cursor++; const previous = hooks.values[index]; if (previous && deps.every((value, i) => Object.is(value, previous.deps[i]))) return; hooks.effects.push(() => { previous?.cleanup?.(); hooks.values[index] = { deps, cleanup: setup() }; }); };
+  return { ...await original<typeof import('react')>(), useCallback: (callback: unknown, deps: unknown[]) => { const index = hooks.cursor++; const previous = hooks.values[index]; if (previous && previous.deps.length === deps.length && deps.every((value, i) => Object.is(value, previous.deps[i]))) return previous.callback; hooks.values[index] = { callback, deps }; return callback; }, useEffect: effect, useLayoutEffect: effect,
+    useState: (initial: any) => { const index = hooks.cursor++; if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial; return [hooks.values[index], (value: any) => { hooks.writes++; hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }]; },
+    useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
+  };
+});
+afterEach(() => { hooks.values.forEach((value) => value?.cleanup?.()); hooks.values = []; hooks.cursor = 0; hooks.effects = []; hooks.writes = 0; });
+const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'); const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX); const component = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'NewDocumentDialog')!;
+const values: Record<string, string> = {}; const tags: Record<string, string> = {};
+const visit = (node: ts.Node) => { if (ts.isVariableDeclaration(node) && node.initializer && ['newDocumentDefinitions', 'documentPresets'].includes(node.name.getText(parsed))) values[node.name.getText(parsed)] = node.initializer.getText(parsed); if (ts.isPropertyAssignment(node) && node.name.getText(parsed) === 'icon' && ts.isIdentifier(node.initializer)) tags[node.initializer.text] = node.initializer.text; if (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) { const tag = node.tagName.getText(parsed); if (/^[A-Z]\w*$/.test(tag)) tags[tag] = tag; } ts.forEachChild(node, visit); }; visit(parsed);
+const compile = (code: string) => ts.transpileModule(`(${code})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText;
+function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)) return value.flatMap(descendants); return value?.props ? [value, ...descendants(value.props.children)] : []; }
+const change = (value: string) => ({ target: { value } }); const event = () => ({ preventDefault: vi.fn() }); const flush = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
+function fixture(initialKind: NewDocumentKind = 'illustration', presets: DocumentPreset[] = []) {
+  const newDocument = vi.fn(() => new Promise<void>(() => {})); const notify = vi.fn(); const onClose = vi.fn(); const saveDocumentPreset = vi.fn(() => new Promise<DocumentPreset>(() => {}));
+  const context = { ...tags, React: { createElement }, useState, useRef, useEffect, useLayoutEffect, useCallback, usePointerState, prepareNewDocumentOptions, pixelDimension, colorWithRgb, newDocumentDefinitions: runInNewContext(compile(values.newDocumentDefinitions), tags), documentPresets: runInNewContext(compile(values.documentPresets), tags), useEditorStore: (select: (state: any) => any) => select({ newDocument, notify }), window: { aidraw: { listDocumentPresets: vi.fn(async () => presets), saveDocumentPreset, deleteDocumentPreset: vi.fn(async () => ({ deleted: true })) } } };
+  const panel = runInNewContext(compile(component.getText(parsed)), context);
+  const render = () => { hooks.cursor = 0; const elements = descendants(panel({ initialKind, onClose })); hooks.effects.splice(0).forEach((effect) => effect());
+    const button = (text: string) => elements.find((entry) => entry.type === 'button' && (entry.props.children === text || entry.props['aria-label'] === text || descendants(entry).some((child) => child.type === 'strong' && child.props.children === text)))!.props;
+    return { storageChoice: elements.find((entry) => entry.type === 'TilemapStorageChoice')?.props, input: (label: string) => (elements.find((entry) => (entry.type === 'input' || entry.type === 'select') && entry.props['aria-label'] === label) ?? descendants(elements.find((entry) => entry.type === 'label' && descendants(entry).some((child) => child.type === 'span' && child.props.children === label))).find((entry) => entry.type === 'input'))!.props, button, form: elements.find((entry) => entry.type === 'form')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
+  };
+  return { render, newDocument, saveDocumentPreset, onClose, notify };
+}
+
+describe('new-document current configuration drafts', () => {
+  it('creates the current kind, dimensions and name before repaint', () => {
+    const f = fixture(); const view = f.render(); view.button('Pixel Sprite').onClick(); view.input('Document width').onChange(change('80')); view.input('Document height').onChange(change('48')); view.input('Document name').onChange(change('  Hero  ')); view.form.onSubmit(event()); expect(f.newDocument).toHaveBeenCalledExactlyOnceWith({ kind: 'sprite', width: 80, height: 48, name: 'Hero' });
+  });
+  it('retains an empty dimension on blur and refuses creation', () => {
+    const f = fixture('sprite'); f.render().input('Document width').onChange(change('')); f.render().input('Document width').onBlur?.(); expect(f.render().input('Document width').value).toBe(''); f.render().form.onSubmit(event()); expect(f.newDocument).not.toHaveBeenCalled(); expect(f.render().error).toMatch(/width/i);
+  });
+  it.each([
+    ['sprite', 'Document width', '8193'], ['sprite', 'Document width', '8.5'], ['tilemap', 'Tile width', '1025'], ['tilemap', 'Tile width', '0'],
+  ] as const)('refuses invalid %s %s=%s before saving a preset', (kind, field, value) => {
+    const f = fixture(kind); const view = f.render(); view.input(field).onChange(change(value)); view.input('Reusable preset name').onChange(change('Bad preset')); f.render().button('Save current').onClick(); expect(f.saveDocumentPreset).not.toHaveBeenCalled();
+  });
+  it('saves current preset naming and complete settings before repaint', () => {
+    const f = fixture('sprite'); const view = f.render(); view.input('Document width').onChange(change('80')); view.input('Reusable preset name').onChange(change('  Hero preset  ')); view.button('Save current').onClick(); expect(f.saveDocumentPreset).toHaveBeenCalledExactlyOnceWith({ name: 'Hero preset', options: { kind: 'sprite', width: 80, height: 64 } });
+  });
+  it('does not apply an old illustration preset after switching kind', async () => {
+    const preset: DocumentPreset = { id: 'landscape', name: 'Landscape', kind: 'illustration', options: { kind: 'illustration', width: 300, height: 200, background: '#11223380' }, createdAt: '2026-09-29', updatedAt: '2026-09-29' }; const f = fixture('illustration', [preset]); f.render(); await flush(); const view = f.render(); view.button('Pixel Sprite').onClick(); view.button('Landscape').onClick(); expect(f.render().input('Document width').value).toBe('64');
+  });
+  it('retires direct field callbacks on close', () => {
+    const f = fixture(); const view = f.render(); view.button('Cancel').onClick(); const writes = hooks.writes; view.input('Document name').onChange(change('Late')); view.input('Document width').onChange(change('100')); expect(hooks.writes).toBe(writes);
+  });
+  it('refuses a document name outside the canonical limit', () => {
+    const f = fixture('sprite'); f.render().input('Document name').onChange(change('X'.repeat(201))); f.render().form.onSubmit(event()); expect(f.newDocument).not.toHaveBeenCalled();
+  });
+  it('creates exact valid map geometry and current storage/orientation without a default name', () => {
+    const f = fixture('tilemap'); const view = f.render(); view.input('Document width').onChange(change('00012')); view.input('Document height').onChange(change('10')); view.input('Tile width').onChange(change('24')); view.input('Tile height').onChange(change('32')); view.input('Tilemap orientation').onChange(change('isometric')); view.storageChoice.onChange(true); view.form.onSubmit(event()); expect(f.newDocument).toHaveBeenCalledExactlyOnceWith({ kind: 'tilemap', width: 12, height: 10, tileWidth: 24, tileHeight: 32, orientation: 'isometric', infinite: true });
+  });
+  it('saves reusable configuration independently of the unsaved document name', () => {
+    const f = fixture('sprite'); const view = f.render(); view.input('Document name').onChange(change('X'.repeat(201))); view.input('Reusable preset name').onChange(change('Layout')); f.render().button('Save current').onClick(); expect(f.saveDocumentPreset).toHaveBeenCalledExactlyOnceWith({ name: 'Layout', options: { kind: 'sprite', width: 64, height: 64 } });
+  });
+  it('retires a deleted preset button before another draft can be overwritten', async () => {
+    const preset: DocumentPreset = { id: 'landscape', name: 'Landscape', kind: 'illustration', options: { kind: 'illustration', width: 300, height: 200 }, createdAt: '2026-09-29', updatedAt: '2026-09-29' }; const f = fixture('illustration', [preset]); f.render(); await flush(); const view = f.render(); view.button('Delete Landscape preset').onClick(); await flush(); view.button('Landscape').onClick(); expect(f.render().input('Document width').value).toBe('1920');
+  });
+
+  it('keeps an authored size when the already selected document type is chosen again', () => {
+    const f = fixture('sprite'); f.render().input('Document width').onChange(change('128')); f.render().button('Pixel Sprite').onClick(); expect(f.render().input('Document width').value).toBe('128');
+  });
+
+});

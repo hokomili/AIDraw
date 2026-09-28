@@ -14,7 +14,7 @@ function callback(name: string, context: Record<string, unknown>): (...args: any
 function fixture() {
   let resolve!: () => void; let reject!: (error: Error) => void; const pending = new Promise<void>((done, fail) => { resolve = done; reject = fail; });
   const newDocument = vi.fn(() => pending); const onClose = vi.fn(); const notify = vi.fn(); const setCreating = vi.fn(); const state = { current: { open: true, pending: false } };
-  const context: Record<string, unknown> = { name: 'Hero', configuredOptions: () => ({ kind: 'sprite', width: 32, height: 32 }), newDocument, onClose, notify, setCreating, dialogActions: state, setSavingPreset: vi.fn() };
+  const context: Record<string, unknown> = { name: 'Hero', useCallback: (callback: unknown) => callback, configuredOptions: (includeName = false) => ({ kind: 'sprite', width: 32, height: 32, ...(includeName ? { name: String(context.name).trim() || undefined } : {}) }), newDocument, onClose, notify, setCreating, dialogActions: state, setSavingPreset: vi.fn() };
   context.close = callback('close', context);
   return { context, state, newDocument, onClose, notify, setCreating, resolve, reject, create: callback('create', context) };
 }
@@ -56,7 +56,7 @@ describe('New document submission ownership (production callbacks)', () => {
   it('places editable fields in a disabled group with Cancel outside it', () => {
     const dialog = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'NewDocumentDialog')!.getText(parsed);
     expect(dialog).toMatch(/<fieldset[^>]*disabled=\{busy\}[^>]*onClickCapture=\{holdPendingFields\}[^>]*onChangeCapture=\{holdPendingFields\}/);
-    expect(dialog).toMatch(/<\/fieldset>\s*<footer[\s\S]*onClick=\{close\}/); expect(dialog).toContain('onClose={close}');
+    expect(/<\/fieldset>[\s\S]*<footer[\s\S]*onClick=\{close\}/.test(dialog)).toBe(true); expect(dialog).toContain('onClose={close}');
   });
 });
 
@@ -66,7 +66,7 @@ function presetFixture() {
   let presets = [{ id: 'existing', name: 'Before', kind: 'sprite', options: { width: 16, height: 16 } }];
   const setCustomPresets = vi.fn((update: (current: typeof presets) => typeof presets) => { presets = update(presets); });
   const saveDocumentPreset = vi.fn(() => pending); const deleteDocumentPreset = vi.fn(() => pending);
-  Object.assign(f.context, { presetName: 'Hero preset', changedPresetIds: { current: new Set() }, setCustomPresets, setPresetName: vi.fn(), setDeletingPreset: vi.fn(), window: { aidraw: { saveDocumentPreset, deleteDocumentPreset } } });
+  Object.assign(f.context, { presetName: 'Hero preset', changedPresetIds: { current: new Set() }, setCustomPresets, draftRef: { get current() { return { presetName: String(f.context.presetName) }; } }, setDraft: vi.fn((update) => { f.context.presetName = update({ presetName: f.context.presetName }).presetName; }), setDeletingPreset: vi.fn(), window: { aidraw: { saveDocumentPreset, deleteDocumentPreset } } });
   return { ...f, resolvePreset: resolve, rejectPreset: reject, saveDocumentPreset, deleteDocumentPreset, presets: () => presets, savePreset: callback('savePreset', f.context), deletePreset: callback('deletePreset', f.context), merge: callback('mergeLoadedPresets', f.context) };
 }
 describe('New document preset ownership', () => {
@@ -78,12 +78,12 @@ describe('New document preset ownership', () => {
   });
   it.each(['save', 'delete'])('contains %s errors and preserves the original draft/list', async (action) => {
     const f = presetFixture(); const pending = action === 'save' ? f.savePreset() : f.deletePreset('existing'); f.rejectPreset(new Error('Reply lost')); await pending;
-    expect(f.presets()).toHaveLength(1); expect(f.context.setPresetName).not.toHaveBeenCalled(); expect(f.state.current.pending).toBe(false); expect(f.notify).toHaveBeenCalledWith(expect.stringContaining('could not be confirmed'), 'warning');
+    expect(f.presets()).toHaveLength(1); expect(f.context.setDraft).not.toHaveBeenCalled(); expect(f.state.current.pending).toBe(false); expect(f.notify).toHaveBeenCalledWith(expect.stringContaining('could not be confirmed'), 'warning');
   });
   it.each(['save', 'delete'])('ignores a late %s reply after close', async (action) => {
     const f = presetFixture(); const pending = action === 'save' ? f.savePreset() : f.deletePreset('existing'); callback('close', f.context)();
     f.resolvePreset(action === 'save' ? { id: 'saved', name: 'Hero preset' } : { deleted: true }); await pending;
-    expect(f.context.setCustomPresets).not.toHaveBeenCalled(); expect(f.context.setPresetName).not.toHaveBeenCalled(); expect(f.notify).not.toHaveBeenCalled();
+    expect(f.context.setCustomPresets).not.toHaveBeenCalled(); expect(f.context.setDraft).not.toHaveBeenCalled(); expect(f.notify).not.toHaveBeenCalled();
   });
   it('keeps a saved preset when the original load arrives late, retaining other loaded entries', async () => {
     const f = presetFixture(); const pending = f.savePreset(); const updated = { id: 'existing', name: 'After' }; f.resolvePreset(updated); await pending;

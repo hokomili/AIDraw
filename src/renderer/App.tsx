@@ -192,6 +192,7 @@ import type {
   SpriteSheetSelection,
 } from "../common/contracts";
 import type { SpriteSheetSliceOptions } from "../common/sprite-sheet";
+import { prepareNewDocumentOptions, type NewDocumentDraft } from "./new-document-draft";
 import { prepareSpriteSheetDraft, type SpriteSheetNumberDrafts, type SpriteSheetNumberKey } from "./sprite-sheet-draft";
 import { IllustrationCanvas } from "./canvas/IllustrationCanvas";
 import { PixelCanvas } from "./canvas/PixelCanvas";
@@ -477,23 +478,14 @@ function NewDocumentDialog({
   const initialDefinition = newDocumentDefinitions.find(
     (entry) => entry.kind === initialKind,
   )!;
-  const [kind, setKind] = useState<NewDocumentKind>(initialKind);
-  const [name, setName] = useState("");
-  const [width, setWidth] = useState(String(initialDefinition.width));
-  const [height, setHeight] = useState(String(initialDefinition.height));
-  const [backgroundMode, setBackgroundMode] = useState<"solid" | "transparent">(
-    "solid",
-  );
-  const [backgroundColor, setBackgroundColor] = useState("#fffdf7");
-  const [orientation, setOrientation] = useState<"orthogonal" | "isometric">(
-    "orthogonal",
-  );
-  const [infinite, setInfinite] = useState(false);
-  const [tileWidth, setTileWidth] = useState("16");
-  const [tileHeight, setTileHeight] = useState("16");
+  const [draft, setDraft, draftRef] = usePointerState<NewDocumentDraft>({
+    kind: initialKind, name: "", width: String(initialDefinition.width), height: String(initialDefinition.height),
+    backgroundMode: "solid", backgroundColor: "#fffdf7", orientation: "orthogonal", infinite: false,
+    tileWidth: "16", tileHeight: "16", presetName: "",
+  });
+  const { kind, name, width, height, backgroundMode, backgroundColor, orientation, infinite, tileWidth, tileHeight, presetName } = draft;
   const [creating, setCreating] = useState(false);
-  const [customPresets, setCustomPresets] = useState<DocumentPreset[]>([]);
-  const [presetName, setPresetName] = useState("");
+  const [customPresets, setCustomPresets, customPresetsRef] = usePointerState<DocumentPreset[]>([]);
   const [savingPreset, setSavingPreset] = useState(false);
   const [deletingPreset, setDeletingPreset] = useState(false);
   const dialogActions = useRef({ open: true, pending: false });
@@ -503,18 +495,18 @@ function NewDocumentDialog({
     (entry) => entry.kind === kind,
   )!;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const actions = dialogActions.current;
     actions.open = true;
     return () => { actions.open = false; };
   }, []);
 
-  const mergeLoadedPresets = (presets: DocumentPreset[]) => {
+  const mergeLoadedPresets = useCallback((presets: DocumentPreset[]) => {
     setCustomPresets((current) => [
       ...presets.filter((preset) => !changedPresetIds.current.has(preset.id) && !current.some((entry) => entry.id === preset.id)),
       ...current,
     ]);
-  };
+  }, [setCustomPresets]);
 
   useEffect(() => {
     let active = true;
@@ -524,61 +516,59 @@ function NewDocumentDialog({
       if (active && dialogActions.current.open) notify("Custom document presets could not be loaded.", "warning");
     });
     return () => { active = false; };
-  }, [notify]);
+  }, [notify, mergeLoadedPresets]);
+
+  const setDraftField = <K extends keyof NewDocumentDraft>(key: K, value: NewDocumentDraft[K] | ((current: NewDocumentDraft[K]) => NewDocumentDraft[K])) => {
+    if (!dialogActions.current.open || dialogActions.current.pending) return;
+    setDraft((current) => ({ ...current, [key]: typeof value === "function" ? value(current[key]) : value }));
+  };
 
   const chooseKind = (next: NewDocumentKind) => {
-    if (!dialogActions.current.open || dialogActions.current.pending) return;
+    if (!dialogActions.current.open || dialogActions.current.pending || draftRef.current.kind === next) return;
     const defaults = newDocumentDefinitions.find(
       (entry) => entry.kind === next,
     )!;
-    setKind(next);
-    setWidth(String(defaults.width));
-    setHeight(String(defaults.height));
+    setDraftField("kind", next);
+    setDraftField("width", String(defaults.width));
+    setDraftField("height", String(defaults.height));
   };
 
-  const configuredOptions = (): NewDocumentOptions => {
-    const options: NewDocumentOptions = {
-      kind,
-      width: pixelDimension(width, definition.width),
-      height: pixelDimension(height, definition.height),
-    };
-    if (kind === "illustration") options.background = backgroundMode === "transparent" ? null : backgroundColor;
-    if (kind === "tilemap") {
-      options.orientation = orientation;
-      options.infinite = infinite;
-      options.tileWidth = pixelDimension(tileWidth, 16);
-      options.tileHeight = pixelDimension(tileHeight, 16);
-    }
-    return options;
-  };
+  const configuration = prepareNewDocumentOptions(draft);
+  const creation = prepareNewDocumentOptions(draft, true);
+  const configuredOptions = (includeName = false): NewDocumentOptions | undefined => prepareNewDocumentOptions(draftRef.current, includeName).options;
 
   const applyPreset = (preset: DocumentPreset) => {
     if (!dialogActions.current.open || dialogActions.current.pending) return;
+    const kind = draftRef.current.kind;
+    if (preset.kind !== kind || customPresetsRef.current.find((entry) => entry.id === preset.id) !== preset) return;
+    const definition = newDocumentDefinitions.find((entry) => entry.kind === kind)!;
     const options = preset.options;
-    setWidth(String(options.width ?? definition.width));
-    setHeight(String(options.height ?? definition.height));
+    setDraftField("width", String(options.width ?? definition.width));
+    setDraftField("height", String(options.height ?? definition.height));
     if (kind === "illustration") {
-      setBackgroundMode(options.background === null ? "transparent" : "solid");
-      if (typeof options.background === "string") setBackgroundColor(options.background);
+      setDraftField("backgroundMode", options.background === null ? "transparent" : "solid");
+      if (typeof options.background === "string") setDraftField("backgroundColor", options.background);
     }
     if (kind === "tilemap") {
-      setOrientation(options.orientation ?? "orthogonal");
-      setInfinite(options.infinite ?? false);
-      setTileWidth(String(options.tileWidth ?? 16));
-      setTileHeight(String(options.tileHeight ?? 16));
+      setDraftField("orientation", options.orientation ?? "orthogonal");
+      setDraftField("infinite", options.infinite ?? false);
+      setDraftField("tileWidth", String(options.tileWidth ?? 16));
+      setDraftField("tileHeight", String(options.tileHeight ?? 16));
     }
   };
 
   const savePreset = async () => {
-    if (!presetName.trim() || !dialogActions.current.open || dialogActions.current.pending) return;
+    if (!dialogActions.current.open || dialogActions.current.pending) return;
+    const presetName = draftRef.current.presetName.trim(); const options = configuredOptions();
+    if (!presetName || presetName.length > 80 || !options) return;
     dialogActions.current.pending = true;
     setSavingPreset(true);
     try {
-      const preset = await window.aidraw.saveDocumentPreset({ name: presetName, options: configuredOptions() });
+      const preset = await window.aidraw.saveDocumentPreset({ name: presetName, options });
       if (!dialogActions.current.open) return;
       changedPresetIds.current.add(preset.id);
       setCustomPresets((current) => [...current.filter((entry) => entry.id !== preset.id), preset]);
-      setPresetName("");
+      setDraft((current) => ({ ...current, presetName: "" }));
       notify(`Saved document preset “${preset.name}”.`, "success");
     } catch {
       if (dialogActions.current.open) notify("Preset saving could not be confirmed. Check the preset list before trying again.", "warning");
@@ -620,7 +610,8 @@ function NewDocumentDialog({
   const create = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!dialogActions.current.open || dialogActions.current.pending) return;
-    const options: NewDocumentOptions = { ...configuredOptions(), name: name.trim() || undefined };
+    const options = configuredOptions(true);
+    if (!options) return;
     dialogActions.current.pending = true;
     setCreating(true);
     try {
@@ -641,7 +632,7 @@ function NewDocumentDialog({
       onClose={close}
       className="new-document-dialog"
     >
-      <form onSubmit={(event) => void create(event)}>
+      <form noValidate onSubmit={(event) => void create(event)}>
         <fieldset className="new-document-fields" disabled={busy} aria-busy={busy} onClickCapture={holdPendingFields} onChangeCapture={holdPendingFields} onBlurCapture={holdPendingFields}>
         <div className="new-document-body">
           <div
@@ -692,7 +683,8 @@ function NewDocumentDialog({
                 autoFocus
                 aria-label="Document name"
                 value={name}
-                onChange={(event) => setName(event.target.value)}
+                maxLength={200}
+                onChange={(event) => setDraftField("name", event.target.value)}
                 placeholder={
                   kind === "illustration"
                     ? "Untitled illustration"
@@ -718,10 +710,7 @@ function NewDocumentDialog({
                     min="1"
                     max="8192"
                     value={width}
-                    onChange={(event) => setWidth(event.target.value)}
-                    onBlur={() =>
-                      setWidth(String(pixelDimension(width, definition.width)))
-                    }
+                    onChange={(event) => setDraftField("width", event.target.value)}
                   />
                   <em>{kind === "tilemap" ? "tiles" : "px"}</em>
                 </div>
@@ -742,18 +731,13 @@ function NewDocumentDialog({
                     min="1"
                     max="8192"
                     value={height}
-                    onChange={(event) => setHeight(event.target.value)}
-                    onBlur={() =>
-                      setHeight(
-                        String(pixelDimension(height, definition.height)),
-                      )
-                    }
+                    onChange={(event) => setDraftField("height", event.target.value)}
                   />
                   <em>{kind === "tilemap" ? "tiles" : "px"}</em>
                 </div>
               </label>
             </div>
-            {(kind === "sprite" || kind === "project") && <PixelCreationSizeReview
+            {configuration.options && (kind === "sprite" || kind === "project") && <PixelCreationSizeReview
               kind={kind}
               width={pixelDimension(width, definition.width)}
               height={pixelDimension(height, definition.height)}
@@ -764,14 +748,14 @@ function NewDocumentDialog({
                   type="button"
                   key={preset.label}
                   className={
-                    pixelDimension(width) === preset.width &&
-                    pixelDimension(height) === preset.height
+                    configuration.options?.width === preset.width &&
+                    configuration.options?.height === preset.height
                       ? "is-active"
                       : ""
                   }
                   onClick={() => {
-                    setWidth(String(preset.width));
-                    setHeight(String(preset.height));
+                    setDraftField("width", String(preset.width));
+                    setDraftField("height", String(preset.height));
                   }}
                 >
                   {preset.label}
@@ -783,7 +767,7 @@ function NewDocumentDialog({
             </div>
             {customPresets.some((preset) => preset.kind === kind) && <div className="custom-document-presets" aria-label="Custom document presets">
               {customPresets.filter((preset) => preset.kind === kind).map((preset) => {
-                const active = pixelDimension(width) === preset.options.width && pixelDimension(height) === preset.options.height;
+                const active = configuration.options?.width === preset.options.width && configuration.options?.height === preset.options.height;
                 return <div className={`custom-document-preset ${active ? "is-active" : ""}`} key={preset.id}>
                   <button type="button" onClick={() => applyPreset(preset)}><strong>{preset.name}</strong><small>{preset.options.width} × {preset.options.height}</small></button>
                   <button type="button" className="delete-custom-preset" aria-label={`Delete ${preset.name} preset`} title="Delete preset" onClick={() => void deletePreset(preset.id)}><X size={13} /></button>
@@ -791,8 +775,8 @@ function NewDocumentDialog({
               })}
             </div>}
             <div className="save-document-preset">
-              <label className="dialog-field"><span>Reusable preset name</span><input value={presetName} maxLength={80} placeholder={`${pixelDimension(width, definition.width)} × ${pixelDimension(height, definition.height)}`} onChange={(event) => setPresetName(event.target.value)} /></label>
-              <button type="button" disabled={savingPreset || !presetName.trim()} onClick={() => void savePreset()}>{savingPreset ? "Saving…" : "Save current"}</button>
+              <label className="dialog-field"><span>Reusable preset name</span><input value={presetName} maxLength={80} placeholder={`${pixelDimension(width, definition.width)} × ${pixelDimension(height, definition.height)}`} onChange={(event) => setDraftField("presetName", event.target.value)} /></label>
+              <button type="button" disabled={busy || !configuration.options || !presetName.trim() || presetName.trim().length > 80} onClick={() => void savePreset()}>{savingPreset ? "Saving…" : "Save current"}</button>
             </div>
 
             {kind === "illustration" && (
@@ -804,7 +788,7 @@ function NewDocumentDialog({
                     className={
                       backgroundMode === "transparent" ? "is-active" : ""
                     }
-                    onClick={() => setBackgroundMode("transparent")}
+                    onClick={() => setDraftField("backgroundMode", "transparent")}
                   >
                     <span className="transparent-preview" />
                     Transparent
@@ -812,7 +796,7 @@ function NewDocumentDialog({
                   <button
                     type="button"
                     className={backgroundMode === "solid" ? "is-active" : ""}
-                    onClick={() => setBackgroundMode("solid")}
+                    onClick={() => setDraftField("backgroundMode", "solid")}
                   >
                     <span
                       className="solid-preview"
@@ -826,7 +810,7 @@ function NewDocumentDialog({
                       type="color"
                       value={backgroundColor.slice(0, 7)}
                       onChange={(event) =>
-                        setBackgroundColor((current) => colorWithRgb(current, event.target.value))
+                        setDraftField("backgroundColor", (current) => colorWithRgb(current, event.target.value))
                       }
                     />
                   )}
@@ -842,7 +826,7 @@ function NewDocumentDialog({
                     aria-label="Tilemap orientation"
                     value={orientation}
                     onChange={(event) =>
-                      setOrientation(
+                      setDraftField("orientation",
                         event.target.value as "orthogonal" | "isometric",
                       )
                     }
@@ -860,7 +844,7 @@ function NewDocumentDialog({
                       min="1"
                       max="1024"
                       value={tileWidth}
-                      onChange={(event) => setTileWidth(event.target.value)}
+                      onChange={(event) => setDraftField("tileWidth", event.target.value)}
                     />
                     <em>px</em>
                   </div>
@@ -874,25 +858,26 @@ function NewDocumentDialog({
                       min="1"
                       max="1024"
                       value={tileHeight}
-                      onChange={(event) => setTileHeight(event.target.value)}
+                      onChange={(event) => setDraftField("tileHeight", event.target.value)}
                     />
                     <em>px</em>
                   </div>
                 </label>
-                <TilemapStorageChoice
+                {configuration.options && <TilemapStorageChoice
                   infinite={infinite}
                   width={pixelDimension(width, definition.width)}
                   height={pixelDimension(height, definition.height)}
                   tileWidth={pixelDimension(tileWidth, 16)}
                   tileHeight={pixelDimension(tileHeight, 16)}
                   orientation={orientation}
-                  onChange={setInfinite}
-                />
+                  onChange={(value) => setDraftField("infinite", value)}
+                />}
               </div>
             )}
           </div>
         </div>
         </fieldset>
+        {creation.error && <p className="entry-dialog-error" role="alert">{creation.error}</p>}
         <footer className="modal-footer">
           <button
             type="button"
@@ -904,7 +889,7 @@ function NewDocumentDialog({
           <button
             type="submit"
             className="primary-modal-button"
-            disabled={busy}
+            disabled={busy || !creation.options}
           >
             <FilePlus2 size={16} />
             {creating ? "Creating…" : `Create ${definition.label}`}

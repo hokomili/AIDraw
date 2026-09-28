@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Current document-creation configuration
+
+New document uses one synchronous draft for type, name, dimensions, background, map settings and reusable-preset naming. Create and Save current read that draft at action time and share the existing pending gate. Width/height retain incomplete text instead of normalizing it on blur; complete integers must fit the existing 1–8192 document and 1–1024 tile bounds before either request. Creation additionally validates the current optional document name, while reusable configuration excludes it. Valid previews and size-preset highlights use validated geometry. Selecting the current type preserves authored dimensions; choosing a different type restores its defaults. Custom-preset application requires the current type and exact still-present library entry. Closed/pending field callbacks are inert, and confirmed preset saving clears only its own name. Existing alpha, independent preset-load merging and uncertain-result behavior remain intact.
+
 ### Reusable document-preset background alpha
 
 Applying an illustration preset retains its complete stored background color, including optional alpha. The native RGB color control receives only RGB and combines edits with the retained alpha. Transparent mode stays explicit, and normal six-digit opaque colors retain their existing shape. The configured options used for creation and preset saving therefore preserve the authored opacity without a schema or persistence change.
@@ -642,3 +646,6 @@ September 29 creation/slicing modal keyboard ownership: 39 focused ModalShell/ed
 
 
 September 29 reusable document-preset background alpha: 25 focused preset-background/new-document/store checks plus typecheck/lint pass. Three predecessor cases reproduce alpha loss for translucent and zero-alpha presets and an eight-digit value sent to the native RGB control; the latter stops before its RGB-edit assertion. The opaque/transparent control already passes. Final options pass the existing NewDocumentOptions schema, and preset-store checks remain in-process filesystem evidence. Native color picking, created artwork rendering and installed persistence acceptance remain deferred.
+
+
+September 29 current document-creation configuration: 39 distinct focused draft/action/background/store checks plus typecheck/lint and portability for 832 tracked + 2 untracked paths pass. Ten original predecessor cases reproduce stale configuration, empty width becoming one on blur, four invalid dimensions dispatched to preset saving, stale preset naming, cross-kind preset application, closed field writes and an oversized document name dispatched. The blank-width case stops before its creation assertion. An additional intermediate case reproduces selecting the current type resetting authored width. During correction, an incomplete scripted setter rename and a footer-adjacency fixture were repaired; a new effect-dependency warning was resolved with stable preset-load merging and matching hook-fixture identity. Added controls cover exact isometric/infinite geometry, nameless creation, preset/name separation and retired deleted presets. Existing store checks remain bounded in-process filesystem evidence. Native typing, preview layout, focus, creation/rendering and installed persistence acceptance remain deferred.
