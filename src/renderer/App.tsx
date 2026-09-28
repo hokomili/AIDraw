@@ -4704,7 +4704,8 @@ function PalettePanel({ document }: { document: PixelDocument }) {
   const index = useEditorStore((state) => state.pixelIndex);
   const setIndex = useEditorStore((state) => state.setPixelIndex);
   const setColor = useEditorStore((state) => state.setColor);
-  const apply = useEditorStore((state) => state.apply);
+  const applyTransaction = useEditorStore((state) => state.apply);
+  const apply = (label: string, operations: CanvasOperation[]) => applyTransaction(label, operations, document.id, document.revision);
   const notify = useEditorStore((state) => state.notify);
   const [cycleDraft, setCycleDraft] = useState<PaletteCycle>();
   const [paletteImportMode, setPaletteImportMode] = useState<PaletteImportMode>("replace-slots");
@@ -4717,10 +4718,9 @@ function PalettePanel({ document }: { document: PixelDocument }) {
       ...palette[index],
       color: index === 0 ? `${color}00` : color,
     };
-    await apply("Update palette color", [
+    if (await apply("Update palette color", [
       { kind: "pixel.palette.replace", palette },
-    ]);
-    setColor(color);
+    ])) setColor(color);
   };
   const openNewCycle = () => {
     const fromIndex = Math.max(1, Math.min(index || 1, Math.max(1, document.palette.length - 2)));
