@@ -1028,7 +1028,7 @@ function DocumentTabs() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return;
-      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "n")
+      if (event.altKey || event.ctrlKey === event.metaKey || event.key.toLowerCase() !== "n")
         return;
       if (globalThis.document.querySelector('[aria-modal="true"]')) return;
       event.preventDefault();
@@ -1123,6 +1123,7 @@ function DocumentTabs() {
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (event.key !== "Escape") return;
       event.preventDefault();
       event.stopImmediatePropagation();

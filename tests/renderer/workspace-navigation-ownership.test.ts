@@ -41,3 +41,73 @@ describe('workspace navigation event ownership', () => {
     expect(f.action.mock.calls).toEqual([['assets'], ['activity']]); expect(f.buttons[2].focus).toHaveBeenCalledOnce(); expect(f.frames).toHaveLength(0);
   });
 });
+
+function documentWindowKeys(route: 'create' | 'dismiss', modal = false) {
+  let expression = '';
+  const component = parsed.statements.find((node): node is ts.FunctionDeclaration => ts.isFunctionDeclaration(node) && node.name?.text === 'DocumentTabs')!;
+  const visit = (node: ts.Node) => {
+    if (ts.isCallExpression(node) && node.expression.getText(parsed) === 'useEffect') {
+      const callback = node.arguments[0].getText(parsed);
+      if (route === 'create' ? callback.includes('event.key.toLowerCase()') : callback.includes('const onPointerDown')) expression = callback;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(component);
+  if (!expression) throw new Error(`Missing document ${route} effect`);
+  const listeners = new Map<string, (event: unknown) => void>();
+  const setCreating = vi.fn(); const setShowAll = vi.fn(); const focus = vi.fn();
+  const window = {
+    addEventListener: (type: string, callback: (event: unknown) => void) => listeners.set(type, callback),
+    removeEventListener: (type: string, callback: (event: unknown) => void) => { if (listeners.get(type) === callback) listeners.delete(type); },
+    requestAnimationFrame: vi.fn(() => 1), cancelAnimationFrame: vi.fn(),
+  };
+  const effect = runInNewContext(`(() => { ${ts.transpileModule(`const effect = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return effect; })()`, {
+    window, document: { querySelector: () => modal ? {} : null }, setCreating, setShowAll, showAll: true,
+    resolvedAllTabsFocusIndex: 0, allTabsMenuRef: { current: null }, allTabsRef: { current: null }, allTabsButtonRef: { current: { focus } },
+  });
+  const cleanup = effect();
+  return { setCreating, setShowAll, focus, listeners, cleanup, key: (overrides: Record<string, unknown> = {}) => {
+    const event = { key: route === 'create' ? 'n' : 'Escape', defaultPrevented: false, isComposing: false, altKey: false, ctrlKey: route === 'create', metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopImmediatePropagation: vi.fn(), ...overrides };
+    listeners.get('keydown')?.(event); return event;
+  } };
+}
+
+describe('document window-key ownership', () => {
+  it.each([
+    { altKey: true }, { ctrlKey: false, metaKey: true, altKey: true }, { metaKey: true },
+  ])('leaves New document combinations with extra modifiers alone: %j', (modifiers) => {
+    const f = documentWindowKeys('create'); const event = f.key(modifiers);
+    expect(f.setCreating).not.toHaveBeenCalled(); expect(f.setShowAll).not.toHaveBeenCalled();
+    expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopImmediatePropagation).not.toHaveBeenCalled();
+  });
+  it.each(['ctrlKey', 'metaKey'])('preserves %s+N and its shifted sprite variant', (modifier) => {
+    const f = documentWindowKeys('create');
+    for (const shiftKey of [false, true]) {
+      const event = f.key({ ctrlKey: false, [modifier]: true, shiftKey, key: shiftKey ? 'N' : 'n' });
+      expect(event.preventDefault).toHaveBeenCalledOnce(); expect(event.stopImmediatePropagation).toHaveBeenCalledOnce();
+    }
+    expect(f.setCreating.mock.calls).toEqual([['illustration'], ['sprite']]); expect(f.setShowAll.mock.calls).toEqual([[false], [false]]);
+  });
+  it('preserves modal, composing, handled and unrelated creation events', () => {
+    const f = documentWindowKeys('create');
+    for (const override of [{ isComposing: true }, { defaultPrevented: true }, { ctrlKey: false }, { key: 'x' }]) {
+      const event = f.key(override); expect(event.preventDefault).not.toHaveBeenCalled();
+    }
+    expect(f.setCreating).not.toHaveBeenCalled();
+    const m = documentWindowKeys('create', true); expect(m.key().preventDefault).not.toHaveBeenCalled(); expect(m.setCreating).not.toHaveBeenCalled();
+  });
+  it.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])('leaves %s+Escape with its owner', (modifier) => {
+    const f = documentWindowKeys('dismiss'); const event = f.key({ [modifier]: true });
+    expect(f.setShowAll).not.toHaveBeenCalled(); expect(f.focus).not.toHaveBeenCalled();
+    expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopImmediatePropagation).not.toHaveBeenCalled();
+  });
+  it('consumes plain Escape, restores focus and removes listeners on cleanup', () => {
+    const f = documentWindowKeys('dismiss');
+    for (const override of [{ isComposing: true }, { defaultPrevented: true }, { key: 'Tab' }]) expect(f.key(override).preventDefault).not.toHaveBeenCalled();
+    expect(f.setShowAll).not.toHaveBeenCalled();
+    const event = f.key(); expect(f.setShowAll).toHaveBeenCalledExactlyOnceWith(false); expect(f.focus).toHaveBeenCalledOnce();
+    expect(event.preventDefault).toHaveBeenCalledOnce(); expect(event.stopImmediatePropagation).toHaveBeenCalledOnce();
+    f.cleanup(); expect(f.listeners.size).toBe(0);
+    const creation = documentWindowKeys('create'); creation.cleanup(); expect(creation.listeners.size).toBe(0);
+  });
+});

@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Document-window keyboard ownership
+
+New document accepts exactly one of Ctrl or Meta with N; Shift intentionally selects the sprite variant, while Alt and combined Ctrl+Meta remain unclaimed. Existing modal, handled and composing guards remain. The All documents popover consumes only plain Escape, closes and returns focus; modified Escape remains with its owner. Listener cleanup and local Arrow/Home/End navigation are unchanged.
+
 ### Document-type chooser keyboard route
 
 The New document type chooser places only its selected type in the Tab sequence. Arrow keys move and select in definition order with wrapping; Home/End choose the first/last type and focus that button. Modified, handled and composing events remain with their owner. Enter/Space/Tab retain native button/focus behavior, and pending or closed dialogs cannot navigate. This focus-local route uses the existing kind-selection behavior, including retaining authored dimensions when the same type is selected again; it does not add a global shortcut or change saved remappings.
@@ -663,3 +667,6 @@ September 29 custom document-preset effective matching: 40 focused creation/acti
 
 
 September 29 document-type chooser keyboard route: 59 distinct focused creation/action/modal checks plus typecheck/lint and portability for 834 tracked paths pass. Seven predecessor cases reproduce four tab stops and missing Arrow/Home/End selection; three owner/native/pending controls already pass. Initial typechecking found the React composition flag was read at the wrong event level; source and fixture now use nativeEvent.isComposing, and all ten affected key cases pass. Modeled selection/focus callbacks do not establish native key delivery, screen-reader interaction, visual focus or keyboard-layout acceptance.
+
+
+September 29 document-window keyboard ownership: 28 focused workspace-navigation/document-tab/popover checks plus typecheck/lint pass. Seven predecessor cases reproduce three extra-modifier New document activations and four modified-Escape dismissals; thirteen controls already pass. Actual extracted window listeners retain Ctrl/Meta+N, their shifted sprite variants, modal/composition/handled guards, plain Escape focus return and cleanup. These modeled events do not establish native keyboard-layout, AltGraph, focus, accessibility or OS shortcut acceptance.
