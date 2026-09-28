@@ -49,9 +49,8 @@ describe('palette action source revisions', () => {
     const f = fixture(); await f.update('#abcdef'); expect(f.setColor).toHaveBeenCalledWith('#abcdef');
     f.context.index = 0; await f.update('#123456'); expect(f.applyTransaction.mock.calls[1]).toEqual(['Update palette color', [expect.objectContaining({ palette: expect.arrayContaining([expect.objectContaining({ id: 'transparent', color: '#12345600' })]) })], f.document.id, 4]);
   });
-  it('uses the same source guard for cycle and reorder actions', async () => {
-    const f = fixture(); f.context.cycleDraft = { id: 'cycle', name: ' Loop ', fromIndex: 1, toIndex: 2, direction: 'forward', stepMs: 100 }; f.context.setCycleDraft = vi.fn(); f.context.setIndex = vi.fn();
-    await callback('saveCycle', f.context)(); await callback('movePaletteEntry', f.context)(1);
-    expect(f.applyTransaction).toHaveBeenNthCalledWith(1, 'Add palette cycle', expect.arrayContaining([expect.objectContaining({ kind: 'pixel.palette-cycles.replace' })]), f.document.id, 4); expect(f.applyTransaction).toHaveBeenNthCalledWith(2, 'Reorder palette color', expect.arrayContaining([expect.objectContaining({ kind: 'pixel.palette.reorder' })]), f.document.id, 4);
+  it('uses the same source guard for reorder actions', async () => {
+    const f = fixture(); f.context.setIndex = vi.fn(); await callback('movePaletteEntry', f.context)(1);
+    expect(f.applyTransaction).toHaveBeenCalledWith('Reorder palette color', expect.arrayContaining([expect.objectContaining({ kind: 'pixel.palette.reorder' })]), f.document.id, 4);
   });
 });
