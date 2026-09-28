@@ -1,5 +1,5 @@
 import { NewDocumentOptionsSchema } from '@aidraw/core';
-import type { NewDocumentKind, NewDocumentOptions } from '../common/contracts';
+import type { DocumentPreset, NewDocumentKind, NewDocumentOptions } from '../common/contracts';
 
 export interface NewDocumentDraft {
   kind: NewDocumentKind;
@@ -37,4 +37,28 @@ export function prepareNewDocumentOptions(draft: NewDocumentDraft, includeName =
     if (!parsed.success) throw new Error('The document configuration is invalid. Check its settings.');
     return { options: parsed.data };
   } catch (error) { return { error: error instanceof Error ? error.message : String(error) }; }
+}
+
+
+export function newDocumentPresetDraft(draft: NewDocumentDraft, preset: Pick<DocumentPreset, 'kind' | 'options'>, defaults: { width: number; height: number }): NewDocumentDraft | undefined {
+  if (preset.kind !== draft.kind || preset.options.kind !== draft.kind) return undefined;
+  const options = preset.options;
+  const next = { ...draft, width: String(options.width ?? defaults.width), height: String(options.height ?? defaults.height) };
+  if (draft.kind === 'illustration') {
+    next.backgroundMode = options.background === null ? 'transparent' : 'solid';
+    if (typeof options.background === 'string') next.backgroundColor = options.background;
+  }
+  if (draft.kind === 'tilemap') {
+    next.orientation = options.orientation ?? 'orthogonal'; next.infinite = options.infinite ?? false;
+    next.tileWidth = String(options.tileWidth ?? 16); next.tileHeight = String(options.tileHeight ?? 16);
+  }
+  return next;
+}
+
+export function newDocumentConfigurationsMatch(left: NewDocumentOptions | undefined, right: NewDocumentOptions | undefined): boolean {
+  if (!left || !right) return false;
+  return (['kind', 'width', 'height', 'background', 'orientation', 'infinite', 'tileWidth', 'tileHeight'] as const).every((key) => {
+    const a = left[key]; const b = right[key];
+    return key === 'background' && typeof a === 'string' && typeof b === 'string' ? a.toLowerCase() === b.toLowerCase() : a === b;
+  });
 }

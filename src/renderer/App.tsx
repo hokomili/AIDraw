@@ -192,7 +192,7 @@ import type {
   SpriteSheetSelection,
 } from "../common/contracts";
 import type { SpriteSheetSliceOptions } from "../common/sprite-sheet";
-import { prepareNewDocumentOptions, type NewDocumentDraft } from "./new-document-draft";
+import { newDocumentConfigurationsMatch, newDocumentPresetDraft, prepareNewDocumentOptions, type NewDocumentDraft } from "./new-document-draft";
 import { prepareSpriteSheetDraft, type SpriteSheetNumberDrafts, type SpriteSheetNumberKey } from "./sprite-sheet-draft";
 import { IllustrationCanvas } from "./canvas/IllustrationCanvas";
 import { PixelCanvas } from "./canvas/PixelCanvas";
@@ -538,23 +538,11 @@ function NewDocumentDialog({
   const configuredOptions = (includeName = false): NewDocumentOptions | undefined => prepareNewDocumentOptions(draftRef.current, includeName).options;
 
   const applyPreset = (preset: DocumentPreset) => {
-    if (!dialogActions.current.open || dialogActions.current.pending) return;
-    const kind = draftRef.current.kind;
-    if (preset.kind !== kind || customPresetsRef.current.find((entry) => entry.id === preset.id) !== preset) return;
-    const definition = newDocumentDefinitions.find((entry) => entry.kind === kind)!;
-    const options = preset.options;
-    setDraftField("width", String(options.width ?? definition.width));
-    setDraftField("height", String(options.height ?? definition.height));
-    if (kind === "illustration") {
-      setDraftField("backgroundMode", options.background === null ? "transparent" : "solid");
-      if (typeof options.background === "string") setDraftField("backgroundColor", options.background);
-    }
-    if (kind === "tilemap") {
-      setDraftField("orientation", options.orientation ?? "orthogonal");
-      setDraftField("infinite", options.infinite ?? false);
-      setDraftField("tileWidth", String(options.tileWidth ?? 16));
-      setDraftField("tileHeight", String(options.tileHeight ?? 16));
-    }
+    if (!dialogActions.current.open || dialogActions.current.pending || customPresetsRef.current.find((entry) => entry.id === preset.id) !== preset) return;
+    const current = draftRef.current;
+    const defaults = newDocumentDefinitions.find((entry) => entry.kind === current.kind)!;
+    const next = newDocumentPresetDraft(current, preset, defaults);
+    if (next) setDraft(next);
   };
 
   const savePreset = async () => {
@@ -767,9 +755,10 @@ function NewDocumentDialog({
             </div>
             {customPresets.some((preset) => preset.kind === kind) && <div className="custom-document-presets" aria-label="Custom document presets">
               {customPresets.filter((preset) => preset.kind === kind).map((preset) => {
-                const active = configuration.options?.width === preset.options.width && configuration.options?.height === preset.options.height;
+                const presetDraft = newDocumentPresetDraft(draft, preset, definition);
+                const active = newDocumentConfigurationsMatch(configuration.options, presetDraft ? prepareNewDocumentOptions(presetDraft).options : undefined);
                 return <div className={`custom-document-preset ${active ? "is-active" : ""}`} key={preset.id}>
-                  <button type="button" onClick={() => applyPreset(preset)}><strong>{preset.name}</strong><small>{preset.options.width} × {preset.options.height}</small></button>
+                  <button type="button" aria-pressed={active} onClick={() => applyPreset(preset)}><strong>{preset.name}</strong><small>{preset.options.width ?? definition.width} × {preset.options.height ?? definition.height}</small></button>
                   <button type="button" className="delete-custom-preset" aria-label={`Delete ${preset.name} preset`} title="Delete preset" onClick={() => void deletePreset(preset.id)}><X size={13} /></button>
                 </div>;
               })}

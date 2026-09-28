@@ -5,7 +5,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { NewDocumentOptionsSchema } from '@aidraw/core';
 import { colorWithRgb } from '../../src/common/palette-color';
-import { prepareNewDocumentOptions } from '../../src/renderer/new-document-draft';
+import { newDocumentPresetDraft, prepareNewDocumentOptions } from '../../src/renderer/new-document-draft';
 import { pixelDimension } from '../../src/renderer/pixel-project-sizing';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'); const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX); const dialog = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'NewDocumentDialog')!;
@@ -13,8 +13,9 @@ const callbacks: Record<string, string> = {}; let input = '';
 const visit = (node: ts.Node) => { if (ts.isVariableDeclaration(node) && node.initializer) callbacks[node.name.getText(parsed)] = node.initializer.getText(parsed); if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(parsed) === 'input' && node.getText(parsed).includes('aria-label="Artboard background color"')) input = node.getText(parsed); ts.forEachChild(node, visit); }; visit(dialog);
 const compile = (code: string) => ts.transpileModule(`(${code})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText;
 function fixture(backgroundColor = '#ffffff') {
-  const context: Record<string, any> = { React: { createElement }, pixelDimension, colorWithRgb, prepareNewDocumentOptions, newDocumentDefinitions: [{ kind: "illustration", width: 64, height: 64 }], dialogActions: { current: { open: true, pending: false } }, definition: { width: 64, height: 64 }, kind: 'illustration', width: '64', height: '64', backgroundMode: 'solid', backgroundColor };
+  const context: Record<string, any> = { React: { createElement }, pixelDimension, colorWithRgb, newDocumentPresetDraft, prepareNewDocumentOptions, newDocumentDefinitions: [{ kind: "illustration", width: 64, height: 64 }], dialogActions: { current: { open: true, pending: false } }, definition: { width: 64, height: 64 }, kind: 'illustration', width: '64', height: '64', backgroundMode: 'solid', backgroundColor };
   context.draftRef = { get current() { return { ...context, name: '', presetName: '', tileWidth: '16', tileHeight: '16', orientation: 'orthogonal', infinite: false }; } };
+  context.setDraft = (next: object) => Object.assign(context, next);
   context.setDraftField = (key: string, value: any) => { context[key] = typeof value === 'function' ? value(context[key]) : value; };
   return { context, apply: (background: string | null) => {
     const preset = { id: 'preset', kind: 'illustration', options: { kind: 'illustration', width: 32, height: 48, background } };

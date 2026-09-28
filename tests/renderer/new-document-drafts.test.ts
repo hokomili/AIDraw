@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DocumentPreset, NewDocumentKind } from '../../src/common/contracts';
 import { usePointerState } from '../../src/renderer/canvas/use-pointer-state';
 import { colorWithRgb } from '../../src/common/palette-color';
-import { prepareNewDocumentOptions } from '../../src/renderer/new-document-draft';
+import { newDocumentConfigurationsMatch, newDocumentPresetDraft, prepareNewDocumentOptions } from '../../src/renderer/new-document-draft';
 import { pixelDimension } from '../../src/renderer/pixel-project-sizing';
 
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, effects: [] as (() => void)[], writes: 0 }));
@@ -26,11 +26,11 @@ function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)
 const change = (value: string) => ({ target: { value } }); const event = () => ({ preventDefault: vi.fn() }); const flush = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
 function fixture(initialKind: NewDocumentKind = 'illustration', presets: DocumentPreset[] = []) {
   const newDocument = vi.fn(() => new Promise<void>(() => {})); const notify = vi.fn(); const onClose = vi.fn(); const saveDocumentPreset = vi.fn(() => new Promise<DocumentPreset>(() => {}));
-  const context = { ...tags, React: { createElement }, useState, useRef, useEffect, useLayoutEffect, useCallback, usePointerState, prepareNewDocumentOptions, pixelDimension, colorWithRgb, newDocumentDefinitions: runInNewContext(compile(values.newDocumentDefinitions), tags), documentPresets: runInNewContext(compile(values.documentPresets), tags), useEditorStore: (select: (state: any) => any) => select({ newDocument, notify }), window: { aidraw: { listDocumentPresets: vi.fn(async () => presets), saveDocumentPreset, deleteDocumentPreset: vi.fn(async () => ({ deleted: true })) } } };
+  const context = { ...tags, React: { createElement }, useState, useRef, useEffect, useLayoutEffect, useCallback, usePointerState, newDocumentConfigurationsMatch, newDocumentPresetDraft, prepareNewDocumentOptions, pixelDimension, colorWithRgb, newDocumentDefinitions: runInNewContext(compile(values.newDocumentDefinitions), tags), documentPresets: runInNewContext(compile(values.documentPresets), tags), useEditorStore: (select: (state: any) => any) => select({ newDocument, notify }), window: { aidraw: { listDocumentPresets: vi.fn(async () => presets), saveDocumentPreset, deleteDocumentPreset: vi.fn(async () => ({ deleted: true })) } } };
   const panel = runInNewContext(compile(component.getText(parsed)), context);
   const render = () => { hooks.cursor = 0; const elements = descendants(panel({ initialKind, onClose })); hooks.effects.splice(0).forEach((effect) => effect());
     const button = (text: string) => elements.find((entry) => entry.type === 'button' && (entry.props.children === text || entry.props['aria-label'] === text || descendants(entry).some((child) => child.type === 'strong' && child.props.children === text)))!.props;
-    return { storageChoice: elements.find((entry) => entry.type === 'TilemapStorageChoice')?.props, input: (label: string) => (elements.find((entry) => (entry.type === 'input' || entry.type === 'select') && entry.props['aria-label'] === label) ?? descendants(elements.find((entry) => entry.type === 'label' && descendants(entry).some((child) => child.type === 'span' && child.props.children === label))).find((entry) => entry.type === 'input'))!.props, button, form: elements.find((entry) => entry.type === 'form')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
+    return { presetState: (name: string) => elements.find((entry) => entry.type === 'div' && entry.props.className?.startsWith('custom-document-preset ') && descendants(entry).some((child) => child.type === 'strong' && child.props.children === name))!.props, storageChoice: elements.find((entry) => entry.type === 'TilemapStorageChoice')?.props, input: (label: string) => (elements.find((entry) => (entry.type === 'input' || entry.type === 'select') && entry.props['aria-label'] === label) ?? descendants(elements.find((entry) => entry.type === 'label' && descendants(entry).some((child) => child.type === 'span' && child.props.children === label))).find((entry) => entry.type === 'input'))!.props, button, form: elements.find((entry) => entry.type === 'form')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
   };
   return { render, newDocument, saveDocumentPreset, onClose, notify };
 }
@@ -73,4 +73,20 @@ describe('new-document current configuration drafts', () => {
     const f = fixture('sprite'); f.render().input('Document width').onChange(change('128')); f.render().button('Pixel Sprite').onClick(); expect(f.render().input('Document width').value).toBe('128');
   });
 
+});
+
+
+describe('custom document-preset effective matching', () => {
+  it('clears the matching state after a background edit with unchanged dimensions', async () => {
+    const preset: DocumentPreset = { id: 'glass', name: 'Glass', kind: 'illustration', options: { kind: 'illustration', width: 128, height: 128, background: '#11335580' }, createdAt: '2026-09-29', updatedAt: '2026-09-29' }; const f = fixture('illustration', [preset]); f.render(); await flush(); f.render().button('Glass').onClick(); expect(f.render().presetState('Glass').className).toContain('is-active'); f.render().input('Artboard background color').onChange(change('#aabbcc')); expect(f.render().presetState('Glass').className).not.toContain('is-active'); expect(f.render().button('Glass')['aria-pressed']).toBe(false);
+  });
+  it('compares map orientation, storage and tile geometry as well as dimensions', async () => {
+    const preset: DocumentPreset = { id: 'iso', name: 'Iso', kind: 'tilemap', options: { kind: 'tilemap', width: 64, height: 64, orientation: 'isometric', infinite: true, tileWidth: 32, tileHeight: 24 }, createdAt: '2026-09-29', updatedAt: '2026-09-29' }; const f = fixture('tilemap', [preset]); f.render(); await flush(); expect(f.render().presetState('Iso').className).not.toContain('is-active'); f.render().button('Iso').onClick(); expect(f.render().button('Iso')['aria-pressed']).toBe(true); f.render().input('Tilemap orientation').onChange(change('orthogonal')); expect(f.render().presetState('Iso').className).not.toContain('is-active');
+  });
+  it('matches and labels effective default dimensions for an existing partial preset', async () => {
+    const preset: DocumentPreset = { id: 'default', name: 'Defaults', kind: 'illustration', options: { kind: 'illustration' }, createdAt: '2026-09-29', updatedAt: '2026-09-29' }; const f = fixture('illustration', [preset]); f.render(); await flush(); const view = f.render(); expect(view.presetState('Defaults').className).toContain('is-active'); const children = descendants({ props: view.button('Defaults') }).find((entry) => entry.type === 'small')!.props.children; expect(children).toEqual([1920, ' × ', 1080]);
+  });
+  it('keeps matching for an equivalent RGB case change while retaining alpha', async () => {
+    const preset: DocumentPreset = { id: 'case', name: 'Case', kind: 'illustration', options: { kind: 'illustration', width: 128, height: 128, background: '#AABBCC80' }, createdAt: '2026-09-29', updatedAt: '2026-09-29' }; const f = fixture('illustration', [preset]); f.render(); await flush(); f.render().button('Case').onClick(); f.render().input('Artboard background color').onChange(change('#aabbcc')); expect(f.render().presetState('Case').className).toContain('is-active');
+  });
 });
