@@ -1,4 +1,4 @@
-import type { PixelSelectionPoint, PixelSelectionTransform } from './pixel-selection';
+import { pixelSelectionBounds, type PixelSelectionPoint, type PixelSelectionTransform } from './pixel-selection';
 import type { SelectionCombination } from './lasso';
 
 export interface GridSelectionChange<T> extends PixelSelectionPoint { value: T }
@@ -217,9 +217,9 @@ export function placeGridClipboard<T>(clipboard: GridSelectionClipboard<T>, orig
 export function scaleGridSelection<T>(points: PixelSelectionPoint[], read: (x: number, y: number) => T, scaleX: number, scaleY: number, bounds: { width: number; height: number } | undefined, empty: T): { changes: Array<GridSelectionChange<T>>; selection: PixelSelectionPoint[]; dropped: number } {
   const source = uniquePoints(points); const xFactor = Math.round(scaleX); const yFactor = Math.round(scaleY);
   if (!source.length) throw new Error('Scaling requires a non-empty grid selection.');
-  if (xFactor < 1 || yFactor < 1 || xFactor > 64 || yFactor > 64) throw new Error('Integer scale factors must be from 1 through 64.');
+  if (!Number.isInteger(xFactor) || !Number.isInteger(yFactor) || xFactor < 1 || yFactor < 1 || xFactor > 64 || yFactor > 64) throw new Error('Integer scale factors must be from 1 through 64.');
   if (source.length * xFactor * yFactor > 1_000_000) throw new Error('Scaled selections are limited to one million cells.');
-  const minX = Math.min(...source.map((point) => point.x)); const minY = Math.min(...source.map((point) => point.y));
+  const { x: minX, y: minY } = pixelSelectionBounds(source)!;
   const changes = new Map<string, GridSelectionChange<T>>(); for (const point of source) changes.set(point.x + ',' + point.y, { ...point, value: empty });
   const selection: PixelSelectionPoint[] = []; let dropped = 0;
   for (const point of source) {
@@ -244,7 +244,7 @@ export function transformGridSelection<T>(
   const source = uniquePoints(points);
   if (!source.length) throw new Error('A grid transform requires a non-empty selection.');
   if (source.length > 1_000_000) throw new Error('Grid selection transforms are limited to one million cells.');
-  const minX = Math.min(...source.map((point) => point.x)); const minY = Math.min(...source.map((point) => point.y)); const maxX = Math.max(...source.map((point) => point.x)); const maxY = Math.max(...source.map((point) => point.y)); const width = maxX - minX + 1; const height = maxY - minY + 1;
+  const { x: minX, y: minY, width, height } = pixelSelectionBounds(source)!;
   const deltaX = Math.round(offset.x ?? 0); const deltaY = Math.round(offset.y ?? 0);
   const mapPoint = (point: PixelSelectionPoint) => {
     const localX = point.x - minX; const localY = point.y - minY;

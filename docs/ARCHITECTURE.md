@@ -1,5 +1,7 @@
 # Architecture
 
+Selection bounds now scan integer coordinates in constant auxiliary space, without deduplication arrays or spread function arguments. Sprite transforms and grid transforms/scaling share those bounds, preserving coordinates and existing cell ceilings. Nonfinite scale factors are rejected before reading cells. This completes the shared-helper part missing from the earlier bitmap-text call-site cleanup.
+
 Font-library deletion sends a cloned observed font to the action-time planner, matching rename and glyph edits. A newer same-ID font is refused before replacement even if its snapshot has not yet reached the dialog; unrelated library changes are preserved. The core planner still permits explicit current-ID deletion for immediate callers. Existing document-revision guards cover changes after planning.
 
 Tile-object placement retains the original command across lock acquisition and canonical completion. Changed context or a cancelled/newer command prevents submission; every atlas and image-collection placement carries its captured document revision. The resulting object, tool and Layers panel are selected only if the completing command still owns the UI. Existing tileset, sprite-dependency and map guards remain. Uncertain acquisition/commit failures are reported without retry or a rollback claim.

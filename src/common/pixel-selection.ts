@@ -17,9 +17,13 @@ function unique(points: PixelSelectionPoint[]): PixelSelectionPoint[] {
 }
 
 export function pixelSelectionBounds(points: PixelSelectionPoint[]): PixelSelectionBounds | undefined {
-  const clean = unique(points); if (!clean.length) return undefined;
-  const xs = clean.map((point) => point.x); const ys = clean.map((point) => point.y); const x = Math.min(...xs); const y = Math.min(...ys);
-  return { x, y, width: Math.max(...xs) - x + 1, height: Math.max(...ys) - y + 1 };
+  let x = Infinity; let y = Infinity; let right = -Infinity; let bottom = -Infinity;
+  for (const point of points) {
+    if (!Number.isInteger(point.x) || !Number.isInteger(point.y)) continue;
+    x = Math.min(x, point.x); y = Math.min(y, point.y);
+    right = Math.max(right, point.x); bottom = Math.max(bottom, point.y);
+  }
+  return x === Infinity ? undefined : { x, y, width: right - x + 1, height: bottom - y + 1 };
 }
 
 export function transformPixelSelection(
@@ -30,9 +34,9 @@ export function transformPixelSelection(
   offset: { x?: number; y?: number } = {},
 ): PixelSelectionTransformResult {
   const source = unique(points);
+  if (source.length > 1_000_000) throw new Error('Pixel selection transforms are limited to one million cells.');
   const sourceBounds = pixelSelectionBounds(source);
   if (!sourceBounds) throw new Error('A pixel transform requires a non-empty selection.');
-  if (source.length > 1_000_000) throw new Error('Pixel selection transforms are limited to one million cells.');
   const deltaX = Math.round(offset.x ?? 0); const deltaY = Math.round(offset.y ?? 0);
   const mapPoint = (entry: PixelSelectionPoint): PixelSelectionPoint => {
     const localX = entry.x - sourceBounds.x; const localY = entry.y - sourceBounds.y;
