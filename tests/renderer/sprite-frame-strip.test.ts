@@ -2,11 +2,12 @@ import { readFileSync } from 'node:fs';
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createPixelDocument, createPixelSprite } from '@aidraw/core';
+import { createPixelDocument, createPixelSprite, pixelAnimationTagSpans } from '@aidraw/core';
 import { SpriteFrameStrip } from '../../src/renderer/components/SpriteFrameStrip';
 import { animationFrameNavigationIndex } from '../../src/renderer/frame-navigation';
+import { animationTagMembershipsForFrames, type AnimationTagFrameMembership } from '../../src/renderer/animation-tag-timeline';
 
-const hooks = vi.hoisted(() => ({ refs: [] as Array<{ current: any }>, cursor: 0, effects: [] as Array<() => void> }));
+const hooks = vi.hoisted(() => ({ refs: [] as Array<{ current: any }>, cursor: 0, effects: [] as Array<() => void | (() => void)> }));
 vi.mock('react', async (original) => ({
   ...await original<typeof import('react')>(),
   useId: () => 'frame-help',
@@ -20,15 +21,18 @@ function fixture() {
   const frame = sprite.frames[sprite.frameIds[0]];
   sprite.frameIds = ['a', 'b', 'c'];
   sprite.frames = Object.fromEntries(sprite.frameIds.map((id, index) => [id, { ...frame, id, name: `Frame ${index + 1}`, durationMs: 100 + index * 50 }]));
-  return { sprite, palette: createPixelDocument().palette, activeFrameId: 'b', memberships: [], onSelect: vi.fn(), onEditProperties: vi.fn(), onAdd: vi.fn() };
+  return { sprite, palette: createPixelDocument().palette, activeFrameId: 'b', memberships: [] as AnimationTagFrameMembership[], onSelect: vi.fn(), onEditProperties: vi.fn(), onAdd: vi.fn() };
 }
 
-type ButtonProps = { ref?(node: any): void; onKeyDown(event: any): void; onFocus(event: any): void; onClick(event?: any): void; onDoubleClick(): void; tabIndex: number };
+type ButtonProps = { ref?(node: any): void; onKeyDown(event: any): void; onFocus(event: any): void; onBlur(event: any): void; onClick(event?: any): void; onDoubleClick(): void; tabIndex: number; 'aria-label': string };
+function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)) return value.flatMap(descendants); return value?.props ? [value, ...descendants(value.props.children)] : []; }
 function render(props: ReturnType<typeof fixture> & { addButtonRef?: { current: HTMLButtonElement | null } }) {
   hooks.cursor = 0; hooks.effects = [];
   const element = SpriteFrameStrip(props);
-  const children = element.props.children;
-  return { frames: (children[1] as ReactElement<ButtonProps>[]).map((child) => child.props), add: (children[2] as ReactElement<ButtonProps>).props };
+  const elements = descendants(element);
+  return { root: element, frames: elements.filter((child) => child.type === 'button' && child.props.onKeyDown).map((child) => child.props as ButtonProps), add: elements.find((child) => child.props['aria-label'] === 'Add frame')!.props as ButtonProps,
+    previous: elements.find((child) => child.props['aria-label'] === 'Previous animation frames')?.props,
+    next: elements.find((child) => child.props['aria-label'] === 'Next animation frames')?.props };
 }
 function key(value: string, modifiers = {}) { return { key: value, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...modifiers }; }
 
@@ -47,7 +51,7 @@ describe('sprite frame strip source interactions', () => {
 
   it('navigates bounded frames, selects exact IDs and leaves modified keys/native activation alone', () => {
     const props = fixture(); const view = render(props);
-    const focus = vi.fn(); view.frames[2].ref?.({ focus });
+    const focus = vi.fn(); view.frames[2].ref?.({ focus, isConnected: true });
     const event = key('ArrowRight'); view.frames[1].onKeyDown(event);
     expect(props.onSelect).toHaveBeenCalledExactlyOnceWith('c');
     expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
@@ -102,6 +106,78 @@ describe('sprite frame strip source interactions', () => {
     props.sprite.frameIds = ['a', 'c']; props.activeFrameId = 'c'; const next = render(props);
     const replacement = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; next.frames[1].ref?.(replacement); hooks.effects.forEach((effect) => effect());
     dom.activeElement = body; props.sprite.frameIds = [...props.sprite.frameIds]; render(props); hooks.effects.forEach((effect) => effect()); expect(replacement.focus).not.toHaveBeenCalled();
+  });
+});
+
+describe('bounded animation frame pages', () => {
+  function longFixture(count = 130) {
+    const props = fixture(); const frame = props.sprite.frames.a;
+    props.sprite.frameIds = Array.from({ length: count }, (_, i) => `frame-${i}`);
+    props.sprite.frames = Object.fromEntries(props.sprite.frameIds.map((id, index) => [id, { ...frame, id, name: `Frame ${index + 1}`, durationMs: 100 + index }]));
+    props.activeFrameId = 'frame-0'; props.onSelect = vi.fn((id: string) => { props.activeFrameId = id; });
+    return props;
+  }
+  function focusFixture(index: number) {
+    const props = longFixture(); props.activeFrameId = `frame-${index}`;
+    const body = {}; const dom = { body, activeElement: body as unknown }; vi.stubGlobal('document', dom);
+    const first = render(props); const source = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() };
+    first.frames[index % 64].ref?.(source); first.frames[index % 64].onFocus({ currentTarget: source }); dom.activeElement = source;
+    hooks.effects.forEach((effect) => effect());
+    return { props, dom, first, source, detach: () => { source.isConnected = false; first.frames[index % 64].ref?.(null); dom.activeElement = body; } };
+  }
+  it('mounts at most 64 frame controls around the current frame of a long animation', () => {
+    const props = longFixture(4097); props.activeFrameId = 'frame-3000';
+    const view = render(props); expect(view.frames).toHaveLength(64);
+    expect(view.frames.filter((frame) => frame.tabIndex === 0)).toHaveLength(1);
+    expect(view.frames[56].tabIndex).toBe(0); expect(view.previous).toBeDefined(); expect(view.next).toBeDefined();
+  });
+
+  it('selects neighboring pages and retains global ordinals, properties editing and Add', () => {
+    const props = longFixture(); let view = render(props); expect(view.previous.disabled).toBe(true); view.previous.onClick(); expect(props.onSelect).not.toHaveBeenCalled();
+    view.next.onClick(); expect(props.activeFrameId).toBe('frame-64'); view = render(props);
+    expect(view.frames[0]['aria-label']).toContain('Frame 65, 164 milliseconds'); view.frames[0].onDoubleClick(); expect(props.onEditProperties).toHaveBeenCalledWith('frame-64');
+    view.next.onClick(); view = render(props); expect(view.frames).toHaveLength(2); expect(view.next.disabled).toBe(true); expect(view.frames[1]['aria-label']).toContain('Frame 130, 229 milliseconds');
+    view.add.onClick({ altKey: true }); expect(props.onAdd).toHaveBeenCalledWith(true); view.previous.onClick(); expect(props.activeFrameId).toBe('frame-64');
+  });
+
+  it.each([{ index: 63, key: 'ArrowRight', target: 64 }, { index: 64, key: 'ArrowLeft', target: 63 }, { index: 64, key: 'Home', target: 0 }, { index: 63, key: 'End', target: 129 }])('keeps $key focus across pages from frame $index', ({ index, key: name, target }) => {
+    const f = focusFixture(index); const event = key(name, { currentTarget: f.source }); f.first.frames[index % 64].onKeyDown(event);
+    expect(f.props.activeFrameId).toBe(`frame-${target}`); f.detach(); const next = render(f.props);
+    const node = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; next.frames[target % 64].ref?.(node);
+    hooks.effects.forEach((effect) => effect()); expect(node.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true }); expect(node.scrollIntoView).toHaveBeenCalled();
+    expect(event.preventDefault).toHaveBeenCalledOnce(); expect(event.stopPropagation).toHaveBeenCalledOnce();
+  });
+
+  it.each(['focus moved', 'selection changed', 'sprite refreshed'])('retires a page focus request after %s', (reason) => {
+    const f = focusFixture(63); f.first.frames[63].onKeyDown(key('ArrowRight', { currentTarget: f.source }));
+    if (reason === 'focus moved') f.first.frames[63].onBlur({ currentTarget: f.source });
+    f.detach();
+    if (reason === 'focus moved') f.dom.activeElement = {};
+    if (reason === 'selection changed') f.props.activeFrameId = 'frame-65';
+    if (reason === 'sprite refreshed') f.props.sprite = structuredClone(f.props.sprite);
+    const next = render(f.props); const node = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() };
+    next.frames[reason === 'selection changed' ? 1 : 0].ref?.(node); hooks.effects.forEach((effect) => effect()); expect(node.focus).not.toHaveBeenCalled();
+    f.dom.activeElement = f.dom.body; f.props.sprite = structuredClone(f.props.sprite); render(f.props); hooks.effects.forEach((effect) => effect()); expect(node.focus).not.toHaveBeenCalled();
+  });
+
+  it('retires old-source and unmounted navigation, edit, page and Add controls', () => {
+    const props = longFixture(); const first = render(props); hooks.effects.forEach((effect) => effect()); props.sprite = structuredClone(props.sprite);
+    const next = render(props); const cleanups = hooks.effects.map((effect) => effect());
+    first.frames[0].onClick(); first.frames[0].onDoubleClick(); first.next.onClick(); first.add.onClick({ altKey: true });
+    expect(props.onSelect).not.toHaveBeenCalled(); expect(props.onEditProperties).not.toHaveBeenCalled(); expect(props.onAdd).not.toHaveBeenCalled();
+    for (const cleanup of cleanups) if (typeof cleanup === 'function') cleanup();
+    next.frames[0].onKeyDown(key('End')); next.next.onClick(); next.add.onClick({ altKey: true }); expect(props.onSelect).not.toHaveBeenCalled(); expect(props.onAdd).not.toHaveBeenCalled();
+  });
+
+  it('omits paging controls for a single complete page', () => {
+    const view = render(longFixture(64)); expect(view.frames).toHaveLength(64); expect(view.previous).toBeUndefined(); expect(view.next).toBeUndefined();
+  });
+
+  it('keeps global tag membership aligned on later pages', () => {
+    const props = longFixture(); props.activeFrameId = 'frame-64';
+    props.sprite.tags = [{ id: 'jump', name: 'Jump', fromFrameId: 'frame-64', toFrameId: 'frame-64', direction: 'forward', color: '#123456' }];
+    props.memberships = animationTagMembershipsForFrames(pixelAnimationTagSpans(props.sprite), props.sprite.frameIds.length);
+    const view = render(props); expect(view.frames[0]['aria-label']).toContain('Jump (tag 1, F65–F65)'); expect(view.frames[1]['aria-label']).toContain('No animation tag membership.');
   });
 });
 

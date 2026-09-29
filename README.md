@@ -6,6 +6,8 @@ Raster painting and erasing use the selected visible, unlocked paint layer and i
 
 Sprite drawing and individual cel exposure edits require visible, unlocked layers and parent groups. Selecting a group does not redirect drawing into a child or another layer. Pixel edits are bound to the observed document revision so intervening protection changes reject queued input. On the focused pixel canvas, arrow keys move selected pixels or tiles one cell; Shift moves ten. Escape cancels a pending move. Moves beyond finite canvas edges are clipped and can be undone.
 
+The animation frame strip shows up to 64 frames around the current selection. Page buttons select the first frame on the adjacent page; Left/Right and Home/End navigate the full animation and keep keyboard focus on the selected frame. F2 opens that frame's name and duration.
+
 With a sprite or map layer name focused, Up/Down selects the adjacent displayed layer; Home/End selects the first/last. Left collapses a group or selects its parent; Right expands a group or selects its first displayed child. Focus follows selection and collapsed children are skipped. These keys change selection and local disclosure only.
 
 With an illustration layer or object name focused, Up/Down selects the adjacent displayed row and Home/End selects the first/last. Collapsed and filtered rows are skipped. Left collapses or selects the parent; Right expands or selects the first displayed child. Filter results stay expanded. F2 still renames the focused object.

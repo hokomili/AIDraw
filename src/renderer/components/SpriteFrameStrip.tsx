@@ -5,6 +5,8 @@ import { AnimationFrameTagMembership } from './AnimationTagTimeline';
 import { animationTagMembershipSummary, type AnimationTagFrameMembership } from '../animation-tag-timeline';
 import { animationFrameNavigationIndex } from '../frame-navigation';
 
+const MAX_VISIBLE_SPRITE_FRAMES = 64;
+
 interface SpriteFrameStripProps {
   sprite: PixelSprite;
   palette: PixelDocument['palette'];
@@ -20,34 +22,63 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
   const helpId = useId();
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const focusedButton = useRef<HTMLButtonElement | null>(null);
+  const pendingFocus = useRef<{ id: string; source: HTMLButtonElement; sprite: PixelSprite } | undefined>(undefined);
+  const active = useRef(true);
+  const currentSprite = useRef(sprite);
   const selectedId = sprite.frameIds.includes(activeFrameId ?? '') ? activeFrameId : sprite.frameIds[0];
+  const selectedIndex = Math.max(0, sprite.frameIds.indexOf(selectedId ?? ''));
+  const pageStart = Math.floor(selectedIndex / MAX_VISIBLE_SPRITE_FRAMES) * MAX_VISIBLE_SPRITE_FRAMES;
+  const visibleFrameIds = sprite.frameIds.slice(pageStart, pageStart + MAX_VISIBLE_SPRITE_FRAMES);
+
+  useLayoutEffect(() => { active.current = true; return () => { active.current = false; pendingFocus.current = undefined; }; }, []);
+  useLayoutEffect(() => { currentSprite.current = sprite; }, [sprite]);
 
   useLayoutEffect(() => {
     const selected = selectedId ? buttons.current.get(selectedId) : undefined;
+    const request = pendingFocus.current;
+    pendingFocus.current = undefined;
+    if (request) {
+      if (focusedButton.current === request.source) focusedButton.current = null;
+      const ownsFocus = document.activeElement === request.source || (!request.source.isConnected && document.activeElement === document.body);
+      if (request.sprite === sprite && request.id === selectedId && ownsFocus && selected?.isConnected) selected.focus({ preventScroll: true });
+    }
     // Removing the focused frame must not strand keyboard users on the body.
-    if (focusedButton.current && !focusedButton.current.isConnected) {
+    else if (focusedButton.current && !focusedButton.current.isConnected) {
       focusedButton.current = null;
       if (document.activeElement === document.body && selected?.isConnected) selected.focus({ preventScroll: true });
     }
     selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [selectedId, sprite.frameIds]);
+  }, [selectedId, sprite]);
+
+  const isCurrent = () => active.current && currentSprite.current === sprite;
+  const select = (id: string) => { if (isCurrent()) { pendingFocus.current = undefined; onSelect(id); } };
+  const edit = (id: string) => { if (isCurrent()) { pendingFocus.current = undefined; onEditProperties(id); } };
 
   const navigate = (event: KeyboardEvent<HTMLButtonElement>, id: string) => {
-    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === 'F2') {
-      event.preventDefault(); event.stopPropagation(); onEditProperties(id); return;
+      event.preventDefault(); event.stopPropagation(); edit(id); return;
     }
     const next = animationFrameNavigationIndex(event.key, sprite.frameIds.indexOf(id), sprite.frameIds.length);
     if (next === undefined) return;
     event.preventDefault(); event.stopPropagation();
     const nextId = sprite.frameIds[next];
+    const target = buttons.current.get(nextId);
+    pendingFocus.current = target?.isConnected ? undefined : { id: nextId, source: event.currentTarget, sprite };
     onSelect(nextId);
-    buttons.current.get(nextId)?.focus({ preventScroll: true });
+    if (target?.isConnected) target.focus({ preventScroll: true });
   };
 
-  return <div className="frame-strip" role="toolbar" aria-label="Animation frames" aria-describedby={helpId}>
-    <span id={helpId} className="visually-hidden">Left and Right Arrow select a frame. Home and End select the first or last frame. F2 edits the focused frame name and duration. Selecting a frame pauses preview.</span>
-    {sprite.frameIds.map((id, index) => {
+  return <div className="frame-strip-workspace" role="toolbar" aria-label="Animation frames" aria-describedby={helpId}>
+    <span id={helpId} className="visually-hidden">Left and Right Arrow select a frame across pages. Home and End select the first or last frame in the animation. F2 edits the focused frame name and duration. Selecting a frame pauses preview. Page controls select the first frame on the adjacent page.</span>
+    {sprite.frameIds.length > MAX_VISIBLE_SPRITE_FRAMES && <div className="frame-strip-pages" role="group" aria-label="Animation frame pages">
+      <small>Frames {pageStart + 1}–{pageStart + visibleFrameIds.length}<br />of {sprite.frameIds.length}</small>
+      <span><button type="button" aria-label="Previous animation frames" disabled={pageStart === 0} onClick={() => { if (pageStart > 0) select(sprite.frameIds[pageStart - MAX_VISIBLE_SPRITE_FRAMES]); }}>‹</button>
+      <button type="button" aria-label="Next animation frames" disabled={pageStart + MAX_VISIBLE_SPRITE_FRAMES >= sprite.frameIds.length} onClick={() => { const nextId = sprite.frameIds[pageStart + MAX_VISIBLE_SPRITE_FRAMES]; if (nextId) select(nextId); }}>›</button></span>
+    </div>}
+    <div className="frame-strip">
+    {visibleFrameIds.map((id, pageIndex) => {
+      const index = pageStart + pageIndex;
       const membership = memberships[index] ?? { count: 0, visibleSpans: [] };
       const summary = animationTagMembershipSummary(membership);
       const ordinal = `Frame ${index + 1}`;
@@ -63,13 +94,14 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
         tabIndex={id === selectedId ? 0 : -1}
         className={id === selectedId ? 'is-active' : ''}
         onFocus={(event) => { focusedButton.current = event.currentTarget; }}
-        onBlur={(event) => { if (event.currentTarget.isConnected) focusedButton.current = null; }}
+        onBlur={(event) => { if (event.currentTarget.isConnected) { focusedButton.current = null; if (pendingFocus.current?.source === event.currentTarget) pendingFocus.current = undefined; } }}
         onKeyDown={(event) => navigate(event, id)}
-        onClick={() => onSelect(id)}
-        onDoubleClick={() => onEditProperties(id)}
+        onClick={() => select(id)}
+        onDoubleClick={() => edit(id)}
         title={`${label}. ${summary} Double-click or press F2 to edit name and duration.`}
       ><SpriteFrameThumbnail sprite={sprite} frameId={id} palette={palette} /><AnimationFrameTagMembership membership={membership} /><small>{index + 1}</small><em>{sprite.frames[id]?.durationMs ?? 100}ms</em></button>;
     })}
-    <button ref={addButtonRef} type="button" aria-label="Add frame" className="add-frame" title="Add frame (Alt: linked cel)" onClick={(event) => onAdd(event.altKey)}>+</button>
+    <button ref={addButtonRef} type="button" aria-label="Add frame" className="add-frame" title="Add frame (Alt: linked cel)" onClick={(event) => { if (isCurrent()) { pendingFocus.current = undefined; onAdd(event.altKey); } }}>+</button>
+    </div>
   </div>;
 }

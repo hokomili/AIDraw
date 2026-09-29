@@ -544,6 +544,13 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .timeline-label button, .timeline-tags button { min-height: var(--ui-hit-secondary); font-size: var(--ui-type-caption); }
 .timeline-frame-actions { grid-template-columns: repeat(4, var(--ui-hit-secondary)); gap: 4px; }
 .timeline-frame-actions button, .timeline-frame-actions input { width: var(--ui-hit-secondary); height: var(--ui-hit-secondary); }
+.frame-strip-workspace { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.frame-strip-workspace > .frame-strip { flex: 1; }
+.frame-strip-pages { flex: 0 0 auto; display: grid; gap: 5px; text-align: center; }
+.frame-strip-pages small { font-size: var(--ui-type-caption); color: var(--muted); line-height: 1.25; }
+.frame-strip-pages > span { display: flex; justify-content: center; gap: 4px; }
+.frame-strip-pages button { width: var(--ui-hit-primary); height: var(--ui-hit-primary); border-radius: 6px; background: var(--teal-soft); color: var(--teal); cursor: pointer; }
+.frame-strip-pages button:disabled { opacity: .4; cursor: default; }
 .frame-strip { height: auto; min-height: 80px; }
 .frame-strip > button { width: max(62px, calc(5rem - 18px)); height: max(70px, calc(50px + 1.2em)); grid-template-rows: 44px max(18px, 1.2em); overflow: hidden; font-size: var(--ui-type-caption); }
 .frame-strip > button:not(.add-frame) { container: timeline-frame-card / inline-size; }
