@@ -322,7 +322,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const gestureEpochRef = useRef(0);
   const gestureContextRef = useRef<PixelGestureContext | undefined>(undefined);
   const mountedRef = useRef(true);
-  const { frameId, playing, playDirection, propertiesDraft, update: updateTimeline } = useSpriteTimeline(JSON.stringify([document.id, document.activeAssetId, sprite?.id]), sprite?.frameIds ?? []);
+  const { frameId, playing, playDirection, playbackIntent, readPlaying, propertiesDraft, update: updateTimeline } = useSpriteTimeline(JSON.stringify([document.id, document.activeAssetId, sprite?.id]), sprite?.frameIds ?? []);
   const setFrameId = useCallback((frameId: string | undefined) => updateTimeline({ frameId }), [updateTimeline]);
   const setPlaying = (playing: boolean) => updateTimeline({ playing });
   const setPlayDirection = useCallback((playDirection: 1 | -1) => updateTimeline({ playDirection }), [updateTimeline]);
@@ -587,17 +587,17 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const playbackDelayMs = playbackStep?.delayMs;
   const nextPlayDirection = playbackStep?.playDirection;
   useEffect(() => {
-    if (nextPlaybackFrameId === undefined || playbackDelayMs === undefined) return;
+    if (nextPlaybackFrameId === undefined || playbackDelayMs === undefined || readPlaying() !== true) return;
     let active = true;
     const timeout = window.setTimeout(() => {
-      if (!active) return;
+      if (!active || readPlaying() !== true || framePlaybackTimer.current !== timeout) return;
       framePlaybackTimer.current = undefined;
       if (nextPlayDirection !== undefined) setPlayDirection(nextPlayDirection);
       setFrameId(nextPlaybackFrameId);
     }, playbackDelayMs);
     framePlaybackTimer.current = timeout;
     return () => { active = false; window.clearTimeout(timeout); if (framePlaybackTimer.current === timeout) framePlaybackTimer.current = undefined; };
-  }, [activeFrameId, pingPong, playDirection, playing, selectedTagId, nextPlaybackFrameId, playbackDelayMs, nextPlayDirection, setFrameId, setPlayDirection]);
+  }, [activeFrameId, pingPong, playDirection, playing, playbackIntent, readPlaying, selectedTagId, nextPlaybackFrameId, playbackDelayMs, nextPlayDirection, setFrameId, setPlayDirection]);
 
   useEffect(() => {
     if (animationTagScopeMatches(selectedTagSelection, document.id, sprite?.id) && !selectedTagId) setSelectedTagSelection(undefined);
@@ -1959,6 +1959,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const pauseFramePlayback = (resetDirection = true) => {
+    if (readPlaying() === undefined) return;
     if (framePlaybackTimer.current !== undefined) window.clearTimeout(framePlaybackTimer.current);
     framePlaybackTimer.current = undefined;
     setPlaying(false);
@@ -1990,8 +1991,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const toggleFramePlayback = () => {
+    const currentPlaying = readPlaying();
+    if (currentPlaying === undefined) return;
     frameActions.supersede(); void cancelGesture();
-    if (playing) { pauseFramePlayback(false); return; }
+    if (currentPlaying) { pauseFramePlayback(false); return; }
     if (!sprite) return;
     const playbackFrames = pixelAnimationFrames(sprite, selectedTagId);
     if (!playbackFrames.length) return;

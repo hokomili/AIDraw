@@ -1,15 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useSpriteTimeline } from '../../src/renderer/use-sprite-timeline';
 
-const hooks = vi.hoisted(() => ({ stored: undefined as any }));
+const hooks = vi.hoisted(() => ({ stored: undefined as any, playback: undefined as any, layout: undefined as any }));
 vi.mock('react', () => ({
   useCallback: (callback: unknown) => callback,
+  useRef: (initial: unknown) => hooks.playback ?? (hooks.playback = { current: initial }),
+  useLayoutEffect: (setup: () => (() => void), deps: unknown[]) => {
+    if (hooks.layout && hooks.layout.deps.every((value: unknown, i: number) => Object.is(value, deps[i]))) return;
+    hooks.layout?.cleanup(); hooks.layout = { deps: [...deps], cleanup: setup() };
+  },
   useState: (initialize: () => unknown) => {
     hooks.stored ??= initialize();
     return [hooks.stored, (value: any) => { hooks.stored = typeof value === 'function' ? value(hooks.stored) : value; }];
   },
 }));
-afterEach(() => { hooks.stored = undefined; });
+afterEach(() => { hooks.layout?.cleanup(); hooks.stored = undefined; hooks.playback = undefined; hooks.layout = undefined; });
 
 const draft = (frameId: string) => ({ frameId, frameRevision: 0, durationMs: 100, name: `Frame ${frameId}` });
 
@@ -59,5 +64,16 @@ describe('sprite timeline visit state', () => {
     expect(useSpriteTimeline('document-a/sprite-a', ['a', 'b']).propertiesDraft?.frameId).toBe('b');
     expect(useSpriteTimeline('document-a/sprite-a', ['a']).propertiesDraft).toBeUndefined();
     expect(useSpriteTimeline('document-a/sprite-a', ['a', 'b']).propertiesDraft).toBeUndefined();
+  });
+
+  it('exposes immediate transport intent and retires commands on unmount', () => {
+    const timeline = useSpriteTimeline('document-a/sprite-a', ['a', 'b']);
+    expect(timeline.readPlaying()).toBe(false); timeline.update({ playing: true }); expect(timeline.readPlaying()).toBe(true);
+    timeline.update({ playing: false }); expect(timeline.readPlaying()).toBe(false);
+    const paused = useSpriteTimeline('document-a/sprite-a', ['a', 'b']);
+    expect(paused.playbackIntent).not.toBe(timeline.playbackIntent);
+    paused.update({ frameId: 'b' }); expect(useSpriteTimeline('document-a/sprite-a', ['a', 'b']).playbackIntent).toBe(paused.playbackIntent);
+    hooks.layout.cleanup(); const stored = hooks.stored;
+    expect(paused.readPlaying()).toBeUndefined(); paused.update({ playing: true }); expect(hooks.stored).toBe(stored);
   });
 });

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { SpriteFramePropertiesDraft } from '../common/sprite-frame-properties';
 
 interface SpriteTimelineState {
@@ -9,7 +9,7 @@ interface SpriteTimelineState {
 }
 
 function initialTimeline(scope: string, firstFrameId?: string) {
-  return { scope, identity: {}, state: { frameId: firstFrameId, playing: false, playDirection: 1 } as SpriteTimelineState };
+  return { scope, identity: {}, playbackIntent: {}, state: { frameId: firstFrameId, playing: false, playDirection: 1 } as SpriteTimelineState };
 }
 
 /** Timeline drafts belong to one visit to an exact document/asset/source sprite. */
@@ -23,8 +23,19 @@ export function useSpriteTimeline(scope: string, frameIds: readonly string[]) {
   // sprite's properties draft or briefly run its playback. A return is a new visit.
   // Deleting a properties target dismisses it permanently, including across Undo.
   if (current !== stored) setStored(current);
+  const playback = useRef<{ identity: object; playing: boolean } | undefined>(undefined);
+  useLayoutEffect(() => {
+    playback.current = { identity: current.identity, playing: current.state.playing };
+    return () => { playback.current = undefined; };
+  }, [current.identity, current.state.playing]);
+  const readPlaying = useCallback(() => playback.current?.identity === current.identity ? playback.current.playing : undefined, [current.identity]);
   const update = useCallback((patch: Partial<SpriteTimelineState>) => {
-    setStored((latest) => latest.identity === current.identity ? { ...latest, state: { ...latest.state, ...patch } } : latest);
+    if (playback.current?.identity !== current.identity) return;
+    // A pause/play pair may be batched into the same rendered playing value.
+    // Keep its latest intent immediate and give the resumed timer a new owner.
+    const playbackIntent = patch.playing !== undefined ? {} : undefined;
+    if (patch.playing !== undefined) playback.current = { identity: current.identity, playing: patch.playing };
+    setStored((latest) => latest.identity === current.identity ? { ...latest, playbackIntent: playbackIntent ?? latest.playbackIntent, state: { ...latest.state, ...patch } } : latest);
   }, [current.identity]);
-  return { ...current.state, update };
+  return { ...current.state, playbackIntent: current.playbackIntent, readPlaying, update };
 }

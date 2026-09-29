@@ -40,6 +40,8 @@ function fixture(direction: 'forward' | 'reverse' | 'ping-pong', single = false)
   context.setFrameId = vi.fn((id) => { context.activeFrameId = id; });
   context.setPlayDirection = vi.fn((direction) => { context.playDirection = direction; });
   context.setPlaying = vi.fn((playing) => { context.playing = playing; });
+  context.readPlaying = () => context.playing;
+  context.playbackIntent = {};
   const prepare = () => {
     for (const name of ['playbackStep', 'nextPlaybackFrameId', 'playbackDelayMs', 'nextPlayDirection']) {
       context[name] = runInNewContext(declarations.get(name)!, context);
