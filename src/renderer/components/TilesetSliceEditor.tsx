@@ -107,14 +107,17 @@ export function TilesetSliceReview({
 }
 
 export function TilesetSliceEditor({ palette, tileset, sourceSprite, selectedTileId, onCommit }: TilesetSliceEditorProps) {
-  const [draft, setDraft, draftRef] = usePointerState<SliceDraft>(draftFor(tileset));
+  const committedDraft = useMemo(() => draftFor(tileset), [tileset]);
+  const sourceKey = tilesetSliceReviewIdentity(tileset, sourceSprite, committedDraft, 'source-position');
+  const [editedDraft, setDraft, draftRef] = usePointerState<{ sourceKey: string; fields: SliceDraft } | undefined>(undefined);
+  const draft = editedDraft?.fields ?? committedDraft;
+  const draftIsStale = Boolean(editedDraft && editedDraft.sourceKey !== sourceKey);
   const [remap, setRemap, remapRef] = usePointerState<TilesetMetadataRemap>('source-position');
   const [acknowledgedReview, setAcknowledgedReview, acknowledgedReviewRef] = usePointerState<string | undefined>(undefined);
   const [pending, setPending, pendingRef] = usePointerState(false);
   const [commitError, setCommitError] = useState<string>();
   const mounted = useRef(true);
   useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const sourceKey = tilesetSliceReviewIdentity(tileset, sourceSprite, draftFor(tileset), 'source-position');
   const sourceRef = useRef(sourceKey);
   useLayoutEffect(() => { sourceRef.current = sourceKey; }, [sourceKey]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -137,16 +140,16 @@ export function TilesetSliceEditor({ palette, tileset, sourceSprite, selectedTil
   }, [palette, previewSize, sourceSprite]);
 
   const planned = useMemo(() => {
+    if (draftIsStale) return { error: 'The tileset or source sprite changed. Your slice values are retained; Reset loads the current geometry before reviewing again.' } as const;
     if (!sourceSprite) return { error: 'The source sprite is missing, so this tileset cannot be re-sliced safely.' } as const;
     try {
       return { plan: planTilesetReslice(tileset, { width: sourceSprite.width, height: sourceSprite.height }, parsedLayout(draft), remap) } as const;
     } catch (error) {
       return { error: error instanceof Error ? error.message : 'The requested slice is invalid.' } as const;
     }
-  }, [draft, remap, sourceSprite, tileset]);
+  }, [draft, draftIsStale, remap, sourceSprite, tileset]);
   const plan = 'plan' in planned ? planned.plan : undefined;
-  const committedDraft = draftFor(tileset);
-  const draftChanged = draft.tileWidth !== committedDraft.tileWidth || draft.tileHeight !== committedDraft.tileHeight || draft.margin !== committedDraft.margin || draft.spacing !== committedDraft.spacing;
+  const draftChanged = Boolean(editedDraft);
   const layoutChanged = Boolean(plan && (plan.tileset.tileWidth !== tileset.tileWidth || plan.tileset.tileHeight !== tileset.tileHeight || plan.tileset.margin !== tileset.margin || plan.tileset.spacing !== tileset.spacing || plan.tileset.columns !== tileset.columns || plan.tileset.rows !== tileset.rows));
   const requiresAcknowledgement = Boolean(plan && (plan.impact.reframedMetadataTiles > 0 || plan.impact.remappedMetadataTileIds > 0 || totalLoss(plan.impact) > 0));
   // Bind the acknowledgement to the reviewed inputs in the same render. An
@@ -154,8 +157,8 @@ export function TilesetSliceEditor({ palette, tileset, sourceSprite, selectedTil
   const reviewIdentity = tilesetSliceReviewIdentity(tileset, sourceSprite, draft, remap);
   const renderedReview = useRef(reviewIdentity);
   useLayoutEffect(() => { renderedReview.current = reviewIdentity; }, [reviewIdentity]);
-  const currentReview = () => mounted.current && sourceRef.current === sourceKey && renderedReview.current === reviewIdentity
-    && tilesetSliceReviewIdentity(tileset, sourceSprite, draftRef.current, remapRef.current) === reviewIdentity;
+  const currentReview = () => mounted.current && !draftIsStale && sourceRef.current === sourceKey && renderedReview.current === reviewIdentity
+    && tilesetSliceReviewIdentity(tileset, sourceSprite, draftRef.current?.fields ?? committedDraft, remapRef.current) === reviewIdentity;
   const acknowledged = acknowledgedReview === reviewIdentity;
   const setAcknowledged = (value: boolean) => { if (!pendingRef.current && currentReview()) setAcknowledgedReview(value ? reviewIdentity : undefined); };
 
@@ -168,12 +171,18 @@ export function TilesetSliceEditor({ palette, tileset, sourceSprite, selectedTil
   const currentGridHeight = tileset.rows * (tileset.tileHeight + tileset.spacing) - tileset.spacing;
   const draftGridWidth = draftTileset.columns * (draftTileset.tileWidth + draftTileset.spacing) - draftTileset.spacing;
   const draftGridHeight = draftTileset.rows * (draftTileset.tileHeight + draftTileset.spacing) - draftTileset.spacing;
-  const setField = (field: keyof SliceDraft, value: string) => { if (!mounted.current || sourceRef.current !== sourceKey || pendingRef.current) return; setDraft((current) => ({ ...current, [field]: value })); setAcknowledgedReview(undefined); setCommitError(undefined); };
+  const setField = (field: keyof SliceDraft, value: string) => { if (!mounted.current || sourceRef.current !== sourceKey || pendingRef.current) return; setDraft((current) => ({ sourceKey: current?.sourceKey ?? sourceKey, fields: { ...(current?.fields ?? committedDraft), [field]: value } })); setAcknowledgedReview(undefined); setCommitError(undefined); };
   const apply = async () => {
     if (pendingRef.current || !currentReview() || !plan || !layoutChanged || (requiresAcknowledgement && acknowledgedReviewRef.current !== reviewIdentity)) return;
     const nextSelected = plan.mapTileId(selectedTileId) ?? Math.min(selectedTileId, plan.tileset.columns * plan.tileset.rows - 1);
     setPending(true); setCommitError(undefined);
-    try { if (!await onCommit(plan.tileset, nextSelected, plan.impact) && mounted.current) setCommitError('The re-slice was not applied. Your draft and review are retained.'); }
+    try {
+      const confirmed = await onCommit(plan.tileset, nextSelected, plan.impact);
+      if (mounted.current) {
+        if (confirmed) { setDraft(undefined); setAcknowledgedReview(undefined); }
+        else setCommitError('The re-slice was not applied. Your draft and review are retained.');
+      }
+    }
     catch { if (mounted.current) setCommitError('The re-slice could not be confirmed. Check the tileset before trying again.'); }
     finally { if (mounted.current) setPending(false); }
   };
@@ -213,7 +222,7 @@ export function TilesetSliceEditor({ palette, tileset, sourceSprite, selectedTil
       pending={pending}
       onRemapChange={(nextRemap) => { if (!mounted.current || sourceRef.current !== sourceKey || pendingRef.current) return; setRemap(nextRemap); setAcknowledgedReview(undefined); setCommitError(undefined); }}
       onAcknowledgedChange={setAcknowledged}
-      onReset={() => { if (!mounted.current || sourceRef.current !== sourceKey || pendingRef.current) return; setDraft(draftFor(tileset)); setAcknowledgedReview(undefined); setCommitError(undefined); }}
+      onReset={() => { if (!mounted.current || sourceRef.current !== sourceKey || pendingRef.current) return; setDraft(undefined); setAcknowledgedReview(undefined); setCommitError(undefined); }}
       onApply={apply}
       radioName={`${patternId}-remap`}
     />

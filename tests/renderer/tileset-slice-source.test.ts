@@ -10,7 +10,7 @@ describe('tileset slice editor source wiring', () => {
     expect(source).toContain('Keep tile IDs');
     expect(source).toContain('onRemapChange={(nextRemap) => { if (!mounted.current || sourceRef.current !== sourceKey || pendingRef.current) return; setRemap(nextRemap); setAcknowledgedReview(undefined); setCommitError(undefined); }}');
     expect(source).toContain('I reviewed how this re-slice moves or drops metadata.');
-    expect(source).toContain('onReset={() => { if (!mounted.current || sourceRef.current !== sourceKey || pendingRef.current) return; setDraft(draftFor(tileset)); setAcknowledgedReview(undefined); setCommitError(undefined); }}');
+    expect(source).toContain('onReset={() => { if (!mounted.current || sourceRef.current !== sourceKey || pendingRef.current) return; setDraft(undefined); setAcknowledgedReview(undefined); setCommitError(undefined); }}');
     expect(source).toContain('Apply re-slice');
     expect(source).toContain('onApply={apply}');
     expect(source).toContain('plan.impact.reframedMetadataTiles > 0 || plan.impact.remappedMetadataTileIds > 0 || totalLoss(plan.impact) > 0');

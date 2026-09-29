@@ -1,4 +1,7 @@
 import type { ReactElement } from 'react';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import ts from 'typescript';
 import { createPixelSprite, createPixelTileset } from '@aidraw/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TilesetSliceEditor, TilesetSliceReview } from '../../src/renderer/components/TilesetSliceEditor';
@@ -34,7 +37,7 @@ function descendants(value: any): ReactElement<any>[] {
   if (!value?.props) return [];
   return [value, ...descendants(value.props.children)];
 }
-function fixture() {
+function fixture(prepareDraft = true) {
   const sourceSprite = createPixelSprite('Sheet', 32, 16);
   const tileset = createPixelTileset('Tiles', sourceSprite.id, 16, 16, 2, 1);
   let resolve!: (value: boolean) => void; let reject!: (error: Error) => void;
@@ -47,13 +50,45 @@ function fixture() {
     const review = elements.find((entry) => entry.type === TilesetSliceReview)!.props;
     return { tree, fields, review, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
   };
-  render().fields[0].onChange({ target: { value: '8' } });
-  render().review.onAcknowledgedChange(true);
+  if (prepareDraft) {
+    render().fields[0].onChange({ target: { value: '8' } });
+    render().review.onAcknowledgedChange(true);
+  }
   return { props, render, onCommit, resolve: (value: boolean) => resolve(value), reject: () => reject(new Error('Reply lost')) };
 }
 const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
 
 describe('re-slice pending review', () => {
+  it('preserves the editor instance across revisions while isolating document and tileset identities', () => {
+    const app = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'); const parsed = ts.createSourceFile('App.tsx', app, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX); let expression = '';
+    const visit = (node: ts.Node) => { if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(parsed) === 'TilesetSliceEditor') { const attr = node.attributes.properties.find((entry) => ts.isJsxAttribute(entry) && entry.name.getText(parsed) === 'key') as ts.JsxAttribute; expression = (attr.initializer as ts.JsxExpression).expression!.getText(parsed); } ts.forEachChild(node, visit); }; visit(parsed);
+    const key = (documentId: string, tilesetId: string, revision: number) => runInNewContext(ts.transpileModule(`(${expression})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, { document: { id: documentId }, tileset: { id: tilesetId, revision } });
+    expect(key('doc', 'tileset', 1)).toBe(key('doc', 'tileset', 0)); expect(key('other', 'tileset', 0)).not.toBe(key('doc', 'tileset', 0)); expect(key('doc', 'other', 0)).not.toBe(key('doc', 'tileset', 0));
+  });
+  it('follows live source geometry when there is no unfinished draft', () => {
+    const f = fixture(false); f.render(); f.props.tileset = { ...f.props.tileset, tileWidth: 4, columns: 8, revision: 1 }; expect(f.render().fields[0].value).toBe('4'); expect(f.render().review.draftChanged).toBe(false);
+  });
+  it.each(['tileset', 'source sprite'])('retains drafted geometry but requires Reset after %s refresh', (kind) => {
+    const f = fixture(); f.render().review.onRemapChange('tile-id');
+    if (kind === 'tileset') f.props.tileset = { ...f.props.tileset, tileWidth: 4, columns: 8, revision: 1 };
+    else f.props.sourceSprite = { ...f.props.sourceSprite, width: 64, revision: 1 };
+    const stale = f.render(); expect(stale.fields[0].value).toBe('8'); expect(stale.review.result.kind).toBe('error'); expect(stale.review.result.message).toMatch(/Reset/); stale.review.onApply(); expect(f.onCommit).not.toHaveBeenCalled();
+    stale.review.onReset(); const reset = f.render(); expect(reset.fields[0].value).toBe(String(f.props.tileset.tileWidth)); expect(reset.review.result.kind).toBe('plan'); expect(reset.review.remap).toBe('tile-id');
+  });
+  it('clears a confirmed draft so later canonical geometry can be followed', async () => {
+    const f = fixture(); const pending = f.render().review.onApply(); f.props.tileset = { ...f.props.tileset, tileWidth: 8, columns: 4, revision: 1 }; f.render(); f.resolve(true); await pending;
+    f.props.tileset = { ...f.props.tileset, tileWidth: 4, columns: 8, revision: 2 }; expect(f.render().fields[0].value).toBe('4'); expect(f.render().review.draftChanged).toBe(false);
+  });
+  it('keeps Reset reachable for an unchanged numeric draft made stale by a source revision', () => {
+    const f = fixture(false); f.render().fields[0].onChange({ target: { value: '16' } }); f.props.sourceSprite = { ...f.props.sourceSprite, revision: 1 }; const view = f.render();
+    expect(view.review.result.kind).toBe('error'); const reset = descendants(TilesetSliceReview(view.review)).find((entry) => entry.type === 'button' && entry.props.children === 'Reset')!;
+    expect(reset.props.disabled).toBe(false); reset.props.onClick(); expect(f.render().review.result.kind).toBe('plan');
+  });
+  it('retains a refused old-source draft until Reset admits a fresh review', async () => {
+    const f = fixture(); const pending = f.render().review.onApply(); f.props.sourceSprite = { ...f.props.sourceSprite, width: 64, revision: 1 }; f.render(); f.resolve(false); await pending;
+    const stale = f.render(); expect(stale.fields[0].value).toBe('8'); expect(stale.review.result.kind).toBe('error'); stale.review.onReset();
+    const fresh = f.render(); expect(fresh.fields[0].value).toBe('16'); const applied = fresh.review.onApply(); expect(f.onCommit).toHaveBeenCalledTimes(2); expect(f.onCommit.mock.calls[1][0]).toMatchObject({ tileWidth: 16, columns: 4 }); f.resolve(true); await applied;
+  });
   it.each(['geometry', 'remap', 'acknowledgment', 'reset'])('refuses an old Apply after changing %s before repaint', (kind) => {
     const f = fixture(); const view = f.render();
     if (kind === 'geometry') view.fields[0].onChange({ target: { value: '4' } });
@@ -109,7 +144,7 @@ describe('re-slice pending review', () => {
     expect(ready.error).toMatch(/could not be confirmed/); expect(f.onCommit).toHaveBeenCalledOnce();
   });
 
-  it('does not set presentation state after the revision-keyed editor unmounts', async () => {
+  it('does not set presentation state after the document-scoped editor unmounts', async () => {
     const f = fixture(); const attempt = f.render().review.onApply();
     hooks.cleanups.forEach((cleanup) => cleanup()); const before = hooks.updates;
     f.resolve(true); await attempt; expect(hooks.updates).toBe(before);
