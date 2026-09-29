@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Linked cels after sprite-layer deletion
+
+Deleting a sprite layer or layer group materializes surviving cels whose direct or transitive link paths cross a removed cel. Resolution uses the complete original graph before any link changes, preserves the resolved indexed chunks, and increments only materialized cel revisions/timestamps. Unrelated links remain intact. Frame deletion uses the same helper. Cyclic or missing surviving link paths refuse before dispatch, and canonical Undo/Redo retains the exact original link graph and layers.
+
 ### Child-layer deletion under a sole root
 
 The illustration delete button and action protect the final root layer, while allowing deletion of a child inside the remaining root group. An empty root group remains a valid retained layer. Non-empty group-layer deletion stays explicitly disabled under the existing UI contract; this correction does not introduce a group-layer cascade.
@@ -1081,3 +1085,5 @@ September 29 vector-layer deletion: four of five new valid mask-order cases fail
 
 
 September 29 child-layer guard: both child-under-sole-root cases fail on predecessor e9f1fa1, with and without a sibling; the final-root refusal control already passes. Eight focused checks pass across those three cases and five mask-order deletion cases; 22 unrelated inspector cases are skipped. The actual button-disabled expression and callback, retained root/child ordering, selection and canonical Undo/migration are covered. Typecheck, targeted lint and portability pass (888 tracked). Non-empty group-layer deletion is deliberately disabled in the existing UI, so its absence is retained as a scope limit instead of being treated as a newly observed failure.
+
+September 29 sprite-layer linked-cel deletion: all four new valid cases fail on predecessor 8b03a51 at transaction admission because surviving cels reference deleted cels. Thirteen focused checks pass (22 unrelated reducer cases skipped), covering direct/transitive links, group deletion, a removed linked source, unchanged unrelated exposures/source, resolved indexed pixels, materialized metadata, canonical migration, exact Undo/Redo, missing/cyclic/inherited-name link refusal, selection completion and the existing frame-deletion control. Resolution plans the whole original graph before mutation, so transitive dependents materialize independently of record order. Typecheck initially caught a missing traversal-ID annotation and an invalid test-only opacity assertion; both were corrected before passing. Targeted lint and portability pass (888 tracked). This is source callback/reducer evidence; native input and installed-package acceptance remain deferred.

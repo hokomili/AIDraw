@@ -15,7 +15,7 @@ import { generatedTransactionLabel } from './transaction-label';
 import { createId, nowIso } from './ids';
 import { remapPixelCelIndices, writePixelRuns, writePixels, writeTileRuns, writeTiles } from './pixel';
 import { findDocumentAssetReferences, missingImageCollectionSources } from './references';
-import { resolvePixelCel } from './animation';
+import { materializePixelCelDependents, resolvePixelCel } from './animation';
 import { inspectEditableSvgPathData } from './svg-path';
 import {
   assertPaletteIndicesExist,
@@ -681,18 +681,7 @@ function applyOperation(
       const index = sprite.frameIds.indexOf(frame.id);
       const cels = Object.values(sprite.cels).filter((cel) => cel.frameId === frame.id).map((cel) => structuredClone(cel));
       const removedCelIds = new Set(cels.map((cel) => cel.id));
-      for (const cel of Object.values(sprite.cels)) {
-        if (removedCelIds.has(cel.id) || !cel.linkedToCelId) continue;
-        const resolved = resolvePixelCel(sprite, cel.id);
-        if (!resolved) throw new Error(`Cel ${cel.id} has a cyclic or missing link`);
-        let cursor: typeof cel | undefined = cel; let dependsOnRemovedCel = false; const visited = new Set<string>();
-        while (cursor?.linkedToCelId && !visited.has(cursor.id)) {
-          visited.add(cursor.id);
-          if (removedCelIds.has(cursor.linkedToCelId)) { dependsOnRemovedCel = true; break; }
-          cursor = sprite.cels[cursor.linkedToCelId];
-        }
-        if (dependsOnRemovedCel) { cel.chunks = structuredClone(resolved.chunks); delete cel.linkedToCelId; touch(cel, timestamp); }
-      }
+      materializePixelCelDependents(sprite, removedCelIds, timestamp);
       for (const cel of cels) delete sprite.cels[cel.id];
       delete sprite.frames[frame.id];
       delete sprite.paletteOverrides[frame.id];

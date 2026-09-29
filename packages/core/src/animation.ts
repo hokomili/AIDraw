@@ -134,6 +134,33 @@ export function resolvePixelCel(sprite: PixelSprite, celId: Id): PixelCel | unde
   return cel;
 }
 
+/** Preserve surviving exposures before removing any of their linked cel targets. */
+export function materializePixelCelDependents(sprite: PixelSprite, removedCelIds: ReadonlySet<Id>, timestamp: string): void {
+  const materialized: { cel: PixelCel; chunks: PixelCel['chunks'] }[] = [];
+  for (const cel of Object.values(sprite.cels)) {
+    if (removedCelIds.has(cel.id) || !cel.linkedToCelId) continue;
+    let resolved: PixelCel | undefined = cel;
+    let dependsOnRemovedCel = false;
+    const visited = new Set<Id>();
+    while (resolved?.linkedToCelId) {
+      if (visited.has(resolved.id)) throw new Error(`Cel ${cel.id} has a cyclic or missing link`);
+      visited.add(resolved.id);
+      const targetId: Id = resolved.linkedToCelId;
+      if (removedCelIds.has(targetId)) dependsOnRemovedCel = true;
+      resolved = Object.hasOwn(sprite.cels, targetId) ? sprite.cels[targetId] : undefined;
+    }
+    if (!resolved) throw new Error(`Cel ${cel.id} has a cyclic or missing link`);
+    if (dependsOnRemovedCel) materialized.push({ cel, chunks: structuredClone(resolved.chunks) });
+  }
+  // Resolve the whole original graph before changing links or publishing any pixels.
+  for (const { cel, chunks } of materialized) {
+    cel.chunks = chunks;
+    delete cel.linkedToCelId;
+    cel.revision += 1;
+    cel.updatedAt = timestamp;
+  }
+}
+
 export function pixelCelForFrame(sprite: PixelSprite, layerId: Id, frameId: Id): PixelCel | undefined {
   const cel = pixelRawCelForFrame(sprite, layerId, frameId);
   return cel ? resolvePixelCel(sprite, cel.id) : undefined;

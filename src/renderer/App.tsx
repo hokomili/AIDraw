@@ -120,6 +120,7 @@ import {
   illustrationAtTime,
   nextTilesetFirstGid,
   nowIso,
+  materializePixelCelDependents,
   pixelAnimationTagSpans,
   resolveTilesetForGid,
   resizePixelSpriteCanvas,
@@ -4095,10 +4096,16 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
     }
     const next = structuredClone(asset);
     if (next.type === "sprite") {
+      const removedCelIds = new Set(Object.values(next.cels).filter((cel) => removing.has(cel.layerId)).map((cel) => cel.id));
+      try {
+        materializePixelCelDependents(next, removedCelIds, nowIso());
+      } catch (error) {
+        notify(error instanceof Error ? error.message : "This layer could not be deleted.", "warning");
+        return;
+      }
       for (const id of removing) delete next.layers[id];
       next.layerIds = next.layerIds.filter((id) => !removing.has(id));
-      for (const [celId, cel] of Object.entries(next.cels ?? {}))
-        if (removing.has(cel.layerId)) delete next.cels[celId];
+      for (const celId of removedCelIds) delete next.cels[celId];
       for (const current of Object.values(next.layers ?? {}))
         if (current.childIds)
           current.childIds = current.childIds.filter((id) => !removing.has(id));
