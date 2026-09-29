@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Complete outliner object duplication
+
+Duplicate copies the selected object and its complete group subtree beside the source in the same parent, retaining local transforms, child order and ordinary entity fields. Internal masks point to copied mask objects; masks outside the subtree and image assets remain shared. Dependencies are added before their owners, even when source records list parents first. Root names retain the bounded copy suffix, children keep their authored names, and selection changes only after the existing revision-bound action confirms. One copy may contain at most 256 objects; larger groups report a refusal before dispatch. This copies base artwork, retaining the previous policy of not cloning animation keyframes.
+
 ### Generated paint-tile asset names
 
 Native-file paint materialization retains coordinate suffixes within the canonical asset-name limit and repairs overlong metadata for verified reused tiles without rerendering. Full paint-layer names, strokes, tile hashes/bytes and atomic cache adoption remain unchanged. This prevents freshly saved painted layers from failing asset admission when merged from a checkpoint.
@@ -1046,3 +1050,6 @@ September 29 paint-tile names: four of five new cases fail on predecessor f98a5e
 
 
 September 29 generated-name fixture follow-up: the older inspector and structural-selection AST fixtures explicitly list callback imports and had not yet received generatedEntityName after the production naming corrections. Both now supply the real helper; all 33 focused source-ownership/selection-completion checks pass, with targeted lint and diff checks. This is test harness maintenance with no runtime edit or additional product finding, and it qualifies the earlier narrower increment checks.
+
+
+September 29 outliner duplication: seven of nine initial cases fail on predecessor ad06ece, exposing empty copied groups, lost parent placement and silent truncation of an oversized group. Plain-object and empty-group controls already pass. Fifty-five distinct focused checks pass across the ten final duplication cases, 19 inspector/source-selection cases and 26 generated-name cases; the added exact-256 case proves full admission and Undo, alongside pre-dispatch refusal at 257. Nested transforms, sibling/child order, internal/external masks, unchanged originals, canonical migration and complete artwork Undo are exercised. Updated extracted-callback fixtures provide the production planner. Typecheck, targeted lint and portability pass (885 tracked + two new files). No native input, animation-copy feature, renderer pixel comparison or new release acceptance is claimed.

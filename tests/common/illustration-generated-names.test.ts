@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { buildPolishedGoldMaterial } from '@common/material-presets';
 import { splitPathAtNode } from '@common/path-nodes';
 import { joinPathObjects } from '@common/path-topology';
+import { planIllustrationObjectDuplicate } from '@common/illustration-duplicate';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -123,7 +124,7 @@ describe('generated illustration names retain canonical admission and Undo', () 
 
   it.each(cases)('duplicates a native object named $label', ({ name }) => {
     const f = fixture(name); let result: core.IllustrationDocument | undefined; const setSelectedObjects = vi.fn();
-    runInNewContext(compile(duplicateCallback), { ...core, structuredClone, document: f.document, setSelectedObjects,
+    runInNewContext(compile(duplicateCallback), { ...core, structuredClone, document: f.document, setSelectedObjects, planIllustrationObjectDuplicate,
       applySelection: (_label: string, operations: core.CanvasOperation[], select: () => void) => { result = commit(f.document, operations); select(); return true; },
     })(f.object);
     const copy = Object.values(result!.objects).find((object) => object.id !== f.object.id)!;

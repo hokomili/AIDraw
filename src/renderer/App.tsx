@@ -11,6 +11,7 @@ import { paletteSelectionIndex } from "../common/palette-selection-index";
 import { colorWithRgb, paletteColorWithRgb } from "../common/palette-color";
 import { colorWithOpacity } from "../common/color";
 import { applyPixelDeletionSelection } from "./pixel-deletion-selection";
+import { planIllustrationObjectDuplicate } from "../common/illustration-duplicate";
 import { isMapCanvasTool } from "./map-tool-availability";
 import { CopyTextButton } from './components/CopyTextButton';
 import {
@@ -2370,23 +2371,12 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
       },
     ]);
   const duplicateObject = (object: IllustrationObject) => {
-    const copy = structuredClone(object);
-    const timestamp = nowIso();
-    copy.id = createId("object");
-    copy.revision = 0;
-    copy.name = generatedEntityName(object.name, { suffix: " copy" });
-    copy.createdAt = timestamp;
-    copy.updatedAt = timestamp;
-    copy.createdBy = HUMAN_ACTOR.id;
-    if (copy.type === "group") copy.childIds = [];
-    const layer = document.layers[object.layerId];
-    const index =
-      layer?.type === "vector"
-        ? Math.max(0, layer.objectIds.indexOf(object.id) + 1)
-        : undefined;
-    void applySelection(`Duplicate ${object.name}`, [
-      { kind: "illustration.object.add", object: copy, index },
-    ], () => setSelectedObjects([copy.id]));
+    try {
+      const duplicate = planIllustrationObjectDuplicate(document, object.id);
+      void applySelection(`Duplicate ${object.name}`, duplicate.operations, () => setSelectedObjects([duplicate.objectId]));
+    } catch (error) {
+      notify(error instanceof Error ? error.message : String(error), "error");
+    }
   };
   const deleteObject = (object: IllustrationObject) => {
     void applySelection(`Delete ${object.name}`, [
