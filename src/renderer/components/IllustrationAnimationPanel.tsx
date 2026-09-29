@@ -72,12 +72,14 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
   useLayoutEffect(() => {
     if (!playing || !sourceCurrent() || !useEditorStore.getState().canvasAnimation?.playing) return;
     const step = Math.max(16, Math.round(1_000 / document.animation.framesPerSecond));
+    const startedAt = window.performance.now();
+    const elapsedAtStart = elapsedRef.current;
     let active = true;
     const timer = window.setInterval(() => {
       if (!active || timerRef.current !== timer) return;
       const current = useEditorStore.getState().canvasAnimation;
       if (!sourceCurrent() || current !== publishedRef.current || !current?.playing) { stopTimer(); return; }
-      elapsedRef.current += step;
+      elapsedRef.current = elapsedAtStart + Math.max(0, Math.floor(window.performance.now() - startedAt));
       if (document.animation.playback === 'once' && elapsedRef.current >= document.animation.durationMs) {
         stopTimer(); publish(document.animation.durationMs, false);
         return;

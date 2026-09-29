@@ -23,13 +23,13 @@ vi.mock('react', async (original) => ({
     previous?.cleanup?.(); testState.hooks[index] = { deps: [...deps], cleanup: setup() };
   },
 }));
-beforeEach(() => { vi.useFakeTimers(); vi.stubGlobal('window', { setInterval, clearInterval }); });
+beforeEach(() => { vi.useFakeTimers(); vi.stubGlobal('window', { setInterval, clearInterval, performance }); });
 afterEach(() => { for (const value of testState.hooks) value?.cleanup?.(); testState.hooks = []; testState.cursor = 0; vi.useRealTimers(); vi.unstubAllGlobals(); });
 function descendants(value: any): ReactElement<any>[] {
   if (Array.isArray(value)) return value.flatMap(descendants);
   return value?.props ? [value, ...descendants(value.props.children)] : [];
 }
-function fixture(playback: 'ping-pong' | 'once' = 'ping-pong') {
+function fixture(playback: 'ping-pong' | 'once' | 'loop' = 'ping-pong') {
   const document = createIllustrationDocument(); const layer = Object.values(document.layers).find((entry) => entry.type === 'vector')!; const timestamp = nowIso();
   const identity = { revision: 0, createdAt: timestamp, updatedAt: timestamp, createdBy: HUMAN_ACTOR.id };
   document.objects.shape = { ...identity, id: 'shape', type: 'shape', shape: 'rectangle', cornerRadius: 0, name: 'Shape', layerId: layer.id, visible: true, locked: false, opacity: 1, blendMode: 'normal', transform: { ...IDENTITY_TRANSFORM }, width: 4, height: 3, fill: { kind: 'solid', color: '#abcdef' }, stroke: { paint: { kind: 'none' }, width: 0, opacity: 1, lineCap: 'round', lineJoin: 'round', dash: [] } };
@@ -49,6 +49,25 @@ function fixture(playback: 'ping-pong' | 'once' = 'ping-pong') {
 }
 
 describe('illustration playback phase', () => {
+  it.each(['ping-pong', 'once', 'loop'] as const)('uses elapsed time when a %s interval arrives late', (playback) => {
+    const now = vi.spyOn(window.performance, 'now').mockReturnValue(0);
+    const intervals = vi.spyOn(window, 'setInterval'); const f = fixture(playback); f.render().toggle.onClick(); f.render();
+    const tick = intervals.mock.calls.at(-1)![0] as () => void;
+    now.mockReturnValue(1300); tick();
+    const expectedTime = playback === 'once' ? 1000 : playback === 'loop' ? 300 : 700;
+    expect(f.state()).toMatchObject({ illustrationTimeMs: expectedTime, playing: playback !== 'once' });
+    tick(); expect(f.state().illustrationTimeMs).toBe(expectedTime);
+    if (playback === 'once') expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('excludes paused wall time while retaining the reverse phase after a delayed tick', () => {
+    const now = vi.spyOn(window.performance, 'now').mockReturnValue(0);
+    const intervals = vi.spyOn(window, 'setInterval'); const f = fixture(); f.render().toggle.onClick(); f.render();
+    now.mockReturnValue(1300); (intervals.mock.calls.at(-1)![0] as () => void)(); expect(f.state().illustrationTimeMs).toBe(700);
+    f.render().toggle.onClick(); f.render(); now.mockReturnValue(10000); f.render().toggle.onClick(); f.render();
+    now.mockReturnValue(10600); (intervals.mock.calls.at(-1)![0] as () => void)(); expect(f.state()).toMatchObject({ playing: true, illustrationTimeMs: 100 });
+  });
+
   it.each(['pause', 'scrub'])('ignores a retained interval callback after %s', (action) => {
     const intervals = vi.spyOn(window, 'setInterval'); const f = fixture(); f.render().toggle.onClick(); f.render();
     const retiredTick = intervals.mock.calls.at(-1)![0] as () => void;

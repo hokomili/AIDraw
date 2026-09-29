@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Elapsed illustration preview timing
+
+Illustration preview uses a monotonic elapsed-time anchor for each owned running interval. FPS sets observation frequency; a late callback samples the authored loop/once/ping-pong phase at the actual elapsed millisecond instead of advancing one nominal step. Repeated callbacks at the same clock cannot accelerate playback. Pause preserves the displayed phase, resume excludes paused wall time, and source refresh starts from the retained phase. Existing timer/effect ownership, canonical timing and exports remain unchanged.
+
 ### Millisecond-aware illustration time labels
 
 Illustration transport, markers, named entries and generated keyframe names share one millisecond-aware formatter. Times at exact hundredths retain the existing two-decimal labels; other canonical millisecond values use three decimals, so 1 ms, 2 ms, 999 ms and 1001 ms remain distinguishable. Panel capture and canvas transform-at-playhead naming use the same rule. Canonical timing, interpolation, keyframe identity, existing names and history formats are unchanged.
@@ -1419,3 +1423,5 @@ September 29 illustration animation callback ownership: seven regressions fail o
 September 29 complete named illustration keyframe browsing: the 501-entry access regression fails on predecessor 16a546f because no next page exists. Forty-three distinct focused playback/page/source/presentation checks pass, including eight new complete-range, exact global selection, shrink/empty, retained navigation and source/unmount cases. A render-read ref was replaced with event-owned state after lint rejected it; final 34 affected playback/presentation checks, typecheck, warning-free targeted lint, portability (929 tracked), and diff pass. The list remains bounded at 200 entries; timeline markers remain unchanged and unbounded by this increment. Native layout/focus, measured performance and release acceptance remain deferred.
 
 September 29 illustration time precision: a direct predecessor calculation shows 1/2 ms collapsing to 0.00s and 999/1001 ms collapsing to 1.00s. Eleven direct checks of the new formatter preserve exact millisecond distinctions, ordinary hundredths, bounds and fractional display rounding. Fifty-two existing focused naming/playback/page/source checks pass, retaining maximum Unicode-name limits and canonical Undo; no new test file was added for this formatting change. Final typecheck, warning-free targeted lint, portability (929 tracked + one new source file), and diff pass. This is formatter/source evidence, not native visual acceptance.
+
+September 29 elapsed illustration playback: two predecessor regressions fail on 020d9eb because a callback delivered at 1300 ms advances only 100 ms, including a one-shot that should have finished. Forty focused playback/page/source checks pass after using a monotonic elapsed anchor, including four new delayed loop/once/ping-pong and paused-gap cases with repeated-clock callbacks. The existing fixture now supplies its fake performance clock. Final typecheck, warning-free targeted lint, portability (930 tracked), and diff pass. These are modeled scheduling checks, not measured native latency or playback quality acceptance.
