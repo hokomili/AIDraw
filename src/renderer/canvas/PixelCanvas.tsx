@@ -1212,7 +1212,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       if (!layer || layer.type !== 'tile' || !layer.chunks) return;
       const result = transformGridSelection(selection, (x, y) => readTileAt(layer.chunks!, x, y), transform, tilemap.infinite ? undefined : { width: tilemap.width, height: tilemap.height }, offset, 0);
       const bounds = pixelSelectionBounds([...selection, ...result.selection]); if (!bounds) return;
-      const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'tile', assetId: tilemap.id, ...bounds } }); if (!lock.acquired) return;
+      const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'tile', assetId: tilemap.id, ...bounds } }); if (!lock.acquired) { if (selectionActionCurrent(action)) notify(`${lock.reason ?? 'The selected cells are busy.'} The selection action was not applied.`, 'warning'); return; }
       try {
         if (await applySelectionAction(action, transform.replaceAll('-', ' ') + ' tile selection', [{ kind: 'pixel.tilemap.set', mapId: tilemap.id, layerId: layer.id, changes: result.changes.map((entry) => ({ x: entry.x, y: entry.y, gid: entry.value })), expectedRevision: layer.revision }])) {
           setSelection(result.selection); if (result.dropped) notify(result.dropped + ' selected tile' + (result.dropped === 1 ? '' : 's') + ' fell outside the finite map and was clipped.', 'warning');
@@ -1227,7 +1227,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const destination = result.destinationBounds; const source = result.sourceBounds;
     const left = Math.min(source.x, destination?.x ?? source.x); const top = Math.min(source.y, destination?.y ?? source.y); const right = Math.max(source.x + source.width, destination ? destination.x + destination.width : source.x + source.width); const bottom = Math.max(source.y + source.height, destination ? destination.y + destination.height : source.y + source.height);
     const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'pixel', assetId: sprite.id, x: left, y: top, width: right - left, height: bottom - top } });
-    if (!lock.acquired) return;
+    if (!lock.acquired) { if (selectionActionCurrent(action)) notify(`${lock.reason ?? 'The selected cells are busy.'} The selection action was not applied.`, 'warning'); return; }
     try {
       if (await applySelectionAction(action, `${transform.replaceAll('-', ' ')} selection`, [{ kind: 'pixel.cel.set', spriteId: sprite.id, celId: cel.id, changes: result.changes, expectedRevision: cel.revision }])) {
         setSelection(result.selection);
@@ -1248,7 +1248,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (tilemap) {
       const layer = activeTileLayerEntry?.layer; const bounds = pixelSelectionBounds(selection);
       if (!layer || layer.type !== 'tile' || !bounds) return;
-      const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'tile', assetId: tilemap.id, ...bounds } }); if (!lock.acquired) return;
+      const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'tile', assetId: tilemap.id, ...bounds } }); if (!lock.acquired) { if (selectionActionCurrent(action)) notify(`${lock.reason ?? 'The selected cells are busy.'} The selection action was not applied.`, 'warning'); return; }
       try { if (await applySelectionAction(action, 'Delete selected tiles', [{ kind: 'pixel.tilemap.set', mapId: tilemap.id, layerId: layer.id, changes: selection.map((point) => ({ ...point, gid: 0 })), expectedRevision: layer.revision }])) setSelection([]); }
       finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
       return;
@@ -1257,7 +1257,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const layerId = editableSpriteLayer(sprite, selectedEntityId)?.id; const cel = layerId ? celFor(sprite, layerId, activeFrameId) : undefined; const bounds = pixelSelectionBounds(selection);
     if (!cel || !bounds) return;
     const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'pixel', assetId: sprite.id, ...bounds } });
-    if (!lock.acquired) return;
+    if (!lock.acquired) { if (selectionActionCurrent(action)) notify(`${lock.reason ?? 'The selected cells are busy.'} The selection action was not applied.`, 'warning'); return; }
     try { if (await applySelectionAction(action, 'Delete selected pixels', [{ kind: 'pixel.cel.set', spriteId: sprite.id, celId: cel.id, changes: uniqueChanges(selection, 0), expectedRevision: cel.revision }])) setSelection([]); }
     finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
   };
@@ -1309,7 +1309,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       const layer = activeTileLayerEntry?.layer; if (!layer || layer.type !== 'tile') return;
       const placed = placeGridClipboard(clipboard.grid, origin, tilemap.infinite ? undefined : { width: tilemap.width, height: tilemap.height }); const bounds = pixelSelectionBounds(placed.selection);
       if (!bounds) { notify('The pasted tile selection falls outside this finite map.', 'warning'); return; }
-      const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'tile', assetId: tilemap.id, ...bounds } }); if (!lock.acquired) return;
+      const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'tile', assetId: tilemap.id, ...bounds } }); if (!lock.acquired) { if (selectionActionCurrent(action)) notify(`${lock.reason ?? 'The selected cells are busy.'} The selection action was not applied.`, 'warning'); return; }
       try {
         if (await applySelectionAction(action, 'Paste tile selection', [{ kind: 'pixel.tilemap.set', mapId: tilemap.id, layerId: layer.id, changes: placed.changes.map((entry) => ({ x: entry.x, y: entry.y, gid: entry.value })), expectedRevision: layer.revision }])) {
           setSelection(placed.selection);
@@ -1356,7 +1356,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     }
     const expectedPngDocumentRevision = standardPng ? plan.expectedDocumentRevision : undefined;
     if (standardPng && expectedPngDocumentRevision === undefined) { notify('The standard PNG paste plan is missing its document revision guard.', 'warning'); return; }
-    const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'pixel', assetId: sprite.id, ...plan.bounds } }); if (!lock.acquired) return;
+    const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'pixel', assetId: sprite.id, ...plan.bounds } }); if (!lock.acquired) { if (selectionActionCurrent(action)) notify(`${lock.reason ?? 'The selected cells are busy.'} The selection action was not applied.`, 'warning'); return; }
     try {
       let committed: boolean;
       if (standardPng) {
