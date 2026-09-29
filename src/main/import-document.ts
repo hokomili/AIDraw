@@ -45,7 +45,7 @@ import {
   type WangSet,
 } from '@aidraw/core';
 import { quantizeImageToPalette, quantizeRgbaToPalette } from './quantize-image';
-import { decodeApng, validatePngDefaultImage } from './apng';
+import { decodeApng, decodePngDefaultImage, validatePngDefaultImage } from './apng';
 import { inspectGif, visitDecodedGifFrames, type DecodedGifFrame } from './gif';
 import { calculateSpriteSheetLayout, validateSpriteSheetSliceOptions, type SpriteSheetSliceOptions } from '../common/sprite-sheet';
 import { createExactAnimationPalettePlanner, exactAnimationFrameChanges, exactSharedIndexedPaletteChanges, planExactSharedIndexedPalette, type ExactAnimationPalettePlan } from '../common/animation-palette';
@@ -330,26 +330,40 @@ async function importSpriteSheet(bytes: Buffer, name: string, filePath: string):
   const companion = await readCompanionFile(filePath, filePath, plan.imageReference, MAX_BINARY_IMPORT_BYTES, 'Sprite-sheet image'); const imagePath = companion.path; const imageBytes = companion.bytes;
   assertImportedInlineAssetBytes(imageBytes, 'Sprite-sheet image');
   const imageHeader = inspectImageHeader(imageBytes); assertImageDimensions(imageHeader.width, imageHeader.height, 'Sprite-sheet image');
-  let sourceImage;
-  try { sourceImage = await loadImage(imageBytes); } catch { throw new Error(`Sprite-sheet image ${plan.imageReference} is unreadable.`); }
-  const sourceSize = { width: sourceImage.width, height: sourceImage.height }; if (sourceSize.width !== imageHeader.width || sourceSize.height !== imageHeader.height) throw new Error('Decoded sprite-sheet dimensions disagree with its file header.');
-  assertMetadataSpriteSheetAtlas(plan, sourceSize.width, sourceSize.height);
-  const atlasCanvas = createCanvas(sourceSize.width, sourceSize.height); let atlas: Uint8ClampedArray;
-  try {
-    const atlasContext = atlasCanvas.getContext('2d'); atlasContext.imageSmoothingEnabled = false; atlasContext.drawImage(sourceImage, 0, 0);
-    atlas = atlasContext.getImageData(0, 0, sourceSize.width, sourceSize.height).data;
-  } finally {
-    atlasCanvas.width = 1; atlasCanvas.height = 1;
+  let atlas: Uint8ClampedArray;
+  let sourceSize: { width: number; height: number };
+  if (imageHeader.mimeType === 'image/png' || imageHeader.mimeType === 'image/apng') {
+    const decoded = decodePngDefaultImage(imageBytes);
+    sourceSize = { width: decoded.width, height: decoded.height }; atlas = decoded.rgba;
+  } else {
+    let sourceImage;
+    try { sourceImage = await loadImage(imageBytes); } catch { throw new Error(`Sprite-sheet image ${plan.imageReference} is unreadable.`); }
+    sourceSize = { width: sourceImage.width, height: sourceImage.height };
+    if (sourceSize.width !== imageHeader.width || sourceSize.height !== imageHeader.height) throw new Error('Decoded sprite-sheet dimensions disagree with its file header.');
+    const atlasCanvas = createCanvas(sourceSize.width, sourceSize.height);
+    try {
+      const atlasContext = atlasCanvas.getContext('2d'); atlasContext.imageSmoothingEnabled = false; atlasContext.drawImage(sourceImage, 0, 0);
+      atlas = atlasContext.getImageData(0, 0, sourceSize.width, sourceSize.height).data;
+    } finally { atlasCanvas.width = 1; atlasCanvas.height = 1; }
   }
+  assertMetadataSpriteSheetAtlas(plan, sourceSize.width, sourceSize.height);
   const document = createPixelDocument('sprite', name); const sprite = createPixelSprite(name, plan.width, plan.height); document.pixelAssets = { [sprite.id]: sprite }; document.assetIds = [sprite.id]; document.activeAssetId = sprite.id; const layerId = sprite.layerIds[0]; const importedFrameIds: string[] = [];
+  // Plan from one reconstructed frame at a time, then replay reconstruction for
+  // cel writing. Keep the existing expanded-area bound without retaining all RGBA frames.
+  const planner = createExactAnimationPalettePlanner(document.palette, document.conversionDefaults.alphaThreshold);
+  for (const frame of plan.frames) if (!planner.addFrame(reconstructMetadataSpriteSheetFrame(atlas, sourceSize.width, sourceSize.height, frame, plan.width, plan.height))) break;
+  const exactPlan = planner.finish(); if (exactPlan) document.palette = structuredClone(exactPlan.palette);
   plan.frames.forEach((source, index) => { let frameId: string; let celId: string;
     const rgba = reconstructMetadataSpriteSheetFrame(atlas, sourceSize.width, sourceSize.height, source, plan.width, plan.height);
     if (index === 0) { frameId = sprite.frameIds[0]; celId = Object.values(sprite.cels)[0].id; sprite.frames[frameId].name = source.name; sprite.frames[frameId].durationMs = source.durationMs; }
     else { const timestamp = nowIso(); frameId = createId('frame'); celId = createId('cel'); sprite.frameIds.push(frameId); sprite.frames[frameId] = { id: frameId, revision: 0, name: source.name, createdAt: timestamp, updatedAt: timestamp, createdBy: HUMAN_ACTOR.id, durationMs: source.durationMs }; sprite.cels[celId] = { id: celId, revision: 0, name: `Pixels · Frame ${index + 1}`, createdAt: timestamp, updatedAt: timestamp, createdBy: HUMAN_ACTOR.id, layerId, frameId, chunks: {} }; }
-    importedFrameIds.push(frameId); writePixels(sprite.cels[celId], quantizeRgbaToPalette(rgba, plan.width, plan.height, document.palette, { alphaThreshold: document.conversionDefaults.alphaThreshold, dithering: document.conversionDefaults.dithering }));
+    const changes = exactPlan
+      ? exactAnimationFrameChanges(rgba, plan.width, plan.height, exactPlan.frames[index], exactPlan.alphaThreshold)
+      : quantizeRgbaToPalette(rgba, plan.width, plan.height, document.palette, { alphaThreshold: document.conversionDefaults.alphaThreshold, dithering: document.conversionDefaults.dithering });
+    importedFrameIds.push(frameId); writePixels(sprite.cels[celId], changes); setImportedFramePalette(sprite, frameId, exactPlan, index);
   });
   sprite.tags = plan.tags.map((tag) => ({ id: createId('tag'), name: tag.name, fromFrameId: importedFrameIds[tag.fromIndex], toFrameId: importedFrameIds[tag.toIndex], direction: tag.direction, color: tag.color }));
-  const embedded = imageAsset(basename(imagePath), `image/${extname(imagePath).slice(1).replace('jpg', 'jpeg') || 'png'}`, imageBytes); document.assets[embedded.id] = embedded; document.linkedAssets.push({ id: createId('link'), name: basename(imagePath), mode: 'linked', relativePath: relative(dirname(filePath), imagePath).replace(/\\/g, '/'), sha256: embedded.sha256, cachedPreviewAssetId: embedded.id }); document.dirty = true; return { documents: [document], warnings: [] };
+  const embedded = imageAsset(basename(imagePath), `image/${extname(imagePath).slice(1).replace('jpg', 'jpeg') || 'png'}`, imageBytes); document.assets[embedded.id] = embedded; document.linkedAssets.push({ id: createId('link'), name: basename(imagePath), mode: 'linked', relativePath: relative(dirname(filePath), imagePath).replace(/\\/g, '/'), sha256: embedded.sha256, cachedPreviewAssetId: embedded.id }); document.dirty = true; return { documents: [document], warnings: exactPlan ? [] : [ANIMATION_PALETTE_FALLBACK_WARNING] };
 }
 
 function rgbaCrop(source: Uint8ClampedArray, sourceWidth: number, x: number, y: number, width: number, height: number): Uint8ClampedArray {

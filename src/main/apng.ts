@@ -169,8 +169,7 @@ function isCriticalChunk(type: string): boolean {
   return type.charCodeAt(0) >= 0x41 && type.charCodeAt(0) <= 0x5a;
 }
 
-/** Validate the complete default PNG image even when a permissive codec accepts only its header. */
-export function validatePngDefaultImage(bytes: Buffer): void {
+function pngDefaultImageSource(bytes: Buffer) {
   if (bytes.length < 33 || !bytes.subarray(0, 8).equals(PNG_SIGNATURE)) throw new Error('The input is not a complete PNG file.');
   let offset = 8;
   let header: Header | undefined;
@@ -212,7 +211,20 @@ export function validatePngDefaultImage(bytes: Buffer): void {
   }
   if (!header || !sawEnd || !imageChunks.length) throw new Error('PNG is missing complete image data or its final IEND chunk.');
   validateColorMetadata(header, palette, transparency);
+  return { header, imageChunks, palette, transparency };
+}
+
+/** Validate the complete default PNG image even when a permissive codec accepts only its header. */
+export function validatePngDefaultImage(bytes: Buffer): void {
+  const { header, imageChunks } = pngDefaultImageSource(bytes);
   void unfilter(imageChunks, header.width, header.height, channelsForHeader(header), header.depth, header.interlace);
+}
+
+/** Decode bounded default-image samples without a premultiplied Canvas round trip. */
+export function decodePngDefaultImage(bytes: Buffer): { width: number; height: number; rgba: Uint8ClampedArray } {
+  const { header, imageChunks, palette, transparency } = pngDefaultImageSource(bytes);
+  const control: FrameControl = { x: 0, y: 0, width: header.width, height: header.height, delayMs: 0, dispose: 0, blend: 0 };
+  return { width: header.width, height: header.height, rgba: rgbaFrame(header, control, imageChunks, palette, transparency) };
 }
 
 function containsAnimationControl(bytes: Buffer): boolean {
