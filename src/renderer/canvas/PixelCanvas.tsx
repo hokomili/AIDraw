@@ -2103,7 +2103,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     try { next = setPixelCelLinked(sprite, layerId, targetFrameId, !linked); }
     catch (error) { notify(error instanceof Error ? error.message : 'That cel exposure could not be changed.', 'warning'); return; }
     beginFrameAction();
-    await apply(linked ? `Unlink ${layer.name} cel` : `Link ${layer.name} cel`, [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }]);
+    return apply(linked ? `Unlink ${layer.name} cel` : `Link ${layer.name} cel`, [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }]);
   };
 
   const togglePaletteOverride = async () => {
@@ -2476,7 +2476,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           />
         </section>
       )}
-      {exposureGridOpen && sprite && activeFrameId && <CelExposureGrid key={`${document.id}:${sprite.id}`} sprite={sprite} activeFrameId={activeFrameId} activeLayerId={selectedEntityId} onSelect={(nextFrameId, layerId) => { selectFrame(nextFrameId); setSelectedEntity(layerId); }} onToggleLink={(layerId, nextFrameId) => void toggleCelExposureLink(layerId, nextFrameId)} onClose={() => { setExposureGridOpen(false); exposureGridToggleRef.current?.focus(); }} />}
+      {exposureGridOpen && sprite && activeFrameId && <CelExposureGrid key={`${document.id}:${sprite.id}`} sprite={sprite} activeFrameId={activeFrameId} activeLayerId={selectedEntityId} onSelect={(nextFrameId, layerId) => { selectFrame(nextFrameId); setSelectedEntity(layerId); }} onToggleLink={(layerId, nextFrameId) => toggleCelExposureLink(layerId, nextFrameId)} onClose={() => { setExposureGridOpen(false); exposureGridToggleRef.current?.focus(); }} />}
       {onionSettingsOpen && hasTimeline && sprite && <OnionSkinSettingsPanel settings={onionSettings} onChange={updateOnionSkinSettings} onClose={closeOnionSettings} />}
       {fontLibraryOpen && <BitmapFontLibraryDialog
         key={fontLibraryOpen}

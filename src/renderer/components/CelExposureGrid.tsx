@@ -14,7 +14,7 @@ interface CelExposureGridProps {
   activeFrameId: string;
   activeLayerId?: string;
   onSelect(frameId: string, layerId: string): void;
-  onToggleLink(layerId: string, frameId: string): void;
+  onToggleLink(layerId: string, frameId: string): Promise<boolean | void> | boolean | void;
   onClose(): void;
 }
 
@@ -24,6 +24,9 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
   const focusedButton = useRef<HTMLButtonElement | null>(null);
   const pendingFocus = useRef<{ key: string; source: HTMLButtonElement; sprite: PixelSprite } | undefined>(undefined);
   const active = useRef(true);
+  const linkPendingRef = useRef(false);
+  const [linkPending, setLinkPending] = useState(false);
+  const [linkFailure, setLinkFailure] = useState<{ sprite: PixelSprite; frameId: string; layerId?: string; message: string }>();
   const currentSource = useRef({ sprite, activeFrameId, activeLayerId });
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; pendingFocus.current = undefined; focusedButton.current = null; }; }, []);
   useLayoutEffect(() => { currentSource.current = { sprite, activeFrameId, activeLayerId }; }, [sprite, activeFrameId, activeLayerId]);
@@ -71,6 +74,18 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
   const close = () => { if (isCurrent()) { active.current = false; pendingFocus.current = undefined; focusedButton.current = null; onClose(); } };
   const browseFrames = (page: number) => { if (isCurrent()) { pendingFocus.current = undefined; setFramePage(page); } };
   const browseLayers = (page: number) => { if (isCurrent()) { pendingFocus.current = undefined; setLayerPage(page); } };
+  const toggleLink = async () => {
+    if (!isCurrent() || !activeCanLink || !activeLayer || linkPendingRef.current) return;
+    linkPendingRef.current = true; setLinkPending(true); setLinkFailure(undefined);
+    const fail = (message: string) => { if (isCurrent()) setLinkFailure({ sprite, frameId: activeFrameId, layerId: activeLayerId, message }); };
+    try {
+      const applied = await onToggleLink(activeLayer.id, activeFrameId);
+      if (applied === false) fail('The cel link was not changed. Review the current exposure before trying again.');
+    } catch {
+      fail('The cel link update could not be confirmed. Check the current exposure before trying again.');
+    } finally { linkPendingRef.current = false; if (active.current) setLinkPending(false); }
+  };
+  const linkError = linkFailure?.sprite === sprite && linkFailure.frameId === activeFrameId && linkFailure.layerId === activeLayerId ? linkFailure.message : undefined;
   const focusHandlers = {
     onFocus: (event: FocusEvent<HTMLButtonElement>) => { if (isCurrent()) focusedButton.current = event.currentTarget; },
     onBlur: (event: FocusEvent<HTMLButtonElement>) => {
@@ -112,7 +127,7 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
     if (target?.isConnected) { pendingFocus.current = undefined; target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   };
 
-  return <section className="cel-exposure-panel" aria-label="Cel exposure grid" onKeyDown={(event) => {
+  return <section className="cel-exposure-panel" aria-label="Cel exposure grid" aria-busy={linkPending} onKeyDown={(event) => {
     if (!isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault(); event.stopPropagation(); close();
   }}>
@@ -151,8 +166,9 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
     </div>
     <footer>
       <span><strong>{activeLayer?.name ?? 'No pixel layer'} · frame {activeFrameIndex + 1}</strong><small>{linkDescription}</small></span>
-      <button disabled={!activeCanLink} title={activeLayer && !isWritableSpriteLayer(sprite, activeLayer.id) ? 'Show and unlock this layer and its parent groups before changing the cel.' : undefined} onClick={() => { if (isCurrent() && activeCanLink && activeLayer) onToggleLink(activeLayer.id, activeFrameId); }}>{activeRawCel?.linkedToCelId ? <><Unlink2 size={EDITOR_DENSITY.secondaryIcon} /> Unlink copy</> : <><Link2 size={EDITOR_DENSITY.secondaryIcon} /> Link previous</>}</button>
+      <button disabled={!activeCanLink} aria-disabled={linkPending || undefined} title={activeLayer && !isWritableSpriteLayer(sprite, activeLayer.id) ? 'Show and unlock this layer and its parent groups before changing the cel.' : undefined} onClick={() => void toggleLink()}>{linkPending ? 'Updating cel…' : activeRawCel?.linkedToCelId ? <><Unlink2 size={EDITOR_DENSITY.secondaryIcon} /> Unlink copy</> : <><Link2 size={EDITOR_DENSITY.secondaryIcon} /> Link previous</>}</button>
     </footer>
+    {linkError && <p className="entry-dialog-error" role="alert">{linkError}</p>}
     <small className="cel-exposure-note">Linking clears this exposure's own pixels and follows the previous resolved cel. Unlinking snapshots the currently resolved pixels. Hidden or locked layers and parent groups are read-only here.</small>
   </section>;
 }

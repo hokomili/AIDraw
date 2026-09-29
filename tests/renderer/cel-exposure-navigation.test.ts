@@ -79,10 +79,45 @@ function harness() {
     return { ...props, onKeyDown: (event: any) => props.onKeyDown({ ...event, currentTarget: visibleNodes.get(label) }) };
   };
   render();
-  return { props, dom, render, button, cell, headers: () => buttons.filter((entry) => ['columnheader', 'rowheader'].includes(entry.props.role)).map((entry) => entry.props), link: () => buttons.at(-1)!.props, unmount: () => hooks.cleanups.forEach((cleanup) => cleanup()), panelKey: (event: any) => panel.props.onKeyDown(event), node: (frame: number, layer: number) => visibleNodes.get(`Layer ${layer}, frame ${frame + 1}: missing`)! };
+  return { props, dom, render, button, cell, error: () => panel.props.children.find((entry: any) => entry?.props?.role === 'alert')?.props.children, headers: () => buttons.filter((entry) => ['columnheader', 'rowheader'].includes(entry.props.role)).map((entry) => entry.props), link: () => buttons.at(-1)!.props, unmount: () => hooks.cleanups.forEach((cleanup) => cleanup()), panelKey: (event: any) => panel.props.onKeyDown(event), node: (frame: number, layer: number) => visibleNodes.get(`Layer ${layer}, frame ${frame + 1}: missing`)! };
 }
 
 describe('cel grid source navigation and focus', () => {
+  it('admits only one Link request until its canonical confirmation finishes', async () => {
+    const f = harness(); const cel = Object.values(f.props.sprite.cels)[0];
+    f.props.sprite.cels = { exposure: { ...cel, id: 'exposure', layerId: 'l0', frameId: 'f1' } }; f.props.activeFrameId = 'f1'; f.render();
+    let resolve!: (value: boolean) => void; f.props.onToggleLink.mockImplementation(() => new Promise<boolean>((yes) => { resolve = yes; }));
+    const link = f.link(); link.onClick(); link.onClick(); expect(f.props.onToggleLink).toHaveBeenCalledOnce();
+    f.render(); expect(f.link()['aria-disabled']).toBe(true); expect(f.link().disabled).toBe(false); f.link().onClick(); expect(f.props.onToggleLink).toHaveBeenCalledOnce();
+    resolve(false); for (let i = 0; i < 6; i++) await Promise.resolve(); f.render();
+    expect(f.link()['aria-disabled']).not.toBe(true); f.link().onClick(); expect(f.props.onToggleLink).toHaveBeenCalledTimes(2);
+    resolve(true); for (let i = 0; i < 6; i++) await Promise.resolve();
+  });
+
+  it.each(['refused', 'uncertain'])('reports a %s link result without automatic retry', async (result) => {
+    const f = harness(); const cel = Object.values(f.props.sprite.cels)[0];
+    f.props.sprite.cels = { exposure: { ...cel, id: 'exposure', layerId: 'l0', frameId: 'f1' } }; f.props.activeFrameId = 'f1'; f.render();
+    if (result === 'refused') f.props.onToggleLink.mockResolvedValueOnce(false);
+    else f.props.onToggleLink.mockRejectedValueOnce(new Error('Reply lost'));
+    f.link().onClick(); for (let i = 0; i < 6; i++) await Promise.resolve(); f.render();
+    expect(f.error()).toContain(result === 'refused' ? 'not changed' : 'could not be confirmed'); expect(f.props.onToggleLink).toHaveBeenCalledOnce();
+    f.props.onToggleLink.mockResolvedValueOnce(true); f.link().onClick(); for (let i = 0; i < 6; i++) await Promise.resolve(); f.render();
+    expect(f.error()).toBeUndefined(); expect(f.props.onToggleLink).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['sprite refresh', 'selection change', 'close', 'unmount'])('retires late link feedback after %s', async (change) => {
+    const f = harness(); const cel = Object.values(f.props.sprite.cels)[0];
+    f.props.sprite.cels = { exposure: { ...cel, id: 'exposure', layerId: 'l0', frameId: 'f1' } }; f.props.activeFrameId = 'f1'; f.render();
+    let reject!: (reason: Error) => void; f.props.onToggleLink.mockImplementationOnce(() => new Promise<boolean>((_, no) => { reject = no; }));
+    const old = f.link(); old.onClick();
+    if (change === 'sprite refresh') { f.props.sprite = { ...f.props.sprite, revision: 1 }; f.render(); f.link().onClick(); }
+    if (change === 'selection change') { f.cell(2, 0).onClick(); f.render(); expect(f.props.activeFrameId).toBe('f2'); }
+    if (change === 'close') f.button('Close cel exposure grid').onClick();
+    if (change === 'unmount') f.unmount();
+    reject(new Error('Late reply lost')); for (let i = 0; i < 6; i++) await Promise.resolve(); f.render(); old.onClick();
+    expect(f.error()).toBeUndefined(); expect(f.props.onToggleLink).toHaveBeenCalledOnce();
+  });
+
   it.each(['sprite refresh', 'selection change', 'unmount', 'close'])('retires saved cell/page/close handlers after %s', (change) => {
     const f = harness(); const oldCell = f.cell(0, 0); const oldPage = f.button('Next frame page'); const oldClose = f.button('Close cel exposure grid'); const headers = f.headers();
     if (change === 'sprite refresh') { f.props.sprite = { ...f.props.sprite, revision: 1 }; f.render(); }
