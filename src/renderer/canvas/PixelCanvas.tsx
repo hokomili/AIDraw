@@ -361,7 +361,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const exposureGridToggleRef = useRef<HTMLButtonElement>(null);
   const addAnimationTagRef = useRef<HTMLButtonElement>(null);
   const addFrameRef = useRef<HTMLButtonElement>(null);
-  const [tagDraftState, setTagDraftState] = useState<ScopedTagDraft>();
+  const [tagDraftState, setTagDraftState, tagDraftStateRef] = usePointerState<ScopedTagDraft | undefined>(undefined);
   const tagSubmissions = useRef(new WeakSet<object>());
   const [selectedTagSelection, setSelectedTagSelection] = useState<ScopedAnimationTagSelection>();
   const setCanvasViewport = useEditorStore((state) => state.setCanvasViewport);
@@ -619,7 +619,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
 
   useEffect(() => {
     if (tagDraftState && (!tagDraftScopeCurrent || !tagDraftTargetExists)) setTagDraftState(undefined);
-  }, [tagDraftScopeCurrent, tagDraftState, tagDraftTargetExists]);
+  }, [setTagDraftState, tagDraftScopeCurrent, tagDraftState, tagDraftTargetExists]);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -2208,14 +2208,21 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const openTagDialog = (tagId?: string) => {
-    if (!sprite) return;
+    if (!sprite || readPlaying() === undefined) return;
     const tag = tagId ? sprite.tags.find((entry) => entry.id === tagId) : undefined;
     if (tagId && !tag) { notify('That animation tag is no longer available. Reopen the current sprite tag and try again.', 'warning'); return; }
     beginFrameAction();
     setTagDraftState({ documentId: document.id, activeAssetId: document.activeAssetId, spriteId: sprite.id, session: {}, original: tag ? structuredClone(tag) : undefined, draft: tag ? structuredClone(tag) : { name: `Animation ${sprite.tags.length + 1}`, fromFrameId: activeFrameId ?? sprite.frameIds[0], toFrameId: sprite.frameIds.at(-1)!, direction: pingPong ? 'ping-pong' : 'forward', color: '#31a6a0' } });
   };
 
-  const changeTagDraft = (patch: Partial<TagDraft>) => setTagDraftState((current) => current && current.session === tagDraftState?.session && !current.busy ? { ...current, draft: { ...current.draft, ...patch } } : current);
+  const changeTagDraft = (patch: Partial<TagDraft>) => {
+    if (readPlaying() === undefined) return;
+    setTagDraftState((current) => current && current.session === tagDraftState?.session && !current.busy ? { ...current, draft: { ...current.draft, ...patch } } : current);
+  };
+  const closeTagDialog = () => {
+    if (readPlaying() === undefined) return;
+    setTagDraftState((current) => current?.session === tagDraftState?.session ? undefined : current);
+  };
 
   const selectAnimationTag = (tagId?: string) => {
     frameActions.supersede();
@@ -2229,8 +2236,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const submitTag = async (remove = false) => {
-    const captured = tagDraftState;
-    if (!sprite || !captured || !tagDraft || tagSubmissions.current.has(captured.session)) return;
+    const captured = tagDraftStateRef.current;
+    if (readPlaying() === undefined || !sprite || !captured || captured.session !== tagDraftState?.session || !tagDraft || captured.busy || tagSubmissions.current.has(captured.session)) return;
     if (!animationTagScopeMatches(captured, document.id, sprite.id)) return;
     const live = useEditorStore.getState().snapshot?.activeDocument;
     if (live?.kind !== 'pixel' || live.id !== captured.documentId || live.activeAssetId !== captured.activeAssetId) { notify('The active sprite changed. Reopen the current tag editor.', 'warning'); return; }
@@ -2245,7 +2252,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         operation = planAnimationTagEdit(currentSprite, { ...captured.draft, id: captured.draft.id ?? createId('tag') }, captured.original);
       }
     } catch (error) { notify(error instanceof Error ? error.message : 'That tag is unavailable. Reopen its editor.', 'warning'); return; }
-    const closeCaptured = () => setTagDraftState((current) => current?.session === captured.session ? undefined : current);
+    const ownsDraft = () => readPlaying() !== undefined && tagDraftStateRef.current?.session === captured.session;
+    const closeCaptured = () => { if (ownsDraft()) setTagDraftState((current) => current?.session === captured.session ? undefined : current); };
     if (!operation) { closeCaptured(); return; }
     tagSubmissions.current.add(captured.session);
     setTagDraftState((current) => current?.session === captured.session ? { ...current, busy: true } : current);
@@ -2253,10 +2261,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     try {
       if (await apply(remove ? 'Delete animation tag' : captured.original ? 'Edit animation tag' : 'Add animation tag', [operation], live.revision)) closeCaptured();
     } catch {
-      notify('Could not confirm the tag update. Reopen the editor to check its current state.', 'warning');
+      if (ownsDraft()) notify('Could not confirm the tag update. Reopen the editor to check its current state.', 'warning');
     } finally {
       tagSubmissions.current.delete(captured.session);
-      setTagDraftState((current) => current?.session === captured.session ? { ...current, busy: false } : current);
+      if (ownsDraft()) setTagDraftState((current) => current?.session === captured.session ? { ...current, busy: false } : current);
     }
   };
 
@@ -2555,8 +2563,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         onSubmit={changeFrameProperties}
         onClose={() => updateTimeline({ propertiesDraft: undefined })}
       />}
-      {tagDraft && sprite && <EditorDialog returnFocusRef={addAnimationTagRef} title={tagDraft.id && tagDraftOrder >= 0 ? `Edit animation tag ${tagDraftOrder + 1} of ${sprite.tags.length}` : 'Add animation tag'} description={tagDraft.id ? 'Edit this exact independent tag; overlapping ranges and duplicate names remain separate.' : 'Name one independent exact frame range and choose how tagged playback traverses it.'} onClose={() => setTagDraftState(undefined)} className="animation-tag-dialog">
-        <form onSubmit={(event) => { event.preventDefault(); if (!tagError && !tagDraftState?.busy) void submitTag(); }}>
+      {tagDraft && sprite && <EditorDialog returnFocusRef={addAnimationTagRef} title={tagDraft.id && tagDraftOrder >= 0 ? `Edit animation tag ${tagDraftOrder + 1} of ${sprite.tags.length}` : 'Add animation tag'} description={tagDraft.id ? 'Edit this exact independent tag; overlapping ranges and duplicate names remain separate.' : 'Name one independent exact frame range and choose how tagged playback traverses it.'} onClose={closeTagDialog} className="animation-tag-dialog">
+        <form onSubmit={(event) => { event.preventDefault(); void submitTag(); }}>
           <div className="entry-dialog-body tag-dialog-grid">
             <label className="dialog-field tag-name-field"><span>Name</span><input autoFocus disabled={tagDraftState?.busy} maxLength={120} value={tagDraft.name} onChange={(event) => changeTagDraft({ name: event.target.value })} aria-invalid={!tagDraft.name.trim()} /></label>
             <label className="dialog-field"><span>Start frame</span><select disabled={tagDraftState?.busy} value={tagDraft.fromFrameId} onChange={(event) => changeTagDraft({ fromFrameId: event.target.value })}>{sprite.frameIds.map((id, index) => <option key={id} value={id}>Frame {index + 1}</option>)}</select></label>
@@ -2566,7 +2574,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
             <div className="entry-dialog-preview tag-range-preview"><strong>Tagged range</strong><span>{tagError ?? `${tagToIndex - tagFromIndex + 1} frames · ${tagDraft.direction}`}</span></div>
             {tagError && <p className="entry-dialog-error" role="alert">{tagError}</p>}
           </div>
-          <footer className="modal-footer">{tagDraft.id && <button type="button" className="danger-modal-button" disabled={Boolean(tagConflict) || tagDraftState?.busy} onClick={() => void submitTag(true)}>Delete tag</button>}<button type="button" className="secondary-modal-button" onClick={() => setTagDraftState(undefined)}>Cancel</button><button type="submit" className="primary-modal-button" disabled={Boolean(tagError) || tagDraftState?.busy}>{tagDraftState?.busy ? 'Applying…' : tagDraft.id ? 'Save tag' : 'Add tag'}</button></footer>
+          <footer className="modal-footer">{tagDraft.id && <button type="button" className="danger-modal-button" disabled={Boolean(tagConflict) || tagDraftState?.busy} onClick={() => void submitTag(true)}>Delete tag</button>}<button type="button" className="secondary-modal-button" onClick={closeTagDialog}>Cancel</button><button type="submit" className="primary-modal-button" disabled={Boolean(tagError) || tagDraftState?.busy}>{tagDraftState?.busy ? 'Applying…' : tagDraft.id ? 'Save tag' : 'Add tag'}</button></footer>
         </form>
       </EditorDialog>}
     </div>
