@@ -16,11 +16,13 @@ export function PixelAssetChooser({ assets, activeAssetId, onSelect }: {
     : assets.some((asset) => asset.id === activeAssetId) ? activeAssetId : assets[0]?.id;
   useLayoutEffect(() => {
     const previous = focusedButton.current;
-    if (!previous || previous.isConnected || document.activeElement !== document.body) return;
+    if (!previous || previous.isConnected) return;
     focusedButton.current = null;
+    if (document.activeElement !== document.body) return;
     const target = listRef.current?.querySelector<HTMLButtonElement>('button[tabindex="0"]');
-    target?.focus({ preventScroll: true });
-    target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (!target?.isConnected) return;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [assets, tabStop]);
   const navigate = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;

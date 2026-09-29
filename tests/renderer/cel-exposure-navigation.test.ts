@@ -126,6 +126,12 @@ describe('cel grid source navigation and focus', () => {
     f.cell(13, 7).onKeyDown(key('Home', { metaKey: true })); f.render();
     expect(f.props.onSelect).toHaveBeenLastCalledWith('f0', 'l0');
   });
+  it('retires removed-cell recovery before another control later releases focus', () => {
+    const f = harness(); f.node(0, 0).focus(); f.dom.activeElement = { outside: true };
+    f.props.sprite.frameIds = f.props.sprite.frameIds.slice(1); f.props.activeFrameId = 'f1'; f.render();
+    f.dom.activeElement = f.dom.body; f.props.sprite.frameIds = [...f.props.sprite.frameIds]; f.render();
+    expect(f.node(0, 0).focus).not.toHaveBeenCalled(); expect(f.props.onSelect).not.toHaveBeenCalled();
+  });
 
   it('clamps the full matrix and refuses navigation for an empty dimension', () => {
     expect(exposureNavigationTarget('ArrowLeft', { frame: 0, layer: 0 }, 14, 8)).toEqual({ frame: 0, layer: 0 });

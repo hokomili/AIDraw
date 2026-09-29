@@ -38,6 +38,10 @@ describe('animation-tag removal focus', () => {
   it('preserves focus in another control when a tag disappears', () => {
     const f = fixture(); f.remove(); f.props.spans = []; f.dom.activeElement = {}; f.render(); f.flush(); expect(f.add.focus).not.toHaveBeenCalled();
   });
+  it('retires recovery before another control later releases focus', () => {
+    const f = fixture(); f.remove(); f.props.spans = []; f.dom.activeElement = {}; f.render(); f.flush();
+    f.dom.activeElement = f.dom.body; f.props.spans = []; f.render(); f.flush(); expect(f.add.focus).not.toHaveBeenCalled();
+  });
   it('does not reclaim focus after the user deliberately leaves the tag strip', () => {
     const f = fixture(); f.first.buttons[1].onBlur?.({ currentTarget: f.removed }); f.remove(); f.props.spans = []; f.render(); f.flush();
     expect(f.add.focus).not.toHaveBeenCalled();

@@ -94,6 +94,11 @@ describe('project asset keyboard chooser', () => {
     const f = fixture(); f.key(0, 'End'); f.render().buttons[3].isConnected = false;
     f.dom.activeElement = {}; f.props.assets = f.props.assets.slice(0, 3); f.render(); f.flush(); expect(f.nodes.get(f.props.assets[0].id).focus).not.toHaveBeenCalled();
   });
+  it('retires recovery before another control later releases focus', () => {
+    const f = fixture(); f.key(0, 'End'); f.render().buttons[3].isConnected = false;
+    f.dom.activeElement = {}; f.props.assets = f.props.assets.slice(0, 3); f.render(); f.flush();
+    f.dom.activeElement = f.body; f.props.assets = [...f.props.assets]; f.render(); f.flush(); expect(f.nodes.get(f.props.assets[0].id).focus).not.toHaveBeenCalled();
+  });
   it('keeps canonical activation in the parent document-bound transaction', () => {
     const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'); const panel = source.slice(source.indexOf('function AssetsPanel'), source.indexOf('function Inspector', source.indexOf('function AssetsPanel')));
     expect(panel.includes('<PixelAssetChooser key={document.id} assets={assets} activeAssetId={document.activeAssetId}')).toBe(true);

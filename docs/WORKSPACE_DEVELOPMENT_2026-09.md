@@ -20,6 +20,8 @@ New palette colors use the shared ID generator rather than the palette's current
 
 A removed swatch permits one immediate focus recovery to the selected swatch only while focus is on the document body. If another control already owns focus, the recovery request is retired so a later palette refresh cannot steal focus.
 
+The same single-use ownership rule applies to sprite frames, animation tags, cel exposures, project assets and tileset choices. Their existing survivor/empty-state targets remain; detached targets are not focused.
+
 ### Direct writes to linked exposures
 
 Canonical pixel cell/run writes refuse a linked exposure ID after checking its revision, before writing hidden chunks. The conflict instructs callers to address the observed source cel or explicitly unlink first; it does not redirect a write/revision check to a different entity. Ordinary source edits still update linked exposures, and unlink-then-edit remains available atomically. Operation-specific MCP help and region discovery describe this requirement.
@@ -1221,3 +1223,5 @@ September 29 palette Add identity: two new actual-callback regressions fail on p
 September 29 map-object keyboard entry: 32 distinct focused object/shortcut checks pass, including 10 new named-button, selected-state, inspection and source-ownership cases. Typecheck found an extra test-only tile-object field and a missing required className; both are corrected, with the final 25 object cases, typecheck and targeted lint passing. Portability (905 tracked) and diff checks pass. Existing edit protections remain. This is source/markup/callback evidence, not native keyboard, visual layout or assistive acceptance.
 
 September 29 tile-animation reorder focus: 37 distinct focused frame-manager/drag/source/ordering checks pass, including 10 new focus sequences. Repeated moves retain the same authored frame, boundaries focus its card, pending input stays serialized, and reply-before-render plus refusal/focus/unmount/list/order controls are covered. Lint rejected effect-driven state retirement; a ref now consumes the request without an extra render, and the final 25 affected focus/editor/drag cases plus typecheck and targeted lint pass. Portability (905 tracked + one new file) and diff checks pass. Native focus/keyboard acceptance remains deferred.
+
+September 29 picker focus retirement: all five new delayed-refresh regressions fail on predecessor 1cccd88, with 31 existing controls passing. Fifty focused frame/tag/cel/asset/tile focus/navigation/markup checks pass after each removed-focus request is consumed before checking the new focus owner. Existing survivor and empty-state targets remain; the sprite fixture now marks its replacement node connected. Typecheck, targeted lint, portability (906 tracked), and diff checks pass. This is source lifecycle evidence, not native or assistive acceptance.

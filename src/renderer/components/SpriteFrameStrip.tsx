@@ -25,8 +25,9 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
   useLayoutEffect(() => {
     const selected = selectedId ? buttons.current.get(selectedId) : undefined;
     // Removing the focused frame must not strand keyboard users on the body.
-    if (focusedButton.current && !focusedButton.current.isConnected && document.activeElement === document.body) {
-      selected?.focus({ preventScroll: true });
+    if (focusedButton.current && !focusedButton.current.isConnected) {
+      focusedButton.current = null;
+      if (document.activeElement === document.body && selected?.isConnected) selected.focus({ preventScroll: true });
     }
     selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [selectedId, sprite.frameIds]);

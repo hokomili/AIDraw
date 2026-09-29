@@ -68,10 +68,12 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
 
   useLayoutEffect(() => {
     const requested = pendingFocus.current ? cells.current.get(pendingFocus.current) : undefined;
-    const recover = focusedButton.current && !focusedButton.current.isConnected && document.activeElement === document.body;
+    const removed = focusedButton.current && !focusedButton.current.isConnected;
+    if (removed) focusedButton.current = null;
+    const recover = removed && document.activeElement === document.body;
     const entry = entryFrameId && entryLayerId ? cells.current.get(cellKey(entryFrameId, entryLayerId)) : undefined;
     const target = requested ?? (recover ? entry : undefined);
-    if (target) { target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    if (target?.isConnected) { target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     pendingFocus.current = undefined;
   });
 

@@ -77,7 +77,7 @@ describe('sprite frame strip source interactions', () => {
     const removed = { isConnected: true }; first.frames[1].onFocus({ currentTarget: removed });
     removed.isConnected = false;
     props.sprite.frameIds = ['a', 'c']; props.activeFrameId = 'c';
-    const next = render(props); const replacement = { focus: vi.fn(), scrollIntoView: vi.fn() };
+    const next = render(props); const replacement = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() };
     next.frames[1].ref?.(replacement);
     for (const effect of hooks.effects) effect();
     expect(replacement.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
@@ -95,6 +95,13 @@ describe('sprite frame strip source interactions', () => {
     expect(animationFrameNavigationIndex('ArrowLeft', -1, 3)).toBe(0);
     expect(animationFrameNavigationIndex('End', 0, 0)).toBeUndefined();
     expect(animationFrameNavigationIndex('Enter', 0, 3)).toBeUndefined();
+  });
+  it('retires recovery before another control later releases focus', () => {
+    const props = fixture(); const first = render(props); const body = {}; const dom = { body, activeElement: {} }; vi.stubGlobal('document', dom);
+    const removed = { isConnected: true }; first.frames[1].onFocus({ currentTarget: removed }); removed.isConnected = false;
+    props.sprite.frameIds = ['a', 'c']; props.activeFrameId = 'c'; const next = render(props);
+    const replacement = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; next.frames[1].ref?.(replacement); hooks.effects.forEach((effect) => effect());
+    dom.activeElement = body; props.sprite.frameIds = [...props.sprite.frameIds]; render(props); hooks.effects.forEach((effect) => effect()); expect(replacement.focus).not.toHaveBeenCalled();
   });
 });
 

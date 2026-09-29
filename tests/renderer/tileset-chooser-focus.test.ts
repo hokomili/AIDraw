@@ -54,6 +54,10 @@ describe('tileset chooser removal focus', () => {
   it('preserves another control focus after the old tile disappears', () => {
     const f = fixture(); f.remove(); f.dom.activeElement = {}; f.render(); f.flush(); expect(f.replacement.focus).not.toHaveBeenCalled();
   });
+  it('retires recovery before another control later releases focus', () => {
+    const f = fixture(); f.remove(); f.dom.activeElement = {}; f.render(); f.flush();
+    f.dom.activeElement = f.dom.body; f.props.tileIds = [...f.props.tileIds]; f.render(); f.flush(); expect(f.replacement.focus).not.toHaveBeenCalled();
+  });
   it('does not reclaim deliberately released focus', () => {
     const f = fixture(); f.first.onBlur?.({ target: f.old }); f.remove(); f.render(); f.flush(); expect(f.replacement.focus).not.toHaveBeenCalled();
   });

@@ -35,9 +35,10 @@ export function AnimationTagStrip({
     : spans.some((span) => span.tag.id === selectedTagId) ? selectedTagId : spans[0]?.tag.id;
 
   useLayoutEffect(() => {
-    if (focusedButton.current && !focusedButton.current.isConnected && document.activeElement === document.body) {
-      const target = resolvedRovingTagId ? buttonRefs.current.get(resolvedRovingTagId) : emptyFocusRef?.current;
+    if (focusedButton.current && !focusedButton.current.isConnected) {
       focusedButton.current = null;
+      if (document.activeElement !== document.body) return;
+      const target = resolvedRovingTagId ? buttonRefs.current.get(resolvedRovingTagId) : emptyFocusRef?.current;
       if (target?.isConnected) {
         target.focus({ preventScroll: true });
         target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
