@@ -47,10 +47,18 @@ function fixture() {
     format: (label: string) => elements.find((entry) => entry.type === 'button' && descendants(entry).some((child) => child.type === 'span' && child.props.children === label))!.props,
   }; };
   const open = () => { const view = render(); if (!view.toggle['aria-expanded']) view.toggle.onClick(); return render(); };
-  return { document, sprite, state, render, open, inside, firstControl, trigger, menuNode, wrapNode, runFrames: () => { for (const [id, callback] of frames) { frames.delete(id); callback(); } }, exportActiveDocument, importFiles, selectSpriteSheet, resolveImport: (value: { imported: number; warnings: string[] }) => resolveImport(value), resolveSelection: (value: { selection?: SpriteSheetSelection; cancelled?: boolean }) => resolveSelection(value), notify, resolve: (value = { exported: false, warnings: [] as string[] }) => resolve(value) };
+  return { document, sprite, state, render, open, inside, firstControl, trigger, menuNode, wrapNode, runFrames: () => { for (const [id, callback] of frames) { frames.delete(id); callback(); } }, exportActiveDocument, importFiles, selectSpriteSheet, resolveImport: (value: { imported: number; warnings: string[] }) => resolveImport(value), resolveSelection: (value: { selection?: SpriteSheetSelection; cancelled?: boolean }) => resolveSelection(value), notify, resolve: (value: { exported: boolean; filePath?: string; warnings: string[] } = { exported: false, warnings: [] }) => resolve(value) };
 }
 
 describe('reviewed single-document export', () => {
+  it('shows successful export warnings alongside the destination', async () => {
+    const f = fixture(); f.open().format('GIF').onClick();
+    f.resolve({ exported: true, filePath: '/exports/walk.gif', warnings: ['Timing was rounded to GIF ticks.', 'Partial alpha was flattened.'] }); await flush();
+    expect(f.notify).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('/exports/walk.gif'), 'warning');
+    expect(f.notify.mock.calls[0][0]).toContain('Timing was rounded to GIF ticks.'); expect(f.notify.mock.calls[0][0]).toContain('Partial alpha was flattened.');
+    expect(f.exportActiveDocument).toHaveBeenCalledOnce();
+  });
+
   it('focuses on opening without leaving deferred focus that can override navigation', () => {
     const f = fixture(); f.open(); expect(f.firstControl.focus).toHaveBeenCalledOnce(); f.firstControl.focus.mockClear(); f.runFrames(); f.render(); expect(f.firstControl.focus).not.toHaveBeenCalled();
   });

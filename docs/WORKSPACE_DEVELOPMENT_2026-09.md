@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Visible export warnings
+
+Successful single-document export feedback includes the returned warning text alongside its destination. Batch results render paths, errors and every warning independently, with wrapping readable warning/error lines inside the existing scroll region. File paths no longer suppress warnings. Export planning, file authority, bytes, report persistence and cancellation behavior remain unchanged.
+
 ### Owned illustration viewport advisory
 
 Illustration viewport publication requires the live illustration document and mounted canvas. Cleanup clears only that canvas’s exact last viewport and still releases a pending gesture lock. Ordinary viewport updates retain their exact transform without an intermediate clear; a successor’s publication remains intact. Illustration animation keeps its separate existing panel ownership.
@@ -1545,3 +1549,5 @@ September 29 tile-field pending presentation: three real-field cases fail on 36e
 September 29 pixel-canvas advisory ownership: eight corrected-fixture predecessor cases fail on 4f02840 across animation/viewport publication after live asset/document/unmount changes and missing owned cleanup; three controls pass. The initial fixture used an invalid capitalized creation-mode literal; typecheck caught it, the fixture was corrected, and the full predecessor comparison was re-established. A map control adds current non-sprite coverage. One hundred seven focused checks pass, including twelve new advisory cases and existing scope guard, export, illustration playback and workspace-store checks. Typecheck, warning-free targeted lint, portability (931 tracked + one new file), and diff pass. Actual source effects run with modeled store/lifecycle state; no native scheduling, IPC advisory delivery or exported-byte claim follows.
 
 September 29 illustration viewport advisory ownership: three predecessor cases fail on b9da936 for old-document/unmounted publication and missing owned cleanup; the successor/gesture-lock control passes. Forty-eight focused checks pass after correction, including four new illustration cases, the retained pixel advisory cases (now consolidated in canvas-advisory.test.ts), and existing illustration playback/stroke checks. Typecheck, warning-free targeted lint, portability (932 tracked), and diff pass. These are source effects and modeled store/lifecycle calls; native scheduling and IPC delivery remain deferred.
+
+September 29 export warning visibility: two predecessor renderer cases fail on e48289a because successful single and batch exports omit warning text when a file path exists. Fifty-six focused checks pass after correction, including two new returned-warning/rendered-result cases plus existing export admission, pending ownership, batch settings and main batch workflows. Typecheck, warning-free targeted lint, portability (932 tracked), and diff pass. The CSS insertion initially missed its anchor and made no style edit; the wrapping rule was then applied at the observed batch-result selector and diff-checked. These are modeled responses/render trees and source CSS, not native layout or new exported-byte fidelity evidence.

@@ -922,7 +922,18 @@ function NewDocumentDialog({
 
 function BatchResultDialog({ title, result, onClose }: { title: string; result: BatchDocumentResult; onClose: () => void }) {
   const failed = result.items.filter((item) => item.status === "failed").length;
-  return <EditorDialog title={title} description={`${result.items.length} document${result.items.length === 1 ? "" : "s"} processed${failed ? ` · ${failed} failed` : ""}.`} className="batch-result-dialog" onClose={onClose}><div className="batch-result-list">{result.items.map((item) => <div className={`batch-result-row is-${item.status}`} key={item.documentId}><span><strong>{item.name}</strong><small>{item.filePath ?? item.error ?? item.warnings?.join(" ") ?? item.status}</small></span><em>{item.status}</em></div>)}</div><footer className="modal-footer"><button type="button" className="primary-modal-button" onClick={onClose}>Done</button></footer></EditorDialog>;
+  return <EditorDialog title={title} description={`${result.items.length} document${result.items.length === 1 ? "" : "s"} processed${failed ? ` · ${failed} failed` : ""}.`} className="batch-result-dialog" onClose={onClose}>
+    <div className="batch-result-list">{result.items.map((item) => <div className={`batch-result-row is-${item.status}`} key={item.documentId}>
+      <span>
+        <strong>{item.name}</strong>
+        {item.filePath && <small title={item.filePath}>{item.filePath}</small>}
+        {item.error && <small className="batch-result-detail">{item.error}</small>}
+        {item.warnings?.map((warning, index) => <small className="batch-result-detail" key={index}>Warning: {warning}</small>)}
+      </span>
+      <em>{item.status}</em>
+    </div>)}</div>
+    <footer className="modal-footer"><button type="button" className="primary-modal-button" onClick={onClose}>Done</button></footer>
+  </EditorDialog>;
 }
 
 function BatchExportDialog({ documentCount, onClose }: { documentCount: number; onClose: () => void }) {
@@ -1588,7 +1599,7 @@ function TopBar({
         paletteCycleFrameId: ["gif", "apng", "sprite-sheet"].includes(format) && selectedExportCycle ? exportFrameId : undefined,
       }, exportOpening);
       if (!topBarActive.current) return;
-      if (result.exported) notify(`Exported ${result.filePath}`, result.warnings.length ? "warning" : "success");
+      if (result.exported) notify([result.filePath ? `Exported ${result.filePath}.` : "Export complete.", ...result.warnings].join(" "), result.warnings.length ? "warning" : "success");
       else if (result.warnings.length) notify(result.warnings.join(" "), "warning");
     } catch { if (topBarActive.current) notify("Export completion could not be confirmed. Check the destination before trying again.", "error"); }
     finally { if (topBarActive.current) setExportPending(false); }

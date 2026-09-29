@@ -31,6 +31,21 @@ function fixture() {
 }
 
 describe('batch export current settings', () => {
+  it('keeps every warning visible beside the successful export path and preserves failure details', () => {
+    const resultComponent = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'BatchResultDialog')!;
+    const panel = runInNewContext(ts.transpileModule(`(${resultComponent.getText(parsed)})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { React: { createElement }, EditorDialog: 'dialog' });
+    const close = vi.fn(); const elements = descendants(panel({ title: 'Batch export complete', onClose: close, result: { items: [
+      { documentId: 'one', name: 'Walk', status: 'exported', filePath: '/exports/walk.gif', warnings: ['Timing was rounded.', 'Partial alpha was flattened.'] },
+      { documentId: 'two', name: 'Run', status: 'failed', error: 'The target could not be written.', warnings: [] },
+      { documentId: 'three', name: 'Map', status: 'skipped', warnings: ['This format requires a sprite.'] },
+    ] } }));
+    const text = (node: any): string => Array.isArray(node) ? node.map(text).join(' ') : node?.props ? text(node.props.children) : typeof node === 'string' ? node : '';
+    const rows = elements.filter((entry) => String(entry.props.className).startsWith('batch-result-row '));
+    expect(text(rows[0])).toContain('/exports/walk.gif'); expect(text(rows[0])).toContain('Timing was rounded.'); expect(text(rows[0])).toContain('Partial alpha was flattened.');
+    expect(text(rows[1])).toContain('The target could not be written.'); expect(text(rows[2])).toContain('This format requires a sprite.');
+    elements.find((entry) => entry.type === 'button')!.props.onClick(); expect(close).toHaveBeenCalledOnce();
+  });
+
   it('uses the latest tag and scale with a changed animation format before repaint', () => {
     const f = fixture(); f.render().input('Format').onChange(change('gif')); const view = f.render(); view.input('Shared pixel-animation tag (optional)').onChange(change('  Walk  ')); view.input('Pixel presentation scale').onChange(change('4')); view.input('Format').onChange(change('apng')); view.submit.onClick(); expect(f.batchExportDocuments).toHaveBeenCalledExactlyOnceWith('apng', { scale: 4, animationTagName: 'Walk' });
   });
