@@ -2364,6 +2364,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
     layerId: string,
     index?: number,
     parentGroupId?: string,
+    groupIndex?: number,
   ) =>
     void apply(`Move ${object.name}`, [
       {
@@ -2372,6 +2373,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
         layerId,
         index,
         parentGroupId,
+        groupIndex,
         expectedRevision: object.revision,
       },
     ]);
@@ -2448,6 +2450,18 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
     const source = document.objects[sourceId];
     setDraggedObjectId(undefined);
     if (!source || source.id === target.id) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const placeVisuallyAbove = event.clientY < bounds.top + bounds.height / 2;
+    const targetParent = Object.values(document.objects).find((object) =>
+      object.type === "group" && object.layerId === targetLayer.id && object.childIds.includes(target.id),
+    );
+    if (!(event.altKey && target.type === "group") && targetParent?.type === "group") {
+      const siblings = targetParent.childIds.filter((id) => id !== source.id);
+      moveObject(source, targetLayer.id,
+        source.layerId === targetLayer.id ? targetLayer.objectIds.indexOf(source.id) : targetLayer.objectIds.length,
+        targetParent.id, siblings.indexOf(target.id) + (placeVisuallyAbove ? 0 : 1));
+      return;
+    }
     const targetIndex = targetLayer.objectIds.indexOf(target.id);
     const sourceIndex =
       source.layerId === targetLayer.id
@@ -2457,8 +2471,6 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
       sourceIndex >= 0 && sourceIndex < targetIndex
         ? targetIndex - 1
         : targetIndex;
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const placeVisuallyAbove = event.clientY < bounds.top + bounds.height / 2;
     const index = Math.max(
       0,
       targetIndexAfterRemoval + (placeVisuallyAbove ? 1 : 0),

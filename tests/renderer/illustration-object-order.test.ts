@@ -50,6 +50,19 @@ function run(f: ReturnType<typeof fixture>, id: string, direction: -1 | 1) {
   return { result, inverse, apply, disabled };
 }
 
+function drop(f: ReturnType<typeof fixture>, sourceId: string, targetId: string, above: boolean, altKey = false) {
+  let result: core.IllustrationDocument | undefined; let inverse: core.CanvasTransaction | undefined;
+  const apply = vi.fn((label: string, operations: core.CanvasOperation[]) => {
+    const applied = core.applyTransaction(f.document, core.CanvasTransactionSchema.parse({ id: core.createId('tx'), clientOperationId: core.createId('op'), documentId: f.document.id, actor: core.HUMAN_ACTOR, createdAt: core.nowIso(), label, operations }));
+    result = applied.document as core.IllustrationDocument; inverse = applied.inverse;
+  });
+  const context: Record<string, unknown> = { document: f.document, currentDraggedObjectId: () => sourceId, setDraggedObjectId: vi.fn(), apply };
+  context.moveObject = binding('moveObject', context);
+  const event = { preventDefault: vi.fn(), stopPropagation: vi.fn(), altKey, clientY: above ? 1 : 9, currentTarget: { getBoundingClientRect: () => ({ top: 0, height: 10 }) } };
+  binding('dropObject', context)(event, f.document.objects[targetId], f.layer);
+  return { result, inverse, apply };
+}
+
 describe('illustration object sibling reorder controls', () => {
   it.each([
     { id: 'b', direction: -1 as const, expected: ['a', 'b', 'nested'] },
@@ -78,5 +91,53 @@ describe('illustration object sibling reorder controls', () => {
   });
   it.each([{ id: 'a', direction: -1 as const }, { id: 'b', direction: 1 as const }, { id: 'nested-child', direction: -1 as const }, { id: 'nested-child', direction: 1 as const }, { id: 'upper', direction: -1 as const }, { id: 'lower', direction: 1 as const }])('disables the sibling boundary for $id / $direction', ({ id, direction }) => {
     const actual = run(fixture(), id, direction); expect(actual.disabled).toBe(true); expect(actual.apply).not.toHaveBeenCalled();
+  });
+});
+
+describe('illustration object drag placement', () => {
+  it.each([
+    { source: 'a', target: 'b', above: true, expected: ['nested', 'a', 'b'] },
+    { source: 'a', target: 'b', above: false, expected: ['nested', 'b', 'a'] },
+    { source: 'b', target: 'a', above: true, expected: ['b', 'a', 'nested'] },
+    { source: 'b', target: 'a', above: false, expected: ['a', 'b', 'nested'] },
+  ])('places $source beside $target (above: $above) in their original group', ({ source, target, above, expected }) => {
+    const f = fixture(); const before = structuredClone(f.document); const actual = drop(f, source, target, above);
+    expect(actual.result!.objects.group).toMatchObject({ childIds: expected, transform: before.objects.group.transform });
+    expect((actual.result!.layers[f.layer.id] as core.VectorLayer).objectIds).toEqual(f.layer.objectIds);
+    for (const id of Object.keys(before.objects)) expect(actual.result!.objects[id].transform).toEqual(before.objects[id].transform);
+    core.migrateDocument(actual.result);
+    const restored = core.applyTransaction(actual.result!, core.CanvasTransactionSchema.parse(actual.inverse));
+    expect(content(restored.document as core.IllustrationDocument)).toEqual(content(before));
+    expect(content(core.applyTransaction(restored.document, restored.inverse).document as core.IllustrationDocument)).toEqual(content(actual.result!)); expect(f.document).toEqual(before);
+  });
+  it('places a root beside a child in the target group', () => {
+    const f = fixture(); const actual = drop(f, 'upper', 'nested', false);
+    expect(actual.result!.objects.group).toMatchObject({ childIds: ['a', 'nested', 'upper', 'b'] });
+    expect(actual.result!.objects.upper.transform).toEqual(f.document.objects.upper.transform); core.migrateDocument(actual.result);
+  });
+  it('retains Alt-drop into a group as an append', () => {
+    const f = fixture(); const actual = drop(f, 'upper', 'nested', true, true);
+    expect(actual.result!.objects.nested).toMatchObject({ childIds: ['nested-child', 'upper'] }); core.migrateDocument(actual.result);
+  });
+  it.each([false, true])('moves beside a child from another parent or layer (foreign layer: %s)', (foreignLayer) => {
+    const f = fixture(); let sourceId = 'nested-child';
+    if (foreignLayer) {
+      sourceId = 'foreign'; f.document.layers.other = { ...f.layer, id: 'other', name: 'Other', objectIds: [sourceId] }; f.document.layerIds.push('other');
+      f.document.objects[sourceId] = { ...f.document.objects.upper, id: sourceId, layerId: 'other' };
+    }
+    core.migrateDocument(f.document); const before = structuredClone(f.document); const actual = drop(f, sourceId, 'b', true);
+    expect(actual.result!.objects.group).toMatchObject({ childIds: ['a', 'nested', sourceId, 'b'] });
+    expect(actual.result!.objects[sourceId]).toMatchObject({ layerId: f.layer.id, transform: before.objects[sourceId].transform });
+    if (foreignLayer) expect(actual.result!.layers.other).toMatchObject({ objectIds: [] });
+    else expect(actual.result!.objects.nested).toMatchObject({ childIds: [] });
+    core.migrateDocument(actual.result);
+    const restored = core.applyTransaction(actual.result!, core.CanvasTransactionSchema.parse(actual.inverse));
+    expect(content(restored.document as core.IllustrationDocument)).toEqual(content(before));
+    expect(content(core.applyTransaction(restored.document, restored.inverse).document as core.IllustrationDocument)).toEqual(content(actual.result!)); expect(f.document).toEqual(before);
+  });
+  it.each([true, false])('retains root placement around another root (above: %s)', (above) => {
+    const f = fixture(); const actual = drop(f, 'upper', 'lower', above);
+    const children = new Set(Object.values(actual.result!.objects).flatMap((object) => object.type === 'group' ? object.childIds : []));
+    expect([...(actual.result!.layers[f.layer.id] as core.VectorLayer).objectIds].reverse().filter((id) => !children.has(id))).toEqual(above ? ['group', 'upper', 'lower'] : ['group', 'lower', 'upper']);
   });
 });
