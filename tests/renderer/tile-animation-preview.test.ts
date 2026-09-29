@@ -119,4 +119,24 @@ describe('tile-animation preview scheduling', () => {
     view.toggle.onClick(); view.toggle.onClick(); const writes = hooks.writes; callback(); expect(hooks.writes).toBe(writes);
     f.render(); expect(f.advance(99).label).toContain('frame 1, tile 0'); expect(f.advance(1).label).toContain('frame 2, tile 1');
   });
+
+  it('pauses at the displayed frame when Reduce Motion is enabled and leaves resume explicit', () => {
+    const listeners = new Set<() => void>(); const media = { matches: false, addEventListener: vi.fn((_event: string, listener: () => void) => listeners.add(listener)), removeEventListener: vi.fn((_event: string, listener: () => void) => listeners.delete(listener)) };
+    window.matchMedia = (() => media) as unknown as typeof window.matchMedia;
+    const f = fixture([100, 150]); f.render(); f.advance(100); vi.advanceTimersByTime(150);
+    media.matches = true; listeners.forEach((listener) => listener());
+    expect(vi.getTimerCount()).toBe(0); expect(f.render().label).toContain('frame 2, tile 1'); expect(f.render().toggle['aria-label']).toBe('Play animation preview');
+    media.matches = false; listeners.forEach((listener) => listener()); expect(f.advance(1000).label).toContain('frame 2, tile 1'); expect(vi.getTimerCount()).toBe(0);
+    f.render().toggle.onClick(); f.render(); expect(f.advance(149).label).toContain('frame 2, tile 1'); expect(f.advance(1).label).toContain('frame 1, tile 0');
+  });
+
+  it('allows deliberate playback under Reduce Motion and retires its listener on unmount', () => {
+    const listeners = new Set<() => void>(); const media = { matches: true, addEventListener: vi.fn((_event: string, listener: () => void) => listeners.add(listener)), removeEventListener: vi.fn((_event: string, listener: () => void) => listeners.delete(listener)) };
+    window.matchMedia = (() => media) as unknown as typeof window.matchMedia;
+    const f = fixture([100, 100]); let view = f.render(); expect(vi.getTimerCount()).toBe(0); expect(view.toggle['aria-label']).toBe('Play animation preview');
+    view.toggle.onClick(); f.render(); view = f.advance(100); expect(view.label).toContain('frame 2, tile 1');
+    expect(media.addEventListener).toHaveBeenCalledOnce(); const listener = [...listeners][0];
+    hooks.values.forEach((value) => value?.cleanup?.()); const writes = hooks.writes;
+    expect(listeners.size).toBe(0); listener(); expect(hooks.writes).toBe(writes); expect(vi.getTimerCount()).toBe(0);
+  });
 });

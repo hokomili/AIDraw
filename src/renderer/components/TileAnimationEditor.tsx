@@ -32,6 +32,21 @@ function TileAnimationPreview({ document, tileset, tile }: Pick<TileAnimationEdi
   useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; stopTimer(); }; }, [stopTimer]);
   useLayoutEffect(() => { transportRef.current = transport; }, [transport]);
   const activeIndex = Math.min(frameIndex, frames.length - 1);
+  const displayedFrame = useRef(activeIndex);
+  useLayoutEffect(() => { displayedFrame.current = activeIndex; }, [activeIndex]);
+  useLayoutEffect(() => {
+    const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (!media) return;
+    let active = true;
+    const pauseForReducedMotion = () => {
+      if (!active || !mounted.current || !media.matches || !transportRef.current.playing) return;
+      stopTimer(); setFrameIndex(displayedFrame.current);
+      const next = { playing: false }; transportRef.current = next; setTransport(next);
+    };
+    pauseForReducedMotion();
+    media.addEventListener?.('change', pauseForReducedMotion);
+    return () => { active = false; media.removeEventListener?.('change', pauseForReducedMotion); };
+  }, [stopTimer]);
   const frame = frames[activeIndex];
   const source = useMemo(() => {
     try { return resolveTilesetTileSource(document, tileset, frame.tileId); }
@@ -54,7 +69,7 @@ function TileAnimationPreview({ document, tileset, tile }: Pick<TileAnimationEdi
   }, [document.palette, source, tileset.tileHeight, tileset.tileWidth]);
 
   useLayoutEffect(() => {
-    if (!transport.playing || tile.animation.length < 2) return undefined;
+    if (!transport.playing || transportRef.current !== transport || tile.animation.length < 2) return undefined;
     let active = true;
     const timeout = window.setTimeout(() => {
       if (!active || !mounted.current || transportRef.current !== transport || timerRef.current !== timeout) return;

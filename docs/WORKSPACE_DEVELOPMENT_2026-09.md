@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Live tile-preview motion preference
+
+The selected-tile preview observes live Reduce Motion changes. Enabling the preference pauses at the last displayed frame, including over queued timer state, and cancels its timeout immediately. Disabling the preference leaves it paused; deliberate Play remains available under either setting. One listener survives ordinary frame/metadata updates and is removed and retired on unmount. Initial reduced-motion behavior and authored animation timing remain unchanged.
+
 ### Owned tile-animation preview transport
 
 Tile preview Pause freezes the displayed frame over a queued timer state update. Immediate transport identity preserves rapid Pause/Play intent, and each timeout requires its own live effect, timer and transport identities before advancing. Cleanup retires callbacks before clearing only its owned timer; unmount also retires saved controls. Unchanged animation metadata keeps the running deadline, while full-duration resume, mixed/equal durations and shortened-animation clamping remain. These changes affect human-local preview only; authored tile timing and map/export sampling are unchanged.
@@ -1353,3 +1357,5 @@ September 29 bounded tag strip: the new 10,000-tag projection case fails on pred
 September 29 bounded tag-range fields: the new 4,097-frame source projection fails on predecessor add4a5d by rendering 8,194 options. Forty-six focused range/submission/timeline checks pass, including 20 new projection, numeric validation, raw/stale text, exact-ID resolution, explicit reset, busy/visit/session retirement and canonical Undo cases. Final typecheck, warning-free targeted lint, portability (919 tracked + three new files), and diff checks pass. The fixture exercises actual parent JSX and component callbacks plus the real reducer; it does not establish fresh large-file admission, measured latency or native input/layout acceptance.
 
 September 29 tile-preview transport ownership: three regressions fail on predecessor b800ad2 while five existing preview cases pass. Fifteen distinct focused preview/editor checks pass after correction, including five new queued-update Pause, retired callback/successor-timer, unmount, metadata-deadline and immediate Pause/Play cases. Final 10 preview cases, typecheck, warning-free targeted lint, portability (922 tracked), and diff checks pass. Retained callbacks and state scheduling are modeled in process; native event timing, drawing and release acceptance remain deferred.
+
+September 29 live tile-preview motion preference: the new transition case fails on predecessor 1d1d3c3. Twenty-two focused preview/editor/source checks pass, including two new cases for live preference pause, displayed-frame retention, explicit full-duration resume, deliberate reduced-motion playback, one listener and unmount retirement. Final typecheck, warning-free targeted lint, portability (922 tracked), and diff checks pass. Media events and timers are modeled; native OS preference delivery and visual acceptance remain deferred.
