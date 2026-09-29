@@ -12,6 +12,8 @@ With an illustration layer or object name focused, Up/Down selects the adjacent 
 
 Map and tileset collision controls offer only shape conversions supported by the existing geometry. Create a new shape when another outline is needed. Object editing requires visible, unlocked layers and parent groups.
 
+Map-object rows have named selection buttons reachable with Tab and Enter/Space. Selection remains available for inspecting locked layers. In the indexed palette, arrow keys follow the displayed grid and Home/End select the first/last color; these keys are listed in the shortcut guide.
+
 Map drawing uses the selected visible, unlocked tile layer. Sprite-only fill, color replacement, wand, palette picker, bitmap text, dithering and tonal tools are disabled on maps; map drawing retains pencil, eraser, shapes, stamps, Wang terrain and tile objects.
 
 Project workers: start with [the context-entry guidance](AGENTS.md) and the live shared AIDraw context before selecting work. The shared context maintains current intentions and jobs; the feature tracker maintains detailed implementation status.

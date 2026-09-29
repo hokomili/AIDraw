@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Map-object selection buttons
+
+Each map-object row has a named native selection button with its selected state. Tab and Enter/Space can reach and select shapes or tile objects, including inspection on locked/hidden layers. Selection checks the current document/revision/asset, mounted owner and object membership; it does not mutate artwork. The heading spans the row above the existing geometry controls. Palette arrow/Home/End navigation is now listed in the pixel shortcut guide.
+
 ### Palette Add identities
 
 New palette colors use the shared ID generator rather than the palette's current length, so deletion/reordering or imported entry IDs cannot cause the ordinary Add command to reuse a surviving length-derived ID. Appending still uses the canonical revision-bound palette transaction and preserves existing indexed artwork and frame overrides.
@@ -1209,3 +1213,5 @@ September 29 thumbnail sampler reuse: 21 existing focused sampler/bitmap/frame-t
 September 29 palette focus retirement: one new delayed-refresh regression fails on predecessor ba1ba0e; six recovery/ownership controls pass. All 41 focused palette focus/navigation/control checks pass after retiring a disconnected swatch's request before checking the new focus owner. Typecheck, targeted lint, portability (904 tracked), and diff checks pass. This is source lifecycle evidence; native focus remains deferred.
 
 September 29 palette Add identity: two new actual-callback regressions fail on predecessor 3cf0ae9 after an earlier deletion or an imported length-derived ID. Twenty-nine focused palette callback/core/control checks pass after using generated IDs, including schema/migration, exact artwork Undo/Redo, repeated additions, indexed cel/stamp preservation and frame-override extension. Typecheck caught a test-only document type name, corrected before passing; targeted lint, portability (904 tracked + one new file), and diff checks pass. Native interaction remains deferred.
+
+September 29 map-object keyboard entry: 32 distinct focused object/shortcut checks pass, including 10 new named-button, selected-state, inspection and source-ownership cases. Typecheck found an extra test-only tile-object field and a missing required className; both are corrected, with the final 25 object cases, typecheck and targeted lint passing. Portability (905 tracked) and diff checks pass. Existing edit protections remain. This is source/markup/callback evidence, not native keyboard, visual layout or assistive acceptance.

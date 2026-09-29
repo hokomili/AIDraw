@@ -1,5 +1,8 @@
 import { CanvasOperationSchema, createPixelDocument, type CollisionShape, type PixelDocument, type PixelTilemap, type TilemapLayer } from '@aidraw/core';
 import { createElement } from 'react';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import ts from 'typescript';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PixelLayers } from '../../src/renderer/App';
@@ -34,6 +37,51 @@ function fixture() {
 }
 
 beforeEach(() => { state.selectedEntityId = 'objects'; vi.clearAllMocks(); });
+
+const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
+const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const panel = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'PixelLayers')!;
+let selectAction = ''; let selectionClick = '';
+const visit = (node: ts.Node) => {
+  if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === 'selectMapObject') selectAction = node.initializer!.getText(parsed);
+  if (ts.isJsxOpeningElement(node) && node.attributes.properties.some((attr) => ts.isJsxAttribute(attr) && attr.name.getText(parsed) === 'className' && attr.initializer?.getText(parsed) === '"map-object-select"')) {
+    const click = node.attributes.properties.find((attr) => ts.isJsxAttribute(attr) && attr.name.getText(parsed) === 'onClick') as ts.JsxAttribute;
+    selectionClick = (click.initializer as ts.JsxExpression).expression!.getText(parsed);
+  }
+  ts.forEachChild(node, visit);
+}; visit(panel);
+function evaluate(expression: string, context: Record<string, unknown>) {
+  expect(expression).not.toBe(''); return runInNewContext(ts.transpileModule(`(${expression})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, context);
+}
+
+describe('map object keyboard selection entry', () => {
+  it('provides enabled named buttons for shapes and tile objects with exact selected state', () => {
+    const f = fixture(); f.layer.objects!.push({ id: 'tile', type: 'tile', name: '入口', className: '', gid: 17, x: 0, y: 0, width: 16, height: 16, rotation: 0, properties: {} });
+    f.layer.locked = true; state.selectedEntityId = 'tile';
+    const markup = renderToStaticMarkup(createElement(PixelLayers, { document: f.document }));
+    const buttons = markup.match(/<button\b[^>]*class="map-object-select"[^>]*>/gu)!;
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0]).toContain('type="button"'); expect(buttons[0]).toContain('Select map object 1, ellipse, ID shape'); expect(buttons[0]).toContain('aria-pressed="false"');
+    expect(buttons[1]).toContain('Select map object 2, tile, ID tile'); expect(buttons[1]).toContain('aria-pressed="true"');
+    expect(buttons.every((entry) => !entry.includes('disabled') && !entry.includes('tabindex="-1"'))).toBe(true);
+  });
+  it.each(['ordinary', 'locked', 'hidden'])('selects %s rows through the native button without changing artwork', (condition) => {
+    const f = fixture(); if (condition === 'locked') f.layer.locked = true; if (condition === 'hidden') f.layer.visible = false;
+    const before = structuredClone(f.document);
+    const context = { document: f.document, asset: f.map, selectedLayer: f.layer, deletionLifetime: { current: { mounted: true } }, setSelected: state.setSelectedEntity, useEditorStore: { getState: () => state } };
+    const selectMapObject = evaluate(selectAction, context); const event = { stopPropagation: vi.fn() };
+    evaluate(selectionClick, { selectMapObject, object: shape })(event);
+    expect(event.stopPropagation).toHaveBeenCalledOnce(); expect(state.setSelectedEntity).toHaveBeenCalledExactlyOnceWith(shape.id);
+    expect(state.apply).not.toHaveBeenCalled(); expect(f.document).toEqual(before);
+  });
+  it.each(['document', 'revision', 'asset', 'unmounted', 'missing object', 'wrong layer'])('rejects %s ownership changes', (condition) => {
+    const f = fixture(); const live = structuredClone(f.document); state.snapshot = { activeDocument: live };
+    if (condition === 'document') live.id = 'other'; if (condition === 'revision') live.revision++; if (condition === 'asset') live.activeAssetId = 'other';
+    if (condition === 'missing object') f.layer.objects = []; if (condition === 'wrong layer') f.layer.type = 'tile';
+    evaluate(selectAction, { document: f.document, asset: f.map, selectedLayer: f.layer, deletionLifetime: { current: { mounted: condition !== 'unmounted' } }, setSelected: state.setSelectedEntity, useEditorStore: { getState: () => state } })(shape.id);
+    expect(state.setSelectedEntity).not.toHaveBeenCalled(); expect(state.apply).not.toHaveBeenCalled();
+  });
+});
 
 describe('map object shape conversions', () => {
   it.each(['polygon', 'polyline'] as const)('refuses %s conversion without inventing points or mutating the source', (type) => {
