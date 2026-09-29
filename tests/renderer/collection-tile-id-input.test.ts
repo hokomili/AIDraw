@@ -16,13 +16,24 @@ function key(name: string, flags = {}) { return { key: name, defaultPrevented: f
 async function settle() { for (let i = 0; i < 6; i++) await Promise.resolve(); }
 function fixture() {
   let resolve!: (result: boolean) => void;
-  const props = { value: 0, availableTileIds: Array.from({ length: 100 }, (_, index) => index * 3), disabled: false, 'aria-label': 'Exact tile ID', onCommit: vi.fn(() => new Promise<boolean>((yes) => { resolve = yes; })) };
+  const props = { value: 0, availableTileIds: Array.from({ length: 100 }, (_, index) => index * 3), disabled: false, pending: false, 'aria-label': 'Exact tile ID', onCommit: vi.fn(() => new Promise<boolean>((yes) => { resolve = yes; })) };
   const render = () => { hooks.cursor = 0; const elements = descendants(CollectionTileIdInput(props)); return { control: elements.find((entry) => entry.type === 'input' || entry.type === 'select')!, error: elements.find((entry) => entry.props.role === 'alert')?.props.children }; };
   const change = (value: string) => { render().control.props.onChange({ currentTarget: { value } }); return render().control.props; };
   return { props, render, change, resolve: (value: boolean) => resolve(value) };
 }
 
 describe('bounded collection tile ID field', () => {
+  it('keeps a pending dropdown focusable and guards activation while allowing Tab', () => {
+    const f = fixture(); f.props.availableTileIds = [0, 3]; f.props.pending = true;
+    const busy = f.render().control.props;
+    expect(busy.disabled).not.toBe(true); expect(busy['aria-disabled']).toBe(true); expect(busy['aria-busy']).toBe(true);
+    busy.onChange({ currentTarget: { value: '3' } }); expect(f.props.onCommit).not.toHaveBeenCalled();
+    const pointer = { preventDefault: vi.fn() }; busy.onPointerDown(pointer); expect(pointer.preventDefault).toHaveBeenCalledOnce();
+    for (const name of ['ArrowDown', 'Home', 'End', 'Enter', ' ', '3']) { const event = key(name); busy.onKeyDown(event); expect(event.preventDefault).toHaveBeenCalledOnce(); }
+    const tab = key('Tab'); busy.onKeyDown(tab); expect(tab.preventDefault).not.toHaveBeenCalled();
+    f.props.pending = false; f.render().control.props.onChange({ currentTarget: { value: '3' } }); expect(f.props.onCommit).toHaveBeenCalledExactlyOnceWith(3);
+  });
+
   it.each(['', '-', '1.5', '1e0', '2', '300', '9007199254740993'])('retains and refuses incomplete, noninteger or absent ID %j', (text) => {
     const f = fixture(); const input = f.change(text); input.onKeyDown(key('Enter'));
     expect(f.props.onCommit).not.toHaveBeenCalled(); expect(f.render().control.props.value).toBe(text); expect(f.render().error).toBeDefined();

@@ -10,6 +10,7 @@ export interface ConfirmedNumberInputProps {
   step?: number | 'any';
   integer?: boolean;
   disabled?: boolean;
+  pending?: boolean;
   onCommit: FieldCommit<number>;
   registerDraft?: RegisterFieldDraft;
 }
@@ -21,12 +22,13 @@ function numberDraftValue(raw: string, original: number, min: number | undefined
   return Math.max(min ?? -Infinity, Math.min(max ?? Infinity, integer ? Math.round(parsed) : parsed));
 }
 
-export function ConfirmedNumberInput({ value, min, max, integer = false, disabled = false, onCommit, registerDraft, ...labels }: ConfirmedNumberInputProps) {
+export function ConfirmedNumberInput({ value, min, max, integer = false, disabled = false, pending = false, onCommit, registerDraft, ...labels }: ConfirmedNumberInputProps) {
   const { input, error, hasActiveDraft } = useConfirmedFieldDraft(value, (raw, original) => ({ value: numberDraftValue(raw, original, min, max, integer) }), onCommit);
   useLayoutEffect(() => registerDraft?.(hasActiveDraft), [registerDraft, hasActiveDraft]);
   return <><input {...labels} type="number" min={min} max={max} disabled={disabled} {...input}
-    onChange={(event) => { if (!disabled) input.onChange(event); }}
-    onBlur={() => { if (!disabled) input.onBlur(); }}
-    onKeyDown={(event) => { if (!disabled) input.onKeyDown(event); }}
+    readOnly={pending || input.readOnly} aria-busy={pending || input['aria-busy']}
+    onChange={(event) => { if (!disabled && !pending) input.onChange(event); }}
+    onBlur={() => { if (!disabled && !pending) input.onBlur(); }}
+    onKeyDown={(event) => { if (!disabled && !pending) input.onKeyDown(event); }}
   />{error && <small role="alert">{error}</small>}</>;
 }

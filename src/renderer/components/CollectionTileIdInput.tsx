@@ -1,10 +1,11 @@
 import { useLayoutEffect, useState } from 'react';
 import { useConfirmedFieldDraft, type FieldCommit, type RegisterFieldDraft } from '../use-confirmed-field-draft';
 
-export function CollectionTileIdInput({ value, availableTileIds, disabled = false, onCommit, registerDraft, ...labels }: {
+export function CollectionTileIdInput({ value, availableTileIds, disabled = false, pending = false, onCommit, registerDraft, ...labels }: {
   value: number;
   availableTileIds: readonly number[];
   disabled?: boolean;
+  pending?: boolean;
   'aria-label': string;
   title?: string;
   onCommit: FieldCommit<number>;
@@ -19,13 +20,17 @@ export function CollectionTileIdInput({ value, availableTileIds, disabled = fals
   }, onCommit);
   const { hasActiveDraft } = field;
   useLayoutEffect(() => registerDraft?.(hasActiveDraft), [registerDraft, hasActiveDraft]);
-  if (availableTileIds.length <= 64 && !keepNumeric && !field.hasDraft) return <select {...labels} disabled={disabled} value={value} onChange={(event) => { if (!disabled) void onCommit(Number(event.currentTarget.value)); }}>
+  if (availableTileIds.length <= 64 && !keepNumeric && !field.hasDraft) return <select {...labels} disabled={disabled} aria-disabled={pending || disabled} aria-busy={pending} value={value}
+    onPointerDown={(event) => { if (pending) event.preventDefault(); }}
+    onKeyDown={(event) => { if (pending && event.key !== 'Tab') event.preventDefault(); }}
+    onChange={(event) => { if (!disabled && !pending) void onCommit(Number(event.currentTarget.value)); }}>
     {availableTileIds.map((tileId) => <option key={tileId} value={tileId}>{tileId}</option>)}
   </select>;
   return <><input {...labels} type="text" inputMode="numeric" maxLength={20} disabled={disabled} {...field.input}
-    onFocus={() => { if (!disabled) setKeepNumeric(true); }}
-    onChange={(event) => { if (!disabled) { setKeepNumeric(true); field.input.onChange(event); } }}
-    onBlur={() => { if (!disabled) field.input.onBlur(); }}
-    onKeyDown={(event) => { if (!disabled) field.input.onKeyDown(event); }}
+    readOnly={pending || field.input.readOnly} aria-busy={pending || field.input['aria-busy']}
+    onFocus={() => { if (!disabled && !pending) setKeepNumeric(true); }}
+    onChange={(event) => { if (!disabled && !pending) { setKeepNumeric(true); field.input.onChange(event); } }}
+    onBlur={() => { if (!disabled && !pending) field.input.onBlur(); }}
+    onKeyDown={(event) => { if (!disabled && !pending) field.input.onKeyDown(event); }}
   /><small>Enter an existing tile ID; gaps are unavailable.</small>{field.error && <small role="alert">{field.error}</small>}</>;
 }

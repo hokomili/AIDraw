@@ -285,12 +285,12 @@ export function TileAnimationFrameManager({
               <label className="tile-animation-field">
                 <span>Tile ID</span>
                 {availableTileIds
-                  ? <CollectionTileIdInput disabled={pending} aria-label={`Animation frame ${frameIndex + 1} tile ID`} title="Existing collection tile ID" availableTileIds={availableTileIds} value={frame.tileId} registerDraft={(read) => registerDraft(`${frameIndex}:tile`, read)} onCommit={(tileId) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, tileId } : entry), 'Edit animated tile frame')} />
-                  : <ConfirmedNumberInput integer disabled={pending} aria-label={`Animation frame ${frameIndex + 1} tile ID`} title="Tile ID" min={0} max={tileCount - 1} value={frame.tileId} registerDraft={(read) => registerDraft(`${frameIndex}:tile`, read)} onCommit={(tileId) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, tileId } : entry), 'Edit animated tile frame')} />}
+                  ? <CollectionTileIdInput pending={pending} aria-label={`Animation frame ${frameIndex + 1} tile ID`} title="Existing collection tile ID" availableTileIds={availableTileIds} value={frame.tileId} registerDraft={(read) => registerDraft(`${frameIndex}:tile`, read)} onCommit={(tileId) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, tileId } : entry), 'Edit animated tile frame')} />
+                  : <ConfirmedNumberInput integer pending={pending} aria-label={`Animation frame ${frameIndex + 1} tile ID`} title="Tile ID" min={0} max={tileCount - 1} value={frame.tileId} registerDraft={(read) => registerDraft(`${frameIndex}:tile`, read)} onCommit={(tileId) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, tileId } : entry), 'Edit animated tile frame')} />}
               </label>
               <label className="tile-animation-field">
                 <span>Duration (ms)</span>
-                <ConfirmedNumberInput integer disabled={pending} aria-label={`Animation frame ${frameIndex + 1} duration in milliseconds`} title="Duration (ms)" min={1} max={60_000} value={frame.durationMs} registerDraft={(read) => registerDraft(`${frameIndex}:duration`, read)} onCommit={(durationMs) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, durationMs } : entry), 'Edit animated tile timing')} />
+                <ConfirmedNumberInput integer pending={pending} aria-label={`Animation frame ${frameIndex + 1} duration in milliseconds`} title="Duration (ms)" min={1} max={60_000} value={frame.durationMs} registerDraft={(read) => registerDraft(`${frameIndex}:duration`, read)} onCommit={(durationMs) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, durationMs } : entry), 'Edit animated tile timing')} />
               </label>
             </div>
             <div className="tile-animation-frame-actions" role="group" aria-label={`Animation frame ${frameIndex + 1} actions`}>

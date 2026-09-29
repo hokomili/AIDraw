@@ -58,6 +58,25 @@ function fixture(count = 130) {
 }
 
 describe('tile-animation frame pages', () => {
+  it.each(['Duration (ms)', 'Tile ID', 'Existing collection tile ID'])('keeps the %s input available through pending confirmation and retry', async (title) => {
+    const f = fixture(); const fieldScope = scope();
+    if (title === 'Existing collection tile ID') f.props.availableTileIds = Array.from({ length: 130 }, (_, id) => id);
+    let view = f.view();
+    const field = () => { const element = view.field(1, title); const nodes = descendants(render(fieldScope, () => (element.type as any)(element.props))); flush(fieldScope); return nodes.find((entry) => entry.type === 'input')!.props; };
+    const value = title === 'Duration (ms)' ? '250' : '2';
+    let resolve!: (value: boolean) => void; f.onChange.mockImplementationOnce(() => new Promise<boolean>((done) => { resolve = done; }));
+    field().onChange({ currentTarget: { value } }); field().onKeyDown(key('Enter'));
+    f.props.pending = true; view = f.view(); const busy = field();
+    expect(busy.disabled).not.toBe(true); expect(busy.readOnly).toBe(true); expect(busy['aria-busy']).toBe(true);
+    busy.onChange({ currentTarget: { value: '999' } }); busy.onKeyDown(key('Escape')); busy.onKeyDown(key('Enter')); busy.onBlur();
+    const tab = key('Tab'); busy.onKeyDown(tab); expect(tab.preventDefault).not.toHaveBeenCalled();
+    expect(field().value).toBe(value); expect(f.onChange).toHaveBeenCalledOnce();
+    resolve(false); await settle(); f.props.pending = false; view = f.view();
+    expect(field().readOnly).toBe(false); expect(field().value).toBe(value); expect(field()['aria-invalid']).toBe(true);
+    field().onKeyDown(key('Enter')); await settle(); view = f.view();
+    expect(f.onChange).toHaveBeenCalledTimes(2); expect(field().value).toBe(Number(value)); expect(field()['aria-invalid']).toBe(false);
+  });
+
   it.each([0, 64, 130])('reveals and focuses the confirmed appended frame after %s existing frames', async (count) => {
     const f = fixture(count); const view = f.view(); f.dom.activeElement = f.add;
     view.button('Add animation frame for tile 0').onClick(); await settle(); const current = f.view();
