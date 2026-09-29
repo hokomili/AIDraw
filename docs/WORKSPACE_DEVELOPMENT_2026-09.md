@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Sprite wrap-preview opacity
+
+The four wraparound preview copies pass their 25% opacity multiplier into the shared sprite compositor, which multiplies each visible layer's opacity. Ordinary frame rendering and replay masking retain their existing behavior. This fixes the outer Canvas alpha being overwritten inside the compositor.
+
 ### Illustration outliner keyboard selection
 
 Left/Right also navigate object groups, vector layers and layer groups: expand or enter the first displayed child, collapse or return to the displayed parent. Paint layers remain leaves. Filters force expansion and retain parent/child navigation without changing stored disclosure.
@@ -1163,3 +1167,5 @@ September 29 illustration outliner navigation: 45 focused checks pass across 27 
 September 29 illustration hierarchy keys: five object/vector/layer-group/filter/boundary sequences replace two former unsupported-key controls, giving 30 outliner cases and 48 distinct focused cases with guide/rename checks. The richer fixture initially failed TypeScript due to incomplete object records; replacing them with canonical records exposed an extra vector-only property on the test group layer. Removing that fixture property yields migration-valid input and all 30 cases pass. Final typecheck, targeted lint, portability (898 tracked), and diff checks pass. Counts overlap prior navigation coverage; native/assistive acceptance remains deferred.
 
 September 29 illustration row-focus recovery: 34 focused lifecycle/rename checks pass, including 12 new actual-adapter cases plus the existing 11 sprite/map and 11 rename cases. A post-render reordered list proves recovery reads committed row order; selected object/layer, removed quick action, single-use recovery, source/rename scope, other-control focus, explicit blur and missing/disconnected targets are covered. The shared focus kernel retains the existing sprite/map adapter. Typecheck, targeted lint, portability (898 tracked + one new file), and diff checks pass. Source lifecycle evidence only, not native focus/assistive acceptance.
+
+September 29 wrap-preview alpha: all three opacity regressions fail on predecessor 4fcd34c, while the ordinary-frame/replay-mask control passes. Six focused preview/onion-settings checks pass after correction. Actual extracted draw callbacks produce exact backend-reference alpha on all four copies at full/half/quarter layer opacity, with unchanged central frame, transparent corners and original sprite. Normal alpha expectations use the same Canvas backend rather than assuming its byte-rounding rule. Typecheck, targeted lint, portability (899 tracked + one new file), and diff checks pass. This is in-process pixel evidence; native canvas and larger zoom changes remain separate.

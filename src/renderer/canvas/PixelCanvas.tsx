@@ -770,13 +770,12 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       }
       drawFrame(activeFrameId, 1);
       if (wrapEditing) {
-        context.globalAlpha = 0.25;
         for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
           const offsetX = Number(dx) * sprite.width; const offsetY = Number(dy) * sprite.height;
           const source = baseRasterViewportRegion!;
           context.save(); context.translate(offsetX * view.scale, offsetY * view.scale);
           const shiftedSource = { ...source, x: source.x - offsetX, y: source.y - offsetY };
-          try { drawFrame(activeFrameId, 1, undefined, shiftedSource); } finally { context.restore(); }
+          try { drawFrame(activeFrameId, 0.25, undefined, shiftedSource); } finally { context.restore(); }
         }
       }
       context.globalCompositeOperation = 'source-over';
