@@ -6,15 +6,20 @@ import { describe, expect, it, vi } from 'vitest';
 
 const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('PixelCanvas.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-const declarations = new Map<string, string>(); let effect = ''; let dependencies = '';
+const declarations = new Map<string, string>(); let effect = ''; let dependencies = ''; let click = '';
 function visit(node: ts.Node) {
   if (ts.isVariableDeclaration(node) && node.initializer) declarations.set(node.name.getText(parsed), node.initializer.getText(parsed));
   if (ts.isCallExpression(node) && node.expression.getText(parsed) === 'useEffect' && node.arguments[0]?.getText(parsed).includes('window.setInterval')) {
     effect = node.arguments[0].getText(parsed); dependencies = node.arguments[1].getText(parsed);
   }
+  if (ts.isJsxOpeningElement(node) && node.attributes.getText(parsed).includes('title="Palette cycling preview"')) {
+    const attribute = node.attributes.properties.find((entry) => ts.isJsxAttribute(entry) && entry.name.getText(parsed) === 'onClick') as ts.JsxAttribute;
+    click = (attribute.initializer as ts.JsxExpression).expression!.getText(parsed);
+  }
   ts.forEachChild(node, visit);
 }
 visit(parsed);
+if (declarations.has(click)) click = declarations.get(click)!;
 function evaluate(expression: string, context: Record<string, unknown>): any {
   return runInNewContext(`(() => { ${ts.transpileModule(`const value = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText} return value; })()`, context);
 }
@@ -24,11 +29,16 @@ function fixture() {
   const context: Record<string, any> = {
     document: { id: 'document', palette: Array.from({ length: 8 }, (_, i) => i) }, paletteCycling: true,
     activePaletteCycle: { id: 'water', name: 'Water', fromIndex: 2, toIndex: 4, direction: 'forward', stepMs: 100 },
-    setPaletteOffset: vi.fn((update) => { offset = update(offset); }),
+    setPaletteOffset: vi.fn((update) => { offset = typeof update === 'function' ? update(offset) : update; }),
     window: { setInterval: vi.fn((callback: () => void, step: number) => { const id = nextTimer++; timers.set(id, { callback, step, due: time + step }); return id; }), clearInterval: vi.fn((id: number) => timers.delete(id)) },
   };
+  context.paletteTransport = { playing: true }; context.paletteTransportRef = { current: context.paletteTransport }; context.paletteCycleTimer = { current: undefined };
+  context.playbackVisit = { current: true }; context.readPlaying = () => context.playbackVisit.current ? false : undefined;
+  context.setPaletteTransport = (value: { playing: boolean }) => { context.paletteTransport = value; context.paletteTransportRef.current = value; context.paletteCycling = value.playing; };
+  context.setActivePaletteCycleId = vi.fn((id: string) => { context.activePaletteCycle = { ...context.activePaletteCycle, id }; });
   let previous: unknown[] | undefined; let cleanup: (() => void) | undefined;
   const render = () => {
+    context.paletteTransport.playing = context.paletteCycling;
     for (const name of ['paletteCycleLength', 'paletteCycleStepMs']) if (declarations.has(name)) context[name] = evaluate(declarations.get(name)!, context);
     const next = evaluate(dependencies, context) as unknown[];
     if (previous && previous.length === next.length && previous.every((value, i) => Object.is(value, next[i]))) return;
@@ -43,7 +53,11 @@ function fixture() {
     }
     time = end;
   };
-  return { context, timers, render, advance, offset: () => offset, unmount: () => cleanup?.() };
+  const controls = () => {
+    const snapshot = { ...context }; snapshot.updatePalettePlayback = evaluate(declarations.get('updatePalettePlayback')!, snapshot);
+    return { toggle: evaluate(click, snapshot), select: evaluate(declarations.get('selectPaletteCycle')!, snapshot) };
+  };
+  return { context, timers, render, advance, control: () => controls().toggle, select: (id: string) => controls().select(id), offset: () => offset, unmount: () => { context.playbackVisit.current = false; cleanup?.(); } };
 }
 
 describe('palette-cycle preview deadlines', () => {
@@ -85,5 +99,44 @@ describe('palette-cycle preview deadlines', () => {
     f.context.paletteCycling = false; f.render(); expect(f.timers.size).toBe(0); f.advance(1000); expect(f.offset()).toBe(1);
     f.context.paletteCycling = true; f.context.document.palette = [0, 1]; f.render(); expect(f.timers.size).toBe(0);
     f.context.document.palette = [0, 1, 2]; f.render(); f.advance(180); expect(f.offset()).toBe(0);
+  });
+
+  it('honors two Cycle toggles before repaint', () => {
+    const f = fixture(); f.context.paletteCycling = false; f.render(); const toggle = f.control(); toggle(); toggle(); f.render();
+    expect(f.context.paletteCycling).toBe(false); expect(f.timers.size).toBe(0);
+  });
+
+  it('stops the interval and clears the offset immediately when Cycle is disabled', () => {
+    const f = fixture(); f.render(); f.advance(150); f.control()();
+    expect(f.timers.size).toBe(0); expect(f.offset()).toBe(0); f.advance(100); expect(f.offset()).toBe(0);
+  });
+
+  it('starts a full step after off/on commands in the same render', () => {
+    const f = fixture(); f.render(); f.advance(60); const toggle = f.control(); toggle(); toggle(); f.render();
+    expect(f.context.paletteCycling).toBe(true); f.advance(99); expect(f.offset()).toBe(0); f.advance(1); expect(f.offset()).toBe(1);
+  });
+
+  it('retires a queued tick immediately through off/on before repaint', () => {
+    const f = fixture(); f.render(); const old = [...f.timers.values()][0].callback; const toggle = f.control();
+    toggle(); toggle(); const count = f.context.setPaletteOffset.mock.calls.length; old();
+    expect(f.context.setPaletteOffset).toHaveBeenCalledTimes(count); expect(f.offset()).toBe(0); f.render(); expect(f.timers.size).toBe(1);
+  });
+
+  it('starts a selected named cycle from zero with a full first step', () => {
+    const f = fixture(); f.render(); f.advance(160); f.select('other-cycle'); expect(f.offset()).toBe(0); expect(f.timers.size).toBe(0);
+    expect(f.context.setActivePaletteCycleId).toHaveBeenCalledWith('other-cycle'); f.render();
+    f.advance(99); expect(f.offset()).toBe(0); f.advance(1); expect(f.offset()).toBe(1);
+  });
+
+  it('refuses toggle and named selection after their document/asset visit retires', () => {
+    const f = fixture(); f.render(); f.advance(100); const old = f.control(); f.context.playbackVisit.current = false;
+    f.context.paletteCycleTimer.current = 999; old(); f.select('retired-choice');
+    expect(f.offset()).toBe(1); expect(f.context.paletteCycling).toBe(true); expect(f.context.paletteCycleTimer.current).toBe(999);
+    expect(f.context.setActivePaletteCycleId).not.toHaveBeenCalled(); f.unmount(); expect(f.context.paletteCycleTimer.current).toBe(999);
+  });
+
+  it('retires controls on unmount', () => {
+    const f = fixture(); f.render(); const old = f.control(); f.unmount(); const count = f.context.setPaletteOffset.mock.calls.length; old();
+    expect(f.context.setPaletteOffset).toHaveBeenCalledTimes(count); expect(f.timers.size).toBe(0);
   });
 });

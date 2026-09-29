@@ -337,7 +337,9 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const closeOnionSettings = () => { setOnionSettingsOpen(false); onionSettingsToggleRef.current?.focus({ preventScroll: true }); };
   const closeSymmetrySettings = () => { setSymmetrySettingsOpen(false); symmetrySettingsToggleRef.current?.focus({ preventScroll: true }); };
   const [wrapEditing, setWrapEditing] = useState(false);
-  const [paletteCycling, setPaletteCycling] = useState(false);
+  const [paletteTransport, setPaletteTransport, paletteTransportRef] = usePointerState({ playing: false });
+  const paletteCycling = paletteTransport.playing;
+  const paletteCycleTimer = useRef<number | undefined>(undefined);
   const [paletteOffset, setPaletteOffset] = useState(0);
   const [activePaletteCycleId, setActivePaletteCycleId] = useState<string>();
   const [terrainSetId, setTerrainSetId] = useState<string>();
@@ -552,11 +554,14 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const paletteCycleLength = activePaletteCycle ? activePaletteCycle.toIndex - activePaletteCycle.fromIndex + 1 : document.palette.length - 1;
   const paletteCycleStepMs = activePaletteCycle?.stepMs ?? 180;
   useEffect(() => {
-    if (!paletteCycling || document.palette.length <= 2) return;
+    if (!paletteCycling || document.palette.length <= 2 || readPlaying() === undefined) return;
     let active = true;
-    const timer = window.setInterval(() => { if (active) setPaletteOffset((value) => (value + 1) % paletteCycleLength); }, paletteCycleStepMs);
-    return () => { active = false; window.clearInterval(timer); };
-  }, [activePaletteCycle?.id, activePaletteCycle?.fromIndex, activePaletteCycle?.toIndex, activePaletteCycle?.direction, document.id, document.palette.length, paletteCycling, paletteCycleLength, paletteCycleStepMs]);
+    const timer = window.setInterval(() => {
+      if (active && readPlaying() !== undefined && paletteTransportRef.current === paletteTransport && paletteCycleTimer.current === timer) setPaletteOffset((value) => (value + 1) % paletteCycleLength);
+    }, paletteCycleStepMs);
+    paletteCycleTimer.current = timer;
+    return () => { active = false; window.clearInterval(timer); if (paletteCycleTimer.current === timer) paletteCycleTimer.current = undefined; };
+  }, [activePaletteCycle?.id, activePaletteCycle?.fromIndex, activePaletteCycle?.toIndex, activePaletteCycle?.direction, document.id, document.palette.length, paletteCycling, paletteCycleLength, paletteCycleStepMs, paletteTransport, paletteTransportRef, readPlaying]);
 
   useEffect(() => {
     if (!tilemap || !mapTileAnimations.length) { tileAnimationClockRef.current = undefined; setTileAnimationTimeMs(0); return; }
@@ -1968,6 +1973,20 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (resetDirection) setPlayDirection(1);
   };
 
+  const updatePalettePlayback = (playing: boolean) => {
+    // The timeline owns this document/asset visit even while its frames are paused.
+    if (readPlaying() === undefined) return false;
+    if (paletteCycleTimer.current !== undefined) window.clearInterval(paletteCycleTimer.current);
+    paletteCycleTimer.current = undefined;
+    setPaletteOffset(0);
+    setPaletteTransport({ playing });
+    return true;
+  };
+  const togglePaletteCycling = () => { updatePalettePlayback(!paletteTransportRef.current.playing); };
+  const selectPaletteCycle = (id: string) => {
+    if (updatePalettePlayback(paletteTransportRef.current.playing)) setActivePaletteCycleId(id);
+  };
+
   const beginFrameAction = () => {
     void cancelGesture();
     pauseFramePlayback();
@@ -2294,8 +2313,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         {sprite && <button className={wrapEditing ? 'is-active' : ''} aria-pressed={wrapEditing} onClick={() => setWrapEditing((value) => !value)} title="Preview and edit through repeated copies across opposite sprite edges"><Repeat2 size={14} /> Wrap edit</button>}
         {sprite && <label className="symmetry-mode-control"><FlipHorizontal2 size={14} /><span>Symmetry</span><select aria-label="Sprite symmetry mode" value={symmetry.mode} onChange={(event) => saveSymmetryMode(event.target.value as typeof symmetry.mode)}><option value="none">None</option><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option><option value="both">Both</option></select></label>}
         {sprite && <button ref={symmetrySettingsToggleRef} className={symmetrySettingsOpen ? 'is-active' : ''} aria-expanded={symmetrySettingsOpen} aria-controls="sprite-symmetry-settings" onClick={() => { setSymmetrySettingsOpen((open) => !open); setOnionSettingsOpen(false); }} title="Set exact half-pixel symmetry axes for this sprite"><SlidersHorizontal size={13} /> Symmetry setup</button>}
-        {sprite && <button className={paletteCycling ? 'is-active' : ''} aria-pressed={paletteCycling} onClick={() => { if (paletteCycling) setPaletteOffset(0); setPaletteCycling(!paletteCycling); }} title="Palette cycling preview"><Repeat2 size={14} /> Cycle</button>}
-        {paletteCycling && document.paletteCycles.length > 0 && <select aria-label="Active palette cycle" value={activePaletteCycle?.id} onChange={(event) => { setActivePaletteCycleId(event.target.value); setPaletteOffset(0); }} title="Named palette cycle">{document.paletteCycles.map((cycle) => <option key={cycle.id} value={cycle.id}>{cycle.name}</option>)}</select>}
+        {sprite && <button className={paletteCycling ? 'is-active' : ''} aria-pressed={paletteCycling} onClick={togglePaletteCycling} title="Palette cycling preview"><Repeat2 size={14} /> Cycle</button>}
+        {paletteCycling && document.paletteCycles.length > 0 && <select aria-label="Active palette cycle" value={activePaletteCycle?.id} onChange={(event) => selectPaletteCycle(event.target.value)} title="Named palette cycle">{document.paletteCycles.map((cycle) => <option key={cycle.id} value={cycle.id}>{cycle.name}</option>)}</select>}
         {tool === 'terrain' && <><select aria-label="Wang terrain tileset" value={terrainTileset?.id ?? ''} onChange={(event) => { if (!tilemap) return; setTerrainTilesetChoice({ documentId: document.id, mapId: tilemap.id, tilesetId: event.target.value }); setTerrainSetId(undefined); setTerrainColorId(undefined); }}><option value="" disabled>Terrain tileset</option>{wangTerrainTilesets.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select>{terrainTileset?.type === 'tileset' && <><select aria-label="Active Wang set" value={terrainSet?.id ?? ''} onChange={(event) => { setTerrainSetId(event.target.value); setTerrainColorId(undefined); }}><option value="" disabled>Wang set</option>{terrainTileset.wangSets.map((set) => <option key={set.id} value={set.id}>{set.name}</option>)}</select><select aria-label="Active Wang color" value={terrainColor?.id ?? ''} onChange={(event) => setTerrainColorId(Number(event.target.value))}><option value="" disabled>Terrain color</option>{terrainSet?.colors.map((color) => <option key={color.id} value={color.id}>{color.name}</option>)}</select><button className={terrainErase ? 'is-active' : ''} onClick={() => setTerrainErase((value) => !value)} title="Toggle terrain erase and neighbor repair"><Eraser size={13} /> {terrainErase ? 'Erase' : 'Paint'}</button></>}</>}
         {tilemap && tool !== 'terrain' && tool !== 'tile-object' && <CurrentMapTileControl
           document={document}
