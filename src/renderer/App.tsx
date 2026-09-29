@@ -216,7 +216,7 @@ import { CollisionShapeEditor } from "./components/CollisionShapeEditor";
 import { CollisionPointEditor } from "./components/CollisionPointEditor";
 import { IllustrationAnimationPanel } from "./components/IllustrationAnimationPanel";
 import { TileAnimationEditor } from "./components/TileAnimationEditor";
-import { TilesetTileChooser } from "./components/TilesetTileChooser";
+import { TilesetTileBrowser } from "./components/TilesetTileBrowser";
 import { InlineObjectNameEditor } from "./components/InlineObjectNameEditor";
 import { PixelAssetChooser } from "./components/PixelAssetChooser";
 import { TilesetSliceEditor } from "./components/TilesetSliceEditor";
@@ -4721,9 +4721,6 @@ function TilesetPanel({
     }
   };
   const sourceSprite = tileset.spriteAssetId ? document.pixelAssets[tileset.spriteAssetId] : undefined;
-  const displayedTileIds = imageCollection
-    ? collectionTileIds ?? []
-    : Array.from({ length: Math.min(tileCount, 256) }, (_, id) => id);
   const selectedTile = tileset.tiles[effectiveSelectedTileId] ?? (!imageCollection ? {
     id: effectiveSelectedTileId,
     sourceX: tileset.margin + effectiveSelectedTileId % tileset.columns * (tileset.tileWidth + tileset.spacing),
@@ -5085,16 +5082,17 @@ function TilesetPanel({
         });
       }} />}
       <div className="section-heading"><span>{imageCollection ? "Sparse tiles" : "Tiles"}</span><small>Select one to edit metadata</small></div>
-      <TilesetTileChooser
+      <TilesetTileBrowser
+        sourceKey={JSON.stringify([document.id, document.revision, tileset.id, tileset.revision, effectiveSelectedTileId])}
         sourceKind={imageCollection ? "image-collection" : "atlas"}
-        tileIds={displayedTileIds}
+        tileCount={tileCount}
+        collectionTileIds={collectionTileIds}
         selectedTileId={effectiveSelectedTileId}
         onSelect={(tileId) => {
           setSelectedTileId(tileId);
           setSelectedCollisionIds([]);
         }}
       />
-      {!imageCollection && tileCount > 256 && <small className="tileset-slice-summary">Showing the first 256 of {tileCount} tiles.</small>}
       <div className="tile-definition-editor">
         <div className="section-heading"><span>Tile {effectiveSelectedTileId}</span><small>{imageCollection && selectedSource ? `${selectedSource.rect.width} × ${selectedSource.rect.height}px source` : `${selectedTile.sourceX}, ${selectedTile.sourceY}`}</small></div>
         <label className="field"><span>Painting probability</span><ConfirmedNumberInput key={`${document.id}:${tileset.id}:${effectiveSelectedTileId}:probability`} aria-label={`Tile ${effectiveSelectedTileId} painting probability`} min={0} step={0.05} value={selectedTile.probability} onCommit={(probability) => updateTile({ probability }, "Change tile probability")} /></label>

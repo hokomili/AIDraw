@@ -81,23 +81,24 @@ describe("selected-tileset exact-ID chooser", () => {
     expect(markup.indexOf("<strong>300</strong>")).toBeLessThan(markup.indexOf("<strong>1022</strong>"));
   });
 
-  it("retains TilesetPanel fallback, cap, collision reset, variants, and guarded metadata wiring", async () => {
+  it("retains TilesetPanel fallback, bounded browsing, collision reset, variants, and guarded metadata wiring", async () => {
     const app = await readFile(new URL("../../src/renderer/App.tsx", import.meta.url), "utf8");
     const tilesetPanel = app.slice(app.indexOf("function TilesetPanel"), app.indexOf("function PalettePanel"));
     const chooserWiring = tilesetPanel.slice(
-      tilesetPanel.indexOf("<TilesetTileChooser"),
-      tilesetPanel.indexOf("/>", tilesetPanel.indexOf("<TilesetTileChooser")) + 2,
+      tilesetPanel.indexOf("<TilesetTileBrowser"),
+      tilesetPanel.indexOf("/>", tilesetPanel.indexOf("<TilesetTileBrowser")) + 2,
     );
-    expect(app).toContain('import { TilesetTileChooser } from "./components/TilesetTileChooser"');
+    expect(app).toContain('import { TilesetTileBrowser } from "./components/TilesetTileBrowser"');
     expect(tilesetPanel).toContain("const collectionTileIds = imageCollection ? imageCollectionTileIds(tileset) : undefined;");
     expect(tilesetPanel.includes(": collectionTileIds[0]")).toBe(true);
-    expect(tilesetPanel).toContain("Array.from({ length: Math.min(tileCount, 256) }, (_, id) => id)");
-    expect(chooserWiring).toContain("tileIds={displayedTileIds}");
+    expect(chooserWiring).toContain("tileCount={tileCount}");
+    expect(chooserWiring).toContain("collectionTileIds={collectionTileIds}");
+    expect(chooserWiring).toContain('sourceKey={JSON.stringify([document.id, document.revision, tileset.id, tileset.revision, effectiveSelectedTileId])}');
     expect(chooserWiring).toContain("selectedTileId={effectiveSelectedTileId}");
     expect(chooserWiring).toContain('sourceKind={imageCollection ? "image-collection" : "atlas"}');
     expect(chooserWiring).toContain("setSelectedTileId(tileId);");
     expect(chooserWiring).toContain("setSelectedCollisionIds([]);");
-    expect(tilesetPanel).toContain("Showing the first 256 of {tileCount} tiles.");
+    expect(tilesetPanel).not.toContain("Showing the first 256 of {tileCount} tiles.");
     expect(tilesetPanel).toContain("<TileVariantPreview document={document} tileset={tileset} selectedTileId={effectiveSelectedTileId}");
     expect(tilesetPanel).toContain("resolveTilesetTileSource(document, tileset, effectiveSelectedTileId)");
     expect(tilesetPanel).toContain("replaceImageCollectionTileMetadata(tileset, effectiveSelectedTileId, patch)");

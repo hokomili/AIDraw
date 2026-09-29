@@ -715,6 +715,12 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .tile-collision-delete { grid-column: span 2; min-height: var(--ui-hit-secondary); padding: 0 9px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border-radius: 7px; background: var(--coral-soft); color: var(--coral); font-size: var(--ui-type-caption); cursor: pointer; }
 .collision-shape-editor small, .collision-selection-note { font-size: var(--ui-type-caption); line-height: 1.4; }
 
+.tileset-tile-navigation { margin: 0 12px 5px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; align-items: end; }
+.tileset-tile-navigation button { min-width: 0; min-height: var(--ui-hit-secondary); padding: 4px 7px; border-radius: 7px; background: var(--teal-soft); color: #267f79; font-size: var(--ui-type-caption); white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+.tileset-tile-navigation button[aria-disabled="true"] { opacity: .45; cursor: default; }
+.tileset-tile-page { margin: 0 12px 7px; color: var(--muted); font-size: var(--ui-type-caption); line-height: 1.4; overflow-wrap: anywhere; }
+.tileset-tile-page[role="alert"] { color: var(--coral); }
+
 /* Point navigation renders one coordinate pair regardless of stored point count. */
 .collision-point-editor { min-width: 0; margin: 0 12px 8px; padding: 8px; display: grid; gap: 7px; border: 1px solid var(--border-soft); border-radius: 9px; background: #faf8f6; }
 .collision-point-editor > .section-heading { padding: 0; }
