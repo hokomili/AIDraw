@@ -15,6 +15,11 @@ vi.mock('react', async (original) => ({
   useMemo: (create: () => unknown) => create(),
   useCallback: (callback: unknown) => callback,
   useId: () => 'slice-review',
+  useLayoutEffect: (setup: () => (() => void) | undefined, deps: unknown[]) => {
+    const index = hooks.cursor++; const previous = hooks.values[index];
+    if (previous?.deps.every((value: unknown, i: number) => value === deps[i])) return;
+    previous?.cleanup?.(); const cleanup = setup(); hooks.values[index] = { deps, cleanup }; if (cleanup) hooks.cleanups.push(cleanup);
+  },
   useEffect: (setup: () => (() => void) | undefined) => {
     const index = hooks.cursor++;
     if (hooks.values[index]) return;
@@ -33,7 +38,7 @@ function fixture() {
   const sourceSprite = createPixelSprite('Sheet', 32, 16);
   const tileset = createPixelTileset('Tiles', sourceSprite.id, 16, 16, 2, 1);
   let resolve!: (value: boolean) => void; let reject!: (error: Error) => void;
-  const onCommit = vi.fn(() => new Promise<boolean>((yes, no) => { resolve = yes; reject = no; }));
+  const onCommit = vi.fn<Parameters<typeof TilesetSliceEditor>[0]['onCommit']>(() => new Promise<boolean>((yes, no) => { resolve = yes; reject = no; }));
   const props = { palette: [], tileset, sourceSprite, selectedTileId: 0, onCommit };
   const render = () => {
     hooks.cursor = 0;
@@ -44,11 +49,43 @@ function fixture() {
   };
   render().fields[0].onChange({ target: { value: '8' } });
   render().review.onAcknowledgedChange(true);
-  return { render, onCommit, resolve: (value: boolean) => resolve(value), reject: () => reject(new Error('Reply lost')) };
+  return { props, render, onCommit, resolve: (value: boolean) => resolve(value), reject: () => reject(new Error('Reply lost')) };
 }
 const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
 
 describe('re-slice pending review', () => {
+  it.each(['geometry', 'remap', 'acknowledgment', 'reset'])('refuses an old Apply after changing %s before repaint', (kind) => {
+    const f = fixture(); const view = f.render();
+    if (kind === 'geometry') view.fields[0].onChange({ target: { value: '4' } });
+    if (kind === 'remap') view.review.onRemapChange('tile-id');
+    if (kind === 'acknowledgment') { f.props.tileset.tiles[0] = { id: 0, sourceX: 0, sourceY: 0, probability: 1, animation: [], collisions: [], properties: { kept: true } }; const reviewed = f.render(); reviewed.review.onAcknowledgedChange(true); const accepted = f.render(); expect(accepted.review.requiresAcknowledgement).toBe(true); accepted.review.onAcknowledgedChange(false); accepted.review.onApply(); expect(f.onCommit).not.toHaveBeenCalled(); return; }
+    if (kind === 'reset') view.review.onReset();
+    view.review.onApply(); expect(f.onCommit).not.toHaveBeenCalled();
+  });
+  it.each([2, 3])('keeps blank field %i unavailable instead of planning zero', (index) => {
+    const f = fixture(); f.render().fields[index].onChange({ target: { value: '' } }); const view = f.render(); expect(view.review.result.kind).toBe('error'); view.review.onApply(); expect(f.onCommit).not.toHaveBeenCalled();
+  });
+  it('retires undispatched Apply and field callbacks after unmount', () => {
+    const f = fixture(); const view = f.render(); hooks.cleanups.forEach((cleanup) => cleanup()); const before = hooks.updates;
+    view.review.onApply(); view.fields[0].onChange({ target: { value: '4' } }); view.review.onReset(); expect(f.onCommit).not.toHaveBeenCalled(); expect(hooks.updates).toBe(before);
+  });
+  it('requires the changed plan to render before acknowledgment and Apply can admit it', async () => {
+    const f = fixture(); f.props.tileset.tiles[0] = { id: 0, sourceX: 0, sourceY: 0, probability: 1, animation: [], collisions: [], properties: { kept: true } };
+    const old = f.render(); old.fields[0].onChange({ target: { value: '4' } }); old.review.onAcknowledgedChange(true); old.review.onApply(); expect(f.onCommit).not.toHaveBeenCalled();
+    const next = f.render(); expect(next.review.requiresAcknowledgement).toBe(true); expect(next.review.acknowledged).toBe(false); next.review.onAcknowledgedChange(true); next.review.onApply();
+    expect(f.onCommit).toHaveBeenCalledOnce(); expect(f.onCommit.mock.calls[0][0].tileWidth).toBe(4); f.resolve(true); await flush();
+  });
+  it.each(['tileset', 'source sprite'])('retires old review, input and Reset callbacks after %s changes', (kind) => {
+    const f = fixture(); const old = f.render();
+    if (kind === 'tileset') f.props.tileset = { ...f.props.tileset, revision: 1 };
+    else f.props.sourceSprite = { ...f.props.sourceSprite, revision: 1, width: 64 };
+    f.render(); const updates = hooks.updates; old.fields[0].onChange({ target: { value: '4' } }); old.review.onAcknowledgedChange(true); old.review.onReset(); old.review.onApply();
+    expect(f.onCommit).not.toHaveBeenCalled(); expect(hooks.updates).toBe(updates); expect(f.render().fields[0].value).toBe('8');
+  });
+  it('retains a current review on refusal and clears its message on a deliberate new draft', async () => {
+    const f = fixture(); const pending = f.render().review.onApply(); f.resolve(false); await pending; expect(f.render().error).toMatch(/not applied.*retained/);
+    f.render().fields[0].onChange({ target: { value: '4' } }); expect(f.render().error).toBeUndefined(); expect(f.render().fields[0].value).toBe('4');
+  });
   it('holds the exact reviewed inputs and allows only one submit before a repaint', async () => {
     const f = fixture(); const before = f.render();
     before.review.onApply(); before.review.onApply();

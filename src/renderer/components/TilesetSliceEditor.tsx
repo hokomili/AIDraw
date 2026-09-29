@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PixelDocument, PixelSprite, PixelTileset } from '@aidraw/core';
 
 import {
@@ -29,6 +29,7 @@ function draftFor(tileset: PixelTileset): SliceDraft {
 }
 
 function parsedLayout(draft: SliceDraft): TilesetSliceLayout {
+  if (Object.values(draft).some((value) => !value.trim())) throw new Error('Enter all four slice values before reviewing the new grid.');
   return {
     tileWidth: Number(draft.tileWidth),
     tileHeight: Number(draft.tileHeight),
@@ -106,13 +107,16 @@ export function TilesetSliceReview({
 }
 
 export function TilesetSliceEditor({ palette, tileset, sourceSprite, selectedTileId, onCommit }: TilesetSliceEditorProps) {
-  const [draft, setDraft] = useState<SliceDraft>(() => draftFor(tileset));
-  const [remap, setRemap] = useState<TilesetMetadataRemap>('source-position');
-  const [acknowledgedReview, setAcknowledgedReview] = useState<string>();
+  const [draft, setDraft, draftRef] = usePointerState<SliceDraft>(draftFor(tileset));
+  const [remap, setRemap, remapRef] = usePointerState<TilesetMetadataRemap>('source-position');
+  const [acknowledgedReview, setAcknowledgedReview, acknowledgedReviewRef] = usePointerState<string | undefined>(undefined);
   const [pending, setPending, pendingRef] = usePointerState(false);
   const [commitError, setCommitError] = useState<string>();
   const mounted = useRef(true);
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const sourceKey = tilesetSliceReviewIdentity(tileset, sourceSprite, draftFor(tileset), 'source-position');
+  const sourceRef = useRef(sourceKey);
+  useLayoutEffect(() => { sourceRef.current = sourceKey; }, [sourceKey]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const patternId = useId().replaceAll(':', '');
   const legendId = `${patternId}-legend`;
@@ -148,8 +152,12 @@ export function TilesetSliceEditor({ palette, tileset, sourceSprite, selectedTil
   // Bind the acknowledgement to the reviewed inputs in the same render. An
   // external source/metadata change must disable Apply before any effect runs.
   const reviewIdentity = tilesetSliceReviewIdentity(tileset, sourceSprite, draft, remap);
+  const renderedReview = useRef(reviewIdentity);
+  useLayoutEffect(() => { renderedReview.current = reviewIdentity; }, [reviewIdentity]);
+  const currentReview = () => mounted.current && sourceRef.current === sourceKey && renderedReview.current === reviewIdentity
+    && tilesetSliceReviewIdentity(tileset, sourceSprite, draftRef.current, remapRef.current) === reviewIdentity;
   const acknowledged = acknowledgedReview === reviewIdentity;
-  const setAcknowledged = (value: boolean) => { if (!pendingRef.current) setAcknowledgedReview(value ? reviewIdentity : undefined); };
+  const setAcknowledged = (value: boolean) => { if (!pendingRef.current && currentReview()) setAcknowledgedReview(value ? reviewIdentity : undefined); };
 
   const selectedTile = tileset.tiles[selectedTileId] ?? {
     sourceX: tileset.margin + selectedTileId % tileset.columns * (tileset.tileWidth + tileset.spacing),
@@ -160,12 +168,12 @@ export function TilesetSliceEditor({ palette, tileset, sourceSprite, selectedTil
   const currentGridHeight = tileset.rows * (tileset.tileHeight + tileset.spacing) - tileset.spacing;
   const draftGridWidth = draftTileset.columns * (draftTileset.tileWidth + draftTileset.spacing) - draftTileset.spacing;
   const draftGridHeight = draftTileset.rows * (draftTileset.tileHeight + draftTileset.spacing) - draftTileset.spacing;
-  const setField = (field: keyof SliceDraft, value: string) => { if (pendingRef.current) return; setDraft((current) => ({ ...current, [field]: value })); setAcknowledged(false); };
+  const setField = (field: keyof SliceDraft, value: string) => { if (!mounted.current || sourceRef.current !== sourceKey || pendingRef.current) return; setDraft((current) => ({ ...current, [field]: value })); setAcknowledgedReview(undefined); setCommitError(undefined); };
   const apply = async () => {
-    if (pendingRef.current || !plan || !layoutChanged || (requiresAcknowledgement && !acknowledged)) return;
+    if (pendingRef.current || !currentReview() || !plan || !layoutChanged || (requiresAcknowledgement && acknowledgedReviewRef.current !== reviewIdentity)) return;
     const nextSelected = plan.mapTileId(selectedTileId) ?? Math.min(selectedTileId, plan.tileset.columns * plan.tileset.rows - 1);
     setPending(true); setCommitError(undefined);
-    try { await onCommit(plan.tileset, nextSelected, plan.impact); }
+    try { if (!await onCommit(plan.tileset, nextSelected, plan.impact) && mounted.current) setCommitError('The re-slice was not applied. Your draft and review are retained.'); }
     catch { if (mounted.current) setCommitError('The re-slice could not be confirmed. Check the tileset before trying again.'); }
     finally { if (mounted.current) setPending(false); }
   };
@@ -203,9 +211,9 @@ export function TilesetSliceEditor({ palette, tileset, sourceSprite, selectedTil
       requiresAcknowledgement={requiresAcknowledgement}
       acknowledged={acknowledged}
       pending={pending}
-      onRemapChange={(nextRemap) => { if (pendingRef.current) return; setRemap(nextRemap); setAcknowledged(false); }}
+      onRemapChange={(nextRemap) => { if (!mounted.current || sourceRef.current !== sourceKey || pendingRef.current) return; setRemap(nextRemap); setAcknowledgedReview(undefined); setCommitError(undefined); }}
       onAcknowledgedChange={setAcknowledged}
-      onReset={() => { if (pendingRef.current) return; setDraft(draftFor(tileset)); setAcknowledged(false); }}
+      onReset={() => { if (!mounted.current || sourceRef.current !== sourceKey || pendingRef.current) return; setDraft(draftFor(tileset)); setAcknowledgedReview(undefined); setCommitError(undefined); }}
       onApply={apply}
       radioName={`${patternId}-remap`}
     />
