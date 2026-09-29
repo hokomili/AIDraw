@@ -455,7 +455,7 @@ function validatePublicRuns(runs: Array<{ x: number; y: number; length: number }
 const PublicPixelCelRegionSchema = z.object({
   kind: z.literal('pixel.cel.region').describe('Paint compact indexed runs into one observed sprite cel.'),
   spriteId: z.string().min(1).describe('Exact observed sprite asset ID.'),
-  celId: z.string().min(1).describe('Exact observed cel ID owned by spriteId.'),
+  celId: z.string().min(1).describe('Exact observed unlinked cel ID owned by spriteId. Follow linkedToCelId to its source and observe that revision, or explicitly unlink the exposure before editing.'),
   runs: z.array(z.object({ ...PublicRunPositionShape, index: z.number().int().min(0).max(255).describe('Observed palette index; 0 is transparent.') }).strict()).min(1).max(65_536),
   expectedRevision: z.number().int().nonnegative().describe('Exact observed cel revision.'),
 }).strict().superRefine(({ runs }, context) => validatePublicRuns(runs, context));

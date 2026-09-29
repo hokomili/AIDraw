@@ -124,6 +124,8 @@ Ordinary committed operation retries pass public admission and strict input-shap
 
 Pixel and tile changes can use exact coordinate arrays or compact row runs:
 
+For `pixel.cel.set` and `pixel.cel.region`, address an unlinked cel that owns its pixels. Follow `linkedToCelId` to the source and observe that cel's revision, or explicitly unlink the exposure before editing it. A direct write to a linked exposure is refused without changing the transaction's artwork; it is not redirected to a different entity.
+
 ```json
 { "kind": "pixel.cel.region", "spriteId": "sprite", "celId": "cel", "runs": [{ "x": 0, "y": 0, "length": 64, "index": 3 }], "expectedRevision": 4 }
 ```

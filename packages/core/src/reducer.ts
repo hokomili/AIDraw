@@ -743,6 +743,7 @@ function applyOperation(
       const cel = Object.hasOwn(sprite.cels, operation.celId) ? sprite.cels[operation.celId] : undefined;
       if (!cel) throw new Error(`Cel ${operation.celId} does not exist`);
       assertRevision(cel, operation.expectedRevision, operationIndex);
+      if (cel.linkedToCelId) throw new TransactionConflictError({ operationIndex, entityId: cel.id, message: `Linked cel ${cel.id} shares pixel data. Edit its source cel or unlink the exposure before changing pixels.`, retryable: false });
       assertSpriteCoordinates(sprite, operation.changes);
       assertPaletteIndicesExist(operation.changes.map((change) => change.index), pixel.palette.length, 'Pixel change');
       const inverse = writePixels(cel, operation.changes);
@@ -763,6 +764,7 @@ function applyOperation(
       const cel = Object.hasOwn(sprite.cels, operation.celId) ? sprite.cels[operation.celId] : undefined;
       if (!cel) throw new Error(`Cel ${operation.celId} does not exist`);
       assertRevision(cel, operation.expectedRevision, operationIndex);
+      if (cel.linkedToCelId) throw new TransactionConflictError({ operationIndex, entityId: cel.id, message: `Linked cel ${cel.id} shares pixel data. Edit its source cel or unlink the exposure before changing pixels.`, retryable: false });
       assertSpriteCoordinates(sprite, operation.runs);
       assertPaletteIndicesExist(operation.runs.map((run) => run.index), pixel.palette.length, 'Pixel region');
       const inverse = writePixelRuns(cel, operation.runs);
