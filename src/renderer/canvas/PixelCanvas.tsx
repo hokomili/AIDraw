@@ -2135,7 +2135,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const toggleCelExposureLink = async (layerId: string, targetFrameId: string) => {
-    if (!sprite) return;
+    if (!sprite || currentTimelineSprite() !== sprite) return false;
     const layer = sprite.layers[layerId]; const raw = pixelRawCelForFrame(sprite, layerId, targetFrameId); const linked = Boolean(raw?.linkedToCelId);
     if (!layer || layer.type !== 'pixel' || !raw) { notify('That cel exposure is unavailable.', 'warning'); return; }
     if (!isWritableSpriteLayer(sprite, layerId)) { notify('Show and unlock the pixel layer and its parent groups before changing its cel exposure.', 'warning'); return; }

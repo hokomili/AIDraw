@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
-import { CanvasTransactionSchema, HUMAN_ACTOR, applyTransaction, createId, createPixelDocument, duplicatePixelFrame, nowIso, pixelCelName, pixelRawCelForFrame, reorderPixelFrame, pixelFramePaletteOverride, setPixelFramePaletteOverride, pixelAnimationFrames, type CanvasOperation, type PixelDocument, type PixelSprite } from '@aidraw/core';
+import { CanvasTransactionSchema, HUMAN_ACTOR, applyTransaction, createId, createPixelDocument, duplicatePixelFrame, nowIso, pixelCelName, pixelRawCelForFrame, reorderPixelFrame, pixelFramePaletteOverride, setPixelFramePaletteOverride, pixelAnimationFrames, setPixelCelLinked, type CanvasOperation, type PixelDocument, type PixelSprite } from '@aidraw/core';
 import { animationAdvisoryDirection } from '../../src/renderer/animation-tag-timeline';
+import { isWritableSpriteLayer } from '../../src/common/sprite-layer-access';
 import { planSpriteFrameCelLink } from '../../src/common/sprite-frame-cel-link';
 import { paletteColorWithRgb } from '../../src/common/palette-color';
 import { createSpriteFrameActionGuard } from '../../src/renderer/sprite-frame-action';
@@ -39,12 +40,12 @@ function fixture() {
       apply, notify, cancelGesture, pauseFramePlayback, setFrameId: (id: string) => { selection = id; },
       nowIso, createId, HUMAN_ACTOR, pixelCelName, celFor: pixelRawCelForFrame, duplicatePixelFrame, reorderPixelFrame,
       readFrameId: () => selection, readPlaying: () => mountedRef.current ? false : undefined, selectedTagId: undefined, pingPong: false, pixelAnimationFrames, animationAdvisoryDirection,
-      setPlaying: vi.fn(), setPlayDirection: vi.fn(), setSelectedTagSelection: vi.fn(), setTagDraftState: vi.fn(), pixelIndex: 1, structuredClone, pixelFramePaletteOverride, setPixelFramePaletteOverride, paletteColorWithRgb, planSpriteFrameCelLink,
+      setPlaying: vi.fn(), setPlayDirection: vi.fn(), setSelectedTagSelection: vi.fn(), setTagDraftState: vi.fn(), pixelIndex: 1, structuredClone, pixelFramePaletteOverride, setPixelFramePaletteOverride, paletteColorWithRgb, planSpriteFrameCelLink, setPixelCelLinked, pixelRawCelForFrame, isWritableSpriteLayer,
     };
     const nextScope = JSON.stringify([document.id, document.activeAssetId, sprite.id]);
     if (scope !== nextScope) { frameActions?.detach(); scope = nextScope; frameActions = evaluate('frameActions', context); frameActions!.attach(); }
     context.frameActions = frameActions;
-    for (const name of ['currentTimelineSprite', 'beginFrameAction', 'isCurrentFrameSource', 'beginFrameEdit', 'selectFrame', 'addFrame', 'duplicateFrame', 'deleteFrame', 'moveFrame', 'toggleCelLink', 'togglePaletteOverride', 'changeOverrideColor', 'toggleFramePlayback', 'selectAnimationTag', 'openTagDialog']) {
+    for (const name of ['currentTimelineSprite', 'beginFrameAction', 'isCurrentFrameSource', 'beginFrameEdit', 'selectFrame', 'addFrame', 'duplicateFrame', 'deleteFrame', 'moveFrame', 'toggleCelLink', 'togglePaletteOverride', 'changeOverrideColor', 'toggleFramePlayback', 'selectAnimationTag', 'openTagDialog', 'toggleCelExposureLink']) {
       if (expressions.has(name)) context[name] = evaluate(name, context);
     }
     return { run: (action: Action) => action === 'duplicate' ? context.duplicateFrame() as Promise<void> : context.addFrame(action === 'linked') as Promise<void>,
@@ -67,6 +68,30 @@ function fixture() {
 }
 
 describe('sprite frame creation confirmation', () => {
+  it('keeps an explicit cel exposure target independent of the selected frame', async () => {
+    const f = fixture(); const original = f.selection(); const first = f.render().run('add'); f.commit(0); await first;
+    const target = f.selection(); const sprite = f.state.snapshot.activeDocument.pixelAssets[f.initial.activeAssetId] as PixelSprite;
+    f.render().select(original);
+    const pending = f.render().action('toggleCelExposureLink', sprite.layerIds[0], target);
+    expect(f.commit(1)).toBeDefined(); await pending;
+    const current = f.state.snapshot.activeDocument.pixelAssets[sprite.id] as PixelSprite;
+    expect(pixelRawCelForFrame(current, sprite.layerIds[0], target)?.linkedToCelId).toBe(pixelRawCelForFrame(current, sprite.layerIds[0], original)?.id);
+    expect(f.selection()).toBe(original);
+  });
+  it.each(['asset', 'document', 'source', 'unmount'])('refuses a retained cel exposure request after live %s changes', async (change) => {
+    const f = fixture(); const first = f.render().run('add'); f.commit(0); await first;
+    const target = f.selection(); const sprite = f.state.snapshot.activeDocument.pixelAssets[f.initial.activeAssetId] as PixelSprite;
+    const view = f.render();
+    if (change === 'asset') f.state.snapshot.activeDocument = { ...f.state.snapshot.activeDocument, activeAssetId: 'other-asset' };
+    if (change === 'document') f.state.snapshot.activeDocument = createPixelDocument('sprite');
+    if (change === 'source') f.state.snapshot.activeDocument = structuredClone(f.state.snapshot.activeDocument);
+    if (change === 'unmount') f.unmount();
+    f.cancelGesture.mockClear(); const pending = view.action('toggleCelExposureLink', sprite.layerIds[0], target);
+    const dispatched = f.apply.mock.calls.length;
+    if (f.requests[1]) f.requests[1].resolve(false);
+    await pending; expect(dispatched).toBe(1); expect(f.cancelGesture).not.toHaveBeenCalled();
+  });
+
   it('ignores removed frame/tag targets without superseding a pending creation', async () => {
     const f = fixture(); const view = f.render(); const pending = view.run('add'); f.cancelGesture.mockClear(); f.pauseFramePlayback.mockClear();
     view.select('missing-frame'); await view.action('selectAnimationTag', 'missing-tag');
