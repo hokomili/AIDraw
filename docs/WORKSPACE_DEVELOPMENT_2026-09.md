@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Reviewed approval-card actions
+
+Each workspace approval card serializes its offered decisions and binds admission to the displayed job, actor, timestamps and review. Changed, unavailable, expired or unoffered choices produce feedback before dispatch. Confirmed resolution consumes that review while the workspace catches up; another card remains independently usable. Missing, still-waiting, mismatched and uncertain replies cannot masquerade as a successful grant. Changed-review or unmounted completion is retired without replay. The card keeps its exact path, fields, expiry and folder-trust explanation. Service resolution remains authoritative; renderer source checks add no new IPC authority or atomic review-version contract.
+
 ### Current approval resolution
 
 The job service checks the current approval envelope, finite expiry and offered decision at resolution time. A deadline reached before its timer callback still cancels the request with the existing approval_timeout result and clears its timer; missing/invalid envelopes and unoffered choices reject before an approval event. Current allow-once, session trust, persistent trust and Deny preserve their existing single-resolution behavior. This does not change folder trust scope or file execution authority.
@@ -851,3 +855,6 @@ September 29 Activity history request ownership: ten focused actual-hook/store a
 
 
 September 29 approval-resolution boundary: seven of 12 new service cases fail on predecessor 726c041 (three clock-advanced requests still queue, three unoffered choices accept, and the missing-envelope case accepts before its later malformed-expiry assertion). All 12 now pass with three selected existing MCP approval/folder-trust cases, for 15 focused passes; the other 69 collected cases are skipped by the selected filter. Typecheck, targeted lint and portability (854 tracked plus one new file) pass. Fake-clock cases deliberately advance wall time without running expiry timers and preserve ordinary timer expiry/current-decision controls. No real file authority, native approval or installed-client acceptance is claimed by the in-process service cases.
+
+
+September 29 approval-card ownership: 17 focused real-hook/store and wiring cases pass with typecheck, targeted lint and portability (855 tracked plus two new files). All four offered decisions are checked against competing clicks and consumed reviews; changed target/actor/options/version, expiry/unavailability, uncertain/missing/waiting/mismatched/expired replies, changed-review completion and cleanup are covered. The existing exact review fields and all four button routes are retained by source wiring. These checks use a mocked resolve transport and do not grant actual file/folder authority. Native approval interaction, focus, assistive and IPC acceptance remain deferred.

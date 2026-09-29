@@ -1016,3 +1016,5 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 
 .engine-action-error { margin: 8px 13px; color: var(--coral); font-size: var(--ui-type-label); }
 .engine-action-error p { margin: 0 0 6px; overflow-wrap: anywhere; }
+
+.approval-card > .checkpoint-action-error { margin: 8px 0; }

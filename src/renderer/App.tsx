@@ -4,6 +4,7 @@ import { useCheckpointActions } from "./use-checkpoint-actions";
 import { useInterchangeReports } from "./use-interchange-reports";
 import { useEngineControls } from "./use-engine-controls";
 import { useActivityActions } from "./use-activity-actions";
+import { useJobApproval } from "./use-job-approval";
 import { useSourceDrag } from "./use-source-drag";
 import { applyPaletteSelectionEdit } from "./palette-selection-action";
 import { paletteSelectionIndex } from "../common/palette-selection-index";
@@ -80,6 +81,7 @@ import {
 } from "lucide-react";
 import type {
   AIDrawDocument,
+  AsyncJob,
   CanvasOperation,
   IllustrationDocument,
   IllustrationLayer,
@@ -5670,58 +5672,10 @@ function DocumentActivityPanel({ document }: { document: AIDrawDocument }) {
   </>;
 }
 
-function ActivityPanel() {
-  const snapshot = useEditorStore((state) => state.snapshot);
-  const document = snapshot?.activeDocument;
-  const sessions = snapshot?.mcp.sessions ?? [];
-  const controls = useEngineControls();
-  const setupResult = controls.setup;
-  const engine = controls.engine;
-  if (!document) return null;
+function JobApprovalCard({ job }: { job: AsyncJob }) {
+  const approval = useJobApproval(job);
   return (
-    <div className="activity-panel">
-      <div className="agent-status-card">
-        <div className="agent-status-icon">
-          <Bot size={19} />
-        </div>
-        <div>
-          <strong>Headless agent engine</strong>
-          <small>
-            {snapshot?.mcp.running
-              ? `Listening at ${snapshot.mcp.url}`
-              : "Starting local MCP…"}
-          </small>
-        </div>
-      </div>
-      <div className="engine-policy" aria-busy={Boolean(controls.enginePending)}>
-        <span>
-          <strong>Editor-independent</strong>
-          <small>
-            Closing this window keeps documents, MCP, and traces running.
-          </small>
-        </span>
-        <button
-          disabled={Boolean(controls.enginePending) || !engine?.startAtLoginSupported}
-          aria-pressed={engine?.startsAtLogin}
-          onClick={() => void controls.toggleLogin()}
-        >
-          {controls.enginePending === "refresh" ? "Checking…" : controls.enginePending === "toggle" ? "Updating…" : engine?.startsAtLogin ? "Starts at login" : "Start at login"}
-        </button>
-      </div>
-      {controls.engineError && <div className="engine-action-error" role="alert"><p>{controls.engineError}</p><button className="report-refresh" disabled={Boolean(controls.enginePending)} onClick={controls.refresh}>{controls.enginePending ? "Refreshing…" : "Refresh status"}</button></div>}
-      <div className="connection-actions">
-        <select aria-label="Agent client" value={controls.client} disabled={controls.configuring || Boolean(setupResult)} onChange={(event) => controls.selectClient(event.target.value)}>
-          {AGENT_CLIENTS.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}
-        </select>
-        <button disabled={controls.configuring || Boolean(setupResult)} onClick={() => void controls.showSetup()}>
-          <Bot size={13} /> {controls.configuring ? "Preparing…" : "Show setup"}
-        </button>
-      </div>
-      {controls.setupError && <p className="checkpoint-action-error" role="alert">{controls.setupError}</p>}
-      {(snapshot?.jobs ?? [])
-        .filter((job) => job.status === "waiting-for-user")
-        .map((job) => (
-          <div className="approval-card" key={job.id}>
+          <div className="approval-card" aria-busy={Boolean(approval.pending)}>
             <div className="approval-heading">
               <span
                 className="actor-avatar"
@@ -5772,19 +5726,24 @@ function ActivityPanel() {
                   files still require approval.
                 </div>
               )}
+            {approval.error && <p className="checkpoint-action-error" role="alert">{approval.error}</p>}
+            {approval.pending && <small role="status">Sending decision…</small>}
+            {approval.settled && !approval.error && <small role="status">Decision recorded. Waiting for the job to update…</small>}
             <div className="approval-actions">
               {job.approval?.options.includes("deny") && (
                 <button
-                  onClick={() => void window.aidraw.resolveJob(job.id, "deny")}
+                  disabled={Boolean(approval.pending) || approval.settled}
+                  onClick={() => void approval.resolve("deny")}
                 >
                   Deny
                 </button>
               )}
               {job.approval?.options.includes("allow-once") && (
                 <button
+                  disabled={Boolean(approval.pending) || approval.settled}
                   className="approve"
                   onClick={() =>
-                    void window.aidraw.resolveJob(job.id, "allow-once")
+                    void approval.resolve("allow-once")
                   }
                 >
                   Allow once
@@ -5792,9 +5751,10 @@ function ActivityPanel() {
               )}
               {job.approval?.options.includes("allow-session") && (
                 <button
+                  disabled={Boolean(approval.pending) || approval.settled}
                   className="trust"
                   onClick={() =>
-                    void window.aidraw.resolveJob(job.id, "allow-session")
+                    void approval.resolve("allow-session")
                   }
                 >
                   Trust this session
@@ -5802,9 +5762,10 @@ function ActivityPanel() {
               )}
               {job.approval?.options.includes("allow-always") && (
                 <button
+                  disabled={Boolean(approval.pending) || approval.settled}
                   className="trust"
                   onClick={() =>
-                    void window.aidraw.resolveJob(job.id, "allow-always")
+                    void approval.resolve("allow-always")
                   }
                 >
                   Always trust folder
@@ -5812,7 +5773,58 @@ function ActivityPanel() {
               )}
             </div>
           </div>
-        ))}
+  );
+}
+
+function ActivityPanel() {
+  const snapshot = useEditorStore((state) => state.snapshot);
+  const document = snapshot?.activeDocument;
+  const sessions = snapshot?.mcp.sessions ?? [];
+  const controls = useEngineControls();
+  const setupResult = controls.setup;
+  const engine = controls.engine;
+  if (!document) return null;
+  return (
+    <div className="activity-panel">
+      <div className="agent-status-card">
+        <div className="agent-status-icon">
+          <Bot size={19} />
+        </div>
+        <div>
+          <strong>Headless agent engine</strong>
+          <small>
+            {snapshot?.mcp.running
+              ? `Listening at ${snapshot.mcp.url}`
+              : "Starting local MCP…"}
+          </small>
+        </div>
+      </div>
+      <div className="engine-policy" aria-busy={Boolean(controls.enginePending)}>
+        <span>
+          <strong>Editor-independent</strong>
+          <small>
+            Closing this window keeps documents, MCP, and traces running.
+          </small>
+        </span>
+        <button
+          disabled={Boolean(controls.enginePending) || !engine?.startAtLoginSupported}
+          aria-pressed={engine?.startsAtLogin}
+          onClick={() => void controls.toggleLogin()}
+        >
+          {controls.enginePending === "refresh" ? "Checking…" : controls.enginePending === "toggle" ? "Updating…" : engine?.startsAtLogin ? "Starts at login" : "Start at login"}
+        </button>
+      </div>
+      {controls.engineError && <div className="engine-action-error" role="alert"><p>{controls.engineError}</p><button className="report-refresh" disabled={Boolean(controls.enginePending)} onClick={controls.refresh}>{controls.enginePending ? "Refreshing…" : "Refresh status"}</button></div>}
+      <div className="connection-actions">
+        <select aria-label="Agent client" value={controls.client} disabled={controls.configuring || Boolean(setupResult)} onChange={(event) => controls.selectClient(event.target.value)}>
+          {AGENT_CLIENTS.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}
+        </select>
+        <button disabled={controls.configuring || Boolean(setupResult)} onClick={() => void controls.showSetup()}>
+          <Bot size={13} /> {controls.configuring ? "Preparing…" : "Show setup"}
+        </button>
+      </div>
+      {controls.setupError && <p className="checkpoint-action-error" role="alert">{controls.setupError}</p>}
+      {(snapshot?.jobs ?? []).filter((job) => job.status === "waiting-for-user").map((job) => <JobApprovalCard key={job.id} job={job} />)}
       {sessions.map((session) => (
         <div className="presence-row" key={session.actor.id}>
           <span
