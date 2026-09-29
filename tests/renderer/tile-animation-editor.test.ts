@@ -37,6 +37,12 @@ function manager(overrides: Partial<Parameters<typeof TileAnimationFrameManager>
   });
 }
 
+function managerTree(props: Parameters<typeof TileAnimationFrameManager>[0]) {
+  let tree: ReactElement | undefined;
+  function Capture() { tree = TileAnimationFrameManager(props); return null; }
+  renderToStaticMarkup(createElement(Capture)); return tree;
+}
+
 afterEach(() => vi.unstubAllGlobals());
 
 describe('selected-tile animation editor presentation', () => {
@@ -66,7 +72,7 @@ describe('selected-tile animation editor presentation', () => {
     const changes: Array<[typeof frames, string]> = [];
     const dragged: Array<number | undefined> = [];
     const dropped: Array<number | undefined> = [];
-    const tree = TileAnimationFrameManager({
+    const tree = managerTree({
       tileId: 300,
       animation: frames,
       tileCount: 3,
@@ -92,8 +98,9 @@ describe('selected-tile animation editor presentation', () => {
     (byLabel('Add animation frame for tile 300').props.onClick as () => void)();
     (byLabel('Animation frame 2 tile ID').props.onChange as (event: { currentTarget: { value: string } }) => void)({ currentTarget: { value: '0' } });
     (byLabel('Animation frame 2 duration in milliseconds').props.onCommit as (value: number) => void)(60_000);
-    (byLabel('Move animation frame 2 up').props.onClick as () => void)();
-    (byLabel('Move animation frame 2 down').props.onClick as () => void)();
+    const moveEvent = { currentTarget: { closest: () => null, ownerDocument: { activeElement: null } } };
+    (byLabel('Move animation frame 2 up').props.onClick as (event: typeof moveEvent) => void)(moveEvent);
+    (byLabel('Move animation frame 2 down').props.onClick as (event: typeof moveEvent) => void)(moveEvent);
     (byLabel('Delete animation frame 2, tile 300').props.onClick as () => void)();
 
     const transferValues = new Map<string, string>();

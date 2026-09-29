@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Confirmed tile-animation reorder focus
+
+Move up/down retains a focusable initiating button while its transaction is pending. On confirmed success and the matching displayed frame order, focus follows the moved frame's same-direction action. At a boundary it lands on the frame card instead of the opposite action. Refusal, changed focus, unmount, detached lists or a different resulting order cancel recovery; confirmation alone never changes canonical animation. Pointer activation that did not own focus cannot claim it.
+
 ### Map-object selection buttons
 
 Each map-object row has a named native selection button with its selected state. Tab and Enter/Space can reach and select shapes or tile objects, including inspection on locked/hidden layers. Selection checks the current document/revision/asset, mounted owner and object membership; it does not mutate artwork. The heading spans the row above the existing geometry controls. Palette arrow/Home/End navigation is now listed in the pixel shortcut guide.
@@ -1215,3 +1219,5 @@ September 29 palette focus retirement: one new delayed-refresh regression fails 
 September 29 palette Add identity: two new actual-callback regressions fail on predecessor 3cf0ae9 after an earlier deletion or an imported length-derived ID. Twenty-nine focused palette callback/core/control checks pass after using generated IDs, including schema/migration, exact artwork Undo/Redo, repeated additions, indexed cel/stamp preservation and frame-override extension. Typecheck caught a test-only document type name, corrected before passing; targeted lint, portability (904 tracked + one new file), and diff checks pass. Native interaction remains deferred.
 
 September 29 map-object keyboard entry: 32 distinct focused object/shortcut checks pass, including 10 new named-button, selected-state, inspection and source-ownership cases. Typecheck found an extra test-only tile-object field and a missing required className; both are corrected, with the final 25 object cases, typecheck and targeted lint passing. Portability (905 tracked) and diff checks pass. Existing edit protections remain. This is source/markup/callback evidence, not native keyboard, visual layout or assistive acceptance.
+
+September 29 tile-animation reorder focus: 37 distinct focused frame-manager/drag/source/ordering checks pass, including 10 new focus sequences. Repeated moves retain the same authored frame, boundaries focus its card, pending input stays serialized, and reply-before-render plus refusal/focus/unmount/list/order controls are covered. Lint rejected effect-driven state retirement; a ref now consumes the request without an extra render, and the final 25 affected focus/editor/drag cases plus typecheck and targeted lint pass. Portability (905 tracked + one new file) and diff checks pass. Native focus/keyboard acceptance remains deferred.

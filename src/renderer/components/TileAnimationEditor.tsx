@@ -103,9 +103,37 @@ export function TileAnimationFrameManager({
   onDropFrameIndexChange,
   onChange,
 }: TileAnimationFrameManagerProps) {
-  const moveFrame = (fromIndex: number, toIndex: number) => {
-    if (fromIndex === toIndex) return;
-    onChange(moveTileAnimationFrame(animation, fromIndex, toIndex), 'Reorder animated tile frames');
+  const mounted = useRef(true);
+  const moveFocus = useRef<{ button: HTMLButtonElement; list: Element; toIndex: number; direction: 'up' | 'down'; before: TileAnimationFrame[]; after: TileAnimationFrame[] } | undefined>(undefined);
+  const [focusVersion, setFocusVersion] = useState(0);
+  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; moveFocus.current = undefined; }; }, []);
+  useLayoutEffect(() => {
+    if (!moveFocus.current || pending) return;
+    const { button, list, toIndex, direction, before, after } = moveFocus.current;
+    if (!list.isConnected || button.ownerDocument.activeElement !== button) { moveFocus.current = undefined; return; }
+    const matches = (expected: TileAnimationFrame[]) => animation.length === expected.length && animation.every((frame, index) => frame.tileId === expected[index].tileId && frame.durationMs === expected[index].durationMs);
+    if (!matches(after)) {
+      if (!matches(before)) moveFocus.current = undefined;
+      return;
+    }
+    moveFocus.current = undefined;
+    const card = list.querySelectorAll<HTMLElement>('.tile-animation-frame-card')[toIndex];
+    const action = card?.querySelector<HTMLButtonElement>(`button[data-frame-move="${direction}"]`);
+    const target = action && !action.disabled ? action : card;
+    if (!target?.isConnected) return;
+    target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [animation, focusVersion, pending]);
+  const moveFrame = async (fromIndex: number, toIndex: number, button: HTMLButtonElement) => {
+    if (!mounted.current || pending || fromIndex === toIndex) return;
+    moveFocus.current = undefined;
+    const after = moveTileAnimationFrame(animation, fromIndex, toIndex);
+    const list = button.closest('.tile-animation-frame-list');
+    const ownsFocus = button.ownerDocument.activeElement === button;
+    const applied = await onChange(after, 'Reorder animated tile frames');
+    if (applied && mounted.current && ownsFocus && list?.isConnected && button.ownerDocument.activeElement === button) {
+      moveFocus.current = { button, list, toIndex, direction: toIndex < fromIndex ? 'up' : 'down', before: animation, after };
+      setFocusVersion((version) => version + 1);
+    }
   };
   const endDrag = () => {
     onDraggedFrameIndexChange(undefined);
@@ -132,6 +160,7 @@ export function TileAnimationFrameManager({
             className={`tile-animation-frame-card${dropFrameIndex === frameIndex ? ' is-drop-target' : ''}`}
             key={frameIndex}
             role="listitem"
+            tabIndex={-1}
             aria-label={`Animation frame ${frameIndex + 1}, tile ${frame.tileId}, ${frame.durationMs} milliseconds`}
             onDragOver={(event) => {
               if (!canDropFrame()) return;
@@ -159,8 +188,8 @@ export function TileAnimationFrameManager({
               </label>
             </div>
             <div className="tile-animation-frame-actions" role="group" aria-label={`Animation frame ${frameIndex + 1} actions`}>
-              <button type="button" aria-label={`Move animation frame ${frameIndex + 1} up`} disabled={pending || frameIndex === 0} onClick={() => moveFrame(frameIndex, frameIndex - 1)}><ArrowUp aria-hidden="true" /><span>Move up</span></button>
-              <button type="button" aria-label={`Move animation frame ${frameIndex + 1} down`} disabled={pending || frameIndex === animation.length - 1} onClick={() => moveFrame(frameIndex, frameIndex + 1)}><ArrowDown aria-hidden="true" /><span>Move down</span></button>
+              <button type="button" data-frame-move="up" aria-label={`Move animation frame ${frameIndex + 1} up`} disabled={frameIndex === 0} aria-disabled={pending} onClick={(event) => void moveFrame(frameIndex, frameIndex - 1, event.currentTarget)}><ArrowUp aria-hidden="true" /><span>Move up</span></button>
+              <button type="button" data-frame-move="down" aria-label={`Move animation frame ${frameIndex + 1} down`} disabled={frameIndex === animation.length - 1} aria-disabled={pending} onClick={(event) => void moveFrame(frameIndex, frameIndex + 1, event.currentTarget)}><ArrowDown aria-hidden="true" /><span>Move down</span></button>
               <button type="button" className="tile-animation-delete" disabled={pending} aria-label={`Delete animation frame ${frameIndex + 1}, tile ${frame.tileId}`} onClick={() => onChange(animation.filter((_, index) => index !== frameIndex), 'Delete animated tile frame')}><Trash2 aria-hidden="true" /><span>Delete frame</span></button>
             </div>
           </article>
