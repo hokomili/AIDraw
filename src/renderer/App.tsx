@@ -2661,7 +2661,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                   </button>
                   {renamingObjectId === object.id ? (
                     <InlineObjectNameEditor
-                      key={`${document.id}:${object.id}`}
+                      key={JSON.stringify([document.id, object.id])}
                       name={object.name}
                       onCommit={(name) => replaceObject({ ...object, name }, "Rename object")}
                       onClose={(restoreFocus) => {
@@ -2904,7 +2904,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
           <label className="field">
             <span>Name</span>
             <ConfirmedTextInput
-              key={`${document.id}:${selectedLayer.id}:name`}
+              key={JSON.stringify([document.id, selectedLayer.id, "name"])}
               aria-label="Layer name"
               maxLength={200}
               value={selectedLayer.name}
@@ -3112,7 +3112,7 @@ function ArtboardInspector({ document }: { document: IllustrationDocument }) {
       <div className="guide-add-actions"><button onClick={() => replaceGuides([...guides, { id: createId('guide'), orientation: 'vertical', position: document.artboard.width / 2, color: '#2fa7a0', locked: false }], 'Add vertical guide')}>+ Vertical</button><button onClick={() => replaceGuides([...guides, { id: createId('guide'), orientation: 'horizontal', position: document.artboard.height / 2, color: '#e65f7d', locked: false }], 'Add horizontal guide')}>+ Horizontal</button></div>
       <div className="guide-list">{guides.map((guide) => <div className="guide-row" key={guide.id}>
         <select value={guide.orientation} disabled={guide.locked} onChange={(event) => replaceGuides(guides.map((entry) => entry.id === guide.id ? { ...entry, orientation: event.target.value as typeof guide.orientation } : entry), 'Turn guide')}><option value="vertical">V</option><option value="horizontal">H</option></select>
-        <span className="guide-position-field"><ConfirmedNumberInput key={`${document.id}:${guide.id}:position`} aria-label={`${guide.orientation} guide position`} min={-1000000} max={1000000} step="any" value={guide.position} disabled={guide.locked} onCommit={(position) => replaceGuides(guides.map((entry) => entry.id === guide.id ? { ...entry, position } : entry), 'Move guide')} /></span>
+        <span className="guide-position-field"><ConfirmedNumberInput key={JSON.stringify([document.id, guide.id, "position"])} aria-label={`${guide.orientation} guide position`} min={-1000000} max={1000000} step="any" value={guide.position} disabled={guide.locked} onCommit={(position) => replaceGuides(guides.map((entry) => entry.id === guide.id ? { ...entry, position } : entry), 'Move guide')} /></span>
         <input aria-label="Guide color" type="color" value={guide.color.slice(0, 7)} onChange={(event) => replaceGuides(guides.map((entry) => entry.id === guide.id ? { ...entry, color: colorWithRgb(entry.color, event.target.value) } : entry), 'Color guide')} />
         <button title={guide.locked ? 'Unlock guide' : 'Lock guide'} onClick={() => replaceGuides(guides.map((entry) => entry.id === guide.id ? { ...entry, locked: !entry.locked } : entry), guide.locked ? 'Unlock guide' : 'Lock guide')}>{guide.locked ? <Lock size={11} /> : <Unlock size={11} />}</button>
         <button title="Delete guide" onClick={() => replaceGuides(guides.filter((entry) => entry.id !== guide.id), 'Delete guide')}><Trash2 size={11} /></button>
@@ -3688,7 +3688,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         <label>
           <span>X</span>
           <InspectorNumberInput
-            key={`${document.id}:${object.id}:x`}
+            key={JSON.stringify([document.id, object.id, "x"])}
             aria-label="Object X"
             value={object.transform.x}
             onCommit={(value) =>
@@ -3708,7 +3708,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         <label>
           <span>Y</span>
           <InspectorNumberInput
-            key={`${document.id}:${object.id}:y`}
+            key={JSON.stringify([document.id, object.id, "y"])}
             aria-label="Object Y"
             value={object.transform.y}
             onCommit={(value) =>
@@ -3728,7 +3728,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         <label>
           <span>Rotate</span>
           <InspectorNumberInput
-            key={`${document.id}:${object.id}:rotation`}
+            key={JSON.stringify([document.id, object.id, "rotation"])}
             aria-label="Object rotation"
             value={object.transform.rotation}
             onCommit={(value) =>
@@ -3748,7 +3748,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         <label>
           <span>Opacity</span>
           <InspectorNumberInput
-            key={`${document.id}:${object.id}:opacity`}
+            key={JSON.stringify([document.id, object.id, "opacity"])}
             aria-label="Object opacity percent"
             min={0}
             max={100}
@@ -3839,7 +3839,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
               Radial
             </button>
           </div>
-          {(object.fill.kind === "linear-gradient" || object.fill.kind === "radial-gradient") && <GradientEditor key={`${document.id}:${object.id}:gradient`} fill={object.fill} newColor={primaryColor} onApply={(fill) => replace({ ...object, fill }, "Edit gradient stops")} />}
+          {(object.fill.kind === "linear-gradient" || object.fill.kind === "radial-gradient") && <GradientEditor key={JSON.stringify([document.id, object.id, "gradient"])} fill={object.fill} newColor={primaryColor} onApply={(fill) => replace({ ...object, fill }, "Edit gradient stops")} />}
           {object.type === "path" && (
             <div className="path-node-actions">
               <button
@@ -3970,7 +3970,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         <label>
           <span>Blur</span>
           <InspectorNumberInput
-            key={`${document.id}:${object.id}:shadow-blur`}
+            key={JSON.stringify([document.id, object.id, "shadow-blur"])}
             aria-label="Object shadow blur"
             min={0}
             value={object.shadow?.blur ?? 0}
@@ -3993,7 +3993,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         <label>
           <span>Offset Y</span>
           <InspectorNumberInput
-            key={`${document.id}:${object.id}:shadow-offset-y`}
+            key={JSON.stringify([document.id, object.id, "shadow-offset-y"])}
             aria-label="Object shadow Y offset"
             value={object.shadow?.offsetY ?? 4}
             onCommit={(value) =>
@@ -4015,12 +4015,12 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
       </div>
       <ObjectFilterStack object={object} onReplace={replace} />
       {object.type === "text" && (
-        <TextInspector key={`${document.id}:${object.id}:text`} object={object} onReplace={replace} />
+        <TextInspector key={JSON.stringify([document.id, object.id, "text"])} object={object} onReplace={replace} />
       )}
       {object.type === "image" && (
         <>
           <ImageCropFields
-            key={`${document.id}:${object.id}:crop-fields`}
+            key={JSON.stringify([document.id, object.id, "crop-fields"])}
             object={object}
             onApply={(next) => replace(next, "Set numeric image crop")}
           />
@@ -4359,7 +4359,7 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
       </div>
       {asset.type === "sprite" && (
         <PixelCanvasSizeEditor
-          key={`${document.id}:${pixelCanvasSizeEditorKey(asset)}`}
+          key={JSON.stringify([document.id, pixelCanvasSizeEditorKey(asset)])}
           sprite={asset}
           onResize={(width, height) =>
             updateAsset(
@@ -4379,10 +4379,10 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
       ><div className="tilemap-settings">
         <div className="section-heading"><span>Map geometry</span><small>{asset.infinite ? "Sparse infinite chunks" : "Finite bounds"}</small></div>
         <div className="tilemap-setting-grid">
-          <label className="field"><span>Width</span><ConfirmedNumberInput key={`${document.id}:${asset.id}:width`} aria-label="Map width" min={1} max={1048576} integer value={asset.width} onCommit={(width) => updateAsset({ ...asset, width }, "Resize tilemap width")} /></label>
-          <label className="field"><span>Height</span><ConfirmedNumberInput key={`${document.id}:${asset.id}:height`} aria-label="Map height" min={1} max={1048576} integer value={asset.height} onCommit={(height) => updateAsset({ ...asset, height }, "Resize tilemap height")} /></label>
-          <label className="field"><span>Tile width</span><ConfirmedNumberInput key={`${document.id}:${asset.id}:tileWidth`} aria-label="Map tile width" min={1} max={1024} integer value={asset.tileWidth} onCommit={(tileWidth) => updateAsset({ ...asset, tileWidth }, "Change map tile width")} /></label>
-          <label className="field"><span>Tile height</span><ConfirmedNumberInput key={`${document.id}:${asset.id}:tileHeight`} aria-label="Map tile height" min={1} max={1024} integer value={asset.tileHeight} onCommit={(tileHeight) => updateAsset({ ...asset, tileHeight }, "Change map tile height")} /></label>
+          <label className="field"><span>Width</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "width"])} aria-label="Map width" min={1} max={1048576} integer value={asset.width} onCommit={(width) => updateAsset({ ...asset, width }, "Resize tilemap width")} /></label>
+          <label className="field"><span>Height</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "height"])} aria-label="Map height" min={1} max={1048576} integer value={asset.height} onCommit={(height) => updateAsset({ ...asset, height }, "Resize tilemap height")} /></label>
+          <label className="field"><span>Tile width</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "tileWidth"])} aria-label="Map tile width" min={1} max={1024} integer value={asset.tileWidth} onCommit={(tileWidth) => updateAsset({ ...asset, tileWidth }, "Change map tile width")} /></label>
+          <label className="field"><span>Tile height</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "tileHeight"])} aria-label="Map tile height" min={1} max={1024} integer value={asset.tileHeight} onCommit={(tileHeight) => updateAsset({ ...asset, tileHeight }, "Change map tile height")} /></label>
           <label className="field"><span>Orientation</span><select value={asset.orientation} onChange={(event) => updateMapMode({ ...asset, orientation: event.target.value as typeof asset.orientation }, "Change map orientation")}><option value="orthogonal">Orthogonal</option><option value="isometric">Isometric</option></select></label>
           <TilemapStorageChoice
             context="existing"
@@ -4399,7 +4399,7 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
           />
         </div>
         <CustomPropertyEditor
-          key={`${document.id}:${asset.id}:map-properties`}
+          key={JSON.stringify([document.id, asset.id, "map-properties"])}
           title="Map properties"
           scopeLabel="Map"
           properties={asset.properties}
@@ -4485,7 +4485,7 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
           <label className="field">
             <span>Name</span>
             <ConfirmedTextInput
-              key={`${document.id}:${asset.id}:${selectedLayer.id}:name`}
+              key={JSON.stringify([document.id, asset.id, selectedLayer.id, "name"])}
               aria-label="Layer name"
               maxLength={200}
               value={selectedLayer.name}
@@ -4560,13 +4560,13 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
             </label>
           )}
           {"offsetX" in selectedLayer && <TilemapLayerOffsetEditor
-            key={`${document.id}:${asset.id}:${selectedLayer.id}:offset`}
+            key={JSON.stringify([document.id, asset.id, selectedLayer.id, "offset"])}
             layer={selectedLayer}
             sourceKey={JSON.stringify([document.id, document.revision, asset.id, asset.revision, selectedLayer.id, selectedLayer.revision])}
             onApply={(offsetX, offsetY) => updateLayer(selectedLayer, { offsetX, offsetY }, "Change layer drawing offset")}
             onInvalid={() => notify(`Layer drawing offsets must be whole map pixels from −${MAX_TILEMAP_LAYER_OFFSET.toLocaleString("en-US")} to ${MAX_TILEMAP_LAYER_OFFSET.toLocaleString("en-US")}.`, "warning")}
           />}
-          {"parallaxX" in selectedLayer && <div className="two-fields"><label className="field"><span>Parallax X</span><ConfirmedNumberInput key={`${document.id}:${asset.id}:${selectedLayer.id}:parallaxX`} aria-label="Layer parallax X" step={0.1} value={selectedLayer.parallaxX} onCommit={(parallaxX) => updateLayer(selectedLayer, { parallaxX }, "Change layer parallax")} /></label><label className="field"><span>Parallax Y</span><ConfirmedNumberInput key={`${document.id}:${asset.id}:${selectedLayer.id}:parallaxY`} aria-label="Layer parallax Y" step={0.1} value={selectedLayer.parallaxY} onCommit={(parallaxY) => updateLayer(selectedLayer, { parallaxY }, "Change layer parallax")} /></label></div>}
+          {"parallaxX" in selectedLayer && <div className="two-fields"><label className="field"><span>Parallax X</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, selectedLayer.id, "parallaxX"])} aria-label="Layer parallax X" step={0.1} value={selectedLayer.parallaxX} onCommit={(parallaxX) => updateLayer(selectedLayer, { parallaxX }, "Change layer parallax")} /></label><label className="field"><span>Parallax Y</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, selectedLayer.id, "parallaxY"])} aria-label="Layer parallax Y" step={0.1} value={selectedLayer.parallaxY} onCommit={(parallaxY) => updateLayer(selectedLayer, { parallaxY }, "Change layer parallax")} /></label></div>}
           {selectedLayer.type === "object" && asset.type === "tilemap" && <div className="map-object-editor">
             <div className="section-heading"><span>Map objects</span><small>{selectedLayer.objects?.length ?? 0}</small></div>
             <div className="tileset-actions"><select aria-label="New map object type" disabled={Boolean(tileObjectLayerError) || objectCreationPending} value={mapObjectType} onChange={(event) => setMapObjectType(event.target.value as typeof mapObjectType)}><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="polygon">Polygon</option><option value="polyline">Polyline</option></select><button disabled={Boolean(tileObjectLayerError)} aria-disabled={objectCreationPending} onClick={() => void addMapObject()}>+ Object</button></div>
@@ -4575,9 +4575,9 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
               <button type="button" className="map-object-select" aria-label={`Select map object ${objectIndex + 1}, ${object.type}, ID ${object.id}`} aria-pressed={selected === object.id} onClick={(event) => { event.stopPropagation(); selectMapObject(object.id); }}>
                 <span>Object {objectIndex + 1} · {object.type === "tile" && object.name ? object.name : object.type}</span>
               </button>
-              {object.type === "tile" ? <><span className="tile-object-row-kind" title={`Fixed tile object GID ${object.gid}`}>Tile</span><span className="tile-object-row-summary">{object.name || `GID ${object.gid}`}</span></> : <><MapObjectTypeSelect object={object} label={"Object type " + (objectIndex + 1)} disabled={Boolean(tileObjectLayerError)} onChange={(replacement) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === object.id ? replacement : entry) }, "Change map object type")} onInvalid={(message) => notify(message, "warning")} /><span className="map-object-number-field"><ConfirmedNumberInput key={`${document.id}:${asset.id}:${selectedLayer.id}:${object.id}:x`} disabled={Boolean(tileObjectLayerError)} aria-label={"Object x " + (objectIndex + 1)} step="any" value={object.x} onCommit={(value) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === object.id ? { ...entry, x: value } : entry) }, "Move map object")} /></span><span className="map-object-number-field"><ConfirmedNumberInput key={`${document.id}:${asset.id}:${selectedLayer.id}:${object.id}:y`} disabled={Boolean(tileObjectLayerError)} aria-label={"Object y " + (objectIndex + 1)} step="any" value={object.y} onCommit={(value) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === object.id ? { ...entry, y: value } : entry) }, "Move map object")} /></span><span className="map-object-number-field"><ConfirmedNumberInput key={`${document.id}:${asset.id}:${selectedLayer.id}:${object.id}:width`} disabled={Boolean(tileObjectLayerError)} aria-label={"Object width " + (objectIndex + 1)} step="any" min={1} value={object.width ?? 0} onCommit={(value) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === object.id ? { ...entry, width: value } : entry) }, "Resize map object")} /></span><span className="map-object-number-field"><ConfirmedNumberInput key={`${document.id}:${asset.id}:${selectedLayer.id}:${object.id}:height`} disabled={Boolean(tileObjectLayerError)} aria-label={"Object height " + (objectIndex + 1)} step="any" min={1} value={object.height ?? 0} onCommit={(value) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === object.id ? { ...entry, height: value } : entry) }, "Resize map object")} /></span></>}<button title="Delete map object" aria-disabled={deletionPending} disabled={Boolean(tileObjectLayerError)} onClick={(event) => { event.stopPropagation(); void deleteMapObject(object); }}><Trash2 size={11} /></button></div>)}</div>
+              {object.type === "tile" ? <><span className="tile-object-row-kind" title={`Fixed tile object GID ${object.gid}`}>Tile</span><span className="tile-object-row-summary">{object.name || `GID ${object.gid}`}</span></> : <><MapObjectTypeSelect object={object} label={"Object type " + (objectIndex + 1)} disabled={Boolean(tileObjectLayerError)} onChange={(replacement) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === object.id ? replacement : entry) }, "Change map object type")} onInvalid={(message) => notify(message, "warning")} /><span className="map-object-number-field"><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, selectedLayer.id, object.id, "x"])} disabled={Boolean(tileObjectLayerError)} aria-label={"Object x " + (objectIndex + 1)} step="any" value={object.x} onCommit={(value) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === object.id ? { ...entry, x: value } : entry) }, "Move map object")} /></span><span className="map-object-number-field"><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, selectedLayer.id, object.id, "y"])} disabled={Boolean(tileObjectLayerError)} aria-label={"Object y " + (objectIndex + 1)} step="any" value={object.y} onCommit={(value) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === object.id ? { ...entry, y: value } : entry) }, "Move map object")} /></span><span className="map-object-number-field"><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, selectedLayer.id, object.id, "width"])} disabled={Boolean(tileObjectLayerError)} aria-label={"Object width " + (objectIndex + 1)} step="any" min={1} value={object.width ?? 0} onCommit={(value) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === object.id ? { ...entry, width: value } : entry) }, "Resize map object")} /></span><span className="map-object-number-field"><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, selectedLayer.id, object.id, "height"])} disabled={Boolean(tileObjectLayerError)} aria-label={"Object height " + (objectIndex + 1)} step="any" min={1} value={object.height ?? 0} onCommit={(value) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === object.id ? { ...entry, height: value } : entry) }, "Resize map object")} /></span></>}<button title="Delete map object" aria-disabled={deletionPending} disabled={Boolean(tileObjectLayerError)} onClick={(event) => { event.stopPropagation(); void deleteMapObject(object); }}><Trash2 size={11} /></button></div>)}</div>
             {selectedMapShape && (selectedMapShape.type === "polygon" || selectedMapShape.type === "polyline") && <CollisionPointEditor
-              key={`${document.id}:${asset.id}:${selectedLayer.id}:${selectedMapShape.id}:points`}
+              key={JSON.stringify([document.id, asset.id, selectedLayer.id, selectedMapShape.id, "points"])}
               kind="map object"
               sourceKey={JSON.stringify([document.id, document.revision, asset.id, asset.revision, selectedLayer.id, selectedLayer.revision, selectedMapShape.id])}
               shape={selectedMapShape}
@@ -4585,7 +4585,7 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
               onChange={(shape, label) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === shape.id ? shape : entry) }, label)}
             />}
             {selectedTileObject && <TileMapObjectInspector
-              key={`${document.id}:${asset.id}:${selectedLayer.id}:${selectedTileObject.id}`}
+              key={JSON.stringify([document.id, asset.id, selectedLayer.id, selectedTileObject.id])}
               object={selectedTileObject}
               identity={tileObjectIdentity}
               disabled={Boolean(tileObjectLayerError)}
@@ -5073,7 +5073,7 @@ function TilesetPanel({
         </span>
       </div>
       {imageCollection && <><p className="tileset-slice-summary">Choose an exact sparse local ID to preview its own source and edit metadata. Append references one eligible project sprite above the authored span. Replace keeps the selected ID while changing its artwork everywhere. Move deliberately rewrites one non-highest tile and every proven direct reference into an existing gap without changing the span. Remove detaches only a selected tile proven unused.</p><div className="tileset-actions"><button type="button" onClick={() => setSourceOpening(createImageCollectionSourceOpening(document, "append", { tileset }))}>Append sprite source</button><button type="button" onClick={openSourceReplacement}>Replace tile {effectiveSelectedTileId} source</button><button type="button" onClick={openTileMove}>Move tile {effectiveSelectedTileId} into gap</button><button type="button" onClick={openSourceRemoval}>Remove unused tile {effectiveSelectedTileId}</button></div></>}
-      {!imageCollection && <TilesetSliceEditor key={`${document.id}:${tileset.id}:slice`} palette={document.palette} tileset={tileset} sourceSprite={sourceSprite?.type === "sprite" ? sourceSprite : undefined} selectedTileId={effectiveSelectedTileId} onCommit={(next, nextSelectedTileId, impact) => {
+      {!imageCollection && <TilesetSliceEditor key={JSON.stringify([document.id, tileset.id, "slice"])} palette={document.palette} tileset={tileset} sourceSprite={sourceSprite?.type === "sprite" ? sourceSprite : undefined} selectedTileId={effectiveSelectedTileId} onCommit={(next, nextSelectedTileId, impact) => {
         return runTilesetAction(() => replace(next, "Re-slice tileset"), () => {
           const droppedEntries = impact.droppedAnimationFrames + impact.droppedCollisionShapes + impact.droppedCustomProperties + impact.droppedWangColors + impact.droppedWangTiles;
           if (impact.droppedMetadataTiles > 0 || droppedEntries > 0) notify(`Re-sliced after explicit review; ${impact.droppedMetadataTiles} metadata-addressed tile${impact.droppedMetadataTiles === 1 ? "" : "s"} and ${droppedEntries} metadata entr${droppedEntries === 1 ? "y" : "ies"} no longer fit.`, "warning");
@@ -5095,12 +5095,12 @@ function TilesetPanel({
       />
       <div className="tile-definition-editor">
         <div className="section-heading"><span>Tile {effectiveSelectedTileId}</span><small>{imageCollection && selectedSource ? `${selectedSource.rect.width} × ${selectedSource.rect.height}px source` : `${selectedTile.sourceX}, ${selectedTile.sourceY}`}</small></div>
-        <label className="field"><span>Painting probability</span><ConfirmedNumberInput key={`${document.id}:${tileset.id}:${effectiveSelectedTileId}:probability`} aria-label={`Tile ${effectiveSelectedTileId} painting probability`} min={0} step={0.05} value={selectedTile.probability} onCommit={(probability) => updateTile({ probability }, "Change tile probability")} /></label>
-        <label className="field"><span>Random variant group</span><ConfirmedTextInput key={`${document.id}:${tileset.id}:${effectiveSelectedTileId}:variant`} aria-label={`Tile ${effectiveSelectedTileId} random variant group`} maxLength={100} allowEmpty value={String(selectedTile.properties[TILE_VARIANT_GROUP_PROPERTY] ?? "")} placeholder="e.g. grass" onCommit={(group) => { const properties = { ...selectedTile.properties }; if (group) properties[TILE_VARIANT_GROUP_PROPERTY] = group; else delete properties[TILE_VARIANT_GROUP_PROPERTY]; return updateTile({ properties }, "Change random variant group"); }} /><small>{selectedVariantCandidates.length || 1} weighted tile variant{(selectedVariantCandidates.length || 1) === 1 ? "" : "s"} share this group.</small></label>
+        <label className="field"><span>Painting probability</span><ConfirmedNumberInput key={JSON.stringify([document.id, tileset.id, effectiveSelectedTileId, "probability"])} aria-label={`Tile ${effectiveSelectedTileId} painting probability`} min={0} step={0.05} value={selectedTile.probability} onCommit={(probability) => updateTile({ probability }, "Change tile probability")} /></label>
+        <label className="field"><span>Random variant group</span><ConfirmedTextInput key={JSON.stringify([document.id, tileset.id, effectiveSelectedTileId, "variant"])} aria-label={`Tile ${effectiveSelectedTileId} random variant group`} maxLength={100} allowEmpty value={String(selectedTile.properties[TILE_VARIANT_GROUP_PROPERTY] ?? "")} placeholder="e.g. grass" onCommit={(group) => { const properties = { ...selectedTile.properties }; if (group) properties[TILE_VARIANT_GROUP_PROPERTY] = group; else delete properties[TILE_VARIANT_GROUP_PROPERTY]; return updateTile({ properties }, "Change random variant group"); }} /><small>{selectedVariantCandidates.length || 1} weighted tile variant{(selectedVariantCandidates.length || 1) === 1 ? "" : "s"} share this group.</small></label>
         <TileVariantPreview document={document} tileset={tileset} selectedTileId={effectiveSelectedTileId} group={selectedVariantGroup} candidates={selectedVariantCandidates} onSelect={(tileId) => { setSelectedTileId(tileId); setSelectedCollisionIds([]); }} />
         <TileAnimationEditor key={JSON.stringify([document.id, tileset.id, selectedTile.id])} document={document} tileset={tileset} tile={selectedTile} tileCount={tileCount} availableTileIds={collectionTileIds} onChange={(animation, label) => updateTile({ animation }, label)} />
         <CustomPropertyEditor
-          key={`${document.id}:${tileset.id}:${effectiveSelectedTileId}:tile-properties`}
+          key={JSON.stringify([document.id, tileset.id, effectiveSelectedTileId, "tile-properties"])}
           title="Custom properties"
           scopeLabel="Tile"
           properties={selectedTile.properties}
@@ -5123,7 +5123,7 @@ function TilesetPanel({
         <button aria-label={activeWangSet ? `Delete Wang terrain set ${activeWangSet.name}, ID ${activeWangSet.id}` : "Delete Wang terrain; no set selected"} disabled={!activeWangSet} aria-disabled={tilesetActionPending} onClick={() => { if (!activeWangSet) return; void replaceWang(deleteWangSet(tileset, activeWangSet.id), "Delete Wang terrain", () => setSelectedWangSetId(undefined)); }}>Delete terrain</button>
       </div>
       {activeWangSet && <WangTerrainSetEditor
-        key={`${document.id}:${tileset.id}:${activeWangSet.id}`}
+        key={JSON.stringify([document.id, tileset.id, activeWangSet.id])}
         set={activeWangSet}
         onRename={(name) => updateWangSet({ ...activeWangSet, name }, "Rename Wang set")}
         onChangeType={(type) => updateWangSet({ ...activeWangSet, type }, "Change Wang set mode")}
@@ -5141,7 +5141,7 @@ function TilesetPanel({
       <div className="section-heading"><span>Tile {effectiveSelectedTileId} collisions</span><small>{selectedTile.collisions.length}</small></div>
       <div className="tileset-actions"><select aria-label="Collision shape type" value={collisionType} onChange={(event) => setCollisionType(event.target.value as typeof collisionType)}><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="polygon">Polygon</option><option value="polyline">Polyline</option></select><button aria-disabled={tilesetActionPending} onClick={addCollision}>+ Shape</button></div>
       <CollisionShapeManager
-        key={`${document.id}:${tileset.id}:${selectedTile.id}`}
+        key={JSON.stringify([document.id, tileset.id, selectedTile.id])}
         tileId={effectiveSelectedTileId}
         shapes={selectedTile.collisions}
         selectedIds={selectedCollisionIds}
@@ -5154,17 +5154,17 @@ function TilesetPanel({
         onDelete={(shapeId) => { void updateTile({ collisions: selectedTile.collisions.filter((shape) => shape.id !== shapeId) }, "Delete collision", () => setSelectedCollisionIds(selectedCollisionIds.filter((id) => id !== shapeId))); }}
         onDeleteSelected={(shapeIds) => { const deleted = new Set(shapeIds); void updateTile({ collisions: selectedTile.collisions.filter((shape) => !deleted.has(shape.id)) }, shapeIds.length === 1 ? "Delete collision" : `Delete ${shapeIds.length} collisions`, () => setSelectedCollisionIds(selectedCollisionIds.filter((id) => !deleted.has(id)))); }}
       >
-        <CollisionShapeEditor key={`${document.id}:${tileset.id}:${effectiveSelectedTileId}`} sourceKey={JSON.stringify([document.id, document.revision, tileset.id, tileset.revision, effectiveSelectedTileId])} documentId={document.id} tilesetId={tileset.id} sprite={selectedSource?.sprite ?? (sourceSprite?.type === "sprite" ? sourceSprite : undefined)} palette={document.palette} sourceX={selectedSource?.rect.x ?? selectedTile.sourceX} sourceY={selectedSource?.rect.y ?? selectedTile.sourceY} width={selectedSource?.rect.width ?? tileset.tileWidth} height={selectedSource?.rect.height ?? tileset.tileHeight} shapes={selectedTile.collisions} selectedIds={selectedCollisionIds} onSelect={setSelectedCollisionIds} onError={(message) => notify(message, "warning")} onCommit={(shapes, label) => { const changed = new Map(shapes.map((shape) => [shape.id, shape])); return updateTile({ collisions: selectedTile.collisions.map((entry) => changed.get(entry.id) ?? entry) }, label); }} />
+        <CollisionShapeEditor key={JSON.stringify([document.id, tileset.id, effectiveSelectedTileId])} sourceKey={JSON.stringify([document.id, document.revision, tileset.id, tileset.revision, effectiveSelectedTileId])} documentId={document.id} tilesetId={tileset.id} sprite={selectedSource?.sprite ?? (sourceSprite?.type === "sprite" ? sourceSprite : undefined)} palette={document.palette} sourceX={selectedSource?.rect.x ?? selectedTile.sourceX} sourceY={selectedSource?.rect.y ?? selectedTile.sourceY} width={selectedSource?.rect.width ?? tileset.tileWidth} height={selectedSource?.rect.height ?? tileset.tileHeight} shapes={selectedTile.collisions} selectedIds={selectedCollisionIds} onSelect={setSelectedCollisionIds} onError={(message) => notify(message, "warning")} onCommit={(shapes, label) => { const changed = new Map(shapes.map((shape) => [shape.id, shape])); return updateTile({ collisions: selectedTile.collisions.map((entry) => changed.get(entry.id) ?? entry) }, label); }} />
       </CollisionShapeManager>
       {selectedCollisions.length > 1 && <small className="collision-selection-note">Drag the highlighted shapes together, or select exactly one collision to edit its points and custom properties.</small>}
       {selectedCollision && (selectedCollision.type === "polygon" || selectedCollision.type === "polyline") && <CollisionPointEditor
-        key={`${document.id}:${tileset.id}:${effectiveSelectedTileId}:${selectedCollision.id}:points`}
+        key={JSON.stringify([document.id, tileset.id, effectiveSelectedTileId, selectedCollision.id, "points"])}
         sourceKey={JSON.stringify([document.id, document.revision, tileset.id, tileset.revision, effectiveSelectedTileId, selectedCollision.id])}
         shape={selectedCollision}
         onChange={(shape, label) => updateTile({ collisions: selectedTile.collisions.map((entry) => entry.id === shape.id ? shape : entry) }, label)}
       />}
       {selectedCollision && <CustomPropertyEditor
-        key={`${document.id}:${tileset.id}:${effectiveSelectedTileId}:${selectedCollision.id}:collision-properties`}
+        key={JSON.stringify([document.id, tileset.id, effectiveSelectedTileId, selectedCollision.id, "collision-properties"])}
         title="Collision properties"
         scopeLabel="Collision"
         className="collision-property-editor"

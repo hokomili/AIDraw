@@ -216,19 +216,23 @@ describe('pixel project creation and sprite sizing presentation', () => {
     expect(corrected).not.toMatch(/white-space:\s*nowrap/);
   });
 
-  it('keeps creation and resize on the exact predecessor submission and canonical operation routes', async () => {
-    const [app, sizing] = await Promise.all([
+  it('keeps creation on validated current drafts and resize on the canonical operation route', async () => {
+    const [app, sizing, creation] = await Promise.all([
       readFile(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'),
       readFile(new URL('../../src/renderer/components/PixelProjectSizing.tsx', import.meta.url), 'utf8'),
+      readFile(new URL('../../src/renderer/new-document-draft.ts', import.meta.url), 'utf8'),
     ]);
-    expect(app).toContain('width: pixelDimension(width, definition.width)');
-    expect(app).toContain('height: pixelDimension(height, definition.height)');
-    expect(app).toContain('options.infinite = infinite');
-    expect(app).toContain('options.tileWidth = pixelDimension(tileWidth, 16)');
-    expect(app).toContain('options.tileHeight = pixelDimension(tileHeight, 16)');
+    expect(app).toContain('prepareNewDocumentOptions(draftRef.current, includeName).options');
+    expect(app).toContain('const options = configuredOptions(true);');
+    expect(app).toContain('if (!options) return;');
+    expect(creation).toContain("width: dimension(draft.width, 'Width', 8192), height: dimension(draft.height, 'Height', 8192)");
+    expect(creation).toContain('options.infinite = draft.infinite');
+    expect(creation).toContain("options.tileWidth = dimension(draft.tileWidth, 'Tile width', 1024)");
+    expect(creation).toContain("options.tileHeight = dimension(draft.tileHeight, 'Tile height', 1024)");
+    expect(creation).toContain('NewDocumentOptionsSchema.safeParse(options)');
     expect(app).toContain('await newDocument(options)');
     expect(app).toContain('<TilemapStorageChoice');
-    expect(app).toContain('onChange={setInfinite}');
+    expect(app).toContain('onChange={(value) => setDraftField("infinite", value)}');
     expect(app).toContain('resizePixelSpriteCanvas(asset, width, height)');
     expect(app).toContain('"Resize sprite canvas"');
     expect(sizing).not.toContain('resizePixelSpriteCanvas');
