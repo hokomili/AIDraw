@@ -160,6 +160,7 @@ import {
 } from '../../common/wang-terrain-authoring';
 import { editableSpriteLayer, spriteRegionBitmap, visibleSpriteLayers, type SpriteRegionBitmap } from './pixel-bitmap';
 import { AnimationTagRangeFields } from '../components/AnimationTagRangeFields';
+import { CollectionTileChoice } from '../components/CollectionTileChoice';
 import { animationTagRangeView, createAnimationTagRangeDraft, resolveAnimationTagRange, type AnimationTagRangeDraft } from '../animation-tag-range';
 
 interface PixelPoint { x: number; y: number }
@@ -2376,7 +2377,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         {tool === 'tile-object' && tilemap && <>
           <select aria-label="Tile object tileset" value={tileObjectTileset?.id ?? ''} onChange={(event) => { const tilesetId = event.target.value; setTileObjectTilesetChoice({ documentId: document.id, mapId: tilemap.id, tilesetId }); setTileObjectTileDraft(undefined); }} title="Exact attached atlas or image-collection tileset for the new tile object"><option value="" disabled>Attached tileset</option>{authorableTileObjectTilesets.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select>
           <label className="tile-object-tile-control"><span>Tile ID</span>{tileObjectTileset && isImageCollectionTileset(tileObjectTileset)
-            ? <select aria-label="Tile object local tile ID" value={tileObjectTileDraftValue} onChange={(event) => { const update = selectScopedMapTileId({ documentId: document.id, mapId: tilemap.id, tilesetId: tileObjectTileset.id }, tileObjectTileset, event.target.value); setTileObjectTileDraft(update.draft); if (update.nextPixelIndex !== undefined) setPixelIndex(update.nextPixelIndex); }}>{tileObjectCollectionIds.map((id) => <option key={id} value={id}>{id}</option>)}</select>
+            ? <CollectionTileChoice key={JSON.stringify([document.id, tilemap.id, tileObjectTileset.id])} aria-label="Tile object local tile ID" availableTileIds={tileObjectCollectionIds} value={tileObjectTileDraftValue} onChange={(value) => { const update = selectScopedMapTileId({ documentId: document.id, mapId: tilemap.id, tilesetId: tileObjectTileset.id }, tileObjectTileset, value); setTileObjectTileDraft(update.draft); if (update.nextPixelIndex !== undefined) setPixelIndex(update.nextPixelIndex); }} />
             : <input aria-label="Tile object local tile ID" type="number" min={0} max={Math.max(0, (tileObjectTileset?.columns ?? 1) * (tileObjectTileset?.rows ?? 1) - 1)} step={1} value={tileObjectTileDraftValue} onChange={(event) => { if (!tileObjectTileset) return; const update = selectScopedMapTileId({ documentId: document.id, mapId: tilemap.id, tilesetId: tileObjectTileset.id }, tileObjectTileset, event.target.value); setTileObjectTileDraft(update.draft); if (update.nextPixelIndex !== undefined) setPixelIndex(update.nextPixelIndex); }} />}</label>
           <span title="Exact destination object layer">{activeObjectLayerEntry ? activeObjectLayerEntry.layer.name : 'Select object layer'}</span>
         </>}

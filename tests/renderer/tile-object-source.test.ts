@@ -48,14 +48,15 @@ describe('tile-object production source wiring', () => {
     expect(canvas).toContain('tileId: tileObjectPlacementTileId');
     expect(canvas).toContain("tileObjectTileDraftValue.trim() ? Number(tileObjectTileDraftValue) : Number.NaN");
     expect(canvas).toContain('tileObjectTilesetChoice?.documentId === document.id');
-    expect(canvas.match(/selectScopedMapTileId\(\{ documentId: document\.id, mapId: tilemap\.id, tilesetId: tileObjectTileset\.id \}, tileObjectTileset, event\.target\.value\)/gu)).toHaveLength(2);
+    expect(canvas.match(/selectScopedMapTileId\(\{ documentId: document\.id, mapId: tilemap\.id, tilesetId: tileObjectTileset\.id \}, tileObjectTileset, (?:event\.target\.value|value)\)/gu)).toHaveLength(2);
     expect(canvas).toContain('if (update.nextPixelIndex !== undefined) setPixelIndex(update.nextPixelIndex)');
     expect(canvas).toContain('transforms: activeTileTransforms');
     expect(canvas).toContain('clientPointToTilemapObjectAnchor');
     expect(canvas).toContain("await applyGuarded('Place tile object', operations, plan.expectedDocumentRevision ?? action.context.documentRevision)");
     expect(canvas).toContain('expectedSpriteDependencies: plan.expectedSpriteDependencies');
     expect(canvas).toContain('authorableTileObjectTilesets');
-    expect(canvas).toContain('tileObjectCollectionIds.map((id) => <option');
+    expect(canvas).toContain('<CollectionTileChoice key={JSON.stringify([document.id, tilemap.id, tileObjectTileset.id])}');
+    expect(canvas).toContain('availableTileIds={tileObjectCollectionIds}');
     expect(canvas).toContain('tilesetTileSourceAssetId(terrainTileset');
     expect(canvas).toContain("setSelectedEntity(plan.object.id); setRightPanel('layers'); setTool('select')");
     expect(canvas).not.toContain('Select one visible, unlocked object layer before placing a tile object. Choosing');

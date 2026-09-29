@@ -6,6 +6,7 @@ import {
   type PixelTileset,
 } from '@aidraw/core';
 import { imageCollectionAuthoringTileIds } from '../../common/map-tile-authoring';
+import { CollectionTileChoice } from './CollectionTileChoice';
 
 export interface CurrentMapTileControlProps {
   document: PixelDocument;
@@ -64,22 +65,21 @@ export function CurrentMapTileControl({
     <label className="current-map-tile-id-control">
       <span>Tile ID</span>
       {tileset && isImageCollectionTileset(tileset)
-        ? <select
+        ? <CollectionTileChoice
+            key={JSON.stringify([document.id, map.id, tileset.id])}
+            availableTileIds={collectionIds}
             aria-label="Current tile local tile ID"
             aria-describedby="current-map-tile-summary"
-            value={collectionIds.includes(parsedTileId) ? String(parsedTileId) : ''}
-            onChange={(event) => onTileIdDraftChange(event.target.value)}
-          >
-            <option value="" disabled>Exact ID</option>
-            {collectionIds.map((tileId) => {
+            value={tileIdDraft}
+            onChange={onTileIdDraftChange}
+            label={(tileId) => {
               const sourceId = tileset.tiles[tileId].imageAssetId;
               const source = sourceId ? document.pixelAssets[sourceId] : undefined;
-              const label = source?.type === 'sprite'
+              return source?.type === 'sprite'
                 ? `${tileId} · ${source.name} · ${source.width}×${source.height}`
                 : `${tileId} · unavailable source`;
-              return <option key={tileId} value={tileId}>{label}</option>;
-            })}
-          </select>
+            }}
+          />
         : <input
             aria-label="Current tile local tile ID"
             aria-describedby="current-map-tile-summary"

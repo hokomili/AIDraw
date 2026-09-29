@@ -37,6 +37,14 @@ function fixture() {
 }
 
 describe('Current map tile control', () => {
+  it('bounds a large sparse local-ID choice while retaining the exact current source summary', () => {
+    const source = fixture(); const original = source.collection.tiles[0];
+    source.collection.tiles = Object.fromEntries(Array.from({ length: 10_000 }, (_, index) => [index * 3, { ...original, id: index * 3 }]));
+    const markup = renderToStaticMarkup(createElement(CurrentMapTileControl, { document: source.document, map: source.map, tilesets: [source.collection], tilesetId: source.collection.id, tileIdDraft: '29997', onTilesetChange: () => undefined, onTileIdDraftChange: () => undefined }));
+    expect((markup.match(/<option\b/gu) ?? []).length).toBeLessThanOrEqual(66);
+    expect(markup).toContain('Collection tile 29997: Small grass, 7 × 13 px.');
+  });
+
   it('names the shared paint/stamp choice and exposes only authored sparse collection IDs', () => {
     const source = fixture();
     const markup = renderToStaticMarkup(createElement(CurrentMapTileControl, {
