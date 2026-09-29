@@ -322,6 +322,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   const setSelectedIds = useEditorStore((state) => state.setSelectedEntities);
   const toggleSelectedId = useEditorStore((state) => state.toggleSelectedEntity);
   const setCanvasViewport = useEditorStore((state) => state.setCanvasViewport);
+  const publishedViewport = useRef<Parameters<typeof setCanvasViewport>[0]>(undefined);
   const revealRequest = useEditorStore((state) => state.revealRequest);
   const handledRevealRef = useRef<string | undefined>(undefined);
   const playbackMap = useEditorStore((state) => state.playbacks);
@@ -332,10 +333,12 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      if (publishedViewport.current && useEditorStore.getState().canvasViewport === publishedViewport.current) setCanvasViewport(undefined);
+      publishedViewport.current = undefined;
       const pendingLock = pendingGesture.current?.lockPromise;
       if (pendingLock) void pendingLock.then((lock) => lock.lockId ? window.aidraw.releaseHumanLock(lock.lockId) : undefined).catch(() => undefined);
     };
-  }, [gestureRef]);
+  }, [gestureRef, setCanvasViewport]);
 
   useEffect(() => {
     if (tool !== 'bezier') setPathPoints([]);
@@ -370,8 +373,11 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   }, []);
 
   useEffect(() => {
-    setCanvasViewport({ x: -view.offsetX / view.scale, y: -view.offsetY / view.scale, width: size.width / view.scale, height: size.height / view.scale });
-  }, [setCanvasViewport, size.height, size.width, view.offsetX, view.offsetY, view.scale]);
+    const current = useEditorStore.getState().snapshot?.activeDocument;
+    if (!mountedRef.current || current?.kind !== 'illustration' || current.id !== document.id) return;
+    const next = { x: -view.offsetX / view.scale, y: -view.offsetY / view.scale, width: size.width / view.scale, height: size.height / view.scale };
+    publishedViewport.current = next; setCanvasViewport(next);
+  }, [document.id, setCanvasViewport, size.height, size.width, view.offsetX, view.offsetY, view.scale]);
 
   useEffect(() => {
     if (!revealRequest || revealRequest.documentId !== document.id || handledRevealRef.current === revealRequest.id) return;

@@ -1,29 +1,68 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
-import { createPixelDocument, type PixelSprite } from '@aidraw/core';
+import { createIllustrationDocument, createPixelDocument, type PixelSprite } from '@aidraw/core';
 import { describe, expect, it, vi } from 'vitest';
 import { animationAdvisoryDirection } from '../../src/renderer/animation-tag-timeline';
 import { createSpriteFrameActionGuard } from '../../src/renderer/sprite-frame-action';
 
-const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
-const parsed = ts.createSourceFile('PixelCanvas.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-const expressions = new Map<string, string>();
-function visit(node: ts.Node) {
-  if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === 'frameActions') expressions.set('guard', node.initializer!.getText(parsed));
-  if (ts.isCallExpression(node) && ['useEffect', 'useLayoutEffect'].includes(node.expression.getText(parsed))) {
-    const setup = node.arguments[0]?.getText(parsed) ?? '';
-    if (setup.includes('frameActions.attach()')) expressions.set('lifecycle', setup);
-    if (setup.includes('setCanvasAnimation') && setup.includes('animationAdvisoryDirection')) expressions.set('publish', setup);
-    if (setup.includes('setCanvasViewport') && setup.includes('view.offsetX')) expressions.set('viewport', setup);
+function canvasExpressions(file: string) {
+  const source = readFileSync(new URL(`../../src/renderer/canvas/${file}.tsx`, import.meta.url), 'utf8');
+  const parsed = ts.createSourceFile(`${file}.tsx`, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const expressions = new Map<string, string>();
+  function visit(node: ts.Node) {
+    if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === 'frameActions') expressions.set('guard', node.initializer!.getText(parsed));
+    if (ts.isCallExpression(node) && ['useEffect', 'useLayoutEffect'].includes(node.expression.getText(parsed))) {
+      const setup = node.arguments[0]?.getText(parsed) ?? '';
+      if (setup.includes('frameActions.attach()') || setup.includes('const pendingGesture = gestureRef')) expressions.set('lifecycle', setup);
+      if (setup.includes('setCanvasAnimation') && setup.includes('animationAdvisoryDirection')) expressions.set('publish', setup);
+      if (setup.includes('setCanvasViewport') && setup.includes('view.offsetX')) expressions.set('viewport', setup);
+    }
+    ts.forEachChild(node, visit);
   }
-  ts.forEachChild(node, visit);
+  visit(parsed); return expressions;
 }
-visit(parsed);
-function evaluate(name: string, context: Record<string, any>): any {
+const pixelExpressions = canvasExpressions('PixelCanvas');
+const illustrationExpressions = canvasExpressions('IllustrationCanvas');
+function evaluate(name: string, context: Record<string, any>, expressions = pixelExpressions): any {
   const expression = expressions.get(name); if (!expression) throw new Error(`Missing ${name}`);
   return runInNewContext(ts.transpileModule(`(${expression})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, context);
 }
+
+function illustrationFixture() {
+  const document = createIllustrationDocument(); const state = { snapshot: { activeDocument: document }, canvasViewport: undefined as any };
+  const setCanvasViewport = vi.fn((value: unknown) => { state.canvasViewport = value; });
+  const context: Record<string, any> = { document, mountedRef: { current: true }, gestureRef: { current: undefined }, publishedViewport: { current: undefined },
+    view: { scale: 2, offsetX: 4, offsetY: 6 }, size: { width: 200, height: 120 }, setCanvasViewport, useEditorStore: { getState: () => state },
+    window: { aidraw: { releaseHumanLock: vi.fn(async () => undefined) } },
+  };
+  const cleanup = evaluate('lifecycle', context, illustrationExpressions)();
+  return { context, document, state, setCanvasViewport, cleanup, publish: () => evaluate('viewport', { ...context }, illustrationExpressions)() };
+}
+
+describe('illustration viewport advisory ownership', () => {
+  it.each(['document', 'unmount'])('refuses viewport publication after %s', (change) => {
+    const f = illustrationFixture(); const successor = { x: 40, y: 50, width: 100, height: 100 }; f.state.canvasViewport = successor;
+    if (change === 'document') f.state.snapshot.activeDocument = { ...f.document, id: 'other-document' };
+    else f.cleanup();
+    f.publish(); expect(f.setCanvasViewport).not.toHaveBeenCalled(); expect(f.state.canvasViewport).toBe(successor);
+  });
+
+  it('publishes viewport updates without clearing between samples and clears its last value on cleanup', () => {
+    const f = illustrationFixture(); f.publish(); expect(f.state.canvasViewport).toEqual({ x: -2, y: -3, width: 100, height: 60 });
+    f.context.view = { scale: 4, offsetX: 8, offsetY: 16 }; f.publish(); expect(f.state.canvasViewport).toEqual({ x: -2, y: -4, width: 50, height: 30 });
+    expect(f.setCanvasViewport.mock.calls.every(([value]) => value !== undefined)).toBe(true);
+    f.cleanup(); expect(f.state.canvasViewport).toBeUndefined();
+  });
+
+  it('preserves a successor publication while still releasing a pending gesture lock', async () => {
+    const f = illustrationFixture(); f.publish(); const successor = { ...f.state.canvasViewport }; f.state.canvasViewport = successor;
+    f.context.gestureRef.current = { lockPromise: Promise.resolve({ lockId: 'owned-lock' }) };
+    f.setCanvasViewport.mockClear(); f.cleanup(); await Promise.resolve();
+    expect(f.setCanvasViewport).not.toHaveBeenCalled(); expect(f.state.canvasViewport).toBe(successor);
+    expect(f.context.window.aidraw.releaseHumanLock).toHaveBeenCalledExactlyOnceWith('owned-lock');
+  });
+});
 function fixture() {
   const document = createPixelDocument('sprite'); const sprite = document.pixelAssets[document.activeAssetId] as PixelSprite;
   const state = { snapshot: { activeDocument: document }, canvasAnimation: undefined as any, canvasViewport: undefined as any };
