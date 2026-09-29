@@ -61,4 +61,20 @@ describe('bounded pixel sprite rendering', () => {
     drawPixelSpriteRegion(canvas.getContext('2d'), sprite, sprite.frameIds[0], document.palette, { x: 32, y: 0, width: 1, height: 1 }, { invalidChunk: 'skip' });
     expect(canvas.getContext('2d').getImageData(0, 0, 1, 1).data[3]).toBe(255);
   });
+
+  it.each(['equal candidates', 'sparse wide view', 'outside nominal bounds'] as const)('does not access offscreen chunk payloads for %s', (mode) => {
+    const document = createPixelDocument('project', 'Sparse viewport');
+    const sprite = createPixelSprite('Sparse source', 128, 64); const cel = Object.values(sprite.cels)[0];
+    const source = mode === 'sparse wide view' ? { x: 0, y: 0, width: 96, height: 32 }
+      : mode === 'outside nominal bounds' ? { x: -32, y: 0, width: 64, height: 32 }
+        : { x: 0, y: 0, width: 1, height: 1 };
+    if (mode === 'sparse wide view') writePixels(cel, [{ x: 1, y: 2, index: 2 }]);
+    const offscreen = mode === 'outside nominal bounds' ? '-1,0' : '3,0';
+    Object.defineProperty(cel.chunks, offscreen, { configurable: true, enumerable: true, get: () => { throw new Error('An offscreen sprite chunk payload was read.'); } });
+    const canvas = createCanvas(source.width, source.height);
+    drawPixelSpriteRegion(canvas.getContext('2d'), sprite, sprite.frameIds[0], document.palette, source);
+    const pixels = canvas.getContext('2d').getImageData(0, 0, source.width, source.height).data;
+    if (mode === 'sparse wide view') expect(pixels[(2 * source.width + 1) * 4 + 3]).toBe(255);
+    else expect(pixels.every((value) => value === 0)).toBe(true);
+  });
 });

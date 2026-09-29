@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Sparse sprite viewport payload culling
+
+Both shared-compositor traversal strategies cull canonical chunk keys against the nominal sprite/view intersection before reading offscreen payloads. A wide sparse view therefore does not decode every stored chunk merely because scanning stored keys is cheaper than enumerating candidate coordinates. Existing in-view clipping, colors, opacity, replay hooks and strict/skip payload handling remain; this does not change zoom sampling or establish a performance budget.
+
 ### Pixel layer-cycle mutation admission
 
 Sprite and tilemap asset add/replace requests reject cyclic group-child hierarchies before they can become live state, matching the existing reopen boundary. Valid nested groups, ordering, authored prototype-name group IDs and exact Undo remain available. This does not broaden recovery repairs or change missing-parent/child compatibility.
@@ -1105,3 +1109,5 @@ September 29 cyclic cel linking: seven regressions fail on predecessor 8568d0e: 
 September 29 first-frame unlink access: two new grid cases fail on predecessor c84d701 for a reordered link and a cross-layer source. Twenty focused grid/action/navigation checks pass, including the real individual callback's first-frame unlink, unchanged linked pixels, canonical migration and exact Undo. Independent first-frame linking and locked/hidden ancestor controls remain disabled. Typecheck, targeted lint, portability (890 tracked) and diff checks pass. This is rendered-control/callback source evidence, not native focus/input acceptance.
 
 September 29 layer-cycle admission: eight self/mutual-cycle regressions across sprite/map asset add/replace fail on predecessor 44a85a5, while both valid nested controls already pass. Fifteen focused checks pass, retaining the prior migration refusal for each cycle, real transaction admission for valid groups, authored constructor-name groups, source immutability, exact hierarchy Undo and existing layer-tree move/reorder behavior. Typecheck, targeted lint, portability (890 tracked + one new file) and diff checks pass. No native/package or broader hierarchy-repair claim is made.
+
+September 29 sparse viewport culling: all three new offscreen-access cases fail on predecessor 5af03ee, including equal candidate/stored counts, a wider sparse view and stored pixels outside nominal bounds. Seven compositor checks pass, preserving exact fractional source-sampling pixels, nominal clipping, opacity/color/replay hooks and both traversal branches. Typecheck, targeted lint, portability (891 tracked) and diff checks pass. No timing/native acceptance is inferred from the payload-access bound. Zoom below the existing one-screen-pixel minimum remains unimplemented; it requires a bounded nearest-neighbor sampling path rather than fractional per-pixel Canvas fills.

@@ -141,6 +141,7 @@ export function drawPixelSpriteRegion(
       context.globalAlpha = opacity * opacityMultiplier;
       context.globalCompositeOperation = layer.blendMode === 'normal' ? 'source-over' : layer.blendMode;
       const chunks = cel.chunks ?? {};
+      const chunkKeys = Object.keys(chunks);
       const drawChunk = (value: unknown) => {
         const values = decodedChunk(value, options.invalidChunk ?? 'throw');
         if (!values) return;
@@ -158,13 +159,20 @@ export function drawPixelSpriteRegion(
           context.fillRect(documentX - source.x, documentY - source.y, 1, 1);
         }
       };
-      if (candidateChunkCount < Object.keys(chunks).length) {
+      if (candidateChunkCount < chunkKeys.length) {
         for (let chunkY = firstChunkY; chunkY <= lastChunkY; chunkY += 1) for (let chunkX = firstChunkX; chunkX <= lastChunkX; chunkX += 1) {
           const chunk = chunks[`${chunkX},${chunkY}`];
           if (chunk) drawChunk(chunk);
         }
       } else {
-        for (const chunk of Object.values(chunks)) drawChunk(chunk);
+        for (const key of chunkKeys) {
+          const coordinates = key.split(',').map(Number);
+          if (coordinates.length === 2 && coordinates.every(Number.isInteger)) {
+            const [chunkX, chunkY] = coordinates;
+            if (chunkX < firstChunkX || chunkX > lastChunkX || chunkY < firstChunkY || chunkY > lastChunkY) continue;
+          }
+          drawChunk(chunks[key]);
+        }
       }
     }
   } finally { context.restore(); }
