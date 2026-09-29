@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
-import { createIllustrationDocument } from '@aidraw/core';
+import { IDENTITY_TRANSFORM, createIllustrationDocument, migrateDocument, type ShapeObject } from '@aidraw/core';
 import { describe, expect, it, vi } from 'vitest';
 import { shortcutSections } from '../../src/renderer/shortcuts';
 
@@ -23,20 +23,25 @@ const visit = (node: ts.Node) => {
   ts.forEachChild(node, visit);
 }; visit(panel);
 function evaluate(expression: string, context: Record<string, unknown>) { return runInNewContext(ts.transpileModule(`(${expression})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, context); }
-function fixture(rows = ['layer', 'group', 'child', 'lower', 'paint']) {
-  const document = createIllustrationDocument(); document.layers = { layer: { ...Object.values(document.layers)[0], id: 'layer' }, paint: { ...Object.values(document.layers)[0], id: 'paint' } };
-  // Only identity lookup participates in this selection-only callback.
-  document.objects = Object.fromEntries(['group', 'child', 'lower'].map((id) => [id, { id }])) as typeof document.objects;
+function fixture(rows = ['layer', 'group', 'child', 'lower', 'paint'], collapsed: string[] = [], query = '') {
+  const document = createIllustrationDocument(); const vector = Object.values(document.layers).find((layer) => layer.type === 'vector')!; const paint = Object.values(document.layers).find((layer) => layer.type === 'paint')!;
+  const outer = { ...vector, id: 'outer', type: 'group' as const, childIds: ['layer', 'paint'] }; delete (outer as { objectIds?: string[] }).objectIds;
+  document.layers = { layer: { ...vector, id: 'layer', parentId: 'outer', objectIds: ['lower', 'group', 'child'] }, paint: { ...paint, id: 'paint', parentId: 'outer' }, outer }; document.layerIds = ['outer'];
+  const base = { name: 'Object', revision: 0, layerId: 'layer', createdAt: document.createdAt, updatedAt: document.updatedAt, createdBy: 'human', visible: true, locked: false, opacity: 1, blendMode: 'normal' as const, transform: { ...IDENTITY_TRANSFORM } };
+  const shape = (id: string): ShapeObject => ({ ...base, id, type: 'shape', shape: 'rectangle', width: 10, height: 10, fill: { kind: 'solid', color: '#123456' }, stroke: { paint: { kind: 'none' }, width: 0, opacity: 1, lineCap: 'round', lineJoin: 'round', dash: [] } });
+  document.objects = { group: { ...base, id: 'group', type: 'group', childIds: ['child'] }, child: shape('child'), lower: shape('lower') }; migrateDocument(document);
   let live = document;
-  const nodes = new Map(rows.map((id) => [id, { isConnected: true, dataset: id === 'layer' || id === 'paint' ? { layerId: id } : { objectId: id }, focus: vi.fn(), scrollIntoView: vi.fn() }]));
-  const list = { isConnected: true, querySelectorAll: vi.fn(() => [...nodes.values()]) };
-  const context = { document, objectListRef: { current: list as typeof list | null }, useEditorStore: { getState: () => ({ snapshot: { activeDocument: live } }) }, selectionAnchor: { current: 'old' as string | undefined }, setSelected: vi.fn(), setSelectedObjects: vi.fn(), setRenamingObjectId: vi.fn() };
+  const nodes = new Map(rows.map((id) => [id, { isConnected: true, dataset: Object.hasOwn(document.layers, id) ? { layerId: id } : { objectId: id }, focus: vi.fn(), scrollIntoView: vi.fn() }]));
+  let displayed = rows;
+  const list = { isConnected: true, querySelectorAll: vi.fn(() => displayed.map((id) => nodes.get(id)!)) };
+  const collapsedIds = new Set(collapsed); const toggleCollapsed = vi.fn((id: string) => { if (collapsedIds.has(id)) collapsedIds.delete(id); else collapsedIds.add(id); });
+  const context = { document, normalizedQuery: query, collapsedIds, toggleCollapsed, objectListRef: { current: list as typeof list | null }, useEditorStore: { getState: () => ({ snapshot: { activeDocument: live } }) }, selectionAnchor: { current: 'old' as string | undefined }, setSelected: vi.fn(), setSelectedObjects: vi.fn(), setRenamingObjectId: vi.fn() };
   const navigateOutliner = evaluate(action, context);
   const press = (key: string, id: string, patch: Record<string, unknown> = {}) => {
     const node = nodes.get(id)!; const event = { key, target: node, currentTarget: node, defaultPrevented: false, nativeEvent: { isComposing: false }, preventDefault: vi.fn(function (this: { defaultPrevented: boolean }) { this.defaultPrevented = true; }), stopPropagation: vi.fn(), ...patch };
     evaluate(handlers[node.dataset.layerId ? 'layer' : 'object'], { navigateOutliner, object: { id }, setRenamingObjectId: context.setRenamingObjectId })(event); return event;
   };
-  return { ...context, nodes, list, press, setLive(value: typeof document) { live = value; } };
+  return { ...context, nodes, list, press, display(ids: string[]) { displayed = ids; }, setLive(value: typeof document) { live = value; } };
 }
 
 describe('illustration outliner keyboard selection', () => {
@@ -72,13 +77,50 @@ describe('illustration outliner keyboard selection', () => {
     const f = fixture(['layer', 'missing', 'constructor', 'child', 'paint']); f.nodes.get('child')!.isConnected = false;
     f.press('ArrowDown', 'layer'); expect(f.setSelected).toHaveBeenCalledExactlyOnceWith('paint'); expect(f.setSelectedObjects).not.toHaveBeenCalled();
   });
-  it.each(['F2', 'Enter', ' ', 'ArrowLeft', 'ArrowRight'])('preserves the existing %s route', (key) => {
+  it.each(['F2', 'Enter', ' '])('preserves the existing %s route', (key) => {
     const f = fixture(); const event = f.press(key, 'child'); expect(f.setSelectedObjects).not.toHaveBeenCalled(); expect(f.setSelected).not.toHaveBeenCalled();
     if (key === 'F2') { expect(f.setRenamingObjectId).toHaveBeenCalledExactlyOnceWith('child'); expect(event.defaultPrevented).toBe(true); }
     else { expect(f.setRenamingObjectId).not.toHaveBeenCalled(); expect(event.defaultPrevented).toBe(false); }
   });
   it('exposes fixed keys and authored row identities', () => {
-    expect(shortcuts).toEqual({ object: 'ArrowUp ArrowDown Home End F2', layer: 'ArrowUp ArrowDown Home End' }); expect(datasets).toEqual({ object: 'object.id', layer: 'id' });
-    expect(shortcutSections('illustration').flatMap((section) => section.entries).find((entry) => entry.id === 'illustration-outliner')).toMatchObject({ scope: 'illustration', keys: ['Arrow Up / Down', 'Home / End'] });
+    expect(shortcuts).toEqual({ object: 'ArrowUp ArrowDown ArrowLeft ArrowRight Home End F2', layer: 'ArrowUp ArrowDown ArrowLeft ArrowRight Home End' }); expect(datasets).toEqual({ object: 'object.id', layer: 'id' });
+    expect(shortcutSections('illustration').flatMap((section) => section.entries).find((entry) => entry.id === 'illustration-outliner')).toMatchObject({ scope: 'illustration', keys: ['Arrow Up / Down', 'Home / End', 'Arrow Left / Right'] });
+  });
+  it('expands, enters, returns to and collapses an object group', () => {
+    const f = fixture(undefined, ['group']); const before = structuredClone(f.document); f.display(['layer', 'group', 'lower', 'paint']);
+    f.press('ArrowRight', 'group'); expect(f.collapsedIds.has('group')).toBe(false); expect(f.setSelectedObjects).toHaveBeenLastCalledWith(['group']);
+    f.display(['layer', 'group', 'child', 'lower', 'paint']); f.press('ArrowRight', 'group'); expect(f.setSelectedObjects).toHaveBeenLastCalledWith(['child']);
+    f.press('ArrowLeft', 'child'); expect(f.setSelectedObjects).toHaveBeenLastCalledWith(['group']);
+    f.press('ArrowLeft', 'group'); expect(f.collapsedIds.has('group')).toBe(true); expect(f.setSelectedObjects).toHaveBeenLastCalledWith(['group']); expect(f.document).toEqual(before);
+  });
+  it('expands and enters a vector layer, then returns from a root object', () => {
+    const f = fixture(undefined, ['layer']); f.display(['layer', 'paint']);
+    f.press('ArrowRight', 'layer'); expect(f.collapsedIds.has('layer')).toBe(false); expect(f.setSelected).toHaveBeenLastCalledWith('layer');
+    f.display(['layer', 'group', 'child', 'lower', 'paint']); f.press('ArrowRight', 'layer'); expect(f.setSelectedObjects).toHaveBeenLastCalledWith(['group']);
+    f.press('ArrowLeft', 'lower'); expect(f.setSelected).toHaveBeenLastCalledWith('layer');
+    f.press('ArrowLeft', 'layer'); expect(f.collapsedIds.has('layer')).toBe(true);
+  });
+  it('navigates layer groups and returns from paint layers without collapsing paint', () => {
+    const f = fixture(['outer', 'layer', 'group', 'child', 'lower', 'paint'], ['outer']); f.display(['outer']);
+    f.press('ArrowRight', 'outer'); expect(f.collapsedIds.has('outer')).toBe(false);
+    f.display(['outer', 'layer', 'group', 'child', 'lower', 'paint']); f.press('ArrowRight', 'outer'); expect(f.setSelected).toHaveBeenLastCalledWith('layer');
+    f.press('ArrowLeft', 'layer'); f.press('ArrowLeft', 'layer'); expect(f.setSelected).toHaveBeenLastCalledWith('outer');
+    f.press('ArrowLeft', 'paint'); expect(f.setSelected).toHaveBeenLastCalledWith('outer'); expect(f.collapsedIds.has('paint')).toBe(false);
+  });
+  it('keeps filter results expanded while allowing parent/child selection', () => {
+    const f = fixture(['outer', 'layer', 'group', 'child'], ['outer', 'layer', 'group'], 'child'); const before = structuredClone(f.document);
+    f.press('ArrowRight', 'outer'); expect(f.setSelected).toHaveBeenLastCalledWith('layer');
+    f.press('ArrowRight', 'layer'); expect(f.setSelectedObjects).toHaveBeenLastCalledWith(['group']);
+    f.press('ArrowRight', 'group'); expect(f.setSelectedObjects).toHaveBeenLastCalledWith(['child']);
+    f.press('ArrowLeft', 'child'); expect(f.setSelectedObjects).toHaveBeenLastCalledWith(['group']);
+    f.press('ArrowLeft', 'group'); expect(f.setSelected).toHaveBeenLastCalledWith('layer'); f.press('ArrowLeft', 'layer'); expect(f.setSelected).toHaveBeenLastCalledWith('outer');
+    expect(f.toggleCollapsed).not.toHaveBeenCalled(); expect(f.document).toEqual(before);
+  });
+  it('retains a leaf/empty group or unavailable parent as the boundary', () => {
+    const f = fixture(['group', 'lower', 'paint'], ['group']);
+    f.press('ArrowLeft', 'group'); expect(f.setSelectedObjects).toHaveBeenLastCalledWith(['group']);
+    f.press('ArrowRight', 'lower'); expect(f.setSelectedObjects).toHaveBeenLastCalledWith(['lower']);
+    f.press('ArrowRight', 'group'); f.press('ArrowRight', 'group'); expect(f.setSelectedObjects).toHaveBeenLastCalledWith(['group']);
+    f.press('ArrowRight', 'paint'); expect(f.setSelected).toHaveBeenLastCalledWith('paint');
   });
 });

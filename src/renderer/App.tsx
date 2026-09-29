@@ -2440,7 +2440,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
   };
   const navigateOutliner = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target !== event.currentTarget) return;
-    if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
+    if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     const list = objectListRef.current;
     const live = useEditorStore.getState().snapshot?.activeDocument;
     if (!list?.isConnected || !event.currentTarget.isConnected || live?.kind !== "illustration" || live.id !== document.id || live.revision !== document.revision) return;
@@ -2450,10 +2450,34 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
         : Boolean(button.dataset.layerId && Object.hasOwn(document.layers, button.dataset.layerId))));
     const index = buttons.indexOf(event.currentTarget);
     if (index < 0) return;
-    const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1
+    const objectId = event.currentTarget.dataset.objectId;
+    const row = objectId ? document.objects[objectId] : document.layers[event.currentTarget.dataset.layerId!];
+    const expandable = row.type === "group" || row.type === "vector";
+    const expanded = expandable && (Boolean(normalizedQuery) || !collapsedIds.has(row.id));
+    let nextIndex = index; let changeDisclosure = false;
+    if (event.key === "ArrowRight") {
+      if (expandable && !expanded) changeDisclosure = true;
+      else if (expanded) {
+        const childIndex = buttons.findIndex((button, candidate) => candidate > index && (objectId
+          ? row.type === "group" && Boolean(button.dataset.objectId && row.childIds.includes(button.dataset.objectId))
+          : row.type === "vector"
+            ? Boolean(button.dataset.objectId && document.objects[button.dataset.objectId].layerId === row.id)
+            : row.type === "group" && Boolean(button.dataset.layerId && row.childIds.includes(button.dataset.layerId))));
+        if (childIndex >= 0) nextIndex = childIndex;
+      }
+    } else if (event.key === "ArrowLeft") {
+      if (expanded && !normalizedQuery) changeDisclosure = true;
+      else {
+        const parentGroup = objectId ? Object.values(document.objects).find((object) => object.type === "group" && object.childIds.includes(objectId)) : undefined;
+        const parentLayerId = objectId ? document.objects[objectId].layerId : document.layers[row.id].parentId;
+        const parentIndex = buttons.findIndex((button) => parentGroup ? button.dataset.objectId === parentGroup.id : Boolean(parentLayerId && button.dataset.layerId === parentLayerId));
+        if (parentIndex >= 0) nextIndex = parentIndex;
+      }
+    } else nextIndex = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1
       : Math.max(0, Math.min(buttons.length - 1, index + (event.key === "ArrowDown" ? 1 : -1)));
     const button = buttons[nextIndex];
     event.preventDefault(); event.stopPropagation();
+    if (changeDisclosure) toggleCollapsed(row.id);
     selectionAnchor.current = button.dataset.objectId;
     if (button.dataset.objectId) setSelectedObjects([button.dataset.objectId]);
     else setSelected(button.dataset.layerId);
@@ -2640,7 +2664,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                       aria-pressed={selectedObjects.includes(object.id)}
                       data-object-id={object.id}
                       title={`${object.name} · ${object.type} · F2 to rename`}
-                      aria-keyshortcuts="ArrowUp ArrowDown Home End F2"
+                      aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home End F2"
                       onClick={(event) => selectObject(event, object.id, layer)}
                       onDoubleClick={() => setRenamingObjectId(object.id)}
                       onKeyDown={(event) => {
@@ -2795,7 +2819,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                       <ChevronDown size={12} />
                     ))}
                 </button>
-                <button className="layer-main" data-layer-id={id} aria-keyshortcuts="ArrowUp ArrowDown Home End" aria-pressed={selected === id} onKeyDown={navigateOutliner} onClick={() => setSelected(id)}>
+                <button className="layer-main" data-layer-id={id} aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home End" aria-pressed={selected === id} onKeyDown={navigateOutliner} onClick={() => setSelected(id)}>
                   <span className={`layer-thumbnail ${layer.type}`}>
                     <Layers3 size={15} />
                   </span>
