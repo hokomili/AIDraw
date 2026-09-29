@@ -1013,3 +1013,6 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .interchange-reports-panel > .section-heading { flex-wrap: wrap; gap: 6px; }
 .report-refresh { min-height: var(--ui-hit-secondary); padding: 0 8px; border-radius: 7px; background: var(--lavender-soft); color: var(--lavender); font-size: var(--ui-type-label); cursor: pointer; }
 .report-refresh:disabled { opacity: .5; cursor: default; }
+
+.engine-action-error { margin: 8px 13px; color: var(--coral); font-size: var(--ui-type-label); }
+.engine-action-error p { margin: 0 0 6px; overflow-wrap: anywhere; }

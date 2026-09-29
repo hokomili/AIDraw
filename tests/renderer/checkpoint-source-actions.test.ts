@@ -97,6 +97,6 @@ describe('checkpoint document and request ownership', () => {
     expect(source.includes('<CheckpointPanel key={document.id} document={document}')).toBe(true);
     expect(source.includes('actionError={actions.error} onClose={() => actions.close(comparison)}')).toBe(true);
     expect(source.includes('const [checkpointComparison, setCheckpointComparison]')).toBe(false);
-    expect(source.includes('const [selectedClient, setSelectedClient]')).toBe(true);
+    expect(source.includes('const controls = useEngineControls();')).toBe(true);
   });
 });

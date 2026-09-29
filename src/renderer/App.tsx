@@ -2,6 +2,7 @@ import { paletteCycleDraftError, planPaletteCycleEdit, type PaletteCycleEditSour
 import { usePointerState } from "./canvas/use-pointer-state";
 import { useCheckpointActions } from "./use-checkpoint-actions";
 import { useInterchangeReports } from "./use-interchange-reports";
+import { useEngineControls } from "./use-engine-controls";
 import { useSourceDrag } from "./use-source-drag";
 import { applyPaletteSelectionEdit } from "./palette-selection-action";
 import { paletteSelectionIndex } from "../common/palette-selection-index";
@@ -146,7 +147,7 @@ import { joinPathObjects } from "../common/path-topology";
 import { alignIllustrationObjects, distributeIllustrationObjects, type AlignmentTarget, type DistributionMode } from "../common/alignment";
 import { actorClientLabel, actorIdentityLabel } from "../common/actor-identity";
 import { interchangeFidelityCodeLabel } from "../common/interchange-fidelity";
-import { AGENT_CLIENTS, type AgentClientId, type AgentClientSetupResult } from "../common/agent-clients";
+import { AGENT_CLIENTS, type AgentClientSetupResult } from "../common/agent-clients";
 import { cropImageToAspect, resetImageCrop } from "../common/image-crop";
 import { BrushLibraryDialog } from "./components/BrushLibraryDialog";
 import { CustomPropertyEditor } from "./components/CustomPropertyEditor";
@@ -187,7 +188,6 @@ import type {
   DocumentCheckpointSummary,
   DocumentTab,
   DocumentPreset,
-  EngineStatus,
   InterchangeReport,
   NewDocumentKind,
   NewDocumentOptions,
@@ -5579,13 +5579,9 @@ function ActivityPanel() {
   const playbacks = useEditorStore((state) => state.playbacks);
   const document = snapshot?.activeDocument;
   const sessions = snapshot?.mcp.sessions ?? [];
-  const [selectedClient, setSelectedClient] = useState<AgentClientId>("codex");
-  const [setupResult, setSetupResult] = useState<AgentClientSetupResult>();
-  const [configuring, setConfiguring] = useState(false);
-  const [engine, setEngine] = useState<EngineStatus>();
-  useEffect(() => {
-    void window.aidraw.getEngineStatus().then(setEngine);
-  }, []);
+  const controls = useEngineControls();
+  const setupResult = controls.setup;
+  const engine = controls.engine;
   if (!document) return null;
   const latestAgentActivity = new Map<string, string>();
   for (const entry of [...document.activity].reverse()) {
@@ -5613,7 +5609,7 @@ function ActivityPanel() {
           </small>
         </div>
       </div>
-      <div className="engine-policy">
+      <div className="engine-policy" aria-busy={Boolean(controls.enginePending)}>
         <span>
           <strong>Editor-independent</strong>
           <small>
@@ -5621,36 +5617,23 @@ function ActivityPanel() {
           </small>
         </span>
         <button
-          disabled={!engine?.startAtLoginSupported}
-          onClick={async () =>
-            setEngine(
-              await window.aidraw.setEngineStartAtLogin(!engine?.startsAtLogin),
-            )
-          }
+          disabled={Boolean(controls.enginePending) || !engine?.startAtLoginSupported}
+          aria-pressed={engine?.startsAtLogin}
+          onClick={() => void controls.toggleLogin()}
         >
-          {engine?.startsAtLogin ? "Starts at login" : "Start at login"}
+          {controls.enginePending === "refresh" ? "Checking…" : controls.enginePending === "toggle" ? "Updating…" : engine?.startsAtLogin ? "Starts at login" : "Start at login"}
         </button>
       </div>
+      {controls.engineError && <div className="engine-action-error" role="alert"><p>{controls.engineError}</p><button className="report-refresh" disabled={Boolean(controls.enginePending)} onClick={controls.refresh}>{controls.enginePending ? "Refreshing…" : "Refresh status"}</button></div>}
       <div className="connection-actions">
-        <select aria-label="Agent client" value={selectedClient} onChange={(event) => setSelectedClient(event.target.value as AgentClientId)}>
+        <select aria-label="Agent client" value={controls.client} disabled={controls.configuring || Boolean(setupResult)} onChange={(event) => controls.selectClient(event.target.value)}>
           {AGENT_CLIENTS.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}
         </select>
-        <button
-          disabled={configuring}
-          onClick={async () => {
-            setConfiguring(true);
-            try {
-              const result = await window.aidraw.getAgentClientSetup(selectedClient);
-              setSetupResult(result);
-              setEngine(await window.aidraw.getEngineStatus());
-            } finally {
-              setConfiguring(false);
-            }
-          }}
-        >
-          <Bot size={13} /> {configuring ? "Preparing…" : "Show setup"}
+        <button disabled={controls.configuring || Boolean(setupResult)} onClick={() => void controls.showSetup()}>
+          <Bot size={13} /> {controls.configuring ? "Preparing…" : "Show setup"}
         </button>
       </div>
+      {controls.setupError && <p className="checkpoint-action-error" role="alert">{controls.setupError}</p>}
       {(snapshot?.jobs ?? [])
         .filter((job) => job.status === "waiting-for-user")
         .map((job) => (
@@ -5867,8 +5850,9 @@ function ActivityPanel() {
       </div>
       {setupResult && (
         <AgentSetupResultDialog
+          key={setupResult.clientId}
           result={setupResult}
-          onClose={() => setSetupResult(undefined)}
+          onClose={() => controls.closeSetup(setupResult)}
         />
       )}
     </div>

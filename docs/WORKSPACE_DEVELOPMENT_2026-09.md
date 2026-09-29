@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Confirmed engine and client-setup controls
+
+Activity engine controls serialize status reads and start-at-login changes, expose their confirmed pressed state and retain explicit failure recovery. A lost mutation reply clears the unknown login status and requires a read-only Refresh before another change; it is never automatically replayed. Initial status effect reconnection retires its older reply. Client setup reads the current selected client before repaint, serializes preparation and freezes selection while pending or open. Setup result identity controls closing, mismatched replies are refused, and cleanup retires state writes and old controls. Preparing a client no longer triggers an unrelated status read that could overwrite a newer login setting. Client snippets, launcher preparation and OS login implementations retain their existing contracts.
+
 ### Document-owned interchange reports
 
 Import/export reports have a keyed document panel with explicit loading, failure and Refresh states. A failed refresh retains already loaded reports; it cannot look like a confirmed empty result. Superseded, switched or unmounted loads cannot replace a current list, and a switch-away/back retirement offers Refresh. Selection admits only current list entries; closing targets the exact selected report. JSON export captures that report, serializes requests and keeps Close inactive until completion. Cancellation is quiet, missing/uncertain completion retains in-dialog feedback, and closed/switched completion cannot notify or dispatch again. Main-process report storage, approved save dialogs and file-writing authority are unchanged.
@@ -830,3 +834,6 @@ September 29 checkpoint document ownership: 20 distinct focused checkpoint hook/
 
 
 September 29 interchange report ownership: 12 focused hook/store and actual-dialog callback checks pass with typecheck, targeted lint and portability (848 tracked plus two new files). Cases cover exact document filtering, replaced loads, removed-list handlers, failed-refresh retention, one explicit refresh, switch-away/back, selected-report closure, export serialization, cancellation/missing/uncertain replies and cleanup. This increment follows source inspection of the predecessor's uncaught load/export promises and shared report state; no predecessor runtime result is claimed. A small wrapping header/Refresh style accompanies the new control. Native list layout, focus, save-dialog interaction, restart persistence and file export acceptance remain deferred.
+
+
+September 29 engine/client control ownership: 12 focused checks pass (11 new hook/wiring cases plus the affected checkpoint-panel separation assertion), with typecheck, targeted lint and portability (850 tracked plus two new files). Cases exercise pending reads and mutations, unsupported platforms, failed status recovery, no replay after uncertain mutation, StrictMode-style cleanup/setup reconnection, current client selection, locked pending/open selection, response identity, exact close and retired completions. This follows inspection of unguarded/uncaught predecessor controls; no predecessor runtime failure is claimed. Native OS login behavior, generated vendor configuration and modal/focus/IPC acceptance remain separate.
