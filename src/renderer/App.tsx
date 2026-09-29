@@ -4046,31 +4046,62 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
 
 function TilemapLayerOffsetEditor({
   layer,
+  sourceKey,
   onApply,
   onInvalid,
 }: {
   layer: TilemapLayer;
-  onApply: (offsetX: number, offsetY: number) => void;
+  sourceKey: string;
+  onApply: (offsetX: number, offsetY: number) => Promise<boolean> | boolean | undefined;
   onInvalid: () => void;
 }) {
-  const [x, setX] = useState(String(layer.offsetX));
-  const [y, setY] = useState(String(layer.offsetY));
-  const integer = /^-?\d+$/;
-  const nextX = integer.test(x.trim()) ? Number(x) : Number.NaN;
-  const nextY = integer.test(y.trim()) ? Number(y) : Number.NaN;
-  const valid = [nextX, nextY].every((value) => Number.isSafeInteger(value) && Math.abs(value) <= MAX_TILEMAP_LAYER_OFFSET);
-  const canonicalDraft = x === String(layer.offsetX) && y === String(layer.offsetY);
-  const applyDraft = () => {
-    if (!valid) { onInvalid(); return; }
-    if (nextX === layer.offsetX && nextY === layer.offsetY) { setX(String(layer.offsetX)); setY(String(layer.offsetY)); return; }
-    onApply(nextX, nextY);
+  type Draft = { sourceKey: string; x: string; y: string; originalX: number; originalY: number; commit: typeof onApply };
+  const [draft, setDraft, draftRef] = usePointerState<Draft | undefined>(undefined);
+  const [pending, setPending, pendingRef] = usePointerState(false);
+  const [error, setError] = useState<string>();
+  const owner = useRef({ mounted: true, sourceKey });
+  useLayoutEffect(() => { owner.current = { mounted: true, sourceKey }; });
+  useLayoutEffect(() => () => { owner.current.mounted = false; }, []);
+  const changeDraft = (axis: 'x' | 'y', value: string) => {
+    if (!owner.current.mounted || pendingRef.current || owner.current.sourceKey !== sourceKey) return;
+    const original = draftRef.current ?? { sourceKey, x: String(layer.offsetX), y: String(layer.offsetY), originalX: layer.offsetX, originalY: layer.offsetY, commit: onApply };
+    setDraft({ ...original, [axis]: value }); setError(undefined);
   };
-  return <div className="tilemap-layer-offset-editor">
+  const reset = () => { if (owner.current.mounted && !pendingRef.current) { setDraft(undefined); setError(undefined); } };
+  const stale = Boolean(draft && draft.sourceKey !== sourceKey);
+  const applyDraft = async () => {
+    const submitted = draftRef.current;
+    if (!owner.current.mounted || pendingRef.current || !submitted) return;
+    if (owner.current.sourceKey !== submitted.sourceKey) { setError('The map changed. Reset to the current layer offsets before editing.'); return; }
+    const integer = /^-?\d+$/;
+    const nextX = integer.test(submitted.x.trim()) ? Number(submitted.x) : Number.NaN;
+    const nextY = integer.test(submitted.y.trim()) ? Number(submitted.y) : Number.NaN;
+    if (![nextX, nextY].every((value) => Number.isSafeInteger(value) && Math.abs(value) <= MAX_TILEMAP_LAYER_OFFSET)) {
+      setError(`Enter whole map pixels from −${MAX_TILEMAP_LAYER_OFFSET.toLocaleString('en-US')} to ${MAX_TILEMAP_LAYER_OFFSET.toLocaleString('en-US')}.`); onInvalid(); return;
+    }
+    if (nextX === submitted.originalX && nextY === submitted.originalY) { reset(); return; }
+    setPending(true); setError(undefined);
+    try {
+      const confirmed = await submitted.commit(nextX, nextY);
+      if (!owner.current.mounted || draftRef.current !== submitted) return;
+      if (confirmed) setDraft(undefined);
+      else setError('The layer offsets were not applied. Your draft is retained; Reset restores the current values.');
+    } catch {
+      if (owner.current.mounted) setError('The layer offsets could not be confirmed. Check the layer before trying again; your draft is retained.');
+    } finally { if (owner.current.mounted) setPending(false); }
+  };
+  return <div className="tilemap-layer-offset-editor" aria-busy={pending} onKeyDown={(event) => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === 'Escape') { if (!draftRef.current || pendingRef.current) return; event.preventDefault(); event.stopPropagation(); reset(); }
+    if (event.key === 'Enter' && event.target instanceof HTMLInputElement) { event.preventDefault(); event.stopPropagation(); void applyDraft(); }
+  }}>
     <div className="two-fields">
-      <label className="field"><span>Layer offset X</span><input aria-label="Layer drawing offset X" type="number" step="1" min={-MAX_TILEMAP_LAYER_OFFSET} max={MAX_TILEMAP_LAYER_OFFSET} value={x} onChange={(event) => setX(event.target.value)} /></label>
-      <label className="field"><span>Layer offset Y</span><input aria-label="Layer drawing offset Y" type="number" step="1" min={-MAX_TILEMAP_LAYER_OFFSET} max={MAX_TILEMAP_LAYER_OFFSET} value={y} onChange={(event) => setY(event.target.value)} /></label>
+      <label className="field"><span>Layer offset X</span><input aria-label="Layer drawing offset X" type="number" step="1" min={-MAX_TILEMAP_LAYER_OFFSET} max={MAX_TILEMAP_LAYER_OFFSET} readOnly={pending} value={draft?.x ?? String(layer.offsetX)} onChange={(event) => changeDraft('x', event.currentTarget.value)} /></label>
+      <label className="field"><span>Layer offset Y</span><input aria-label="Layer drawing offset Y" type="number" step="1" min={-MAX_TILEMAP_LAYER_OFFSET} max={MAX_TILEMAP_LAYER_OFFSET} readOnly={pending} value={draft?.y ?? String(layer.offsetY)} onChange={(event) => changeDraft('y', event.currentTarget.value)} /></label>
     </div>
-    <div className="tileset-actions"><button type="button" disabled={canonicalDraft} onClick={applyDraft}>Apply layer offset</button></div>
+    <div className="tileset-actions"><button type="button" aria-disabled={pending || !draft || stale} onClick={() => void applyDraft()}>Apply layer offset</button><button type="button" aria-disabled={pending || !draft} onClick={reset}>Reset layer offset</button></div>
+    {stale && <small role="status">The map changed. Reset to the current layer offsets before editing.</small>}
+    {error && <small role="alert">{error}</small>}
     <small>Signed map pixels · +X right · +Y down. Group offsets add to their descendants.</small>
   </div>;
 }
@@ -4512,8 +4543,9 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
             </label>
           )}
           {"offsetX" in selectedLayer && <TilemapLayerOffsetEditor
-            key={`${selectedLayer.id}:${selectedLayer.revision}:${selectedLayer.offsetX}:${selectedLayer.offsetY}`}
+            key={`${document.id}:${asset.id}:${selectedLayer.id}:offset`}
             layer={selectedLayer}
+            sourceKey={JSON.stringify([document.id, document.revision, asset.id, asset.revision, selectedLayer.id, selectedLayer.revision])}
             onApply={(offsetX, offsetY) => updateLayer(selectedLayer, { offsetX, offsetY }, "Change layer drawing offset")}
             onInvalid={() => notify(`Layer drawing offsets must be whole map pixels from −${MAX_TILEMAP_LAYER_OFFSET.toLocaleString("en-US")} to ${MAX_TILEMAP_LAYER_OFFSET.toLocaleString("en-US")}.`, "warning")}
           />}

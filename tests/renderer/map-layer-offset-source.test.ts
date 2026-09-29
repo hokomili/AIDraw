@@ -8,7 +8,7 @@ describe('MAP-09 layer offset production wiring', () => {
     expect(source).toContain('aria-label="Layer drawing offset X"');
     expect(source).toContain('aria-label="Layer drawing offset Y"');
     expect(source).toContain('Group offsets add to their descendants.');
-    expect(source).toContain('if (nextX === layer.offsetX && nextY === layer.offsetY)');
+    expect(source).toContain('if (nextX === submitted.originalX && nextY === submitted.originalY)');
     expect(source).toContain('updateLayer(selectedLayer, { offsetX, offsetY }, "Change layer drawing offset")');
     expect(source).toContain('kind: "pixel.asset.replace"');
     expect(source).toContain('addNativePixelLayer(asset, kind)');
