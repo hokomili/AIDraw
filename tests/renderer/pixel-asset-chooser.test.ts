@@ -1,0 +1,103 @@
+import { readFileSync } from 'node:fs';
+import { createPixelSprite, createPixelTilemap, createPixelTileset } from '@aidraw/core';
+import type { ReactElement } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PixelAssetChooser } from '../../src/renderer/components/PixelAssetChooser';
+
+const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, effects: [] as (() => void)[] }));
+vi.mock('react', async (original) => ({ ...await original<typeof import('react')>(),
+  useState: (value: unknown) => { const index = hooks.cursor++; if (!(index in hooks.values)) hooks.values[index] = value; return [hooks.values[index], (next: unknown) => { hooks.values[index] = next; }]; },
+  useRef: (value: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: value }); },
+  useLayoutEffect: (effect: () => void) => { hooks.effects.push(effect); },
+}));
+afterEach(() => { hooks.values = []; hooks.cursor = 0; hooks.effects = []; vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)) return value.flatMap(descendants); return value?.props ? [value, ...descendants(value.props.children)] : []; }
+function fixture() {
+  const sprite = createPixelSprite('Brick', 16, 12); const second = createPixelSprite('Berry', 8, 8);
+  const tileset = createPixelTileset('Blade', sprite.id, 8, 6, 2, 2); const map = createPixelTilemap('World');
+  const props = { assets: [sprite, second, tileset, map], activeAssetId: sprite.id, onSelect: vi.fn() };
+  const body = {}; const dom = { body, activeElement: body as unknown }; vi.stubGlobal('document', dom);
+  const nodes = new Map<string, any>(); let buttons: any[] = [];
+  const list = { contains: (target: unknown) => buttons.includes(target), querySelectorAll: () => buttons, querySelector: () => buttons.find((button) => button.props.tabIndex === 0) };
+  const render = () => {
+    hooks.cursor = 0; hooks.effects = [];
+    const tree = PixelAssetChooser(props); tree.props.ref.current = list;
+    buttons = descendants(tree).filter((element) => element.type === 'button').map((element) => {
+      const id = element.props['data-asset-id']; let node = nodes.get(id);
+      if (!node) {
+        node = { isConnected: true, props: element.props, scrollIntoView: vi.fn() };
+        node.focus = vi.fn(() => { dom.activeElement = node; node.props.onFocus({ currentTarget: node }); }); nodes.set(id, node);
+      }
+      node.props = element.props; return node;
+    });
+    return { root: tree.props, buttons, elements: descendants(tree) };
+  };
+  const flush = () => hooks.effects.splice(0).forEach((effect) => effect());
+  const key = (index: number, key: string, overrides: Record<string, unknown> = {}) => {
+    const event = { key, timeStamp: 1000, defaultPrevented: false, nativeEvent: { isComposing: false }, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides };
+    buttons[index].props.onKeyDown(event); return event;
+  };
+  render(); flush(); return { props, dom, body, nodes, list, render, flush, key };
+}
+describe('project asset keyboard chooser', () => {
+  it('exposes one initial Tab stop, exact pressed state, authored order and source metadata', () => {
+    const f = fixture(); const result = f.render();
+    expect(result.root.role).toBe('group'); expect(result.root['aria-label']).toBe('Project assets');
+    expect(result.buttons.map((node) => node.props['data-asset-id'])).toEqual(f.props.assets.map((asset) => asset.id));
+    expect(result.buttons.map((node) => node.props.tabIndex)).toEqual([0, -1, -1, -1]);
+    expect(result.buttons.map((node) => node.props['aria-pressed'])).toEqual([true, false, false, false]);
+    expect(result.elements.filter((element) => element.type === 'small').map((element) => element.props.children)).toEqual(['16 × 12 · 1 frames', '8 × 8 · 1 frames', '2 × 2 tiles', 'orthogonal · 64 × 64']);
+    expect(result.elements.filter((element) => element.props.className === 'asset-selected-mark')).toHaveLength(1);
+    expect(result.buttons.every((node) => node.focus.mock.calls.length === 0)).toBe(true);
+  });
+  it('moves and reveals focus by arrows/Home/End without activating an asset', () => {
+    const f = fixture();
+    for (const [from, key, to] of [[0, 'ArrowUp', 3], [3, 'ArrowDown', 0], [0, 'End', 3], [3, 'Home', 0], [0, 'ArrowDown', 1]] as const) {
+      const event = f.key(from, key); const buttons = f.render().buttons;
+      expect(buttons[to].focus).toHaveBeenLastCalledWith({ preventScroll: true }); expect(buttons[to].scrollIntoView).toHaveBeenLastCalledWith({ block: 'nearest', inline: 'nearest' });
+      expect(buttons.map((node) => node.props.tabIndex)).toEqual(buttons.map((_, index) => index === to ? 0 : -1));
+      expect(event.preventDefault).toHaveBeenCalledOnce(); expect(event.stopPropagation).toHaveBeenCalledOnce();
+    }
+    expect(f.props.onSelect).not.toHaveBeenCalled();
+    f.render().buttons[1].props.onClick(); expect(f.props.onSelect).toHaveBeenCalledExactlyOnceWith(f.props.assets[1].id);
+  });
+  it('finds explicit names with prefix and repeated-letter navigation while retaining selection', () => {
+    const f = fixture();
+    f.key(0, 'b'); expect(f.render().buttons[1].props.tabIndex).toBe(0);
+    f.key(1, 'B', { shiftKey: true }); expect(f.render().buttons[2].props.tabIndex).toBe(0);
+    f.key(2, 'r'); expect(f.render().buttons[0].props.tabIndex).toBe(0);
+    expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.render().buttons[0].props['aria-pressed']).toBe(true);
+    const missed = f.key(0, 'z'); expect(missed.stopPropagation).toHaveBeenCalledOnce(); expect(f.render().buttons[0].props.tabIndex).toBe(0);
+  });
+  it('clears name search when focus leaves the list', () => {
+    const f = fixture(); f.key(0, 'b'); f.key(1, 'r');
+    const result = f.render(); result.root.onBlur({ currentTarget: f.list, relatedTarget: {}, target: result.buttons[0] });
+    f.key(0, 'b'); expect(f.render().buttons[1].props.tabIndex).toBe(0);
+  });
+  it('leaves handled/composing/command keys and native activation untouched', () => {
+    const f = fixture();
+    for (const overrides of [{ defaultPrevented: true }, { nativeEvent: { isComposing: true } }, { altKey: true }, { ctrlKey: true }, { metaKey: true }]) for (const key of ['ArrowDown', 'b']) {
+      const event = f.key(0, key, overrides); expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled();
+    }
+    for (const key of ['Enter', ' ', 'Tab', 'Escape', 'ArrowLeft']) expect(f.key(0, key).preventDefault).not.toHaveBeenCalled();
+    expect(f.key(0, 'ArrowDown', { shiftKey: true }).preventDefault).not.toHaveBeenCalled(); expect(f.props.onSelect).not.toHaveBeenCalled();
+  });
+  it('recovers a deleted focused asset to the active survivor without selecting it', () => {
+    const f = fixture(); f.key(0, 'End'); const removed = f.render().buttons[3]; removed.isConnected = false; f.dom.activeElement = f.body; f.props.assets = f.props.assets.slice(0, 3);
+    const result = f.render(); f.flush(); expect(result.buttons[0].focus).toHaveBeenCalledOnce(); expect(f.props.onSelect).not.toHaveBeenCalled();
+  });
+  it('preserves deliberate blur when an asset disappears', () => {
+    const f = fixture(); f.key(0, 'End'); const result = f.render(); result.root.onBlur({ currentTarget: f.list, target: result.buttons[3], relatedTarget: {} });
+    result.buttons[3].isConnected = false; f.dom.activeElement = f.body; f.props.assets = f.props.assets.slice(0, 3); f.render(); f.flush(); expect(f.nodes.get(f.props.assets[0].id).focus).not.toHaveBeenCalled();
+  });
+  it('does not reclaim another control focus when the old focused asset disappears', () => {
+    const f = fixture(); f.key(0, 'End'); f.render().buttons[3].isConnected = false;
+    f.dom.activeElement = {}; f.props.assets = f.props.assets.slice(0, 3); f.render(); f.flush(); expect(f.nodes.get(f.props.assets[0].id).focus).not.toHaveBeenCalled();
+  });
+  it('keeps canonical activation in the parent document-bound transaction', () => {
+    const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'); const panel = source.slice(source.indexOf('function AssetsPanel'), source.indexOf('function Inspector', source.indexOf('function AssetsPanel')));
+    expect(panel.includes('<PixelAssetChooser key={document.id} assets={assets} activeAssetId={document.activeAssetId}')).toBe(true);
+    expect(panel.includes('void apply("Select project asset", [{ kind: "pixel.active-asset.set", assetId }])')).toBe(true);
+    expect(panel.includes('expectedDocumentRevision = document.revision')).toBe(true);
+  });
+});

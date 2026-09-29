@@ -1000,3 +1000,5 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .bitmap-glyph-mapper-dialog .modal-footer { flex-wrap: wrap; }
 
 .symmetry-axis-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+
+.pixel-asset-list .asset-selected-mark { flex: 0 0 auto; margin-left: auto; color: #267f79; }

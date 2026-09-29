@@ -70,6 +70,7 @@ const fixedShortcutSections: ShortcutSection[] = [
       { id: 'rename-object', label: 'Rename the focused object in the outliner', keys: ['F2'], scope: 'illustration' },
       { id: 'cel-grid', label: 'Select a cel in the exposure grid', keys: ['Arrow keys', 'Home / End', 'Ctrl/Cmd+Home / End'], scope: 'pixel' },
       { id: 'close-tile-transforms', label: 'Close the focused tile-transform preview and return to Transforms', keys: ['Escape'], scope: 'pixel' },
+      { id: 'project-assets', label: 'Browse project assets without opening them; Enter or Space opens the focused asset', keys: ['Arrow Up / Down', 'Home / End', 'Type a name'], scope: 'pixel' },
       { id: 'skip-canvas', label: 'Use the focus-visible Skip to canvas control', keys: ['Tab', 'Enter'] },
     ],
   },

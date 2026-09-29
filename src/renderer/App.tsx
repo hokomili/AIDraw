@@ -204,6 +204,7 @@ import { IllustrationAnimationPanel } from "./components/IllustrationAnimationPa
 import { TileAnimationEditor } from "./components/TileAnimationEditor";
 import { TilesetTileChooser } from "./components/TilesetTileChooser";
 import { InlineObjectNameEditor } from "./components/InlineObjectNameEditor";
+import { PixelAssetChooser } from "./components/PixelAssetChooser";
 import { TilesetSliceEditor } from "./components/TilesetSliceEditor";
 import { TileVariantPreview } from "./components/TileVariantPreview";
 import { WangSignatureEditor } from "./components/WangSignatureEditor";
@@ -6017,41 +6018,9 @@ function AssetsPanel({ document }: { document: AIDrawDocument }) {
           <button onClick={addMap}>Map</button>
         </span>
       </div>
-      <div className="pixel-asset-list">
-        {assets.map((asset) => (
-          <button
-            key={asset.id}
-            className={asset.id === document.activeAssetId ? "is-active" : ""}
-            onClick={() =>
-              void apply("Select project asset", [
-                { kind: "pixel.active-asset.set", assetId: asset.id },
-              ])
-            }
-          >
-            <span className={`asset-kind ${asset.type}`}>
-              {asset.type === "sprite" ? (
-                <Grid3X3 size={16} />
-              ) : asset.type === "tilemap" ? (
-                <Shapes size={16} />
-              ) : (
-                <Layers3 size={16} />
-              )}
-            </span>
-            <span>
-              <strong>{asset.name}</strong>
-              <small>
-                {asset.type === "sprite"
-                  ? `${asset.width} × ${asset.height} · ${asset.frameIds.length} frames`
-                  : asset.type === "tilemap"
-                    ? `${asset.orientation} · ${asset.width} × ${asset.height}`
-                    : asset.spriteAssetId
-                      ? `${asset.columns} × ${asset.rows} tiles`
-                      : `Image collection · ${Object.keys(asset.tiles).length} sparse tiles`}
-              </small>
-            </span>
-          </button>
-        ))}
-      </div>
+      <PixelAssetChooser key={document.id} assets={assets} activeAssetId={document.activeAssetId} onSelect={(assetId) => {
+        void apply("Select project asset", [{ kind: "pixel.active-asset.set", assetId }]);
+      }} />
       <div className="pack-project-note">
         <strong>
           Linked project assets ·{" "}
