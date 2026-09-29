@@ -1,4 +1,5 @@
 import { createId as defaultCreateId } from './ids';
+import { assertAcyclicReferences } from './reference-graph';
 import type {
   AnimationTag,
   Id,
@@ -236,6 +237,7 @@ export function setPixelFrameCelsLinked(sprite: PixelSprite, frameId: Id, linked
       delete cel.linkedToCelId;
     }
   }
+  if (linked) assertAcyclicReferences(next.cels, (cel) => cel.linkedToCelId ? [cel.linkedToCelId] : [], 'Linking these frame cels would create a cycle. Unlink the previous exposures first.');
   return next;
 }
 
@@ -252,6 +254,7 @@ export function setPixelCelLinked(sprite: PixelSprite, layerId: Id, frameId: Id,
   if (linked) {
     const source = pixelCelForFrame(sprite, layerId, sprite.frameIds[frameIndex - 1]);
     if (!source) throw new Error(`Previous frame has no resolvable cel for layer ${layerId}.`);
+    if (source.id === raw.id) throw new Error('The previous exposure already depends on this cel. Unlink the previous exposure first.');
     cel.linkedToCelId = source.id;
     cel.chunks = {};
   } else {

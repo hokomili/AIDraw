@@ -2045,8 +2045,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (!layer || layer.type !== 'pixel' || !raw) { notify('That cel exposure is unavailable.', 'warning'); return; }
     if (!isWritableSpriteLayer(sprite, layerId)) { notify('Show and unlock the pixel layer and its parent groups before changing its cel exposure.', 'warning'); return; }
     if (!linked && sprite.frameIds.indexOf(targetFrameId) <= 0) { notify('The first frame has no previous cel to link.', 'warning'); return; }
+    let next: PixelSprite;
+    try { next = setPixelCelLinked(sprite, layerId, targetFrameId, !linked); }
+    catch (error) { notify(error instanceof Error ? error.message : 'That cel exposure could not be changed.', 'warning'); return; }
     beginFrameAction();
-    const next = setPixelCelLinked(sprite, layerId, targetFrameId, !linked);
     await apply(linked ? `Unlink ${layer.name} cel` : `Link ${layer.name} cel`, [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }]);
   };
 

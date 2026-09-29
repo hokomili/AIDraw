@@ -1035,7 +1035,15 @@ const PixelTilemapInputSchema = z.object({
 const CanonicalPixelAssetInputSchema = z.discriminatedUnion('type', [PixelSpriteInputSchema, PixelTilesetInputSchema, PixelTilemapInputSchema]);
 const PixelAssetInputSchema = CanonicalPixelAssetInputSchema.superRefine((asset, context) => {
   if (asset.type !== 'sprite') return;
-  for (const [id, cel] of Object.entries(asset.cels)) if (cel.linkedToCelId && !Object.hasOwn(asset.cels, cel.linkedToCelId)) context.addIssue({ code: 'custom', path: ['cels', id, 'linkedToCelId'], message: `Cel ${id} references missing linked cel ${cel.linkedToCelId}` });
+  let missingTarget = false;
+  for (const [id, cel] of Object.entries(asset.cels)) if (cel.linkedToCelId && !Object.hasOwn(asset.cels, cel.linkedToCelId)) {
+    missingTarget = true;
+    context.addIssue({ code: 'custom', path: ['cels', id, 'linkedToCelId'], message: `Cel ${id} references missing linked cel ${cel.linkedToCelId}` });
+  }
+  if (!missingTarget) {
+    try { assertAcyclicReferences(asset.cels, (cel) => cel.linkedToCelId ? [cel.linkedToCelId] : [], 'Pixel sprite cel links contain a cycle.'); }
+    catch { context.addIssue({ code: 'custom', path: ['cels'], message: 'Pixel sprite cel links contain a cycle.' }); }
+  }
 });
 const PixelAssetRecordsInputSchema = z.record(z.string(), CanonicalPixelAssetInputSchema).superRefine((assets, context) => {
   for (const [id, asset] of Object.entries(assets)) if (id !== asset.id) context.addIssue({ code: 'custom', path: [id, 'id'], message: 'Pixel asset record keys must match entity IDs' });
