@@ -1,7 +1,7 @@
 import { crc32, inflateSync } from 'node:zlib';
 
 export interface DecodedApngFrame { rgba: Uint8ClampedArray; delayMs: number; dispose: 0 | 1 | 2; blend: 0 | 1 }
-export interface DecodedApng { width: number; height: number; frames: DecodedApngFrame[] }
+export interface DecodedApng { width: number; height: number; frames: DecodedApngFrame[]; playCount: number; adjustedDelayCount: number }
 
 interface Header { width: number; height: number; depth: number; colorType: number; interlace: number }
 interface FrameControl { x: number; y: number; width: number; height: number; delayMs: number; dispose: 0 | 1 | 2; blend: 0 | 1 }
@@ -243,6 +243,7 @@ export function decodeApng(bytes: Buffer): DecodedApng | undefined {
   if (bytes.length < 33 || !bytes.subarray(0, 8).equals(PNG_SIGNATURE)) throw new Error('The input is not a PNG file.');
   if (!containsAnimationControl(bytes)) return undefined;
   let offset = 8; let header: Header | undefined; let declaredFrameCount: number | undefined; let expectedSequence = 0; let sawImageData = false; let imageDataClosed = false; let sawPalette = false; let sawTransparency = false; let sawEnd = false;
+  let playCount = 0; let adjustedDelayCount = 0;
   let palette: Uint8Array | undefined; let transparency: Uint8Array | undefined; const defaultImageChunks: Buffer[] = []; const frames: CompressedFrame[] = []; let current: CompressedFrame | undefined;
   while (offset + 12 <= bytes.length) {
     const chunkOffset = offset; const length = bytes.readUInt32BE(offset); const type = validateChunkType(bytes, offset + 4, chunkOffset); const start = offset + 8; const end = start + length;
@@ -259,6 +260,7 @@ export function decodeApng(bytes: Buffer): DecodedApng | undefined {
     else if (type === 'acTL') {
       if (length !== 8 || declaredFrameCount !== undefined || sawImageData) throw new Error('APNG animation control must appear once before image data.');
       declaredFrameCount = data.readUInt32BE(0); if (declaredFrameCount < 1 || declaredFrameCount > MAX_APNG_FRAMES) throw new Error(`APNG frame count ${declaredFrameCount} exceeds AIDraw limits.`);
+      playCount = data.readUInt32BE(4);
     } else if (type === 'PLTE') {
       if (sawPalette || sawTransparency || sawImageData) throw new Error('APNG PLTE must appear at most once before tRNS and image data.'); sawPalette = true; palette = Uint8Array.from(data);
     } else if (type === 'tRNS') {
@@ -267,7 +269,10 @@ export function decodeApng(bytes: Buffer): DecodedApng | undefined {
       if (declaredFrameCount === undefined || length !== 26) throw new Error('APNG frame control is invalid.');
       if (current && !current.chunks.length) throw new Error('APNG frame control cannot replace an incomplete frame.');
       const sequence = data.readUInt32BE(0); if (sequence !== expectedSequence) throw new Error(`APNG sequence number ${sequence} appears where ${expectedSequence} was required.`); expectedSequence += 1;
-      const denominator = data.readUInt16BE(22) || 100; const control: FrameControl = { width: data.readUInt32BE(4), height: data.readUInt32BE(8), x: data.readUInt32BE(12), y: data.readUInt32BE(16), delayMs: Math.max(1, Math.round(data.readUInt16BE(20) * 1000 / denominator)), dispose: data[24] as 0 | 1 | 2, blend: data[25] as 0 | 1 };
+      const numerator = data.readUInt16BE(20); const denominator = data.readUInt16BE(22) || 100;
+      const delayMs = Math.max(1, Math.round(numerator * 1000 / denominator));
+      if (delayMs * denominator !== numerator * 1000) adjustedDelayCount += 1;
+      const control: FrameControl = { width: data.readUInt32BE(4), height: data.readUInt32BE(8), x: data.readUInt32BE(12), y: data.readUInt32BE(16), delayMs, dispose: data[24] as 0 | 1 | 2, blend: data[25] as 0 | 1 };
       if (!control.width || !control.height || control.x + control.width > header.width || control.y + control.height > header.height || control.dispose > 2 || control.blend > 1) throw new Error('APNG frame control is invalid.');
       const dataKind = frames.length === 0 && !sawImageData ? 'IDAT' : 'fdAT';
       if (dataKind === 'IDAT' && (control.width !== header.width || control.height !== header.height || control.x !== 0 || control.y !== 0)) throw new Error('APNG first frame using IDAT must cover the full PNG canvas.');
@@ -297,5 +302,5 @@ export function decodeApng(bytes: Buffer): DecodedApng | undefined {
   if (defaultImageChunks.length) void unfilter(defaultImageChunks, header.width, header.height, channelsForHeader(header), header.depth, header.interlace);
   const canvas = new Uint8ClampedArray(header.width * header.height * 4); const decoded: DecodedApngFrame[] = [];
   for (const frame of frames) { const previous = frame.control.dispose === 2 ? canvas.slice() : undefined; const patch = rgbaFrame(header, frame.control, frame.chunks, palette, transparency); composite(canvas, header.width, frame.control, patch); decoded.push({ rgba: canvas.slice(), delayMs: frame.control.delayMs, dispose: frame.control.dispose, blend: frame.control.blend }); if (frame.control.dispose === 1) clearRect(canvas, header.width, frame.control); else if (frame.control.dispose === 2 && previous) canvas.set(previous); }
-  return { width: header.width, height: header.height, frames: decoded };
+  return { width: header.width, height: header.height, frames: decoded, playCount, adjustedDelayCount };
 }

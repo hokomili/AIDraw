@@ -280,6 +280,43 @@ describe('animated pixel import', () => {
   it('round-trips GIF frames, delays, transparency, and source retention', async () => { const { document } = animatedFixture(); const artifact = await exportDocument(document, 'gif'); assertImported(importGifBytes(artifact.data, 'GIF round trip')); });
   it('round-trips APNG frames, delays, transparency, and source retention', async () => { const { document } = animatedFixture(); const artifact = await exportDocument(document, 'apng'); const imported = importApngBytes(artifact.data, 'APNG round trip'); expect(imported).toBeTruthy(); assertImported(imported!); });
 
+  it.each([1, 3])('reports the APNG %s-play limit that the sprite cannot retain', async (plays) => {
+    const { document } = animatedFixture();
+    const source = (await exportDocument(document, 'apng')).data;
+    const bytes = rewritePngChunk(source, 'acTL', 0, (data) => data.writeUInt32BE(plays, 4));
+    const result = importApngBytes(bytes, 'Finite playback')!;
+    expect(result.warnings).toContainEqual(expect.stringMatching(new RegExp(`APNG specifies ${plays} play.*repeat limit`)));
+    const imported = result.documents[0];
+    expect(Object.values(imported.assets)[0].data).toBe(bytes.toString('base64'));
+    expect(renderedFrames(result).map((frame) => Buffer.from(frame))).toEqual(renderedFrames(importApngBytes(source, 'Infinite control')!).map((frame) => Buffer.from(frame)));
+  });
+
+  it.each([{ numerator: 1, denominator: 120, durationMs: 8 }, { numerator: 0, denominator: 100, durationMs: 1 }])('reports normalized APNG delay $numerator/$denominator while retaining source bytes', async ({ numerator, denominator, durationMs }) => {
+    const { document } = animatedFixture();
+    const source = (await exportDocument(document, 'apng')).data;
+    const bytes = rewritePngChunk(source, 'fcTL', 0, (data) => { data.writeUInt16BE(numerator, 20); data.writeUInt16BE(denominator, 22); });
+    const result = importApngBytes(bytes, 'Normalized timing')!;
+    expect(result.warnings).toContainEqual(expect.stringMatching(/1 APNG frame delay.*whole milliseconds.*1 ms minimum/));
+    const imported = result.documents[0]; if (imported.kind !== 'pixel') throw new Error('Expected pixel');
+    const sprite = imported.pixelAssets[imported.activeAssetId]; if (sprite.type !== 'sprite') throw new Error('Expected sprite');
+    expect(sprite.frameIds.map((id) => sprite.frames[id].durationMs)).toEqual([durationMs, 170]);
+    expect(Object.values(imported.assets)[0].data).toBe(bytes.toString('base64'));
+  });
+
+  it('keeps exact default-denominator APNG delays quiet', async () => {
+    const { document } = animatedFixture();
+    const source = (await exportDocument(document, 'apng')).data;
+    const bytes = rewritePngChunk(source, 'fcTL', 0, (data) => { data.writeUInt16BE(8, 20); data.writeUInt16BE(0, 22); });
+    assertImported(importApngBytes(bytes, 'Default denominator')!);
+  });
+
+  it('refuses an APNG frame longer than the canonical sprite duration limit', async () => {
+    const { document } = animatedFixture();
+    const source = (await exportDocument(document, 'apng')).data;
+    const bytes = rewritePngChunk(source, 'fcTL', 0, (data) => { data.writeUInt16BE(61, 20); data.writeUInt16BE(1, 22); });
+    expect(() => importApngBytes(bytes, 'Unrepresentable timing')).toThrow(/APNG frame 1.*61,000 ms.*60,000 ms/);
+  });
+
   it('imports exact frame-local APNG colors into aligned palette overrides and re-exports them', async () => {
     const fixture = frameLocalPaletteApng(); const imported = importApngBytes(fixture.bytes, 'Frame-local APNG')!; const document = imported.documents[0]; if (document.kind !== 'pixel') throw new Error('Expected pixel'); const sprite = document.pixelAssets[document.activeAssetId]; if (sprite.type !== 'sprite') throw new Error('Expected sprite');
     expect(imported.warnings).toEqual([]); expect([document.palette[1].color, document.palette[2].color]).toEqual(['#010203', '#4080c080']); expect([sprite.paletteOverrides[sprite.frameIds[1]][1].color, sprite.paletteOverrides[sprite.frameIds[1]][2].color]).toEqual(['#070809', '#0a0b0cc0']);

@@ -275,6 +275,11 @@ function visitCompositedGifFrames(
 export function importApngBytes(bytes: Buffer, name: string): ImportResult | undefined {
   assertImportedInlineAssetBytes(bytes, 'APNG source');
   const decoded = decodeApng(bytes); if (!decoded) return undefined;
+  const oversizedFrame = decoded.frames.findIndex((frame) => frame.delayMs > 60_000);
+  if (oversizedFrame >= 0) throw new Error(`APNG frame ${oversizedFrame + 1} duration ${decoded.frames[oversizedFrame].delayMs.toLocaleString('en-US')} ms exceeds the 60,000 ms sprite-frame limit.`);
+  const warnings: string[] = [];
+  if (decoded.playCount) warnings.push(`APNG specifies ${decoded.playCount} play${decoded.playCount === 1 ? '' : 's'}; the imported sprite does not retain that repeat limit. The original source is embedded.`);
+  if (decoded.adjustedDelayCount) warnings.push(`Normalized ${decoded.adjustedDelayCount} APNG frame delay${decoded.adjustedDelayCount === 1 ? '' : 's'} to whole milliseconds with a 1 ms minimum. The original source is embedded.`);
   const document = createPixelDocument('sprite', name); const sprite = createPixelSprite(name, decoded.width, decoded.height);
   document.pixelAssets = { [sprite.id]: sprite }; document.assetIds = [sprite.id]; document.activeAssetId = sprite.id;
   const exactPlan = exactAnimationPlan(decoded.frames.map((frame) => frame.rgba), document.palette, document.conversionDefaults.alphaThreshold);
@@ -293,7 +298,8 @@ export function importApngBytes(bytes: Buffer, name: string): ImportResult | und
     writePixels(sprite.cels[celId], changes); setImportedFramePalette(sprite, frameId, exactPlan, index);
   });
   const source = imageAsset(`${name} source`, 'image/apng', bytes); document.assets[source.id] = source;
-  document.dirty = true; return { documents: [document], warnings: exactPlan ? [] : [ANIMATION_PALETTE_FALLBACK_WARNING] };
+  if (!exactPlan) warnings.push(ANIMATION_PALETTE_FALLBACK_WARNING);
+  document.dirty = true; return { documents: [document], warnings };
 }
 
 export function importGifBytes(bytes: Buffer, name: string): ImportResult {
