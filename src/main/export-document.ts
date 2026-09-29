@@ -1129,6 +1129,14 @@ async function paletteCycleSpriteSheet(
   );
 }
 
+function quantizedGifPalette(frame: Uint8Array) {
+  const palette = quantize(frame, 256, { format: 'rgba4444', oneBitAlpha: true, clearAlpha: true });
+  const transparentIndex = palette.findIndex((color) => color[3] === 0);
+  // Quantization does not reserve index zero. An entirely opaque palette must
+  // not lose its first color, but full-frame output still needs clear disposal.
+  return { palette, transparent: transparentIndex >= 0, transparentIndex: Math.max(0, transparentIndex), dispose: 2 };
+}
+
 async function encodePixelAnimation(
   document: PixelDocument,
   sprite: PixelSprite,
@@ -1171,7 +1179,8 @@ async function encodePixelAnimation(
   } else {
     frames.forEach((entry, index) => {
       const frame = nearestNeighborFrame(renderSprite(document, entry.sprite, entry.frameId).getContext('2d').getImageData(0, 0, sprite.width, sprite.height).data, sprite.width, sprite.height, scale);
-      const palette = quantize(frame, 256, { format: 'rgba4444', oneBitAlpha: true, clearAlpha: true }); encoder.writeFrame(applyPalette(frame, palette, 'rgba4444'), width, height, { palette, transparent: true, transparentIndex: 0, delay: delays[index], repeat: 0 });
+      const options = quantizedGifPalette(frame);
+      encoder.writeFrame(applyPalette(frame, options.palette, 'rgba4444'), width, height, { ...options, delay: delays[index], repeat: 0 });
     });
   }
   encoder.finish();
@@ -1224,7 +1233,10 @@ async function animatedIllustrationImage(document: IllustrationDocument, format:
     return { data: Buffer.from(encodeApng(inputs, document.artboard.width, document.artboard.height, 0, delays, true)), mimeType: 'image/apng', extension: 'apng', report: { warnings, rasterized: ['illustration animation frames'] } };
   }
   const encoder = GIFEncoder();
-  frames.forEach((frame, index) => { const palette = quantize(frame, 256, { format: 'rgba4444', oneBitAlpha: true, clearAlpha: true }); encoder.writeFrame(applyPalette(frame, palette, 'rgba4444'), document.artboard.width, document.artboard.height, { palette, transparent: true, transparentIndex: 0, delay: delays[index], repeat: index === 0 ? (document.animation.playback === 'once' ? -1 : 0) : undefined }); });
+  frames.forEach((frame, index) => {
+    const options = quantizedGifPalette(frame);
+    encoder.writeFrame(applyPalette(frame, options.palette, 'rgba4444'), document.artboard.width, document.artboard.height, { ...options, delay: delays[index], repeat: index === 0 ? (document.animation.playback === 'once' ? -1 : 0) : undefined });
+  });
   encoder.finish();
   return { data: Buffer.from(encoder.bytes()), mimeType: 'image/gif', extension: 'gif', report: { warnings, rasterized: ['illustration animation frames'] } };
 }

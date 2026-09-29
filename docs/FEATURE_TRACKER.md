@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Quantized sprite and illustration GIF exports now use the actual transparent palette entry, preserving visible slot-zero colors in opaque palettes. Three predecessor pixel failures and 40 passing focused exporter/palette checks cover the correction, including transparent controls, frame disposal and source immutability. Native/external-viewer acceptance and feature statuses remain unchanged.
+
 Large sprites now fit and zoom below one screen pixel per source pixel using bounded nearest-neighbor viewport sampling. Thirty-four focused viewport/wrap/coordinate checks preserve artwork/preview/input agreement, onion/wrap behavior and integer/map controls. Native visual/input and performance acceptance remain deferred; feature statuses are unchanged.
 
 Illustration layer/object names now offer source-guarded Up/Down/Home/End selection and focus in displayed order, plus Left/Right parent/child and disclosure navigation. Filter results stay expanded, and F2 rename/input ownership remain. Forty-eight focused navigation/guide/rename checks pass. Illustration row removal also recovers stranded focus without changing selection or taking inline-rename/other-control ownership; 34 focused lifecycle/rename checks pass. Native and assistive acceptance remain deferred.

@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Quantized GIF transparency ownership
+
+Sprite fallback and illustration GIF export derive the transparency flag/index from each quantized palette. An opaque palette no longer loses its first visible color merely because it occupies slot zero. Full-frame disposal remains explicitly clear for both opaque and transparent frames; exact indexed GIF output, authored timing and loop policy are unchanged. Quantization still has its existing color and binary-alpha limits.
+
 ### Owned palette-cycle dialog openings
 
 Cycle edit, Save and Cancel callbacks require their exact current opening and live document. An existing or pending opening cannot be replaced by another Open request, and inactive/unmounted openers refuse work. Closing still permits a fresh deliberate opening while old replies remain retired. A refused save now explains that the draft is retained. Numeric text, source planning and canonical cycle operations retain their existing contracts.
@@ -1571,3 +1575,5 @@ September 29 palette-cycle numeric drafts: four predecessor cases fail on 87cf89
 September 29 palette-cycle opening ownership: eight predecessor cases fail on 91fa1d6 for retired edit/close/save callbacks, four invalid opener conditions and missing refusal feedback. Forty-two focused checks pass after correction, including eight new lifecycle/opener/reopening controls and the expanded existing refusal case. Callback fixtures now snapshot each rendered closure while sharing live refs. Typecheck, warning-free targeted lint, portability (933 tracked), and diff pass. These are retained source callbacks with controlled replies; no native queued-event or canonical engine-write claim follows.
 
 September 29 export-result keyboard affordance: the existing scroll region now has a named region role, tabIndex and focus-visible outline. Source inspection confirms the dialog trap includes explicit tab stops. Typecheck, warning-free targeted lint and diff pass. This small markup/style change adds no test and does not establish that predecessor browsers lacked automatic scroll-region focus or claim native keyboard/layout acceptance.
+
+September 29 quantized GIF transparency: three predecessor cases fail on 08b6aac because visible red pixels become transparent in sprite fallback, opaque illustration and mixed local-palette sequences. Two existing-behavior controls pass for transparent quantized and exact-indexed frames. Forty focused exporter/palette checks pass after correction, including the five new actual encoded-and-decoded fixtures. They assert complete tiny RGBA patches, per-frame disposal, retained delays and canonical immutability. Typecheck, warning-free targeted lint, portability (933 tracked + one new file), and diff pass. This is generated source-export evidence, not broad external-viewer, native or packaged GIF acceptance. A documentation patch initially missed its long-line architecture anchor and applied no files; the targeted paragraph insertion followed.
