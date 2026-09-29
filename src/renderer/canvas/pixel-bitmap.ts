@@ -102,8 +102,10 @@ export function drawSpriteRegionThumbnail(
     context.globalCompositeOperation = layer.blendMode === 'normal' ? 'source-over' : layer.blendMode;
     for (let y = 0; y < outputHeight; y += 1) {
       const sourceY = source.y + Math.min(source.height - 1, Math.floor(y * source.height / outputHeight));
+      if (sourceY < 0 || sourceY >= sprite.height) continue;
       for (let x = 0; x < outputWidth; x += 1) {
         const sourceX = source.x + Math.min(source.width - 1, Math.floor(x * source.width / outputWidth));
+        if (sourceX < 0 || sourceX >= sprite.width) continue;
         const index = read(sourceX, sourceY);
         if (!index) continue;
         context.fillStyle = colors[index]?.color ?? '#ff00ff';

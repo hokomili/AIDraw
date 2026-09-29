@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Nominal bounds in region thumbnails
+
+Bounded sprite-region thumbnails sample only pixels inside the source sprite's declared dimensions. Stored pixels outside those dimensions remain transparent in tile animation, collision, variant and transform previews, matching the shared canonical region compositor. Linked cels, frame palettes, nested opacity and nearest-neighbor sampling stay intact.
+
 ### Sparse sprite viewport payload culling
 
 Both shared-compositor traversal strategies cull canonical chunk keys against the nominal sprite/view intersection before reading offscreen payloads. A wide sparse view therefore does not decode every stored chunk merely because scanning stored keys is cheaper than enumerating candidate coordinates. Existing in-view clipping, colors, opacity, replay hooks and strict/skip payload handling remain; this does not change zoom sampling or establish a performance budget.
@@ -1111,3 +1115,5 @@ September 29 first-frame unlink access: two new grid cases fail on predecessor c
 September 29 layer-cycle admission: eight self/mutual-cycle regressions across sprite/map asset add/replace fail on predecessor 44a85a5, while both valid nested controls already pass. Fifteen focused checks pass, retaining the prior migration refusal for each cycle, real transaction admission for valid groups, authored constructor-name groups, source immutability, exact hierarchy Undo and existing layer-tree move/reorder behavior. Typecheck, targeted lint, portability (890 tracked + one new file) and diff checks pass. No native/package or broader hierarchy-repair claim is made.
 
 September 29 sparse viewport culling: all three new offscreen-access cases fail on predecessor 5af03ee, including equal candidate/stored counts, a wider sparse view and stored pixels outside nominal bounds. Seven compositor checks pass, preserving exact fractional source-sampling pixels, nominal clipping, opacity/color/replay hooks and both traversal branches. Typecheck, targeted lint, portability (891 tracked) and diff checks pass. No timing/native acceptance is inferred from the payload-access bound. Zoom below the existing one-screen-pixel minimum remains unimplemented; it requires a bounded nearest-neighbor sampling path rather than fractional per-pixel Canvas fills.
+
+September 29 region-thumbnail clipping: four edge-overflow cases fail exact pixel comparison on predecessor 780ba9a. Thirteen bitmap/timeline-thumbnail checks pass; left/right/top/bottom samples now match the canonical region compositor with linked cels, frame palette overrides, multiplied group/layer opacity and unchanged source. Ordinary bounded thumbnails, selected-layer protection, visibility queue and disposal remain covered. Typecheck, targeted lint, portability (891 tracked) and diff checks pass. Large-sprite viewport zoom remains a separate sampling/render-cost design task; no native visual/latency acceptance is claimed.
