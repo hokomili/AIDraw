@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
-import { HUMAN_ACTOR, IDENTITY_TRANSFORM, createId, createIllustrationDocument, nowIso, type IllustrationObject } from '@aidraw/core';
+import { HUMAN_ACTOR, IDENTITY_TRANSFORM, createId, createIllustrationDocument, generatedEntityName, nowIso, type IllustrationObject } from '@aidraw/core';
 import { describe, expect, it, vi } from 'vitest';
 import { applyIllustrationSelectionEdit } from '../../src/renderer/illustration-selection-edit';
 import { buildPolishedGoldMaterial } from '../../src/common/material-presets';
@@ -37,7 +37,7 @@ function fixture(route: typeof routes[number]) {
     }
     ts.forEachChild(node, visit);
   }; visit(component); expect(expression).not.toBe('');
-  const run = runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText}; return action; })()`, { document, objects, object: objects.at(-1), pathObjects: objects, pathSplitMinimum: 1, pathSplitMaximum: 1, selectedSplitNode: 1, parentGroup: undefined, selectionMask: objects.at(-1), apply, applySelection, setSelected, notify: state.notify, buildPolishedGoldMaterial, splitPathAtNode, joinPathObjects, createId, nowIso, HUMAN_ACTOR, IDENTITY_TRANSFORM, structuredClone, Error, require: (name: string) => { if (name !== '../common/path-boolean') throw new Error('Unexpected import'); return { createEditableBooleanPath }; } });
+  const run = runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText}; return action; })()`, { document, objects, object: objects.at(-1), pathObjects: objects, pathSplitMinimum: 1, pathSplitMaximum: 1, selectedSplitNode: 1, parentGroup: undefined, selectionMask: objects.at(-1), apply, applySelection, setSelected, notify: state.notify, buildPolishedGoldMaterial, splitPathAtNode, joinPathObjects, createId, generatedEntityName, nowIso, HUMAN_ACTOR, IDENTITY_TRANSFORM, structuredClone, Error, require: (name: string) => { if (name !== '../common/path-boolean') throw new Error('Unexpected import'); return { createEditableBooleanPath }; } });
   return { apply, setSelected, state, run: () => run('union'), resolve: (value: boolean) => resolve(value), changeSelection: () => { state.selectedEntityIds = ['newer']; for (const listen of listeners) listen(state); }, listeners };
 }
 describe('object-inspector structural selection ownership', () => {
