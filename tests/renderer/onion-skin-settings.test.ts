@@ -35,7 +35,8 @@ describe('onion skin settings', () => {
     expect(source).toContain('const onionSettings = useEditorStore((state) => state.onionSkinPreferences)');
     expect(source).toContain('const setOnionSkinPreferences = useEditorStore((state) => state.setOnionSkinPreferences)');
     expect(source).toContain('<OnionSkinSettingsPanel settings={onionSettings}');
-    expect(source).toContain('onChange={(settings) => setOnionSkinPreferences({ ...settings, enabled: onionSkin })}');
+    expect(source).toContain('onChange={updateOnionSkinSettings}');
+    expect(source).toContain('setOnionSkinPreferences({ ...useEditorStore.getState().onionSkinPreferences, ...settings })');
     expect(source).toContain('Configure bounded onion skin frames, tint, and opacity');
     expect(source).toContain('setExposureGridOpen(false)');
     expect(source).toContain('setOnionSettingsOpen(false)');

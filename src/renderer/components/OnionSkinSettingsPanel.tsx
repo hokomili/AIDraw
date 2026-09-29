@@ -1,21 +1,25 @@
 import { RotateCcw, X } from 'lucide-react';
+import { useLayoutEffect, useRef } from 'react';
 import { EDITOR_DENSITY } from '../../common/editor-layout';
 import { DEFAULT_ONION_SKIN_SETTINGS, MAX_ONION_SKIN_FRAMES_PER_SIDE, type OnionSkinSettings } from '../../common/onion-skin';
 
 interface OnionSkinSettingsPanelProps {
   settings: OnionSkinSettings;
-  onChange(settings: OnionSkinSettings): void;
+  onChange(settings: Partial<OnionSkinSettings>): void;
   onClose(): void;
 }
 
 export function OnionSkinSettingsPanel({ settings, onChange, onClose }: OnionSkinSettingsPanelProps) {
+  const active = useRef(true);
+  useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const close = () => { if (active.current) { active.current = false; onClose(); } };
   const countOptions = Array.from({ length: MAX_ONION_SKIN_FRAMES_PER_SIDE + 1 }, (_, value) => value);
-  const update = <K extends keyof OnionSkinSettings>(key: K, value: OnionSkinSettings[K]) => onChange({ ...settings, [key]: value });
+  const update = <K extends keyof OnionSkinSettings>(key: K, value: OnionSkinSettings[K]) => { if (active.current) onChange({ [key]: value }); };
   return <section id="onion-skin-settings" className="onion-settings-panel" aria-label="Onion skin settings" onKeyDown={(event) => {
       if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      event.preventDefault(); event.stopPropagation(); onClose();
+      event.preventDefault(); event.stopPropagation(); close();
     }}>
-    <header><span><strong>Onion skin</strong><small>Saved locally across restarts · shared by pixel documents · document pixels do not change</small></span><button type="button" aria-label="Close onion skin settings" onClick={onClose}><X size={EDITOR_DENSITY.secondaryIcon} /></button></header>
+    <header><span><strong>Onion skin</strong><small>Saved locally across restarts · shared by pixel documents · document pixels do not change</small></span><button type="button" aria-label="Close onion skin settings" onClick={close}><X size={EDITOR_DENSITY.secondaryIcon} /></button></header>
     <div className="onion-settings-columns">
       <fieldset><legend>Previous frames</legend>
         <label><span>Count</span><select autoFocus value={settings.previousFrames} onChange={(event) => update('previousFrames', Number(event.target.value))}>{countOptions.map((value) => <option value={value} key={value}>{value}</option>)}</select></label>
@@ -28,6 +32,6 @@ export function OnionSkinSettingsPanel({ settings, onChange, onClose }: OnionSki
         <label className="onion-opacity"><span>Opacity</span><input aria-label="Next onion opacity" type="range" min="0" max="1" step="0.01" value={settings.nextOpacity} onChange={(event) => update('nextOpacity', Number(event.target.value))} /><output>{Math.round(settings.nextOpacity * 100)}%</output></label>
       </fieldset>
     </div>
-    <footer><small>Farther frames fade as base opacity ÷ distance and render behind nearer frames.</small><button type="button" onClick={() => onChange({ ...DEFAULT_ONION_SKIN_SETTINGS })}><RotateCcw size={EDITOR_DENSITY.secondaryIcon} /> Reset</button></footer>
+    <footer><small>Farther frames fade as base opacity ÷ distance and render behind nearer frames.</small><button type="button" onClick={() => { if (active.current) onChange({ ...DEFAULT_ONION_SKIN_SETTINGS }); }}><RotateCcw size={EDITOR_DENSITY.secondaryIcon} /> Reset</button></footer>
   </section>;
 }

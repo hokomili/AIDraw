@@ -130,7 +130,7 @@ import { orthogonalMapTileArtworkEnvelope, orthogonalTileArtworkIntersects, orth
 import { TILE_VARIANT_SEED_PROPERTY, chooseTileVariant, nextTileVariantSeed, tileVariantCandidates, tileVariantGroup } from '../../common/tile-variants';
 import { isometricTileRenderCells } from '../../common/tile-render-order';
 import { coveringRasterViewportRegion, createGridRasterRegionFilter, tilemapChunksIntersectingRegion, tilemapGridLineRange } from '../../common/tilemap-region';
-import { onionSkinLayers } from '../../common/onion-skin';
+import { onionSkinLayers, type OnionSkinSettings } from '../../common/onion-skin';
 import { effectiveSpriteSymmetry, expandSpriteSymmetry, withSpriteSymmetryAxes, withSpriteSymmetryMode } from '../../common/sprite-symmetry';
 import { renderedTilesetArtworkSize, resolveRenderedTilesetTileSource, tileAnimationFrameAt, tilesetTileSourceRect } from '../../common/tile-animation';
 import { composedVisibleTilemapLayers, tilemapLayerScreenTranslation, type ComposedTilemapLayer } from '../../common/tilemap-layer-composition';
@@ -368,6 +368,15 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const setCanvasAnimation = useEditorStore((state) => state.setCanvasAnimation);
   const onionSettings = useEditorStore((state) => state.onionSkinPreferences);
   const setOnionSkinPreferences = useEditorStore((state) => state.setOnionSkinPreferences);
+  const updateOnionSkinSettings = (settings: Partial<OnionSkinSettings>) => {
+    if (readPlaying() === undefined) return;
+    setOnionSkinPreferences({ ...useEditorStore.getState().onionSkinPreferences, ...settings });
+  };
+  const toggleOnionSkin = () => {
+    if (readPlaying() === undefined) return;
+    const current = useEditorStore.getState().onionSkinPreferences;
+    setOnionSkinPreferences({ ...current, enabled: !current.enabled });
+  };
   const symmetryPreferences = useEditorStore((state) => state.symmetryPreferences);
   const onionSkin = onionSettings.enabled;
   const symmetry = useMemo(() => sprite
@@ -2308,7 +2317,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       {tileset && <div className="tileset-canvas-label"><Grid3X3 size={14} /><span><strong>Tileset source</strong><small>{tileset.tileWidth} × {tileset.tileHeight}px cells · metadata in Layers</small></span></div>}
       <div className="pixel-floating-controls">
         <button className={fontLibraryOpen ? 'is-active' : ''} aria-expanded={Boolean(fontLibraryOpen)} onClick={() => { setFontLibraryOpen(createId('font-dialog')); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setBitmapTextPoint(undefined); }} title="Manage document-owned bitmap fonts and mapped glyphs"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Fonts</button>
-        {hasTimeline && <button className={onionSkin ? 'is-active' : ''} aria-pressed={onionSkin} onClick={() => setOnionSkinPreferences({ ...onionSettings, enabled: !onionSkin })} title="Onion skin"><Eye size={14} /> Onion</button>}
+        {hasTimeline && <button className={onionSkin ? 'is-active' : ''} aria-pressed={onionSkin} onClick={toggleOnionSkin} title="Onion skin"><Eye size={14} /> Onion</button>}
         {hasTimeline && <button ref={onionSettingsToggleRef} className={onionSettingsOpen ? 'is-active' : ''} aria-expanded={onionSettingsOpen} aria-controls="onion-skin-settings" onClick={() => { setOnionSettingsOpen((open) => !open); setExposureGridOpen(false); }} title="Configure bounded onion skin frames, tint, and opacity"><SlidersHorizontal size={13} /> Onion setup</button>}
         {sprite && <button className={wrapEditing ? 'is-active' : ''} aria-pressed={wrapEditing} onClick={() => setWrapEditing((value) => !value)} title="Preview and edit through repeated copies across opposite sprite edges"><Repeat2 size={14} /> Wrap edit</button>}
         {sprite && <label className="symmetry-mode-control"><FlipHorizontal2 size={14} /><span>Symmetry</span><select aria-label="Sprite symmetry mode" value={symmetry.mode} onChange={(event) => saveSymmetryMode(event.target.value as typeof symmetry.mode)}><option value="none">None</option><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option><option value="both">Both</option></select></label>}
@@ -2433,7 +2442,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         </section>
       )}
       {exposureGridOpen && sprite && activeFrameId && <CelExposureGrid key={`${document.id}:${sprite.id}`} sprite={sprite} activeFrameId={activeFrameId} activeLayerId={selectedEntityId} onSelect={(nextFrameId, layerId) => { selectFrame(nextFrameId); setSelectedEntity(layerId); }} onToggleLink={(layerId, nextFrameId) => void toggleCelExposureLink(layerId, nextFrameId)} onClose={() => { setExposureGridOpen(false); exposureGridToggleRef.current?.focus(); }} />}
-      {onionSettingsOpen && hasTimeline && sprite && <OnionSkinSettingsPanel settings={onionSettings} onChange={(settings) => setOnionSkinPreferences({ ...settings, enabled: onionSkin })} onClose={closeOnionSettings} />}
+      {onionSettingsOpen && hasTimeline && sprite && <OnionSkinSettingsPanel settings={onionSettings} onChange={updateOnionSkinSettings} onClose={closeOnionSettings} />}
       {fontLibraryOpen && <BitmapFontLibraryDialog
         key={fontLibraryOpen}
         fonts={document.bitmapFonts}
