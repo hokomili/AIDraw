@@ -549,12 +549,14 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     return () => { current = false; window.removeEventListener('focus', refreshClipboardAvailability); };
   }, [document.id, sprite?.id, tilemap]);
 
+  const paletteCycleLength = activePaletteCycle ? activePaletteCycle.toIndex - activePaletteCycle.fromIndex + 1 : document.palette.length - 1;
+  const paletteCycleStepMs = activePaletteCycle?.stepMs ?? 180;
   useEffect(() => {
     if (!paletteCycling || document.palette.length <= 2) return;
-    const length = activePaletteCycle ? activePaletteCycle.toIndex - activePaletteCycle.fromIndex + 1 : document.palette.length - 1;
-    const timer = window.setInterval(() => setPaletteOffset((value) => (value + 1) % length), activePaletteCycle?.stepMs ?? 180);
-    return () => window.clearInterval(timer);
-  }, [activePaletteCycle, document.palette.length, paletteCycling]);
+    let active = true;
+    const timer = window.setInterval(() => { if (active) setPaletteOffset((value) => (value + 1) % paletteCycleLength); }, paletteCycleStepMs);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [activePaletteCycle?.id, activePaletteCycle?.fromIndex, activePaletteCycle?.toIndex, activePaletteCycle?.direction, document.id, document.palette.length, paletteCycling, paletteCycleLength, paletteCycleStepMs]);
 
   useEffect(() => {
     if (!tilemap || !mapTileAnimations.length) { tileAnimationClockRef.current = undefined; setTileAnimationTimeMs(0); return; }

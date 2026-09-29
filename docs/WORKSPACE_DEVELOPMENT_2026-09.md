@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Palette-cycle preview deadlines
+
+Palette cycling schedules from the named cycle's primitive identity, range, direction and step duration rather than the complete cycle object. Canonical clones and cycle renames preserve the current interval deadline; document or semantic cycle changes replace it. Retired interval callbacks cannot advance the offset. Existing forward/reverse range mapping, transparent-index protection, fallback timing, disabled preview and short-palette behavior remain. This changes local preview scheduling only.
+
 ### Placed-tile animation phase ownership
 
 Placed-tile animation retains one monotonic epoch per document/map visit through canonical map, tileset, artwork and timing refresh. Refresh samples the new animation list at that same elapsed time and schedules its earliest next boundary, retaining the existing 16 ms minimum. Leaving the map, removing all animations or changing document/map identity resets the phase. Reduced motion freezes at time zero and an explicit preference change restarts. Cleanup retires both timer and media-listener callbacks before releasing their resources, so neither can restart a superseded clock. Static export remains at time zero; no canonical animation data changes.
@@ -1293,3 +1297,5 @@ September 29 re-slice draft source retention: five regressions fail on predecess
 September 29 sprite playback deadline ownership: three new refresh regressions fail on predecessor 1748a77, with 16 controls passing. Thirty-four distinct focused playback/tag/timeline checks pass after scheduling by the next transition; nine cases are new. Final 23 playback cases cover unchanged deadlines, future/current duration edits, range/direction changes, equal-duration loops, pause, scope retirement and newer timer identity. Typecheck, warning-free targeted lint, portability (914 tracked), and diff checks pass. This is deterministic source/effect lifecycle evidence; native timing and release acceptance remain deferred.
 
 September 29 placed-tile clock ownership: four initial regressions fail on predecessor 7e78e41, with five controls passing. Twenty-two distinct focused clock/source/tileset-preview checks pass, including 12 new clock cases. Refresh retains exact phase with new durations; mixed loops, earliest boundaries, the 16 ms minimum, document/map/asset identity, no-animation transitions, initial/changed reduced motion and retired callbacks pass. The initial ref typing error was corrected; final typecheck, warning-free targeted lint, portability (914 tracked + one new file), and diff checks pass. These deterministic effect checks do not establish native timing, export animation or release acceptance.
+
+September 29 palette-cycle deadline ownership: four regressions fail on predecessor 2fe8d55, with six controls passing. All 24 focused clock/cycle-action/core-palette checks pass, including ten new clock cases for refresh, rename, semantic/document changes, interval retirement, forward/reverse looping, fallback timing and disabled/short palettes. Typecheck, warning-free targeted lint, portability (915 tracked + one new file), and diff checks pass. No native timing, canonical cycle format or release claim changes.
