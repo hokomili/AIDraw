@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Bounded sprite preview sampling primitive
+
+A shared nearest-neighbor sampler composites destination-pixel centers directly, preserving existing visible-layer/link/palette/opacity/blend and editor tint/replay hooks. It performs work over the requested output samples and retains decoded chunks for only the current source chunk row of one layer. It creates no full-source bitmap. Destination geometry must be positive safe integers and the destination transform integer aligned. This primitive is not yet a new canvas zoom mode.
+
 ### Sprite wrap-preview opacity
 
 The four wraparound preview copies pass their 25% opacity multiplier into the shared sprite compositor, which multiplies each visible layer's opacity. Ordinary frame rendering and replay masking retain their existing behavior. This fixes the outer Canvas alpha being overwritten inside the compositor.
@@ -1169,3 +1173,5 @@ September 29 illustration hierarchy keys: five object/vector/layer-group/filter/
 September 29 illustration row-focus recovery: 34 focused lifecycle/rename checks pass, including 12 new actual-adapter cases plus the existing 11 sprite/map and 11 rename cases. A post-render reordered list proves recovery reads committed row order; selected object/layer, removed quick action, single-use recovery, source/rename scope, other-control focus, explicit blur and missing/disconnected targets are covered. The shared focus kernel retains the existing sprite/map adapter. Typecheck, targeted lint, portability (898 tracked + one new file), and diff checks pass. Source lifecycle evidence only, not native focus/assistive acceptance.
 
 September 29 wrap-preview alpha: all three opacity regressions fail on predecessor 4fcd34c, while the ordinary-frame/replay-mask control passes. Six focused preview/onion-settings checks pass after correction. Actual extracted draw callbacks produce exact backend-reference alpha on all four copies at full/half/quarter layer opacity, with unchanged central frame, transparent corners and original sprite. Normal alpha expectations use the same Canvas backend rather than assuming its byte-rounding rule. Typecheck, targeted lint, portability (899 tracked + one new file), and diff checks pass. This is in-process pixel evidence; native canvas and larger zoom changes remain separate.
+
+September 29 sprite preview sampler: 15 focused sampler/compositor cases pass, including eight new exact center-sampling comparisons, fractional/off-nominal rectangles, linked exposures, nested opacity, blend, palette overrides, editor hooks, unsampled-payload refusal, reuse within a chunk row band, error-state restoration and invalid-geometry controls. Typecheck, targeted lint, portability (900 tracked + one new file), and diff checks pass. The implementation retains one decoded source chunk row; no runtime memory/timing or native acceptance is claimed. Native zoom integration remains the next increment.

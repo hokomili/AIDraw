@@ -177,3 +177,56 @@ export function drawPixelSpriteRegion(
     }
   } finally { context.restore(); }
 }
+
+/**
+ * Sample destination-pixel centers without allocating the nominal sprite.
+ * Work follows output pixels; decoded payloads retain only the current source
+ * chunk row of one layer. Call with an integer-aligned destination transform.
+ */
+export function drawPixelSpriteSampledRegion(
+  context: PixelSpriteCanvasContext,
+  sprite: PixelSprite,
+  frameId: string,
+  palette: PixelDocument['palette'],
+  source: PixelSpriteRegion,
+  outputWidth: number,
+  outputHeight: number,
+  options: DrawPixelSpriteRegionOptions = {},
+): void {
+  assertRegion(source);
+  if (!Number.isSafeInteger(outputWidth) || outputWidth < 1 || !Number.isSafeInteger(outputHeight) || outputHeight < 1 || !Number.isSafeInteger(outputWidth * outputHeight)) throw new RangeError('Sprite sample dimensions must be positive safe integers.');
+  const opacityMultiplier = options.opacityMultiplier ?? 1;
+  if (!Number.isFinite(opacityMultiplier) || opacityMultiplier < 0 || opacityMultiplier > 1) throw new RangeError('Pixel sprite opacity multiplier must be between zero and one.');
+  const colors = pixelFramePaletteOverride(sprite, frameId) ?? palette;
+  context.save();
+  try {
+    context.imageSmoothingEnabled = false;
+    for (const { layer, opacity } of pixelSpriteVisibleLayers(sprite, options.onlyLayerId)) {
+      if (layer.type !== 'pixel') continue;
+      const cel = pixelCelForFrame(sprite, layer.id, frameId); if (!cel) continue;
+      context.globalAlpha = opacity * opacityMultiplier;
+      context.globalCompositeOperation = layer.blendMode === 'normal' ? 'source-over' : layer.blendMode;
+      const rowChunks = new Map<number, Uint8Array | undefined>(); let previousChunkY: number | undefined;
+      for (let y = 0; y < outputHeight; y += 1) {
+        const sourceY = Math.floor(source.y + (y + 0.5) * source.height / outputHeight);
+        if (sourceY < 0 || sourceY >= sprite.height) continue;
+        const chunkY = Math.floor(sourceY / 32);
+        if (chunkY !== previousChunkY) { rowChunks.clear(); previousChunkY = chunkY; }
+        for (let x = 0; x < outputWidth; x += 1) {
+          const sourceX = Math.floor(source.x + (x + 0.5) * source.width / outputWidth);
+          if (sourceX < 0 || sourceX >= sprite.width) continue;
+          const chunkX = Math.floor(sourceX / 32);
+          if (!rowChunks.has(chunkX)) {
+            const chunk = cel.chunks?.[`${chunkX},${chunkY}`];
+            rowChunks.set(chunkX, chunk ? decodedChunk(chunk, options.invalidChunk ?? 'throw') : undefined);
+          }
+          const values = rowChunks.get(chunkX);
+          const index = values?.[(sourceY - chunkY * 32) * 32 + sourceX - chunkX * 32] ?? 0;
+          if (!index || options.skipPixel?.(cel, sourceX, sourceY, index)) continue;
+          context.fillStyle = options.colorForIndex?.(index, cel) ?? colors[index]?.color ?? '#ff00ff';
+          context.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+  } finally { context.restore(); }
+}
