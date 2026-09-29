@@ -1,0 +1,53 @@
+import { createId, type CollisionShape, type PixelDocument, type PixelTilemap } from '@aidraw/core';
+import { mapObjectLayerWriteError } from './map-object-editing';
+import type { useEditorStore } from './store';
+
+type CreationState = Pick<ReturnType<typeof useEditorStore.getState>, 'snapshot' | 'selectedEntityIds' | 'selectedTool' | 'apply' | 'notify' | 'setSelectedEntity'>;
+interface CreationHost {
+  getState(): CreationState;
+  subscribe(listener: (state: CreationState) => void): () => void;
+}
+export interface MapObjectCreationLifetime {
+  mounted: boolean;
+  pending: boolean;
+  retire?: () => void;
+}
+
+/** Create on the observed map, then follow the new object only while its initiating choice remains current. */
+export async function createSelectedMapObject(host: CreationHost, lifetime: MapObjectCreationLifetime, document: PixelDocument, map: PixelTilemap, layerId: string, type: CollisionShape['type']): Promise<boolean> {
+  const initial = host.getState();
+  const scopeMatches = (state: CreationState) => {
+    const live = state.snapshot?.activeDocument;
+    return lifetime.mounted && live?.kind === 'pixel' && live.id === document.id && live.activeAssetId === map.id;
+  };
+  if (lifetime.pending || !scopeMatches(initial) || initial.snapshot?.activeDocument?.revision !== document.revision) return false;
+  const active = initial.snapshot.activeDocument;
+  if (active.kind !== 'pixel' || active.pixelAssets[map.id]?.revision !== map.revision) return false;
+  const error = mapObjectLayerWriteError(map, layerId);
+  if (error) { initial.notify(error, 'warning'); return false; }
+  const layer = map.layers[layerId];
+  if (layer?.type !== 'object') return false;
+  const selected = initial.selectedEntityIds.at(-1);
+  if (selected !== layerId && !layer.objects?.some((object) => object.id === selected)) return false;
+  const object: CollisionShape = {
+    id: createId('map-object'), type, x: 0, y: 0, width: map.tileWidth, height: map.tileHeight,
+    ...(type === 'polygon' || type === 'polyline' ? { points: [{ x: 0, y: 0 }, { x: map.tileWidth, y: 0 }, { x: map.tileWidth, y: map.tileHeight }, { x: 0, y: map.tileHeight }] } : {}),
+    properties: {},
+  };
+  const next = structuredClone(map); next.layers[layerId].objects = [...(next.layers[layerId].objects ?? []), object];
+  const selection = initial.selectedEntityIds; const tool = initial.selectedTool;
+  const matches = (state: CreationState) => scopeMatches(state) && state.selectedEntityIds === selection && state.selectedTool === tool
+    && (state.snapshot?.activeDocument?.revision === document.revision || state.snapshot?.activeDocument?.revision === document.revision + 1);
+  let owned = true;
+  const unsubscribe = host.subscribe((state) => { if (!matches(state)) owned = false; });
+  lifetime.retire = () => { owned = false; unsubscribe(); };
+  lifetime.pending = true;
+  try {
+    const committed = await initial.apply('Add map object', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: map.revision }], document.id, document.revision);
+    if (committed && owned && matches(host.getState())) initial.setSelectedEntity(object.id);
+    return committed;
+  } catch {
+    if (scopeMatches(host.getState())) initial.notify('The new map object could not be confirmed. Check the map before adding it again.', 'warning');
+    return false;
+  } finally { unsubscribe(); lifetime.retire = undefined; lifetime.pending = false; }
+}
