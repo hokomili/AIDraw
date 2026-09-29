@@ -6,6 +6,7 @@ import { useEngineControls } from "./use-engine-controls";
 import { useActivityActions } from "./use-activity-actions";
 import { useJobApproval } from "./use-job-approval";
 import { useSourceDrag } from "./use-source-drag";
+import { useLayerListFocus } from "./use-layer-list-focus";
 import { applyPaletteSelectionEdit } from "./palette-selection-action";
 import { paletteSelectionIndex } from "../common/palette-selection-index";
 import { colorWithRgb, paletteColorWithRgb } from "../common/palette-color";
@@ -4015,15 +4016,16 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
     const lifetime = deletionLifetime.current; lifetime.mounted = true;
     return () => { lifetime.mounted = false; };
   }, []);
-  if (!asset) return <div className="empty-panel">No active pixel asset.</div>;
   const layers =
-    asset.type === "sprite"
+    asset?.type === "sprite"
       ? Object.values(asset.layers ?? {})
-      : asset.type === "tilemap"
+      : asset?.type === "tilemap"
         ? Object.values(asset.layers ?? {})
         : [];
   const layerTable = Object.fromEntries(layers.map((layer) => [layer.id, layer]));
-  const flattenedLayers = asset.type === "sprite" || asset.type === "tilemap" ? flattenLayerTree(layerTable, asset.layerIds, collapsedLayerIds) : [];
+  const flattenedLayers = asset?.type === "sprite" || asset?.type === "tilemap" ? flattenLayerTree(layerTable, asset.layerIds, collapsedLayerIds) : [];
+  const layerFocusProps = useLayerListFocus(JSON.stringify([document.id, asset?.id]), flattenedLayers.map(({ entry }) => entry.id), selected, layerButtons);
+  if (!asset) return <div className="empty-panel">No active pixel asset.</div>;
   const navigateLayer = (event: React.KeyboardEvent<HTMLButtonElement>, layerId: string) => {
     if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target !== event.currentTarget) return;
     if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key) || !deletionLifetime.current.mounted) return;
@@ -4280,6 +4282,7 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
             key={layer.id}
             className={`layer-row ${selectedLayer?.id === layer.id ? "is-selected" : ""}`}
             style={{ marginLeft: depth * 14 }}
+            {...layerFocusProps(layer.id)}
             draggable
             onDragStart={() => setDraggedLayerId(layer.id)}
             onDragEnd={() => setDraggedLayerId(undefined)}
