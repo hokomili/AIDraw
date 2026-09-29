@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Bounded inverse operation identities
+
+Each generated inverse receives one fresh bounded opaque client-operation ID. Its stored transaction retains that ID for its lifetime instead of recursively embedding the predecessor's key on every Undo/Redo. Caller-supplied original keys, transaction IDs, actor attribution and exact inverse operations remain unchanged. Maximum-length original keys and long history sequences therefore remain eligible for ordinary strict recovery-journal and durable trace recording.
+
 ### Bounded generated edit and inverse labels
 
 Human editor dispatch and core inverse creation bound generated history labels to 200 UTF-16 code units, reserving an ellipsis when shortened and preserving surrogate pairs. Short and exactly-at-limit labels remain unchanged. Full authored names, operation payloads, document/revision guards and external caller validation are unchanged. Undo therefore cannot turn an admitted maximum-length label into invalid persisted activity metadata solely by adding its prefix.
@@ -987,3 +991,6 @@ September 29 frame-add cel admission: eight of thirteen new cases fail on predec
 
 
 September 29 generated transaction labels: five of eight new cases fail on predecessor e3f5064. Three human dispatches with valid long entity names are refused at transaction admission; two maximum-length original labels make the first Undo fail persisted activity validation. Three ordinary/exact-boundary controls already pass. Thirty-eight focused checks pass after correction across the full store suite and inverse-label cases, with typecheck, targeted lint and portability. Corrected checks cover full authored names, surrogate boundaries, canonical migration and eight inverse transitions. This is in-process store/core evidence; IPC/native acceptance remains deferred. Recursive inverse client-operation IDs remain a separate metadata limit to resolve next. The tracker introductory paragraph is consolidated here without changing feature rows or gates; its detailed increment evidence remains in this checkpoint.
+
+
+September 29 inverse operation identity: four new cases fail on predecessor 5555e4d. Two maximum-length keys immediately create 210-character inverses; an ordinary key exceeds the limit after repeated inversions. A real DocumentService/RecoveryJournal/TransactionTraceStore fixture commits Undo/Redo but omits both trace entries under the predecessor fallback. Twenty-one focused checks pass after correction across inverse metadata, trace-store and per-actor history suites, including 24 inverse transitions per new core case and durable commit/Undo/Redo trace plus journal recovery. Typecheck, targeted lint and portability pass. Test files use temporary isolated storage and cleanup; no native package or public transport was exercised.

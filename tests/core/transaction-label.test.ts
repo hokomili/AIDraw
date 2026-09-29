@@ -19,3 +19,22 @@ describe('generated inverse transaction labels', () => {
     expect(document.name).toBe('Before');
   });
 });
+
+describe('generated inverse operation identities', () => {
+  it.each(['K'.repeat(200), '🎨'.repeat(100), 'ordinary-key'])('keeps repeated inverse keys bounded, distinct and strictly admissible', (clientOperationId) => {
+    const document = createPixelDocument('sprite', 'Before');
+    const transaction = CanvasTransactionSchema.parse({
+      id: createId('tx'), clientOperationId, documentId: document.id,
+      actor: HUMAN_ACTOR, createdAt: nowIso(), label: 'Rename', operations: [{ kind: 'document.rename', name: 'After' }],
+    });
+    let result = applyTransaction(document, transaction); const keys = new Set([clientOperationId]);
+    for (let index = 0; index < 24; index += 1) {
+      const inverse = result.inverse;
+      expect(inverse.clientOperationId.length).toBeLessThanOrEqual(200);
+      expect(keys.has(inverse.clientOperationId)).toBe(false); keys.add(inverse.clientOperationId);
+      result = applyTransaction(result.document, CanvasTransactionSchema.parse(inverse));
+      expect(result.document.name).toBe(index % 2 ? 'After' : 'Before');
+    }
+    expect(transaction.clientOperationId).toBe(clientOperationId); expect(document.name).toBe('Before');
+  });
+});

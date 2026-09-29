@@ -924,7 +924,7 @@ export function applyTransaction(
     document,
     inverse: {
       id: createId('tx'),
-      clientOperationId: `inverse:${transaction.clientOperationId}:${document.revision}`,
+      clientOperationId: createId('inverse'),
       documentId: document.id,
       actor: structuredClone(transaction.actor),
       label: generatedTransactionLabel(`Undo ${transaction.label}`),

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { createId, nowIso, type Actor, type CanvasTransaction } from '@aidraw/core';
+import { CanvasTransactionSchema, HUMAN_ACTOR, createId, nowIso, type Actor, type CanvasTransaction } from '@aidraw/core';
 import type { TransactionTraceEntry } from '@common/contracts';
 import { DocumentService } from '@main/document-service';
 import { RecoveryJournal } from '@main/journal';
@@ -19,6 +19,29 @@ afterEach(async () => {
 });
 
 describe('durable autonomous transaction traces', () => {
+  it('keeps maximum-key edits and their Undo/Redo in the strict trace and recovery journal', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-trace-inverse-key-')); temporaryPaths.push(root);
+    const journal = new RecoveryJournal(join(root, 'recovery')); const traces = new TransactionTraceStore(join(root, 'traces'));
+    const service = new DocumentService(journal, '1.0.0', traces); services.push(service);
+    const document = service.create({ kind: 'sprite', name: 'Before', width: 1, height: 1 }).activeDocument!;
+    await service.flushRecovery();
+    const transaction: CanvasTransaction = {
+      id: createId('tx'), clientOperationId: 'K'.repeat(200), documentId: document.id, actor: HUMAN_ACTOR,
+      label: 'Rename', createdAt: nowIso(), operations: [{ kind: 'document.rename', name: 'After' }],
+    };
+    expect((await service.apply(transaction)).status).toBe('committed');
+    expect((await service.undo(document.id)).status).toBe('committed');
+    expect((await service.redo(document.id)).status).toBe('committed');
+    const entries = await traces.list(document.id);
+    expect(entries.map((entry) => entry.outcome)).toEqual(['committed', 'undo', 'redo']);
+    expect(entries[0].transaction.clientOperationId).toBe(transaction.clientOperationId);
+    expect(new Set(entries.map((entry) => entry.transaction.clientOperationId)).size).toBe(3);
+    for (const entry of entries) expect(CanvasTransactionSchema.safeParse(entry.transaction).success).toBe(true);
+    await service.flushRecovery();
+    const recovered = await journal.recoverWorkspace();
+    expect(recovered.documents.find((entry) => entry.id === document.id)).toMatchObject({ name: 'After', revision: 3 });
+  });
+
   it('treats only a missing trace as empty and propagates unexpected read failures', async () => {
     const root = await mkdtemp(join(tmpdir(), 'aidraw-trace-read-policy-')); temporaryPaths.push(root);
     const traceRoot = join(root, 'traces'); const documentId = 'trace-read-policy-document'; const traces = new TransactionTraceStore(traceRoot);
