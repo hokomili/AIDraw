@@ -122,13 +122,13 @@ export function PaletteControls({
   const gridRef = useRef<HTMLDivElement>(null);
   const focusedSwatch = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    if (focusedSwatch.current && !focusedSwatch.current.isConnected && document.activeElement === document.body) {
-      const target = gridRef.current?.querySelector<HTMLButtonElement>('.palette-swatch[tabindex="0"]');
-      focusedSwatch.current = null;
-      if (target?.isConnected) {
-        target.focus({ preventScroll: true });
-        target.scrollIntoView({ block: "nearest", inline: "nearest" });
-      }
+    if (!focusedSwatch.current || focusedSwatch.current.isConnected) return;
+    focusedSwatch.current = null;
+    if (document.activeElement !== document.body) return;
+    const target = gridRef.current?.querySelector<HTMLButtonElement>('.palette-swatch[tabindex="0"]');
+    if (target?.isConnected) {
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
   }, [palette, selectedIndex]);
   const selected = palette[selectedIndex] ?? palette[0];

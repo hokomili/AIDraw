@@ -29,6 +29,19 @@ describe('palette removal focus', () => {
   it('keeps another control focused while a palette refresh removes the old swatch', () => {
     const f = fixture(); f.remove(); f.dom.activeElement = {}; f.render(); f.flush(); expect(f.replacement.focus).not.toHaveBeenCalled();
   });
+  it('retires recovery when another control owns focus instead of stealing it on a later refresh', () => {
+    const f = fixture(); f.remove(); f.dom.activeElement = {}; f.render(); f.flush();
+    f.dom.activeElement = f.dom.body; f.props.palette = [...f.props.palette]; f.render(); f.flush();
+    expect(f.replacement.focus).not.toHaveBeenCalled(); expect(f.onSelect).not.toHaveBeenCalled();
+  });
+  it('consumes a successful recovery once', () => {
+    const f = fixture(); f.remove(); f.render(); f.flush();
+    f.props.palette = [...f.props.palette]; f.render(); f.flush(); expect(f.replacement.focus).toHaveBeenCalledOnce();
+  });
+  it('retires recovery when the replacement is disconnected', () => {
+    const f = fixture(); f.remove(); f.replacement.isConnected = false; f.render(); f.flush();
+    f.replacement.isConnected = true; f.props.palette = [...f.props.palette]; f.render(); f.flush(); expect(f.replacement.focus).not.toHaveBeenCalled();
+  });
   it('does not reclaim focus after a deliberate blur', () => {
     const f = fixture(); f.first.onBlur?.({ target: f.old }); f.remove(); f.render(); f.flush(); expect(f.replacement.focus).not.toHaveBeenCalled();
   });

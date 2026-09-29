@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Palette focus recovery ownership
+
+A removed swatch permits one immediate focus recovery to the selected swatch only while focus is on the document body. If another control already owns focus, the recovery request is retired so a later palette refresh cannot steal focus.
+
 ### Direct writes to linked exposures
 
 Canonical pixel cell/run writes refuse a linked exposure ID after checking its revision, before writing hidden chunks. The conflict instructs callers to address the observed source cel or explicitly unlink first; it does not redirect a write/revision check to a different entity. Ordinary source edits still update linked exposures, and unlink-then-edit remains available atomically. Operation-specific MCP help and region discovery describe this requirement.
@@ -1197,3 +1201,5 @@ September 29 replay mask identity: five sprite cases fail on predecessor 87a64aa
 September 29 linked exposure writes: six new direct/transitive and whole-transaction refusal cases fail on predecessor 8d2238f; four source-edit/unlink controls already pass. Twenty-two focused reducer/animation/native-callback checks pass after correction, retaining real schema/migration, visible linked pixels, source preservation and exact artwork Undo/Redo. Typecheck, targeted lint, portability (903 tracked + one new file), and diff checks pass. Served help/discovery descriptions and MCP documentation now explain the source-cel rule. This is core/handler evidence, not a new installed or vendor-client acceptance result.
 
 September 29 thumbnail sampler reuse: 21 existing focused sampler/bitmap/frame-thumbnail checks pass after replacing the full-lifetime decoded-chunk reader with the shared one-chunk-row cache. Exact thumbnail sample positions, clipped borders, links, palettes, nested opacity and lifecycle results remain. Typecheck, targeted lint, portability (904 tracked), and diff checks pass. This reduces retained decoded-source reachability by design, without a measured heap/frame-time or native acceptance claim; no predecessor defect count is assigned to this resource improvement.
+
+September 29 palette focus retirement: one new delayed-refresh regression fails on predecessor ba1ba0e; six recovery/ownership controls pass. All 41 focused palette focus/navigation/control checks pass after retiring a disconnected swatch's request before checking the new focus owner. Typecheck, targeted lint, portability (904 tracked), and diff checks pass. This is source lifecycle evidence; native focus remains deferred.
