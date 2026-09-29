@@ -3,6 +3,7 @@ import { DiamondPlus, Pause, Play, RotateCcw, Trash2 } from 'lucide-react';
 import {
   HUMAN_ACTOR,
   createId,
+  generatedEntityName,
   illustrationKeyframesForObject,
   illustrationPlaybackTime,
   nowIso,
@@ -113,7 +114,7 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
     for (const object of selectedObjects) {
       const existing = illustrationKeyframesForObject(document, object.id).find((keyframe) => keyframe.timeMs === Math.round(timeMs));
       const keyframe: IllustrationKeyframe = {
-        id: existing?.id ?? createId('keyframe'), revision: existing?.revision ?? 0, name: `${object.name} · ${timeLabel(timeMs)}`,
+        id: existing?.id ?? createId('keyframe'), revision: existing?.revision ?? 0, name: generatedEntityName(object.name, { suffix: ` · ${timeLabel(timeMs)}` }),
         createdAt: existing?.createdAt ?? timestamp, updatedAt: timestamp, createdBy: existing?.createdBy ?? HUMAN_ACTOR.id,
         objectId: object.id, timeMs: Math.round(timeMs), transform: structuredClone(object.transform), opacity: object.opacity, visible: object.visible, easing,
       };

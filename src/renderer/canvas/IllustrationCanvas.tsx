@@ -5,6 +5,7 @@ import {
   BUILT_IN_RASTER_BRUSH_PRESETS,
   MAX_ILLUSTRATION_TEXT_LENGTH,
   createId,
+  generatedEntityName,
   illustrationKeyframesForObject,
   nowIso,
   rasterBrushDynamics,
@@ -874,7 +875,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
               return {
                 kind: 'illustration.animation.keyframe.upsert' as const,
                 keyframe: {
-                  id: existing?.id ?? createId('keyframe'), revision: existing?.revision ?? 0, name: `${object.name} · ${(timeMs / 1_000).toFixed(2)}s`,
+                  id: existing?.id ?? createId('keyframe'), revision: existing?.revision ?? 0, name: generatedEntityName(object.name, { suffix: ` · ${(timeMs / 1_000).toFixed(2)}s` }),
                   createdAt: existing?.createdAt ?? timestamp, updatedAt: timestamp, createdBy: existing?.createdBy ?? HUMAN_ACTOR.id,
                   objectId: object.id, timeMs, transform: structuredClone(object.transform), opacity: object.opacity, visible: object.visible, easing: existing?.easing ?? 'ease-in-out' as const,
                 },

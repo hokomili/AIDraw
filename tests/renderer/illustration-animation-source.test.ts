@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HUMAN_ACTOR, IDENTITY_TRANSFORM, applyTransaction, createId, createIllustrationDocument, illustrationKeyframesForObject, nowIso, type CanvasTransaction, type IllustrationDocument, type IllustrationKeyframe, type ShapeObject } from '@aidraw/core';
+import { CanvasTransactionSchema, HUMAN_ACTOR, IDENTITY_TRANSFORM, applyTransaction, createId, createIllustrationDocument, generatedEntityName, illustrationKeyframesForObject, nowIso, type CanvasTransaction, type IllustrationDocument, type IllustrationKeyframe, type ShapeObject } from '@aidraw/core';
 import { useEditorStore } from '../../src/renderer/store';
 import type { AIDrawDesktopAPI, WorkspaceSnapshot } from '../../src/common/contracts';
 
@@ -22,11 +22,11 @@ function fixture(route: string) {
   if (route === 'deleteAtPlayhead') { document.animation.keyframeIds = [keyframe.id]; document.animation.keyframes[keyframe.id] = keyframe; }
   let live = structuredClone(document); let inverse!: CanvasTransaction;
   const request = vi.fn<AIDrawDesktopAPI['applyTransaction']>(async (transaction) => {
-    try { const result = applyTransaction(live, transaction); live = result.document as IllustrationDocument; inverse = result.inverse; return { status: 'committed' }; }
+    try { const result = applyTransaction(live, CanvasTransactionSchema.parse(transaction)); live = result.document as IllustrationDocument; inverse = result.inverse; return { status: 'committed' }; }
     catch { return { status: 'conflict', message: 'Source changed' }; }
   });
   vi.stubGlobal('window', { aidraw: { applyTransaction: request }, setTimeout: vi.fn() }); useEditorStore.setState({ snapshot: snapshot(live), selectedEntityId: object.id, selectedEntityIds: [object.id] });
-  const context = { document, apply: useEditorStore.getState().apply, selectedObjects: [object], timeMs: 250, keyframesAtPlayhead: route === 'deleteAtPlayhead' ? [keyframe] : [], easing: 'linear', nowIso, createId, HUMAN_ACTOR, illustrationKeyframesForObject, structuredClone, timeLabel: () => '0.25s' };
+  const context = { document, apply: useEditorStore.getState().apply, selectedObjects: [object], timeMs: 250, keyframesAtPlayhead: route === 'deleteAtPlayhead' ? [keyframe] : [], easing: 'linear', nowIso, createId, HUMAN_ACTOR, generatedEntityName, illustrationKeyframesForObject, structuredClone, timeLabel: () => '0.25s' };
   return { document, request, run: () => action(route, context)(route === 'changeSettings' ? { durationMs: 3000 } : undefined), current: () => live, inverse: () => inverse, setLive(next: IllustrationDocument) { live = next; useEditorStore.setState({ snapshot: snapshot(live) }); } };
 }
 afterEach(() => vi.unstubAllGlobals());

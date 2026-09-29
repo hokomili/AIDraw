@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Animation keyframe names
+
+Capture and canvas pose-drag keyframes abbreviate a long source object name while retaining the exact time suffix. New and existing keyframes keep their IDs, pose, time, attribution/easing behavior and Undo. The authored object name and base geometry remain unchanged.
+
 ### Duplicate and joined illustration names
 
 Native object duplication and the agent split planner preserve their copy/part labels within the canonical entity-name limit. Shared path joining reserves space for both source names and lets a longer name use space left by a shorter one, without splitting surrogate pairs. Native and agent join callers share that planner; geometry, transforms, source identities and canonical artwork Undo remain unchanged.
@@ -1022,3 +1026,6 @@ September 29 generated illustration names: nine of twelve cases fail on predeces
 
 
 September 29 duplicate/join/split names: eleven of fourteen new cases fail on predecessor 02251ef; three ordinary controls already pass. An initial AST-fixture setup omitted ExpectedRevisionsSchema, and an initial geometry assertion expected cubic serialization for retained line segments; both fixture errors were corrected before the retained predecessor result. Thirty focused checks pass across 26 generated-name cases and existing material/topology checks. Actual production callbacks and the agent operation expander are evaluated in process through real transaction admission, migration and artwork Undo; no public MCP transport or native input was exercised. Typecheck, targeted lint and portability pass (883 tracked paths).
+
+
+September 29 animation keyframe names: twelve of sixteen new cases fail on predecessor b7357d1; four ordinary controls already pass. Twenty-nine focused checks pass across the new capture/drag cases, source-ownership checks (now using real transaction schema admission) and core animation cases. Both new and updated keyframes exercise long ASCII/two Unicode boundaries, canonical migration, pose-content Undo, unchanged base objects and drag lock/capture release. Typecheck, targeted lint and portability pass (883 tracked + one new file). Production handlers run in process with captured gestures; this is not native gesture, focus or lock-transport acceptance.
