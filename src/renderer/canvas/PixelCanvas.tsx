@@ -433,6 +433,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const currentSpriteId = asset?.type === 'sprite' ? asset.id : asset?.type === 'tileset' ? asset.spriteAssetId : undefined;
     return currentSpriteId === sprite?.id;
   }), [document.id, document.activeAssetId, sprite?.id]);
+  const [frameCreation, setFrameCreation, frameCreationRef] = usePointerState<{ owner: typeof frameActions } | undefined>(undefined);
+  const frameCreationPending = frameCreation?.owner === frameActions;
   useLayoutEffect(() => {
     frameActions.attach();
     return () => {
@@ -2044,28 +2046,44 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     setPlaying(true);
   };
 
+  const beginFrameCreation = () => {
+    if (!sprite || !frameActions.isCurrent() || frameCreationRef.current?.owner === frameActions) return;
+    const current = useEditorStore.getState().snapshot?.activeDocument;
+    if (current?.kind !== 'pixel' || current.pixelAssets[sprite.id] !== sprite) return;
+    const request = { owner: frameActions };
+    setFrameCreation(request);
+    const acceptSelection = beginFrameAction();
+    return { acceptSelection, complete: () => { if (frameCreationRef.current === request) setFrameCreation(undefined); } };
+  };
+
   const addFrame = async (linked: boolean) => {
     if (!sprite) return;
-    const acceptSelection = beginFrameAction();
-    const timestamp = nowIso();
-    const newFrameId = createId('frame');
-    const frame = { id: newFrameId, revision: 0, name: `Frame ${sprite.frameIds.length + 1}`, createdAt: timestamp, updatedAt: timestamp, createdBy: HUMAN_ACTOR.id, durationMs: 100 };
-    const cels = Object.values(sprite.layers).filter((layer) => layer.type === 'pixel').map((layer) => {
-      const layerId = layer.id;
-      const source = activeFrameId ? celFor(sprite, layerId, activeFrameId) : undefined;
-      return {
-        id: createId('cel'), revision: 0, name: pixelCelName(layer.name, frame.name), createdAt: timestamp, updatedAt: timestamp,
-        createdBy: HUMAN_ACTOR.id, layerId, frameId: newFrameId, chunks: {}, linkedToCelId: linked ? source?.id : undefined,
-      };
-    });
-    if (await apply(linked ? 'Add linked frame' : 'Add frame', [{ kind: 'pixel.frame.add', spriteId: sprite.id, frame, cels, expectedRevision: sprite.revision }]) && acceptSelection()) setFrameId(newFrameId);
+    const request = beginFrameCreation();
+    if (!request) return;
+    try {
+      const timestamp = nowIso();
+      const newFrameId = createId('frame');
+      const frame = { id: newFrameId, revision: 0, name: `Frame ${sprite.frameIds.length + 1}`, createdAt: timestamp, updatedAt: timestamp, createdBy: HUMAN_ACTOR.id, durationMs: 100 };
+      const cels = Object.values(sprite.layers).filter((layer) => layer.type === 'pixel').map((layer) => {
+        const layerId = layer.id;
+        const source = activeFrameId ? celFor(sprite, layerId, activeFrameId) : undefined;
+        return {
+          id: createId('cel'), revision: 0, name: pixelCelName(layer.name, frame.name), createdAt: timestamp, updatedAt: timestamp,
+          createdBy: HUMAN_ACTOR.id, layerId, frameId: newFrameId, chunks: {}, linkedToCelId: linked ? source?.id : undefined,
+        };
+      });
+      if (await apply(linked ? 'Add linked frame' : 'Add frame', [{ kind: 'pixel.frame.add', spriteId: sprite.id, frame, cels, expectedRevision: sprite.revision }]) && request.acceptSelection()) setFrameId(newFrameId);
+    } finally { request.complete(); }
   };
 
   const duplicateFrame = async () => {
     if (!sprite || !activeFrameId) return;
-    const acceptSelection = beginFrameAction();
-    const duplicate = duplicatePixelFrame(sprite, activeFrameId, { actorId: HUMAN_ACTOR.id, timestamp: nowIso() });
-    if (await apply('Duplicate frame', [{ kind: 'pixel.frame.add', spriteId: sprite.id, ...duplicate, expectedRevision: sprite.revision }]) && acceptSelection()) setFrameId(duplicate.frame.id);
+    const request = beginFrameCreation();
+    if (!request) return;
+    try {
+      const duplicate = duplicatePixelFrame(sprite, activeFrameId, { actorId: HUMAN_ACTOR.id, timestamp: nowIso() });
+      if (await apply('Duplicate frame', [{ kind: 'pixel.frame.add', spriteId: sprite.id, ...duplicate, expectedRevision: sprite.revision }]) && request.acceptSelection()) setFrameId(duplicate.frame.id);
+    } finally { request.complete(); }
   };
 
   const deleteFrame = async () => {
@@ -2455,7 +2473,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           <div className="timeline-frame-actions">
             <button aria-label="Move active frame left" onClick={() => void moveFrame(-1)} disabled={sprite.frameIds.indexOf(activeFrameId ?? '') <= 0} title="Move active frame left"><ArrowLeft size={12} /></button>
             <button aria-label="Move active frame right" onClick={() => void moveFrame(1)} disabled={sprite.frameIds.indexOf(activeFrameId ?? '') >= sprite.frameIds.length - 1} title="Move active frame right"><ArrowRight size={12} /></button>
-            <button aria-label="Duplicate active frame" onClick={() => void duplicateFrame()} title="Duplicate active frame"><Copy size={12} /></button>
+            <button aria-label="Duplicate active frame" aria-disabled={frameCreationPending || undefined} aria-busy={frameCreationPending || undefined} onClick={() => void duplicateFrame()} title={frameCreationPending ? 'Waiting for frame creation' : 'Duplicate active frame'}><Copy size={12} /></button>
             <button aria-label={activeFrameLinked ? 'Unlink active frame cels' : 'Link active frame cels to previous frame'} disabled={Boolean(frameCelLinkBlocked)} className={activeFrameLinked ? 'is-active' : ''} onClick={() => void toggleCelLink()} title={frameCelLinkBlocked ?? (activeFrameLinked ? 'Unlink active frame cels' : 'Link active frame cels to previous frame')}>{activeFrameLinked ? <Unlink2 size={12} /> : <Link2 size={12} />}</button>
             <button ref={exposureGridToggleRef} aria-label="Toggle cel exposure grid" aria-expanded={exposureGridOpen} className={exposureGridOpen ? 'is-active' : ''} onClick={() => { setExposureGridOpen((open) => !open); setOnionSettingsOpen(false); }} title="Open layer-by-frame cel exposure grid"><Table2 size={12} /></button>
             <button aria-label={activePaletteOverride ? 'Use document palette' : 'Create per-frame palette override'} aria-pressed={Boolean(activePaletteOverride)} className={activePaletteOverride ? 'is-active' : ''} onClick={() => void togglePaletteOverride()} title={activePaletteOverride ? 'Use document palette' : 'Create per-frame palette override'}><Palette size={12} /></button>
@@ -2466,6 +2484,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           <SpriteFrameStrip
             key={JSON.stringify([document.id, sprite.id])}
             addButtonRef={addFrameRef}
+            creationPending={frameCreationPending}
             sprite={sprite}
             palette={document.palette}
             activeFrameId={activeFrameId}

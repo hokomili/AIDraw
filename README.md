@@ -6,7 +6,7 @@ Raster painting and erasing use the selected visible, unlocked paint layer and i
 
 Sprite drawing and individual cel exposure edits require visible, unlocked layers and parent groups. Selecting a group does not redirect drawing into a child or another layer. Pixel edits are bound to the observed document revision so intervening protection changes reject queued input. On the focused pixel canvas, arrow keys move selected pixels or tiles one cell; Shift moves ten. Escape cancels a pending move. Moves beyond finite canvas edges are clipped and can be undone.
 
-The animation frame strip shows up to 64 frames around the current selection. Page buttons select the first frame on the adjacent page; Left/Right and Home/End navigate the full animation and keep keyboard focus on the selected frame. F2 opens that frame's name and duration.
+The animation frame strip shows up to 64 frames around the current selection. Page buttons select the first frame on the adjacent page; Left/Right and Home/End navigate the full animation and keep keyboard focus on the selected frame. F2 opens that frame's name and duration. Add, Alt-Add (linked cels), and Duplicate wait for a pending frame creation to finish; you can still select another frame while waiting.
 
 The animation tag strip also shows up to 64 tags per page. Its page buttons and Left/Right or Home/End keys browse tags without changing the preview selection; Enter/Space selects the focused tag, and F2 edits that exact tag.
 

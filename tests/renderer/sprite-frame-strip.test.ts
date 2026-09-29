@@ -26,7 +26,7 @@ function fixture() {
 
 type ButtonProps = { ref?(node: any): void; onKeyDown(event: any): void; onFocus(event: any): void; onBlur(event: any): void; onClick(event?: any): void; onDoubleClick(): void; tabIndex: number; 'aria-label': string };
 function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)) return value.flatMap(descendants); return value?.props ? [value, ...descendants(value.props.children)] : []; }
-function render(props: ReturnType<typeof fixture> & { addButtonRef?: { current: HTMLButtonElement | null } }) {
+function render(props: ReturnType<typeof fixture> & { addButtonRef?: { current: HTMLButtonElement | null }; creationPending?: boolean }) {
   hooks.cursor = 0; hooks.effects = [];
   const element = SpriteFrameStrip(props);
   const elements = descendants(element);
@@ -37,6 +37,14 @@ function render(props: ReturnType<typeof fixture> & { addButtonRef?: { current: 
 function key(value: string, modifiers = {}) { return { key: value, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...modifiers }; }
 
 describe('sprite frame strip source interactions', () => {
+  it('keeps pending Add focusable while retaining frame selection', () => {
+    const props = { ...fixture(), creationPending: true }; const view = render(props);
+    expect(view.add).toMatchObject({ 'aria-disabled': true, 'aria-busy': true });
+    expect(view.add).not.toHaveProperty('disabled', true);
+    view.add.onClick({ altKey: true }); expect(props.onAdd).not.toHaveBeenCalled();
+    view.frames[0].onClick(); expect(props.onSelect).toHaveBeenCalledExactlyOnceWith('a');
+    props.creationPending = false; render(props).add.onClick({ altKey: true }); expect(props.onAdd).toHaveBeenCalledExactlyOnceWith(true);
+  });
   it('preserves deliberate timeline scrolling through artwork refreshes but reveals a newly selected frame', () => {
     const props = fixture(); let view = render(props); const selected = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() };
     view.frames[1].ref?.(selected); hooks.effects.forEach((effect) => effect()); expect(selected.scrollIntoView).toHaveBeenCalledOnce(); selected.scrollIntoView.mockClear();
