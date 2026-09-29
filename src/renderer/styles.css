@@ -519,6 +519,8 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .object-copy strong { font-size: var(--ui-type-label); }
 .object-copy small { font-size: var(--ui-type-caption); }
 .object-inline-name { height: var(--ui-hit-secondary); font-size: var(--ui-type-label); }
+.object-inline-editor { min-width: 0; flex: 1; display: grid; gap: 3px; }
+.object-inline-editor small { color: var(--coral); font-size: var(--ui-type-caption); overflow-wrap: anywhere; }
 .object-quick-actions button { width: var(--ui-hit-secondary); height: var(--ui-hit-secondary); border-radius: 7px; }
 .layer-copy strong, .palette-editor-row strong, .palette-cycle-main strong { font-size: var(--ui-type-label); }
 .layer-copy small, .layer-opacity, .palette-remap-row > span, .palette-editor-row small, .conversion-editor > small, .palette-cycle-editor > small, .palette-cycle-main small { font-size: var(--ui-type-caption); }

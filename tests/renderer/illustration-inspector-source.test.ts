@@ -27,7 +27,7 @@ function fixture(component: typeof components[number]) {
   const context: Record<string, unknown> = { document, selected: object.id, selectedObjects: selection, applyTransaction: useEditorStore.getState().apply, useEditorStore: (select: (state: unknown) => unknown) => select(useEditorStore.getState()), snapSettings: document.snapSettings, setSelectedObjects, setSelected: vi.fn(useEditorStore.getState().setSelectedEntity), structuredClone, nowIso, createId, HUMAN_ACTOR, notify: vi.fn(), applySelection: (label: string, operations: CanvasTransaction['operations'], onConfirmed: () => void) => applyIllustrationSelectionEdit(useEditorStore, lifetime, document, selection, label, operations, onConfirmed) };
   context.apply = callback(component, 'apply', context);
   const run = () => component === 'ArtboardInspector' ? callback(component, 'replaceSnapping', context)({ grid: true }) : callback(component, 'replace', context)({ ...(component === 'IllustrationLayers' ? layer : object), name: 'Edited' }, 'Rename');
-  return { document, layer, object, request, run, setSelectedObjects, action: (name: string) => callback(component, name, context)(name === 'remove' ? layer : object), current: () => live, inverse: () => inverse, setLive(next: IllustrationDocument) { live = next; useEditorStore.setState({ snapshot: snapshot(live) }); } };
+  return { document, layer, object, request, run, setSelectedObjects, rename: () => callback(component, 'replaceObject', context)({ ...object, name: 'Renamed object' }, 'Rename object'), action: (name: string) => callback(component, name, context)(name === 'remove' ? layer : object), current: () => live, inverse: () => inverse, setLive(next: IllustrationDocument) { live = next; useEditorStore.setState({ snapshot: snapshot(live) }); } };
 }
 const flush = async () => { for (let index = 0; index < 6; index++) await Promise.resolve(); };
 afterEach(() => vi.unstubAllGlobals());
@@ -51,6 +51,17 @@ describe('illustration inspector source ownership', () => {
 });
 
 describe('illustration outliner selection completion', () => {
+  it('confirms an exact object rename and retains its canonical Undo', async () => {
+    const f = fixture('IllustrationLayers'); expect(await f.rename()).toBe(true);
+    expect(f.current().objects[f.object.id].name).toBe('Renamed object');
+    const restored = applyTransaction(f.current(), f.inverse()).document as IllustrationDocument;
+    expect(restored.objects[f.object.id].name).toBe(f.object.name);
+    expect(f.request.mock.calls[0][0].expectedDocumentRevision).toBe(f.document.revision);
+  });
+  it('refuses a rename captured before a concurrent object change', async () => {
+    const f = fixture('IllustrationLayers'); const changed = structuredClone(f.document); changed.revision++; changed.objects[f.object.id].revision++; changed.objects[f.object.id].name = 'Concurrent'; f.setLive(changed);
+    expect(await f.rename()).toBe(false); expect(f.request).toHaveBeenCalledOnce(); expect(f.request.mock.calls[0][0].expectedDocumentRevision).toBe(f.document.revision); expect(f.current()).toEqual(changed);
+  });
   it('keeps object selection while deletion is pending and after refusal', async () => {
     const f = fixture('IllustrationLayers'); let resolve!: (value: { status: 'conflict' }) => void;
     f.request.mockImplementationOnce(() => new Promise((done) => { resolve = done; })); f.action('deleteObject'); expect(f.setSelectedObjects).not.toHaveBeenCalled();

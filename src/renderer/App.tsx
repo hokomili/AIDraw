@@ -203,6 +203,7 @@ import { CollisionShapeEditor } from "./components/CollisionShapeEditor";
 import { IllustrationAnimationPanel } from "./components/IllustrationAnimationPanel";
 import { TileAnimationEditor } from "./components/TileAnimationEditor";
 import { TilesetTileChooser } from "./components/TilesetTileChooser";
+import { InlineObjectNameEditor } from "./components/InlineObjectNameEditor";
 import { TilesetSliceEditor } from "./components/TilesetSliceEditor";
 import { TileVariantPreview } from "./components/TileVariantPreview";
 import { WangSignatureEditor } from "./components/WangSignatureEditor";
@@ -2265,6 +2266,18 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
     () => new Set(),
   );
   const [renamingObjectId, setRenamingObjectId] = useState<string>();
+  const objectListRef = useRef<HTMLDivElement>(null);
+  const objectSearchRef = useRef<HTMLInputElement>(null);
+  const renameFocusReturnRef = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    const id = renameFocusReturnRef.current;
+    if (renamingObjectId || !id) return;
+    renameFocusReturnRef.current = undefined;
+    if (window.document.activeElement !== window.document.body) return;
+    const button = Array.from(objectListRef.current?.querySelectorAll<HTMLButtonElement>('.object-main') ?? [])
+      .find((entry) => entry.dataset.objectId === id);
+    (button ?? objectSearchRef.current)?.focus({ preventScroll: true });
+  }, [renamingObjectId]);
   const [draggedObjectId, setDraggedObjectId, currentDraggedObjectId] = useSourceDrag<string>(JSON.stringify([document.id, document.revision]));
   const selectionAnchor = useRef<string | undefined>(undefined);
   const selectedLayer = selected ? document.layers[selected] : undefined;
@@ -2319,7 +2332,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
     });
   };
   const replaceObject = (object: IllustrationObject, label: string) =>
-    void apply(label, [
+    apply(label, [
       {
         kind: "illustration.object.replace",
         object,
@@ -2377,6 +2390,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
     visited.add(objectId);
     const object = document.objects[objectId];
     if (!object) return false;
+    if (object.id === renamingObjectId) return true;
     if (
       `${object.name} ${object.type}`.toLocaleLowerCase().includes(normalizedQuery)
     )
@@ -2450,6 +2464,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
           value={query}
           placeholder="Filter layers and objects"
           aria-label="Filter layers and objects"
+          ref={objectSearchRef}
           onChange={(event) => setQuery(event.target.value)}
         />
         {query && (
@@ -2463,7 +2478,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
           </button>
         )}
       </label>
-      <div className="panel-list layer-list">
+      <div className="panel-list layer-list" ref={objectListRef}>
         {flattened(document.layerIds).map(({ layer, depth }) => {
           const id = layer.id;
           const layerMatches = `${layer.name} ${layer.type}`
@@ -2557,34 +2572,28 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                       ))}
                   </button>
                   {renamingObjectId === object.id ? (
-                    <input
-                      className="object-inline-name"
-                      aria-label={`Rename ${object.name}`}
-                      autoFocus
-                      defaultValue={object.name}
-                      onFocus={(event) => event.currentTarget.select()}
-                      onBlur={(event) => {
-                        const name = event.currentTarget.value.trim();
-                        if (name && name !== object.name)
-                          replaceObject({ ...object, name }, "Rename object");
-                        setRenamingObjectId(undefined);
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-                        if (event.key !== "Enter" && event.key !== "Escape") return;
-                        event.preventDefault();
-                        event.stopPropagation();
-                        if (event.key === "Escape") event.currentTarget.value = object.name;
-                        event.currentTarget.blur();
+                    <InlineObjectNameEditor
+                      key={`${document.id}:${object.id}`}
+                      name={object.name}
+                      onCommit={(name) => replaceObject({ ...object, name }, "Rename object")}
+                      onClose={(restoreFocus) => {
+                        renameFocusReturnRef.current = restoreFocus ? object.id : undefined;
+                        setRenamingObjectId((current) => current === object.id ? undefined : current);
                       }}
                     />
                   ) : (
                     <button
                       type="button"
                       className="object-main"
-                      title={`${object.name} · ${object.type}`}
+                      data-object-id={object.id}
+                      title={`${object.name} · ${object.type} · F2 to rename`}
+                      aria-keyshortcuts="F2"
                       onClick={(event) => selectObject(event, object.id, layer)}
                       onDoubleClick={() => setRenamingObjectId(object.id)}
+                      onKeyDown={(event) => {
+                        if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== "F2" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                        event.preventDefault(); event.stopPropagation(); setRenamingObjectId(object.id);
+                      }}
                     >
                       <span className={`object-type-icon ${object.type}`}>
                         <ObjectIcon size={13} />
