@@ -33,6 +33,11 @@ const parsed = ts.createSourceFile('PixelCanvas.tsx', source, ts.ScriptTarget.La
 const declarations = new Map<string, string>(); let effect = ''; let dependencies = '';
 function visit(node: ts.Node) {
   if (ts.isVariableDeclaration(node) && node.initializer) declarations.set(node.name.getText(parsed), node.initializer.getText(parsed));
+  if (ts.isJsxOpeningElement(node) && node.tagName.getText(parsed) === 'button'
+    && node.attributes.properties.some((entry) => ts.isJsxAttribute(entry) && entry.name.getText(parsed) === 'aria-label' && entry.initializer?.getText(parsed) === '"Toggle ping-pong playback"')) {
+    const click = node.attributes.properties.find((entry) => ts.isJsxAttribute(entry) && entry.name.getText(parsed) === 'onClick') as ts.JsxAttribute;
+    declarations.set('pingPongControl', (click.initializer as ts.JsxExpression).expression!.getText(parsed));
+  }
   if (ts.isCallExpression(node) && node.expression.getText(parsed) === 'useEffect' && node.arguments[0]?.getText(parsed).includes('framePlaybackTimer.current = timeout')) {
     effect = node.arguments[0].getText(parsed); dependencies = node.arguments[1].getText(parsed);
   }
@@ -50,6 +55,7 @@ function fixture() {
     frameActions: { supersede: vi.fn(), isCurrent: () => true }, cancelGesture: vi.fn(async () => undefined),
   };
   context.setSelectedTagSelection = (selection: { tagId: string } | undefined) => { context.selectedTagId = selection?.tagId; };
+  context.setPingPong = (value: boolean | ((previous: boolean) => boolean)) => { context.pingPong = typeof value === 'function' ? value(context.pingPong) : value; };
   let scope = 'document-a/sprite'; let previous: unknown[] | undefined; let cleanup: (() => void) | undefined;
   const Render = () => {
     hooks.cursor = 0; const timeline = useSpriteTimeline(scope, sprite.frameIds);
@@ -61,13 +67,38 @@ function fixture() {
     }
     const snapshot = { ...context }; snapshot.pauseFramePlayback = evaluate(declarations.get('pauseFramePlayback')!, snapshot);
     snapshot.currentTimelineSprite = () => timeline.readPlaying() === undefined ? undefined : context.sprite;
+    const pingPongSource = declarations.get('pingPongControl')!;
     return { ...timeline, click: evaluate(declarations.get('toggleFramePlayback')!, snapshot), pause: snapshot.pauseFramePlayback,
+      togglePingPong: evaluate(declarations.get(pingPongSource) ?? pingPongSource, snapshot) as () => void,
       selectTag: evaluate(declarations.get('selectAnimationTag')!, snapshot) as (id?: string) => void };
   };
   return { render: Render, context, setScope: (next: string) => { scope = next; }, advance: (ms: number) => { vi.advanceTimersByTime(ms); return Render(); } };
 }
 
 describe('sprite playback transport intent', () => {
+  it('retires the previous transition immediately when ping-pong changes before repaint', () => {
+    const f = fixture(); const timeouts = vi.spyOn(f.context.window, 'setTimeout'); f.render().click(); const view = f.render(); vi.advanceTimersByTime(40);
+    view.togglePingPong(); vi.advanceTimersByTime(60);
+    expect(f.context.pingPong).toBe(true); expect(f.render()).toMatchObject({ frameId: 'a', playing: true });
+    (timeouts.mock.calls[0][0] as () => void)(); expect(vi.getTimerCount()).toBe(1);
+    expect(f.advance(100).frameId).toBe('b');
+  });
+
+  it('preserves two immediate mode toggles and restarts their frame deadline even when the final mode is unchanged', () => {
+    const f = fixture(); f.render().click(); const view = f.render(); vi.advanceTimersByTime(40);
+    view.togglePingPong(); view.togglePingPong(); f.render();
+    expect(f.context.pingPong).toBe(false); expect(f.advance(60).frameId).toBe('a'); expect(f.advance(40).frameId).toBe('b');
+  });
+
+  it('keeps a retired mode control from changing the new visit', () => {
+    const f = fixture(); const old = f.render(); f.setScope('document-b/sprite'); f.render().click(); f.render();
+    old.togglePingPong(); expect(f.context.pingPong).toBe(false); expect(f.render().playing).toBe(true); expect(vi.getTimerCount()).toBe(1);
+  });
+  it('changes the paused mode without starting playback or cancelling a canvas gesture', () => {
+    const f = fixture(); f.render().togglePingPong();
+    expect(f.context.pingPong).toBe(true); expect(f.render()).toMatchObject({ playing: false, frameId: 'a', playDirection: 1 });
+    expect(vi.getTimerCount()).toBe(0); expect(f.context.cancelGesture).not.toHaveBeenCalled();
+  });
   it('retires the old tag timer immediately before repaint can overwrite a new one-frame tag', () => {
     const f = fixture(); f.context.sprite.tags = [{ id: 'still', name: 'Still', fromFrameId: 'a', toFrameId: 'a', direction: 'forward', color: '#ffffff' }];
     const timeouts = vi.spyOn(f.context.window, 'setTimeout');

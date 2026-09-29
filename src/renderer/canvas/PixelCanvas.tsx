@@ -2047,6 +2047,16 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     setFrameId(nextFrameId);
   };
 
+  const togglePingPongPlayback = () => {
+    if (!frameActions.isCurrent()) return;
+    const wasPlaying = readPlaying();
+    if (wasPlaying === undefined) return;
+    frameActions.supersede();
+    pauseFramePlayback();
+    setPingPong((value) => !value);
+    if (wasPlaying) setPlaying(true);
+  };
+
   const toggleFramePlayback = () => {
     if (!frameActions.isCurrent()) return;
     const currentPlaying = readPlaying();
@@ -2512,7 +2522,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
             <button aria-label="Previous frame" onClick={() => selectFrame(sprite.frameIds[Math.max(0, sprite.frameIds.indexOf(activeFrameId ?? '') - 1)])}><ChevronLeft size={15} /></button>
             <button aria-label={playing ? 'Pause animation' : 'Play animation'} className="play-button" onClick={toggleFramePlayback}>{playing ? <Pause size={15} /> : <Play size={15} />}</button>
             <button aria-label="Next frame" onClick={() => selectFrame(sprite.frameIds[Math.min(sprite.frameIds.length - 1, sprite.frameIds.indexOf(activeFrameId ?? '') + 1)])}><ChevronRight size={15} /></button>
-            <button aria-label="Toggle ping-pong playback" aria-pressed={pingPong} className={pingPong ? 'is-active' : ''} title="Ping-pong playback" onClick={() => { frameActions.supersede(); setPingPong((value) => !value); setPlayDirection(1); }}><Repeat2 size={14} /></button>
+            <button aria-label="Toggle ping-pong playback" aria-pressed={pingPong} className={pingPong ? 'is-active' : ''} title="Ping-pong playback" onClick={togglePingPongPlayback}><Repeat2 size={14} /></button>
           </div>
           <div className="timeline-label"><strong>Animation</strong><small>{sprite.frameIds.length} frames · {sprite.tags.length} tags</small><button ref={addAnimationTagRef} onClick={() => openTagDialog()}>+ Tag</button></div>
           <div className="timeline-frame-actions" aria-busy={frameEditPending || undefined}>

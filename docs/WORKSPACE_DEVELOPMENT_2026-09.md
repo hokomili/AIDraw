@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Ping-pong transport intent
+
+The ping-pong control checks its live visit, retires the preceding frame timer immediately, resets direction and preserves the current Play/Pause choice. A fresh transport intent also handles two toggles before repaint that end at the original Boolean mode. Paused mode changes do not start playback or cancel a canvas gesture. A retired callback cannot change a successor’s mode or deadline.
+
 ### Tag selection playback intent
 
 Selecting or reselecting an animation tag retires the preceding range timer immediately and starts a fresh full-duration intent at the selected entry frame. It preserves the immediate Play/Pause choice. Clearing the tag likewise retires the old timer and continues from the displayed frame when playing. A queued old callback cannot override the choice, and controls from a retired visit cannot stop a successor’s transport. Canonical metadata refresh keeps its separate existing deadline rules.
@@ -1497,3 +1501,5 @@ September 29 live cel exposure admission: four predecessor callback cases fail o
 September 29 canvas frame navigation: two absent-route/help cases fail on 9a84b8c while two event-ownership controls pass. Seventy-nine distinct focused checks pass after adding the route, including four new full-order/repeat/boundary, modifier/IME/focus, live-scope and guide cases. Existing exact pixel/tile selection nudge/Undo, timeline-key ownership and shortcut-help checks pass. Typecheck, warning-free targeted lint, portability (931 tracked), and diff pass. This adds a source-verified keyboard route; native key delivery, keyboard layouts and hardware acceptance remain deferred.
 
 September 29 tag playback intent: two predecessor cases fail on 1ea40d1 when the previous timer overwrites a selected one-frame tag and a reselected range advances on its old deadline. Eighty-seven distinct focused checks pass, including four new retained-callback, full-duration, paused/reverse/clear and retired-visit cases using the actual timeline hook and source callbacks. Typecheck, warning-free targeted lint, portability (931 tracked), and diff pass. This is deterministic timer/lifecycle evidence; native playback cadence and dispatch remain deferred.
+
+September 29 ping-pong intent: three predecessor cases fail on de0fae7 for a tick before repaint, two batched mode changes that retain the old deadline, and a retired control changing a new visit’s mode. Forty-three focused checks pass, including four new immediate/retained-timer, double-toggle, retired-scope and paused-mode controls. Typecheck, warning-free targeted lint, portability (931 tracked), and diff pass. The actual timeline hook/source callbacks use deterministic clocks; native timing and event delivery remain deferred.
