@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Serialized checkpoint comparison actions
+
+Checkpoint comparison uses one synchronous pending guard for Merge, Restore, Reject and candidate edits. Merge reads the current unique choices, including changes before repaint. Closing retires old handlers once; layout cleanup retires pending completion. An uncertain reply remains in the dialog with its choices and explicit feedback, without automatic replay. Presentation mode and opacity remain available during an action. Document-switch ownership is a separate Activity panel concern.
+
 ### Illustration asset-list empty state
 
 The illustration Assets panel describes an empty document asset list directly. Its inert Add button and unsupported drop-files invitation are removed. Existing asset cards and the toolbar's document-import workflow retain their existing behavior.
@@ -809,3 +813,6 @@ September 29 outliner programmatic states: five focused actual-attribute/callbac
 
 
 September 29 illustration Assets empty-state correction: direct source review confirms the removed Add control had no handler and the panel had no file-drop route. Targeted App lint and diff checks pass. This text/dead-control cleanup adds no runtime tests or claim of a new asset-ingest workflow; native presentation remains deferred.
+
+
+September 29 checkpoint comparison actions: seven focused actual-component hook/callback checks pass, plus typecheck, targeted lint and portability (845 tracked plus one new test). The predecessor reproduces stale candidate submission, concurrent Merge/Restore calls, repeated Close, escaped rejected replies and action dispatch after cleanup. Final assertions also cover pending control state, retained choices/error feedback and no late state writes. These are renderer source checks; native modal/focus/IPC behavior remains deferred, and Activity panel document ownership is not yet claimed.

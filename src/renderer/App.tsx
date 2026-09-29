@@ -5390,9 +5390,30 @@ function CheckpointComparisonDialog({
 }) {
   const [mode, setMode] = useState<"side-by-side" | "overlay">("side-by-side");
   const [opacity, setOpacity] = useState(50);
-  const [restoring, setRestoring] = useState(false);
-  const [merging, setMerging] = useState(false);
-  const [selectedCandidates, setSelectedCandidates] = useState<string[]>([]);
+  const [pending, setPending, pendingRef] = usePointerState<"restore" | "merge" | undefined>(undefined);
+  const restoring = pending === "restore";
+  const merging = pending === "merge";
+  const [selectedCandidates, setSelectedCandidates, selectedCandidatesRef] = usePointerState<string[]>([]);
+  const [error, setError] = useState<string>();
+  const active = useRef(true);
+  useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const close = () => { if (active.current && !pendingRef.current) { active.current = false; onClose(); } };
+  const changeCandidate = (id: string, selected: boolean) => {
+    if (!active.current || pendingRef.current) return;
+    setSelectedCandidates((current) => selected ? [...new Set([...current, id])] : current.filter((entry) => entry !== id));
+  };
+  const run = async (action: "restore" | "merge") => {
+    if (!active.current || pendingRef.current) return;
+    const sourceIds = [...selectedCandidatesRef.current];
+    if (action === "merge" && sourceIds.length === 0) return;
+    setPending(action); setError(undefined);
+    try {
+      if (action === "merge") await onMerge(sourceIds);
+      else await onRestore();
+    } catch {
+      if (active.current) setError(`Checkpoint ${action} could not be confirmed. Check the current document before trying again; this comparison and your choices are retained.`);
+    } finally { if (active.current) setPending(undefined); }
+  };
   const previewWidth = Math.max(comparison.saved.width, comparison.current.width);
   const previewHeight = Math.max(comparison.saved.height, comparison.current.height);
   return (
@@ -5400,15 +5421,15 @@ function CheckpointComparisonDialog({
       title={`Compare · ${comparison.checkpoint.name}`}
       description={`Saved at revision ${comparison.saved.revision}; current revision ${comparison.current.revision}. Both views are rendered from editable canonical state.`}
       className="checkpoint-comparison-dialog"
-      onClose={onClose}
+      onClose={close}
     >
       <div className="checkpoint-compare-toolbar">
-        <button className={mode === "side-by-side" ? "is-active" : ""} onClick={() => setMode("side-by-side")}>Side by side</button>
-        <button className={mode === "overlay" ? "is-active" : ""} onClick={() => setMode("overlay")}>Overlay</button>
+        <button className={mode === "side-by-side" ? "is-active" : ""} onClick={() => { if (active.current) setMode("side-by-side"); }}>Side by side</button>
+        <button className={mode === "overlay" ? "is-active" : ""} onClick={() => { if (active.current) setMode("overlay"); }}>Overlay</button>
         {mode === "overlay" && (
           <label>
             <span>Current {opacity}%</span>
-            <input type="range" min="0" max="100" value={opacity} onChange={(event) => setOpacity(Number(event.target.value))} />
+            <input type="range" min="0" max="100" value={opacity} onChange={(event) => { if (active.current) setOpacity(Number(event.target.value)); }} />
           </label>
         )}
       </div>
@@ -5426,19 +5447,17 @@ function CheckpointComparisonDialog({
       </div>
       <div className="checkpoint-merge-panel">
         <span><strong>Selective merge</strong><small>Duplicate chosen top-level layers or project assets into the current branch without replacing it.</small></span>
-        <div className="checkpoint-merge-candidates">{comparison.candidates.map((candidate) => <label key={candidate.id}><input type="checkbox" checked={selectedCandidates.includes(candidate.id)} onChange={(event) => setSelectedCandidates((current) => event.target.checked ? [...current, candidate.id] : current.filter((id) => id !== candidate.id))} /><span><strong>{candidate.name}</strong><small>{candidate.detail}</small></span></label>)}</div>
+        <div className="checkpoint-merge-candidates">{comparison.candidates.map((candidate) => <label key={candidate.id}><input type="checkbox" checked={selectedCandidates.includes(candidate.id)} disabled={Boolean(pending)} onChange={(event) => changeCandidate(candidate.id, event.target.checked)} /><span><strong>{candidate.name}</strong><small>{candidate.detail}</small></span></label>)}</div>
       </div>
-      <footer className="modal-footer checkpoint-compare-footer">
+      {error && <p className="checkpoint-action-error" role="alert">{error}</p>}
+      <footer className="modal-footer checkpoint-compare-footer" aria-busy={Boolean(pending)}>
         <span>Reject leaves the current branch untouched.</span>
-        <button onClick={onClose}>Reject</button>
-        <button disabled={restoring || merging || selectedCandidates.length === 0} onClick={async () => { setMerging(true); try { await onMerge(selectedCandidates); } finally { setMerging(false); } }}>{merging ? "Merging…" : `Merge selected${selectedCandidates.length ? ` (${selectedCandidates.length})` : ""}`}</button>
+        <button disabled={Boolean(pending)} onClick={close}>Reject</button>
+        <button disabled={Boolean(pending) || selectedCandidates.length === 0} onClick={() => run("merge")}>{merging ? "Merging…" : `Merge selected${selectedCandidates.length ? ` (${selectedCandidates.length})` : ""}`}</button>
         <button
           className="primary"
-          disabled={restoring}
-          onClick={async () => {
-            setRestoring(true);
-            try { await onRestore(); } finally { setRestoring(false); }
-          }}
+          disabled={Boolean(pending)}
+          onClick={() => run("restore")}
         >
           {restoring ? "Restoring…" : "Accept checkpoint"}
         </button>
