@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Generated sprite names within canonical limits
+
+Duplicated frame names reserve space for the existing “ copy” suffix inside the 200-character entity limit. Generated cel names retain both layer and frame labels, sharing the available space when necessary; truncation does not split UTF-16 surrogate pairs. Duplication, new ordinary/linked frames, native new layers and missing-cel normalization share that naming rule. Short names remain byte-for-byte unchanged. Authored source frame/layer names, cel IDs, links, palettes, pixels and reversible operations retain their existing behavior; this does not relax validation for user-authored values.
+
 ### Selected-tag preview entry and timer ownership
 
 Starting Play with a frame outside the selected tag enters the tag's first forward/ping-pong frame or last reverse frame immediately, including a single-frame range. An already-running preview whose admitted range changes enters that range on a zero-delay transition before charging the entry frame's full authored duration. Playback within the range retains its direction, boundary reversal and wrap rules. Effect cleanup cancels its own timeout and retires its callback without clearing a newer timer identity. Preview selection remains renderer-local and creates no canonical edit or history.
@@ -928,3 +932,6 @@ September 29 frame-palette identity: eight of nine new cases fail on predecessor
 
 
 September 29 selected-tag preview entry: nine of 14 new callback/timer cases fail on predecessor 9010932: four immediate Play-entry cases, four changed-range entry cases, and retained-callback retirement. Five ordinary direction/duration controls already pass. Twenty-five focused checks pass after correction across those cases and the existing timeline-state/frame-action checks; typecheck, targeted lint and portability pass. Tests execute the production callback/effect with a timer model; they do not establish native repaint latency, input/focus timing or routine delivery of a browser-cancelled callback. Single-frame ranges need no continuing timer once entered.
+
+
+September 29 generated sprite names: eight of ten new cases fail on predecessor 574e929 at transaction/persisted admission, covering long frame/layer combinations, repeated duplication, Unicode, native layer/frame creation and missing-cel normalization. The two ordinary-name controls already pass. Twenty-eight focused checks pass after correction across the ten cases and existing animation, palette duplication and layer-add tests. They exercise canonical admission, source immutability, exact pixels/links and Undo; repeated-copy assertions are reached only after correction. Typecheck, targeted lint and portability pass. In-process production callbacks and migration are not native input or installed-file acceptance.

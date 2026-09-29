@@ -1,4 +1,4 @@
-import { HUMAN_ACTOR, createId, nowIso, type PixelLayer, type PixelSprite, type PixelTilemap, type TilemapLayer } from '@aidraw/core';
+import { HUMAN_ACTOR, createId, nowIso, pixelCelName, type PixelLayer, type PixelSprite, type PixelTilemap, type TilemapLayer } from '@aidraw/core';
 
 /** Build the native Layers-panel replacement without mutating the current asset. */
 export function addNativePixelLayer(asset: PixelSprite | PixelTilemap, kind: 'pixel' | 'tile' | 'object' | 'group'): PixelSprite | PixelTilemap {
@@ -30,7 +30,7 @@ export function addNativePixelLayer(asset: PixelSprite | PixelTilemap, kind: 'pi
         next.cels[id] = {
           id,
           revision: 0,
-          name: `${layer.name} · ${next.frames[frameId].name}`,
+          name: pixelCelName(layer.name, next.frames[frameId].name),
           createdAt: timestamp,
           updatedAt: timestamp,
           createdBy: HUMAN_ACTOR.id,

@@ -45,6 +45,7 @@ import {
   pixelAnimationFrames,
   pixelAnimationTagSpans,
   pixelCelForFrame,
+  pixelCelName,
   pixelRawCelForFrame,
   pixelPerfectStrokePoints,
   placePixelStamp,
@@ -1999,7 +2000,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       const layerId = layer.id;
       const source = activeFrameId ? celFor(sprite, layerId, activeFrameId) : undefined;
       return {
-        id: createId('cel'), revision: 0, name: `${sprite.layers[layerId].name} · ${frame.name}`, createdAt: timestamp, updatedAt: timestamp,
+        id: createId('cel'), revision: 0, name: pixelCelName(layer.name, frame.name), createdAt: timestamp, updatedAt: timestamp,
         createdBy: HUMAN_ACTOR.id, layerId, frameId: newFrameId, chunks: {}, linkedToCelId: linked ? source?.id : undefined,
       };
     });

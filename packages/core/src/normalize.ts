@@ -13,6 +13,7 @@ import type {
   TilemapLayer,
 } from './model';
 import { createPredecessorDefaultBitmapFont } from './bitmap-font';
+import { pixelCelName } from './animation';
 
 const BLEND_MODES = new Set<BlendMode>([
   'normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten', 'color-dodge', 'color-burn',
@@ -148,7 +149,7 @@ function normalizeSprite(value: Record<string, unknown>, current: PixelSprite | 
       if (Object.values(cels).some((cel) => cel.layerId === layerId && cel.frameId === frameId)) continue;
       const id = `${assetBase.id}:cel:${layerId}:${frameId}`;
       cels[id] = {
-        ...entityBase({}, id, `${layers[layerId].name} · ${frames[frameId].name}`, undefined, timestamp, actorId),
+        ...entityBase({}, id, pixelCelName(layers[layerId].name, frames[frameId].name), undefined, timestamp, actorId),
         layerId,
         frameId,
         chunks: {},

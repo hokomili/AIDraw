@@ -103,6 +103,22 @@ export interface DuplicatedPixelFrame {
   index: number;
 }
 
+const MAX_GENERATED_PIXEL_NAME_LENGTH = 200;
+
+function truncatePixelName(name: string, length: number): string {
+  if (name.length <= length) return name;
+  const last = name.charCodeAt(length - 1);
+  return name.slice(0, last >= 0xd800 && last <= 0xdbff ? length - 1 : length);
+}
+
+/** Fit both source labels in a generated cel name without changing authored names. */
+export function pixelCelName(layerName: string, frameName: string): string {
+  const separator = ' · '; const budget = MAX_GENERATED_PIXEL_NAME_LENGTH - separator.length;
+  const layerBudget = Math.max(Math.floor(budget / 2), budget - frameName.length);
+  const layer = truncatePixelName(layerName, layerBudget);
+  return layer + separator + truncatePixelName(frameName, budget - layer.length);
+}
+
 export function pixelRawCelForFrame(sprite: PixelSprite, layerId: Id, frameId: Id): PixelCel | undefined {
   return Object.values(sprite.cels).find((cel) => cel.layerId === layerId && cel.frameId === frameId);
 }
@@ -134,7 +150,7 @@ export function duplicatePixelFrame(sprite: PixelSprite, frameId: Id, context: P
     ...structuredClone(sourceFrame),
     id: newFrameId,
     revision: 0,
-    name: `${sourceFrame.name} copy`,
+    name: `${truncatePixelName(sourceFrame.name, MAX_GENERATED_PIXEL_NAME_LENGTH - ' copy'.length)} copy`,
     createdAt: context.timestamp,
     updatedAt: context.timestamp,
     createdBy: context.actorId,
@@ -146,7 +162,7 @@ export function duplicatePixelFrame(sprite: PixelSprite, frameId: Id, context: P
       return {
         id: makeId('cel'),
         revision: 0,
-        name: `${layer.name} · ${frame.name}`,
+        name: pixelCelName(layer.name, frame.name),
         createdAt: context.timestamp,
         updatedAt: context.timestamp,
         createdBy: context.actorId,
