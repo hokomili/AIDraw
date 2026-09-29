@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Illustration APNG now honors Once with a one-play count and valid updated CRC, while retaining Loop/Ping-pong repeat and single-sample static output. One predecessor failure and 43 focused passing exporter checks cover metadata, parser integrity and pixels. Native/external-viewer acceptance and feature statuses remain unchanged.
+
 Illustration export now samples the full preview period, retaining total integer-millisecond duration and the complete ping-pong traversal without a forced 10 ms minimum. Twelve predecessor regressions and 81 focused passing checks cover source sampling and generated GIF/APNG timing/pixels. Native/external-viewer acceptance and feature statuses remain unchanged.
 
 GIF reports now disclose actual frame-delay rounding and quantized color/opacity limits. Five predecessor warning failures and 46 focused passing exporter/palette checks cover raw GIF timing fields, APNG timing controls and exact-tag output. Existing encoded bytes and palette-cycle timing refusal remain unchanged.

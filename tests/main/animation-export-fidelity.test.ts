@@ -3,6 +3,7 @@ import { createIllustrationDocument, createPixelDocument, HUMAN_ACTOR, IDENTITY_
 import { decompressFrames, parseGIF } from 'gifuct-js';
 import UPNG from 'upng-js';
 import { exportDocument } from '../../src/main/export-document';
+import { decodeApng } from '../../src/main/apng';
 
 function pixelFixture(opacity = 0.75, transparent = false) {
   const document = createPixelDocument('sprite', 'GIF palette ownership');
@@ -80,6 +81,25 @@ describe('GIF export fidelity feedback', () => {
 });
 
 describe('illustration exported playback timing', () => {
+  it.each(['once', 'loop', 'ping-pong'] as const)('encodes the authored APNG %s repeat count with valid chunk integrity', async (playback) => {
+    const document = illustrationFixture(); document.animation = { ...document.animation, durationMs: 200, playback };
+    const before = structuredClone(document);
+    const artifact = await exportDocument(document, 'apng');
+    const decoded = UPNG.decode(Uint8Array.from(artifact.data).buffer);
+    expect(decoded.tabs.acTL?.num_plays).toBe(playback === 'once' ? 1 : 0);
+    expect(decodeApng(artifact.data)?.frames).toHaveLength(playback === 'ping-pong' ? 4 : 2);
+    expect(document).toEqual(before);
+  });
+
+  it('retains a valid static PNG when a once animation needs only one sample', async () => {
+    const document = illustrationFixture();
+    const artifact = await exportDocument(document, 'apng');
+    const decoded = UPNG.decode(Uint8Array.from(artifact.data).buffer);
+    expect(decoded.tabs.acTL).toBeUndefined();
+    expect(decodeApng(artifact.data)).toBeUndefined();
+    expect(Array.from(new Uint8Array(UPNG.toRGBA8(decoded)[0]))).toEqual([255, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255]);
+  });
+
   it.each(['once', 'loop'] as const)('retains the authored %s duration at 120 fps', async (playback) => {
     const document = illustrationFixture();
     document.animation = { ...document.animation, durationMs: 25, framesPerSecond: 120, playback };

@@ -3,6 +3,7 @@ import { initializeCanvas as initializePsdCanvas, writePsdBuffer, type Layer as 
 import { LineCapStyle, PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 import { GIFEncoder, applyPalette, quantize } from 'gifenc';
 import UPNG from 'upng-js';
+import { crc32 } from 'node:zlib';
 import { getStroke } from 'perfect-freehand';
 import {
   pixelFramePaletteOverride,
@@ -1224,6 +1225,23 @@ async function animatedPaletteCycle(
   return encodePixelAnimation(document, sprite, format, scale, planned.frames, [...scaleWarnings(scale), warning]);
 }
 
+function markApngPlayOnce(data: Buffer): void {
+  // The pinned encoder always writes num_plays=0 and exposes no loop option.
+  // This buffer is fresh encoder output; change only acTL and its checksum.
+  for (let offset = 8; offset + 12 <= data.length;) {
+    const length = data.readUInt32BE(offset);
+    if (offset + length + 12 > data.length) throw new Error('Encoded APNG contains an incomplete chunk.');
+    if (data.toString('ascii', offset + 4, offset + 8) === 'acTL') {
+      if (length !== 8) throw new Error('Encoded APNG has an invalid animation control.');
+      data.writeUInt32BE(1, offset + 12);
+      data.writeUInt32BE(crc32(data.subarray(offset + 4, offset + 16)) >>> 0, offset + 16);
+      return;
+    }
+    offset += length + 12;
+  }
+  throw new Error('Encoded APNG is missing its animation control.');
+}
+
 async function animatedIllustrationImage(document: IllustrationDocument, format: 'gif' | 'apng'): Promise<ExportArtifact> {
   if (!document.animation.keyframeIds.length) throw new Error('Illustration animation export requires at least one keyframe.');
   assertScaledDimensions(document.artboard.width, document.artboard.height, 1);
@@ -1239,7 +1257,9 @@ async function animatedIllustrationImage(document: IllustrationDocument, format:
   if (format === 'apng') {
     const inputs = frames.map((frame, index) => { if (index) return frame.buffer as ArrayBuffer; const reserved = new Uint8Array(frame.byteLength + 128); reserved.set(frame); for (let offset = frame.byteLength + 3; offset < reserved.length; offset += 4) reserved[offset] = 255; return reserved.buffer; });
     const encodeApng = UPNG.encode as unknown as (images: ArrayBuffer[], frameWidth: number, frameHeight: number, colors: number, frameDelays?: number[], forbidPalette?: boolean) => ArrayBuffer;
-    return { data: Buffer.from(encodeApng(inputs, document.artboard.width, document.artboard.height, 0, delays, true)), mimeType: 'image/apng', extension: 'apng', report: { warnings, rasterized: ['illustration animation frames'] } };
+    const data = Buffer.from(encodeApng(inputs, document.artboard.width, document.artboard.height, 0, delays, true));
+    if (frames.length > 1 && document.animation.playback === 'once') markApngPlayOnce(data);
+    return { data, mimeType: 'image/apng', extension: 'apng', report: { warnings, rasterized: ['illustration animation frames'] } };
   }
   const encoder = GIFEncoder();
   frames.forEach((frame, index) => {
