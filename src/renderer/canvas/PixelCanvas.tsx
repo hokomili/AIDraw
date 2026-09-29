@@ -568,8 +568,15 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   useEffect(() => {
     if (!paletteCycling || document.palette.length <= 2 || readPlaying() === undefined) return;
     let active = true;
+    const startedAt = window.performance.now();
+    let previousStep = 0;
     const timer = window.setInterval(() => {
-      if (active && readPlaying() !== undefined && paletteTransportRef.current === paletteTransport && paletteCycleTimer.current === timer) setPaletteOffset((value) => (value + 1) % paletteCycleLength);
+      if (!active || readPlaying() === undefined || paletteTransportRef.current !== paletteTransport || paletteCycleTimer.current !== timer) return;
+      const elapsedSteps = Math.floor(Math.max(0, window.performance.now() - startedAt) / paletteCycleStepMs);
+      if (elapsedSteps <= previousStep) return;
+      const advance = (elapsedSteps - previousStep) % paletteCycleLength;
+      previousStep = elapsedSteps;
+      setPaletteOffset((value) => (value + advance) % paletteCycleLength);
     }, paletteCycleStepMs);
     paletteCycleTimer.current = timer;
     return () => { active = false; window.clearInterval(timer); if (paletteCycleTimer.current === timer) paletteCycleTimer.current = undefined; };

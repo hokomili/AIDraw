@@ -30,7 +30,7 @@ function fixture() {
     document: { id: 'document', palette: Array.from({ length: 8 }, (_, i) => i) }, paletteCycling: true,
     activePaletteCycle: { id: 'water', name: 'Water', fromIndex: 2, toIndex: 4, direction: 'forward', stepMs: 100 },
     setPaletteOffset: vi.fn((update) => { offset = typeof update === 'function' ? update(offset) : update; }),
-    window: { setInterval: vi.fn((callback: () => void, step: number) => { const id = nextTimer++; timers.set(id, { callback, step, due: time + step }); return id; }), clearInterval: vi.fn((id: number) => timers.delete(id)) },
+    window: { performance: { now: () => time }, setInterval: vi.fn((callback: () => void, step: number) => { const id = nextTimer++; timers.set(id, { callback, step, due: time + step }); return id; }), clearInterval: vi.fn((id: number) => timers.delete(id)) },
   };
   context.paletteTransport = { playing: true }; context.paletteTransportRef = { current: context.paletteTransport }; context.paletteCycleTimer = { current: undefined };
   context.playbackVisit = { current: true }; context.readPlaying = () => context.playbackVisit.current ? false : undefined;
@@ -57,10 +57,18 @@ function fixture() {
     const snapshot = { ...context }; snapshot.updatePalettePlayback = evaluate(declarations.get('updatePalettePlayback')!, snapshot);
     return { toggle: evaluate(click, snapshot), select: evaluate(declarations.get('selectPaletteCycle')!, snapshot) };
   };
-  return { context, timers, render, advance, control: () => controls().toggle, select: (id: string) => controls().select(id), offset: () => offset, unmount: () => { context.playbackVisit.current = false; cleanup?.(); } };
+  return { context, timers, render, advance, late(ms: number) { time += ms; for (const timer of timers.values()) { timer.due = time + timer.step; timer.callback(); } }, control: () => controls().toggle, select: (id: string) => controls().select(id), offset: () => offset, unmount: () => { context.playbackVisit.current = false; cleanup?.(); } };
 }
 
 describe('palette-cycle preview deadlines', () => {
+  it.each(['named', 'fallback'])('keeps %s cycle time after a delayed callback without double-counting repeated delivery', (kind) => {
+    const f = fixture(); if (kind === 'fallback') f.context.activePaletteCycle = undefined;
+    f.render(); f.late(kind === 'named' ? 250 : 450); expect(f.offset()).toBe(2);
+    const calls = f.context.setPaletteOffset.mock.calls.length; [...f.timers.values()][0].callback();
+    expect(f.offset()).toBe(2); expect(f.context.setPaletteOffset).toHaveBeenCalledTimes(calls);
+    f.late(kind === 'named' ? 1100 : 1800); expect(f.offset()).toBe(kind === 'named' ? 1 : 5);
+  });
+
   it.each(['canonical clone', 'cycle rename'])('keeps its deadline through %s', (change) => {
     const f = fixture(); f.render(); f.advance(60); f.context.activePaletteCycle = structuredClone(f.context.activePaletteCycle);
     if (change === 'cycle rename') f.context.activePaletteCycle.name = 'Renamed';
