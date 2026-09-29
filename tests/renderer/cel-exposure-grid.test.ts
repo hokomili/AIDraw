@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFile } from 'node:fs/promises';
-import { createPixelDocument, type PixelCel, type PixelFrame, type PixelLayer, type PixelSprite } from '@aidraw/core';
+import { createPixelDocument, pixelRawCelForFrame, reorderPixelFrame, setPixelCelLinked, type PixelCel, type PixelFrame, type PixelLayer, type PixelSprite } from '@aidraw/core';
 import { describe, expect, it } from 'vitest';
 import { EDITOR_DENSITY } from '../../src/common/editor-layout';
 import { CelExposureGrid } from '../../src/renderer/components/CelExposureGrid';
@@ -32,6 +32,40 @@ function renderGrid(sprite: PixelSprite, activeFrameId: string, activeLayerId: s
 }
 
 describe('cel exposure grid', () => {
+  it('allows unlinking a linked exposure moved to the first frame and describes its actual source', () => {
+    const sprite = exposureFixture(1, 2); const layerId = sprite.layerIds[0]; const secondFrameId = sprite.frameIds[1];
+    const reordered = reorderPixelFrame(setPixelCelLinked(sprite, layerId, secondFrameId, true), secondFrameId, -1);
+    const markup = renderGrid(reordered, secondFrameId, layerId);
+    expect(markup).toMatch(/<button><svg[^]*Unlink copy<\/button>/);
+    expect(markup).toContain('Linked to frame 2');
+    expect(markup).not.toContain('Linked to the previous resolved cel.');
+  });
+
+  it('describes a retained cross-layer link instead of calling it the previous cel', () => {
+    const sprite = exposureFixture(2, 3); const layerId = sprite.layerIds[0];
+    const source = pixelRawCelForFrame(sprite, sprite.layerIds[1], sprite.frameIds[2])!;
+    pixelRawCelForFrame(sprite, layerId, sprite.frameIds[0])!.linkedToCelId = source.id;
+    const markup = renderGrid(sprite, sprite.frameIds[0], layerId);
+    expect(markup).toContain('Linked to frame 3 · Layer 2.');
+    expect(markup).toMatch(/<button><svg[^]*Unlink copy<\/button>/);
+  });
+
+  it('keeps an independent first exposure unavailable for linking', () => {
+    const sprite = exposureFixture(1, 2);
+    const footer = renderGrid(sprite, sprite.frameIds[0], sprite.layerIds[0]).split('<footer>')[1].split('</footer>')[0];
+    expect(footer).toContain('<button disabled=""'); expect(footer).toContain('Link previous');
+  });
+
+  it.each(['locked', 'hidden'] as const)('keeps first-frame unlinking unavailable under a %s group', (state) => {
+    const initial = exposureFixture(1, 2); const layerId = initial.layerIds[0]; const secondFrameId = initial.frameIds[1];
+    const sprite = reorderPixelFrame(setPixelCelLinked(initial, layerId, secondFrameId, true), secondFrameId, -1);
+    const layer = sprite.layers[layerId];
+    sprite.layers.group = { ...layer, id: 'group', name: 'Group', type: 'group', childIds: [layerId], locked: state === 'locked', visible: state !== 'hidden' };
+    layer.parentId = 'group'; sprite.layerIds = ['group'];
+    const footer = renderGrid(sprite, secondFrameId, layerId).split('<footer>')[1].split('</footer>')[0];
+    expect(footer).toContain('<button disabled="" title="Show and unlock'); expect(footer).toContain('Unlink copy');
+  });
+
   it.each(['locked', 'hidden'] as const)('disables linking under a %s group and restores the control when writable', (state) => {
     const sprite = exposureFixture(1, 2);
     const layer = sprite.layers[sprite.layerIds[0]];

@@ -50,7 +50,14 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
   const gridStyle = { gridTemplateColumns: `112px repeat(${Math.max(1, frames.length)}, 38px)` } as CSSProperties;
   const activeLayer = layers.find((layer) => layer.id === resolvedLayerId);
   const activeRawCel = activeLayer ? pixelRawCelForFrame(sprite, activeLayer.id, activeFrameId) : undefined;
-  const activeCanLink = Boolean(activeLayer && activeRawCel && isWritableSpriteLayer(sprite, activeLayer.id) && activeFrameIndex > 0);
+  const linkedSourceId = activeRawCel?.linkedToCelId;
+  const linkedSource = linkedSourceId && Object.hasOwn(sprite.cels, linkedSourceId) ? sprite.cels[linkedSourceId] : undefined;
+  const linkedFrameIndex = linkedSource ? sprite.frameIds.indexOf(linkedSource.frameId) : -1;
+  const linkedLayer = linkedSource && Object.hasOwn(sprite.layers, linkedSource.layerId) ? sprite.layers[linkedSource.layerId] : undefined;
+  const linkDescription = linkedSourceId
+    ? linkedFrameIndex >= 0 && linkedLayer ? `Linked to frame ${linkedFrameIndex + 1} · ${linkedLayer.name}.` : 'Linked cel unavailable.'
+    : activeRawCel ? 'Independent cel.' : 'Missing cel exposure.';
+  const activeCanLink = Boolean(activeLayer && activeRawCel && isWritableSpriteLayer(sprite, activeLayer.id) && (linkedSourceId || activeFrameIndex > 0));
   const entryFrameId = frames.includes(activeFrameId) ? activeFrameId : frames[0];
   const entryLayerId = shownLayers.some((layer) => layer.id === resolvedLayerId) ? resolvedLayerId : shownLayers[0]?.id;
   const cellKey = (frameId: string, layerId: string) => JSON.stringify([frameId, layerId]);
@@ -121,7 +128,7 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
       </div>)}
     </div>
     <footer>
-      <span><strong>{activeLayer?.name ?? 'No pixel layer'} · frame {activeFrameIndex + 1}</strong><small>{activeRawCel?.linkedToCelId ? 'Linked to the previous resolved cel.' : activeRawCel ? 'Independent cel.' : 'Missing cel exposure.'}</small></span>
+      <span><strong>{activeLayer?.name ?? 'No pixel layer'} · frame {activeFrameIndex + 1}</strong><small>{linkDescription}</small></span>
       <button disabled={!activeCanLink} title={activeLayer && !isWritableSpriteLayer(sprite, activeLayer.id) ? 'Show and unlock this layer and its parent groups before changing the cel.' : undefined} onClick={() => activeLayer && onToggleLink(activeLayer.id, activeFrameId)}>{activeRawCel?.linkedToCelId ? <><Unlink2 size={EDITOR_DENSITY.secondaryIcon} /> Unlink copy</> : <><Link2 size={EDITOR_DENSITY.secondaryIcon} /> Link previous</>}</button>
     </footer>
     <small className="cel-exposure-note">Linking clears this exposure's own pixels and follows the previous resolved cel. Unlinking snapshots the currently resolved pixels. Hidden or locked layers and parent groups are read-only here.</small>

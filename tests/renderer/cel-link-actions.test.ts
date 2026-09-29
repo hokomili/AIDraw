@@ -38,9 +38,11 @@ describe('native cel linking actions', () => {
     expect(f.context.sprite).toEqual(before);
   });
 
-  it.each([false, true])('retains ordinary individual link/unlink and canonical Undo (linked=%s)', async (linked) => {
+  it.each(['link', 'unlink', 'reordered unlink'] as const)('retains individual %s and canonical Undo', async (mode) => {
+    const linked = mode !== 'link';
     const f = fixture();
     if (linked) f.context.sprite = setPixelCelLinked(f.sprite, f.layerId, f.secondFrameId, true);
+    if (mode === 'reordered unlink') f.context.sprite = reorderPixelFrame(f.context.sprite, f.secondFrameId, -1);
     f.document.pixelAssets[f.sprite.id] = f.context.sprite; const before = structuredClone(f.context.sprite);
     await callback('toggleCelExposureLink', f.context)(f.layerId, f.secondFrameId);
     expect(f.context.notify).not.toHaveBeenCalled(); expect(f.context.beginFrameAction).toHaveBeenCalledOnce();
