@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Keyboard-accessible illustration layer order
+
+The illustration layer inspector shares the native Move up/Move down presentation and sibling-index helper with sprite/map layers. Each step uses the existing illustration.layer.move operation with original document/layer revisions, preserves current parentage and object content, and participates in canonical Undo. Boundaries remain inert and focusable. This extends keyboard access without changing drag/object-order or parent-group semantics.
+
 ### Confirmed illustration layer names
 
 Illustration layer names use the shared confirmed text field with stable document/layer identity and the canonical 200-character limit. Drafts retain their original value and revision-bound callback through canonical refresh; Enter/blur confirms, refusal retains feedback, and Escape resets to the latest canonical name. The layer replacement adapter now returns its canonical boolean result. No name-based input remount, implicit retargeting or schema change is introduced.
@@ -781,3 +785,6 @@ September 29 sprite/map layer-order controls: 17 focused shared-tree/pixel-layer
 
 
 September 29 illustration layer-name confirmation: 22 focused confirmed-text/illustration-source checks plus typecheck/lint pass. Two predecessor cases demonstrate a name-dependent field key and failure to use the initiating callback after source refresh; later draft/error/reset assertions follow those first failures. Final component/JSX checks retain rejected text and reset to the current name, while the actual layer adapter returns confirmation/refusal through existing canonical source and Undo tests. Native input/IME/blur/focus/layout and IPC acceptance remain deferred.
+
+
+September 29 illustration layer-order controls: 20 distinct focused illustration-source/pixel-button-wiring checks plus typecheck/lint pass. Actual extracted callbacks and the real in-process reducer preserve one-step order, object content, parent identity, canonical Undo and stale-document refusal. Boundary buttons remain focusable. The shared-selector wiring fixture was scoped to PixelLayers so it cannot silently inspect the new illustration controls instead. Native keyboard/Tab/focus/layout and IPC acceptance remain deferred.

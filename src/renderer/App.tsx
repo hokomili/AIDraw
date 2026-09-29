@@ -2314,6 +2314,11 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
         expectedRevision: document.layers[layer.id].revision,
       },
     ]);
+  const moveSelectedLayerBy = (direction: -1 | 1) => {
+    if (!selectedLayer) return;
+    const index = layerSiblingMoveIndex(document.layers, document.layerIds, selectedLayer.id, direction);
+    if (index !== undefined) return apply("Move layer", [{ kind: "illustration.layer.move", layerId: selectedLayer.id, parentId: selectedLayer.parentId, index, expectedRevision: selectedLayer.revision }]);
+  };
   const remove = (layer: IllustrationLayer) => {
     if (document.layerIds.length <= 1) {
       notify("An illustration must keep at least one layer.", "warning");
@@ -2865,6 +2870,11 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
               <option value="exclusion">Exclusion</option>
             </select>
           </label>
+          <div className="layer-order-controls" role="group" aria-label="Layer stacking order">
+            <small>Within the current group</small>
+            <button type="button" aria-disabled={layerSiblingMoveIndex(document.layers, document.layerIds, selectedLayer.id, 1) === undefined} onClick={() => { void moveSelectedLayerBy(1); }}><ArrowUp size={13} /> Move up</button>
+            <button type="button" aria-disabled={layerSiblingMoveIndex(document.layers, document.layerIds, selectedLayer.id, -1) === undefined} onClick={() => { void moveSelectedLayerBy(-1); }}><ArrowDown size={13} /> Move down</button>
+          </div>
           <label className="field">
             <span>Parent group</span>
             <select

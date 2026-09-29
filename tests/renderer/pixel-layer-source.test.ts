@@ -135,7 +135,8 @@ describe('pixel layer order controls', () => {
     expect(await f.move(1)).toBe(false); expect(f.current()).toEqual(changed); expect(f.requests.mock.calls[0][0].expectedDocumentRevision).toBe(f.document.revision);
   });
   it('exposes native buttons that keep focus at the order boundary', () => {
-    const controls = source.slice(source.indexOf('<div className="layer-order-controls"'), source.indexOf('</div>', source.indexOf('<div className="layer-order-controls"')));
+    const start = source.indexOf('<div className="layer-order-controls"', source.indexOf('export function PixelLayers'));
+    const controls = source.slice(start, source.indexOf('</div>', start));
     expect(controls).toContain('aria-label="Layer stacking order"'); expect(controls).toContain('moveSelectedLayerBy(1)'); expect(controls).toContain('moveSelectedLayerBy(-1)');
     expect(controls.match(/type="button" aria-disabled=/g)).toHaveLength(2); expect(controls).not.toMatch(/\sdisabled=/);
   });
