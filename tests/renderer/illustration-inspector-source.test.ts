@@ -17,6 +17,17 @@ function callback(component: string, name: string, context: Record<string, unkno
   const visit = (node: ts.Node) => { if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === name) expression = node.initializer!.getText(parsed); ts.forEachChild(node, visit); }; visit(panel);
   return runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return action; })()`, context);
 }
+function layerDeleteDisabled(document: IllustrationDocument, layer: IllustrationDocument['layers'][string]): boolean {
+  const panel = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'IllustrationLayers')!; let expression = '';
+  const visit = (node: ts.Node) => {
+    if (ts.isJsxOpeningElement(node) && node.attributes.properties.some((entry) => ts.isJsxAttribute(entry) && entry.name.getText(parsed) === 'title' && entry.initializer?.getText(parsed) === '"Delete layer"')) {
+      const attribute = node.attributes.properties.find((entry) => ts.isJsxAttribute(entry) && entry.name.getText(parsed) === 'disabled') as ts.JsxAttribute;
+      expression = (attribute.initializer as ts.JsxExpression).expression!.getText(parsed);
+    }
+    ts.forEachChild(node, visit);
+  }; visit(panel); expect(expression).not.toBe('');
+  return runInNewContext(`(${expression})`, { document, layer });
+}
 function snapshot(document: IllustrationDocument): WorkspaceSnapshot { return { workspaceRevision: 1, activeDocumentId: document.id, activeDocument: document, documents: [], jobs: [], canUndo: false, canRedo: false, agentHistories: [], checkpoints: [], mcp: { running: true, sessions: [] } }; }
 function fixture(component: typeof components[number]) {
   const document = createIllustrationDocument(); const layer = Object.values(document.layers).find((entry) => entry.type === 'vector')!; const time = nowIso();
@@ -54,6 +65,31 @@ describe('illustration inspector source ownership', () => {
 });
 
 describe('illustration outliner selection completion', () => {
+  it.each([false, true])('deletes a child of the sole root group while retaining that group (sibling: %s)', async (withSibling) => {
+    const f = fixture('IllustrationLayers'); const childIds = withSibling ? [...f.document.layerIds] : [f.layer.id];
+    const parent = { ...structuredClone(f.layer), id: 'only-root', name: 'Root group', type: 'group' as const, childIds };
+    delete (parent as { objectIds?: string[] }).objectIds;
+    if (!withSibling) f.document.layers = { [f.layer.id]: f.layer };
+    for (const id of childIds) f.document.layers[id].parentId = parent.id;
+    f.document.layers[parent.id] = parent; f.document.layerIds = [parent.id];
+    migrateDocument(structuredClone(f.document)); const before = structuredClone(f.document); f.setLive(structuredClone(f.document));
+    expect(layerDeleteDisabled(f.document, f.layer)).toBe(false);
+    f.action('remove'); await flush();
+    expect(f.notify).not.toHaveBeenCalled(); expect(f.current().layers[f.layer.id]).toBeUndefined(); expect(f.current().layerIds).toEqual([parent.id]);
+    expect(f.current().layers[parent.id]).toMatchObject({ type: 'group', childIds: childIds.filter((id) => id !== f.layer.id) });
+    expect(f.setSelectedObjects).toHaveBeenCalledExactlyOnceWith([]); expect(f.document).toEqual(before);
+    const restored = applyTransaction(f.current(), CanvasTransactionSchema.parse(f.inverse())).document as IllustrationDocument;
+    migrateDocument(structuredClone(restored)); expect(restored.objects).toEqual(before.objects); expect(restored.layerIds).toEqual(before.layerIds);
+    expect(restored.layers[parent.id]).toMatchObject({ childIds }); expect(restored.layers[f.layer.id]).toMatchObject({ parentId: parent.id, type: 'vector', objectIds: f.layer.objectIds });
+  });
+
+  it('still refuses to delete the final root layer', async () => {
+    const f = fixture('IllustrationLayers'); f.document.layers = { [f.layer.id]: f.layer }; f.document.layerIds = [f.layer.id];
+    expect(layerDeleteDisabled(f.document, f.layer)).toBe(true);
+    const before = structuredClone(f.document); f.setLive(structuredClone(f.document)); f.action('remove'); await flush();
+    expect(f.request).not.toHaveBeenCalled(); expect(f.setSelectedObjects).not.toHaveBeenCalled(); expect(f.current()).toEqual(before); expect(f.notify).toHaveBeenCalledExactlyOnceWith('An illustration must keep at least one layer.', 'warning');
+  });
+
   it('deletes exactly 255 objects plus their vector layer in one undoable transaction', async () => {
     const f = fixture('IllustrationLayers'); const objects = Array.from({ length: 255 }, (_, index) => ({ ...structuredClone(f.object), id: index ? `object-${index}` : f.object.id }));
     f.document.objects = Object.fromEntries(objects.map((object) => [object.id, object])); f.layer.objectIds = objects.map((object) => object.id);

@@ -2330,7 +2330,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
     if (index !== undefined) return apply("Move layer", [{ kind: "illustration.layer.move", layerId: selectedLayer.id, parentId: selectedLayer.parentId, index, expectedRevision: selectedLayer.revision }]);
   };
   const remove = (layer: IllustrationLayer) => {
-    if (document.layerIds.length <= 1) {
+    if (!layer.parentId && document.layerIds.length <= 1) {
       notify("An illustration must keep at least one layer.", "warning");
       return;
     }
@@ -2795,7 +2795,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                   <button
                     title="Delete layer"
                     disabled={
-                      document.layerIds.length <= 1 ||
+                      (!layer.parentId && document.layerIds.length <= 1) ||
                       (layer.type === "group" && layer.childIds.length > 0)
                     }
                     onClick={() => remove(layer)}

@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Child-layer deletion under a sole root
+
+The illustration delete button and action protect the final root layer, while allowing deletion of a child inside the remaining root group. An empty root group remains a valid retained layer. Non-empty group-layer deletion stays explicitly disabled under the existing UI contract; this correction does not introduce a group-layer cascade.
+
 ### Mask-aware vector-layer deletion
 
 Deleting a vector layer orders its object removals so selected mask owners precede their targets, then removes the empty layer in the same canonical transaction. Shared masks, mask chains and masked groups keep exact artwork Undo. Cyclic masks and more than 255 objects are refused before dispatch so the layer removal still fits the unchanged 256-operation limit; existing source/selection ownership remains.
@@ -1074,3 +1078,6 @@ September 29 fragment export order: three new reordered-source cases fail on pre
 
 
 September 29 vector-layer deletion: four of five new valid mask-order cases fail on predecessor 6eac6a1; the already ordered owner-first control passes. Twenty-seven distinct inspector/source-selection checks pass after correction, including the five cases, exact-255-object plus layer admission/Undo, and pre-dispatch over-limit/cyclic-mask refusals. The desktop-request fixture now enforces real transaction schema admission. Complete source artwork, layer/object ordering, selection completion and canonical migration/Undo remain covered. The final boundary test initially failed typecheck because a repeated indexed layer access was not narrowed; a stable local variable corrects that test-only error, and typecheck, targeted lint and portability pass (887 tracked + one new file). The prematurely written pass record was corrected before continuing. This is in-process native-handler evidence; actual native input and non-empty group-layer deletion remain separate.
+
+
+September 29 child-layer guard: both child-under-sole-root cases fail on predecessor e9f1fa1, with and without a sibling; the final-root refusal control already passes. Eight focused checks pass across those three cases and five mask-order deletion cases; 22 unrelated inspector cases are skipped. The actual button-disabled expression and callback, retained root/child ordering, selection and canonical Undo/migration are covered. Typecheck, targeted lint and portability pass (888 tracked). Non-empty group-layer deletion is deliberately disabled in the existing UI, so its absence is retained as a scope limit instead of being treated as a newly observed failure.
