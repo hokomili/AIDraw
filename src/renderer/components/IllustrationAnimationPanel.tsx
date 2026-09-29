@@ -16,6 +16,7 @@ import { useEditorStore } from '../store';
 import { ConfirmedNumberInput } from './ConfirmedNumberInput';
 
 function timeLabel(timeMs: number): string { return `${(timeMs / 1_000).toFixed(2)}s`; }
+const KEYFRAME_PAGE_SIZE = 200;
 
 export function IllustrationAnimationPanel({ document }: { document: IllustrationDocument }) {
   const apply = useEditorStore((state) => state.apply);
@@ -25,6 +26,8 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
   const setSelected = useEditorStore((state) => state.setSelectedEntities);
   const [easing, setEasing] = useState<IllustrationKeyframeEasing>('ease-in-out');
   const [playbackIntent, setPlaybackIntent] = useState(0);
+  const [requestedPageStart, setPageStart] = useState(0);
+  const [pageControlsUsed, setPageControlsUsed] = useState(false);
   const elapsedRef = useRef(0);
   const mounted = useRef(false);
   const timerRef = useRef<number | undefined>(undefined);
@@ -134,6 +137,13 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
 
   const deleteAtPlayhead = () => void apply('Delete illustration keyframe', keyframesAtPlayhead.map((keyframe) => ({ kind: 'illustration.animation.keyframe.delete', keyframeId: keyframe.id, expectedRevision: keyframe.revision })), document.id, document.revision);
   const orderedKeyframes = document.animation.keyframeIds.map((id) => document.animation.keyframes[id]).filter((entry) => Boolean(entry)).sort((left, right) => left.timeMs - right.timeMs || left.objectId.localeCompare(right.objectId));
+  const lastPageStart = Math.max(0, Math.floor((orderedKeyframes.length - 1) / KEYFRAME_PAGE_SIZE) * KEYFRAME_PAGE_SIZE);
+  const pageStart = Math.min(requestedPageStart, lastPageStart);
+  const visibleKeyframes = orderedKeyframes.slice(pageStart, pageStart + KEYFRAME_PAGE_SIZE);
+  const changePage = (next: number) => {
+    if (!sourceCurrent() || next < 0 || next > lastPageStart || next === pageStart) return;
+    setPageControlsUsed(true); setPageStart(next);
+  };
 
   return <div className="illustration-animation-panel">
     <div className="animation-transport">
@@ -158,9 +168,15 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
       <button className="danger" disabled={!keyframesAtPlayhead.length} onClick={deleteAtPlayhead}><Trash2 size={14} />Delete</button>
     </div>
     <p className="animation-selection-note">{selectedObjects.length ? `${selectedObjects.length} selected object${selectedObjects.length === 1 ? '' : 's'} · captures transform, opacity, and visibility.` : 'Select one or more vector objects, move to a time, then capture their pose.'}</p>
+    {(orderedKeyframes.length > KEYFRAME_PAGE_SIZE || pageControlsUsed) && <div className="illustration-keyframe-pages" role="group" aria-label="Illustration keyframe pages" onFocus={() => { if (sourceCurrent()) setPageControlsUsed(true); }}>
+      <small>{orderedKeyframes.length ? `Keyframes ${pageStart + 1}–${pageStart + visibleKeyframes.length} of ${orderedKeyframes.length}` : 'No keyframes'}</small>
+      <span><button type="button" aria-label="First illustration keyframe page" aria-disabled={pageStart === 0} onClick={() => changePage(0)}>First</button>
+      <button type="button" aria-label="Previous illustration keyframe page" aria-disabled={pageStart === 0} onClick={() => changePage(pageStart - KEYFRAME_PAGE_SIZE)}>Previous</button>
+      <button type="button" aria-label="Next illustration keyframe page" aria-disabled={pageStart === lastPageStart} onClick={() => changePage(pageStart + KEYFRAME_PAGE_SIZE)}>Next</button>
+      <button type="button" aria-label="Last illustration keyframe page" aria-disabled={pageStart === lastPageStart} onClick={() => changePage(lastPageStart)}>Last</button></span>
+    </div>}
     <div className="animation-keyframe-list">
-      {orderedKeyframes.length ? orderedKeyframes.slice(0, 200).map((keyframe) => <button key={keyframe.id} className={Math.round(timeMs) === keyframe.timeMs ? 'is-active' : ''} onClick={() => selectKeyframe(keyframe)}><span>{document.objects[keyframe.objectId]?.name ?? 'Orphaned object'}</span><small>{timeLabel(keyframe.timeMs)} · {keyframe.easing}</small></button>) : <span className="empty-animation">No keyframes yet.</span>}
-      {orderedKeyframes.length > 200 && <span className="empty-animation">Showing the first 200 of {orderedKeyframes.length} keyframes.</span>}
+      {orderedKeyframes.length ? visibleKeyframes.map((keyframe, index) => <button key={keyframe.id} aria-label={`${document.objects[keyframe.objectId]?.name ?? 'Orphaned object'}, keyframe ${pageStart + index + 1} of ${orderedKeyframes.length}, ${timeLabel(keyframe.timeMs)}, ${keyframe.easing}`} className={Math.round(timeMs) === keyframe.timeMs ? 'is-active' : ''} onClick={() => selectKeyframe(keyframe)}><span>{document.objects[keyframe.objectId]?.name ?? 'Orphaned object'}</span><small>{timeLabel(keyframe.timeMs)} · {keyframe.easing}</small></button>) : <span className="empty-animation">No keyframes yet.</span>}
     </div>
   </div>;
 }

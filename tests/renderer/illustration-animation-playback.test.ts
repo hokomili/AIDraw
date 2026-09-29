@@ -41,8 +41,8 @@ function fixture(playback: 'ping-pong' | 'once' = 'ping-pong') {
     testState.cursor = 0; const elements = descendants(IllustrationAnimationPanel(props));
     const duration = elements.find((element) => element.props.title === 'Duration in seconds' || (element.type === 'input' && element.props.type === 'number'))!;
     const field = descendants(typeof duration.type === 'function' ? (duration.type as (props: any) => ReactElement<any>)(duration.props) : duration);
-    const keyframe = (className: string) => descendants(elements.find((element) => element.props.className === className)).find((element) => element.type === 'button')!.props;
-    return { keyframe: keyframe('animation-keyframe-list'), marker: keyframe('illustration-keyframe-markers'), duration: field.find((element) => element.type === 'input')!.props, error: field.find((element) => element.props.role === 'alert')?.props.children, toggle: elements.find((element) => element.props.className === 'animation-play')!.props, scrub: elements.find((element) => element.props['aria-label'] === 'Illustration animation playhead')!.props };
+    const buttons = (className: string) => descendants(elements.find((element) => element.props.className === className)).filter((element) => element.type === 'button');
+    return { keyframes: buttons('animation-keyframe-list'), markers: buttons('illustration-keyframe-markers'), page: (label: string) => elements.find((element) => element.props['aria-label'] === label)?.props, keyframe: buttons('animation-keyframe-list')[0]?.props, marker: buttons('illustration-keyframe-markers')[0]?.props, duration: field.find((element) => element.type === 'input')!.props, error: field.find((element) => element.props.role === 'alert')?.props.children, toggle: elements.find((element) => element.props.className === 'animation-play')!.props, scrub: elements.find((element) => element.props['aria-label'] === 'Illustration animation playhead')!.props };
   };
   render(); render();
   return { document, props, render, state: () => testState.store.canvasAnimation, advance(ms: number) { vi.advanceTimersByTime(ms); return render(); } };
@@ -135,6 +135,60 @@ describe('illustration playback phase', () => {
     const revised = { ...f.document, revision: f.document.revision + 1 }; testState.store.snapshot.activeDocument = revised;
     vi.advanceTimersByTime(100); expect(f.state().illustrationTimeMs).toBe(200); expect(vi.getTimerCount()).toBe(0);
     f.props.document = revised; f.render(); f.advance(100); expect(f.state().illustrationTimeMs).toBe(300);
+  });
+});
+
+describe('illustration named keyframe pages', () => {
+  function manyFrames(count: number) {
+    const f = fixture(); const pose = f.document.animation.keyframes.pose;
+    const keyframes = Array.from({ length: count }, (_, index) => ({ ...pose, id: `pose-${index}`, timeMs: index }));
+    f.document.animation.keyframeIds = keyframes.map((entry) => entry.id);
+    f.document.animation.keyframes = Object.fromEntries(keyframes.map((entry) => [entry.id, entry]));
+    return f;
+  }
+
+  it('reaches every named keyframe page without changing playback or selection', () => {
+    const f = manyFrames(501); let view = f.render(); const preview = f.state();
+    expect(view.keyframes).toHaveLength(200); expect(view.markers).toHaveLength(501);
+    expect(view.page('Next illustration keyframe page')).toBeDefined();
+    view.page('Next illustration keyframe page')!.onClick(); view = f.render(); expect(view.keyframes[0].key).toBe('pose-200');
+    view.page('Last illustration keyframe page')!.onClick(); view = f.render(); expect(view.keyframes).toHaveLength(101); expect(view.keyframes[0].props['aria-label']).toContain('keyframe 401 of 501');
+    expect(view.page('Next illustration keyframe page')!['aria-disabled']).toBe(true); view.page('Next illustration keyframe page')!.onClick(); expect(f.render().keyframes[0].key).toBe('pose-400');
+    expect(f.state()).toBe(preview); expect(testState.store.setSelectedEntities).not.toHaveBeenCalled(); expect(testState.store.apply).not.toHaveBeenCalled();
+    view.keyframes.at(-1)!.props.onClick(); expect(f.state()).toMatchObject({ playing: false, illustrationTimeMs: 500 }); expect(testState.store.setSelectedEntities).toHaveBeenCalledExactlyOnceWith(['shape']);
+    view.page('Previous illustration keyframe page')!.onClick(); view = f.render(); expect(view.keyframes[0].key).toBe('pose-200');
+    view.page('First illustration keyframe page')!.onClick(); expect(f.render().keyframes[0].key).toBe('pose-0');
+  });
+
+  it('clamps a shortened sequence and keeps used page controls mounted through an empty result', () => {
+    const f = manyFrames(501); f.render().page('Last illustration keyframe page')!.onClick(); f.render();
+    const ids = f.document.animation.keyframeIds.slice(0, 201);
+    const changed = { ...f.document, revision: 1, animation: { ...f.document.animation, keyframeIds: ids, keyframes: Object.fromEntries(ids.map((id) => [id, f.document.animation.keyframes[id]])) } };
+    f.props.document = changed; testState.store.snapshot.activeDocument = changed;
+    let view = f.render(); expect(view.keyframes).toHaveLength(1); expect(view.keyframes[0].key).toBe('pose-200');
+    const empty = { ...changed, revision: 2, animation: { ...changed.animation, keyframeIds: [], keyframes: {} } };
+    f.props.document = empty; testState.store.snapshot.activeDocument = empty; view = f.render();
+    expect(view.keyframes).toHaveLength(0); expect(view.page('First illustration keyframe page')).toBeDefined(); expect(view.page('First illustration keyframe page')!.disabled).not.toBe(true);
+    expect(view.page('Last illustration keyframe page')!['aria-disabled']).toBe(true); expect(testState.store.apply).not.toHaveBeenCalled();
+  });
+
+  it('retains focused navigation controls if the source shrinks before a page click', () => {
+    const f = manyFrames(201); f.render().page('Illustration keyframe pages')!.onFocus();
+    const pose = f.document.animation.keyframes['pose-0']; const changed = { ...f.document, revision: 1, animation: { ...f.document.animation, keyframeIds: [pose.id], keyframes: { [pose.id]: pose } } };
+    f.props.document = changed; testState.store.snapshot.activeDocument = changed;
+    expect(f.render().page('First illustration keyframe page')).toBeDefined();
+  });
+
+  it.each(['document switch', 'source revision', 'unmount'])('retires saved page controls after %s', (change) => {
+    const f = manyFrames(501); const view = f.render();
+    if (change === 'document switch') testState.store.snapshot.activeDocument = createIllustrationDocument('Other');
+    if (change === 'source revision') testState.store.snapshot.activeDocument = { ...f.document, revision: 1 };
+    if (change === 'unmount') for (const value of testState.hooks) value?.cleanup?.();
+    view.page('Last illustration keyframe page')!.onClick(); expect(f.render().keyframes[0].key).toBe('pose-0');
+  });
+
+  it.each([0, 200])('keeps a fresh %s-keyframe list free of unnecessary page controls', (count) => {
+    const f = manyFrames(count); const view = f.render(); expect(view.keyframes).toHaveLength(count); expect(view.page('Illustration keyframe pages')).toBeUndefined();
   });
 });
 
