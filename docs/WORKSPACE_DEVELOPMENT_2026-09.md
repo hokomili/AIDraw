@@ -24,6 +24,8 @@ The All documents menu focuses its selected tab stop in layout after opening. Ar
 
 ### Document-window keyboard ownership
 
+Native-menu New document notifications use the same open-modal guard as the renderer shortcut, preserving an existing dialog instead of changing creation state or stacking another modal. Default illustration/explicit sprite routing and subscription cleanup remain unchanged.
+
 New document accepts exactly one of Ctrl or Meta with N; Shift intentionally selects the sprite variant, while Alt and combined Ctrl+Meta remain unclaimed. Existing modal, handled and composing guards remain. The All documents popover consumes only plain Escape, closes and returns focus; modified Escape remains with its owner. Listener cleanup and local Arrow/Home/End navigation are unchanged.
 
 ### Document-type chooser keyboard route
@@ -698,3 +700,6 @@ September 29 shortcut-capture ownership: 24 distinct focused capture/guide/commo
 
 
 September 29 inspector resize keyboard ownership: 25 distinct focused pointer-completion/workspace/common-layout checks pass, plus typecheck/lint. Nine predecessor cases reproduce five owned-input resizes (stopping before drag-preservation assertions) and four missing propagation stops after correct width commits. An older workspace literal expected the predecessor loading screen without the already-added error/retry state; the assertion now checks the current loading gate and its affected case passes. Final callbacks preserve active drag through ignored input and ordinary Shift-step/bounds behavior. Native key, drag, focus, layout and preference persistence acceptance remain deferred. The separate shortcut preference-freshness review adopted no new defect: the controlled parent supplies current store preferences on rerender; fixture-only stale props are insufficient evidence of a user-visible overwrite.
+
+
+September 29 native New-document modal ownership: 34 focused window-navigation/shortcut-guide checks plus typecheck/lint pass. One predecessor case reproduces two native-event creation-state changes while a modal is present; the modal-free kind/default routing and unsubscribe control already passes. The actual extracted subscription callback now uses the existing renderer modal policy. Native menu activation, Electron delivery and modal layout/focus acceptance remain deferred.

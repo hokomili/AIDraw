@@ -55,13 +55,13 @@ describe('workspace navigation event ownership', () => {
   });
 });
 
-function documentWindowKeys(route: 'create' | 'dismiss', modal = false) {
+function documentWindowKeys(route: 'create' | 'dismiss' | 'native-create', modal = false) {
   let expression = '';
   const component = parsed.statements.find((node): node is ts.FunctionDeclaration => ts.isFunctionDeclaration(node) && node.name?.text === 'DocumentTabs')!;
   const visit = (node: ts.Node) => {
     if (ts.isCallExpression(node) && node.expression.getText(parsed) === 'useEffect') {
       const callback = node.arguments[0].getText(parsed);
-      if (route === 'create' ? callback.includes('event.key.toLowerCase()') : callback.includes('const onPointerDown')) expression = callback;
+      if (route === 'create' ? callback.includes('event.key.toLowerCase()') : route === 'native-create' ? callback.includes('onNewDocumentRequested') : callback.includes('const onPointerDown')) expression = callback;
     }
     ts.forEachChild(node, visit);
   };
@@ -70,6 +70,7 @@ function documentWindowKeys(route: 'create' | 'dismiss', modal = false) {
   const listeners = new Map<string, (event: unknown) => void>();
   const setCreating = vi.fn(); const setShowAll = vi.fn(); const focus = vi.fn();
   const window = {
+    aidraw: { onNewDocumentRequested: (callback: (kind: unknown) => void) => { listeners.set('new-document', callback); return () => listeners.delete('new-document'); } },
     addEventListener: (type: string, callback: (event: unknown) => void) => listeners.set(type, callback),
     removeEventListener: (type: string, callback: (event: unknown) => void) => { if (listeners.get(type) === callback) listeners.delete(type); },
     requestAnimationFrame: vi.fn(() => 1), cancelAnimationFrame: vi.fn(),
@@ -79,13 +80,22 @@ function documentWindowKeys(route: 'create' | 'dismiss', modal = false) {
     resolvedAllTabsFocusIndex: 0, allTabsMenuRef: { current: null }, allTabsRef: { current: null }, allTabsButtonRef: { current: { focus } },
   });
   const cleanup = effect();
-  return { setCreating, setShowAll, focus, listeners, cleanup, key: (overrides: Record<string, unknown> = {}) => {
+  return { setCreating, setShowAll, focus, listeners, cleanup, requestNew: (kind?: string) => listeners.get('new-document')?.(kind), key: (overrides: Record<string, unknown> = {}) => {
     const event = { key: route === 'create' ? 'n' : 'Escape', defaultPrevented: false, isComposing: false, altKey: false, ctrlKey: route === 'create', metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopImmediatePropagation: vi.fn(), ...overrides };
     listeners.get('keydown')?.(event); return event;
   } };
 }
 
 describe('document window-key ownership', () => {
+  it('preserves an open modal when the native New document event arrives', () => {
+    const f = documentWindowKeys('native-create', true); f.requestNew('sprite'); f.requestNew('illustration');
+    expect(f.setCreating).not.toHaveBeenCalled(); expect(f.setShowAll).not.toHaveBeenCalled(); f.cleanup();
+  });
+  it('opens native-requested document types when no modal owns the workspace and unsubscribes on cleanup', () => {
+    const f = documentWindowKeys('native-create'); f.requestNew(); f.requestNew('sprite');
+    expect(f.setCreating.mock.calls).toEqual([['illustration'], ['sprite']]); expect(f.setShowAll.mock.calls).toEqual([[false], [false]]);
+    f.cleanup(); f.requestNew('illustration'); expect(f.setCreating).toHaveBeenCalledTimes(2); expect(f.listeners.size).toBe(0);
+  });
   it.each([
     { altKey: true }, { ctrlKey: false, metaKey: true, altKey: true }, { metaKey: true },
   ])('leaves New document combinations with extra modifiers alone: %j', (modifiers) => {

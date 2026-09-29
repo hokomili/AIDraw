@@ -1020,6 +1020,7 @@ function DocumentTabs() {
   useEffect(
     () =>
       window.aidraw.onNewDocumentRequested((kind) => {
+        if (globalThis.document.querySelector('[aria-modal="true"]')) return;
         setShowAll(false);
         setCreating(kind ?? "illustration");
       }),
