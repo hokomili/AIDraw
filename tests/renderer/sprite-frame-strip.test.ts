@@ -20,7 +20,7 @@ function fixture() {
   const frame = sprite.frames[sprite.frameIds[0]];
   sprite.frameIds = ['a', 'b', 'c'];
   sprite.frames = Object.fromEntries(sprite.frameIds.map((id, index) => [id, { ...frame, id, name: `Frame ${index + 1}`, durationMs: 100 + index * 50 }]));
-  return { sprite, palette: createPixelDocument().palette, activeFrameId: 'b', memberships: [], onSelect: vi.fn(), onEditDuration: vi.fn(), onAdd: vi.fn() };
+  return { sprite, palette: createPixelDocument().palette, activeFrameId: 'b', memberships: [], onSelect: vi.fn(), onEditProperties: vi.fn(), onAdd: vi.fn() };
 }
 
 type ButtonProps = { ref?(node: any): void; onKeyDown(event: any): void; onFocus(event: any): void; onClick(event?: any): void; onDoubleClick(): void; tabIndex: number };
@@ -40,7 +40,7 @@ describe('sprite frame strip source interactions', () => {
     expect((markup.match(/tabindex="0"/gu) ?? [])).toHaveLength(1);
     expect((markup.match(/tabindex="-1"/gu) ?? [])).toHaveLength(2);
     expect(markup).toContain('Frame 2, 150 milliseconds.');
-    expect(markup).toContain('F2 edits the focused frame duration');
+    expect(markup).toContain('F2 edits the focused frame name and duration');
     expect(markup).toContain('Selecting a frame pauses preview');
     expect(markup).toContain('aria-label="Add frame"');
   });
@@ -56,9 +56,18 @@ describe('sprite frame strip source interactions', () => {
       view.frames[1].onKeyDown(event); expect(event.preventDefault).not.toHaveBeenCalled();
     }
     expect(props.onSelect).toHaveBeenCalledTimes(1);
-    view.frames[1].onKeyDown(key('F2')); expect(props.onEditDuration).toHaveBeenCalledExactlyOnceWith('b');
+    view.frames[1].onKeyDown(key('F2')); expect(props.onEditProperties).toHaveBeenCalledExactlyOnceWith('b');
     view.frames[0].onClick(); expect(props.onSelect).toHaveBeenLastCalledWith('a');
     view.add.onClick({ altKey: true }); expect(props.onAdd).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it('exposes an authored name in the frame label and tooltip while keeping ordinal defaults concise', () => {
+    const props = fixture(); props.sprite.frames.b.name = '呼吸 / Idle';
+    const markup = renderToStaticMarkup(createElement(SpriteFrameStrip, props));
+    expect(markup).toContain('aria-label="Frame 2: 呼吸 / Idle, 150 milliseconds.');
+    expect(markup).toContain('title="Frame 2: 呼吸 / Idle.');
+    expect(markup).toContain('aria-label="Frame 1, 100 milliseconds.');
+    expect(markup).not.toContain('Frame 1: Frame 1');
   });
 
   it('recovers focus after a focused frame is removed without stealing it from another control', () => {
@@ -97,7 +106,7 @@ describe('frame duration deletion focus fallback', () => {
     const canvas = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
     expect(canvas.includes('key={JSON.stringify([document.id, sprite.id])}')).toBe(true);
     expect(canvas.includes('addButtonRef={addFrameRef}')).toBe(true);
-    const duration = canvas.slice(canvas.indexOf('{durationFrame && durationDraft && <EntryDialog'), canvas.indexOf('{tagDraft && sprite && <EditorDialog'));
+    const duration = canvas.slice(canvas.indexOf('{propertiesFrame && propertiesDraft && <SpriteFramePropertiesDialog'), canvas.indexOf('{tagDraft && sprite && <EditorDialog'));
     expect(duration.includes('returnFocusRef={addFrameRef}')).toBe(true);
   });
 });

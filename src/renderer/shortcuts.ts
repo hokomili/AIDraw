@@ -66,7 +66,7 @@ const fixedShortcutSections: ShortcutSection[] = [
       { id: 'tool-rail', label: 'Move through the focused tool rail', keys: ['Arrow Up / Down', 'Home / End'] },
       { id: 'inspector-tabs', label: 'Move through focused inspector tabs', keys: ['Arrow Left / Right', 'Home / End'] },
       { id: 'animation-frames', label: 'Select a frame in the focused animation strip', keys: ['Arrow Left / Right', 'Home / End'], scope: 'pixel' },
-      { id: 'frame-duration', label: 'Edit the focused animation frame duration', keys: ['F2'], scope: 'pixel' },
+      { id: 'frame-duration', label: 'Edit the focused animation frame name and duration', keys: ['F2'], scope: 'pixel' },
       { id: 'rename-object', label: 'Rename the focused object in the outliner', keys: ['F2'], scope: 'illustration' },
       { id: 'cel-grid', label: 'Select a cel in the exposure grid', keys: ['Arrow keys', 'Home / End', 'Ctrl/Cmd+Home / End'], scope: 'pixel' },
       { id: 'close-tile-transforms', label: 'Close the focused tile-transform preview and return to Transforms', keys: ['Escape'], scope: 'pixel' },

@@ -14,7 +14,8 @@ import { mapObjectLayerWriteError } from '../map-object-editing';
 import { isWritableSpriteLayer, spriteCelEditDocumentRevision } from '../../common/sprite-layer-access';
 import { pixelLibraryEditDocumentRevision } from '../../common/pixel-library-edit';
 import { planSpriteFrameCelLink, spriteFrameCelLinkBlockReason } from '../../common/sprite-frame-cel-link';
-import { planSpriteFrameDuration, spriteFrameDurationDraftError } from '../../common/sprite-frame-duration';
+import { planSpriteFrameProperties, type SpriteFrameProperties } from '../../common/sprite-frame-properties';
+import { SpriteFramePropertiesDialog } from '../components/SpriteFramePropertiesDialog';
 import { animationTagDraftConflict, planAnimationTagDelete, planAnimationTagEdit } from '../../common/animation-tag-edit';
 import {
   decodeTiledGid,
@@ -318,7 +319,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const gestureEpochRef = useRef(0);
   const gestureContextRef = useRef<PixelGestureContext | undefined>(undefined);
   const mountedRef = useRef(true);
-  const { frameId, playing, playDirection, durationDraft, update: updateTimeline } = useSpriteTimeline(JSON.stringify([document.id, document.activeAssetId, sprite?.id]), sprite?.frameIds ?? []);
+  const { frameId, playing, playDirection, propertiesDraft, update: updateTimeline } = useSpriteTimeline(JSON.stringify([document.id, document.activeAssetId, sprite?.id]), sprite?.frameIds ?? []);
   const setFrameId = useCallback((frameId: string | undefined) => updateTimeline({ frameId }), [updateTimeline]);
   const setPlaying = (playing: boolean) => updateTimeline({ playing });
   const setPlayDirection = useCallback((playDirection: 1 | -1) => updateTimeline({ playDirection }), [updateTimeline]);
@@ -2117,16 +2118,18 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     return applied;
   };
 
-  const changeFrameDuration = async (value: string) => {
-    if (!sprite || !durationDraft) return;
+  const changeFrameProperties = async (values: SpriteFrameProperties): Promise<boolean> => {
+    if (!sprite || !propertiesDraft) return false;
     const current = useEditorStore.getState().snapshot?.activeDocument;
-    if (current?.kind !== 'pixel' || current.id !== document.id) { notify('The active document changed. Reopen the current frame duration editor.', 'warning'); return; }
-    let plan: ReturnType<typeof planSpriteFrameDuration>;
-    try { plan = planSpriteFrameDuration(current, sprite.id, durationDraft, Number(value)); }
-    catch (error) { notify(error instanceof Error ? error.message : 'The frame duration is unavailable. Reopen its editor.', 'warning'); return; }
-    if (!plan.operation) { updateTimeline({ durationDraft: undefined }); return; }
+    if (current?.kind !== 'pixel' || current.id !== document.id) { notify('The active document changed. Reopen the current frame editor.', 'warning'); return false; }
+    let plan: ReturnType<typeof planSpriteFrameProperties>;
+    try { plan = planSpriteFrameProperties(current, sprite.id, propertiesDraft, values); }
+    catch (error) { notify(error instanceof Error ? error.message : 'The frame is unavailable. Reopen its editor.', 'warning'); return false; }
+    if (!plan.operation) { updateTimeline({ propertiesDraft: undefined }); return true; }
     const acceptCompletion = beginFrameAction();
-    if (await apply('Change frame duration', [plan.operation], plan.expectedDocumentRevision) && acceptCompletion()) updateTimeline({ durationDraft: undefined });
+    const applied = await apply('Change frame properties', [plan.operation], plan.expectedDocumentRevision);
+    if (applied && acceptCompletion()) updateTimeline({ propertiesDraft: undefined });
+    return applied;
   };
 
   const openTagDialog = (tagId?: string) => {
@@ -2205,8 +2208,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   if (!asset) return <div className="empty-canvas">No pixel asset selected.</div>;
   if (asset.type === 'tileset' && isImageCollectionTileset(asset)) return <div className="empty-canvas"><Grid3X3 size={36} /><strong>Image collection tileset</strong><span>{Object.keys(asset.tiles).length} sparse PNG tile(s) · {asset.columns} display column(s). Per-tile artwork is read-only here; use this tileset from an orthogonal or isometric map.</span></div>;
   if (asset.type === 'tileset' && !sprite) return <div className="empty-canvas"><Grid3X3 size={36} /><strong>Missing tileset pixels</strong><span>The linked source sprite is unavailable.</span></div>;
-  const durationFrame = durationDraft && sprite ? sprite.frames[durationDraft.frameId] : undefined;
-  const durationFrameNumber = durationDraft && sprite ? sprite.frameIds.indexOf(durationDraft.frameId) + 1 : undefined;
+  const propertiesFrame = propertiesDraft && sprite ? sprite.frames[propertiesDraft.frameId] : undefined;
+  const propertiesFrameNumber = propertiesDraft && sprite ? sprite.frameIds.indexOf(propertiesDraft.frameId) + 1 : undefined;
   const tagFromIndex = tagDraft && sprite ? sprite.frameIds.indexOf(tagDraft.fromFrameId) : -1;
   const tagToIndex = tagDraft && sprite ? sprite.frameIds.indexOf(tagDraft.toFrameId) : -1;
   const tagDraftOrder = tagDraft?.id && sprite ? sprite.tags.findIndex((tag) => tag.id === tagDraft.id) : -1;
@@ -2358,7 +2361,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
             activeFrameId={activeFrameId}
             memberships={animationTagMemberships}
             onSelect={selectFrame}
-            onEditDuration={(id) => { const frame = sprite.frames[id]; if (frame) { selectFrame(id); updateTimeline({ durationDraft: { frameId: id, frameRevision: frame.revision, durationMs: frame.durationMs } }); } }}
+            onEditProperties={(id) => { const frame = sprite.frames[id]; if (frame) { selectFrame(id); updateTimeline({ propertiesDraft: { frameId: id, frameRevision: frame.revision, durationMs: frame.durationMs, name: frame.name } }); } }}
             onAdd={(linked) => void addFrame(linked)}
           />
         </section>
@@ -2468,21 +2471,14 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         onSubmit={async (value) => { const scale = parseIntegerScale(value); if (scale) await scaleSelection(scale.x, scale.y); }}
         onClose={() => { void cancelGesture(); setSelectionScaleOpen(false); }}
       />}
-      {durationFrame && durationDraft && <EntryDialog
+      {propertiesFrame && propertiesDraft && <SpriteFramePropertiesDialog
         returnFocusRef={addFrameRef}
-        key={`${durationDraft.frameId}:${durationDraft.frameRevision}`}
-        title={`Frame ${durationFrameNumber} duration`}
-        description="Frame timing is stored in milliseconds and is preserved by animated export."
-        label="Duration (milliseconds)"
-        type="number"
-        min={1}
-        max={60_000}
-        initialValue={String(durationDraft.durationMs)}
-        submitLabel="Set duration"
-        validate={(value) => { const stale = spriteFrameDurationDraftError(durationFrame, durationDraft); if (stale) return stale; const number = Number(value); return Number.isInteger(number) && number >= 1 && number <= 60_000 ? undefined : 'Use a whole number from 1 to 60,000.'; }}
-        preview={(value) => { const number = Number(value); return <><strong>Playback rate</strong><span>{Number.isFinite(number) && number > 0 ? `${(1_000 / number).toFixed(2)} frames/second` : '—'}</span></>; }}
-        onSubmit={changeFrameDuration}
-        onClose={() => updateTimeline({ durationDraft: undefined })}
+        key={`${propertiesDraft.frameId}:${propertiesDraft.frameRevision}`}
+        frame={propertiesFrame}
+        initial={propertiesDraft}
+        frameNumber={propertiesFrameNumber!}
+        onSubmit={changeFrameProperties}
+        onClose={() => updateTimeline({ propertiesDraft: undefined })}
       />}
       {tagDraft && sprite && <EditorDialog returnFocusRef={addAnimationTagRef} title={tagDraft.id && tagDraftOrder >= 0 ? `Edit animation tag ${tagDraftOrder + 1} of ${sprite.tags.length}` : 'Add animation tag'} description={tagDraft.id ? 'Edit this exact independent tag; overlapping ranges and duplicate names remain separate.' : 'Name one independent exact frame range and choose how tagged playback traverses it.'} onClose={() => setTagDraftState(undefined)} className="animation-tag-dialog">
         <form onSubmit={(event) => { event.preventDefault(); if (!tagError && !tagDraftState?.busy) void submitTag(); }}>

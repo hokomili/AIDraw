@@ -12,11 +12,11 @@ interface SpriteFrameStripProps {
   memberships: AnimationTagFrameMembership[];
   addButtonRef?: RefObject<HTMLButtonElement | null>;
   onSelect(frameId: string): void;
-  onEditDuration(frameId: string): void;
+  onEditProperties(frameId: string): void;
   onAdd(linked: boolean): void;
 }
 
-export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, addButtonRef, onSelect, onEditDuration, onAdd }: SpriteFrameStripProps) {
+export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, addButtonRef, onSelect, onEditProperties, onAdd }: SpriteFrameStripProps) {
   const helpId = useId();
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const focusedButton = useRef<HTMLButtonElement | null>(null);
@@ -34,7 +34,7 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
   const navigate = (event: KeyboardEvent<HTMLButtonElement>, id: string) => {
     if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === 'F2') {
-      event.preventDefault(); event.stopPropagation(); onEditDuration(id); return;
+      event.preventDefault(); event.stopPropagation(); onEditProperties(id); return;
     }
     const next = animationFrameNavigationIndex(event.key, sprite.frameIds.indexOf(id), sprite.frameIds.length);
     if (next === undefined) return;
@@ -45,15 +45,18 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
   };
 
   return <div className="frame-strip" role="toolbar" aria-label="Animation frames" aria-describedby={helpId}>
-    <span id={helpId} className="visually-hidden">Left and Right Arrow select a frame. Home and End select the first or last frame. F2 edits the focused frame duration. Selecting a frame pauses preview.</span>
+    <span id={helpId} className="visually-hidden">Left and Right Arrow select a frame. Home and End select the first or last frame. F2 edits the focused frame name and duration. Selecting a frame pauses preview.</span>
     {sprite.frameIds.map((id, index) => {
       const membership = memberships[index] ?? { count: 0, visibleSpans: [] };
       const summary = animationTagMembershipSummary(membership);
+      const ordinal = `Frame ${index + 1}`;
+      const name = sprite.frames[id]?.name;
+      const label = name && name !== ordinal ? `${ordinal}: ${name}` : ordinal;
       return <button
         key={id}
         ref={(node) => { if (node) buttons.current.set(id, node); else buttons.current.delete(id); }}
         type="button"
-        aria-label={`Frame ${index + 1}, ${sprite.frames[id]?.durationMs ?? 100} milliseconds. ${summary}`}
+        aria-label={`${label}, ${sprite.frames[id]?.durationMs ?? 100} milliseconds. ${summary}`}
         aria-current={id === selectedId ? 'true' : undefined}
         aria-keyshortcuts="ArrowLeft ArrowRight Home End F2"
         tabIndex={id === selectedId ? 0 : -1}
@@ -62,8 +65,8 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
         onBlur={(event) => { if (event.currentTarget.isConnected) focusedButton.current = null; }}
         onKeyDown={(event) => navigate(event, id)}
         onClick={() => onSelect(id)}
-        onDoubleClick={() => onEditDuration(id)}
-        title={`${summary} Double-click or press F2 to edit duration.`}
+        onDoubleClick={() => onEditProperties(id)}
+        title={`${label}. ${summary} Double-click or press F2 to edit name and duration.`}
       ><SpriteFrameThumbnail sprite={sprite} frameId={id} palette={palette} /><AnimationFrameTagMembership membership={membership} /><small>{index + 1}</small><em>{sprite.frames[id]?.durationMs ?? 100}ms</em></button>;
     })}
     <button ref={addButtonRef} type="button" aria-label="Add frame" className="add-frame" title="Add frame (Alt: linked cel)" onClick={(event) => onAdd(event.altKey)}>+</button>

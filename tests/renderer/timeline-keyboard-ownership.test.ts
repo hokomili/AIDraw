@@ -29,7 +29,7 @@ function fixture() {
   const firstFrame = sprite.frames[sprite.frameIds[0]];
   sprite.frameIds = ['a', 'b']; sprite.frames = Object.fromEntries(sprite.frameIds.map((id) => [id, { ...firstFrame, id }]));
   const onSelect = vi.fn(); const onEdit = vi.fn(); const onClose = vi.fn();
-  const frames = elements(SpriteFrameStrip({ sprite, palette: createPixelDocument().palette, activeFrameId: 'a', memberships: [], onSelect, onEditDuration: onEdit, onAdd: vi.fn() })).filter((entry) => entry.type === 'button' && entry.props.onKeyDown);
+  const frames = elements(SpriteFrameStrip({ sprite, palette: createPixelDocument().palette, activeFrameId: 'a', memberships: [], onSelect, onEditProperties: onEdit, onAdd: vi.fn() })).filter((entry) => entry.type === 'button' && entry.props.onKeyDown);
   const tags = elements(AnimationTagStrip({ spans: ['tag-a', 'tag-b'].map((id, order) => ({ tag: { id, name: 'Loop', fromFrameId: 'a', toFrameId: 'b', direction: 'forward', color: '#123456' }, order, fromIndex: 0, toIndex: 1, frameCount: 2 })), activeFrameIndex: 0, onSelect, onEdit })).filter((entry) => entry.type === 'button');
   const grid = CelExposureGrid({ sprite, activeFrameId: 'a', onSelect, onToggleLink: vi.fn(), onClose });
   const cells = elements(grid).filter((entry) => entry.props.role === 'gridcell');
