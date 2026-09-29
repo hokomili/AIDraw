@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Tile-transform popup keyboard focus
+
+Opening the transform popup focuses and reveals its selected available choice, falling back to the first available choice when the selected transform is unavailable. This opening-only effect never changes flags or refocuses after a choice update. Plain Escape inside the popup closes it and restores focus to the toolbar Transforms trigger, as does Close. Handled, composing and modified input remains unclaimed; ordinary Tab/button activation stays native. Existing capability restrictions, eight-choice order and exact source previews remain unchanged. The shortcut guide names the Escape route.
+
 ### Tileset-picker removal focus
 
 The exact-ID tileset chooser restores stranded body focus after a focused tile is removed, using the current tab stop without changing the selected tile or collision selection. Removing all tiles focuses the existing empty-state message, which has a visible focus outline and is outside the ordinary Tab order. If tiles return while that message owns focus, the new tile tab stop takes its place. Deliberate blur, focus elsewhere and selection-only changes do not trigger recovery. Atlas bounds and sparse IDs remain unchanged.
@@ -746,3 +750,6 @@ September 29 palette-swatch removal focus: 38 focused palette focus/control/keyb
 
 
 September 29 tileset-picker removal focus: 17 focused chooser focus/keyboard/presentation checks plus typecheck/lint pass. Three predecessor cases reproduce absent recovery after a sparse tile disappears, all tiles disappear, or a focused empty message is replaced by tiles; three other-focus/blur/selection controls already pass. Existing direct-component fixtures now provide refs and inert layout effects. The empty message remains outside the ordinary Tab order and has an explicit focus-visible outline. Modeled nodes/effects and static presentation do not establish native focus/removal/scroll or assistive acceptance.
+
+
+September 29 tile-transform popup focus: 20 focused focus/presentation/shortcut-guide checks plus typecheck/lint pass. Three predecessor callback/effect cases reproduce missing selected/fallback opening focus and plain Escape dismissal; one source-wiring case reports the absent close callback, while the native/owned-key preservation control already passes. Final modeled effects verify no repeated focus after choice changes, and the extracted parent callback closes and returns to the trigger. Native popup/focus/scroll/keyboard-layout and assistive acceptance remain deferred.

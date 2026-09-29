@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { tilesetHasLocalId, type PixelDocument, type PixelSprite, type PixelTileset } from '@aidraw/core';
 import { Check, X } from 'lucide-react';
 import {
@@ -113,12 +113,23 @@ export function TileTransformPicker({ document, sprite, tileset, tileId, value, 
   onChange: (value: TileTransformFlags) => void;
   onClose: () => void;
 }) {
+  const panelRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const target = panel?.querySelector<HTMLButtonElement>('.tile-transform-grid button[aria-pressed="true"]:not(:disabled)')
+      ?? panel?.querySelector<HTMLButtonElement>('.tile-transform-grid button:not(:disabled)');
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, []);
   const activeId = tileTransformChoiceId(value);
   const activeChoice = TILE_TRANSFORM_CHOICES.find((choice) => choice.id === activeId) ?? TILE_TRANSFORM_CHOICES[0]!;
   const activeAllowed = tileTransformChoiceAllowed(activeChoice, tileset.transformations);
   let sourceSize = `${tileset.tileWidth} × ${tileset.tileHeight}px`;
   try { if (sprite && tilesetHasLocalId(tileset, tileId)) { const rect = tilesetTileSourceRect(tileset, tileId, sprite); sourceSize = `${rect.width} × ${rect.height}px`; } } catch { /* Keep the nominal fallback label. */ }
-  return <section id="tile-transform-picker" className="tile-transform-picker" aria-label="Tile transform preview">
+  return <section ref={panelRef} id="tile-transform-picker" className="tile-transform-picker" aria-label="Tile transform preview" onKeyDown={(event) => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault(); event.stopPropagation(); onClose();
+  }}>
     <header>
       <span><strong>Tile transform</strong><small>Choose one exact session-local transform for tile ID {tileId}.</small></span>
       <button type="button" className="tile-transform-close" aria-label="Close tile transform preview" onClick={onClose}><X /><span>Close</span></button>

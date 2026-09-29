@@ -1,0 +1,66 @@
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { createPixelDocument, createPixelTileset, type PixelSprite } from '@aidraw/core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TileTransformPicker } from '../../src/renderer/components/TileTransformPicker';
+
+const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, effects: [] as (() => void)[] }));
+vi.mock('react', async (original) => ({ ...await original<typeof import('react')>(),
+  useRef: (value: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: value }); },
+  useLayoutEffect: (effect: () => void, deps: unknown[]) => {
+    const index = hooks.cursor++; const previous = hooks.values[index];
+    if (!previous || deps.some((value, i) => value !== previous[i])) hooks.effects.push(effect);
+    hooks.values[index] = deps;
+  },
+}));
+afterEach(() => { hooks.values = []; hooks.cursor = 0; hooks.effects = []; });
+
+function fixture(selectedAvailable = true) {
+  const document = createPixelDocument('sprite', 'Transforms');
+  const sprite = document.pixelAssets[document.activeAssetId] as PixelSprite;
+  const tileset = createPixelTileset('Atlas', sprite.id, 8, 8, 2, 2);
+  const onChange = vi.fn(); const onClose = vi.fn();
+  const selected = { focus: vi.fn(), scrollIntoView: vi.fn() }; const first = { focus: vi.fn(), scrollIntoView: vi.fn() };
+  const panel = { querySelector: vi.fn((selector: string) => selector.includes('[aria-pressed="true"]') ? selectedAvailable ? selected : null : first) };
+  const props = { document, sprite, tileset, tileId: 0, value: { hFlip: false, vFlip: false, diagonal: false }, onChange, onClose };
+  const render = () => { hooks.cursor = 0; const tree = TileTransformPicker(props); if (tree.props.ref) tree.props.ref.current = panel; return tree.props; };
+  const flush = () => hooks.effects.splice(0).forEach((effect) => effect());
+  const root = render();
+  const key = (key: string, overrides: Record<string, unknown> = {}) => {
+    const event = { key, defaultPrevented: false, nativeEvent: { isComposing: false }, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides };
+    root.onKeyDown?.(event); return event;
+  };
+  return { props, selected, first, onChange, onClose, render, flush, key };
+}
+describe('tile transform popup keyboard focus', () => {
+  it('focuses the selected available choice once on opening without changing it', () => {
+    const f = fixture(); f.flush();
+    expect(f.selected.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+    expect(f.selected.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' });
+    f.props.value = { hFlip: true, vFlip: false, diagonal: false }; f.render(); f.flush();
+    expect(f.selected.focus).toHaveBeenCalledOnce(); expect(f.onChange).not.toHaveBeenCalled();
+  });
+  it('focuses an available choice when the selected transform is unavailable', () => {
+    const f = fixture(false); f.flush(); expect(f.first.focus).toHaveBeenCalledOnce(); expect(f.selected.focus).not.toHaveBeenCalled(); expect(f.onChange).not.toHaveBeenCalled();
+  });
+  it('consumes plain Escape to close', () => {
+    const f = fixture(); const event = f.key('Escape'); expect(f.onClose).toHaveBeenCalledOnce(); expect(event.preventDefault).toHaveBeenCalledOnce(); expect(event.stopPropagation).toHaveBeenCalledOnce();
+  });
+  it('leaves handled, composing, modified and native button keys with their owner', () => {
+    const f = fixture();
+    for (const overrides of [{ defaultPrevented: true }, { nativeEvent: { isComposing: true } }, { altKey: true }, { ctrlKey: true }, { metaKey: true }, { shiftKey: true }]) {
+      const event = f.key('Escape', overrides); expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled();
+    }
+    for (const name of ['Tab', 'Enter', ' ', 'ArrowRight']) expect(f.key(name).preventDefault).not.toHaveBeenCalled();
+    expect(f.onClose).not.toHaveBeenCalled(); expect(f.onChange).not.toHaveBeenCalled();
+  });
+  it('wires explicit close to the original toolbar trigger', () => {
+    const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
+    const callback = source.match(/const closeTileTransformPicker = (\(\) => \{[^\n]+\});/)?.[1];
+    if (!callback) throw new Error('Missing transform close callback');
+    const setTileTransformPickerOpen = vi.fn(); const focus = vi.fn();
+    runInNewContext(`(${callback})()`, { setTileTransformPickerOpen, tileTransformToggleRef: { current: { focus } } });
+    expect(setTileTransformPickerOpen).toHaveBeenCalledExactlyOnceWith(false); expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+    expect(source.includes('ref={tileTransformToggleRef}')).toBe(true); expect(source.includes('onClose={closeTileTransformPicker}')).toBe(true);
+  });
+});

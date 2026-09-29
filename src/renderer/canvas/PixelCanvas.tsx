@@ -341,6 +341,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const [terrainTilesetChoice, setTerrainTilesetChoice] = useState<CurrentMapTileScope>();
   const [tileTransforms, setTileTransforms] = useState({ hFlip: false, vFlip: false, diagonal: false });
   const [tileTransformPickerOpen, setTileTransformPickerOpen] = useState(false);
+  const tileTransformToggleRef = useRef<HTMLButtonElement>(null);
+  const closeTileTransformPicker = () => { setTileTransformPickerOpen(false); tileTransformToggleRef.current?.focus({ preventScroll: true }); };
   const [currentMapTileChoice, setCurrentMapTileChoice] = useState<CurrentMapTileScope>();
   const [currentMapTileDraft, setCurrentMapTileDraft] = useState<CurrentMapTileDraft>();
   const mapTileGesturePlanRef = useRef<MapTileAuthoringPlan | undefined>(undefined);
@@ -2276,7 +2278,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           <button className={activeTileTransforms.hFlip ? 'is-active' : ''} disabled={!tileTransformFlagsAllowed(tileTransformCandidates.hFlip, terrainTileset.transformations)} onClick={() => setTileTransforms(tileTransformCandidates.hFlip)} title="Toggle the horizontal flag when the resulting transform is permitted"><FlipHorizontal2 size={13} /> Tile H</button>
           <button className={activeTileTransforms.vFlip ? 'is-active' : ''} disabled={!tileTransformFlagsAllowed(tileTransformCandidates.vFlip, terrainTileset.transformations)} onClick={() => setTileTransforms(tileTransformCandidates.vFlip)} title="Toggle the vertical flag when the resulting transform is permitted"><FlipVertical2 size={13} /> Tile V</button>
           <button className={activeTileTransforms.diagonal ? 'is-active' : ''} disabled={!tileTransformFlagsAllowed(tileTransformCandidates.diagonal, terrainTileset.transformations)} onClick={() => setTileTransforms(tileTransformCandidates.diagonal)} title="Toggle Tiled's diagonal-first flag when the resulting transform is permitted"><RotateCw size={13} /> Tile D</button>
-          <button className={tileTransformPickerOpen ? 'is-active' : ''} aria-expanded={tileTransformPickerOpen} aria-controls="tile-transform-picker" onClick={() => setTileTransformPickerOpen((open) => !open)} title="Preview and choose all permitted tile transform combinations"><Grid3X3 size={13} /> Transforms</button>
+          <button ref={tileTransformToggleRef} className={tileTransformPickerOpen ? 'is-active' : ''} aria-expanded={tileTransformPickerOpen} aria-controls="tile-transform-picker" onClick={() => setTileTransformPickerOpen((open) => !open)} title="Preview and choose all permitted tile transform combinations"><Grid3X3 size={13} /> Transforms</button>
         </>}
         {tilemap && tool !== 'terrain' && selectedVariantGroup && <TileVariantSeedControl key={`${document.id}:${tilemap.id}:variant-seed`} group={selectedVariantGroup} candidateCount={selectedVariantCount} seed={variantSeed} onSeedBlur={(seed) => changeVariantSeed(seed, 'Change tile variant seed')} onNewStroke={() => changeVariantSeed(nextTileVariantSeed(variantSeed), 'Start new tile-variant stroke seed')} />}
         {tool === 'stamp' && (sprite || tilemap) && <>
@@ -2313,7 +2315,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         tileId={validAuthoringTileId}
         value={activeTileTransforms}
         onChange={setTileTransforms}
-        onClose={() => setTileTransformPickerOpen(false)}
+        onClose={closeTileTransformPicker}
       />}
       {symmetrySettingsOpen && sprite && <SpriteSymmetrySettingsPanel
         key={JSON.stringify([document.id, sprite.id, sprite.width, sprite.height])}

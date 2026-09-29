@@ -68,6 +68,7 @@ const fixedShortcutSections: ShortcutSection[] = [
       { id: 'animation-frames', label: 'Select a frame in the focused animation strip', keys: ['Arrow Left / Right', 'Home / End'], scope: 'pixel' },
       { id: 'frame-duration', label: 'Edit the focused animation frame duration', keys: ['F2'], scope: 'pixel' },
       { id: 'cel-grid', label: 'Select a cel in the exposure grid', keys: ['Arrow keys', 'Home / End', 'Ctrl/Cmd+Home / End'], scope: 'pixel' },
+      { id: 'close-tile-transforms', label: 'Close the focused tile-transform preview and return to Transforms', keys: ['Escape'], scope: 'pixel' },
       { id: 'skip-canvas', label: 'Use the focus-visible Skip to canvas control', keys: ['Tab', 'Enter'] },
     ],
   },
