@@ -2282,6 +2282,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
   const [draggedObjectId, setDraggedObjectId, currentDraggedObjectId] = useSourceDrag<string>(JSON.stringify([document.id, document.revision]));
   const selectionAnchor = useRef<string | undefined>(undefined);
   const selectedLayer = selected ? document.layers[selected] : undefined;
+  const selectedLayerDescendants = selectedLayer ? layerTreeDescendants(document.layers, selectedLayer.id) : new Set<string>();
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const toggleCollapsed = (id: string) =>
     setCollapsedIds((current) => {
@@ -2894,7 +2895,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
               {Object.values(document.layers)
                 .filter(
                   (layer) =>
-                    layer.type === "group" && layer.id !== selectedLayer.id,
+                    layer.type === "group" && layer.id !== selectedLayer.id && !selectedLayerDescendants.has(layer.id),
                 )
                 .map((layer) => (
                   <option key={layer.id} value={layer.id}>
@@ -4119,7 +4120,6 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
       return false;
     }
   };
-  const descendants = (id: string): Set<string> => layerTreeDescendants(layerTable, id);
   const dropLayer = (event: React.DragEvent<HTMLDivElement>, target: PixelLayer | TilemapLayer) => {
     const sourceId = currentDraggedLayerId(); if (!sourceId) return;
     event.preventDefault(); event.stopPropagation(); const source = layerTable[sourceId]; setDraggedLayerId(undefined); if (!source || source.id === target.id) return;
@@ -4127,6 +4127,7 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
     const siblings = target.parentId ? layerTable[target.parentId]?.childIds ?? [] : asset.type === "sprite" || asset.type === "tilemap" ? asset.layerIds : []; const targetIndex = siblings.indexOf(target.id); const sourceIndex = siblings.indexOf(source.id); const adjustedTarget = sourceIndex >= 0 && sourceIndex < targetIndex ? targetIndex - 1 : targetIndex; const bounds = event.currentTarget.getBoundingClientRect(); const visuallyAbove = event.clientY < bounds.top + bounds.height / 2; moveLayer(source, target.parentId, Math.max(0, adjustedTarget + (visuallyAbove ? 1 : 0)));
   };
   const selectedLayer = layers.find((layer) => layer.id === selected) ?? (asset.type === "tilemap" ? layers.find((layer) => layer.type === "object" && layer.objects?.some((object) => object.id === selected)) : undefined);
+  const selectedLayerDescendants = selectedLayer ? layerTreeDescendants(layerTable, selectedLayer.id) : new Set<string>();
   const moveSelectedLayerBy = (direction: -1 | 1) => {
     if (!selectedLayer || (asset.type !== "sprite" && asset.type !== "tilemap") || !deletionLifetime.current.mounted || deletionLifetime.current.pending) return;
     const index = layerSiblingMoveIndex(layerTable, asset.layerIds, selectedLayer.id, direction);
@@ -4329,7 +4330,7 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
                   (entry) =>
                     entry.type === "group" &&
                     entry.id !== selectedLayer.id &&
-                    !descendants(selectedLayer.id).has(entry.id),
+                    !selectedLayerDescendants.has(entry.id),
                 )
                 .map((entry) => (
                   <option key={entry.id} value={entry.id}>

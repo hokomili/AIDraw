@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Valid parent-group choices
+
+Illustration parent-group choices exclude the selected layer and every descendant group, matching the canonical cycle rule and existing sprite/map behavior. Both outliners compute the descendant set once for the current selection instead of recomputing it for each candidate. Root placement and unrelated eligible groups retain their prior order and transaction paths.
+
 ### Keyboard-accessible illustration layer order
 
 The illustration layer inspector shares the native Move up/Move down presentation and sibling-index helper with sprite/map layers. Each step uses the existing illustration.layer.move operation with original document/layer revisions, preserves current parentage and object content, and participates in canonical Undo. Boundaries remain inert and focusable. This extends keyboard access without changing drag/object-order or parent-group semantics.
@@ -788,3 +792,6 @@ September 29 illustration layer-name confirmation: 22 focused confirmed-text/ill
 
 
 September 29 illustration layer-order controls: 20 distinct focused illustration-source/pixel-button-wiring checks plus typecheck/lint pass. Actual extracted callbacks and the real in-process reducer preserve one-step order, object content, parent identity, canonical Undo and stale-document refusal. Boundary buttons remain focusable. The shared-selector wiring fixture was scoped to PixelLayers so it cannot silently inspect the new illustration controls instead. Native keyboard/Tab/focus/layout and IPC acceptance remain deferred.
+
+
+September 29 parent-group choice correction: two focused actual-selector checks plus typecheck/lint pass. The illustration predecessor offered both a child and grandchild group as parents; the pixel control already excluded them. Final cases evaluate each selector and its actual descendant binding, retain only unrelated groups and verify one descendant traversal per selection. Canonical cycle checks remain unchanged; native select/accessibility acceptance is deferred.

@@ -4,6 +4,7 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useSourceDrag } from '../../src/renderer/use-source-drag';
+import { layerTreeDescendants } from '../../src/common/layer-tree';
 
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0 }));
 vi.mock('react', async (original) => ({
@@ -32,6 +33,7 @@ function evaluate(component: string, name: string, context: Record<string, unkno
   const visit = (node: ts.Node) => {
     if (ts.isVariableDeclaration(node) && (node.name.getText(parsed) === name || (name === 'dragBinding' && node.name.getText(parsed).includes(component === 'PixelLayers' ? 'setDraggedLayerId' : 'setDraggedObjectId')))) expression = node.initializer!.getText(parsed);
     if (name === 'layerDrop' && ts.isArrowFunction(node) && node.getText(parsed).includes('moveObject(source, layer.id, layer.objectIds.length)')) expression = node.getText(parsed);
+    if (name === 'parentOption' && ts.isArrowFunction(node) && node.getText(parsed).includes('.type === "group"') && node.getText(parsed).includes('.id !== selectedLayer.id')) expression = node.getText(parsed);
     ts.forEachChild(node, visit);
   }; visit(panel); expect(expression).not.toBe('');
   return runInNewContext(`(() => { ${ts.transpileModule(`const value = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return value; })()`, context);
@@ -79,5 +81,23 @@ describe('outliner drag source ownership', () => {
     f.context.document = { ...sourceDocument, id: 'other-document' }; f.render(); f.context.document = sourceDocument; const current = f.render();
     expect(current.dragged).toBeUndefined(); old.start('source'); current.drop(f.event()); expect(f.move).not.toHaveBeenCalled();
     current.start('source'); old.start(undefined); current.drop(f.event()); expect(f.move).toHaveBeenCalledOnce();
+  });
+});
+
+describe('outliner parent group choices', () => {
+  it.each(['IllustrationLayers', 'PixelLayers'])('%s omits the selected group and all of its descendant groups', (component) => {
+    const layerTable = {
+      selected: { id: 'selected', type: 'group', childIds: ['child'] },
+      child: { id: 'child', type: 'group', parentId: 'selected', childIds: ['grandchild'] },
+      grandchild: { id: 'grandchild', type: 'group', parentId: 'child', childIds: [] },
+      eligible: { id: 'eligible', type: 'group', childIds: [] },
+      paint: { id: 'paint', type: 'paint' },
+    };
+    const readDescendants = vi.fn(layerTreeDescendants);
+    const context = { document: { layers: layerTable }, layerTable, selectedLayer: layerTable.selected, layerTreeDescendants: readDescendants, selectedLayerDescendants: undefined as Set<string> | undefined };
+    context.selectedLayerDescendants = evaluate(component, 'selectedLayerDescendants', context);
+    const option = evaluate(component, 'parentOption', context);
+    expect(Object.values(layerTable).filter(option).map((entry) => entry.id)).toEqual(['eligible']);
+    expect(readDescendants).toHaveBeenCalledExactlyOnceWith(layerTable, 'selected');
   });
 });
