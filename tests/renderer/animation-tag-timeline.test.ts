@@ -103,7 +103,7 @@ describe('overlapping animation-tag timeline', () => {
     ]);
     expect(canvas).toContain('ref={addAnimationTagRef} onClick={() => openTagDialog()}');
     expect(canvas).toContain('<EditorDialog returnFocusRef={addAnimationTagRef} title={tagDraft.id');
-    expect(canvas).toContain('<AnimationTagStrip spans={animationTagSpans} activeFrameIndex={activeFrameIndex} selectedTagId={selectedTagId} onSelect={selectAnimationTag} onEdit={openTagDialog} />');
+    expect(canvas.includes('<AnimationTagStrip key={sprite.id} spans={animationTagSpans} activeFrameIndex={activeFrameIndex} selectedTagId={selectedTagId} onSelect={selectAnimationTag} onEdit={openTagDialog} emptyFocusRef={addAnimationTagRef} />')).toBe(true);
     expect(canvas).toContain('const activeTag = sprite?.tags.find((tag) => tag.id === selectedTagId);');
     expect(canvas).not.toContain("?? sprite?.tags.find((tag) =>");
     expect(canvas).toContain('animationTagMembershipsForFrames(animationTagSpans, sprite?.frameIds.length ?? 0)');

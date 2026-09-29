@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Animation-tag removal focus
+
+The tag strip tracks its focused button and restores focus only when that exact node is removed and the browser leaves focus on the body. A remaining roving tab stop is preferred; after the last tag disappears, the existing Add tag control is used. Recovery reveals the target with nearest scrolling and never selects a tag or changes preview. Focus in another control and deliberate blur stay untouched. The strip instance persists through an empty tag list while rendering no empty toolbar, and each sprite owns a separate instance.
+
 ### Confirmed sprite-symmetry axes
 
 Symmetry axis inputs retain raw paired drafts until Apply axes or plain Enter. Both values must satisfy the existing half-pixel and sprite bounds; invalid text remains visible with feedback. Plain Escape resets an active draft without closing the panel; modified/handled/composing keys stay unclaimed. Original axes/dimensions and their commit callback remain bound through refresh, with explicit Reset required after a source conflict. Center holds during a draft. No-op confirmation clears without saving; refusal/uncertainty retains the draft without replay. Close/layout cleanup retire controls.
@@ -715,3 +719,6 @@ September 29 confirmed sprite-symmetry axes: 28 distinct focused draft/source/pr
 
 
 September 29 cel-exposure exact modifiers: 14 focused timeline-ownership/cel-navigation checks plus typecheck/lint pass. One predecessor matrix fails at combined Ctrl+Meta+Home before its End and Shift+Escape assertions. The grid now leaves dual-primary navigation and every modified Escape unclaimed, while single Ctrl/Meta Home/End and plain Escape retain their existing behavior. Native input, focus and OS shortcut acceptance remain deferred.
+
+
+September 29 animation-tag removal focus: 18 focused tag-focus/tag-timeline/keyboard-ownership checks plus typecheck/lint pass. Two predecessor cases reproduce absent focus recovery after removing the focused tag or all tags; preservation of other-control focus and deliberate blur already pass. The parent wiring keeps the empty strip instance for its layout effect, with no rendered empty toolbar, and provides the existing Add tag fallback. Affected recovery checks additionally verify nearest scrolling. These modeled nodes/effects do not establish native DOM removal, focus, scroll or assistive-technology acceptance.
