@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Sprite-sheet frame names
+
+Ordinary sprite-sheet export now writes each canonical frame name as entry metadata while preserving stable ID-based keys, source IDs, authored playback order and repeated ping-pong occurrences. Duplicate names, Unicode and canonical-length names remain ordinary values rather than keys. The existing metadata importer consumes those names without a schema or palette-cycle convention change.
+
 ### Frame-duration deletion focus recovery
 
 Entry dialogs can forward a stable fallback focus reference. The frame-duration editor captures its own sprite strip's Add frame control as that fallback, so deleting the opener while editing cannot strand focus on the body. An ordinary close still prefers the original frame; newer focus and disconnected controls remain respected by the existing focus-return hook. The frame strip is keyed by document/sprite identity so a removed scope cannot reuse its fallback element in a replacement sprite.
@@ -872,3 +876,6 @@ September 29 sprite-frame artwork previews: 25 distinct focused queue/component/
 
 
 September 29 duration-dialog focus fallback: two new predecessor cases stop at missing fallback forwarding/Add frame ref; both pass with six existing focus-return ownership cases, for eight focused passes. Typecheck, targeted lint and portability (861 tracked) pass. Actual EntryDialog/strip elements and parent wiring bind the source route; modeled focus cases preserve opener, stable fallback, newer focus, disconnected fallback and StrictMode behavior. Native focus delivery after deletion remains deferred.
+
+
+September 29 sprite-sheet frame-name round trip: all three new cases fail on predecessor 860c4b5 because names are absent from exported entries and actual reimport substitutes frame IDs. All three corrected cases pass, with typecheck, targeted lint and portability. Two real file export/import fixtures retain names, durations, order and indexed pixels without source mutation; the third checks repeated ping-pong entry identity and names. This does not claim arbitrary tag/subset reimport compatibility or native file-dialog acceptance.

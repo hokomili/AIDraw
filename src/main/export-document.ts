@@ -1080,7 +1080,7 @@ async function spriteSheet(document: PixelDocument, sprite: PixelSprite, scale =
     document,
     sprite,
     scale,
-    frameIds.map((frameId) => ({ frameId, sprite, delayMs: sprite.frames[frameId]?.durationMs ?? 100 })),
+    frameIds.map((frameId) => ({ frameId, sprite, delayMs: sprite.frames[frameId]?.durationMs ?? 100, metadata: { name: sprite.frames[frameId].name } })),
     { frameOrder: frameIds, selectedTagId: tagId, tags: sprite.tags },
     animationExportWarnings(sprite, tagId, scale),
   );
