@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Collision gesture and lock ownership
+
+Collision drags and point insert/delete actions retain their original document/tileset/tile revision and commit callback. Immediate pointer state handles release/cancel before repaint; one action owns the canvas at a time. Source or selection changes, unmount, lost capture and Escape cancel work that has not been dispatched and release a delayed lock exactly once. An already dispatched commit retains its lock until settlement. Other pointers and repeated finishes cannot commit; unchanged or unavailable geometry produces no write. The canvas is focusable for Escape. Broader keyboard geometry editing remains separate.
+
 ### Cel-grid page focus ownership
 
 Keyboard navigation across exposure-grid pages records its initiating cell. The committed page focuses the requested exposure only while that cell still owns focus, or while its removal has left focus on the body. Deliberate blur cancels the request, and each page request is consumed once. Immediate visible-cell navigation and independent frame/layer paging remain intact.
@@ -1231,3 +1235,5 @@ September 29 tile-animation reorder focus: 37 distinct focused frame-manager/dra
 September 29 picker focus retirement: all five new delayed-refresh regressions fail on predecessor 1cccd88, with 31 existing controls passing. Fifty focused frame/tag/cel/asset/tile focus/navigation/markup checks pass after each removed-focus request is consumed before checking the new focus owner. Existing survivor and empty-state targets remain; the sprite fixture now marks its replacement node connected. Typecheck, targeted lint, portability (906 tracked), and diff checks pass. This is source lifecycle evidence, not native or assistive acceptance.
 
 September 29 cel-grid pending focus: two new intervening-focus/deliberate-blur regressions fail on predecessor 0201be8; seven navigation controls pass. All 18 focused exposure navigation/markup cases pass after binding the queued request to its source cell, retaining both page-axis crossings, immediate/boundary navigation and removed-cell recovery. Typecheck, targeted lint, portability (906 tracked), and diff checks pass. Actual native event timing remains deferred.
+
+September 29 collision gesture lifetime: five new ownership/cleanup regressions fail on predecessor 9d3a4a1 while the ordinary move control passes. Thirty distinct focused lifecycle/source/manager checks pass, including 21 new move/group/point, pre-paint completion/cancellation, source/selection/unmount/capture/Escape, duplicate/foreign pointer, denied/rejected lock/commit, commit-settlement and unavailable-geometry cases. The test commit mock now declares its arguments; lifecycle cleanup callbacks are memoized with complete dependencies. Final typecheck, warning-free targeted lint, portability (906 tracked + one new file), and diff checks pass. No native pointer timing, actual IPC lock or new release acceptance is claimed.
