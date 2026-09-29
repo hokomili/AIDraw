@@ -169,6 +169,7 @@ interface PixelView { scale: number; offsetX: number; offsetY: number; logicalWi
 interface TagDraft { id?: string; name: string; fromFrameId: string; toFrameId: string; direction: 'forward' | 'reverse' | 'ping-pong'; color: string }
 interface ScopedTagDraft { documentId: string; activeAssetId: string; spriteId: string; session: object; busy?: boolean; creationId?: string; original?: AnimationTag; draft: TagDraft; range?: AnimationTagRangeDraft }
 interface MapObjectGesture { layerId: string; objectId: string; mode: 'move' | 'resize' | 'point'; pointIndex?: number; start: PixelPoint; current: PixelPoint; original: MapObject; lockPromise: Promise<{ acquired: boolean; lockId?: string }> }
+interface SelectionScaleOpening { id: string; action: PixelSelectionAction; pending?: boolean }
 type SelectionCombination = 'replace' | 'add' | 'subtract' | 'intersect';
 type PixelSelectionCommand = 'copy' | 'cut' | 'paste' | 'delete' | 'clear' | 'select-all';
 let localSelectionClipboard: TileSelectionClipboard | undefined;
@@ -301,7 +302,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const [lassoPath, setLassoPath] = useState<PixelPoint[]>([]);
   const lassoDraftRef = useRef<GridLassoDraft | undefined>(undefined);
   const selectionCombination = useRef<SelectionCombination>('replace');
-  const [selectionScaleOpen, setSelectionScaleOpen] = useState(false);
+  const [selectionScaleOpen, setSelectionScaleOpen, selectionScaleOpeningRef] = usePointerState<SelectionScaleOpening | undefined>(undefined);
   const [glyphMapperOpen, setGlyphMapperOpen] = useState<string>();
   const [glyphSheetMapperOpen, setGlyphSheetMapperOpen] = useState<string>();
   const [fontLibraryOpen, setFontLibraryOpen, fontLibraryOpeningRef] = usePointerState<string | undefined>(undefined);
@@ -1161,14 +1162,26 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     };
   };
   const selectionActionCurrent = (action: PixelSelectionAction, committed = false) => pixelSelectionActionMatches(action, { context: readGestureContext(), selection: selectionRef.current, epoch: gestureEpochRef.current }, committed);
-  const prepareSelectionMove = () => {
-    if (!frameActions.isCurrent() || !selection.length || selection !== selectionRef.current || (sprite && readFrameId() !== activeFrameId)) return;
+  const selectionViewIsCurrent = () => {
+    if (!frameActions.isCurrent() || !selection.length || selection !== selectionRef.current || (sprite && readFrameId() !== activeFrameId)) return false;
     const context = { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: sprite?.id ?? tilemap?.id ?? '', frameId: sprite ? activeFrameId : undefined, entityId: selectedEntityId, tool };
-    if (!pixelGestureContextMatches(context, readGestureContext())) return;
+    return pixelGestureContextMatches(context, readGestureContext());
+  };
+  const prepareSelectionMove = () => {
+    if (!selectionViewIsCurrent()) return;
     beginSelectionAction();
     setTool('select');
     canvasRef.current?.focus({ preventScroll: true });
     notify('Drag inside the selection or use arrow keys to move it. Shift+arrow moves ten cells.', 'info');
+  };
+  const openSelectionScale = () => {
+    if (selectionScaleOpeningRef.current || !selectionViewIsCurrent()) return;
+    setSelectionScaleOpen({ id: createId('selection-scale'), action: beginSelectionAction() });
+  };
+  const closeSelectionScale = () => {
+    if (!selectionScaleOpen || selectionScaleOpeningRef.current !== selectionScaleOpen || !frameActions.isCurrent()) return;
+    if (selectionActionCurrent(selectionScaleOpen.action)) void cancelGesture();
+    setSelectionScaleOpen(undefined);
   };
   const applySelectionAction = async (action: PixelSelectionAction, label: string, operations: CanvasOperation[], expectedRevision = action.context.documentRevision): Promise<boolean> => {
     if (!selectionActionCurrent(action)) return false;
@@ -1359,21 +1372,33 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const scaleSelection = async (scaleX: number, scaleY: number) => {
-    if (!selection.length || (scaleX === 1 && scaleY === 1)) { setSelectionScaleOpen(false); return; }
-    const action = beginSelectionAction(); if (!selectionActionCurrent(action)) return;
-    if (tilemap) {
-      const layer = activeTileLayerEntry?.layer; if (!layer || layer.type !== 'tile' || !layer.chunks) return;
-      const result = scaleGridSelection(selection, (x, y) => readTileAt(layer.chunks!, x, y), scaleX, scaleY, tilemap.infinite ? undefined : { width: tilemap.width, height: tilemap.height }, 0); const bounds = pixelSelectionBounds([...selection, ...result.selection]); if (!bounds) return;
-      const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'tile', assetId: tilemap.id, ...bounds } }); if (!lock.acquired) return;
-      try { if (await applySelectionAction(action, `Scale tile selection ${scaleX}×${scaleY}`, [{ kind: 'pixel.tilemap.set', mapId: tilemap.id, layerId: layer.id, changes: result.changes.map((entry) => ({ x: entry.x, y: entry.y, gid: entry.value })), expectedRevision: layer.revision }])) { setSelection(result.selection); setSelectionScaleOpen(false); if (result.dropped) notify(`${result.dropped} scaled tile${result.dropped === 1 ? '' : 's'} fell outside the finite map.`, 'warning'); } }
+    const opening = selectionScaleOpen;
+    if (!opening || selectionScaleOpeningRef.current !== opening || opening.pending || !frameActions.isCurrent()) return;
+    const action = opening.action;
+    if (!selectionViewIsCurrent() || !selectionActionCurrent(action)) { notify('The selection or its source changed. Close Scale and reopen it on the selection you want to edit.', 'warning'); return; }
+    if (scaleX === 1 && scaleY === 1) { setSelectionScaleOpen(undefined); return; }
+    opening.pending = true;
+    const finish = (result: ReturnType<typeof scaleGridSelection>, committed: boolean) => {
+      if (selectionScaleOpeningRef.current !== opening || !frameActions.isCurrent()) return;
+      if (!committed) { notify('The selection was not scaled. Your scale entry was kept.', 'warning'); return; }
+      setSelection(result.selection); setSelectionScaleOpen(undefined);
+      if (result.dropped) notify(`${result.dropped} scaled ${tilemap ? 'tile' : 'pixel'}${result.dropped === 1 ? '' : 's'} fell outside the ${tilemap ? 'finite map' : 'sprite'}.`, 'warning');
+    };
+    try {
+      if (tilemap) {
+        const layer = activeTileLayerEntry?.layer; if (!layer || layer.type !== 'tile' || !layer.chunks) return;
+        const result = scaleGridSelection(selection, (x, y) => readTileAt(layer.chunks!, x, y), scaleX, scaleY, tilemap.infinite ? undefined : { width: tilemap.width, height: tilemap.height }, 0); const bounds = pixelSelectionBounds([...selection, ...result.selection]); if (!bounds) return;
+        const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'tile', assetId: tilemap.id, ...bounds } }); if (!lock.acquired) { finish(result, false); return; }
+        try { finish(result, await applySelectionAction(action, `Scale tile selection ${scaleX}×${scaleY}`, [{ kind: 'pixel.tilemap.set', mapId: tilemap.id, layerId: layer.id, changes: result.changes.map((entry) => ({ x: entry.x, y: entry.y, gid: entry.value })), expectedRevision: layer.revision }])); }
+        finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
+        return;
+      }
+      if (!sprite || !activeFrameId) return; const layerId = editableSpriteLayer(sprite, selectedEntityId)?.id; const cel = layerId ? celFor(sprite, layerId, activeFrameId) : undefined; if (!cel) return;
+      const result = scaleGridSelection(selection, (x, y) => readPixel(cel, x, y), scaleX, scaleY, { width: sprite.width, height: sprite.height }, 0); const bounds = pixelSelectionBounds([...selection, ...result.selection]); if (!bounds) return;
+      const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'pixel', assetId: sprite.id, ...bounds } }); if (!lock.acquired) { finish(result, false); return; }
+      try { finish(result, await applySelectionAction(action, `Scale pixel selection ${scaleX}×${scaleY}`, [{ kind: 'pixel.cel.set', spriteId: sprite.id, celId: cel.id, changes: result.changes.map((entry) => ({ x: entry.x, y: entry.y, index: entry.value })), expectedRevision: cel.revision }])); }
       finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
-      return;
-    }
-    if (!sprite || !activeFrameId) return; const layerId = editableSpriteLayer(sprite, selectedEntityId)?.id; const cel = layerId ? celFor(sprite, layerId, activeFrameId) : undefined; if (!cel) return;
-    const result = scaleGridSelection(selection, (x, y) => readPixel(cel, x, y), scaleX, scaleY, { width: sprite.width, height: sprite.height }, 0); const bounds = pixelSelectionBounds([...selection, ...result.selection]); if (!bounds) return;
-    const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, region: { kind: 'pixel', assetId: sprite.id, ...bounds } }); if (!lock.acquired) return;
-    try { if (await applySelectionAction(action, `Scale pixel selection ${scaleX}×${scaleY}`, [{ kind: 'pixel.cel.set', spriteId: sprite.id, celId: cel.id, changes: result.changes.map((entry) => ({ x: entry.x, y: entry.y, index: entry.value })), expectedRevision: cel.revision }])) { setSelection(result.selection); setSelectionScaleOpen(false); if (result.dropped) notify(`${result.dropped} scaled pixel${result.dropped === 1 ? '' : 's'} fell outside the sprite.`, 'warning'); } }
-    finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
+    } finally { opening.pending = false; }
   };
 
   const captureSelectionAsStamp = async (name: string) => {
@@ -1436,8 +1461,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
 
   useLayoutEffect(() => () => {
     void cancelGesture();
-    setSelection([]); setCursor(undefined); setBitmapTextPoint(undefined); setSelectionScaleOpen(false); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setStampCaptureOpen(undefined); setStampLibraryOpen(undefined);
-  }, [cancelGesture, document.id, document.activeAssetId, sprite?.id, setSelection, setCursor, setBitmapTextPoint, setStampCaptureOpen, setStampLibraryOpen]);
+    setSelection([]); setCursor(undefined); setBitmapTextPoint(undefined); setSelectionScaleOpen(undefined); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setStampCaptureOpen(undefined); setStampLibraryOpen(undefined);
+  }, [cancelGesture, document.id, document.activeAssetId, sprite?.id, setSelection, setCursor, setBitmapTextPoint, setSelectionScaleOpen, setStampCaptureOpen, setStampLibraryOpen]);
 
   useLayoutEffect(() => () => { setBitmapTextPoint(undefined); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setStampCaptureOpen(undefined); }, [activeFrameId, selectedEntityId, tool, setBitmapTextPoint, setStampCaptureOpen]);
 
@@ -2506,7 +2531,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           <button onClick={() => void runSelectionCommand(() => transformSelection('flip-vertical'))} title="Flip selected pixels vertically"><FlipVertical2 size={13} /> V</button>
           <button onClick={() => void runSelectionCommand(() => transformSelection('rotate-clockwise'))} title="Rotate selected cells 90° clockwise"><RotateCw size={13} /> CW</button>
           <button onClick={() => void runSelectionCommand(() => transformSelection('rotate-counterclockwise'))} title="Rotate selected cells 90° counterclockwise"><RotateCcw size={13} /> CCW</button>
-          <button onClick={() => { beginFrameAction(); setSelectionScaleOpen(true); }} title="Scale selected cells by independent integer factors"><Scaling size={13} /> Scale</button>
+          <button onClick={openSelectionScale} title="Scale selected cells by independent integer factors"><Scaling size={13} /> Scale</button>
           {sprite && <button onClick={() => openGlyphMapper(false)} title="Map selected nonzero indexed cells to a reusable bitmap-font character"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Glyph</button>}
           {sprite && <button onClick={() => openGlyphMapper(true)} title="Divide the indexed selection into uniform row-major bitmap-font glyph cells"><Table2 size={EDITOR_DENSITY.secondaryIcon} /> Glyph sheet</button>}
           <button onClick={() => void runSelectionCommand(() => deleteSelection())} title="Delete selected pixels"><Trash2 size={13} /></button>
@@ -2664,6 +2689,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         onClose={() => setStampLibraryOpen(undefined)}
       />}
       {selectionScaleOpen && <EntryDialog
+        key={selectionScaleOpen.id}
         title="Integer-scale selection"
         description="Nearest-neighbor integer scaling preserves every palette index or tile GID. Enter one factor for uniform scaling, or independent X × Y factors."
         label="Scale (X × Y)"
@@ -2673,7 +2699,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         validate={(value) => parseIntegerScale(value) ? undefined : 'Use whole-number factors from 1 through 64, for example 3 or 2 × 4.'}
         preview={(value) => { const scale = parseIntegerScale(value); const bounds = pixelSelectionBounds(selection); return <><strong>Nearest-neighbor result</strong><span>{scale && bounds ? `${bounds.width * scale.x} × ${bounds.height * scale.y}${sprite ? 'px' : ' tiles'} · up to ${selection.length * scale.x * scale.y} selected cells` : 'Enter a valid scale'}</span></>; }}
         onSubmit={async (value) => { const scale = parseIntegerScale(value); if (scale) await scaleSelection(scale.x, scale.y); }}
-        onClose={() => { void cancelGesture(); setSelectionScaleOpen(false); }}
+        onClose={closeSelectionScale}
       />}
       {propertiesFrame && propertiesDraft && <SpriteFramePropertiesDialog
         returnFocusRef={addFrameRef}

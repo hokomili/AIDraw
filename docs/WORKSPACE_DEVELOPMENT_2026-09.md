@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Source-bound selection scaling
+
+Each Scale opening retains its exact selection, frame, document revision, layer/tool context and gesture epoch. Open, Save and Cancel require the current opening; a changed source asks the user to close and review a fresh opening rather than scaling a successor selection. Pending saves are serialized, refused locks retain the entry with feedback, and Cancel retires a held lock result. A fresh opening has a fresh dialog key; old completion/close callbacks cannot clear its draft. Successful sprite/map scaling still uses existing canonical operations, clipping notices and Undo.
+
 ### Tile clipboard identity
 
 Tile Copy records the resolved tileset identity and local tile ID for every distinct nonzero base GID. Paste requires those same identities in the destination map within the source project, refusing a missing, reassigned or removed tile before acquiring a lock or submitting an edit. An unresolved source Copy keeps the previous clipboard. Compatible maps keep raw transform bits and selected empty cells; harmless tileset metadata changes remain allowed. This adds no cross-project transport, automatic attachment or GID rebasing.
@@ -1625,3 +1629,5 @@ September 29 eyedropper frame color: two predecessor source-handler cases fail o
 September 29 Move entry: source review replaces the former instruction-only button with guarded Select activation and canvas focus. Fifteen existing nudge/selection-command checks pass, as do typecheck, warning-free targeted lint and diff review. No new tests were added for this reversible focus/tool convenience change; these checks do not prove native focus transfer or key delivery.
 
 September 29 tile clipboard identities: five source-callback cases fail on 5a2a2c4 for a different/missing destination tileset, shifted local ID, removed collection tile and replacement of a valid clipboard by unresolved source cells. The new identity helper was present but not wired into the predecessor callbacks. Forty-two focused clipboard/grid/command/nudge checks pass after wiring, including eight new cases and compatible canonical paste/Undo, exact flags/clears, project-boundary, metadata and immutable-capture controls. Typecheck, warning-free targeted lint, portability (934 tracked plus two new paths) and diff pass. This is source/canonical transaction evidence, not native clipboard or pointer acceptance.
+
+September 29 Scale ownership: eight of eleven new cases fail on b0ad5a6 for changed source/selection, stale Save/no-op/Cancel, overlapping pending calls and reopening/inactive callbacks. Three existing-behavior controls pass. Forty-four focused dialog/nudge/grid/command checks pass, followed by one added fresh-opening/old-close control (45 distinct focused checks, 12 new). Typecheck passes; targeted lint first identified the new pointer-state setter missing from cleanup dependencies, then passes warning-free after correction. Portability (936 tracked plus one new path) and diff pass. Modeled callbacks/locks with exact canonical sprite/map scaling and Undo do not establish native modal/focus/IPC behavior.
