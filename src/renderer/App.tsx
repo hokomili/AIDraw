@@ -3,6 +3,7 @@ import { usePointerState } from "./canvas/use-pointer-state";
 import { useCheckpointActions } from "./use-checkpoint-actions";
 import { useInterchangeReports } from "./use-interchange-reports";
 import { useEngineControls } from "./use-engine-controls";
+import { useActivityActions } from "./use-activity-actions";
 import { useSourceDrag } from "./use-source-drag";
 import { applyPaletteSelectionEdit } from "./palette-selection-action";
 import { paletteSelectionIndex } from "../common/palette-selection-index";
@@ -5573,16 +5574,10 @@ function InterchangeReportsPanel({ documentId }: { documentId: string }) {
   </div>;
 }
 
-function ActivityPanel() {
+function DocumentActivityPanel({ document }: { document: AIDrawDocument }) {
   const snapshot = useEditorStore((state) => state.snapshot);
-  const notify = useEditorStore((state) => state.notify);
   const playbacks = useEditorStore((state) => state.playbacks);
-  const document = snapshot?.activeDocument;
-  const sessions = snapshot?.mcp.sessions ?? [];
-  const controls = useEngineControls();
-  const setupResult = controls.setup;
-  const engine = controls.engine;
-  if (!document) return null;
+  const actions = useActivityActions(document);
   const latestAgentActivity = new Map<string, string>();
   for (const entry of [...document.activity].reverse()) {
     if (entry.actor.kind === "agent" && !latestAgentActivity.has(entry.actor.id))
@@ -5594,6 +5589,95 @@ function ActivityPanel() {
       history,
     ]),
   );
+  return <>
+      <div className="section-heading">
+        <span>Document activity</span>
+        <small>{document.activity.length}</small>
+      </div>
+      {actions.error && <p className="checkpoint-action-error" role="alert">{actions.error}</p>}
+      <div className="activity-list" aria-busy={Boolean(actions.pending)}>
+        {[...document.activity].reverse().map((entry) => {
+          const replaying = Boolean(playbacks[`trace:${entry.transactionId}`]);
+          const history = agentHistories.get(entry.actor.id);
+          const isLatestForActor =
+            latestAgentActivity.get(entry.actor.id) === entry.id;
+          return (
+            <div className="activity-row" key={entry.id}>
+              <span
+                className="actor-avatar"
+                style={{ "--actor": entry.actor.color } as React.CSSProperties}
+              >
+                {entry.actor.kind === "agent" ? (
+                  <Bot size={12} />
+                ) : (
+                  <Pencil size={12} />
+                )}
+              </span>
+              <span className="activity-copy">
+                <strong>{entry.label}</strong>
+                <small>
+                  {actorIdentityLabel(entry.actor)} ·{" "}
+                  {new Date(entry.timestamp).toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </small>
+              </span>
+              {entry.actor.kind === "agent" && (
+                <span className="activity-controls">
+                  <button
+                    disabled={replaying || Boolean(actions.pending)}
+                    className={`trace-replay${replaying ? " is-replaying" : ""}`}
+                    title="Replay durable agent trace"
+                    onClick={() => void actions.run("replay", entry)}
+                  >
+                    <Play size={10} /> {replaying ? "Replaying…" : "Replay"}
+                  </button>
+                  {isLatestForActor && history?.canUndo && (
+                    <button
+                      className="agent-history-action"
+                      title={`Undo the latest transaction by ${entry.actor.name}`}
+                      disabled={Boolean(actions.pending) || actions.historyAwaitingRefresh}
+                      onClick={() => void actions.run("undo", entry)}
+                    >
+                      <Undo2 size={10} /> Undo
+                    </button>
+                  )}
+                  {isLatestForActor && history?.canRedo && (
+                    <button
+                      className="agent-history-action"
+                      title={`Redo the latest undone transaction by ${entry.actor.name}`}
+                      disabled={Boolean(actions.pending) || actions.historyAwaitingRefresh}
+                      onClick={() => void actions.run("redo", entry)}
+                    >
+                      <Redo2 size={10} /> Redo
+                    </button>
+                  )}
+                </span>
+              )}
+              <span className={`activity-state ${entry.status}`}>
+                {entry.status}
+              </span>
+            </div>
+          );
+        })}
+        {document.activity.length === 0 && (
+          <div className="empty-panel">
+            Your actions and live agent work will appear here.
+          </div>
+        )}
+      </div>
+  </>;
+}
+
+function ActivityPanel() {
+  const snapshot = useEditorStore((state) => state.snapshot);
+  const document = snapshot?.activeDocument;
+  const sessions = snapshot?.mcp.sessions ?? [];
+  const controls = useEngineControls();
+  const setupResult = controls.setup;
+  const engine = controls.engine;
+  if (!document) return null;
   return (
     <div className="activity-panel">
       <div className="agent-status-card">
@@ -5750,104 +5834,7 @@ function ActivityPanel() {
       ))}
       <CheckpointPanel key={document.id} document={document} checkpoints={snapshot?.checkpoints ?? []} />
       <InterchangeReportsPanel key={document.id} documentId={document.id} />
-      <div className="section-heading">
-        <span>Document activity</span>
-        <small>{document.activity.length}</small>
-      </div>
-      <div className="activity-list">
-        {[...document.activity].reverse().map((entry) => {
-          const replaying = Boolean(playbacks[`trace:${entry.transactionId}`]);
-          const history = agentHistories.get(entry.actor.id);
-          const isLatestForActor =
-            latestAgentActivity.get(entry.actor.id) === entry.id;
-          return (
-            <div className="activity-row" key={entry.id}>
-              <span
-                className="actor-avatar"
-                style={{ "--actor": entry.actor.color } as React.CSSProperties}
-              >
-                {entry.actor.kind === "agent" ? (
-                  <Bot size={12} />
-                ) : (
-                  <Pencil size={12} />
-                )}
-              </span>
-              <span className="activity-copy">
-                <strong>{entry.label}</strong>
-                <small>
-                  {actorIdentityLabel(entry.actor)} ·{" "}
-                  {new Date(entry.timestamp).toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </small>
-              </span>
-              {entry.actor.kind === "agent" && (
-                <span className="activity-controls">
-                  <button
-                    disabled={replaying}
-                    className={`trace-replay${replaying ? " is-replaying" : ""}`}
-                    title="Replay durable agent trace"
-                    onClick={async () => {
-                      const result = await window.aidraw.replayTrace(
-                        document.id,
-                        entry.transactionId,
-                      );
-                      if (!result.replaying)
-                        notify(
-                          result.reason ?? "Trace replay is unavailable.",
-                          "warning",
-                        );
-                    }}
-                  >
-                    <Play size={10} /> {replaying ? "Replaying…" : "Replay"}
-                  </button>
-                  {isLatestForActor && history?.canUndo && (
-                    <button
-                      className="agent-history-action"
-                      title={`Undo the latest transaction by ${entry.actor.name}`}
-                      onClick={async () => {
-                        const result = await window.aidraw.undoAgent(
-                          document.id,
-                          entry.actor.id,
-                        );
-                        if (result.status !== "committed")
-                          notify(result.message ?? "Agent undo failed.", "warning");
-                      }}
-                    >
-                      <Undo2 size={10} /> Undo
-                    </button>
-                  )}
-                  {isLatestForActor && history?.canRedo && (
-                    <button
-                      className="agent-history-action"
-                      title={`Redo the latest undone transaction by ${entry.actor.name}`}
-                      onClick={async () => {
-                        const result = await window.aidraw.redoAgent(
-                          document.id,
-                          entry.actor.id,
-                        );
-                        if (result.status !== "committed")
-                          notify(result.message ?? "Agent redo failed.", "warning");
-                      }}
-                    >
-                      <Redo2 size={10} /> Redo
-                    </button>
-                  )}
-                </span>
-              )}
-              <span className={`activity-state ${entry.status}`}>
-                {entry.status}
-              </span>
-            </div>
-          );
-        })}
-        {document.activity.length === 0 && (
-          <div className="empty-panel">
-            Your actions and live agent work will appear here.
-          </div>
-        )}
-      </div>
+      <DocumentActivityPanel key={document.id} document={document} />
       {setupResult && (
         <AgentSetupResultDialog
           key={setupResult.clientId}

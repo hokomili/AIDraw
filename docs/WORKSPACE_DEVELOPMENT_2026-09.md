@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Document-owned activity history and replay
+
+Activity rows use one document-keyed request owner for agent Undo, Redo and durable trace Replay. History admission checks the active document, displayed revision, latest actor row and live Undo/Redo availability; a confirmed action consumes that displayed revision until fresh document state arrives. Pending requests exclude one another. Replay still accepts older retained transactions after unrelated edits, but refuses an already active trace or changed row identity. Service refusals and uncertain replies stay visible, while switched/unmounted requests cannot update current feedback or replay automatically. Canonical per-actor history, overlap rules and trace replay remain unchanged. These checks bind renderer dispatch and do not add an atomic expected-revision contract to the service queue.
+
 ### Confirmed engine and client-setup controls
 
 Activity engine controls serialize status reads and start-at-login changes, expose their confirmed pressed state and retain explicit failure recovery. A lost mutation reply clears the unknown login status and requires a read-only Refresh before another change; it is never automatically replayed. Initial status effect reconnection retires its older reply. Client setup reads the current selected client before repaint, serializes preparation and freezes selection while pending or open. Setup result identity controls closing, mismatched replies are refused, and cleanup retires state writes and old controls. Preparing a client no longer triggers an unrelated status read that could overwrite a newer login setting. Client snippets, launcher preparation and OS login implementations retain their existing contracts.
@@ -837,3 +841,6 @@ September 29 interchange report ownership: 12 focused hook/store and actual-dial
 
 
 September 29 engine/client control ownership: 12 focused checks pass (11 new hook/wiring cases plus the affected checkpoint-panel separation assertion), with typecheck, targeted lint and portability (850 tracked plus two new files). Cases exercise pending reads and mutations, unsupported platforms, failed status recovery, no replay after uncertain mutation, StrictMode-style cleanup/setup reconnection, current client selection, locked pending/open selection, response identity, exact close and retired completions. This follows inspection of unguarded/uncaught predecessor controls; no predecessor runtime failure is claimed. Native OS login behavior, generated vendor configuration and modal/focus/IPC acceptance remain separate.
+
+
+September 29 Activity history request ownership: ten focused actual-hook/store and parent-wiring checks pass with typecheck, targeted lint and portability (852 tracked plus two new files). The cases cover each pending action against all three routes, current source/actor/history admission, one confirmed request per displayed revision, older trace replay, active-trace exclusion, refusals/uncertainty, switch-away/back and cleanup. The predecessor unguarded callbacks were source-inspected; no separate predecessor runtime result is claimed. No canonical service/schema change or native history/trace/IPC acceptance is inferred.
