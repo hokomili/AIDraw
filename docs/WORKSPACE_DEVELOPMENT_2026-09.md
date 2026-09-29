@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Tag membership after frame deletion
+
+Deleting a tag's first endpoint advances it to the next surviving member; deleting its last endpoint retreats it to the previous surviving member. The tag never expands into a neighboring frame outside its original range. A tag whose only member is deleted is removed as before. Overlapping, identical, reverse and ping-pong tags preserve independent IDs, metadata and direction. One existing reversible frame-deletion transaction retains canonical timing, remaining cels and exact tag restoration through Undo/Redo.
+
 ### Generated sprite names within canonical limits
 
 Duplicated frame names reserve space for the existing “ copy” suffix inside the 200-character entity limit. Generated cel names retain both layer and frame labels, sharing the available space when necessary; truncation does not split UTF-16 surrogate pairs. Duplication, new ordinary/linked frames, native new layers and missing-cel normalization share that naming rule. Short names remain byte-for-byte unchanged. Authored source frame/layer names, cel IDs, links, palettes, pixels and reversible operations retain their existing behavior; this does not relax validation for user-authored values.
@@ -935,3 +939,6 @@ September 29 selected-tag preview entry: nine of 14 new callback/timer cases fai
 
 
 September 29 generated sprite names: eight of ten new cases fail on predecessor 574e929 at transaction/persisted admission, covering long frame/layer combinations, repeated duplication, Unicode, native layer/frame creation and missing-cel normalization. The two ordinary-name controls already pass. Twenty-eight focused checks pass after correction across the ten cases and existing animation, palette duplication and layer-add tests. They exercise canonical admission, source immutability, exact pixels/links and Undo; repeated-copy assertions are reached only after correction. Typecheck, targeted lint and portability pass. In-process production callbacks and migration are not native input or installed-file acceptance.
+
+
+September 29 frame-deletion tag ranges: three of five new canonical cases fail on predecessor 7d79537, showing interior endpoint deletion admitting unrelated neighbors. First/last timeline deletion controls already pass. Six focused checks pass after correction: the five cases cover every position in a five-frame timeline with overlapping/single/identical/full tags and forward/reverse/ping-pong sequences, plus the existing linked-cel materialization/Undo case. Twenty-two unrelated reducer cases are skipped. Canonical migration, source immutability and exact Undo/Redo are exercised; typecheck, targeted lint and portability pass. Native deletion/preview/export acceptance remains deferred.

@@ -691,7 +691,11 @@ function applyOperation(
       sprite.frameIds.splice(index, 1);
       sprite.tags = sprite.tags.flatMap((tag) => {
         if (tag.fromFrameId === frame.id && tag.toFrameId === frame.id) return [];
-        return [{ ...tag, fromFrameId: tag.fromFrameId === frame.id ? sprite.frameIds[Math.max(0, index - 1)] : tag.fromFrameId, toFrameId: tag.toFrameId === frame.id ? sprite.frameIds[Math.min(sprite.frameIds.length - 1, index)] : tag.toFrameId }];
+        return [{
+          ...tag,
+          fromFrameId: tag.fromFrameId === frame.id ? sprite.frameIds[index] : tag.fromFrameId,
+          toFrameId: tag.toFrameId === frame.id ? sprite.frameIds[index - 1] : tag.toFrameId,
+        }];
       });
       touch(sprite, timestamp);
       return { kind: 'pixel.asset.replace', asset: previousSprite, expectedRevision: sprite.revision };
