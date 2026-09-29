@@ -33,8 +33,12 @@ function fixture() {
   let resolveSelection!: (value: { selection?: SpriteSheetSelection; cancelled?: boolean }) => void;
   const importFiles = vi.fn(() => new Promise<{ imported: number; warnings: string[] }>((done) => { resolveImport = done; }));
   const selectSpriteSheet = vi.fn(() => new Promise<{ selection?: SpriteSheetSelection; cancelled?: boolean }>((done) => { resolveSelection = done; }));
-  const panel = runInNewContext(ts.transpileModule(`(${component.getText(parsed)})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { ...tags, React: { createElement }, useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback, useId: () => 'export-menu', usePointerState, useEditorStore: store, pixelAnimationTagSpans, resolveScopedAnimationTagId, shortcutChordForAction: () => 'i', shortcutChordLabel: () => 'I', shortcutAriaKeyShortcuts: () => 'I', window: { aidraw: { exportActiveDocument, importFiles, selectSpriteSheet }, requestAnimationFrame: () => 1, cancelAnimationFrame: vi.fn(), addEventListener: (key: string, listener: (event: any) => void) => hooks.listeners.set(key, listener), removeEventListener: (key: string) => hooks.listeners.delete(key) } });
-  const render = () => { hooks.cursor = 0; const elements = descendants(panel({ inspectorCollapsed: false, onOpenShortcuts: vi.fn(), onOpenAgentActivity: vi.fn(), onToggleInspector: vi.fn() })); hooks.effects.splice(0).forEach((effect) => effect()); return {
+  const inside = {}; const firstControl = { focus: vi.fn() }; const trigger = { focus: vi.fn() }; const menuNode = { contains: (target: unknown) => target === inside, querySelector: () => firstControl };
+  const wrapNode = { contains: (target: unknown) => target === inside || target === trigger };
+  const frames = new Map<number, () => void>(); let frameId = 0; let menuRef: { current: unknown } | undefined;
+  const panel = runInNewContext(ts.transpileModule(`(${component.getText(parsed)})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { ...tags, React: { createElement }, useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback, useId: () => 'export-menu', usePointerState, useEditorStore: store, pixelAnimationTagSpans, resolveScopedAnimationTagId, shortcutChordForAction: () => 'i', shortcutChordLabel: () => 'I', shortcutAriaKeyShortcuts: () => 'I', window: { aidraw: { exportActiveDocument, importFiles, selectSpriteSheet }, requestAnimationFrame: (callback: () => void) => { frames.set(++frameId, callback); return frameId; }, cancelAnimationFrame: (id: number) => frames.delete(id), addEventListener: (key: string, listener: (event: any) => void) => hooks.listeners.set(key, listener), removeEventListener: (key: string) => hooks.listeners.delete(key) } });
+  const render = () => { hooks.cursor = 0; const elements = descendants(panel({ inspectorCollapsed: false, onOpenShortcuts: vi.fn(), onOpenAgentActivity: vi.fn(), onToggleInspector: vi.fn() })); const wrap = elements.find((entry) => entry.props.className === 'export-menu-wrap')!; wrap.props.ref.current = wrapNode; const popup = elements.find((entry) => entry.props['aria-label'] === 'Export active document'); if (popup) { menuRef = popup.props.ref; menuRef!.current = menuNode; } else if (menuRef) menuRef.current = null; elements.find((entry) => entry.props['aria-label'] === 'Export document')!.props.ref.current = trigger; hooks.effects.splice(0).forEach((effect) => effect()); return {
+    menu: popup?.props, wrap: wrap.props,
     artwork: elements.find((entry) => entry.props['aria-label'] === 'Import artwork')!.props,
     sheet: elements.find((entry) => entry.props['aria-label'] === 'Slice a sprite-sheet image')!.props,
     selection: elements.find((entry) => entry.type === 'SpriteSheetImportDialog')?.props,
@@ -43,10 +47,29 @@ function fixture() {
     format: (label: string) => elements.find((entry) => entry.type === 'button' && descendants(entry).some((child) => child.type === 'span' && child.props.children === label))!.props,
   }; };
   const open = () => { const view = render(); if (!view.toggle['aria-expanded']) view.toggle.onClick(); return render(); };
-  return { document, sprite, state, render, open, exportActiveDocument, importFiles, selectSpriteSheet, resolveImport: (value: { imported: number; warnings: string[] }) => resolveImport(value), resolveSelection: (value: { selection?: SpriteSheetSelection; cancelled?: boolean }) => resolveSelection(value), notify, resolve: (value = { exported: false, warnings: [] as string[] }) => resolve(value) };
+  return { document, sprite, state, render, open, inside, firstControl, trigger, menuNode, wrapNode, runFrames: () => { for (const [id, callback] of frames) { frames.delete(id); callback(); } }, exportActiveDocument, importFiles, selectSpriteSheet, resolveImport: (value: { imported: number; warnings: string[] }) => resolveImport(value), resolveSelection: (value: { selection?: SpriteSheetSelection; cancelled?: boolean }) => resolveSelection(value), notify, resolve: (value = { exported: false, warnings: [] as string[] }) => resolve(value) };
 }
 
 describe('reviewed single-document export', () => {
+  it('focuses on opening without leaving deferred focus that can override navigation', () => {
+    const f = fixture(); f.open(); expect(f.firstControl.focus).toHaveBeenCalledOnce(); f.firstControl.focus.mockClear(); f.runFrames(); f.render(); expect(f.firstControl.focus).not.toHaveBeenCalled();
+  });
+  it('dismisses when focus leaves without restoring the trigger or allowing stale export', () => {
+    const f = fixture(); const old = f.open(); old.wrap.onBlur?.({ currentTarget: f.wrapNode, relatedTarget: {} });
+    expect(f.render().toggle['aria-expanded']).toBe(false); expect(f.trigger.focus).not.toHaveBeenCalled(); old.format('PNG').onClick(); expect(f.exportActiveDocument).not.toHaveBeenCalled();
+  });
+  it('preserves internal focus movement and ignores a replaced opening blur callback', () => {
+    const f = fixture(); const old = f.open(); old.wrap.onBlur?.({ currentTarget: f.wrapNode, relatedTarget: f.inside }); expect(f.render().toggle['aria-expanded']).toBe(true);
+    old.toggle.onClick(); f.open(); old.wrap.onBlur?.({ currentTarget: f.wrapNode, relatedTarget: {} }); expect(f.render().toggle['aria-expanded']).toBe(true);
+  });
+  it('keeps the trigger in the export focus region so clicking it closes the popup once', () => {
+    const f = fixture(); const menu = f.open(); menu.wrap.onBlur({ currentTarget: f.wrapNode, relatedTarget: f.trigger });
+    expect(f.render().toggle['aria-expanded']).toBe(true); f.render().toggle.onClick(); expect(f.render().toggle['aria-expanded']).toBe(false); f.runFrames(); expect(f.firstControl.focus).toHaveBeenCalledOnce();
+  });
+  it('leaves Escape from outside Export with the focused control', () => {
+    const f = fixture(); f.open(); const event = { key: 'Escape', target: {}, preventDefault: vi.fn(), stopImmediatePropagation: vi.fn() }; hooks.listeners.get('keydown')!(event);
+    expect(event.preventDefault).not.toHaveBeenCalled(); expect(f.render().toggle['aria-expanded']).toBe(true); expect(f.trigger.focus).not.toHaveBeenCalled();
+  });
   it('sends current scale and tag with the reviewed document revision', () => {
     const f = fixture(); const menu = f.open(); menu.input('Pixel export scale').onChange(change('4')); menu.input('Animation export range').onChange(change('walk')); menu.format('APNG').onClick(); expect(f.exportActiveDocument).toHaveBeenCalledExactlyOnceWith('apng', { scale: 4, animationTagId: 'walk', paletteCycleId: undefined, paletteCycleFrameId: undefined }, { documentId: f.document.id, revision: f.document.revision });
   });
@@ -72,7 +95,7 @@ describe('reviewed single-document export', () => {
   it('leaves handled, composing and modified Escape with its owner', () => {
     const f = fixture(); f.open(); const key = hooks.listeners.get('keydown')!;
     for (const property of ['defaultPrevented', 'isComposing', 'ctrlKey', 'metaKey', 'altKey', 'shiftKey']) { const event = { key: 'Escape', [property]: true, preventDefault: vi.fn(), stopImmediatePropagation: vi.fn() }; key(event); expect(event.preventDefault).not.toHaveBeenCalled(); expect(f.render().toggle['aria-expanded']).toBe(true); }
-    const plain = { key: 'Escape', preventDefault: vi.fn(), stopImmediatePropagation: vi.fn() }; key(plain); expect(plain.preventDefault).toHaveBeenCalledOnce(); expect(plain.stopImmediatePropagation).toHaveBeenCalledOnce(); expect(f.render().toggle['aria-expanded']).toBe(false);
+    const plain = { key: 'Escape', target: f.inside, preventDefault: vi.fn(), stopImmediatePropagation: vi.fn() }; key(plain); expect(plain.preventDefault).toHaveBeenCalledOnce(); expect(plain.stopImmediatePropagation).toHaveBeenCalledOnce(); expect(f.render().toggle['aria-expanded']).toBe(false);
   });
 
 });

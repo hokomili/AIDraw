@@ -1578,24 +1578,25 @@ function TopBar({
     finally { if (topBarActive.current) setExportPending(false); }
   };
 
+  useLayoutEffect(() => {
+    if (exportOpening && exportOpeningRef.current === exportOpening) exportMenuRef.current
+      ?.querySelector<HTMLElement>('select, button:not(:disabled)')
+      ?.focus();
+  }, [exportOpening, exportOpeningRef]);
+
   useEffect(() => {
     if (!exportOpening) return;
-    const focusFrame = window.requestAnimationFrame(() => {
-      if (exportOpeningRef.current === exportOpening) exportMenuRef.current
-        ?.querySelector<HTMLElement>('select, button:not(:disabled)')
-        ?.focus();
-    });
     const onPointerDown = (event: PointerEvent) => {
       if (exportOpeningRef.current === exportOpening && !exportWrapRef.current?.contains(event.target as Node)) setExportOpening(undefined);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (exportOpeningRef.current !== exportOpening || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
       if (event.key !== "Escape") return;
+      if (!exportWrapRef.current?.contains(event.target as Node)) return;
       event.preventDefault(); event.stopImmediatePropagation(); setExportOpening(undefined); exportButtonRef.current?.focus();
     };
     window.addEventListener("pointerdown", onPointerDown); window.addEventListener("keydown", onKeyDown, true);
     return () => {
-      window.cancelAnimationFrame(focusFrame);
       window.removeEventListener("pointerdown", onPointerDown); window.removeEventListener("keydown", onKeyDown, true);
     };
   }, [exportOpening, exportOpeningRef, setExportOpening]);
@@ -1640,7 +1641,9 @@ function TopBar({
         >
           <Save size={17} />
         </button>
-        <div className="export-menu-wrap" ref={exportWrapRef}>
+        <div className="export-menu-wrap" ref={exportWrapRef} onBlur={(event) => {
+          if (canEditExport() && !event.currentTarget.contains(event.relatedTarget)) setExportOpening(undefined);
+        }}>
           <button
             ref={exportButtonRef}
             className="icon-button"

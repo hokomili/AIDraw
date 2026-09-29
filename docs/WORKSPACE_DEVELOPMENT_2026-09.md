@@ -66,6 +66,8 @@ Artwork import and sprite-sheet selection share one synchronous pending gate and
 
 ### Reviewed document export
 
+Export focuses its first eligible field/control during opening layout, with no queued focus callback. Its trigger and form share one focus region: internal moves preserve the opening; external/lost focus dismisses without restoration, and old-opening blur callbacks cannot dismiss a later opening. Escape is accepted only from that current region. Keeping the trigger inside the region preserves its normal close toggle.
+
 Each Export menu opening owns a document ID/revision and distinct callback lifetime. Format submission reads current scale/tag/cycle settings, validates current palette-cycle format/timing eligibility and captures the active source frame. Cycle choices are scoped to the exact document and sprite. Source changes, dismissal, a later opening and unmount retire old callbacks; one pending request holds reopening. The optional reviewed-source argument travels unchanged through preload and is checked by the main handler before rendering. Once admitted, the existing cloned document remains the export snapshot across later edits and file dialogs. Callers without the optional source retain their existing behavior. Uncertain replies report failure without replay, and modified/composing/handled Escape remains with its owner. Native path approval and companion overwrite rules are unchanged.
 
 ### Batch-export current settings
@@ -727,3 +729,6 @@ September 29 animation-tag removal focus: 18 focused tag-focus/tag-timeline/keyb
 
 
 September 29 All documents focus-leave dismissal: 38 distinct focused workspace-navigation/popover checks plus typecheck/lint pass. Two first route tests initially fail in extraction because the blur handler does not exist; the fixture now reports absent handlers explicitly. A separate predecessor case proves Escape from outside the menu incorrectly dismisses it. Final source callbacks preserve internal focus moves, dismiss external/lost focus without restoration and retain plain menu Escape plus modifiers/composition/cleanup. Native blur/Tab/window focus, popup timing and canvas cancellation delivery remain deferred.
+
+
+September 29 Export focus ownership: 31 distinct focused export-menu/popover checks plus typecheck/lint pass. Three predecessor cases reproduce delayed rather than opening focus, absent focus-leave dismissal and interception of external Escape; internal/replaced-opening control already passes. The fixture now models attached menu/trigger/wrapper refs and queued animation frames. The final focus boundary includes the trigger to avoid blur-before-click reopening; its toggle control passes. Existing reviewed document, current settings, pending requests and import-picker checks remain intact. Native focus/Tab/select/popup/event timing and export dialog acceptance remain deferred.
