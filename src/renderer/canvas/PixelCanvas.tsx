@@ -575,21 +575,32 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   }, [mapTileAnimations, tilemap]);
 
   useEffect(() => {
-    if (!playing || !sprite || sprite.frameIds.length < 2) return;
+    if (!playing || !sprite) return;
     const tag = sprite.tags.find((entry) => entry.id === selectedTagId);
-    const playbackFrames = pixelAnimationFrames(sprite, selectedTagId); if (playbackFrames.length < 2) return;
+    const playbackFrames = pixelAnimationFrames(sprite, selectedTagId); if (!playbackFrames.length) return;
     const currentIndex = playbackFrames.indexOf(activeFrameId ?? playbackFrames[0]);
+    if (currentIndex >= 0 && playbackFrames.length < 2) return;
+    const direction = animationAdvisoryDirection(tag?.direction, pingPong);
     const current = sprite.frames[playbackFrames[Math.max(0, currentIndex)]];
+    let active = true;
     const timeout = window.setTimeout(() => {
+      if (!active) return;
       framePlaybackTimer.current = undefined;
-      const direction = animationAdvisoryDirection(tag?.direction, pingPong); let nextDirection = direction === 'reverse' ? -1 : playDirection; let nextIndex = currentIndex < 0 ? (direction === 'reverse' ? playbackFrames.length - 1 : 0) : currentIndex + nextDirection;
+      // A changed tag may leave the displayed frame outside its range. Enter
+      // that range first, then charge the entry frame's full authored duration.
+      if (currentIndex < 0) {
+        setPlayDirection(direction === 'reverse' ? -1 : 1);
+        setFrameId(direction === 'reverse' ? playbackFrames.at(-1)! : playbackFrames[0]);
+        return;
+      }
+      let nextDirection = direction === 'reverse' ? -1 : playDirection; let nextIndex = currentIndex + nextDirection;
       if (direction === 'ping-pong' && (nextIndex < 0 || nextIndex >= playbackFrames.length)) { nextDirection = nextDirection === 1 ? -1 : 1; setPlayDirection(nextDirection); nextIndex = currentIndex + nextDirection; }
       if (direction === 'forward') nextIndex = (Math.max(0, currentIndex) + 1) % playbackFrames.length;
       if (direction === 'reverse') nextIndex = (currentIndex <= 0 ? playbackFrames.length : currentIndex) - 1;
       setFrameId(playbackFrames[Math.max(0, Math.min(playbackFrames.length - 1, nextIndex))]);
-    }, current?.durationMs ?? 100);
+    }, currentIndex < 0 ? 0 : current?.durationMs ?? 100);
     framePlaybackTimer.current = timeout;
-    return () => { window.clearTimeout(timeout); if (framePlaybackTimer.current === timeout) framePlaybackTimer.current = undefined; };
+    return () => { active = false; window.clearTimeout(timeout); if (framePlaybackTimer.current === timeout) framePlaybackTimer.current = undefined; };
   }, [activeFrameId, pingPong, playDirection, playing, selectedTagId, setFrameId, setPlayDirection, sprite]);
 
   useEffect(() => {
@@ -1964,6 +1975,20 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     setFrameId(nextFrameId);
   };
 
+  const toggleFramePlayback = () => {
+    frameActions.supersede(); void cancelGesture();
+    if (playing) { pauseFramePlayback(false); return; }
+    if (!sprite) return;
+    const playbackFrames = pixelAnimationFrames(sprite, selectedTagId);
+    if (!playbackFrames.length) return;
+    if (!playbackFrames.includes(activeFrameId ?? '')) {
+      const direction = animationAdvisoryDirection(sprite.tags.find((tag) => tag.id === selectedTagId)?.direction, pingPong);
+      setFrameId(direction === 'reverse' ? playbackFrames.at(-1)! : playbackFrames[0]);
+      setPlayDirection(direction === 'reverse' ? -1 : 1);
+    }
+    setPlaying(true);
+  };
+
   const addFrame = async (linked: boolean) => {
     if (!sprite) return;
     const acceptSelection = beginFrameAction();
@@ -2340,7 +2365,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         <section className="timeline" aria-label="Sprite animation timeline">
           <div className="timeline-playback">
             <button aria-label="Previous frame" onClick={() => selectFrame(sprite.frameIds[Math.max(0, sprite.frameIds.indexOf(activeFrameId ?? '') - 1)])}><ChevronLeft size={15} /></button>
-            <button aria-label={playing ? 'Pause animation' : 'Play animation'} className="play-button" onClick={() => { frameActions.supersede(); void cancelGesture(); if (playing) pauseFramePlayback(false); else setPlaying(true); }}>{playing ? <Pause size={15} /> : <Play size={15} />}</button>
+            <button aria-label={playing ? 'Pause animation' : 'Play animation'} className="play-button" onClick={toggleFramePlayback}>{playing ? <Pause size={15} /> : <Play size={15} />}</button>
             <button aria-label="Next frame" onClick={() => selectFrame(sprite.frameIds[Math.min(sprite.frameIds.length - 1, sprite.frameIds.indexOf(activeFrameId ?? '') + 1)])}><ChevronRight size={15} /></button>
             <button aria-label="Toggle ping-pong playback" aria-pressed={pingPong} className={pingPong ? 'is-active' : ''} title="Ping-pong playback" onClick={() => { frameActions.supersede(); setPingPong((value) => !value); setPlayDirection(1); }}><Repeat2 size={14} /></button>
           </div>

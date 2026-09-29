@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Selected-tag preview entry and timer ownership
+
+Starting Play with a frame outside the selected tag enters the tag's first forward/ping-pong frame or last reverse frame immediately, including a single-frame range. An already-running preview whose admitted range changes enters that range on a zero-delay transition before charging the entry frame's full authored duration. Playback within the range retains its direction, boundary reversal and wrap rules. Effect cleanup cancels its own timeout and retires its callback without clearing a newer timer identity. Preview selection remains renderer-local and creates no canonical edit or history.
+
 ### Own-key frame palette lookup
 
 One core lookup resolves optional frame palettes only from an authored own record entry. A valid frame ID such as `constructor`, `toString` or `hasOwnProperty` therefore falls back to the document palette when no override exists, while a real own override with that same name remains effective. Duplication, exact and Canvas rendering, thumbnails, palette-cycle export, fragment remapping, selection/PNG clipboard planning and native foreground/frame-palette controls share that lookup. This corrects inherited-function cloning, wrong colors and disabled controls without changing canonical IDs, palette shape, operations, Undo or ordinary fallback semantics.
@@ -921,3 +925,6 @@ September 29 exact sheet entry order: 18 focused checks pass (12 new ordering/ad
 
 
 September 29 frame-palette identity: eight of nine new cases fail on predecessor 9b5db19 (three duplication clone errors, three exact-render refusals before later Canvas/thumbnail assertions, one paste type error and one wrong foreground value before its edit assertion). The real own-override control already passes. Forty-one distinct focused checks pass after correction across the nine cases, existing palette duplication/Undo/actions, thumbnails, clipboard/fragment behavior and one actual sheet export/import for prototype-name IDs. The sheet fixture no longer needs its temporary explicit override. Typecheck, targeted lint and portability pass; actual Canvas pixels and in-process callbacks do not establish native UI/clipboard/IPC acceptance or a general dictionary-key audit.
+
+
+September 29 selected-tag preview entry: nine of 14 new callback/timer cases fail on predecessor 9010932: four immediate Play-entry cases, four changed-range entry cases, and retained-callback retirement. Five ordinary direction/duration controls already pass. Twenty-five focused checks pass after correction across those cases and the existing timeline-state/frame-action checks; typecheck, targeted lint and portability pass. Tests execute the production callback/effect with a timer model; they do not establish native repaint latency, input/focus timing or routine delivery of a browser-cancelled callback. Single-frame ranges need no continuing timer once entered.
