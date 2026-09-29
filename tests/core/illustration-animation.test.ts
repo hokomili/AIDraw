@@ -63,8 +63,34 @@ describe('illustration animation', () => {
     expect(illustrationPlaybackTime({ ...animation, playback: 'loop' }, 1_250)).toBe(250);
     expect(illustrationPlaybackTime({ ...animation, playback: 'ping-pong' }, 1_250)).toBe(750);
     expect(illustrationAnimationSamples(animation).map((sample) => sample.timeMs)).toEqual([0, 250, 500, 750]);
-    expect(illustrationAnimationSamples({ ...animation, playback: 'ping-pong' }).map((sample) => sample.timeMs)).toEqual([0, 250, 500, 750, 500, 250]);
+    expect(illustrationAnimationSamples({ ...animation, playback: 'ping-pong' }).map((sample) => sample.timeMs)).toEqual([0, 250, 500, 750, 1_000, 750, 500, 250]);
     expect(() => illustrationAnimationSamples({ ...animation, framesPerSecond: 120 }, 10)).toThrow(/limit/);
+  });
+
+  it.each([
+    { playback: 'once' as const, durationMs: 100, framesPerSecond: 24, delays: [42, 41, 17] },
+    { playback: 'loop' as const, durationMs: 100, framesPerSecond: 24, delays: [42, 41, 17] },
+    { playback: 'once' as const, durationMs: 25, framesPerSecond: 120, delays: [8, 9, 8] },
+    { playback: 'loop' as const, durationMs: 42, framesPerSecond: 120, delays: [8, 9, 8, 8, 9] },
+    { playback: 'ping-pong' as const, durationMs: 1_000, framesPerSecond: 4, delays: Array(8).fill(250) },
+    { playback: 'ping-pong' as const, durationMs: 100, framesPerSecond: 24, delays: [42, 41, 42, 42, 33] },
+  ])('retains the full $playback period at $durationMs ms / $framesPerSecond fps without zero-delay tail samples', ({ delays, ...settings }) => {
+    const animation = { ...settings, keyframeIds: [], keyframes: {} };
+    const before = structuredClone(animation);
+    const samples = illustrationAnimationSamples(animation);
+    expect(samples.map((sample) => sample.delayMs)).toEqual(delays);
+    expect(samples.reduce((sum, sample) => sum + sample.delayMs, 0)).toBe(settings.durationMs * (settings.playback === 'ping-pong' ? 2 : 1));
+    samples.forEach((sample, index) => {
+      expect(sample.timeMs).toBeCloseTo(illustrationPlaybackTime(animation, index * 1_000 / settings.framesPerSecond));
+      expect(sample.delayMs).toBeGreaterThan(0);
+    });
+    expect(animation).toEqual(before);
+  });
+
+  it('admits short authored periods and applies the frame limit to the complete ping-pong period', () => {
+    const animation = { durationMs: 1, framesPerSecond: 120, playback: 'once' as const, keyframeIds: [], keyframes: {} };
+    expect(illustrationAnimationSamples(animation)).toEqual([{ timeMs: 0, delayMs: 1 }]);
+    expect(() => illustrationAnimationSamples({ ...animation, durationMs: 1_000, framesPerSecond: 4, playback: 'ping-pong' }, 7)).toThrow(/8 frames.*limit is 7/);
   });
 
   it('upserts, replaces, deletes, conflicts, and restores keyframes through reducer inverses', () => {

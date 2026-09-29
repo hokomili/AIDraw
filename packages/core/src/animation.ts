@@ -83,12 +83,17 @@ export function illustrationPlaybackTime(animation: IllustrationAnimation, elaps
 export interface IllustrationAnimationSample { timeMs: number; delayMs: number }
 
 export function illustrationAnimationSamples(animation: IllustrationAnimation, maxFrames = 10_000): IllustrationAnimationSample[] {
-  const frameDelay = 1_000 / animation.framesPerSecond;
-  const forwardCount = Math.max(1, Math.ceil(animation.durationMs / frameDelay));
-  const forward = Array.from({ length: forwardCount }, (_, index) => ({ timeMs: Math.min(animation.durationMs, index * frameDelay), delayMs: frameDelay }));
-  const samples = animation.playback === 'ping-pong' && forward.length > 2 ? [...forward, ...forward.slice(1, -1).reverse()] : forward;
-  if (samples.length > maxFrames) throw new Error(`Illustration animation would render ${samples.length} frames; the limit is ${maxFrames}.`);
-  return samples;
+  const periodMs = animation.durationMs * (animation.playback === 'ping-pong' ? 2 : 1);
+  let count = Math.max(1, Math.ceil(periodMs * animation.framesPerSecond / 1_000));
+  const elapsedAt = (index: number) => index * 1_000 / animation.framesPerSecond;
+  // Round boundaries, not independent durations, so integer encoder delays
+  // retain the complete period. Omit a tail that rounds to zero milliseconds.
+  if (count > 1 && Math.round(elapsedAt(count - 1)) >= periodMs) count -= 1;
+  if (count > maxFrames) throw new Error(`Illustration animation would render ${count} frames; the limit is ${maxFrames}.`);
+  return Array.from({ length: count }, (_, index) => ({
+    timeMs: illustrationPlaybackTime(animation, elapsedAt(index)),
+    delayMs: Math.min(periodMs, Math.round(elapsedAt(index + 1))) - Math.round(elapsedAt(index)),
+  }));
 }
 
 export interface PixelAnimationEntityContext {

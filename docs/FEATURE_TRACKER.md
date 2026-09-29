@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Illustration export now samples the full preview period, retaining total integer-millisecond duration and the complete ping-pong traversal without a forced 10 ms minimum. Twelve predecessor regressions and 81 focused passing checks cover source sampling and generated GIF/APNG timing/pixels. Native/external-viewer acceptance and feature statuses remain unchanged.
+
 GIF reports now disclose actual frame-delay rounding and quantized color/opacity limits. Five predecessor warning failures and 46 focused passing exporter/palette checks cover raw GIF timing fields, APNG timing controls and exact-tag output. Existing encoded bytes and palette-cycle timing refusal remain unchanged.
 
 Quantized sprite and illustration GIF exports now use the actual transparent palette entry, preserving visible slot-zero colors in opaque palettes. Three predecessor pixel failures and 40 passing focused exporter/palette checks cover the correction, including transparent controls, frame disposal and source immutability. Native/external-viewer acceptance and feature statuses remain unchanged.

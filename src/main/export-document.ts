@@ -1233,7 +1233,7 @@ async function animatedIllustrationImage(document: IllustrationDocument, format:
   for (const sample of samples) {
     const canvas = await renderIllustration(illustrationAtTime(document, sample.timeMs));
     frames.push(Uint8Array.from(canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data));
-    delays.push(Math.max(10, Math.round(sample.delayMs)));
+    delays.push(sample.delayMs);
   }
   const warnings = [`Rasterized ${frames.length} illustration frames at ${document.animation.framesPerSecond} fps using ${document.animation.playback} playback.`];
   if (format === 'apng') {

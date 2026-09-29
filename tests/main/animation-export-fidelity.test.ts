@@ -55,7 +55,7 @@ describe('GIF export fidelity feedback', () => {
   it('reports illustration sample rounding alongside its existing rasterization message', async () => {
     const document = illustrationFixture(); document.animation.framesPerSecond = 24;
     const gif = await exportDocument(document, 'gif');
-    expect(encodedGifDelays(gif.data)).toEqual([40, 40, 40]);
+    expect(encodedGifDelays(gif.data)).toEqual([40, 40, 20]);
     expect(gif.report.warnings[0]).toMatch(/Rasterized 3 illustration frames/);
     expect(gif.report.warnings).toContainEqual(expect.stringMatching(/GIF rounded 3 frame delays.*10 ms/));
   });
@@ -76,6 +76,36 @@ describe('GIF export fidelity feedback', () => {
     const gif = await exportDocument(document, 'gif', { animationTagId: 'exact' });
     expect(encodedGifDelays(gif.data)).toEqual([120]);
     expect(gif.report.warnings).toEqual(['Exported animation tag “Exact” using forward playback.']);
+  });
+});
+
+describe('illustration exported playback timing', () => {
+  it.each(['once', 'loop'] as const)('retains the authored %s duration at 120 fps', async (playback) => {
+    const document = illustrationFixture();
+    document.animation = { ...document.animation, durationMs: 25, framesPerSecond: 120, playback };
+    const before = structuredClone(document);
+    const apng = UPNG.decode(Uint8Array.from((await exportDocument(document, 'apng')).data).buffer);
+    expect(apng.frames.map((frame) => frame.delay)).toEqual([8, 9, 8]);
+    expect(document).toEqual(before);
+  });
+
+  it('exports the turnaround pose and complete ping-pong period in APNG and GIF', async () => {
+    const document = illustrationFixture();
+    document.artboard = { ...document.artboard, width: 4, background: null };
+    document.animation = { ...document.animation, durationMs: 200, framesPerSecond: 10, playback: 'ping-pong' };
+    document.animation.keyframeIds.push('end');
+    document.animation.keyframes.end = { ...document.animation.keyframes.start, id: 'end', timeMs: 200, transform: { ...IDENTITY_TRANSFORM, x: 2 } };
+    const before = structuredClone(document);
+    const apng = UPNG.decode(Uint8Array.from((await exportDocument(document, 'apng')).data).buffer);
+    const gif = decode((await exportDocument(document, 'gif')).data);
+    const expected = [0, 1, 2, 1].map((x) => {
+      const pixels = Array(16).fill(0); pixels.splice(x * 4, 4, 255, 0, 0, 255); return pixels;
+    });
+    expect(apng.frames.map((frame) => frame.delay)).toEqual([100, 100, 100, 100]);
+    expect(gif.map((frame) => frame.delay)).toEqual([100, 100, 100, 100]);
+    expect(UPNG.toRGBA8(apng).map((frame) => Array.from(new Uint8Array(frame)))).toEqual(expected);
+    expect(gif.map((frame) => Array.from(frame.patch))).toEqual(expected);
+    expect(document).toEqual(before);
   });
 });
 
