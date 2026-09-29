@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Live palette-preview ownership
+
+Cycle toggles, named-cycle choices, interval setup and ticks all require the current live document/asset visit, even before renderer lifecycle cleanup runs. Retired controls cannot clear a successor timer, reset its offset or replace its transport/choice. The interval retains its existing elapsed-time sampling, canonical-refresh deadlines, modulo range and independent instance ownership.
+
 ### Ping-pong transport intent
 
 The ping-pong control checks its live visit, retires the preceding frame timer immediately, resets direction and preserves the current Play/Pause choice. A fresh transport intent also handles two toggles before repaint that end at the original Boolean mode. Paused mode changes do not start playback or cancel a canvas gesture. A retired callback cannot change a successor’s mode or deadline.
@@ -1503,3 +1507,5 @@ September 29 canvas frame navigation: two absent-route/help cases fail on 9a84b8
 September 29 tag playback intent: two predecessor cases fail on 1ea40d1 when the previous timer overwrites a selected one-frame tag and a reselected range advances on its old deadline. Eighty-seven distinct focused checks pass, including four new retained-callback, full-duration, paused/reverse/clear and retired-visit cases using the actual timeline hook and source callbacks. Typecheck, warning-free targeted lint, portability (931 tracked), and diff pass. This is deterministic timer/lifecycle evidence; native playback cadence and dispatch remain deferred.
 
 September 29 ping-pong intent: three predecessor cases fail on de0fae7 for a tick before repaint, two batched mode changes that retain the old deadline, and a retired control changing a new visit’s mode. Forty-three focused checks pass, including four new immediate/retained-timer, double-toggle, retired-scope and paused-mode controls. Typecheck, warning-free targeted lint, portability (931 tracked), and diff pass. The actual timeline hook/source callbacks use deterministic clocks; native timing and event delivery remain deferred.
+
+September 29 live palette preview: the new control case fails on 327e8e9 by resetting offset/transport/timer/choice after live scope changes while its renderer reader is still attached. Two further cases fail on the unchanged clock after the control-only correction, admitting interval setup and a tick in that same gap. Twenty-eight distinct focused checks pass after binding all three routes, including three new cases and the existing shared scope-guard controls. Typecheck, warning-free targeted lint, portability (931 tracked), and diff pass. Modeled scope/clock calls only; native scheduling remains deferred.

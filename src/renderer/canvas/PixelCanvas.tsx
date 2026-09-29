@@ -568,12 +568,12 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const paletteCycleLength = activePaletteCycle ? activePaletteCycle.toIndex - activePaletteCycle.fromIndex + 1 : document.palette.length - 1;
   const paletteCycleStepMs = activePaletteCycle?.stepMs ?? 180;
   useEffect(() => {
-    if (!paletteCycling || document.palette.length <= 2 || readPlaying() === undefined) return;
+    if (!paletteCycling || document.palette.length <= 2 || !frameActions.isCurrent() || readPlaying() === undefined) return;
     let active = true;
     const startedAt = window.performance.now();
     let previousStep = 0;
     const timer = window.setInterval(() => {
-      if (!active || readPlaying() === undefined || paletteTransportRef.current !== paletteTransport || paletteCycleTimer.current !== timer) return;
+      if (!active || !frameActions.isCurrent() || readPlaying() === undefined || paletteTransportRef.current !== paletteTransport || paletteCycleTimer.current !== timer) return;
       const elapsedSteps = Math.floor(Math.max(0, window.performance.now() - startedAt) / paletteCycleStepMs);
       if (elapsedSteps <= previousStep) return;
       const advance = (elapsedSteps - previousStep) % paletteCycleLength;
@@ -582,7 +582,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     }, paletteCycleStepMs);
     paletteCycleTimer.current = timer;
     return () => { active = false; window.clearInterval(timer); if (paletteCycleTimer.current === timer) paletteCycleTimer.current = undefined; };
-  }, [activePaletteCycle?.id, activePaletteCycle?.fromIndex, activePaletteCycle?.toIndex, activePaletteCycle?.direction, document.id, document.palette.length, paletteCycling, paletteCycleLength, paletteCycleStepMs, paletteTransport, paletteTransportRef, readPlaying]);
+  }, [activePaletteCycle?.id, activePaletteCycle?.fromIndex, activePaletteCycle?.toIndex, activePaletteCycle?.direction, document.id, document.palette.length, frameActions, paletteCycling, paletteCycleLength, paletteCycleStepMs, paletteTransport, paletteTransportRef, readPlaying]);
 
   useEffect(() => {
     if (!tilemap || !mapTileAnimations.length) { tileAnimationClockRef.current = undefined; setTileAnimationTimeMs(0); return; }
@@ -2005,7 +2005,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
 
   const updatePalettePlayback = (playing: boolean) => {
     // The timeline owns this document/asset visit even while its frames are paused.
-    if (readPlaying() === undefined) return false;
+    if (!frameActions.isCurrent() || readPlaying() === undefined) return false;
     if (paletteCycleTimer.current !== undefined) window.clearInterval(paletteCycleTimer.current);
     paletteCycleTimer.current = undefined;
     setPaletteOffset(0);

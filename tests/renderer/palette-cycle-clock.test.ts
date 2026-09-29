@@ -34,6 +34,7 @@ function fixture() {
   };
   context.paletteTransport = { playing: true }; context.paletteTransportRef = { current: context.paletteTransport }; context.paletteCycleTimer = { current: undefined };
   context.playbackVisit = { current: true }; context.readPlaying = () => context.playbackVisit.current ? false : undefined;
+  context.liveScope = { current: true }; context.frameActions = { isCurrent: () => context.liveScope.current };
   context.setPaletteTransport = (value: { playing: boolean }) => { context.paletteTransport = value; context.paletteTransportRef.current = value; context.paletteCycling = value.playing; };
   context.setActivePaletteCycleId = vi.fn((id: string) => { context.activePaletteCycle = { ...context.activePaletteCycle, id }; });
   let previous: unknown[] | undefined; let cleanup: (() => void) | undefined;
@@ -61,6 +62,20 @@ function fixture() {
 }
 
 describe('palette-cycle preview deadlines', () => {
+  it.each(['before setup', 'before tick'])('rejects a retired live scope %s while renderer state is still attached', (when) => {
+    const f = fixture();
+    if (when === 'before tick') { f.render(); f.advance(100); }
+    const offset = f.offset(); f.context.liveScope.current = false; expect(f.context.readPlaying()).toBe(false);
+    if (when === 'before setup') { f.render(); expect(f.timers.size).toBe(0); }
+    else { f.late(100); expect(f.offset()).toBe(offset); }
+  });
+  it('refuses old palette controls after live scope changes before the renderer visit retires', () => {
+    const f = fixture(); f.render(); f.advance(100); const old = f.control(); f.context.liveScope.current = false;
+    expect(f.context.readPlaying()).toBe(false); f.context.paletteCycleTimer.current = 999;
+    old(); f.select('retired-choice');
+    expect.soft(f.offset()).toBe(1); expect.soft(f.context.paletteCycling).toBe(true);
+    expect.soft(f.context.paletteCycleTimer.current).toBe(999); expect(f.context.setActivePaletteCycleId).not.toHaveBeenCalled();
+  });
   it.each(['named', 'fallback'])('keeps %s cycle time after a delayed callback without double-counting repeated delivery', (kind) => {
     const f = fixture(); if (kind === 'fallback') f.context.activePaletteCycle = undefined;
     f.render(); f.late(kind === 'named' ? 250 : 450); expect(f.offset()).toBe(2);
