@@ -435,14 +435,20 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   }), [document.id, document.activeAssetId, sprite?.id]);
   const [frameEdit, setFrameEdit, frameEditRef] = usePointerState<{ owner: typeof frameActions } | undefined>(undefined);
   const frameEditPending = frameEdit?.owner === frameActions;
+  const publishedAnimation = useRef<Parameters<typeof setCanvasAnimation>[0]>(undefined);
+  const publishedViewport = useRef<Parameters<typeof setCanvasViewport>[0]>(undefined);
   useLayoutEffect(() => {
     frameActions.attach();
     return () => {
       frameActions.detach();
       if (framePlaybackTimer.current !== undefined) window.clearTimeout(framePlaybackTimer.current);
       framePlaybackTimer.current = undefined;
+      if (publishedAnimation.current && useEditorStore.getState().canvasAnimation === publishedAnimation.current) setCanvasAnimation(undefined);
+      publishedAnimation.current = undefined;
+      if (publishedViewport.current && useEditorStore.getState().canvasViewport === publishedViewport.current) setCanvasViewport(undefined);
+      publishedViewport.current = undefined;
     };
-  }, [frameActions]);
+  }, [frameActions, setCanvasAnimation, setCanvasViewport]);
   const animationTagSpans = useMemo(() => sprite ? pixelAnimationTagSpans(sprite) : [], [sprite]);
   const selectedTagId = resolveScopedAnimationTagId(selectedTagSelection, document.id, sprite?.id, animationTagSpans.map((span) => span.tag.id));
   const tagDraftTargetExists = !tagDraftState?.draft.id || Boolean(sprite?.tags.some((tag) => tag.id === tagDraftState.draft.id));
@@ -673,13 +679,17 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   ])), [pan, tilemap, view.scale, visibleMapLayers]);
 
   useEffect(() => {
-    setCanvasViewport({ x: -view.offsetX / view.scale, y: -view.offsetY / view.scale, width: size.width / view.scale, height: size.height / view.scale });
-  }, [setCanvasViewport, size.height, size.width, view.offsetX, view.offsetY, view.scale]);
+    if (!frameActions.isCurrent()) return;
+    const next = { x: -view.offsetX / view.scale, y: -view.offsetY / view.scale, width: size.width / view.scale, height: size.height / view.scale };
+    publishedViewport.current = next; setCanvasViewport(next);
+  }, [frameActions, setCanvasViewport, size.height, size.width, view.offsetX, view.offsetY, view.scale]);
 
   useEffect(() => {
+    if (!frameActions.isCurrent()) return;
     const activeTag = sprite?.tags.find((tag) => tag.id === selectedTagId);
-    setCanvasAnimation(sprite ? { activeAssetId: sprite.id, activeFrameId, activeTagId: activeTag?.id, playing, onionSkin, direction: animationAdvisoryDirection(activeTag?.direction, pingPong) } : undefined);
-  }, [activeFrameId, onionSkin, pingPong, playing, selectedTagId, setCanvasAnimation, sprite]);
+    const next = sprite ? { activeAssetId: sprite.id, activeFrameId, activeTagId: activeTag?.id, playing, onionSkin, direction: animationAdvisoryDirection(activeTag?.direction, pingPong) } : undefined;
+    publishedAnimation.current = next; setCanvasAnimation(next);
+  }, [activeFrameId, frameActions, onionSkin, pingPong, playing, selectedTagId, setCanvasAnimation, sprite]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

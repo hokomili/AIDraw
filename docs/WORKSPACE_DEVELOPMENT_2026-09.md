@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Owned pixel-canvas advisories
+
+Sprite animation and pixel viewport publication require the live document/asset visit before changing shared editor advisory state. Scope cleanup clears only that canvas’s exact last publication, preserving a successor’s value. Frame/viewport updates within the same visit do not clear between samples. Maps retain viewport publication without a sprite animation. Export still performs its separate reviewed-document admission; no canonical or file-format state changes.
+
 ### Focusable pending tile-frame fields
 
 Tile timing and ID fields expose pending confirmation without becoming disabled. Numeric inputs stay read-only and retain their exact draft; collection dropdowns reject pointer/key/value changes while allowing Tab. Both keep their keyboard stops and resume explicit retry after refusal. The shared number/collection components distinguish pending availability from genuine disabled protection, preserving their existing source callbacks, normalization and conflict feedback.
@@ -1533,3 +1537,5 @@ September 29 tile-frame Add admission: eight predecessor manager/field cases fai
 September 29 appended tile-frame visibility: five predecessor cases fail on 9786d50 for empty/64/130-frame creation and both confirmation/render orders; six refusal/ownership controls already pass. Seventy-three focused checks pass after correction, including eleven new creation visibility/confirmation/retirement cases and existing Add draft protection, Delete/Move focus, drag, paging and editor contracts. Typecheck, warning-free targeted lint, portability (931 tracked), and diff pass. Page/card targets and focus calls are modeled; native focus acceptance remains deferred.
 
 September 29 tile-field pending presentation: three real-field cases fail on 36e1b2b because the tile manager disables the pending input; a fourth dropdown case identifies the absent external-pending contract. Eighty-four focused checks pass after correction, including four new pending/refusal/retry cases and existing tile pages/parent serialization, confirmed number/collection drafts and illustration input controls. Typecheck, warning-free targeted lint, portability (931 tracked), and diff pass. The predecessor evidence is disabled-state/missing-contract source evidence, not an observed native focus loss; native keyboard/select-menu acceptance remains deferred.
+
+September 29 pixel-canvas advisory ownership: eight corrected-fixture predecessor cases fail on 4f02840 across animation/viewport publication after live asset/document/unmount changes and missing owned cleanup; three controls pass. The initial fixture used an invalid capitalized creation-mode literal; typecheck caught it, the fixture was corrected, and the full predecessor comparison was re-established. A map control adds current non-sprite coverage. One hundred seven focused checks pass, including twelve new advisory cases and existing scope guard, export, illustration playback and workspace-store checks. Typecheck, warning-free targeted lint, portability (931 tracked + one new file), and diff pass. Actual source effects run with modeled store/lifecycle state; no native scheduling, IPC advisory delivery or exported-byte claim follows.
