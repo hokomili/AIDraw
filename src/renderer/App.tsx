@@ -5356,7 +5356,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
         onAdd={() => void apply("Add palette color", [{
           kind: "pixel.palette.replace",
           palette: [...document.palette, {
-            id: `color-${document.palette.length}`,
+            id: createId("color"),
             name: `Color ${document.palette.length}`,
             color: "#ff6b7a",
           }],

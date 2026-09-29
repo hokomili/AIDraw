@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Palette Add identities
+
+New palette colors use the shared ID generator rather than the palette's current length, so deletion/reordering or imported entry IDs cannot cause the ordinary Add command to reuse a surviving length-derived ID. Appending still uses the canonical revision-bound palette transaction and preserves existing indexed artwork and frame overrides.
+
 ### Palette focus recovery ownership
 
 A removed swatch permits one immediate focus recovery to the selected swatch only while focus is on the document body. If another control already owns focus, the recovery request is retired so a later palette refresh cannot steal focus.
@@ -1203,3 +1207,5 @@ September 29 linked exposure writes: six new direct/transitive and whole-transac
 September 29 thumbnail sampler reuse: 21 existing focused sampler/bitmap/frame-thumbnail checks pass after replacing the full-lifetime decoded-chunk reader with the shared one-chunk-row cache. Exact thumbnail sample positions, clipped borders, links, palettes, nested opacity and lifecycle results remain. Typecheck, targeted lint, portability (904 tracked), and diff checks pass. This reduces retained decoded-source reachability by design, without a measured heap/frame-time or native acceptance claim; no predecessor defect count is assigned to this resource improvement.
 
 September 29 palette focus retirement: one new delayed-refresh regression fails on predecessor ba1ba0e; six recovery/ownership controls pass. All 41 focused palette focus/navigation/control checks pass after retiring a disconnected swatch's request before checking the new focus owner. Typecheck, targeted lint, portability (904 tracked), and diff checks pass. This is source lifecycle evidence; native focus remains deferred.
+
+September 29 palette Add identity: two new actual-callback regressions fail on predecessor 3cf0ae9 after an earlier deletion or an imported length-derived ID. Twenty-nine focused palette callback/core/control checks pass after using generated IDs, including schema/migration, exact artwork Undo/Redo, repeated additions, indexed cel/stamp preservation and frame-override extension. Typecheck caught a test-only document type name, corrected before passing; targeted lint, portability (904 tracked + one new file), and diff checks pass. Native interaction remains deferred.
