@@ -69,7 +69,7 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
   });
 
   const navigate = (event: KeyboardEvent<HTMLButtonElement>, frameId: string, layerId: string) => {
-    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.shiftKey) return;
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.shiftKey || (event.ctrlKey && event.metaKey)) return;
     const next = exposureNavigationTarget(event.key, { frame: sprite.frameIds.indexOf(frameId), layer: layers.findIndex((layer) => layer.id === layerId) }, sprite.frameIds.length, layers.length, event.ctrlKey || event.metaKey);
     if (!next) return;
     event.preventDefault(); event.stopPropagation();
@@ -84,7 +84,7 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
   };
 
   return <section className="cel-exposure-panel" aria-label="Cel exposure grid" onKeyDown={(event) => {
-    if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault(); event.stopPropagation(); onClose();
   }}>
     <header>

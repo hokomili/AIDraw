@@ -79,4 +79,14 @@ describe('timeline keyboard event ownership', () => {
     }
     const close = key('Escape'); f.grid.props.onKeyDown(close as any); expect(f.onClose).toHaveBeenCalledOnce(); expect(close.stopPropagation).toHaveBeenCalledOnce();
   });
+  it('leaves combined Control+Command grid navigation and shifted Escape unclaimed', () => {
+    const f = fixture();
+    for (const name of ['Home', 'End']) {
+      const event = key(name, { ctrlKey: true, metaKey: true }); f.cells[0].props.onKeyDown(event);
+      expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled();
+    }
+    expect(f.onSelect).not.toHaveBeenCalled();
+    const close = key('Escape', { shiftKey: true }); f.grid.props.onKeyDown(close as any);
+    expect(f.onClose).not.toHaveBeenCalled(); expect(close.preventDefault).not.toHaveBeenCalled();
+  });
 });
