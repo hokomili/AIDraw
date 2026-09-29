@@ -11,11 +11,13 @@ export interface GifInspection {
   height: number;
   frameCount: number;
   patchPixels: number;
+  repeatCount?: number;
 }
 
 export interface DecodedGifFrame {
   dims: { width: number; height: number; top: number; left: number };
   delay?: number;
+  delayWasDefaulted?: boolean;
   disposalType?: number;
   patch: Uint8ClampedArray;
 }
@@ -69,13 +71,20 @@ export function inspectGif(bytes: Uint8Array): GifInspection {
   if (!width || !height || width > MAX_GIF_DIMENSION || height > MAX_GIF_DIMENSION || width * height > MAX_GIF_PIXELS) throw new Error(`GIF logical screen ${width}×${height} exceeds AIDraw's 8192px/16MP import limit.`);
   const packed = bytes[10]; let offset = 13;
   if (packed & 0x80) offset = skipBytes(bytes, offset, 3 * 2 ** ((packed & 0x07) + 1));
-  let frameCount = 0; let patchPixels = 0; let trailer = false;
+  let frameCount = 0; let patchPixels = 0; let trailer = false; let repeatCount: number | undefined;
   while (offset < bytes.length) {
     const marker = bytes[offset]; offset += 1;
     if (marker === 0x00) continue;
     if (marker === 0x3b) { trailer = true; break; }
     if (marker === 0x21) {
-      if (offset >= bytes.length) throw new Error('GIF extension label is truncated.'); offset += 1; offset = skipSubBlocks(bytes, offset); continue;
+      if (offset >= bytes.length) throw new Error('GIF extension label is truncated.');
+      const label = bytes[offset++]; const end = skipSubBlocks(bytes, offset);
+      if (label === 0xff && offset + 16 < end && bytes[offset] === 11
+        && new TextDecoder('ascii').decode(bytes.subarray(offset + 1, offset + 12)) === 'NETSCAPE2.0'
+        && bytes[offset + 12] === 3 && bytes[offset + 13] === 1 && bytes[offset + 16] === 0) {
+        repeatCount = uint16(bytes, offset + 14);
+      }
+      offset = end; continue;
     }
     if (marker !== 0x2c) throw new Error(`GIF contains an unknown block marker 0x${marker.toString(16).padStart(2, '0')}.`);
     if (offset + 9 > bytes.length) throw new Error('GIF image descriptor is truncated.');
@@ -89,7 +98,7 @@ export function inspectGif(bytes: Uint8Array): GifInspection {
   }
   if (!trailer) throw new Error('GIF trailer is missing.');
   if (!frameCount) throw new Error('GIF contains no image frames.');
-  return { width, height, frameCount, patchPixels };
+  return { width, height, frameCount, patchPixels, ...(repeatCount === undefined ? {} : { repeatCount }) };
 }
 
 function isParsedGifImageFrame(value: unknown): value is ParsedGifImageFrame {
@@ -233,6 +242,7 @@ export function visitDecodedGifFrames(
     const frame: DecodedGifFrame = {
       dims: { width: descriptor.width, height: descriptor.height, top: descriptor.top, left: descriptor.left },
       patch,
+      delayWasDefaulted: !candidate.gce?.delay,
     };
     if (candidate.gce) {
       frame.delay = (candidate.gce.delay || 10) * 10;

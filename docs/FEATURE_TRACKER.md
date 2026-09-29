@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+GIF pixel import now reports repeat-policy loss and its existing 100 ms missing/zero-delay fallback, with explicit refusal above the canonical frame-duration ceiling. Five predecessor import regressions and 86 focused passing checks cover exact controls, retained bytes/pixels and Buffer/Uint8Array inspection. Feature statuses and broader acceptance remain unchanged.
+
 APNG pixel import now reports discarded finite repeat limits and normalized delays, retaining source bytes, and explicitly refuses frames beyond the existing 60,000 ms limit. Five predecessor regressions and 89 passing focused checks cover timing, exact controls, bytes and pixels. Feature status and native/producer acceptance remain unchanged.
 
 Illustration APNG now honors Once with a one-play count and valid updated CRC, while retaining Loop/Ping-pong repeat and single-sample static output. One predecessor failure and 43 focused passing exporter checks cover metadata, parser integrity and pixels. Native/external-viewer acceptance and feature statuses remain unchanged.

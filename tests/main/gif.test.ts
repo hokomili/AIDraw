@@ -29,6 +29,14 @@ describe('bounded GIF inspection', () => {
     expect(inspectGif(minimalGif())).toEqual({ width: 1, height: 1, frameCount: 1, patchPixels: 1 });
   });
 
+  it.each([0, 2])('reads repeat count %s from both Buffer and plain Uint8Array inputs', (repeat) => {
+    const encoder = GIFEncoder();
+    encoder.writeFrame(Uint8Array.from([0]), 1, 1, { palette: [[255, 0, 0]], delay: 100, repeat }); encoder.finish();
+    const bytes = Buffer.from(encoder.bytes());
+    expect(inspectGif(bytes).repeatCount).toBe(repeat);
+    expect(inspectGif(Uint8Array.from(bytes)).repeatCount).toBe(repeat);
+  });
+
   it('rejects huge logical screens, out-of-bounds frames, and truncated sub-blocks', () => {
     expect(() => inspectGif(minimalGif(9_000, 1))).toThrow('8192px/16MP');
     const outside = minimalGif(); outside[23] = 1; expect(() => inspectGif(outside)).toThrow('exceeds the logical screen');

@@ -314,20 +314,28 @@ export function importGifBytes(bytes: Buffer, name: string): ImportResult {
   visitCompositedGifFrames(decodeFrames, width, height, (rgba) => planner.addFrame(rgba));
   const exactPlan = planner.finish(); if (exactPlan) document.palette = structuredClone(exactPlan.palette);
   const layerId = sprite.layerIds[0]; const firstFrameId = sprite.frameIds[0]; const firstCel = Object.values(sprite.cels)[0];
+  let defaultedDelayCount = 0;
   visitCompositedGifFrames(decodeFrames, width, height, (rgba, index, frame) => {
+    const durationMs = Math.max(10, frame.delay || 100);
+    if (durationMs > 60_000) throw new Error(`GIF frame ${index + 1} duration ${durationMs.toLocaleString('en-US')} ms exceeds the 60,000 ms sprite-frame limit.`);
+    if (frame.delayWasDefaulted) defaultedDelayCount += 1;
     const changes = exactPlan
       ? exactAnimationFrameChanges(rgba, width, height, exactPlan.frames[index], exactPlan.alphaThreshold)
       : quantizeRgbaToPalette(rgba, width, height, document.palette, { alphaThreshold: document.conversionDefaults.alphaThreshold, dithering: document.conversionDefaults.dithering, includeTransparent: true });
     if (index === 0) {
-      sprite.frames[firstFrameId].durationMs = Math.max(10, frame.delay || 100); writePixels(firstCel, changes); setImportedFramePalette(sprite, firstFrameId, exactPlan, index); return;
+      sprite.frames[firstFrameId].durationMs = durationMs; writePixels(firstCel, changes); setImportedFramePalette(sprite, firstFrameId, exactPlan, index); return;
     }
     const timestamp = nowIso(); const frameId = createId('frame'); const celId = createId('cel'); sprite.frameIds.push(frameId);
-    sprite.frames[frameId] = { id: frameId, revision: 0, name: `Frame ${index + 1}`, createdAt: timestamp, updatedAt: timestamp, createdBy: HUMAN_ACTOR.id, durationMs: Math.max(10, frame.delay || 100) };
+    sprite.frames[frameId] = { id: frameId, revision: 0, name: `Frame ${index + 1}`, createdAt: timestamp, updatedAt: timestamp, createdBy: HUMAN_ACTOR.id, durationMs };
     sprite.cels[celId] = { id: celId, revision: 0, name: `Pixels · Frame ${index + 1}`, createdAt: timestamp, updatedAt: timestamp, createdBy: HUMAN_ACTOR.id, layerId, frameId, chunks: {} };
     writePixels(sprite.cels[celId], changes); setImportedFramePalette(sprite, frameId, exactPlan, index);
   });
   const source = imageAsset(`${name} source`, 'image/gif', bytes); document.assets[source.id] = source; document.dirty = true;
-  return { documents: [document], warnings: exactPlan ? [] : [ANIMATION_PALETTE_FALLBACK_WARNING] };
+  const warnings: string[] = [];
+  if (inspected.frameCount > 1 && inspected.repeatCount !== 0) warnings.push('GIF repeat settings are not retained by the imported sprite, which uses looping playback. The original source is embedded.');
+  if (defaultedDelayCount) warnings.push(`${defaultedDelayCount} GIF frame${defaultedDelayCount === 1 ? '' : 's'} with a missing or zero delay used the 100 ms import default. The original source is embedded.`);
+  if (!exactPlan) warnings.push(ANIMATION_PALETTE_FALLBACK_WARNING);
+  return { documents: [document], warnings };
 }
 
 async function importSpriteSheet(bytes: Buffer, name: string, filePath: string): Promise<ImportResult> {

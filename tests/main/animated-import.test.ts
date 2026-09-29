@@ -278,6 +278,46 @@ function assertImported(result: ReturnType<typeof importGifBytes> | NonNullable<
 
 describe('animated pixel import', () => {
   it('round-trips GIF frames, delays, transparency, and source retention', async () => { const { document } = animatedFixture(); const artifact = await exportDocument(document, 'gif'); assertImported(importGifBytes(artifact.data, 'GIF round trip')); });
+  function playbackGif(repeat = 0, delay = 80): Buffer {
+    const encoder = GIFEncoder(); const palette = [[255, 0, 0], [0, 255, 0]];
+    encoder.writeFrame(Uint8Array.from([0]), 1, 1, { palette, delay, repeat });
+    encoder.writeFrame(Uint8Array.from([1]), 1, 1, { palette, delay: 170 });
+    encoder.finish(); return Buffer.from(encoder.bytes());
+  }
+
+  it.each([-1, 2])('reports GIF repeat policy %s that imported sprites cannot retain', (repeat) => {
+    const bytes = playbackGif(repeat); const result = importGifBytes(bytes, 'Finite GIF');
+    expect(result.warnings).toContainEqual(expect.stringMatching(/GIF repeat.*not retained.*source is embedded/));
+    expect(Object.values(result.documents[0].assets)[0].data).toBe(bytes.toString('base64'));
+    expect(renderedFrames(result).map((frame) => Array.from(frame))).toEqual([[255, 0, 0, 255], [0, 255, 0, 255]]);
+  });
+
+  it.each(['zero', 'absent'] as const)('reports a %s GIF delay defaulted to 100 ms', (kind) => {
+    let bytes = playbackGif(0, 0);
+    if (kind === 'absent') {
+      const offset = bytes.indexOf(Buffer.from([0x21, 0xf9, 4])); expect(offset).toBeGreaterThan(0);
+      bytes = Buffer.concat([bytes.subarray(0, offset), bytes.subarray(offset + 8)]);
+    }
+    const result = importGifBytes(bytes, 'Default GIF timing');
+    expect(result.warnings).toContainEqual(expect.stringMatching(/1 GIF frame.*missing or zero delay.*100 ms/));
+    const document = result.documents[0]; if (document.kind !== 'pixel') throw new Error('Expected pixel');
+    const sprite = document.pixelAssets[document.activeAssetId]; if (sprite.type !== 'sprite') throw new Error('Expected sprite');
+    expect(sprite.frameIds.map((id) => sprite.frames[id].durationMs)).toEqual([100, 170]);
+    expect(Object.values(document.assets)[0].data).toBe(bytes.toString('base64'));
+  });
+
+  it('retains exact 10 ms GIF delays without playback warnings', () => {
+    const result = importGifBytes(playbackGif(0, 10), 'Exact GIF timing');
+    expect(result.warnings).toEqual([]);
+    const document = result.documents[0]; if (document.kind !== 'pixel') throw new Error('Expected pixel');
+    const sprite = document.pixelAssets[document.activeAssetId]; if (sprite.type !== 'sprite') throw new Error('Expected sprite');
+    expect(sprite.frameIds.map((id) => sprite.frames[id].durationMs)).toEqual([10, 170]);
+  });
+
+  it('refuses a GIF frame longer than the canonical sprite duration limit', () => {
+    expect(() => importGifBytes(playbackGif(0, 61_000), 'Long GIF frame')).toThrow(/GIF frame 1.*61,000 ms.*60,000 ms/);
+  });
+
   it('round-trips APNG frames, delays, transparency, and source retention', async () => { const { document } = animatedFixture(); const artifact = await exportDocument(document, 'apng'); const imported = importApngBytes(artifact.data, 'APNG round trip'); expect(imported).toBeTruthy(); assertImported(imported!); });
 
   it.each([1, 3])('reports the APNG %s-play limit that the sprite cannot retain', async (plays) => {
