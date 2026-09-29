@@ -41,14 +41,25 @@ function fixture(kind: 'sprite' | 'tilemap', collapsed = false) {
   const nodes = new Map(flattenedLayers.map(({ entry }) => [entry.id, { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }]));
   const layerButtons = { current: new Map<string, unknown>() }; const setSelected = vi.fn();
   const deletionLifetime = { current: { mounted: true, pending: false } }; let live = document;
-  const context = { document, asset, flattenedLayers, layerButtons, setSelected, deletionLifetime, useEditorStore: { getState: () => ({ snapshot: { activeDocument: live } }) } };
+  const setCollapsedLayerIds = vi.fn<(update: (current: Set<string>) => Set<string>) => void>();
+  const context = { document, asset, flattenedLayers, collapsedLayerIds: new Set(collapsed ? ['group'] : []), setCollapsedLayerIds, layerButtons, setSelected, deletionLifetime, useEditorStore: { getState: () => ({ snapshot: { activeDocument: live } }) } };
+  setCollapsedLayerIds.mockImplementation((update) => { context.collapsedLayerIds = update(context.collapsedLayerIds); });
   for (const [id, node] of nodes) evaluate(refHandler, { layer: { id }, layerButtons })(node);
+  const render = () => {
+    context.flattenedLayers = flattenLayerTree<PixelLayer | TilemapLayer>(asset.layers, asset.layerIds, context.collapsedLayerIds);
+    const shown = new Set(context.flattenedLayers.map(({ entry }) => entry.id));
+    for (const [id, node] of nodes) if (!shown.has(id)) { node.isConnected = false; evaluate(refHandler, { layer: { id }, layerButtons })(null); }
+    for (const { entry } of context.flattenedLayers) {
+      const node = nodes.get(entry.id) ?? { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() };
+      node.isConnected = true; nodes.set(entry.id, node); evaluate(refHandler, { layer: entry, layerButtons })(node);
+    }
+  };
   const navigateLayer = evaluate(action, context);
   const press = (key: string, id: string, patch: Record<string, unknown> = {}) => {
     const node = nodes.get(id); const event = { key, target: node, currentTarget: node, defaultPrevented: false, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...patch };
     evaluate(keyHandler, { layer: { id }, navigateLayer })(event); return event;
   };
-  return { ...context, leaf, nodes, press, setLive(value: typeof document) { live = value; } };
+  return { ...context, leaf, nodes, press, render, collapsed: () => context.collapsedLayerIds, setLive(value: typeof document) { live = value; } };
 }
 
 describe('sprite and map layer keyboard navigation', () => {
@@ -70,6 +81,27 @@ describe('sprite and map layer keyboard navigation', () => {
       f.press('ArrowUp', 'upper'); expect(f.setSelected).toHaveBeenLastCalledWith('upper');
       expect(f.setSelected.mock.calls.flat()).not.toContain(f.leaf.id);
     });
+    it(`${kind} expands, enters, returns to and collapses a group through Left/Right`, () => {
+      const f = fixture(kind, true); const before = structuredClone(f.document);
+      f.press('ArrowRight', 'group'); expect(f.collapsed().has('group')).toBe(false); expect(f.setSelected).toHaveBeenLastCalledWith('group');
+      f.render(); f.press('ArrowRight', 'group'); expect(f.setSelected).toHaveBeenLastCalledWith(f.leaf.id); expect(f.nodes.get(f.leaf.id)!.focus).toHaveBeenCalledOnce();
+      f.press('ArrowLeft', f.leaf.id); expect(f.setSelected).toHaveBeenLastCalledWith('group');
+      f.press('ArrowLeft', 'group'); expect(f.collapsed().has('group')).toBe(true); expect(f.setSelected).toHaveBeenLastCalledWith('group');
+      f.render(); expect(f.layerButtons.current.has(f.leaf.id)).toBe(false); expect(f.document).toEqual(before);
+    });
+    it(`${kind} keeps root/leaf edges in place without changing disclosure`, () => {
+      const f = fixture(kind); f.press('ArrowLeft', 'upper'); expect(f.setSelected).toHaveBeenLastCalledWith('upper');
+      f.press('ArrowRight', f.leaf.id); expect(f.setSelected).toHaveBeenLastCalledWith(f.leaf.id);
+      expect(f.setCollapsedLayerIds).not.toHaveBeenCalled();
+    });
+    it(`${kind} selects the parent of a collapsed nested group`, () => {
+      const f = fixture(kind);
+      const nested = { ...f.asset.layers.group, id: 'nested', parentId: 'group', childIds: [f.leaf.id] };
+      f.asset.layers.nested = nested; f.asset.layers.group.childIds = [nested.id]; f.leaf.parentId = nested.id;
+      f.setCollapsedLayerIds(() => new Set([nested.id])); f.render();
+      f.press('ArrowLeft', nested.id); expect(f.setSelected).toHaveBeenLastCalledWith('group');
+      expect(f.collapsed().has(nested.id)).toBe(true);
+    });
   }
   it.each(['ctrlKey', 'metaKey', 'altKey', 'shiftKey', 'defaultPrevented', 'composing', 'descendant', 'unhandled'])('leaves %s input owned by its existing handler', (condition) => {
     const f = fixture('sprite');
@@ -88,8 +120,8 @@ describe('sprite and map layer keyboard navigation', () => {
     f.setLive(live); f.press('ArrowDown', 'upper'); expect(f.setSelected).not.toHaveBeenCalled();
   });
   it('advertises the fixed keys on layer buttons and in the pixel shortcut guide', () => {
-    expect(shortcuts).toBe('ArrowUp ArrowDown Home End');
-    expect(shortcutSections('pixel').flatMap((section) => section.entries).find((entry) => entry.id === 'pixel-layers')).toMatchObject({ keys: ['Arrow Up / Down', 'Home / End'] });
+    expect(shortcuts).toBe('ArrowUp ArrowDown ArrowLeft ArrowRight Home End');
+    expect(shortcutSections('pixel').flatMap((section) => section.entries).find((entry) => entry.id === 'pixel-layers')).toMatchObject({ keys: ['Arrow Up / Down', 'Home / End', 'Arrow Left / Right'] });
     expect(shortcutSections('illustration').flatMap((section) => section.entries).some((entry) => entry.id === 'pixel-layers')).toBe(false);
   });
 });
