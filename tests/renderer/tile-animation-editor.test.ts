@@ -208,7 +208,7 @@ describe('selected-tile animation editor presentation', () => {
     expect(component).toContain('Math.min(frame.durationMs, 2_147_483_647)');
     expect(component).toContain("window.matchMedia?.('(prefers-reduced-motion: reduce)').matches");
     expect(component).toContain('moveTileAnimationFrame(animation, fromIndex, toIndex)');
-    expect(app.includes('<TileAnimationEditor key={`${document.id}:${tileset.id}:${selectedTile.id}`} document={document} tileset={tileset} tile={selectedTile}')).toBe(true);
+    expect(app.includes('<TileAnimationEditor key={JSON.stringify([document.id, tileset.id, selectedTile.id])} document={document} tileset={tileset} tile={selectedTile}')).toBe(true);
     expect(app).toContain('onChange={(animation, label) => updateTile({ animation }, label)}');
     expect(app).toContain('expectedRevision: tileset.revision');
     expect(app).toContain('expectedSpriteDependencies');

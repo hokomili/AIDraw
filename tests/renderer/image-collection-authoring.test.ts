@@ -264,7 +264,7 @@ describe('image-collection authoring surface', () => {
     expect(app).toContain('The selected source or unused-reference proof changed.');
     expect(app).toContain('Remove unused image-collection source');
     expect(app).toContain('Remove unused tile {effectiveSelectedTileId}');
-    expect(app).toContain('return <TilesetPanel key={`${document.id}:${asset.id}`}');
+    expect(app).toContain('return <TilesetPanel key={JSON.stringify([document.id, asset.id])}');
     expect(app).toContain('<AssetsPanel key={document.id} document={document} />');
     expect(app).toContain('availableTileIds={collectionTileIds}');
     expect(app).toContain('sprite={selectedSource?.sprite');

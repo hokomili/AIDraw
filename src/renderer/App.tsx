@@ -4345,7 +4345,7 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
     setSelected(objectId);
   };
   if (asset.type === "tileset")
-    return <TilesetPanel key={`${document.id}:${asset.id}`} document={document} tileset={asset} />;
+    return <TilesetPanel key={JSON.stringify([document.id, asset.id])} document={document} tileset={asset} />;
   return (
     <>
       <div className="asset-heading">
@@ -5098,7 +5098,7 @@ function TilesetPanel({
         <label className="field"><span>Painting probability</span><ConfirmedNumberInput key={`${document.id}:${tileset.id}:${effectiveSelectedTileId}:probability`} aria-label={`Tile ${effectiveSelectedTileId} painting probability`} min={0} step={0.05} value={selectedTile.probability} onCommit={(probability) => updateTile({ probability }, "Change tile probability")} /></label>
         <label className="field"><span>Random variant group</span><ConfirmedTextInput key={`${document.id}:${tileset.id}:${effectiveSelectedTileId}:variant`} aria-label={`Tile ${effectiveSelectedTileId} random variant group`} maxLength={100} allowEmpty value={String(selectedTile.properties[TILE_VARIANT_GROUP_PROPERTY] ?? "")} placeholder="e.g. grass" onCommit={(group) => { const properties = { ...selectedTile.properties }; if (group) properties[TILE_VARIANT_GROUP_PROPERTY] = group; else delete properties[TILE_VARIANT_GROUP_PROPERTY]; return updateTile({ properties }, "Change random variant group"); }} /><small>{selectedVariantCandidates.length || 1} weighted tile variant{(selectedVariantCandidates.length || 1) === 1 ? "" : "s"} share this group.</small></label>
         <TileVariantPreview document={document} tileset={tileset} selectedTileId={effectiveSelectedTileId} group={selectedVariantGroup} candidates={selectedVariantCandidates} onSelect={(tileId) => { setSelectedTileId(tileId); setSelectedCollisionIds([]); }} />
-        <TileAnimationEditor key={`${document.id}:${tileset.id}:${selectedTile.id}`} document={document} tileset={tileset} tile={selectedTile} tileCount={tileCount} availableTileIds={collectionTileIds} onChange={(animation, label) => updateTile({ animation }, label)} />
+        <TileAnimationEditor key={JSON.stringify([document.id, tileset.id, selectedTile.id])} document={document} tileset={tileset} tile={selectedTile} tileCount={tileCount} availableTileIds={collectionTileIds} onChange={(animation, label) => updateTile({ animation }, label)} />
         <CustomPropertyEditor
           key={`${document.id}:${tileset.id}:${effectiveSelectedTileId}:tile-properties`}
           title="Custom properties"

@@ -276,7 +276,7 @@ export function TileAnimationEditor({ document, tileset, tile, tileCount, availa
   };
   return (
     <TileAnimationFrameManager
-      key={`${document.id}:${tileset.id}:${tile.id}`}
+      key={JSON.stringify([document.id, tileset.id, tile.id])}
       tileId={tile.id}
       animation={tile.animation}
       tileCount={tileCount}
