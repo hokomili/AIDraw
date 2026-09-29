@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Shortcut-capture event and session ownership
+
+Each editable shortcut capture owns one distinct session. Tab/Shift+Tab cancel capture while preserving native focus movement; blur cancels only its own still-current session. Plain Escape consumes its event and cancels without closing the guide. Handled, composing, repeated and modified-Escape events remain unclaimed. A successful assignment retires the session synchronously, while a conflict retains it for explicit correction. Later or same-action reopened captures reject older callbacks. Close is one-time, and layout cleanup retires capture/reset/search callbacks. Existing allowed chords, conflicts, remapping schema and preference persistence are unchanged.
+
 ### All documents label typeahead
 
 While focus is in All documents, printable characters search explicit document/action labels and move focus without activating an item. Typing within 700 ms extends a prefix; repeating one letter cycles matching labels, a pause starts a fresh search, and an unmatched prefix falls back to its latest character. Matching trims leading space, normalizes Unicode to NFC and ignores case; query growth is bounded. Unmatched printable input is consumed to prevent tool shortcuts from changing the editor behind the menu. Shift permits uppercase characters while modified navigation, Ctrl/Meta/Alt, composition and handled events remain unclaimed. Enter, Space and Tab retain native behavior. Opening/closing and nonprintable navigation clear the search. The shortcut guide and menu description expose the route; labels exclude status/activity badges.
@@ -684,3 +688,6 @@ September 29 All documents opening focus: 31 focused workspace-navigation/docume
 
 
 September 29 All documents label typeahead: 42 distinct focused workspace-navigation/document-tab/popover/shortcut-guide checks pass, with typecheck/lint and portability (834 tracked). Two predecessor cases reproduce missing letter focus and unclaimed unmatched typing; uppercase and native-key assertions follow those first failures. Added pure cases cover prefix continuation, repeated-letter cycling, pause/fallback, Unicode, wrap and no matches. Extracted actual-handler cases verify focus-only consumption; the guide adds the route. Native keyboard/IME/focus/accessibility and global event delivery remain deferred; no document mutation or remapping schema changes.
+
+
+September 29 shortcut-capture ownership: 24 distinct focused capture/guide/common-preference checks pass, plus typecheck/lint. Eight predecessor cases reproduce two Tab traps, handled-input consumption, repeated assignment, old-action mutation, blur failure, repeated Close and post-cleanup mutations. Several stop before later assertions, including the handled/composing/repeat/Escape matrix. Added cases cover same-action reopening and conflict correction. Source callbacks and modeled hooks establish no native key/IME/focus or restart-persistence acceptance.
