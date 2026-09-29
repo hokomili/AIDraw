@@ -325,7 +325,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const gestureEpochRef = useRef(0);
   const gestureContextRef = useRef<PixelGestureContext | undefined>(undefined);
   const mountedRef = useRef(true);
-  const { frameId, playing, playDirection, playbackIntent, readPlaying, propertiesDraft, update: updateTimeline } = useSpriteTimeline(JSON.stringify([document.id, document.activeAssetId, sprite?.id]), sprite?.frameIds ?? []);
+  const { frameId, playing, playDirection, playbackIntent, readPlaying, readFrameId, propertiesDraft, update: updateTimeline } = useSpriteTimeline(JSON.stringify([document.id, document.activeAssetId, sprite?.id]), sprite?.frameIds ?? []);
   const setFrameId = useCallback((frameId: string | undefined) => updateTimeline({ frameId }), [updateTimeline]);
   const setPlaying = (playing: boolean) => updateTimeline({ playing });
   const setPlayDirection = useCallback((playDirection: 1 | -1) => updateTimeline({ playDirection }), [updateTimeline]);
@@ -2046,10 +2046,14 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     setPlaying(true);
   };
 
-  const beginFrameCreation = () => {
-    if (!sprite || !frameActions.isCurrent() || frameCreationRef.current?.owner === frameActions) return;
+  const isCurrentFrameSource = () => {
+    if (!sprite || !frameActions.isCurrent() || readFrameId() !== activeFrameId) return false;
     const current = useEditorStore.getState().snapshot?.activeDocument;
-    if (current?.kind !== 'pixel' || current.pixelAssets[sprite.id] !== sprite) return;
+    return current?.kind === 'pixel' && current.pixelAssets[sprite.id] === sprite;
+  };
+
+  const beginFrameCreation = () => {
+    if (!isCurrentFrameSource() || frameCreationRef.current?.owner === frameActions) return;
     const request = { owner: frameActions };
     setFrameCreation(request);
     const acceptSelection = beginFrameAction();
@@ -2087,14 +2091,14 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const deleteFrame = async () => {
-    if (!sprite || !activeFrameId || sprite.frameIds.length <= 1) return;
+    if (!sprite || !activeFrameId || sprite.frameIds.length <= 1 || !isCurrentFrameSource()) return;
     const acceptSelection = beginFrameAction();
     const index = sprite.frameIds.indexOf(activeFrameId); const nextFrame = sprite.frameIds[index + 1] ?? sprite.frameIds[index - 1];
     if (await apply('Delete frame', [{ kind: 'pixel.frame.delete', spriteId: sprite.id, frameId: activeFrameId, expectedRevision: sprite.revision }]) && acceptSelection()) setFrameId(nextFrame);
   };
 
   const moveFrame = async (direction: -1 | 1) => {
-    if (!sprite || !activeFrameId) return;
+    if (!sprite || !activeFrameId || !isCurrentFrameSource()) return;
     const index = sprite.frameIds.indexOf(activeFrameId); const target = index + direction; if (target < 0 || target >= sprite.frameIds.length) return;
     beginFrameAction();
     const next = reorderPixelFrame(sprite, activeFrameId, direction);
@@ -2102,7 +2106,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const toggleCelLink = async () => {
-    if (!sprite || !activeFrameId) return;
+    if (!sprite || !activeFrameId || !isCurrentFrameSource()) return;
     const rawCels = Object.values(sprite.cels).filter((cel) => cel.frameId === activeFrameId); const linked = rawCels.some((cel) => Boolean(cel.linkedToCelId));
     let operation: CanvasOperation;
     try { operation = planSpriteFrameCelLink(sprite, activeFrameId, !linked); }
@@ -2125,14 +2129,14 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const togglePaletteOverride = async () => {
-    if (!sprite || !activeFrameId) return;
+    if (!sprite || !activeFrameId || !isCurrentFrameSource()) return;
     beginFrameAction();
     const next = setPixelFramePaletteOverride(sprite, activeFrameId, pixelFramePaletteOverride(sprite, activeFrameId) ? undefined : document.palette);
     await apply(pixelFramePaletteOverride(next, activeFrameId) ? 'Enable frame palette' : 'Use document palette', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }], document.revision);
   };
 
   const changeOverrideColor = async (color: string) => {
-    if (!sprite || !activeFrameId) return;
+    if (!sprite || !activeFrameId || !isCurrentFrameSource()) return;
     const currentPalette = pixelFramePaletteOverride(sprite, activeFrameId);
     if (!currentPalette?.[pixelIndex]) return;
     const currentColor = currentPalette[pixelIndex].color;

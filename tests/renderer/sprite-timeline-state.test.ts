@@ -19,6 +19,21 @@ afterEach(() => { hooks.layout?.cleanup(); hooks.stored = undefined; hooks.playb
 const draft = (frameId: string) => ({ frameId, frameRevision: 0, durationMs: 100, name: `Frame ${frameId}` });
 
 describe('sprite timeline visit state', () => {
+  it('exposes immediate frame choices and the rendered fallback after deletion', () => {
+    const timeline = useSpriteTimeline('sprite', ['a', 'b']);
+    expect(timeline.readFrameId()).toBe('a'); timeline.update({ frameId: 'b' }); expect(timeline.readFrameId()).toBe('b');
+    timeline.update({ playing: true }); expect(timeline.readFrameId()).toBe('b');
+    const removed = useSpriteTimeline('sprite', ['a']); expect(removed.readFrameId()).toBe('a');
+    removed.update({ frameId: undefined }); expect(removed.readFrameId()).toBe('a');
+  });
+
+  it('retires frame readers on a scope switch, return and unmount', () => {
+    const old = useSpriteTimeline('sprite-a', ['a', 'b']); old.update({ frameId: 'b' });
+    const other = useSpriteTimeline('sprite-b', ['a', 'b']); expect(old.readFrameId()).toBeUndefined();
+    const returned = useSpriteTimeline('sprite-a', ['a', 'b']); expect(returned.readFrameId()).toBe('a');
+    expect(old.readFrameId()).toBeUndefined(); expect(other.readFrameId()).toBeUndefined();
+    hooks.layout.cleanup(); expect(returned.readFrameId()).toBeUndefined();
+  });
   it('starts paused and retains the current frame and dialog through ordinary revisions', () => {
     const first = useSpriteTimeline('document-a/sprite-a', ['frame-a', 'frame-b', 'frame-c']);
     expect(first).toMatchObject({ frameId: 'frame-a', playing: false, playDirection: 1 });
