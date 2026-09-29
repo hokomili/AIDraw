@@ -179,7 +179,7 @@ export function TileAnimationFrameManager({
   const hasActiveDraft = () => [...draftReaders.current.values()].some((read) => read());
   const fieldsAreClear = () => {
     if (!hasActiveDraft()) { setPageWarning(undefined); return true; }
-    setPageWarning('Finish or reset the edited value before changing pages, reordering or deleting frames.'); return false;
+    setPageWarning('Finish or reset the edited value before changing pages, adding, reordering or deleting frames.'); return false;
   };
   const registerDraft = (key: string, read: () => boolean) => {
     draftReaders.current.set(key, read);
@@ -188,6 +188,11 @@ export function TileAnimationFrameManager({
   const changePage = (next: number) => {
     if (!isCurrent() || pending || !canNavigate() || next < 0 || next > lastPageStart || next === pageStart || !fieldsAreClear()) return;
     moveFocus.current = undefined; setPageStart(next);
+  };
+  const addFrame = () => {
+    if (!isCurrent() || pending || !canNavigate() || !fieldsAreClear()) return;
+    moveFocus.current = undefined;
+    void onChange([...animation, { tileId, durationMs: 100 }], 'Add animated tile frame');
   };
   const moveFrame = async (fromIndex: number, toIndex: number, button: HTMLButtonElement) => {
     if (!isCurrent() || pending || !canNavigate() || fromIndex === toIndex || !fieldsAreClear()) return;
@@ -241,7 +246,7 @@ export function TileAnimationFrameManager({
     <div className="tile-animation-editor" aria-busy={pending}>
       <div className="section-heading tile-animation-heading">
         <span>Animation</span>
-        <button ref={addFrameButton} type="button" className="tile-animation-add" aria-label={`Add animation frame for tile ${tileId}`} disabled={pending} onClick={() => onChange([...animation, { tileId, durationMs: 100 }], 'Add animated tile frame')}><Plus aria-hidden="true" /><span>Add frame</span></button>
+        <button ref={addFrameButton} type="button" className="tile-animation-add" aria-label={`Add animation frame for tile ${tileId}`} aria-disabled={pending} onClick={addFrame}><Plus aria-hidden="true" /><span>Add frame</span></button>
       </div>
       {preview}
       {error && <p className="entry-dialog-error" role="alert">{error}</p>}

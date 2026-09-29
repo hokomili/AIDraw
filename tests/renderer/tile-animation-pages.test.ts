@@ -56,6 +56,43 @@ function fixture(count = 130) {
 }
 
 describe('tile-animation frame pages', () => {
+  it.each(['Duration (ms)', 'Tile ID', 'Existing collection tile ID'])('keeps refused %s edits intact when adding a frame', async (title) => {
+    const f = fixture(); const fieldScope = scope();
+    if (title === 'Existing collection tile ID') f.props.availableTileIds = Array.from({ length: 130 }, (_, id) => id);
+    let view = f.view();
+    const field = () => { const element = view.field(1, title); const nodes = descendants(render(fieldScope, () => (element.type as any)(element.props))); flush(fieldScope); return nodes.find((entry) => entry.type === 'input')!.props; };
+    const value = title === 'Duration (ms)' ? '250' : '2';
+    f.onChange.mockReturnValueOnce(false);
+    field().onChange({ currentTarget: { value } }); field().onBlur(); await settle();
+    expect(f.onChange).toHaveBeenCalledOnce();
+    view.button('Add animation frame for tile 0').onClick();
+    expect(f.onChange).toHaveBeenCalledOnce(); view = f.view();
+    expect(f.props.animation).toHaveLength(130); expect(field().value).toBe(value); expect(view.warning).toContain('Finish or reset');
+    field().onKeyDown(key('Escape')); view.button('Add animation frame for tile 0').onClick();
+    expect(f.onChange).toHaveBeenCalledTimes(2); expect(f.props.animation).toHaveLength(131);
+    expect(f.props.animation.at(-1)).toEqual({ tileId: 0, durationMs: 100 });
+  });
+
+  it('keeps an invalid collection ID draft after blur before Add frame', () => {
+    const f = fixture(); const fieldScope = scope(); f.props.availableTileIds = Array.from({ length: 130 }, (_, id) => id);
+    const view = f.view(); const element = view.field(1, 'Existing collection tile ID');
+    const field = () => { const nodes = descendants(render(fieldScope, () => (element.type as any)(element.props))); flush(fieldScope); return nodes.find((entry) => entry.type === 'input')!.props; };
+    field().onChange({ currentTarget: { value: '999' } }); field().onBlur();
+    view.button('Add animation frame for tile 0').onClick();
+    expect(f.onChange).not.toHaveBeenCalled(); expect(field().value).toBe('999'); expect(f.view().warning).toContain('Finish or reset');
+  });
+
+  it.each(['pending', 'navigation blocked', 'source refresh', 'unmount'])('refuses Add frame with %s', (condition) => {
+    const f = fixture(); const old = f.view();
+    if (condition === 'pending') f.props.pending = true;
+    if (condition === 'navigation blocked') f.setNavigation(false);
+    if (condition === 'source refresh') f.props.animation = [...f.props.animation];
+    const current = f.view();
+    if (condition === 'unmount') f.managerScope.cleanups.forEach((cleanup) => cleanup());
+    (condition === 'pending' ? current : old).button('Add animation frame for tile 0').onClick();
+    expect(f.onChange).not.toHaveBeenCalled();
+  });
+
   it.each([1, 65])('recovers keyboard focus after deleting the last card of %s frames', async (count) => {
     const f = fixture(count); let view = f.view(); if (count > 64) { view.button('Last tile animation page').onClick(); view = f.view(); }
     const index = count - 1; const button = f.node(index).delete; f.dom.activeElement = button;

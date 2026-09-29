@@ -78,8 +78,8 @@ describe('tile animation transaction ownership', () => {
   it('serializes add, delete, timing, ordering and drag while confirmation is pending', async () => {
     const f = fixture(); const pending = deferred(); f.onChange.mockImplementation(() => pending.promise); const view = f.render(); const add = view.button('Add animation frame for tile 0'); add.onClick(); add.onClick();
     view.button('Delete animation frame 1, tile 0').onClick({ currentTarget: { closest: () => null, ownerDocument: { activeElement: null } } }); view.button('Move animation frame 2 up').onClick({ currentTarget: { closest: () => null, ownerDocument: { activeElement: null } } }); view.button('Animation frame 1 duration in milliseconds').onCommit(250); view.handles[0].onDragStart(f.event()); view.cards[2].onDrop(f.event());
-    expect(f.onChange).toHaveBeenCalledOnce(); const busy = f.render(); expect(busy.button('Add animation frame for tile 0').disabled).toBe(true); expect(busy.button('Animation frame 1 duration in milliseconds').disabled).toBe(true);
-    pending.resolve(false); await flush(); expect(f.render().error).toMatch(/not applied/i); expect(f.render().button('Add animation frame for tile 0').disabled).toBe(false);
+    expect(f.onChange).toHaveBeenCalledOnce(); const busy = f.render(); expect(busy.button('Add animation frame for tile 0').disabled).not.toBe(true); expect(busy.button('Add animation frame for tile 0')['aria-disabled']).toBe(true); expect(busy.button('Animation frame 1 duration in milliseconds').disabled).toBe(true);
+    pending.resolve(false); await flush(); expect(f.render().error).toMatch(/not applied/i); expect(f.render().button('Add animation frame for tile 0')['aria-disabled']).toBe(false);
   });
 
   it('holds the same pending gate when a drag commits first', () => {

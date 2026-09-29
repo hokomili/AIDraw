@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Guarded tile-frame creation
+
+Add frame shares the current-source, pending, drag and unfinished-field admission used by other frame-list actions. Refused numeric and invalid collection-ID drafts remain available for correction or Escape reset before adding. Add keeps its keyboard stop and exposes pending availability; the parent still owns immediate transaction serialization.
+
 ### Persistent used tile-preview control
 
 A tile animation preview keeps its playback control after focus or activation, even if the animation becomes a single-frame or static tile. The control remains focusable with an unavailable label/state, and both current and retained callbacks refuse playback changes while fewer than two frames exist. Restoring an animation retains its prior Play/Pause choice. A fresh static preview still omits the unused control; timers, reduced motion and canonical tile metadata keep their prior behavior.
@@ -1515,3 +1519,5 @@ September 29 ping-pong intent: three predecessor cases fail on de0fae7 for a tic
 September 29 live palette preview: the new control case fails on 327e8e9 by resetting offset/transport/timer/choice after live scope changes while its renderer reader is still attached. Two further cases fail on the unchanged clock after the control-only correction, admitting interval setup and a tick in that same gap. Twenty-eight distinct focused checks pass after binding all three routes, including three new cases and the existing shared scope-guard controls. Typecheck, warning-free targeted lint, portability (931 tracked), and diff pass. Modeled scope/clock calls only; native scheduling remains deferred.
 
 September 29 tile-preview control lifetime: two predecessor source cases fail on 2ef7296 because the used/focused control disappears after one-frame/empty animation changes. Twenty-six focused checks pass after retaining it, including two new shrink/restore and old-handler cases plus existing clocks, reduced motion, tile-editor and source contracts. Typecheck, warning-free targeted lint, portability (931 tracked), and diff pass. These assert control lifetime/availability and modeled timers; native focus preservation remains deferred.
+
+September 29 tile-frame Add admission: eight predecessor manager/field cases fail on 23eb850, covering three refused field drafts, an invalid collection ID after blur, and pending/navigation/source/unmount callbacks. Fifty-five focused checks pass after correction, including those eight new cases and existing parent serialization, drag, paging and confirmation/focus controls. The pending/source callback failures are manager-level observations; the parent already independently refused pending or retired commits. Typecheck, warning-free targeted lint, portability (931 tracked), and diff pass. These are source handlers and real field drafts with modeled rendering, not native focus or engine-write evidence.
