@@ -4,12 +4,14 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
-import { createCanvas } from '@napi-rs/canvas';
+import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { HUMAN_ACTOR, IDENTITY_TRANSFORM, createId, createIllustrationDocument, createPixelDocument, createPixelTilemap, createPixelTileset, createPredecessorDefaultBitmapFont, duplicatePixelFrame, nowIso, readPixel, readTileAt, resolvePixelCel, writePixels, writeTiles, type CanvasTransaction, type GroupObject, type IllustrationLayer, type PixelLayer, type ShapeObject, type TilemapLayer } from '@aidraw/core';
 import type { TransactionTraceEntry } from '@common/contracts';
 import { MAX_TRANSACTION_SERIALIZED_BYTES } from '@common/transaction-limits';
-import { nativeSaveFileSystem, readNativeDocument, writeNativeDocument, type NativeSaveFileSystem } from '@main/persistence';
+import { materializePaintTiles, nativeSaveFileSystem, readNativeDocument, writeNativeDocument, type NativeSaveFileSystem } from '@main/persistence';
 import { editTileObject, planTileObjectCreation } from '../../src/common/tile-object-authoring';
+import { CanvasTransactionSchema, applyTransaction } from '@aidraw/core';
+import { checkpointMergeOperations } from '@common/checkpoint-merge';
 
 const temporaryPaths: string[] = [];
 afterEach(async () => { await Promise.all(temporaryPaths.splice(0).map((path) => rm(path, { recursive: true, force: true }))); });
@@ -39,6 +41,62 @@ function replaceStoredCrc(bytes: Buffer, entryName: string): Buffer {
 }
 
 describe('.aidraw persistence', () => {
+  it.each([
+    { label: 'maximum ASCII', name: 'A'.repeat(200) },
+    { label: 'maximum Unicode', name: '🎨'.repeat(100) },
+    { label: 'offset Unicode', name: `A${'🎨'.repeat(99)}Z` },
+    { label: 'ordinary control', name: 'Paint' },
+  ])('saves, reopens and merges painted layers with $label names', async ({ name }) => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-paint-name-')); temporaryPaths.push(root);
+    const document = createIllustrationDocument('Paint names'); document.artboard = { ...document.artboard, width: 64, height: 64, background: null };
+    const paint = Object.values(document.layers).find((layer) => layer.type === 'paint')!; paint.name = name;
+    paint.strokes.push({ id: 'blue-line', actorId: HUMAN_ACTOR.id, points: [{ x: 12, y: 16, pressure: 1 }, { x: 28, y: 16, pressure: 1 }], color: '#3366cc', size: 12, opacity: 1, hardness: 1, flow: 1, mode: 'paint', preset: 'hard-round' });
+    const path = await writeNativeDocument(join(root, 'drawing'), document, '1.0.0');
+    for (const appended of [false, true]) {
+      if (appended) {
+        paint.strokes.push({ ...structuredClone(paint.strokes[0]), id: 'green-line', points: [{ x: 12, y: 32, pressure: 1 }, { x: 28, y: 32, pressure: 1 }], color: '#00ff00' });
+        await writeNativeDocument(path, document, '1.0.0');
+      }
+      const loaded = await readNativeDocument(path); if (loaded.document.kind !== 'illustration') throw new Error('Expected illustration');
+      const saved = loaded.document.layers[paint.id]; if (saved.type !== 'paint') throw new Error('Expected paint layer');
+      expect(saved.name).toBe(name); expect(paint.name).toBe(name); expect(saved.strokes).toEqual(paint.strokes);
+      expect(saved.tileCache?.strokeCount).toBe(appended ? 2 : 1); expect(saved.tileAssetIds).toEqual(paint.tileAssetIds);
+      expect(Object.keys(saved.tileAssetIds)).toEqual(['0,0']);
+      const target = createIllustrationDocument('Merge painted layer');
+      const transaction = CanvasTransactionSchema.parse({ id: createId('tx'), clientOperationId: createId('op'), documentId: target.id, actor: HUMAN_ACTOR, createdAt: nowIso(), label: 'Merge painted checkpoint layer', operations: checkpointMergeOperations(target, loaded.document, [saved.id]) });
+      const merged = applyTransaction(target, transaction); if (merged.document.kind !== 'illustration') throw new Error('Expected merged illustration');
+      expect(merged.document.layers[merged.document.layerIds.at(-1)!]).toMatchObject({ type: 'paint', strokes: paint.strokes, tileAssetIds: {} });
+      const undone = applyTransaction(merged.document, merged.inverse).document; if (undone.kind !== 'illustration') throw new Error('Expected illustration Undo');
+      expect(undone.layers).toEqual(target.layers); expect(undone.assets).toEqual(target.assets);
+      for (const [key, id] of Object.entries(saved.tileAssetIds)) {
+        const asset = loaded.document.assets[id]; expect(asset.name.length).toBeLessThanOrEqual(200); expect(asset.name.endsWith(` ${key}`)).toBe(true); expect(Buffer.from(asset.name).toString('utf8')).toBe(asset.name);
+        expect(asset.data).toBe(document.assets[id].data); if (name === 'Paint') expect(asset.name).toBe('Paint 0,0');
+        const image = await loadImage(Buffer.from(asset.data!, 'base64')); const canvas = createCanvas(image.width, image.height); const context = canvas.getContext('2d');
+        try {
+          context.drawImage(image, 0, 0); expect([...context.getImageData(20, 16, 1, 1).data]).toEqual([51, 102, 204, 255]);
+          expect([...context.getImageData(20, 32, 1, 1).data]).toEqual(appended ? [0, 255, 0, 255] : [0, 0, 0, 0]);
+        } finally { canvas.width = 1; canvas.height = 1; }
+      }
+    }
+    expect(await readdir(root)).toEqual(['drawing.aidraw']);
+  });
+
+  it('repairs a legacy long paint-tile name while reusing its verified cache', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-paint-cache-name-')); temporaryPaths.push(root);
+    const document = createIllustrationDocument(); document.artboard = { ...document.artboard, width: 64, height: 64 };
+    const paint = Object.values(document.layers).find((layer) => layer.type === 'paint')!;
+    paint.strokes.push({ id: 'line', actorId: HUMAN_ACTOR.id, points: [{ x: 12, y: 16, pressure: 1 }, { x: 28, y: 16, pressure: 1 }], color: '#3366cc', size: 12, opacity: 1, hardness: 1, flow: 1, mode: 'paint', preset: 'hard-round' });
+    const path = await writeNativeDocument(join(root, 'drawing'), document, '1.0.0');
+    const id = paint.tileAssetIds['0,0']; const originalData = document.assets[id].data;
+    paint.name = '🎨'.repeat(100); document.assets[id].name = `${paint.name} 0,0`;
+    const inspected = structuredClone(document);
+    expect(materializePaintTiles(inspected)).toEqual({ layers: 1, renderedTiles: 0, reusedTiles: 1 });
+    expect(inspected.assets[id].name.length).toBeLessThanOrEqual(200); expect(inspected.assets[id].data).toBe(originalData);
+    await writeNativeDocument(path, document, '1.0.0'); const loaded = await readNativeDocument(path);
+    expect(loaded.document.assets[id].name).toBe(inspected.assets[id].name); expect(loaded.document.assets[id].data).toBe(originalData);
+    expect(document.assets[id].name).toBe(inspected.assets[id].name); expect(Buffer.from(document.assets[id].name).toString('utf8')).toBe(document.assets[id].name);
+  });
+
   it('round-trips new printable-ASCII defaults without upgrading an existing predecessor font library', async () => {
     const root = await mkdtemp(join(tmpdir(), 'aidraw-persistence-bitmap-font-'));
     temporaryPaths.push(root);

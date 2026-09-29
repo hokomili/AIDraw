@@ -8,6 +8,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import {
   CURRENT_SCHEMA_VERSION,
   findDocumentAssetReferences,
+  generatedEntityName,
   migrateDocument,
   type AIDrawDocument,
   type DocumentAsset,
@@ -335,6 +336,10 @@ export function materializePaintTiles(document: AIDrawDocument): PaintTileMateri
     if (layer.type !== 'paint') continue;
     result.layers += 1;
     const reusable = inspectPaintTileCache(document, layer).plan;
+    for (const entry of reusable?.entries ?? []) {
+      const asset = document.assets[entry.assetId];
+      if (asset.name.length > 200) asset.name = generatedEntityName(layer.name, { suffix: ` ${entry.key}` });
+    }
     const allTiles = strokesByTouchedTile(document, layer);
     const dirtyKeys = reusable
       ? new Set(strokesByTouchedTile(document, layer, layer.strokes.slice(reusable.strokeCount)).keys())
@@ -357,7 +362,7 @@ export function materializePaintTiles(document: AIDrawDocument): PaintTileMateri
         const bytes = canvas!.toBuffer('image/png');
         const sha256 = createHash('sha256').update(bytes).digest('hex');
         const id = `paint-tile-${sha256}`;
-        document.assets[id] = { id, name: `${layer.name} ${key}`, mimeType: 'image/png', byteLength: bytes.byteLength, sha256, source: 'rendered', data: bytes.toString('base64') };
+        document.assets[id] = { id, name: generatedEntityName(layer.name, { suffix: ` ${key}` }), mimeType: 'image/png', byteLength: bytes.byteLength, sha256, source: 'rendered', data: bytes.toString('base64') };
         nextTileAssetIds[key] = id;
         result.renderedTiles += 1;
       }

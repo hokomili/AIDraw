@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Generated paint-tile asset names
+
+Native-file paint materialization retains coordinate suffixes within the canonical asset-name limit and repairs overlong metadata for verified reused tiles without rerendering. Full paint-layer names, strokes, tile hashes/bytes and atomic cache adoption remain unchanged. This prevents freshly saved painted layers from failing asset admission when merged from a checkpoint.
+
 ### Copied checkpoint and pixel-asset names
 
 Checkpoint illustration layer copies and imported pixel-fragment assets bound their generated names while preserving the checkpoint/copy suffix. Sprite, tileset and map dependency IDs still remap together; source names, artwork, palettes and target-branch Undo remain unchanged. Pixel checkpoint merges share the fragment planner.
@@ -1036,3 +1040,6 @@ September 29 animation keyframe names: twelve of sixteen new cases fail on prede
 
 
 September 29 copied asset names: nine of twelve new cases fail on predecessor 5850927; three ordinary controls already pass. Twenty-one focused checks pass across the new illustration checkpoint and pixel fragment/checkpoint cases plus existing checkpoint/fragment checks. Maximum ASCII/two Unicode boundaries, complete sprite→tileset→map remapping, exact cel bytes, unchanged source, canonical migration and target artwork/asset/palette Undo are exercised. Typecheck, targeted lint and portability pass (884 tracked + one new file). These are in-process planners; clipboard/native dialogs and public transport remain outside the result.
+
+
+September 29 paint-tile names: four of five new cases fail on predecessor f98a5e0: three saved/reopened long-name layers fail subsequent checkpoint asset admission, and a verified legacy cache retains its overlong name. The earlier suspected save refusal was not observed: predecessor save/reopen succeeds, producing 204-character asset names. An intermediate assertion incorrectly expected checkpoint merge to keep paint caches; existing canonical behavior clears them while retaining strokes, and the fixture was corrected before retained evidence. Eight focused checks pass (24 unrelated persistence cases skipped), covering fresh/appended-stroke save/reopen, exact literal blue/green/transparent pixel samples, merge and Undo, legacy cache reuse with zero renders, ordinary ZIP persistence and existing atomic-write/cache-adoption controls. Typecheck, targeted lint and portability pass (885 tracked). Temporary isolated files are cleaned normally; this is source persistence evidence, not installed/native input acceptance.
