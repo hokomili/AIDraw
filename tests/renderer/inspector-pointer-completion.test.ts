@@ -15,13 +15,13 @@ function mount(width = 318) {
   const events = new EventTarget(); vi.stubGlobal('window', events);
   const preview = vi.fn(); const commit = vi.fn(); const cancel = vi.fn(); const reset = vi.fn();
   const element = InspectorLayoutControls({ collapsed: false, savedWidth: width, effectiveWidth: width, maximumEffectiveWidth: 520, onResizePreview: preview, onResizeCommit: commit, onResizeCancel: cancel, onReset: reset });
-  type Pointer = { pointerId: number; clientX: number; button: number; currentTarget: typeof target; preventDefault: () => void; key?: string; shiftKey?: boolean };
+  type Pointer = { pointerId: number; clientX: number; button: number; currentTarget: typeof target; preventDefault: () => void; stopPropagation: () => void; key?: string; shiftKey?: boolean; ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean; defaultPrevented?: boolean; nativeEvent: { isComposing: boolean } };
   const handle = (element.props.children[0] as ReactElement<Record<string, (event: Pointer) => void>>).props;
   const resetButton = (element.props.children[3] as ReactElement<{ onClick(): void }>).props;
   const cleanups = effects.splice(0).map((effect) => effect()).filter((cleanup): cleanup is () => void => typeof cleanup === 'function');
   const captured = new Set<number>();
   const target = { setPointerCapture: (id: number) => { captured.add(id); }, hasPointerCapture: (id: number) => captured.has(id), releasePointerCapture: (id: number) => { captured.delete(id); }, focus: vi.fn() };
-  const event = (clientX: number, pointerId = 1): Pointer => ({ pointerId, clientX, button: 0, currentTarget: target, preventDefault: vi.fn() });
+  const event = (clientX: number, pointerId = 1): Pointer => ({ pointerId, clientX, button: 0, currentTarget: target, preventDefault: vi.fn(), stopPropagation: vi.fn(), nativeEvent: { isComposing: false } });
   const dispatch = (type: string, pointerId = 1, clientX = 941) => events.dispatchEvent(Object.assign(new Event(type), { pointerId, clientX }));
   return { handle, resetButton, reset, event, dispatch, preview, commit, cancel, captured, unmount: () => cleanups.forEach((cleanup) => cleanup()) };
 }
@@ -68,5 +68,17 @@ describe('inspector completion across a moving handle (source callbacks, not nat
     f.handle.onKeyDown({ ...f.event(983), key: 'Home', shiftKey: false });
     f.dispatch('pointerup'); expect(f.commit).not.toHaveBeenCalled();
     expect(f.cancel).toHaveBeenCalledOnce(); expect(f.captured.size).toBe(0); f.unmount();
+  });
+
+  it.each([{ ctrlKey: true }, { metaKey: true }, { altKey: true }, { defaultPrevented: true }, { nativeEvent: { isComposing: true } }])('preserves an active drag for keyboard input owned elsewhere: %j', (override) => {
+    const f = mount(); f.handle.onPointerDown(f.event(983));
+    const key = { ...f.event(941), key: 'Home', ...override }; f.handle.onKeyDown(key);
+    expect(f.commit).not.toHaveBeenCalled(); expect(f.cancel).not.toHaveBeenCalled(); expect(f.captured.has(1)).toBe(true);
+    expect(key.preventDefault).not.toHaveBeenCalled(); expect(key.stopPropagation).not.toHaveBeenCalled();
+    f.dispatch('pointerup'); expect(f.commit).toHaveBeenCalledExactlyOnceWith(360); f.unmount();
+  });
+  it.each([['ArrowLeft', false, 326], ['ArrowRight', true, 286], ['Home', false, 260], ['End', false, 520]])('consumes its %s (shift=%s) resize event', (key, shiftKey, width) => {
+    const f = mount(); const input = { ...f.event(941), key: String(key), shiftKey: Boolean(shiftKey) }; f.handle.onKeyDown(input);
+    expect(f.commit).toHaveBeenCalledExactlyOnceWith(width); expect(input.preventDefault).toHaveBeenCalledOnce(); expect(input.stopPropagation).toHaveBeenCalledOnce(); f.unmount();
   });
 });

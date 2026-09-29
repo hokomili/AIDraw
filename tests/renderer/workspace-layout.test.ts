@@ -74,7 +74,7 @@ describe('customizable inspector workspace and context disclosure', () => {
     ]);
     expect(store).toContain('workspaceLayoutPreferences: structuredClone(snapshot.workspaceLayoutPreferences)');
     expect(store).not.toContain('setWorkspaceLayoutPreferences(DEFAULT_WORKSPACE_LAYOUT_PREFERENCES)');
-    expect(app).toContain('if (loading || !document) return <LoadingScreen />;');
+    expect(app.includes('if (loading || initializationError || !document) return <LoadingScreen error=')).toBe(true);
     expect(app).toContain('shortcutActionForEvent(shortcutState.shortcutPreferences, event, shortcutMode, "application")?.id === "toggle-inspector"');
     expect(app).toContain('id="inspector-toggle-button"');
     expect(app).toContain('aria-controls="inspector-sidebar"');

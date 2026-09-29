@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Inspector resize keyboard ownership
+
+The inspector separator preserves handled/composing and Ctrl/Meta/Alt keyboard input without resizing or cancelling an active drag. Its plain Arrow/Home/End and deliberate Shift-arrow larger steps consume default behavior and propagation before taking layout ownership. Existing bounds, no-op suppression, pointer completion/cancellation and saved-width presentation remain unchanged.
+
 ### Shortcut-capture event and session ownership
 
 Each editable shortcut capture owns one distinct session. Tab/Shift+Tab cancel capture while preserving native focus movement; blur cancels only its own still-current session. Plain Escape consumes its event and cancels without closing the guide. Handled, composing, repeated and modified-Escape events remain unclaimed. A successful assignment retires the session synchronously, while a conflict retains it for explicit correction. Later or same-action reopened captures reject older callbacks. Close is one-time, and layout cleanup retires capture/reset/search callbacks. Existing allowed chords, conflicts, remapping schema and preference persistence are unchanged.
@@ -691,3 +695,6 @@ September 29 All documents label typeahead: 42 distinct focused workspace-naviga
 
 
 September 29 shortcut-capture ownership: 24 distinct focused capture/guide/common-preference checks pass, plus typecheck/lint. Eight predecessor cases reproduce two Tab traps, handled-input consumption, repeated assignment, old-action mutation, blur failure, repeated Close and post-cleanup mutations. Several stop before later assertions, including the handled/composing/repeat/Escape matrix. Added cases cover same-action reopening and conflict correction. Source callbacks and modeled hooks establish no native key/IME/focus or restart-persistence acceptance.
+
+
+September 29 inspector resize keyboard ownership: 25 distinct focused pointer-completion/workspace/common-layout checks pass, plus typecheck/lint. Nine predecessor cases reproduce five owned-input resizes (stopping before drag-preservation assertions) and four missing propagation stops after correct width commits. An older workspace literal expected the predecessor loading screen without the already-added error/retry state; the assertion now checks the current loading gate and its affected case passes. Final callbacks preserve active drag through ignored input and ordinary Shift-step/bounds behavior. Native key, drag, focus, layout and preference persistence acceptance remain deferred. The separate shortcut preference-freshness review adopted no new defect: the controlled parent supplies current store preferences on rerender; fixture-only stale props are insufficient evidence of a user-visible overwrite.

@@ -64,9 +64,11 @@ export function InspectorLayoutControls({
   }, [finishPointerResize, onResizeCancel, resizeSession]);
 
   const handleKeyboardResize = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
     const width = inspectorWidthAfterKeyboardMove(effectiveWidth, event.key, event.shiftKey, maximumEffectiveWidth);
     if (width === undefined) return;
     event.preventDefault();
+    event.stopPropagation();
     if (resizeSession.cancel()) onResizeCancel();
     if (width !== effectiveWidth) onResizeCommit(width);
   };
