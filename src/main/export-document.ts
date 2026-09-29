@@ -1076,13 +1076,17 @@ async function spriteSheetEntries(
 
 async function spriteSheet(document: PixelDocument, sprite: PixelSprite, scale = 1, tagId?: string): Promise<ExportArtifact> {
   const frameIds = pixelAnimationSequence(sprite, tagId);
+  const selectedTag = tagId ? sprite.tags.find((tag) => tag.id === tagId) : undefined;
+  // A selected sheet is already in playback order. Canonical tag endpoints can
+  // be absent, reversed or repeated here; retain them only as source provenance.
+  const tags = selectedTag ? [{ id: selectedTag.id, name: selectedTag.name, color: selectedTag.color, from: 0, to: frameIds.length - 1, direction: 'forward' }] : sprite.tags;
   return spriteSheetEntries(
     document,
     sprite,
     scale,
     frameIds.map((frameId) => ({ frameId, sprite, delayMs: sprite.frames[frameId]?.durationMs ?? 100, metadata: { name: sprite.frames[frameId].name } })),
-    { frameOrder: frameIds, selectedTagId: tagId, tags: sprite.tags },
-    animationExportWarnings(sprite, tagId, scale),
+    { frameOrder: frameIds, selectedTagId: tagId, tags, ...(selectedTag ? { sourceTags: sprite.tags } : {}) },
+    [...animationExportWarnings(sprite, tagId, scale), ...(selectedTag ? ['The sheet contains the selected animation in playback order. Other source tags are retained as reference metadata.'] : [])],
   );
 }
 

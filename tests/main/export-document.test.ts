@@ -309,7 +309,7 @@ describe('interchange exporters', () => {
     const apng = UPNG.decode(Uint8Array.from((await exportDocument(document, 'apng', { animationTagId: 'bounce' })).data).buffer); const apngFrames = UPNG.toRGBA8(apng).map((frame) => Buffer.from(frame)); expect(apng.frames.map((frame) => frame.delay)).toEqual([sprite.frames[sprite.frameIds[0]].durationMs, 102, 103, 102]); expect(apngFrames).toHaveLength(4); expect(apngFrames[0].equals(apngFrames[1])).toBe(false); expect(apngFrames[1].equals(apngFrames[2])).toBe(false); expect(apngFrames[3].equals(apngFrames[1])).toBe(true);
     const sheet = await exportDocument(document, 'sprite-sheet', { animationTagId: 'bounce' }); const metadata = JSON.parse(sheet.companion!.data.toString()); expect(metadata.meta.frameOrder).toEqual([sprite.frameIds[0], sprite.frameIds[1], sprite.frameIds[2], sprite.frameIds[1]]); expect(Object.keys(metadata.frames)).toHaveLength(4);
     const overlappingSheet = await exportDocument(document, 'sprite-sheet', { animationTagId: 'overlap' }); const overlappingMetadata = JSON.parse(overlappingSheet.companion!.data.toString());
-    expect(overlappingMetadata.meta).toMatchObject({ selectedTagId: 'overlap', frameOrder: [sprite.frameIds[2], sprite.frameIds[1]], tags: sprite.tags });
+    expect(overlappingMetadata.meta).toMatchObject({ selectedTagId: 'overlap', frameOrder: [sprite.frameIds[2], sprite.frameIds[1]], sourceTags: sprite.tags, tags: [{ id: 'overlap', name: 'Shared', color: '#31a6a0', from: 0, to: 1, direction: 'forward' }] });
     expect(Object.keys(overlappingMetadata.frames)).toHaveLength(2);
     expect(overlappingSheet.report.warnings).toContain('Exported animation tag “Shared” using reverse playback.');
     expect(JSON.stringify(document)).toBe(before);
