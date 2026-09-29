@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { link, mkdir, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { CanvasTransactionSchema, HUMAN_ACTOR, createId, nowIso, type AsyncJob, type CanvasOperation } from '@aidraw/core';
+import { CanvasTransactionSchema, HUMAN_ACTOR, createId, generatedTransactionLabel, nowIso, type AsyncJob, type CanvasOperation } from '@aidraw/core';
 import { IPC, type BatchDocumentResult, type DocumentPresetInput, type EngineStatus, type ExportDocumentSource, type ExportOptions, type HumanLockRequest, type InterchangeReportInput, type NewDocumentOptions, type PixelLinkAction, type PixelLinkActionResult } from '../common/contracts';
 import { EDITOR_CONTENT_VIEWPORT, MACOS_EDITOR_WINDOW_CHROME, editorOuterMinimumSize } from '../common/editor-layout';
 import { MAX_PALETTE_FILE_BYTES, applyPortablePalette, parsePaletteFile, serializePaletteFile, type PaletteFileFormat, type PaletteImportMode } from '../common/palette-interchange';
@@ -339,7 +339,7 @@ async function runApprovedFileJob(job: AsyncJob): Promise<void> {
       const incarnation = service.getDocumentIncarnation(document.id); if (!incarnation) throw new Error('The project is no longer open.');
       const bytes = await readApprovedProjectLinkSource(requestedPath, 'The relink source changed while it was being read; submit it again.');
       const prepared = preparePixelLinkRelink(document, request.projectLinkId, requestedPath, bytes);
-      const response = await service.apply({ id: createId('tx'), clientOperationId: createId('project-link-relink'), documentId: document.id, expectedDocumentRevision: document.revision, actor: job.actor, label: `Relink project asset · ${basename(requestedPath)}`, createdAt: nowIso(), operations: prepared.operations, playback: { mode: 'instant', speed: 1 } }, { expectedDocumentIncarnationId: incarnation, expectedDocumentFilePath: document.filePath });
+      const response = await service.apply({ id: createId('tx'), clientOperationId: createId('project-link-relink'), documentId: document.id, expectedDocumentRevision: document.revision, actor: job.actor, label: generatedTransactionLabel(`Relink project asset · ${basename(requestedPath)}`), createdAt: nowIso(), operations: prepared.operations, playback: { mode: 'instant', speed: 1 } }, { expectedDocumentIncarnationId: incarnation, expectedDocumentFilePath: document.filePath });
       if (response.status !== 'committed' && response.status !== 'duplicate') throw new Error(response.message ?? 'The project link could not be relinked.');
       const report = await recordInterchangeReport({ kind: 'import', status: 'completed', actor: job.actor, documentIds: [document.id], documentNames: [document.name], format: 'project-link-source', sourcePaths: [requestedPath], destinationPaths: [], warnings: [], rasterized: [] });
       output = { linkId: request.projectLinkId, path: requestedPath, relativePath: prepared.relativePath, reportId: report.id };
@@ -375,7 +375,7 @@ async function runApprovedFileJob(job: AsyncJob): Promise<void> {
       if (!current || service.getDocumentIncarnation(document.id) !== incarnation || current.revision !== document.revision || current.filePath !== document.filePath) throw new Error('The project changed before extraction. Submit a new request from its current state.');
       await writeApprovedTarget(requestedPath, bytes, approvedOverwrites);
       try {
-        const response = await service.apply({ id: createId('tx'), clientOperationId: createId('project-link-extract'), documentId: document.id, expectedDocumentRevision: document.revision, actor: job.actor, label: `Extract project link · ${projectLink.name}`, createdAt: nowIso(), operations: [{ kind: 'pixel.links.replace', linkedAssets: externalizePixelLink(document, projectLink.id, relativePath), expectedRevision: document.revision }], playback: { mode: 'instant', speed: 1 } }, { expectedDocumentIncarnationId: incarnation, expectedDocumentFilePath: document.filePath });
+        const response = await service.apply({ id: createId('tx'), clientOperationId: createId('project-link-extract'), documentId: document.id, expectedDocumentRevision: document.revision, actor: job.actor, label: generatedTransactionLabel(`Extract project link · ${projectLink.name}`), createdAt: nowIso(), operations: [{ kind: 'pixel.links.replace', linkedAssets: externalizePixelLink(document, projectLink.id, relativePath), expectedRevision: document.revision }], playback: { mode: 'instant', speed: 1 } }, { expectedDocumentIncarnationId: incarnation, expectedDocumentFilePath: document.filePath });
         if (response.status !== 'committed' && response.status !== 'duplicate') throw new Error(response.message ?? 'The project link could not be extracted.');
       } catch {
         throw new Error('The requested file was written, but the project-link update could not be confirmed. Inspect the project and destination before submitting another request.');
@@ -632,7 +632,7 @@ function registerIpc(): void {
       assertSource();
       const response = await service.apply({
         id: createId('tx'), clientOperationId: createId('pixel-link'), documentId, expectedDocumentRevision: document.revision, actor: HUMAN_ACTOR,
-        label, createdAt: nowIso(), operations, playback: { mode: 'instant', speed: 1 },
+        label: generatedTransactionLabel(label), createdAt: nowIso(), operations, playback: { mode: 'instant', speed: 1 },
       }, { expectedDocumentIncarnationId: incarnation, expectedDocumentFilePath: document.filePath });
       if (response.status !== 'committed' && response.status !== 'duplicate') throw new Error(response.message ?? 'The project-link update could not be committed.');
     };

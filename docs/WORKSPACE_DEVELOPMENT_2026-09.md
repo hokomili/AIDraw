@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Project-link action labels
+
+Approved relink/extract jobs and the native project-link command dispatcher bound their generated labels through the same formatter. Long valid link names and source filenames therefore do not turn an authorized link edit into a schema refusal after file work. Source names, link/cache payloads, actor attribution, authority checks, current-document/incarnation/path guards, cancellation and partial-file-output feedback remain unchanged. Palette import labels retain their established behavior because their parser already bounds names to 120 characters.
+
 ### Bounded inverse operation identities
 
 Each generated inverse receives one fresh bounded opaque client-operation ID. Its stored transaction retains that ID for its lifetime instead of recursively embedding the predecessor's key on every Undo/Redo. Caller-supplied original keys, transaction IDs, actor attribution and exact inverse operations remain unchanged. Maximum-length original keys and long history sequences therefore remain eligible for ordinary strict recovery-journal and durable trace recording.
@@ -994,3 +998,6 @@ September 29 generated transaction labels: five of eight new cases fail on prede
 
 
 September 29 inverse operation identity: four new cases fail on predecessor 5555e4d. Two maximum-length keys immediately create 210-character inverses; an ordinary key exceeds the limit after repeated inversions. A real DocumentService/RecoveryJournal/TransactionTraceStore fixture commits Undo/Redo but omits both trace entries under the predecessor fallback. Twenty-one focused checks pass after correction across inverse metadata, trace-store and per-actor history suites, including 24 inverse transitions per new core case and durable commit/Undo/Redo trace plus journal recovery. Typecheck, targeted lint and portability pass. Test files use temporary isolated storage and cleanup; no native package or public transport was exercised.
+
+
+September 29 project-link action labels: five corrected-contract cases fail on predecessor 819f142: two approved file jobs and native embed/extract/relink with valid long names. Three initial palette assertions incorrectly expected an ellipsis; source review confirmed existing 120-character name reduction, and the corrected palette controls already pass on the predecessor. Forty focused checks pass across production-handler palette/link/job tests, whose service fixtures now include real transaction schema admission before the reducer. Typecheck, targeted lint and portability pass. Actor attribution, source guards, partial extraction reporting and exact link/cache/palette Undo retain their exercised checks. File dialogs and I/O are simulated in these handler tests; no native or filesystem-path acceptance is inferred.

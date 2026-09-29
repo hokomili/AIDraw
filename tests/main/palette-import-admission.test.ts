@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { extname } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
-import { applyTransaction, createId, createPixelDocument, HUMAN_ACTOR, nowIso, type CanvasTransaction } from '@aidraw/core';
+import { applyTransaction, CanvasTransactionSchema, createId, createPixelDocument, HUMAN_ACTOR, nowIso, type CanvasTransaction } from '@aidraw/core';
 import { applyPortablePalette, parsePaletteFile } from '../../src/common/palette-interchange';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -13,7 +13,7 @@ function fixture() {
   let document = createPixelDocument('sprite'); let incarnation = 'original'; const original = structuredClone(document);
   const service = { getDocument: () => structuredClone(document), getDocumentIncarnation: () => incarnation, apply: vi.fn(async (transaction: CanvasTransaction, options?: { expectedDocumentIncarnationId?: string }) => {
     if (options?.expectedDocumentIncarnationId && options.expectedDocumentIncarnationId !== incarnation) return { status: 'conflict', message: 'Document reopened' };
-    try { const result = applyTransaction(document, transaction); if (result.document.kind !== 'pixel') throw new Error('Expected pixel'); document = result.document; return { status: 'committed' }; } catch { return { status: 'conflict', message: 'Document changed' }; }
+    try { const result = applyTransaction(document, CanvasTransactionSchema.parse(transaction)); if (result.document.kind !== 'pixel') throw new Error('Expected pixel'); document = result.document; return { status: 'committed' }; } catch { return { status: 'conflict', message: 'Document changed' }; }
   }) };
   const showOpenDialog = vi.fn(async () => ({ canceled: false, filePaths: ['palette.gpl'] })); const readApprovedPaletteSource = vi.fn(async () => Buffer.from('GIMP Palette\nName: Imported\n255 0 0 Red\n')); const recordInterchangeReport = vi.fn(async () => ({ id: 'report' }));
   const context = { service, dialog: { showOpenDialog }, mainWindow: {}, readApprovedPaletteSource, applyPortablePalette, parsePaletteFile, extname, createId, HUMAN_ACTOR, nowIso, recordInterchangeReport, Error };
@@ -21,6 +21,14 @@ function fixture() {
   return { original, current: () => document, reopen: () => { incarnation = 'replacement'; }, edit: () => { document.palette.push({ id: 'newer', name: 'Newer color', color: '#123456' }); document.revision += 1; }, recolor: () => { document.palette[2].color = '#123456'; document.revision += 1; }, service, showOpenDialog, readApprovedPaletteSource, recordInterchangeReport, run: (mode = 'replace-slots') => handler({}, document.id, mode) };
 }
 describe('palette import source admission (production handler)', () => {
+  it.each(['replace-slots', 'append-unique'])('keeps the existing bounded Unicode palette-name behavior in %s mode', async (mode) => {
+    const f = fixture(); const name = '🎨'.repeat(100);
+    f.readApprovedPaletteSource.mockResolvedValue(Buffer.from(`GIMP Palette\nName: ${name}\n255 0 0 Red\n`));
+    await expect(f.run(mode)).resolves.toMatchObject({ imported: true, reportId: 'report' });
+    const tx = f.service.apply.mock.calls[0][0]; expect(tx.label.length).toBeLessThanOrEqual(200);
+    expect(Buffer.from(tx.label).toString('utf8')).toBe(tx.label); expect(tx.label.endsWith('…')).toBe(false);
+    expect(f.recordInterchangeReport).toHaveBeenCalledOnce(); expect(f.current().revision).toBe(1);
+  });
   it.each(['replace-slots', 'append-unique'])('preserves a newer palette while the %s file dialog waits', async (mode) => {
     const f = fixture(); f.showOpenDialog.mockImplementation(async () => { f.edit(); return { canceled: false, filePaths: ['palette.gpl'] }; });
     await expect(f.run(mode)).rejects.toThrow('Document changed'); expect(f.current().palette.at(-1)?.id).toBe('newer'); expect(f.current().revision).toBe(1); expect(f.recordInterchangeReport).not.toHaveBeenCalled();
