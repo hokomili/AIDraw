@@ -745,7 +745,7 @@ function applyOperation(
       const pixel = requirePixel(document, operationIndex);
       const sprite = pixel.pixelAssets[operation.spriteId] as PixelSprite | undefined;
       if (!sprite || sprite.type !== 'sprite') throw new Error('Pixel changes require a sprite');
-      const cel = sprite.cels[operation.celId];
+      const cel = Object.hasOwn(sprite.cels, operation.celId) ? sprite.cels[operation.celId] : undefined;
       if (!cel) throw new Error(`Cel ${operation.celId} does not exist`);
       assertRevision(cel, operation.expectedRevision, operationIndex);
       assertSpriteCoordinates(sprite, operation.changes);
@@ -765,7 +765,7 @@ function applyOperation(
       const pixel = requirePixel(document, operationIndex);
       const sprite = pixel.pixelAssets[operation.spriteId] as PixelSprite | undefined;
       if (!sprite || sprite.type !== 'sprite') throw new Error('Pixel region changes require a sprite');
-      const cel = sprite.cels[operation.celId];
+      const cel = Object.hasOwn(sprite.cels, operation.celId) ? sprite.cels[operation.celId] : undefined;
       if (!cel) throw new Error(`Cel ${operation.celId} does not exist`);
       assertRevision(cel, operation.expectedRevision, operationIndex);
       assertSpriteCoordinates(sprite, operation.runs);

@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Cel-write target ownership
+
+Both direct pixel changes and compact pixel runs require an authored own cel before the pixel writer runs. Missing inherited-name targets cannot mutate shared JavaScript objects even if later transaction handling refuses the operation. Real authored prototype-name cels retain exact writes and Undo. Existing coordinate, palette, revision and actor/history boundaries remain unchanged.
+
 ### Authored sprite layers and linked cels
 
 Strict sprite asset input requires ordered layers, cel layer references and linked-cel targets to be authored own records. Recovery drops cels assigned to missing layers using its existing ordinary missing-record policy. Linked-cel resolution begins and follows links only through own cel entries; absent inherited-name references resolve to no cel. Persisted missing-link metadata retains its established compatibility behavior, while mutations reject it. Real authored layers/cels named `constructor`, `toString` or `hasOwnProperty` retain their content and linked pixels. This does not establish a general record-key or mutation audit.
@@ -966,3 +970,6 @@ September 29 unnamed-cel name completion: two added cases fail on predecessor 62
 
 
 September 29 sprite layer/cel admission: twenty-four of 28 new cases fail on predecessor 7ed35af: twelve strict-asset reference admissions, four missing-layer recovery cases and eight direct/linked missing-cel resolutions. Three real-key and one ordinary missing-layer controls already pass. Fifty focused checks pass after correction across those cases and existing animation, frame/cel-link and migration checks. Typecheck, targeted lint and portability pass. The `__proto__` missing-layer predecessor failed during generated-name fallback, while the other three retained a dangling cel; recovered missing links remain represented but cannot resolve. No native or general mutation audit is claimed.
+
+
+September 29 raw cel-write ownership: eight of fourteen new cases fail on predecessor b1507a5 because the shared inherited object gains pixel chunks even though the operation eventually throws a missing-target error. The isolated test worker restores the exact prior chunks/revision/updatedAt property descriptors in `finally`, including failure paths. Six real own-target controls already pass. Thirty-seven focused checks pass after correction across the fourteen cases and existing reducer checks; explicit refusal occurs before shared state changes, and real writes/Undo and canonical migration remain exact. Typecheck, targeted lint and portability pass. These observations concern core transaction handling, not an exercised MCP/native transport exploit or external process.
