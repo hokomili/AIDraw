@@ -27,7 +27,7 @@ function dragEvent() { return { preventDefault: vi.fn(), dataTransfer: { effectA
 function fixture(count = 130) {
   const managerScope = scope(); const dom = { body: {}, activeElement: {} as unknown }; dom.activeElement = dom.body;
   const nodes = new Map<number, any>(); let visible: number[] = []; let navigation = true;
-  const add = { isConnected: true, focus: vi.fn(() => { dom.activeElement = add; }), scrollIntoView: vi.fn() };
+  const add = { isConnected: true, ownerDocument: dom, focus: vi.fn(() => { dom.activeElement = add; }), scrollIntoView: vi.fn() };
   const list = { isConnected: true, querySelectorAll: () => visible.map((index) => nodes.get(index)) };
   function node(index: number) {
     if (nodes.has(index)) return nodes.get(index);
@@ -47,6 +47,8 @@ function fixture(count = 130) {
     for (const card of cards) { const target = node(Number(card.key)); target.isConnected = true; target.delete.isConnected = true; for (const direction of ['up', 'down']) { const control = descendants(card).find((entry) => entry.props['data-frame-move'] === direction)!; target[direction].isConnected = true; target[direction].disabled = control.props.disabled; } }
     const addControl = elements.find((entry) => entry.props['aria-label'] === 'Add animation frame for tile 0')!;
     if (addControl.props.ref) addControl.props.ref.current = add;
+    const frameList = elements.find((entry) => entry.props.className === 'tile-animation-frame-list')!;
+    if (frameList.props.ref) frameList.props.ref.current = list;
     flush(managerScope);
     return { cards, button: (label: string) => elements.find((entry) => entry.props['aria-label'] === label)!.props,
       warning: elements.find((entry) => entry.props.role === 'alert')?.props.children,
@@ -56,6 +58,40 @@ function fixture(count = 130) {
 }
 
 describe('tile-animation frame pages', () => {
+  it.each([0, 64, 130])('reveals and focuses the confirmed appended frame after %s existing frames', async (count) => {
+    const f = fixture(count); const view = f.view(); f.dom.activeElement = f.add;
+    view.button('Add animation frame for tile 0').onClick(); await settle(); const current = f.view();
+    expect(current.cards.some((card) => Number(card.key) === count)).toBe(true);
+    expect(f.dom.activeElement).toBe(f.node(count)); expect(f.node(count).focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+    expect(f.node(count).scrollIntoView).toHaveBeenCalledOnce();
+    expect(f.props.animation.at(-1)).toEqual({ tileId: 0, durationMs: 100 });
+  });
+
+  it.each(['render first', 'reply first'])('waits for the appended frame and confirmation with %s', async (order) => {
+    const f = fixture(64); const view = f.view(); f.dom.activeElement = f.add;
+    const after = [...f.props.animation, { tileId: 0, durationMs: 100 }];
+    let resolve!: (value: boolean) => void; f.onChange.mockImplementation(() => new Promise<boolean>((done) => { resolve = done; }));
+    view.button('Add animation frame for tile 0').onClick(); f.props.pending = true; f.view();
+    if (order === 'render first') { f.props.animation = after; f.view(); resolve(true); await settle(); }
+    else { resolve(true); await settle(); f.props.pending = false; f.view(); f.props.animation = after; }
+    expect(f.node(64).focus).not.toHaveBeenCalled(); f.props.pending = false; const current = f.view();
+    expect(current.cards[0].key).toBe('64'); expect(f.dom.activeElement).toBe(f.node(64));
+    f.view(); expect(f.node(64).focus).toHaveBeenCalledOnce();
+  });
+
+  it.each(['refused', 'other focus', 'unmount', 'different source', 'blur round trip', 'unowned'])('does not reveal or focus an appended frame after %s', async (condition) => {
+    const f = fixture(64); const view = f.view(); if (condition !== 'unowned') f.dom.activeElement = f.add;
+    const after = [...f.props.animation, { tileId: 0, durationMs: 100 }];
+    let resolve!: (value: boolean) => void; f.onChange.mockImplementation(() => new Promise<boolean>((done) => { resolve = done; }));
+    const add = view.button('Add animation frame for tile 0'); add.onClick();
+    if (condition === 'other focus') f.dom.activeElement = {};
+    if (condition === 'unmount') f.managerScope.cleanups.forEach((cleanup) => cleanup());
+    if (condition === 'different source') { f.props.animation = after.slice().reverse(); f.view(); }
+    if (condition === 'blur round trip') { add.onBlur?.({ currentTarget: f.add }); f.dom.activeElement = f.add; }
+    resolve(condition !== 'refused'); await settle(); f.props.animation = after; const current = f.view();
+    expect(current.cards[0].key).toBe('0'); expect(f.node(64).focus).not.toHaveBeenCalled();
+  });
+
   it.each(['Duration (ms)', 'Tile ID', 'Existing collection tile ID'])('keeps refused %s edits intact when adding a frame', async (title) => {
     const f = fixture(); const fieldScope = scope();
     if (title === 'Existing collection tile ID') f.props.availableTileIds = Array.from({ length: 130 }, (_, id) => id);
