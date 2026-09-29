@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Sprite timeline scroll intent
+
+The frame strip reveals a frame when the selected frame/sprite changes or owned focus recovery requires it. Artwork and metadata refreshes for the same selection preserve the user's timeline scroll. Explicit keyboard navigation to an already-selected boundary still reveals that frame immediately. Existing full-order page navigation, frame selection, F2 editing and removed-frame focus recovery remain.
+
 ### Elapsed palette-cycle preview timing
 
 Named and fallback palette previews count elapsed whole cycle steps from a monotonic interval anchor. A delayed callback advances the missing steps modulo the exact cycle length; repeated delivery at the same clock adds no step. Unchanged canonical clones/names retain the deadline, while existing source-setting changes start a fresh interval from the retained offset. Off/on and explicit named selection still reset to zero with a full first step. Transport, timer, effect and document/asset-visit guards remain authoritative; palette data and canonical edits are unchanged.
@@ -1431,3 +1435,5 @@ September 29 illustration time precision: a direct predecessor calculation shows
 September 29 elapsed illustration playback: two predecessor regressions fail on 020d9eb because a callback delivered at 1300 ms advances only 100 ms, including a one-shot that should have finished. Forty focused playback/page/source checks pass after using a monotonic elapsed anchor, including four new delayed loop/once/ping-pong and paused-gap cases with repeated-clock callbacks. The existing fixture now supplies its fake performance clock. Final typecheck, warning-free targeted lint, portability (930 tracked), and diff pass. These are modeled scheduling checks, not measured native latency or playback quality acceptance.
 
 September 29 elapsed palette-cycle timing: two predecessor regressions fail on c49abe7 for delayed named and fallback callbacks, each advancing one step instead of two. Twenty-nine focused cycle-clock/action checks pass after elapsed-step accounting, including two new delayed/wrapped/repeated-delivery cases. Existing clone/name deadlines, range/direction changes, off/on, selection resets and retired callbacks pass with the fixture's monotonic clock. Final typecheck, warning-free targeted lint, portability (930 tracked), and diff pass. Modeled scheduling establishes source behavior only; native visual cadence and latency remain deferred.
+
+September 29 sprite timeline scroll intent: two predecessor regressions fail on 7001efa—same-selection sprite refresh scrolls unnecessarily, while Home on the selected boundary never reveals it. Twenty-one focused frame-strip checks pass after correction, including those two new cases and retained selection/sprite changes, full page access, source retirement and removed-frame recovery. Typecheck, warning-free targeted lint, portability (930 tracked), and diff pass. Assertions observe scroll/focus calls in process; native scroll geometry and keyboard acceptance remain deferred.

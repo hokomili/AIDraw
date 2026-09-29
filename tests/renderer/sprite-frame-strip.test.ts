@@ -37,6 +37,24 @@ function render(props: ReturnType<typeof fixture> & { addButtonRef?: { current: 
 function key(value: string, modifiers = {}) { return { key: value, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...modifiers }; }
 
 describe('sprite frame strip source interactions', () => {
+  it('preserves deliberate timeline scrolling through artwork refreshes but reveals a newly selected frame', () => {
+    const props = fixture(); let view = render(props); const selected = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() };
+    view.frames[1].ref?.(selected); hooks.effects.forEach((effect) => effect()); expect(selected.scrollIntoView).toHaveBeenCalledOnce(); selected.scrollIntoView.mockClear();
+    props.sprite = structuredClone(props.sprite); props.sprite.revision += 1; props.sprite.frames.b.name = 'Updated artwork';
+    view = render(props); hooks.effects.forEach((effect) => effect()); expect(selected.scrollIntoView).not.toHaveBeenCalled(); expect(props.onSelect).not.toHaveBeenCalled();
+    props.activeFrameId = 'c'; view = render(props); const next = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() };
+    view.frames[2].ref?.(next); hooks.effects.forEach((effect) => effect()); expect(next.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' });
+    props.sprite = { ...props.sprite, id: 'another-sprite' }; render(props); hooks.effects.forEach((effect) => effect()); expect(next.scrollIntoView).toHaveBeenCalledTimes(2);
+  });
+
+  it('reveals an already-selected boundary frame on explicit keyboard navigation', () => {
+    const props = fixture(); props.activeFrameId = 'a'; const view = render(props);
+    const node = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; view.frames[0].ref?.(node);
+    hooks.effects.forEach((effect) => effect()); node.scrollIntoView.mockClear();
+    view.frames[0].onKeyDown(key('Home', { currentTarget: node }));
+    expect(node.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' });
+  });
+
   it('has one current-frame tab stop plus Add, and exposes duration editing without a pointer', () => {
     const props = fixture();
     const markup = renderToStaticMarkup(createElement(SpriteFrameStrip, props));

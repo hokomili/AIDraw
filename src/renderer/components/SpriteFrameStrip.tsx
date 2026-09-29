@@ -25,6 +25,7 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
   const pendingFocus = useRef<{ id: string; source: HTMLButtonElement; sprite: PixelSprite } | undefined>(undefined);
   const active = useRef(true);
   const currentSprite = useRef(sprite);
+  const previousSelection = useRef<{ spriteId: string; frameId: string | undefined } | undefined>(undefined);
   const selectedId = sprite.frameIds.includes(activeFrameId ?? '') ? activeFrameId : sprite.frameIds[0];
   const selectedIndex = Math.max(0, sprite.frameIds.indexOf(selectedId ?? ''));
   const pageStart = Math.floor(selectedIndex / MAX_VISIBLE_SPRITE_FRAMES) * MAX_VISIBLE_SPRITE_FRAMES;
@@ -35,19 +36,21 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
 
   useLayoutEffect(() => {
     const selected = selectedId ? buttons.current.get(selectedId) : undefined;
+    let revealSelected = previousSelection.current?.spriteId !== sprite.id || previousSelection.current?.frameId !== selectedId;
+    previousSelection.current = { spriteId: sprite.id, frameId: selectedId };
     const request = pendingFocus.current;
     pendingFocus.current = undefined;
     if (request) {
       if (focusedButton.current === request.source) focusedButton.current = null;
       const ownsFocus = document.activeElement === request.source || (!request.source.isConnected && document.activeElement === document.body);
-      if (request.sprite === sprite && request.id === selectedId && ownsFocus && selected?.isConnected) selected.focus({ preventScroll: true });
+      if (request.sprite === sprite && request.id === selectedId && ownsFocus && selected?.isConnected) { selected.focus({ preventScroll: true }); revealSelected = true; }
     }
     // Removing the focused frame must not strand keyboard users on the body.
     else if (focusedButton.current && !focusedButton.current.isConnected) {
       focusedButton.current = null;
-      if (document.activeElement === document.body && selected?.isConnected) selected.focus({ preventScroll: true });
+      if (document.activeElement === document.body && selected?.isConnected) { selected.focus({ preventScroll: true }); revealSelected = true; }
     }
-    selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (revealSelected) selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [selectedId, sprite]);
 
   const isCurrent = () => active.current && currentSprite.current === sprite;
@@ -66,7 +69,10 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
     const target = buttons.current.get(nextId);
     pendingFocus.current = target?.isConnected ? undefined : { id: nextId, source: event.currentTarget, sprite };
     onSelect(nextId);
-    if (target?.isConnected) target.focus({ preventScroll: true });
+    if (target?.isConnected) {
+      target.focus({ preventScroll: true });
+      if (nextId === selectedId) target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
   };
 
   return <div className="frame-strip-workspace" role="toolbar" aria-label="Animation frames" aria-describedby={helpId}>
