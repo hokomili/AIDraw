@@ -673,16 +673,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     context.clearRect(0, 0, size.width, size.height);
     context.save();
     context.translate(view.offsetX, view.offsetY);
-    const replayMasks = collectReplayMasks(playbacks);
-    if (sprite) {
-      for (const [celId, points] of [...replayMasks.celPixels]) {
-        const linkedCelId = sprite.cels[celId]?.linkedToCelId;
-        if (!linkedCelId) continue;
-        const linkedPoints = replayMasks.celPixels.get(linkedCelId) ?? new Set<string>();
-        for (const point of points) linkedPoints.add(point);
-        replayMasks.celPixels.set(linkedCelId, linkedPoints);
-      }
-    }
+    const replayMasks = collectReplayMasks(playbacks, sprite);
     drawBoundedGridChecker(
       context,
       logical.width * view.scale,

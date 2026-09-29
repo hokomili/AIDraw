@@ -7,6 +7,14 @@ function replay(sourceOperations: CanvasOperation[], enabled = true) {
 }
 
 describe('durable trace replay masks', () => {
+  it.each([false, true])('keeps map/layer identity pairs distinct when IDs contain colons (region: %s)', (region) => {
+    const operation = (mapId: string, layerId: string, x: number): CanvasOperation => region
+      ? { kind: 'pixel.tilemap.region', mapId, layerId, runs: [{ x, y: 0, length: 1, gid: 1 }] }
+      : { kind: 'pixel.tilemap.set', mapId, layerId, changes: [{ x, y: 0, gid: 1 }] };
+    const masks = collectReplayMasks([replay([operation('map:one', 'layer', 1), operation('map', 'one:layer', 2)])]);
+    expect(masks.tileCells.get(replayTileLayerKey('map:one', 'layer'))).toEqual(new Set(['1,0']));
+    expect(masks.tileCells.get(replayTileLayerKey('map', 'one:layer'))).toEqual(new Set(['2,0']));
+  });
   it('conceals committed pixel and tile samples until they are revealed', () => {
     const masks = collectReplayMasks([replay([
       {

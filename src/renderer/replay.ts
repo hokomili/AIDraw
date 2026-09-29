@@ -1,4 +1,4 @@
-import type { CanvasOperation, Id } from '@aidraw/core';
+import { resolvePixelCel, type CanvasOperation, type Id, type PixelSprite } from '@aidraw/core';
 
 export interface ReplaySource {
   replay: boolean;
@@ -17,7 +17,7 @@ export function replayPointKey(x: number, y: number): string {
 }
 
 export function replayTileLayerKey(mapId: Id, layerId: Id): string {
-  return `${mapId}:${layerId}`;
+  return JSON.stringify([mapId, layerId]);
 }
 
 function addPoint(target: Map<string, Set<string>>, id: string, x: number, y: number): void {
@@ -37,7 +37,7 @@ function addRun(target: Map<string, Set<string>>, id: string, x: number, y: numb
  * trace replay these masks conceal its final marks so the progressive overlay
  * is visible instead of painting identical content over itself.
  */
-export function collectReplayMasks(playbacks: ReplaySource[]): ReplayMasks {
+export function collectReplayMasks(playbacks: ReplaySource[], sprite?: PixelSprite): ReplayMasks {
   const masks: ReplayMasks = {
     celPixels: new Map(),
     tileCells: new Map(),
@@ -49,9 +49,11 @@ export function collectReplayMasks(playbacks: ReplaySource[]): ReplayMasks {
     if (!playback.replay) continue;
     for (const operation of playback.sourceOperations) {
       if (operation.kind === 'pixel.cel.set') {
-        for (const change of operation.changes) addPoint(masks.celPixels, operation.celId, change.x, change.y);
+        const celId = sprite ? operation.spriteId === sprite.id ? resolvePixelCel(sprite, operation.celId)?.id : undefined : operation.celId;
+        if (celId) for (const change of operation.changes) addPoint(masks.celPixels, celId, change.x, change.y);
       } else if (operation.kind === 'pixel.cel.region') {
-        for (const run of operation.runs) addRun(masks.celPixels, operation.celId, run.x, run.y, run.length);
+        const celId = sprite ? operation.spriteId === sprite.id ? resolvePixelCel(sprite, operation.celId)?.id : undefined : operation.celId;
+        if (celId) for (const run of operation.runs) addRun(masks.celPixels, celId, run.x, run.y, run.length);
       } else if (operation.kind === 'pixel.tilemap.set') {
         const key = replayTileLayerKey(operation.mapId, operation.layerId);
         for (const change of operation.changes) addPoint(masks.tileCells, key, change.x, change.y);
