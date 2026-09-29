@@ -46,6 +46,12 @@ function managerTree(props: Parameters<typeof TileAnimationFrameManager>[0]) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('selected-tile animation editor presentation', () => {
+  it('bounds rendered cards in a long authored tile animation', () => {
+    const animation = Array.from({ length: 1_001 }, (_, index) => ({ tileId: index % 3, durationMs: 100 }));
+    const markup = renderToStaticMarkup(manager({ animation, availableTileIds: undefined, tileCount: 3 }));
+    expect((markup.match(/class="tile-animation-frame-card/gu) ?? []).length).toBeLessThanOrEqual(64);
+  });
+
   it('bounds sparse collection choices instead of repeating a complete tile list for each frame', () => {
     const availableTileIds = Array.from({ length: 10_000 }, (_, index) => index * 3);
     const markup = renderToStaticMarkup(manager({ availableTileIds, tileCount: availableTileIds.length, animation: [{ tileId: 29_997, durationMs: 100 }] }));

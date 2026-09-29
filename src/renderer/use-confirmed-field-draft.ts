@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent
 import { usePointerState } from './canvas/use-pointer-state';
 
 export type FieldCommit<T> = (value: T) => Promise<boolean> | boolean | undefined;
+export type RegisterFieldDraft = (hasActiveDraft: () => boolean) => () => void;
 type Normalized<T> = { value: T } | { error: string };
 
 /** Keep the initiating value, normalization and canonical callback for one edit. */

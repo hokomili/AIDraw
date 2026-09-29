@@ -31,11 +31,13 @@ function fixture(kind: 'animation' | 'collision-x' | 'collision-width' | 'wang-p
   let resolve!: (value: boolean) => void; let reject!: (error: Error) => void;
   const onChange = vi.fn(() => new Promise<boolean>((yes, no) => { resolve = yes; reject = no; }));
   const render = (durationMs = 100, commit: (...args: any[]) => Promise<boolean> = onChange) => {
+    const fieldValues = hooks.values; hooks.values = []; hooks.cursor = 0;
     const manager = kind === 'animation'
       ? TileAnimationFrameManager({ tileId: 0, animation: [{ tileId: 0, durationMs }], tileCount: 2, preview: null, canDropFrame: () => false, onDropFrame: vi.fn(), onDraggedFrameIndexChange: vi.fn(), onDropFrameIndexChange: vi.fn(), onChange: commit })
       : kind === 'wang-probability'
         ? WangTerrainSetEditor({ set: { id: 'terrain', name: 'Terrain', type: 'mixed', colors: [{ id: 7, name: 'Grass', color: '#12345680', probability: durationMs, tileId: 0 }], tiles: [] }, children: null, onRename: vi.fn(), onChangeType: vi.fn(), onChangeColor: commit, onDeleteColor: vi.fn() })
         : CollisionShapeManager({ tileId: 0, shapes: [{ id: 'hit-box', type: 'rectangle', x: durationMs, y: 0, width: durationMs, height: 10, properties: {} }], selectedIds: [], fallbackWidth: 16, fallbackHeight: 16, children: null, onSelect: vi.fn(), onChange: commit, onInvalid: vi.fn(), onDelete: vi.fn(), onDeleteSelected: vi.fn() });
+    hooks.values = fieldValues;
     const field = descendants(manager).find((entry) => kind === 'animation' ? typeof entry.type === 'function' && entry.props.title === 'Duration (ms)' : entry.props['aria-label'] === (kind === 'wang-probability' ? 'Wang color 7 probability' : `Collision shape 1, ID hit-box, ${kind === 'collision-x' ? 'X' : 'width'}`))!;
     hooks.cursor = 0; const tree = typeof field.type === 'function' ? (field.type as (props: any) => ReactElement<any>)(field.props) : field; const elements = descendants(tree);
     return { input: elements.find((entry) => entry.type === 'input')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };

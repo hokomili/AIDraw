@@ -8,6 +8,11 @@ import { usePointerState } from '../canvas/use-pointer-state';
 import { ConfirmedNumberInput } from './ConfirmedNumberInput';
 import { CollectionTileIdInput } from './CollectionTileIdInput';
 
+const MAX_VISIBLE_TILE_ANIMATION_FRAMES = 64;
+function sameAnimation(left: TileAnimationFrame[], right: TileAnimationFrame[]) {
+  return left.length === right.length && left.every((frame, index) => frame.tileId === right[index].tileId && frame.durationMs === right[index].durationMs);
+}
+
 interface TileAnimationEditorProps {
   document: PixelDocument;
   tileset: PixelTileset;
@@ -114,6 +119,7 @@ interface TileAnimationFrameManagerProps {
   error?: string;
   dropFrameIndex?: number;
   canDropFrame: () => boolean;
+  canNavigate?: () => boolean;
   onDropFrame: (index: number) => void;
   onDraggedFrameIndexChange: (index: number | undefined) => void;
   onDropFrameIndexChange: (index: number | undefined) => void;
@@ -130,40 +136,64 @@ export function TileAnimationFrameManager({
   error,
   dropFrameIndex,
   canDropFrame,
+  canNavigate = () => true,
   onDropFrame,
   onDraggedFrameIndexChange,
   onDropFrameIndexChange,
   onChange,
 }: TileAnimationFrameManagerProps) {
   const mounted = useRef(true);
+  const currentAnimation = useRef(animation);
+  const draftReaders = useRef(new Map<string, () => boolean>());
+  const [requestedPageStart, setPageStart] = useState(0);
+  const [pageWarning, setPageWarning] = useState<string>();
+  const lastPageStart = Math.max(0, Math.floor((animation.length - 1) / MAX_VISIBLE_TILE_ANIMATION_FRAMES) * MAX_VISIBLE_TILE_ANIMATION_FRAMES);
+  const pageStart = Math.min(requestedPageStart, lastPageStart);
+  const visibleFrames = animation.slice(pageStart, pageStart + MAX_VISIBLE_TILE_ANIMATION_FRAMES);
   const moveFocus = useRef<{ button: HTMLButtonElement; list: Element; toIndex: number; direction: 'up' | 'down'; before: TileAnimationFrame[]; after: TileAnimationFrame[] } | undefined>(undefined);
   const [focusVersion, setFocusVersion] = useState(0);
-  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; moveFocus.current = undefined; }; }, []);
+  useLayoutEffect(() => { const readers = draftReaders.current; mounted.current = true; return () => { mounted.current = false; moveFocus.current = undefined; readers.clear(); }; }, []);
+  useLayoutEffect(() => { currentAnimation.current = animation; }, [animation]);
   useLayoutEffect(() => {
     if (!moveFocus.current || pending) return;
     const { button, list, toIndex, direction, before, after } = moveFocus.current;
-    if (!list.isConnected || button.ownerDocument.activeElement !== button) { moveFocus.current = undefined; return; }
-    const matches = (expected: TileAnimationFrame[]) => animation.length === expected.length && animation.every((frame, index) => frame.tileId === expected[index].tileId && frame.durationMs === expected[index].durationMs);
-    if (!matches(after)) {
-      if (!matches(before)) moveFocus.current = undefined;
+    const ownsFocus = button.ownerDocument.activeElement === button || (!button.isConnected && button.ownerDocument.activeElement === button.ownerDocument.body);
+    if (!list.isConnected || !ownsFocus) { moveFocus.current = undefined; return; }
+    if (!sameAnimation(animation, after)) {
+      if (!sameAnimation(animation, before)) moveFocus.current = undefined;
       return;
     }
     moveFocus.current = undefined;
-    const card = list.querySelectorAll<HTMLElement>('.tile-animation-frame-card')[toIndex];
+    const card = list.querySelectorAll<HTMLElement>('.tile-animation-frame-card')[toIndex - pageStart];
     const action = card?.querySelector<HTMLButtonElement>(`button[data-frame-move="${direction}"]`);
     const target = action && !action.disabled ? action : card;
     if (!target?.isConnected) return;
     target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [animation, focusVersion, pending]);
+  }, [animation, focusVersion, pageStart, pending]);
+  const isCurrent = () => mounted.current && currentAnimation.current === animation;
+  const fieldsAreClear = () => {
+    if (![...draftReaders.current.values()].some((read) => read())) { setPageWarning(undefined); return true; }
+    setPageWarning('Finish or reset the edited value before changing pages or reordering frames.'); return false;
+  };
+  const registerDraft = (key: string, read: () => boolean) => {
+    draftReaders.current.set(key, read);
+    return () => { if (draftReaders.current.get(key) === read) draftReaders.current.delete(key); };
+  };
+  const changePage = (next: number) => {
+    if (!isCurrent() || pending || !canNavigate() || next < 0 || next > lastPageStart || next === pageStart || !fieldsAreClear()) return;
+    moveFocus.current = undefined; setPageStart(next);
+  };
   const moveFrame = async (fromIndex: number, toIndex: number, button: HTMLButtonElement) => {
-    if (!mounted.current || pending || fromIndex === toIndex) return;
+    if (!isCurrent() || pending || !canNavigate() || fromIndex === toIndex || !fieldsAreClear()) return;
     moveFocus.current = undefined;
     const after = moveTileAnimationFrame(animation, fromIndex, toIndex);
     const list = button.closest('.tile-animation-frame-list');
     const ownsFocus = button.ownerDocument.activeElement === button;
     const applied = await onChange(after, 'Reorder animated tile frames');
-    if (applied && mounted.current && ownsFocus && list?.isConnected && button.ownerDocument.activeElement === button) {
+    if (applied && mounted.current && ownsFocus && list?.isConnected && button.ownerDocument.activeElement === button
+      && (sameAnimation(currentAnimation.current, animation) || sameAnimation(currentAnimation.current, after))) {
       moveFocus.current = { button, list, toIndex, direction: toIndex < fromIndex ? 'up' : 'down', before: animation, after };
+      setPageStart(Math.floor(toIndex / MAX_VISIBLE_TILE_ANIMATION_FRAMES) * MAX_VISIBLE_TILE_ANIMATION_FRAMES);
       setFocusVersion((version) => version + 1);
     }
   };
@@ -186,8 +216,16 @@ export function TileAnimationFrameManager({
       </div>
       {preview}
       {error && <p className="entry-dialog-error" role="alert">{error}</p>}
+      {animation.length > MAX_VISIBLE_TILE_ANIMATION_FRAMES && <div className="tile-animation-pages" role="group" aria-label="Tile animation pages">
+        <small>Frames {pageStart + 1}–{pageStart + visibleFrames.length} of {animation.length}</small>
+        <span><button type="button" aria-label="First tile animation page" disabled={pending || pageStart === 0} onClick={() => changePage(0)}>First</button>
+        <button type="button" aria-label="Previous tile animation page" disabled={pending || pageStart === 0} onClick={() => changePage(pageStart - MAX_VISIBLE_TILE_ANIMATION_FRAMES)}>Previous</button>
+        <button type="button" aria-label="Next tile animation page" disabled={pending || pageStart === lastPageStart} onClick={() => changePage(pageStart + MAX_VISIBLE_TILE_ANIMATION_FRAMES)}>Next</button>
+        <button type="button" aria-label="Last tile animation page" disabled={pending || pageStart === lastPageStart} onClick={() => changePage(lastPageStart)}>Last</button></span>
+      </div>}
+      {pageWarning && <p className="entry-dialog-error" role="alert">{pageWarning}</p>}
       <div className="tile-animation-frame-list" role="list" aria-label={`Animation frames for tile ${tileId}`}>
-        {animation.map((frame, frameIndex) => (
+        {visibleFrames.map((frame, pageIndex) => { const frameIndex = pageStart + pageIndex; return (
           <article
             className={`tile-animation-frame-card${dropFrameIndex === frameIndex ? ' is-drop-target' : ''}`}
             key={frameIndex}
@@ -211,21 +249,21 @@ export function TileAnimationFrameManager({
               <label className="tile-animation-field">
                 <span>Tile ID</span>
                 {availableTileIds
-                  ? <CollectionTileIdInput disabled={pending} aria-label={`Animation frame ${frameIndex + 1} tile ID`} title="Existing collection tile ID" availableTileIds={availableTileIds} value={frame.tileId} onCommit={(tileId) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, tileId } : entry), 'Edit animated tile frame')} />
-                  : <ConfirmedNumberInput integer disabled={pending} aria-label={`Animation frame ${frameIndex + 1} tile ID`} title="Tile ID" min={0} max={tileCount - 1} value={frame.tileId} onCommit={(tileId) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, tileId } : entry), 'Edit animated tile frame')} />}
+                  ? <CollectionTileIdInput disabled={pending} aria-label={`Animation frame ${frameIndex + 1} tile ID`} title="Existing collection tile ID" availableTileIds={availableTileIds} value={frame.tileId} registerDraft={(read) => registerDraft(`${frameIndex}:tile`, read)} onCommit={(tileId) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, tileId } : entry), 'Edit animated tile frame')} />
+                  : <ConfirmedNumberInput integer disabled={pending} aria-label={`Animation frame ${frameIndex + 1} tile ID`} title="Tile ID" min={0} max={tileCount - 1} value={frame.tileId} registerDraft={(read) => registerDraft(`${frameIndex}:tile`, read)} onCommit={(tileId) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, tileId } : entry), 'Edit animated tile frame')} />}
               </label>
               <label className="tile-animation-field">
                 <span>Duration (ms)</span>
-                <ConfirmedNumberInput integer disabled={pending} aria-label={`Animation frame ${frameIndex + 1} duration in milliseconds`} title="Duration (ms)" min={1} max={60_000} value={frame.durationMs} onCommit={(durationMs) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, durationMs } : entry), 'Edit animated tile timing')} />
+                <ConfirmedNumberInput integer disabled={pending} aria-label={`Animation frame ${frameIndex + 1} duration in milliseconds`} title="Duration (ms)" min={1} max={60_000} value={frame.durationMs} registerDraft={(read) => registerDraft(`${frameIndex}:duration`, read)} onCommit={(durationMs) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, durationMs } : entry), 'Edit animated tile timing')} />
               </label>
             </div>
             <div className="tile-animation-frame-actions" role="group" aria-label={`Animation frame ${frameIndex + 1} actions`}>
-              <button type="button" data-frame-move="up" aria-label={`Move animation frame ${frameIndex + 1} up`} disabled={frameIndex === 0} aria-disabled={pending} onClick={(event) => void moveFrame(frameIndex, frameIndex - 1, event.currentTarget)}><ArrowUp aria-hidden="true" /><span>Move up</span></button>
-              <button type="button" data-frame-move="down" aria-label={`Move animation frame ${frameIndex + 1} down`} disabled={frameIndex === animation.length - 1} aria-disabled={pending} onClick={(event) => void moveFrame(frameIndex, frameIndex + 1, event.currentTarget)}><ArrowDown aria-hidden="true" /><span>Move down</span></button>
+              <button type="button" data-frame-move="up" aria-label={`Move animation frame ${frameIndex + 1} up`} disabled={frameIndex === 0} aria-disabled={pending} onBlur={(event) => { if (event.currentTarget.isConnected && moveFocus.current?.button === event.currentTarget) moveFocus.current = undefined; }} onClick={(event) => void moveFrame(frameIndex, frameIndex - 1, event.currentTarget)}><ArrowUp aria-hidden="true" /><span>Move up</span></button>
+              <button type="button" data-frame-move="down" aria-label={`Move animation frame ${frameIndex + 1} down`} disabled={frameIndex === animation.length - 1} aria-disabled={pending} onBlur={(event) => { if (event.currentTarget.isConnected && moveFocus.current?.button === event.currentTarget) moveFocus.current = undefined; }} onClick={(event) => void moveFrame(frameIndex, frameIndex + 1, event.currentTarget)}><ArrowDown aria-hidden="true" /><span>Move down</span></button>
               <button type="button" className="tile-animation-delete" disabled={pending} aria-label={`Delete animation frame ${frameIndex + 1}, tile ${frame.tileId}`} onClick={() => onChange(animation.filter((_, index) => index !== frameIndex), 'Delete animated tile frame')}><Trash2 aria-hidden="true" /><span>Delete frame</span></button>
             </div>
           </article>
-        ))}
+        ); })}
         {animation.length === 0 && <p className="tile-animation-empty" role="status">No animation frames. This tile remains static until a frame is added.</p>}
       </div>
     </div>
@@ -284,6 +322,7 @@ export function TileAnimationEditor({ document, tileset, tile, tileCount, availa
       preview={<TileAnimationPreview key={tile.id} document={document} tileset={tileset} tile={tile} />}
       dropFrameIndex={dropTarget?.sourceKey === sourceKey ? dropTarget.index : undefined}
       canDropFrame={() => Boolean(currentDrag())}
+      canNavigate={() => sourceIsCurrent() && !pendingRef.current && !ownerRef.current.drag}
       onDropFrame={dropFrame}
       onDraggedFrameIndexChange={setDraggedFrameIndex}
       onDropFrameIndexChange={(index) => { const owner = ownerRef.current; if (owner.mounted && owner.sourceKey === sourceKey) setDropTarget(currentDrag() && index !== undefined ? { sourceKey, index } : undefined); }}

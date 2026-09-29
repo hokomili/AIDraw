@@ -1,4 +1,5 @@
-import { useConfirmedFieldDraft, type FieldCommit } from '../use-confirmed-field-draft';
+import { useLayoutEffect } from 'react';
+import { useConfirmedFieldDraft, type FieldCommit, type RegisterFieldDraft } from '../use-confirmed-field-draft';
 
 export interface ConfirmedNumberInputProps {
   'aria-label': string;
@@ -10,6 +11,7 @@ export interface ConfirmedNumberInputProps {
   integer?: boolean;
   disabled?: boolean;
   onCommit: FieldCommit<number>;
+  registerDraft?: RegisterFieldDraft;
 }
 
 function numberDraftValue(raw: string, original: number, min: number | undefined, max: number | undefined, integer: boolean): number {
@@ -19,8 +21,9 @@ function numberDraftValue(raw: string, original: number, min: number | undefined
   return Math.max(min ?? -Infinity, Math.min(max ?? Infinity, integer ? Math.round(parsed) : parsed));
 }
 
-export function ConfirmedNumberInput({ value, min, max, integer = false, disabled = false, onCommit, ...labels }: ConfirmedNumberInputProps) {
-  const { input, error } = useConfirmedFieldDraft(value, (raw, original) => ({ value: numberDraftValue(raw, original, min, max, integer) }), onCommit);
+export function ConfirmedNumberInput({ value, min, max, integer = false, disabled = false, onCommit, registerDraft, ...labels }: ConfirmedNumberInputProps) {
+  const { input, error, hasActiveDraft } = useConfirmedFieldDraft(value, (raw, original) => ({ value: numberDraftValue(raw, original, min, max, integer) }), onCommit);
+  useLayoutEffect(() => registerDraft?.(hasActiveDraft), [registerDraft, hasActiveDraft]);
   return <><input {...labels} type="number" min={min} max={max} disabled={disabled} {...input}
     onChange={(event) => { if (!disabled) input.onChange(event); }}
     onBlur={() => { if (!disabled) input.onBlur(); }}

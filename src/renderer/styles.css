@@ -756,6 +756,11 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .tile-animation-preview-copy small { margin-top: 2px; color: var(--muted); font-size: var(--ui-type-caption); line-height: 1.35; }
 .tile-animation-preview > button { width: auto; min-width: var(--ui-hit-secondary); height: var(--ui-hit-secondary); padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border-radius: 7px; font-size: var(--ui-type-caption); white-space: nowrap; }
 .tile-animation-frame-list { min-width: 0; display: grid; gap: 7px; }
+.tile-animation-pages { display: grid; gap: 6px; margin-bottom: 8px; }
+.tile-animation-pages small { font-size: var(--ui-type-caption); color: var(--muted); }
+.tile-animation-pages > span { display: flex; flex-wrap: wrap; gap: 5px; }
+.tile-animation-pages button { min-height: var(--ui-hit-secondary); padding: 0 8px; border-radius: 6px; background: var(--teal-soft); color: var(--teal); font-size: var(--ui-type-caption); }
+.tile-animation-pages button:disabled { opacity: .4; cursor: default; }
 .tile-animation-empty { margin: 0; padding: 9px; border: 1px dashed var(--border); border-radius: 8px; color: var(--muted); font-size: var(--ui-type-caption); line-height: 1.4; }
 .tile-animation-frame-card { min-width: 0; padding: 7px; display: grid; gap: 7px; border: 1px solid var(--border-soft); border-radius: 8px; background: #fff; }
 .tile-animation-frame-card.is-drop-target { border-color: var(--teal); background: var(--teal-soft); }
