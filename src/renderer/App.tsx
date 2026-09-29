@@ -6,7 +6,7 @@ import { useEngineControls } from "./use-engine-controls";
 import { useActivityActions } from "./use-activity-actions";
 import { useJobApproval } from "./use-job-approval";
 import { useSourceDrag } from "./use-source-drag";
-import { useLayerListFocus } from "./use-layer-list-focus";
+import { useLayerListFocus, useRowListFocus } from "./use-layer-list-focus";
 import { applyPaletteSelectionEdit } from "./palette-selection-action";
 import { paletteSelectionIndex } from "../common/palette-selection-index";
 import { colorWithRgb, paletteColorWithRgb } from "../common/palette-color";
@@ -2291,6 +2291,15 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
       .find((entry) => entry.dataset.objectId === id);
     (button ?? objectSearchRef.current)?.focus({ preventScroll: true });
   }, [renamingObjectId]);
+  const outlinerFocusProps = useRowListFocus(JSON.stringify([document.id, renamingObjectId]),
+    selected ? `${Object.hasOwn(document.objects, selected) ? "object" : "layer"}:${selected}` : undefined,
+    () => Array.from(objectListRef.current?.querySelectorAll<HTMLButtonElement>(".layer-main, .object-main") ?? [])
+      .flatMap((button) => {
+        const objectId = button.dataset.objectId; const layerId = button.dataset.layerId;
+        if (objectId && Object.hasOwn(document.objects, objectId)) return [{ id: `object:${objectId}`, button }];
+        if (layerId && Object.hasOwn(document.layers, layerId)) return [{ id: `layer:${layerId}`, button }];
+        return [];
+      }));
   const [draggedObjectId, setDraggedObjectId, currentDraggedObjectId] = useSourceDrag<string>(JSON.stringify([document.id, document.revision]));
   const selectionAnchor = useRef<string | undefined>(undefined);
   const objectSiblingMoves = useMemo(() => planIllustrationObjectSiblingMoves(document), [document]);
@@ -2604,6 +2613,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
               <div className="object-tree-node" key={object.id}>
                 <div
                   className={`object-row ${selectedObjects.includes(object.id) ? "is-selected" : ""} ${draggedObjectId === object.id ? "is-dragging" : ""}`}
+                  {...outlinerFocusProps(`object:${object.id}`)}
                   style={
                     {
                       "--object-depth": depth + objectDepth,
@@ -2775,6 +2785,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
             <div className="scene-layer" key={id}>
               <div
                 className={`layer-row ${selected === id ? "is-selected" : ""}`}
+                {...outlinerFocusProps(`layer:${id}`)}
                 style={{ "--layer-depth": depth } as React.CSSProperties}
                 onDragOver={(event) => {
                   if (layer.type === "vector" && currentDraggedObjectId())
