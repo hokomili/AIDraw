@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Outliner selection and expansion state
+
+Illustration layer/object and sprite/map layer selection buttons expose aria-pressed from the same selection used by their visual rows, including illustration multi-selection and selected map-object parent layers. Expandable object groups, illustration vector/group layers and pixel groups expose their actual expansion state; paint leaves omit it. Pixel group controls name their exact layer. A nonempty illustration filter forces relevant groups open, so their labels explain filter expansion and collapse controls remain inactive without changing saved collapse choices. Clearing the filter restores the prior collapse state.
+
 ### Valid parent-group choices
 
 Illustration parent-group choices exclude the selected layer and every descendant group, matching the canonical cycle rule and existing sprite/map behavior. Both outliners compute the descendant set once for the current selection instead of recomputing it for each candidate. Root placement and unrelated eligible groups retain their prior order and transaction paths.
@@ -795,3 +799,6 @@ September 29 illustration layer-order controls: 20 distinct focused illustration
 
 
 September 29 parent-group choice correction: two focused actual-selector checks plus typecheck/lint pass. The illustration predecessor offered both a child and grandchild group as parents; the pixel control already excluded them. Final cases evaluate each selector and its actual descendant binding, retain only unrelated groups and verify one descendant traversal per selection. Canonical cycle checks remain unchanged; native select/accessibility acceptance is deferred.
+
+
+September 29 outliner programmatic states: five focused actual-attribute/callback cases plus typecheck/lint pass. Five predecessor cases stop at absent selected/expanded state, before their later inactive/leaf/filter/name assertions. Final cases cover selected and unselected rows, multi-selection, paint leaves, ordinary expansion and filtered expansion with inert collapse callbacks. This is source attribute and callback evidence, not native accessibility-tree, screen-reader, focus or visual acceptance.

@@ -2562,14 +2562,17 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                     className="tree-toggle"
                     title={
                       isGroup
-                        ? isCollapsed
+                        ? normalizedQuery
+                          ? "Expanded to show filter matches"
+                          : isCollapsed
                           ? "Expand group"
                           : "Collapse group"
                         : undefined
                     }
-                    aria-label={isGroup ? `${isCollapsed ? "Expand" : "Collapse"} ${object.name}` : undefined}
-                    disabled={!isGroup}
-                    onClick={() => isGroup && toggleCollapsed(object.id)}
+                    aria-label={isGroup ? normalizedQuery ? `${object.name}: expanded for filter results` : `${isCollapsed ? "Expand" : "Collapse"} ${object.name}` : undefined}
+                    aria-expanded={isGroup ? !isCollapsed || Boolean(normalizedQuery) : undefined}
+                    disabled={!isGroup || Boolean(normalizedQuery)}
+                    onClick={() => isGroup && !normalizedQuery && toggleCollapsed(object.id)}
                   >
                     {isGroup &&
                       (isCollapsed && !normalizedQuery ? (
@@ -2592,6 +2595,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                     <button
                       type="button"
                       className="object-main"
+                      aria-pressed={selectedObjects.includes(object.id)}
                       data-object-id={object.id}
                       title={`${object.name} · ${object.type} · F2 to rename`}
                       aria-keyshortcuts="F2"
@@ -2723,20 +2727,23 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                 <button
                   type="button"
                   className="tree-toggle layer-tree-toggle"
-                  disabled={layer.type === "paint"}
+                  disabled={layer.type === "paint" || Boolean(normalizedQuery)}
                   title={
                     layer.type === "paint"
                       ? undefined
-                      : collapsedIds.has(layer.id)
+                      : normalizedQuery
+                        ? "Expanded to show filter matches"
+                        : collapsedIds.has(layer.id)
                         ? "Expand layer"
                         : "Collapse layer"
                   }
                   aria-label={
                     layer.type === "paint"
                       ? undefined
-                      : `${collapsedIds.has(layer.id) ? "Expand" : "Collapse"} ${layer.name}`
+                      : normalizedQuery ? `${layer.name}: expanded for filter results` : `${collapsedIds.has(layer.id) ? "Expand" : "Collapse"} ${layer.name}`
                   }
-                  onClick={() => toggleCollapsed(layer.id)}
+                  aria-expanded={layer.type === "paint" ? undefined : !collapsedIds.has(layer.id) || Boolean(normalizedQuery)}
+                  onClick={() => { if (!normalizedQuery && layer.type !== "paint") toggleCollapsed(layer.id); }}
                 >
                   {layer.type !== "paint" &&
                     (collapsedIds.has(layer.id) && !normalizedQuery ? (
@@ -2745,7 +2752,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                       <ChevronDown size={12} />
                     ))}
                 </button>
-                <button className="layer-main" onClick={() => setSelected(id)}>
+                <button className="layer-main" aria-pressed={selected === id} onClick={() => setSelected(id)}>
                   <span className={`layer-thumbnail ${layer.type}`}>
                     <Layers3 size={15} />
                   </span>
@@ -4246,9 +4253,10 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
             onDragOver={(event) => { if (currentDraggedLayerId()) event.preventDefault(); }}
             onDrop={(event) => dropLayer(event, layer)}
           >
-            {layer.type === "group" ? <button className="layer-collapse" title={collapsedLayerIds.has(layer.id) ? "Expand group" : "Collapse group"} onClick={() => setCollapsedLayerIds((current) => { const next = new Set(current); if (next.has(layer.id)) next.delete(layer.id); else next.add(layer.id); return next; })}>{collapsedLayerIds.has(layer.id) ? <ChevronRight size={12} /> : <ChevronDown size={12} />}</button> : <span className="layer-collapse-placeholder" />}
+            {layer.type === "group" ? <button type="button" className="layer-collapse" aria-expanded={!collapsedLayerIds.has(layer.id)} aria-label={`${collapsedLayerIds.has(layer.id) ? "Expand" : "Collapse"} ${layer.name}`} title={collapsedLayerIds.has(layer.id) ? "Expand group" : "Collapse group"} onClick={() => setCollapsedLayerIds((current) => { const next = new Set(current); if (next.has(layer.id)) next.delete(layer.id); else next.add(layer.id); return next; })}>{collapsedLayerIds.has(layer.id) ? <ChevronRight size={12} /> : <ChevronDown size={12} />}</button> : <span className="layer-collapse-placeholder" />}
             <button
               className="layer-main"
+              aria-pressed={selectedLayer?.id === layer.id}
               onClick={() => setSelected(layer.id)}
             >
               <span className="layer-thumbnail pixel">
