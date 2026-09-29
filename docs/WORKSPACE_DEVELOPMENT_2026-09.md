@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Confirmed illustration layer names
+
+Illustration layer names use the shared confirmed text field with stable document/layer identity and the canonical 200-character limit. Drafts retain their original value and revision-bound callback through canonical refresh; Enter/blur confirms, refusal retains feedback, and Escape resets to the latest canonical name. The layer replacement adapter now returns its canonical boolean result. No name-based input remount, implicit retargeting or schema change is introduced.
+
 ### Keyboard-accessible sprite/map layer order
 
 The selected sprite or map layer inspector exposes native Move up/Move down buttons alongside its existing group selector. A shared sibling-index helper respects bottom-to-top storage and moves one visual step within the same parent, including root order; boundaries, absent membership and invalid parents produce no move. Existing complete-asset replacement, document/asset revision checks, topology validation and canonical Undo remain authoritative. The controls are inert during deletion or after unmount. Boundary buttons expose aria-disabled while staying in the Tab order so focus is not lost when a successful step reaches an endpoint. Dragging and group changes retain their existing routes.
@@ -774,3 +778,6 @@ September 29 project asset keyboard chooser: 24 distinct focused chooser/menu-ma
 
 
 September 29 sprite/map layer-order controls: 17 focused shared-tree/pixel-layer-source checks plus typecheck/lint pass. The new native-button route is covered by visual-versus-storage order, same-group and boundary rules, real in-process sprite/map replacement with exact Undo, deletion/unmount exclusion and canonical refusal of a stale reviewed document. The controls retain focusable aria-disabled endpoints. These source, model and in-process transaction checks do not establish native keyboard/Tab/focus/layout or IPC acceptance.
+
+
+September 29 illustration layer-name confirmation: 22 focused confirmed-text/illustration-source checks plus typecheck/lint pass. Two predecessor cases demonstrate a name-dependent field key and failure to use the initiating callback after source refresh; later draft/error/reset assertions follow those first failures. Final component/JSX checks retain rejected text and reset to the current name, while the actual layer adapter returns confirmation/refusal through existing canonical source and Undo tests. Native input/IME/blur/focus/layout and IPC acceptance remain deferred.

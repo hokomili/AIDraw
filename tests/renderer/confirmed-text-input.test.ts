@@ -1,6 +1,10 @@
-import type { ReactElement } from 'react';
+import { createElement, type ReactElement } from 'react';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WangTerrainSetEditor } from '../../src/renderer/components/WangTerrainManager';
+import { ConfirmedTextInput } from '../../src/renderer/components/ConfirmedTextInput';
 
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[] }));
 vi.mock('react', async (original) => ({
@@ -71,5 +75,36 @@ describe('confirmed terrain names', () => {
     }
     const tab = key('Tab'); f.render().input.onKeyDown(tab); expect(tab.preventDefault).not.toHaveBeenCalled();
     f.render().input.onKeyDown(key('Enter')); expect(f.commit).not.toHaveBeenCalled(); expect(f.render().input.value).toBe('Grass');
+  });
+});
+
+const app = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
+const parsed = ts.createSourceFile('App.tsx', app, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const panel = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'IllustrationLayers')!;
+function layerField(name: string, replace: (...args: any[]) => Promise<boolean>) {
+  let expression = '';
+  const visit = (node: ts.Node) => {
+    if (ts.isJsxSelfClosingElement(node) && node.getText(parsed).includes('selectedLayer.name') && node.getText(parsed).includes('Rename layer')) expression = node.getText(parsed);
+    ts.forEachChild(node, visit);
+  }; visit(panel); if (!expression) throw new Error('Missing illustration layer name field');
+  return runInNewContext(ts.transpileModule(`(${expression})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { React: { createElement }, ConfirmedTextInput, document: { id: 'document' }, selectedLayer: { id: 'layer', name, revision: 0 }, replace }) as ReactElement<any>;
+}
+describe('confirmed illustration layer names', () => {
+  it('keeps field identity through canonical rename and exposes the canonical name limit', () => {
+    const replace = vi.fn(async () => true); const first = layerField('Original', replace); const changed = layerField('Concurrent', replace);
+    expect(changed.key).toBe(first.key); expect(changed.props.maxLength).toBe(200); expect(changed.props['aria-label']).toBe('Layer name');
+  });
+  it('retains the initiating rename callback and refused draft through source refresh', async () => {
+    const original = vi.fn(async () => false); const newer = vi.fn(async () => true);
+    const render = (name: string, replace = original) => {
+      const field = layerField(name, replace); hooks.cursor = 0;
+      const elements = descendants(typeof field.type === 'function' ? (field.type as (props: any) => ReactElement<any>)(field.props) : field);
+      return { input: elements.find((element) => element.type === 'input')!.props, error: elements.find((element) => element.props.role === 'alert')?.props.children };
+    };
+    render('Original').input.onChange?.({ currentTarget: { value: 'Authored' } });
+    const changed = render('Concurrent', newer); changed.input.onBlur({ target: { value: 'Authored' } }); await flush();
+    expect(original).toHaveBeenCalledExactlyOnceWith({ id: 'layer', name: 'Authored', revision: 0 }, 'Rename layer'); expect(newer).not.toHaveBeenCalled();
+    expect(render('Concurrent', newer).input.value).toBe('Authored'); expect(render('Concurrent', newer).error).toContain('retained');
+    render('Concurrent', newer).input.onKeyDown(key('Escape')); expect(render('Concurrent', newer).input.value).toBe('Concurrent');
   });
 });

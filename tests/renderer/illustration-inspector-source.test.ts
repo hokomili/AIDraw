@@ -33,14 +33,14 @@ const flush = async () => { for (let index = 0; index < 6; index++) await Promis
 afterEach(() => vi.unstubAllGlobals());
 describe('illustration inspector source ownership', () => {
   it.each(components)('%s cannot edit a different document with cloned IDs', async (component) => {
-    const f = fixture(component); const other = structuredClone(f.document); other.id = 'other'; f.setLive(other); const result = await f.run(); if (component === 'ObjectInspector' || component === 'ArtboardInspector') expect(result).toBe(false); expect(f.request).not.toHaveBeenCalled(); expect(f.current()).toEqual(other);
+    const f = fixture(component); const other = structuredClone(f.document); other.id = 'other'; f.setLive(other); const result = await f.run(); expect(result).toBe(false); expect(f.request).not.toHaveBeenCalled(); expect(f.current()).toEqual(other);
   });
   it.each(components)('%s refuses an old plan after a document-level change', async (component) => {
     const f = fixture(component); const changed = applyTransaction(f.document, { id: createId('tx'), clientOperationId: createId('op'), documentId: f.document.id, actor: HUMAN_ACTOR, createdAt: nowIso(), label: 'Newer document', operations: [{ kind: 'document.rename', name: 'Newer' }] }).document as IllustrationDocument;
     f.setLive(changed); await f.run(); expect(f.current()).toEqual(changed);
   });
   it.each(components)('%s retains a valid authored edit and exact Undo', async (component) => {
-    const f = fixture(component); const result = await f.run(); if (component === 'ObjectInspector' || component === 'ArtboardInspector') expect(result).toBe(true); expect(f.request).toHaveBeenCalledOnce(); expect(f.current().revision).toBe(1); expect(f.request.mock.calls[0][0].expectedDocumentRevision).toBe(0);
+    const f = fixture(component); const result = await f.run(); expect(result).toBe(true); expect(f.request).toHaveBeenCalledOnce(); expect(f.current().revision).toBe(1); expect(f.request.mock.calls[0][0].expectedDocumentRevision).toBe(0);
     const restored = applyTransaction(f.current(), f.inverse()).document as IllustrationDocument;
     for (const collection of ['objects', 'layers'] as const) {
       expect(Object.keys(restored[collection])).toEqual(Object.keys(f.document[collection]));

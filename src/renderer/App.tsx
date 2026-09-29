@@ -2307,7 +2307,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
         : [];
     });
   const replace = (layer: IllustrationLayer, label: string) =>
-    void apply(label, [
+    apply(label, [
       {
         kind: "illustration.layer.replace",
         layer,
@@ -2810,14 +2810,12 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
         <div className="layer-inspector">
           <label className="field">
             <span>Name</span>
-            <input
-              key={`${selectedLayer.id}:${selectedLayer.name}`}
-              defaultValue={selectedLayer.name}
-              onBlur={(event) => {
-                const name = event.target.value.trim();
-                if (name && name !== selectedLayer.name)
-                  replace({ ...selectedLayer, name }, "Rename layer");
-              }}
+            <ConfirmedTextInput
+              key={`${document.id}:${selectedLayer.id}:name`}
+              aria-label="Layer name"
+              maxLength={200}
+              value={selectedLayer.name}
+              onCommit={(name) => replace({ ...selectedLayer, name }, "Rename layer")}
             />
           </label>
           <label className="field">
