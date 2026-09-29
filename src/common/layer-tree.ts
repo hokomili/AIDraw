@@ -18,6 +18,18 @@ export function layerTreeDescendants<T extends LayerTreeEntry>(entries: Record<s
   const result = new Set<string>(); const visit = (currentId: string) => { if (result.has(currentId)) return; result.add(currentId); for (const childId of entries[currentId]?.childIds ?? []) visit(childId); }; for (const childId of entries[id]?.childIds ?? []) visit(childId); return result;
 }
 
+/** Storage runs bottom-to-top, so a visual upward step has direction +1. */
+export function layerSiblingMoveIndex<T extends LayerTreeEntry>(entries: Record<string, T>, rootIds: readonly string[], id: string, direction: -1 | 1): number | undefined {
+  const entry = entries[id];
+  if (!entry) return undefined;
+  const parent = entry.parentId ? entries[entry.parentId] : undefined;
+  if (entry.parentId && parent?.type !== 'group') return undefined;
+  const siblings = parent ? parent.childIds ?? [] : rootIds;
+  const index = siblings.indexOf(id);
+  const next = index + direction;
+  return index < 0 || next < 0 || next >= siblings.length ? undefined : next;
+}
+
 export function moveLayerTreeEntry<T extends LayerTreeEntry>(entries: Record<string, T>, rootIds: string[], id: string, parentId?: string, index?: number): { entries: Record<string, T>; rootIds: string[] } {
   if (!entries[id]) throw new Error(`Layer ${id} does not exist.`);
   if (parentId) { const parent = entries[parentId]; if (!parent || parent.type !== 'group') throw new Error(`Layer ${parentId} is not a group.`); if (parentId === id || layerTreeDescendants(entries, id).has(parentId)) throw new Error('A layer cannot move into itself or one of its descendants.'); }

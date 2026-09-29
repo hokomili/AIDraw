@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Keyboard-accessible sprite/map layer order
+
+The selected sprite or map layer inspector exposes native Move up/Move down buttons alongside its existing group selector. A shared sibling-index helper respects bottom-to-top storage and moves one visual step within the same parent, including root order; boundaries, absent membership and invalid parents produce no move. Existing complete-asset replacement, document/asset revision checks, topology validation and canonical Undo remain authoritative. The controls are inert during deletion or after unmount. Boundary buttons expose aria-disabled while staying in the Tab order so focus is not lost when a successful step reaches an endpoint. Dragging and group changes retain their existing routes.
+
 ### Project asset keyboard chooser
 
 The pixel project asset list has one roving Tab stop, native pressed-state meaning and a selected-only check. Up/Down wrap through authored order; Home/End reach the endpoints; bounded name prefix and repeated-letter search reuse the menu matcher with input-event timestamps. These routes move and reveal focus without selecting an asset or changing a document. Native Enter/Space/click retains the existing document/revision-bound active-asset transaction. Handled/composing/Alt/Ctrl/Meta keys and modified navigation stay unclaimed; shifted printable letters are searchable. Leaving the list resets the prefix. Removed focused assets recover only stranded body focus to a surviving tab stop, while deliberate blur and focus elsewhere are preserved. Each document owns a chooser instance; exact sprite/map/atlas/sparse-collection metadata stays visible.
@@ -767,3 +771,6 @@ September 29 confirmed inline object rename: 36 distinct focused name-editor/ill
 
 
 September 29 project asset keyboard chooser: 24 distinct focused chooser/menu-matcher/shortcut-guide checks pass with typecheck/lint. This is a new keyboard route, not a claimed predecessor defect reproduction. One initial fixture incorrectly assumed a 32×24 default map; it now matches the existing 64×64 factory default. A purity lint report on Date.now in the local handler prompted use of the input event timestamp for bounded prefix timing; affected search cases pass. Modeled hooks/nodes bind focus-only movement, exact native activation, input ownership, active-state meaning and removed-asset recovery, with source wiring retaining canonical document/revision admission. Native focus/order/typeahead/IME/scroll/layout/assistive and IPC acceptance remain deferred.
+
+
+September 29 sprite/map layer-order controls: 17 focused shared-tree/pixel-layer-source checks plus typecheck/lint pass. The new native-button route is covered by visual-versus-storage order, same-group and boundary rules, real in-process sprite/map replacement with exact Undo, deletion/unmount exclusion and canonical refusal of a stale reviewed document. The controls retain focusable aria-disabled endpoints. These source, model and in-process transaction checks do not establish native keyboard/Tab/focus/layout or IPC acceptance.

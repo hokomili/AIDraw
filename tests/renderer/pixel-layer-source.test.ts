@@ -7,7 +7,7 @@ import { useEditorStore } from '../../src/renderer/store';
 import type { AIDrawDesktopAPI, WorkspaceSnapshot } from '../../src/common/contracts';
 import { mapObjectLayerWriteError } from '../../src/renderer/map-object-editing';
 import { requireWritableTileObject } from '../../src/common/tile-object-authoring';
-import { moveLayerTreeEntry } from '../../src/common/layer-tree';
+import { layerSiblingMoveIndex, moveLayerTreeEntry } from '../../src/common/layer-tree';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -105,5 +105,38 @@ describe('pixel layer move feedback', () => {
     expect(current.layers.group.childIds).toEqual([f.layer.id, 'nested']); expect(current.layers[f.layer.id].parentId).toBe('group');
     const restored = (applyTransaction(f.current(), f.result().inverse).document as PixelDocument).pixelAssets[f.asset.id];
     expect(restored).toEqual({ ...f.asset, revision: restored.revision, updatedAt: restored.updatedAt });
+  });
+});
+
+describe('pixel layer order controls', () => {
+  function ordered(kind: 'sprite' | 'tilemap') {
+    const f = fixture(kind); if (f.asset.type === 'tileset') throw new Error('Expected layered asset');
+    const original = f.asset.layers[f.asset.layerIds[0]];
+    const upper = { ...structuredClone(original), id: 'upper', name: 'Upper' };
+    f.asset.layers.upper = upper as never; f.asset.layerIds.push('upper'); f.setLive(structuredClone(f.document));
+    const deletionLifetime = { current: { mounted: true, pending: false } };
+    Object.assign(f.context, { moveLayerTreeEntry, layerSiblingMoveIndex, layerTable: f.asset.layers, selectedLayer: original, deletionLifetime, Error });
+    f.context.moveLayer = callback('moveLayer', f.context);
+    return { ...f, original, deletionLifetime, move: callback('moveSelectedLayerBy', f.context) };
+  }
+  it.each(['sprite', 'tilemap'] as const)('moves a %s layer upward by one sibling with exact Undo', async (kind) => {
+    const f = ordered(kind); expect(await f.move(1)).toBe(true);
+    const changed = f.current().pixelAssets[f.asset.id]; if (changed.type === 'tileset') throw new Error('Expected layers');
+    expect(changed.layerIds).toEqual(['upper', f.original.id]); expect(changed.layers[f.original.id].parentId).toBe(f.original.parentId);
+    const restored = (applyTransaction(f.current(), f.result().inverse).document as PixelDocument).pixelAssets[f.asset.id];
+    expect(restored).toEqual({ ...f.asset, revision: restored.revision, updatedAt: restored.updatedAt });
+  });
+  it('leaves boundary, pending-deletion and unmounted controls inert', async () => {
+    const f = ordered('sprite'); await f.move(-1); f.deletionLifetime.current.pending = true; await f.move(1);
+    f.deletionLifetime.current.pending = false; f.deletionLifetime.current.mounted = false; await f.move(1); expect(f.requests).not.toHaveBeenCalled();
+  });
+  it('keeps newer canonical changes when the reviewed layer order becomes stale', async () => {
+    const f = ordered('tilemap'); const changed = structuredClone(f.document); changed.revision++; f.setLive(changed);
+    expect(await f.move(1)).toBe(false); expect(f.current()).toEqual(changed); expect(f.requests.mock.calls[0][0].expectedDocumentRevision).toBe(f.document.revision);
+  });
+  it('exposes native buttons that keep focus at the order boundary', () => {
+    const controls = source.slice(source.indexOf('<div className="layer-order-controls"'), source.indexOf('</div>', source.indexOf('<div className="layer-order-controls"')));
+    expect(controls).toContain('aria-label="Layer stacking order"'); expect(controls).toContain('moveSelectedLayerBy(1)'); expect(controls).toContain('moveSelectedLayerBy(-1)');
+    expect(controls.match(/type="button" aria-disabled=/g)).toHaveLength(2); expect(controls).not.toMatch(/\sdisabled=/);
   });
 });

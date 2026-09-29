@@ -162,7 +162,7 @@ import {
 } from "./components/PixelProjectSizing";
 import { pixelCanvasSizeEditorKey, pixelDimension } from "./pixel-project-sizing";
 import { useDialogFocusReturn } from "./use-dialog-focus-return";
-import { flattenLayerTree, layerTreeDescendants, moveLayerTreeEntry } from "../common/layer-tree";
+import { flattenLayerTree, layerSiblingMoveIndex, layerTreeDescendants, moveLayerTreeEntry } from "../common/layer-tree";
 import { assignWangTile, deleteWangColor, deleteWangSet, upsertWangColor, upsertWangSet } from "../common/wang-authoring";
 import { planImageCollectionWangMutation } from "../common/wang-terrain-authoring";
 import { TILE_VARIANT_GROUP_PROPERTY, tileVariantCandidates, tileVariantGroup } from "../common/tile-variants";
@@ -4119,6 +4119,11 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
     const siblings = target.parentId ? layerTable[target.parentId]?.childIds ?? [] : asset.type === "sprite" || asset.type === "tilemap" ? asset.layerIds : []; const targetIndex = siblings.indexOf(target.id); const sourceIndex = siblings.indexOf(source.id); const adjustedTarget = sourceIndex >= 0 && sourceIndex < targetIndex ? targetIndex - 1 : targetIndex; const bounds = event.currentTarget.getBoundingClientRect(); const visuallyAbove = event.clientY < bounds.top + bounds.height / 2; moveLayer(source, target.parentId, Math.max(0, adjustedTarget + (visuallyAbove ? 1 : 0)));
   };
   const selectedLayer = layers.find((layer) => layer.id === selected) ?? (asset.type === "tilemap" ? layers.find((layer) => layer.type === "object" && layer.objects?.some((object) => object.id === selected)) : undefined);
+  const moveSelectedLayerBy = (direction: -1 | 1) => {
+    if (!selectedLayer || (asset.type !== "sprite" && asset.type !== "tilemap") || !deletionLifetime.current.mounted || deletionLifetime.current.pending) return;
+    const index = layerSiblingMoveIndex(layerTable, asset.layerIds, selectedLayer.id, direction);
+    if (index !== undefined) return moveLayer(selectedLayer, selectedLayer.parentId, index);
+  };
   const selectedTileObject = asset.type === "tilemap" && selectedLayer?.type === "object"
     ? selectedLayer.objects?.find((object): object is TileMapObject => object.id === selected && object.type === "tile")
     : undefined;
@@ -4297,6 +4302,11 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
               onCommit={(name) => updateLayer(selectedLayer, { name }, "Rename layer")}
             />
           </label>
+          <div className="layer-order-controls" role="group" aria-label="Layer stacking order">
+            <small>Within the current group</small>
+            <button type="button" aria-disabled={deletionPending || layerSiblingMoveIndex(layerTable, asset.layerIds, selectedLayer.id, 1) === undefined} onClick={() => { void moveSelectedLayerBy(1); }}><ArrowUp size={13} /> Move up</button>
+            <button type="button" aria-disabled={deletionPending || layerSiblingMoveIndex(layerTable, asset.layerIds, selectedLayer.id, -1) === undefined} onClick={() => { void moveSelectedLayerBy(-1); }}><ArrowDown size={13} /> Move down</button>
+          </div>
           <label className="field">
             <span>Group</span>
             <select
