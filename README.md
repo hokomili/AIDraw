@@ -10,6 +10,8 @@ The animation frame strip shows up to 64 frames around the current selection. Pa
 
 The animation tag strip also shows up to 64 tags per page. Its page buttons and Left/Right or Home/End keys browse tags without changing the preview selection; Enter/Space selects the focused tag, and F2 edits that exact tag. Selecting or reselecting a tag starts its entry frame for the full duration while preserving Play/Pause.
 
+Palette-cycle range and timing fields retain incomplete text until it is corrected. Save validates whole palette indexes and milliseconds; refused saves preserve the draft for retry.
+
 Tag range editing uses inclusive start/end frame numbers. Unfinished numbers stay visible until corrected; if frames are reordered, added or removed during a range edit, Reset frame range reloads the original endpoint IDs at their current positions before another save.
 
 Tile animation editors show 64 frames per page. First/Previous/Next/Last reaches every frame; drag reorders within the page, and Move up/down can cross pages while keeping focus on the moved frame. A confirmed Add shows and focuses the new frame while Add still owns focus. A confirmed keyboard deletion returns focus to the nearest surviving frame, or Add frame when empty. Finish a numeric edit or reset it with Escape before changing pages, adding, reordering or deleting frames. Add frame and timing/ID fields keep their keyboard stops while an edit is pending; fields refuse changes until confirmation returns.

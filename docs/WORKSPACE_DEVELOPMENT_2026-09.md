@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Text-preserving palette-cycle drafts
+
+Palette-cycle range and step fields keep their raw text until confirmed. Field updates patch the immediate draft rather than rebuilding it from an older render, preserving earlier name/range/timing changes. Preview and submission share numeric conversion and existing canonical validation; empty, fractional or out-of-range values retain their text and issue no transaction. Complete values reach the existing source-bound planner as numbers, and refused saves preserve text for retry.
+
 ### Quiet export cancellation
 
 An explicit save/companion-dialog cancellation produces no conversion-warning toast for the unused prepared artifact. It releases pending admission and preserves scale/tag choices for deliberate retry; actual refusals and completed-export warnings retain feedback. The Export trigger remains focusable with pending availability while its existing handler refuses reopening.
@@ -1557,3 +1561,5 @@ September 29 illustration viewport advisory ownership: three predecessor cases f
 September 29 export warning visibility: two predecessor renderer cases fail on e48289a because successful single and batch exports omit warning text when a file path exists. Fifty-six focused checks pass after correction, including two new returned-warning/rendered-result cases plus existing export admission, pending ownership, batch settings and main batch workflows. Typecheck, warning-free targeted lint, portability (932 tracked), and diff pass. The CSS insertion initially missed its anchor and made no style edit; the wrapping rule was then applied at the observed batch-result selector and diff-checked. These are modeled responses/render trees and source CSS, not native layout or new exported-byte fidelity evidence.
 
 September 29 export cancellation feedback: one predecessor case fails on e6932e6 by displaying prepared-artifact warnings after cancellation; the refused-export control already passes. Thirty-three focused checks pass after correction, including both new result cases and existing export ownership/admission. The existing serialization case now confirms focusable pending availability; no separate test was added for CSS/attribute changes. Typecheck, warning-free targeted lint, portability (932 tracked), and diff pass. Main source returns cancellation before file writes; native dialogs/focus and file-output acceptance remain separate and deferred.
+
+September 29 palette-cycle numeric drafts: four predecessor cases fail on 87cf896 for three empty fields becoming zero and a later field update losing an earlier name edit. Thirty-four focused checks pass after correction, including nine new source-field/submission cases for incomplete/invalid values, before-repaint patching, exact numeric conversion, refusal and explicit retry. Existing planner/source/no-op and pending ownership checks remain. Typecheck, warning-free targeted lint, portability (932 tracked + one new file), and diff pass. Actual JSX handlers and source callbacks run with controlled replies; native numeric-input, IME and dialog acceptance remain deferred.

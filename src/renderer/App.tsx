@@ -1,4 +1,5 @@
-import { paletteCycleDraftError, planPaletteCycleEdit, type PaletteCycleEditSource } from "../common/palette-cycle-edit";
+import { planPaletteCycleEdit, type PaletteCycleEditSource } from "../common/palette-cycle-edit";
+import { createPaletteCycleDraft, reviewPaletteCycleDraft, type PaletteCycleDraft } from "./palette-cycle-draft";
 import { usePointerState } from "./canvas/use-pointer-state";
 import { createSelectedMapObject, type MapObjectCreationLifetime } from "./map-object-creation";
 import { useCheckpointActions } from "./use-checkpoint-actions";
@@ -5289,7 +5290,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
   const applyTransaction = useEditorStore((state) => state.apply);
   const apply = (label: string, operations: CanvasOperation[]) => applyTransaction(label, operations, document.id, document.revision);
   const notify = useEditorStore((state) => state.notify);
-  const [cycleDraft, setCycleDraft, cycleDraftRef] = usePointerState<PaletteCycle | undefined>(undefined);
+  const [cycleDraft, setCycleDraft, cycleDraftRef] = usePointerState<PaletteCycleDraft | undefined>(undefined);
   const cycleSourceRef = useRef<(PaletteCycleEditSource & { id: string; pending: boolean }) | undefined>(undefined);
   const paletteMountedRef = useRef(true);
   const applyPaletteSelection = (label: string, operations: CanvasOperation[], onConfirmed: () => void) => applyPaletteSelectionEdit({ getState: useEditorStore.getState, subscribe: useEditorStore.subscribe, isCurrent: () => paletteMountedRef.current }, document, storedIndex, label, operations, onConfirmed);
@@ -5301,7 +5302,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
   }, []);
   const openCycle = (draft: PaletteCycle, original?: PaletteCycle) => {
     cycleSourceRef.current = { id: createId("cycle-editor"), pending: false, original: original && structuredClone(original), paletteEntryIds: document.palette.map((entry) => entry.id) };
-    setCycleDraft(structuredClone(draft));
+    setCycleDraft(createPaletteCycleDraft(draft));
     setCyclePending(false);
     setCycleActionError(undefined);
   };
@@ -5311,9 +5312,9 @@ function PalettePanel({ document }: { document: PixelDocument }) {
     setCyclePending(false);
     setCycleActionError(undefined);
   };
-  const updateCycleDraft = (draft: PaletteCycle) => {
-    if (!cycleSourceRef.current || cycleSourceRef.current.pending) return;
-    setCycleDraft(draft);
+  const updateCycleDraft = (patch: Partial<PaletteCycleDraft>) => {
+    if (!cycleSourceRef.current || cycleSourceRef.current.pending || !cycleDraftRef.current) return;
+    setCycleDraft({ ...cycleDraftRef.current, ...patch });
     setCycleActionError(undefined);
   };
   const [paletteImportMode, setPaletteImportMode] = useState<PaletteImportMode>("replace-slots");
@@ -5357,8 +5358,10 @@ function PalettePanel({ document }: { document: PixelDocument }) {
     if (!paletteMountedRef.current || !source || source.pending || !draft) return;
     const live = useEditorStore.getState().snapshot?.activeDocument;
     if (live?.kind !== "pixel" || live.id !== document.id) return;
+    const review = reviewPaletteCycleDraft(draft, live.palette.length);
+    if (!review.cycle) { setCycleActionError(review.error); return; }
     let operations: CanvasOperation[];
-    try { operations = planPaletteCycleEdit(live, source, draft); }
+    try { operations = planPaletteCycleEdit(live, source, review.cycle); }
     catch (error) { setCycleActionError(error instanceof Error ? error.message : "The cycle changed. Reopen it before saving."); return; }
     source.pending = true;
     setCyclePending(true);
@@ -5409,7 +5412,8 @@ function PalettePanel({ document }: { document: PixelDocument }) {
     const result = await window.aidraw.exportPalette(document.id, format);
     if (result.exported && paletteFileIsCurrent()) notify(`Exported palette to ${result.filePath}.${result.warnings.length ? ` ${result.warnings.join(" ")}` : ""}`, result.warnings.length ? "warning" : "success");
   });
-  const cycleError = cycleDraft && paletteCycleDraftError(cycleDraft, document.palette.length);
+  const cycleReview = cycleDraft && reviewPaletteCycleDraft(cycleDraft, document.palette.length);
+  const cycleError = cycleReview?.error;
   return (
     <>
     <section className="palette-section">
@@ -5512,12 +5516,12 @@ function PalettePanel({ document }: { document: PixelDocument }) {
     {cycleDraft && <ModalShell key={cycleSourceRef.current?.id} title={document.paletteCycles.some((cycle) => cycle.id === cycleDraft.id) ? "Edit palette cycle" : "Add palette cycle"} description="Cycle an exact indexed range without changing stored pixels." onClose={closeCycle} className="palette-cycle-dialog">
       <form onSubmit={(event) => { event.preventDefault(); if (!cycleError) void saveCycle(); }}>
         <fieldset className="palette-cycle-fields" disabled={cyclePending} aria-busy={cyclePending}><div className="entry-dialog-body palette-cycle-grid">
-          <label className="dialog-field cycle-name-field"><span>Name</span><input autoFocus maxLength={200} value={cycleDraft.name} onChange={(event) => updateCycleDraft({ ...cycleDraft, name: event.target.value })} /></label>
-          <label className="dialog-field"><span>First index</span><input type="number" min={1} max={document.palette.length - 1} value={cycleDraft.fromIndex} onChange={(event) => updateCycleDraft({ ...cycleDraft, fromIndex: Number(event.target.value) })} /></label>
-          <label className="dialog-field"><span>Last index</span><input type="number" min={1} max={document.palette.length - 1} value={cycleDraft.toIndex} onChange={(event) => updateCycleDraft({ ...cycleDraft, toIndex: Number(event.target.value) })} /></label>
-          <label className="dialog-field"><span>Direction</span><select value={cycleDraft.direction} onChange={(event) => updateCycleDraft({ ...cycleDraft, direction: event.target.value as PaletteCycle["direction"] })}><option value="forward">Forward</option><option value="reverse">Reverse</option></select></label>
-          <label className="dialog-field"><span>Step (ms)</span><input type="number" min={16} max={60_000} value={cycleDraft.stepMs} onChange={(event) => updateCycleDraft({ ...cycleDraft, stepMs: Number(event.target.value) })} /></label>
-          <div className="entry-dialog-preview cycle-range-preview"><strong>Preview contract</strong><span>{cycleError ?? (cycleDraft.toIndex - cycleDraft.fromIndex + 1) + " colors · " + (1000 / cycleDraft.stepMs).toFixed(2) + " steps/second"}</span></div>
+          <label className="dialog-field cycle-name-field"><span>Name</span><input autoFocus maxLength={200} value={cycleDraft.name} onChange={(event) => updateCycleDraft({ name: event.target.value })} /></label>
+          <label className="dialog-field"><span>First index</span><input type="number" min={1} max={document.palette.length - 1} value={cycleDraft.fromIndex} onChange={(event) => updateCycleDraft({ fromIndex: event.target.value })} /></label>
+          <label className="dialog-field"><span>Last index</span><input type="number" min={1} max={document.palette.length - 1} value={cycleDraft.toIndex} onChange={(event) => updateCycleDraft({ toIndex: event.target.value })} /></label>
+          <label className="dialog-field"><span>Direction</span><select value={cycleDraft.direction} onChange={(event) => updateCycleDraft({ direction: event.target.value as PaletteCycle["direction"] })}><option value="forward">Forward</option><option value="reverse">Reverse</option></select></label>
+          <label className="dialog-field"><span>Step (ms)</span><input type="number" min={16} max={60_000} value={cycleDraft.stepMs} onChange={(event) => updateCycleDraft({ stepMs: event.target.value })} /></label>
+          <div className="entry-dialog-preview cycle-range-preview"><strong>Preview contract</strong><span>{cycleError ?? (cycleReview?.cycle ? (cycleReview.cycle.toIndex - cycleReview.cycle.fromIndex + 1) + " colors · " + (1000 / cycleReview.cycle.stepMs).toFixed(2) + " steps/second" : "Complete the cycle settings.")}</span></div>
           {cycleError && <p className="entry-dialog-error" role="alert">{cycleError}</p>}
         </div></fieldset>
         {cycleActionError && <p className="entry-dialog-error" role="alert">{cycleActionError}</p>}

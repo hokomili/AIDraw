@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
-import { createPixelDocument } from '@aidraw/core';
+import { createPixelDocument, type PaletteCycle } from '@aidraw/core';
+import { createPaletteCycleDraft, reviewPaletteCycleDraft } from '../../src/renderer/palette-cycle-draft';
 import { planPaletteCycleEdit } from '../../src/common/palette-cycle-edit';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -12,14 +13,57 @@ function callback(name: string, context: Record<string, unknown>) {
   let expression = ''; const visit = (node: ts.Node) => { if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === name) expression = node.initializer!.getText(parsed); ts.forEachChild(node, visit); }; visit(panel);
   return runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return action; })()`, context);
 }
+function fieldChange(name: string, context: Record<string, unknown>) {
+  let expression = '';
+  const visit = (node: ts.Node) => {
+    if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(parsed) === 'input') {
+      const attributes = node.attributes.properties.filter(ts.isJsxAttribute);
+      if (attributes.some((entry) => entry.name.getText(parsed) === 'value' && ts.isJsxExpression(entry.initializer!) && entry.initializer.expression?.getText(parsed) === `cycleDraft.${name}`)) {
+        const change = attributes.find((entry) => entry.name.getText(parsed) === 'onChange')!;
+        expression = (change.initializer as ts.JsxExpression).expression!.getText(parsed);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(panel); if (!expression) throw new Error(`Missing cycle field ${name}`);
+  return runInNewContext(ts.transpileModule(`(${expression})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, { ...context });
+}
 function fixture() {
-  const document = createPixelDocument('sprite'); const draft = { id: 'cycle', name: 'Walk', fromIndex: 1, toIndex: 3, direction: 'forward', stepMs: 100 };
+  const document = createPixelDocument('sprite'); const original: PaletteCycle = { id: 'cycle', name: 'Walk', fromIndex: 1, toIndex: 3, direction: 'forward', stepMs: 100 }; const draft = createPaletteCycleDraft(original);
   let resolve!: (value: boolean) => void; let reject!: (error: Error) => void; const pending = new Promise<boolean>((done, fail) => { resolve = done; reject = fail; }); const apply = vi.fn(() => pending);
   const context: Record<string, any> = { document, cycleDraft: draft, cycleDraftRef: { current: draft }, cycleSourceRef: { current: { id: 'opening', original: undefined, paletteEntryIds: document.palette.map((entry) => entry.id), pending: false } }, paletteMountedRef: { current: true }, apply, applyTransaction: apply, setCycleDraft: vi.fn(), setCyclePending: vi.fn(), setCycleActionError: vi.fn(), useEditorStore: { getState: () => ({ snapshot: { activeDocument: document } }) }, structuredClone };
-  context.planPaletteCycleEdit = planPaletteCycleEdit; context.Error = Error; context.closeCycle = callback('closeCycle', context);
-  return { context, document, apply, resolve, reject, save: callback('saveCycle', context) };
+  context.planPaletteCycleEdit = planPaletteCycleEdit; context.reviewPaletteCycleDraft = reviewPaletteCycleDraft; context.Error = Error; context.closeCycle = callback('closeCycle', context);
+  context.setCycleDraft.mockImplementation((value: unknown) => { context.cycleDraftRef.current = value; });
+  context.updateCycleDraft = callback('updateCycleDraft', context);
+  return { context, document, original, apply, resolve, reject, save: callback('saveCycle', context) };
 }
 describe('palette-cycle draft ownership', () => {
+  it.each(['fromIndex', 'toIndex', 'stepMs'])('retains an empty %s input until the user completes it', async (name) => {
+    const f = fixture(); fieldChange(name, f.context)({ target: { value: '' } });
+    expect(f.context.cycleDraftRef.current[name]).toBe(''); await f.save();
+    expect(f.apply).not.toHaveBeenCalled(); expect(f.context.setCycleActionError).toHaveBeenCalledWith(expect.any(String)); expect(f.context.cycleDraftRef.current[name]).toBe('');
+  });
+
+  it('preserves an earlier field change when another input changes before repaint', () => {
+    const f = fixture(); const name = fieldChange('name', f.context); const step = fieldChange('stepMs', f.context);
+    name({ target: { value: 'Water' } }); step({ target: { value: '250' } });
+    expect(f.context.cycleDraftRef.current).toMatchObject({ name: 'Water', stepMs: '250' });
+  });
+
+  it.each([['fromIndex', '1.5'], ['toIndex', '999'], ['stepMs', '15'], ['stepMs', '16.5']])('retains invalid %s value %s without a canonical request', async (name, value) => {
+    const f = fixture(); fieldChange(name, f.context)({ target: { value } }); await f.save();
+    expect(f.apply).not.toHaveBeenCalled(); expect(f.context.cycleDraftRef.current[name]).toBe(value); expect(f.context.setCycleActionError).toHaveBeenCalledWith(expect.any(String));
+  });
+
+  it('submits complete numeric values while retaining raw text through refusal and explicit retry', async () => {
+    const f = fixture();
+    for (const [name, value] of [['name', 'Water'], ['fromIndex', '02'], ['toIndex', '5'], ['stepMs', '0250']]) fieldChange(name, f.context)({ target: { value } });
+    const pending = f.save();
+    expect(f.apply.mock.calls[0]).toEqual(['Add palette cycle', [{ kind: 'pixel.palette-cycles.replace', cycles: [{ ...f.original, name: 'Water', fromIndex: 2, toIndex: 5, stepMs: 250 }] }], f.document.id, f.document.revision]);
+    f.resolve(false); await pending; expect(f.context.cycleDraftRef.current).toMatchObject({ fromIndex: '02', stepMs: '0250' });
+    f.apply.mockResolvedValueOnce(true); await f.save(); expect(f.apply).toHaveBeenCalledTimes(2); expect(f.context.cycleDraftRef.current).toBeUndefined();
+  });
+
   it('admits one cycle save before controls repaint', async () => {
     const f = fixture(); const first = f.save(); const second = f.save(); f.resolve(true); await Promise.all([first, second]); expect(f.apply).toHaveBeenCalledOnce();
   });
@@ -39,10 +83,10 @@ describe('palette-cycle draft ownership', () => {
   });
   it('plans against live unrelated cycles and forwards that same document revision', async () => {
     const f = fixture(); f.document.revision = 7; f.document.paletteCycles.push({ id: 'other', name: 'Other', fromIndex: 4, toIndex: 5, direction: 'reverse', stepMs: 120 });
-    const pending = f.save(); f.resolve(true); await pending; expect(f.apply.mock.calls[0]).toEqual(['Add palette cycle', [{ kind: 'pixel.palette-cycles.replace', cycles: [f.document.paletteCycles[0], f.context.cycleDraft] }], f.document.id, 7]);
+    const pending = f.save(); f.resolve(true); await pending; expect(f.apply.mock.calls[0]).toEqual(['Add palette cycle', [{ kind: 'pixel.palette-cycles.replace', cycles: [f.document.paletteCycles[0], f.original] }], f.document.id, 7]);
   });
   it('refuses an externally edited cycle while keeping the original draft', async () => {
-    const f = fixture(); f.context.cycleSourceRef.current.original = structuredClone(f.context.cycleDraft); f.document.paletteCycles = [{ ...f.context.cycleDraft, name: 'Edited elsewhere' }];
+    const f = fixture(); f.context.cycleSourceRef.current.original = structuredClone(f.original); f.document.paletteCycles = [{ ...f.original, name: 'Edited elsewhere' }];
     await f.save(); expect(f.apply).not.toHaveBeenCalled(); expect(f.context.setCycleDraft).not.toHaveBeenCalled(); expect(f.context.setCycleActionError).toHaveBeenCalledWith(expect.stringContaining('changed'));
   });
   it('does not submit from an inactive document or unmounted panel', async () => {
@@ -50,7 +94,7 @@ describe('palette-cycle draft ownership', () => {
     f.context.useEditorStore.getState = () => ({ snapshot: { activeDocument: f.document } }); f.context.paletteMountedRef.current = false; await f.save(); expect(f.apply).not.toHaveBeenCalled();
   });
   it('closes an unchanged cycle without a canonical edit', async () => {
-    const f = fixture(); f.context.cycleSourceRef.current.original = structuredClone(f.context.cycleDraft); f.document.paletteCycles = [structuredClone(f.context.cycleDraft)];
+    const f = fixture(); f.context.cycleSourceRef.current.original = structuredClone(f.original); f.document.paletteCycles = [structuredClone(f.original)];
     await f.save(); expect(f.apply).not.toHaveBeenCalled(); expect(f.context.setCycleDraft).toHaveBeenCalledWith(undefined);
   });
   it('keys the panel by document and holds cycle fields with Cancel outside', () => {
