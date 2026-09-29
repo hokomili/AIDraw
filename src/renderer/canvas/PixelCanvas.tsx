@@ -163,7 +163,7 @@ import { editableSpriteLayer, spriteRegionBitmap, visibleSpriteLayers, type Spri
 interface PixelPoint { x: number; y: number }
 interface PixelView { scale: number; offsetX: number; offsetY: number; logicalWidth: number; logicalHeight: number }
 interface TagDraft { id?: string; name: string; fromFrameId: string; toFrameId: string; direction: 'forward' | 'reverse' | 'ping-pong'; color: string }
-interface ScopedTagDraft { documentId: string; activeAssetId: string; spriteId: string; session: object; busy?: boolean; original?: AnimationTag; draft: TagDraft }
+interface ScopedTagDraft { documentId: string; activeAssetId: string; spriteId: string; session: object; busy?: boolean; creationId?: string; original?: AnimationTag; draft: TagDraft }
 interface MapObjectGesture { layerId: string; objectId: string; mode: 'move' | 'resize' | 'point'; pointIndex?: number; start: PixelPoint; current: PixelPoint; original: MapObject; lockPromise: Promise<{ acquired: boolean; lockId?: string }> }
 type SelectionCombination = 'replace' | 'add' | 'subtract' | 'intersect';
 type PixelSelectionCommand = 'copy' | 'cut' | 'paste' | 'delete' | 'clear' | 'select-all';
@@ -2249,7 +2249,11 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         if (!captured.original) return;
         operation = planAnimationTagDelete(currentSprite, captured.original);
       } else {
-        operation = planAnimationTagEdit(currentSprite, { ...captured.draft, id: captured.draft.id ?? createId('tag') }, captured.original);
+        const id = captured.draft.id ?? captured.creationId ?? createId('tag');
+        // Keep this identity even when confirmation is lost; a deliberate retry
+        // must not append another tag after the first one reached the document.
+        if (!captured.draft.id && !captured.creationId) setTagDraftState((current) => current?.session === captured.session ? { ...current, creationId: id } : current);
+        operation = planAnimationTagEdit(currentSprite, { ...captured.draft, id }, captured.original);
       }
     } catch (error) { notify(error instanceof Error ? error.message : 'That tag is unavailable. Reopen its editor.', 'warning'); return; }
     const ownsDraft = () => readPlaying() !== undefined && tagDraftStateRef.current?.session === captured.session;
@@ -2296,7 +2300,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const tagFromIndex = tagDraft && sprite ? sprite.frameIds.indexOf(tagDraft.fromFrameId) : -1;
   const tagToIndex = tagDraft && sprite ? sprite.frameIds.indexOf(tagDraft.toFrameId) : -1;
   const tagDraftOrder = tagDraft?.id && sprite ? sprite.tags.findIndex((tag) => tag.id === tagDraft.id) : -1;
-  const tagConflict = sprite && tagDraft && !tagDraftState?.busy ? animationTagDraftConflict(sprite, tagDraftState?.original, tagDraft.id) : undefined;
+  const tagConflict = sprite && tagDraft && !tagDraftState?.busy
+    ? animationTagDraftConflict(sprite, tagDraftState?.original, tagDraft.id)
+      ?? (!tagDraft.id && tagDraftState?.creationId && sprite.tags.some((tag) => tag.id === tagDraftState.creationId) ? 'This tag is already present. Close this dialog and open the saved tag to review it.' : undefined)
+    : undefined;
   const tagError = tagConflict ?? (!tagDraft?.name.trim() ? 'Enter a tag name.' : tagFromIndex < 0 || tagToIndex < tagFromIndex ? 'The end frame must be at or after the start frame.' : undefined);
   const activeFrameLinked = Boolean(sprite && activeFrameId && Object.values(sprite.cels).some((cel) => cel.frameId === activeFrameId && cel.linkedToCelId));
   const frameCelLinkBlocked = sprite && activeFrameId ? spriteFrameCelLinkBlockReason(sprite, activeFrameId, !activeFrameLinked) : 'Select a frame first.';

@@ -3,7 +3,7 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { applyTransaction, createId, createPixelDocument, HUMAN_ACTOR, nowIso, type CanvasOperation, type CanvasTransaction, type PixelDocument } from '@aidraw/core';
 import { describe, expect, it, vi } from 'vitest';
-import { planAnimationTagDelete, planAnimationTagEdit } from '../../src/common/animation-tag-edit';
+import { animationTagDraftConflict, planAnimationTagDelete, planAnimationTagEdit } from '../../src/common/animation-tag-edit';
 import { animationTagScopeMatches } from '../../src/renderer/animation-tag-timeline';
 
 const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
@@ -44,6 +44,19 @@ function applyOperations(document: PixelDocument, operations: CanvasOperation[])
 }
 
 function authoredSprite(document: PixelDocument, id: string) { return { ...document.pixelAssets[id], revision: 0, updatedAt: '' }; }
+
+function newTagFixture() {
+  const f = fixture(); const opening = { documentId: f.document.id, activeAssetId: f.sprite.id, spriteId: f.sprite.id, session: {}, draft: {
+    name: 'New tag', fromFrameId: f.sprite.frameIds[0], toFrameId: f.sprite.frameIds[1], direction: 'forward' as const, color: '#abcdef',
+  } };
+  f.draftRef.current = opening; Object.assign(f.context, { tagDraftState: opening, tagDraft: opening.draft });
+  return { ...f, opening, change: callback('changeTagDraft', f.context), submit: callback('submitTag', f.context) };
+}
+function addedTagId(f: ReturnType<typeof newTagFixture>, call: number) {
+  const operation = f.apply.mock.calls[call][1][0];
+  if (operation.kind !== 'pixel.asset.replace' || operation.asset.type !== 'sprite') throw new Error('Expected sprite replacement');
+  return operation.asset.tags.find((tag) => tag.id !== f.sprite.tags[0].id)!.id;
+}
 
 describe('animation tag draft submission', () => {
   it('submits the latest combined fields before repaint and restores authored sprite content on Undo', async () => {
@@ -119,5 +132,34 @@ describe('animation tag draft submission', () => {
   it('retires old input and open controls with their canvas visit', () => {
     const f = fixture(); f.visit.current = false; f.change({ name: 'Retired input' }); callback('openTagDialog', f.context)();
     expect(f.draftRef.current).toBe(f.opening); expect(f.context.beginFrameAction).not.toHaveBeenCalled();
+  });
+
+  it.each(['uncertain reply', 'false reply'])('does not create a second new tag after a committed transaction with %s', async (reason) => {
+    const f = newTagFixture(); const pending = f.submit(); const createdId = addedTagId(f, 0);
+    const committed = applyOperations(f.document, f.apply.mock.calls[0][1]); Object.assign(f.document, committed.document);
+    if (reason === 'uncertain reply') f.reject(new Error('Committed reply lost')); else f.resolve(false);
+    await pending; f.apply.mockResolvedValue(true); await f.submit();
+    expect(f.apply.mock.calls.length).toBe(1); expect(f.draftRef.current.creationId).toBe(createdId);
+    const conflict = callback('tagConflict', { ...f.context, sprite: f.document.pixelAssets[f.sprite.id], tagDraftState: f.draftRef.current, animationTagDraftConflict });
+    expect(conflict).toContain('already present');
+  });
+
+  it('reuses the new-tag identity after a known refusal while allowing a deliberate draft correction', async () => {
+    const f = newTagFixture(); const pending = f.submit(); const createdId = addedTagId(f, 0); f.resolve(false); await pending;
+    f.change({ name: 'Corrected new tag' }); f.apply.mockResolvedValue(true); await f.submit();
+    expect(f.apply).toHaveBeenCalledTimes(2); expect(addedTagId(f, 1)).toBe(createdId);
+    const operation = f.apply.mock.calls[1][1][0]; if (operation.kind !== 'pixel.asset.replace' || operation.asset.type !== 'sprite') throw new Error('Expected sprite replacement');
+    expect(operation.asset.tags.find((tag) => tag.id === createdId)?.name).toBe('Corrected new tag');
+  });
+
+  it('retains creation identity through validation before the first dispatched attempt', async () => {
+    const f = newTagFixture(); f.change({ name: '' }); await f.submit(); expect(f.apply).not.toHaveBeenCalled(); const creationId = f.draftRef.current.creationId;
+    expect(typeof creationId).toBe('string'); f.change({ name: 'Valid new tag' }); f.resolve(true); await f.submit(); expect(addedTagId(f, 0)).toBe(creationId);
+  });
+
+  it('allocates a distinct identity for a deliberately new dialog opening', async () => {
+    const f = newTagFixture(); const first = f.submit(); const oldId = addedTagId(f, 0); f.resolve(false); await first;
+    const newer = { ...f.opening, session: {} }; f.draftRef.current = newer; f.context.tagDraftState = newer; f.apply.mockResolvedValue(true);
+    await callback('submitTag', f.context)(); expect(addedTagId(f, 1)).not.toBe(oldId);
   });
 });
