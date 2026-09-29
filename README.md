@@ -12,6 +12,8 @@ With an illustration layer or object name focused, Up/Down selects the adjacent 
 
 Map and tileset collision controls offer only shape conversions supported by the existing geometry. Create a new shape when another outline is needed. Object editing requires visible, unlocked layers and parent groups.
 
+For one selected polygon or polyline collision, choose a point by number or Previous/Next, edit its local X/Y coordinates, then Apply or press Enter. Escape resets the draft. Insert point after adds the next edge's rounded midpoint; Delete point preserves the minimum outline. Changed source geometry requires Reset before further edits.
+
 Map-object rows have named selection buttons reachable with Tab and Enter/Space. Selection remains available for inspecting locked layers. In the indexed palette, arrow keys follow the displayed grid and Home/End select the first/last color; these keys are listed in the shortcut guide.
 
 Map drawing uses the selected visible, unlocked tile layer. Sprite-only fill, color replacement, wand, palette picker, bitmap text, dithering and tonal tools are disabled on maps; map drawing retains pencil, eraser, shapes, stamps, Wang terrain and tile objects.

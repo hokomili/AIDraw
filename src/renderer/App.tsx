@@ -212,6 +212,7 @@ import { useEditorStore, type EditorTool } from "./store";
 import { EditorDialog } from "./components/EditorDialog";
 import { CollisionShapeManager } from "./components/CollisionShapeManager";
 import { CollisionShapeEditor } from "./components/CollisionShapeEditor";
+import { CollisionPointEditor } from "./components/CollisionPointEditor";
 import { IllustrationAnimationPanel } from "./components/IllustrationAnimationPanel";
 import { TileAnimationEditor } from "./components/TileAnimationEditor";
 import { TilesetTileChooser } from "./components/TilesetTileChooser";
@@ -5101,6 +5102,12 @@ function TilesetPanel({
         <CollisionShapeEditor key={`${document.id}:${tileset.id}:${effectiveSelectedTileId}`} sourceKey={JSON.stringify([document.id, document.revision, tileset.id, tileset.revision, effectiveSelectedTileId])} documentId={document.id} tilesetId={tileset.id} sprite={selectedSource?.sprite ?? (sourceSprite?.type === "sprite" ? sourceSprite : undefined)} palette={document.palette} sourceX={selectedSource?.rect.x ?? selectedTile.sourceX} sourceY={selectedSource?.rect.y ?? selectedTile.sourceY} width={selectedSource?.rect.width ?? tileset.tileWidth} height={selectedSource?.rect.height ?? tileset.tileHeight} shapes={selectedTile.collisions} selectedIds={selectedCollisionIds} onSelect={setSelectedCollisionIds} onError={(message) => notify(message, "warning")} onCommit={(shapes, label) => { const changed = new Map(shapes.map((shape) => [shape.id, shape])); return updateTile({ collisions: selectedTile.collisions.map((entry) => changed.get(entry.id) ?? entry) }, label); }} />
       </CollisionShapeManager>
       {selectedCollisions.length > 1 && <small className="collision-selection-note">Drag the highlighted shapes together, or select exactly one collision to edit its points and custom properties.</small>}
+      {selectedCollision && (selectedCollision.type === "polygon" || selectedCollision.type === "polyline") && <CollisionPointEditor
+        key={`${document.id}:${tileset.id}:${effectiveSelectedTileId}:${selectedCollision.id}:points`}
+        sourceKey={JSON.stringify([document.id, document.revision, tileset.id, tileset.revision, effectiveSelectedTileId, selectedCollision.id])}
+        shape={selectedCollision}
+        onChange={(shape, label) => updateTile({ collisions: selectedTile.collisions.map((entry) => entry.id === shape.id ? shape : entry) }, label)}
+      />}
       {selectedCollision && <CustomPropertyEditor
         key={`${document.id}:${tileset.id}:${effectiveSelectedTileId}:${selectedCollision.id}:collision-properties`}
         title="Collision properties"

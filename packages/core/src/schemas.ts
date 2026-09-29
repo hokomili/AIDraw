@@ -675,6 +675,8 @@ const IllustrationGuidesInputSchema = z.array(IllustrationGuideInputSchema).max(
 });
 const IllustrationSnapSettingsInputSchema = z.object({ artboard: z.boolean(), objects: z.boolean(), guides: z.boolean(), grid: z.boolean(), pixel: z.boolean(), gridSize: FiniteNumberSchema.min(1).max(4_096), tolerance: FiniteNumberSchema.min(0).max(128) }).strict();
 const MAX_PIXEL_COORDINATE = 16_777_216;
+export const MAX_COLLISION_POINT_COORDINATE = MAX_PIXEL_COORDINATE;
+export const MAX_COLLISION_POINTS = 65_536;
 export const MAX_TILESET_DRAWING_OFFSET = MAX_PIXEL_COORDINATE;
 export const MAX_TILEMAP_LAYER_OFFSET = MAX_PIXEL_COORDINATE;
 const MAX_PIXEL_DIMENSION = 8_192;
@@ -844,7 +846,7 @@ const CollisionShapeInputSchema = z.object({
   y: FiniteNumberSchema.min(-MAX_PIXEL_COORDINATE).max(MAX_PIXEL_COORDINATE),
   width: FiniteNumberSchema.nonnegative().max(MAX_PIXEL_COORDINATE).optional(),
   height: FiniteNumberSchema.nonnegative().max(MAX_PIXEL_COORDINATE).optional(),
-  points: z.array(z.object({ x: FiniteNumberSchema.min(-MAX_PIXEL_COORDINATE).max(MAX_PIXEL_COORDINATE), y: FiniteNumberSchema.min(-MAX_PIXEL_COORDINATE).max(MAX_PIXEL_COORDINATE) }).strict()).max(65_536).optional(),
+  points: z.array(z.object({ x: FiniteNumberSchema.min(-MAX_COLLISION_POINT_COORDINATE).max(MAX_COLLISION_POINT_COORDINATE), y: FiniteNumberSchema.min(-MAX_COLLISION_POINT_COORDINATE).max(MAX_COLLISION_POINT_COORDINATE) }).strict()).max(MAX_COLLISION_POINTS).optional(),
   properties: PropertiesInputSchema,
 }).strict().superRefine((object, context) => {
   if ((object.type === 'rectangle' || object.type === 'ellipse') && (object.width === undefined || object.height === undefined)) context.addIssue({ code: 'custom', message: 'Rectangle and ellipse map objects require width and height' });
