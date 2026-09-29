@@ -1128,6 +1128,7 @@ function DocumentTabs() {
       if (event.defaultPrevented || event.isComposing) return;
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (event.key !== "Escape") return;
+      if (!allTabsMenuRef.current?.contains(event.target as Node)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       setShowAll(false);
@@ -1174,6 +1175,9 @@ function DocumentTabs() {
   const closeAllTabs = (restoreFocus: boolean) => {
     if (restoreFocus) allTabsButtonRef.current?.focus();
     setShowAll(false);
+  };
+  const handleAllTabsBlur = (event: React.FocusEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) closeAllTabs(false);
   };
 
   const runBatchFileAction = async (action: "save" | "close") => {
@@ -1347,6 +1351,7 @@ function DocumentTabs() {
             aria-label="All open documents"
             aria-description="Use arrow keys or type a name to move focus. Press Enter to choose the focused item."
             onKeyDown={handleAllTabsMenuKeys}
+            onBlur={handleAllTabsBlur}
           >
             <div className="popover-title">
               {documents.length} open documents

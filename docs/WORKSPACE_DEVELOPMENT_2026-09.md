@@ -30,6 +30,8 @@ While focus is in All documents, printable characters search explicit document/a
 
 ### All documents opening focus
 
+Focus leaving the menu dismisses it without returning focus to its trigger; internal moves leave it open. The window Escape listener accepts only events originating inside the current menu, so a later canvas or other-dialog key cannot be consumed by an old/open popover listener.
+
 The All documents menu focuses its selected tab stop in layout after opening. Arrow navigation moves focus directly; later focus-index changes and document-list updates schedule no additional focus move. Closing leaves no queued focus work, and reopening selects the new opening's tab stop. Existing event ownership and trigger focus return remain unchanged.
 
 ### Document-window keyboard ownership
@@ -722,3 +724,6 @@ September 29 cel-exposure exact modifiers: 14 focused timeline-ownership/cel-nav
 
 
 September 29 animation-tag removal focus: 18 focused tag-focus/tag-timeline/keyboard-ownership checks plus typecheck/lint pass. Two predecessor cases reproduce absent focus recovery after removing the focused tag or all tags; preservation of other-control focus and deliberate blur already pass. The parent wiring keeps the empty strip instance for its layout effect, with no rendered empty toolbar, and provides the existing Add tag fallback. Affected recovery checks additionally verify nearest scrolling. These modeled nodes/effects do not establish native DOM removal, focus, scroll or assistive-technology acceptance.
+
+
+September 29 All documents focus-leave dismissal: 38 distinct focused workspace-navigation/popover checks plus typecheck/lint pass. Two first route tests initially fail in extraction because the blur handler does not exist; the fixture now reports absent handlers explicitly. A separate predecessor case proves Escape from outside the menu incorrectly dismisses it. Final source callbacks preserve internal focus moves, dismiss external/lost focus without restoration and retain plain menu Escape plus modifiers/composition/cleanup. Native blur/Tab/window focus, popup timing and canvas cancellation delivery remain deferred.

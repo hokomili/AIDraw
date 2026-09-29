@@ -8,22 +8,31 @@ import { toolRailFocusIndex } from '../../src/renderer/shortcuts';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'); const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const routes = ['inspector', 'tools', 'documents', 'all-documents'] as const;
-function fixture(route: typeof routes[number]) {
-  const names = { inspector: 'handlePanelKeys', tools: 'handleToolRailKeys', documents: '', 'all-documents': 'handleAllTabsMenuKeys' };
+function fixture(route: typeof routes[number] | 'all-documents-blur') {
+  const names = { inspector: 'handlePanelKeys', tools: 'handleToolRailKeys', documents: '', 'all-documents': 'handleAllTabsMenuKeys', 'all-documents-blur': 'handleAllTabsBlur' };
   let expression = '';
   const visit = (node: ts.Node) => {
     if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === names[route]) expression = node.initializer!.getText(parsed);
     if (route === 'documents' && ts.isJsxAttribute(node) && node.name.getText(parsed) === 'onKeyDown' && node.initializer && ts.isJsxExpression(node.initializer) && node.initializer.expression?.getText(parsed).includes('documentTabFocusIndex(')) expression = node.initializer.expression.getText(parsed);
     ts.forEachChild(node, visit);
   }; visit(parsed);
+  if (!expression) throw new Error(`Missing workspace ${route} handler`);
   const buttons = ['layers', 'assets', 'activity'].map((panel) => ({ id: `inspector-tab-${panel}`, focus: vi.fn(), dataset: { menuLabel: panel } }));
-  const currentTarget = { querySelectorAll: () => buttons, querySelector: (selector: string) => buttons.find((button) => `#${button.id}` === selector) };
+  const currentTarget = { querySelectorAll: () => buttons, querySelector: (selector: string) => buttons.find((button) => `#${button.id}` === selector), contains: (target: unknown) => buttons.includes(target as typeof buttons[number]) };
   const action = vi.fn(); const frames: Array<() => void> = [];
-  const context = { panelOrder: ['layers', 'assets', 'activity'], visiblePanel: 'layers', setPanel: action, requestAnimationFrame: (callback: () => void) => frames.push(callback), document: { getElementById: (id: string) => buttons.find((button) => button.id === id) }, enabledTools: [{ id: 'select' }, { id: 'pencil' }, { id: 'eraser' }], setFocusedToolId: action, toolRailFocusIndex, documentTabFocusIndex, menuFocusIndex, menuTypeahead, allTabsTypeaheadRef: { current: { query: "", at: 0 } }, performance: { now: () => 50 }, index: 0, documents: [{ id: 'first' }, { id: 'second' }, { id: 'third' }], activate: action, viewportRef: { current: currentTarget }, allTabsMenuRef: { current: currentTarget }, setAllTabsFocusIndex: action };
+  const context = { panelOrder: ['layers', 'assets', 'activity'], visiblePanel: 'layers', setPanel: action, requestAnimationFrame: (callback: () => void) => frames.push(callback), document: { getElementById: (id: string) => buttons.find((button) => button.id === id) }, enabledTools: [{ id: 'select' }, { id: 'pencil' }, { id: 'eraser' }], setFocusedToolId: action, toolRailFocusIndex, documentTabFocusIndex, menuFocusIndex, menuTypeahead, allTabsTypeaheadRef: { current: { query: "", at: 0 } }, performance: { now: () => 50 }, index: 0, documents: [{ id: 'first' }, { id: 'second' }, { id: 'third' }], activate: action, viewportRef: { current: currentTarget }, allTabsMenuRef: { current: currentTarget }, setAllTabsFocusIndex: action, closeAllTabs: action };
   const run = runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return action; })()`, context);
   return { action, buttons, frames, run, event: (overrides: Record<string, unknown> = {}) => ({ key: route === 'tools' || route === 'all-documents' ? 'ArrowDown' : 'ArrowRight', nativeEvent: { isComposing: false }, defaultPrevented: false, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, target: buttons[0], currentTarget, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides }) };
 }
 describe('workspace navigation event ownership', () => {
+  it('dismisses All documents without restoring focus when focus leaves its surface', () => {
+    const f = fixture('all-documents-blur'); f.run(f.event({ relatedTarget: {} })); expect(f.action).toHaveBeenCalledExactlyOnceWith(false);
+    for (const button of f.buttons) expect(button.focus).not.toHaveBeenCalled();
+  });
+  it('preserves All documents during internal focus moves and dismisses on lost focus', () => {
+    const f = fixture('all-documents-blur'); f.run(f.event({ relatedTarget: f.buttons[1] })); expect(f.action).not.toHaveBeenCalled();
+    f.run(f.event({ relatedTarget: null })); expect(f.action).toHaveBeenCalledExactlyOnceWith(false);
+  });
   it.each(routes)('%s leaves composing, handled and modified navigation alone', (route) => {
     const f = fixture(route);
     for (const override of [{ nativeEvent: { isComposing: true } }, { defaultPrevented: true }, { altKey: true }, { ctrlKey: true }, { metaKey: true }, { shiftKey: true }]) {
@@ -69,6 +78,7 @@ function documentWindowKeys(route: 'create' | 'dismiss' | 'native-create', modal
   if (!expression) throw new Error(`Missing document ${route} effect`);
   const listeners = new Map<string, (event: unknown) => void>();
   const setCreating = vi.fn(); const setShowAll = vi.fn(); const focus = vi.fn();
+  const menuTarget = {};
   const window = {
     aidraw: { onNewDocumentRequested: (callback: (kind: unknown) => void) => { listeners.set('new-document', callback); return () => listeners.delete('new-document'); } },
     addEventListener: (type: string, callback: (event: unknown) => void) => listeners.set(type, callback),
@@ -77,16 +87,20 @@ function documentWindowKeys(route: 'create' | 'dismiss' | 'native-create', modal
   };
   const effect = runInNewContext(`(() => { ${ts.transpileModule(`const effect = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return effect; })()`, {
     window, document: { querySelector: () => modal ? {} : null }, setCreating, setShowAll, showAll: true,
-    resolvedAllTabsFocusIndex: 0, allTabsMenuRef: { current: null }, allTabsRef: { current: null }, allTabsButtonRef: { current: { focus } },
+    resolvedAllTabsFocusIndex: 0, allTabsMenuRef: { current: { contains: (target: unknown) => target === menuTarget } }, allTabsRef: { current: null }, allTabsButtonRef: { current: { focus } },
   });
   const cleanup = effect();
   return { setCreating, setShowAll, focus, listeners, cleanup, requestNew: (kind?: string) => listeners.get('new-document')?.(kind), key: (overrides: Record<string, unknown> = {}) => {
-    const event = { key: route === 'create' ? 'n' : 'Escape', defaultPrevented: false, isComposing: false, altKey: false, ctrlKey: route === 'create', metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopImmediatePropagation: vi.fn(), ...overrides };
+    const event = { key: route === 'create' ? 'n' : 'Escape', target: menuTarget, defaultPrevented: false, isComposing: false, altKey: false, ctrlKey: route === 'create', metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopImmediatePropagation: vi.fn(), ...overrides };
     listeners.get('keydown')?.(event); return event;
   } };
 }
 
 describe('document window-key ownership', () => {
+  it('leaves Escape from outside the document menu unclaimed', () => {
+    const f = documentWindowKeys('dismiss'); const event = f.key({ target: {} });
+    expect(f.setShowAll).not.toHaveBeenCalled(); expect(f.focus).not.toHaveBeenCalled(); expect(event.preventDefault).not.toHaveBeenCalled(); f.cleanup();
+  });
   it('preserves an open modal when the native New document event arrives', () => {
     const f = documentWindowKeys('native-create', true); f.requestNew('sprite'); f.requestNew('illustration');
     expect(f.setCreating).not.toHaveBeenCalled(); expect(f.setShowAll).not.toHaveBeenCalled(); f.cleanup();
