@@ -32,7 +32,7 @@ function fixture() {
   let resolve!: (value: boolean) => void; let reject!: (error: Error) => void; const result = new Promise<boolean>((yes, no) => { resolve = yes; reject = no; });
   const apply = vi.fn<(label: string, operations: CanvasOperation[], expectedRevision?: number) => Promise<boolean>>(() => result);
   const context: Record<string, any> = { document, sprite, tagDraftState: opening, tagDraftStateRef: draftRef, tagDraft: opening.draft,
-    tagSubmissions: { current: new WeakSet() }, readPlaying: () => visit.current ? false : undefined,
+    tagSubmissions: { current: new WeakSet() }, readPlaying: () => visit.current ? false : undefined, currentTimelineSprite: () => visit.current ? sprite : undefined,
     useEditorStore: { getState: () => ({ snapshot: { activeDocument: document } }) },
     setTagDraftState: (value: any) => { draftRef.current = typeof value === 'function' ? value(draftRef.current) : value; },
     beginFrameAction: vi.fn(), apply, notify: vi.fn(), planAnimationTagEdit, planAnimationTagDelete, animationTagScopeMatches, createId, createAnimationTagRangeDraft, resolveAnimationTagRange,

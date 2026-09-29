@@ -34,7 +34,7 @@ function fixture(direction: 'forward' | 'reverse' | 'ping-pong', single = false)
   const context: Record<string, any> = {
     sprite, activeFrameId: 'a', selectedTagId: 'selected', playing: false, pingPong: false, playDirection: 1,
     pixelAnimationFrames, animationAdvisoryDirection, spritePlaybackStep, framePlaybackTimer: { current: undefined },
-    frameActions: { supersede: vi.fn() }, cancelGesture: vi.fn(async () => undefined), pauseFramePlayback: vi.fn(),
+    frameActions: { supersede: vi.fn(), isCurrent: () => true }, cancelGesture: vi.fn(async () => undefined), pauseFramePlayback: vi.fn(),
     window: { setTimeout: vi.fn((callback: () => void, delay: number) => { const id = nextTimer++; timers.set(id, { callback, delay, due: time + delay }); return id; }), clearTimeout: vi.fn((id: number) => timers.delete(id)) },
   };
   context.setFrameId = vi.fn((id) => { context.activeFrameId = id; });

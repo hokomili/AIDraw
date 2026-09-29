@@ -2023,7 +2023,15 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     };
   };
 
+  const currentTimelineSprite = () => {
+    if (!sprite || !frameActions.isCurrent()) return;
+    const current = useEditorStore.getState().snapshot?.activeDocument;
+    const asset = current?.kind === 'pixel' ? current.pixelAssets[sprite.id] : undefined;
+    return asset?.type === 'sprite' ? asset : undefined;
+  };
+
   const selectFrame = (nextFrameId: string) => {
+    if (!currentTimelineSprite()?.frameIds.includes(nextFrameId)) return;
     void cancelGesture();
     pauseFramePlayback();
     frameActions.supersede();
@@ -2031,6 +2039,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const toggleFramePlayback = () => {
+    if (!frameActions.isCurrent()) return;
     const currentPlaying = readPlaying();
     if (currentPlaying === undefined) return;
     frameActions.supersede(); void cancelGesture();
@@ -2047,9 +2056,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const isCurrentFrameSource = () => {
-    if (!sprite || !frameActions.isCurrent() || readFrameId() !== activeFrameId) return false;
-    const current = useEditorStore.getState().snapshot?.activeDocument;
-    return current?.kind === 'pixel' && current.pixelAssets[sprite.id] === sprite;
+    return Boolean(sprite && readFrameId() === activeFrameId && currentTimelineSprite() === sprite);
   };
 
   const beginFrameEdit = () => {
@@ -2258,7 +2265,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const openTagDialog = (tagId?: string) => {
-    if (!sprite || readPlaying() === undefined) return;
+    if (!sprite || currentTimelineSprite() !== sprite || readPlaying() === undefined) return;
     const tag = tagId ? sprite.tags.find((entry) => entry.id === tagId) : undefined;
     if (tagId && !tag) { notify('That animation tag is no longer available. Reopen the current sprite tag and try again.', 'warning'); return; }
     beginFrameAction();
@@ -2285,12 +2292,14 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const selectAnimationTag = (tagId?: string) => {
+    const current = currentTimelineSprite();
+    if (!current) return;
+    const tag = tagId ? current.tags.find((entry) => entry.id === tagId) : undefined;
+    if (tagId && !tag) return;
     frameActions.supersede();
     void cancelGesture();
-    if (!tagId) { setSelectedTagSelection(undefined); return; }
-    const tag = sprite?.tags.find((entry) => entry.id === tagId);
-    if (!sprite || !tag) return;
-    setSelectedTagSelection({ documentId: document.id, spriteId: sprite.id, tagId });
+    if (!tag) { setSelectedTagSelection(undefined); return; }
+    setSelectedTagSelection({ documentId: document.id, spriteId: current.id, tagId: tag.id });
     setPlayDirection(tag.direction === 'reverse' ? -1 : 1);
     setFrameId(tag.direction === 'reverse' ? tag.toFrameId : tag.fromFrameId);
   };

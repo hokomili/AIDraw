@@ -47,7 +47,7 @@ function fixture() {
   sprite.frameIds = ['a', 'b']; sprite.frames = Object.fromEntries(sprite.frameIds.map((id) => [id, { ...original, id, durationMs: 100 }]));
   const context: Record<string, any> = { sprite, selectedTagId: undefined, pingPong: false, framePlaybackTimer: { current: undefined },
     window: { setTimeout, clearTimeout }, pixelAnimationFrames, animationAdvisoryDirection, spritePlaybackStep, useCallback: memo,
-    frameActions: { supersede: vi.fn() }, cancelGesture: vi.fn(async () => undefined),
+    frameActions: { supersede: vi.fn(), isCurrent: () => true }, cancelGesture: vi.fn(async () => undefined),
   };
   let scope = 'document-a/sprite'; let previous: unknown[] | undefined; let cleanup: (() => void) | undefined;
   const Render = () => {
