@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### All documents label typeahead
+
+While focus is in All documents, printable characters search explicit document/action labels and move focus without activating an item. Typing within 700 ms extends a prefix; repeating one letter cycles matching labels, a pause starts a fresh search, and an unmatched prefix falls back to its latest character. Matching trims leading space, normalizes Unicode to NFC and ignores case; query growth is bounded. Unmatched printable input is consumed to prevent tool shortcuts from changing the editor behind the menu. Shift permits uppercase characters while modified navigation, Ctrl/Meta/Alt, composition and handled events remain unclaimed. Enter, Space and Tab retain native behavior. Opening/closing and nonprintable navigation clear the search. The shortcut guide and menu description expose the route; labels exclude status/activity badges.
+
 ### All documents opening focus
 
 The All documents menu focuses its selected tab stop in layout after opening. Arrow navigation moves focus directly; later focus-index changes and document-list updates schedule no additional focus move. Closing leaves no queued focus work, and reopening selects the new opening's tab stop. Existing event ownership and trigger focus return remain unchanged.
@@ -677,3 +681,6 @@ September 29 document-window keyboard ownership: 28 focused workspace-navigation
 
 
 September 29 All documents opening focus: 31 focused workspace-navigation/document-tab/popover checks plus typecheck/lint pass. Two predecessor cases reproduce delayed focus stealing after an arrow/index update and a document-list index change; the close-cleanup control already passes. Final modeled effects preserve later Tab movement and give reopening fresh selected-item focus. The earlier literal source assertion now names the selected tab-stop query. Native Tab/focus timing, assistive technology and visual acceptance remain deferred.
+
+
+September 29 All documents label typeahead: 42 distinct focused workspace-navigation/document-tab/popover/shortcut-guide checks pass, with typecheck/lint and portability (834 tracked). Two predecessor cases reproduce missing letter focus and unclaimed unmatched typing; uppercase and native-key assertions follow those first failures. Added pure cases cover prefix continuation, repeated-letter cycling, pause/fallback, Unicode, wrap and no matches. Extracted actual-handler cases verify focus-only consumption; the guide adds the route. Native keyboard/IME/focus/accessibility and global event delivery remain deferred; no document mutation or remapping schema changes.

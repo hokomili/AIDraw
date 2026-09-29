@@ -62,6 +62,7 @@ const fixedShortcutSections: ShortcutSection[] = [
       { id: 'shortcut-guide', label: 'Open this shortcut guide', keys: ['F1', '?'] },
       { id: 'document-tabs', label: 'Move through focused document tabs', keys: ['Arrow Left / Right', 'Home / End'] },
       { id: 'all-documents-menu', label: 'Move through the open All documents menu', keys: ['Arrow Up / Down', 'Home / End'] },
+      { id: 'all-documents-typeahead', label: 'Find a name in the focused All documents menu; repeat a letter to cycle matches', keys: ['Type a name'] },
       { id: 'tool-rail', label: 'Move through the focused tool rail', keys: ['Arrow Up / Down', 'Home / End'] },
       { id: 'inspector-tabs', label: 'Move through focused inspector tabs', keys: ['Arrow Left / Right', 'Home / End'] },
       { id: 'animation-frames', label: 'Select a frame in the focused animation strip', keys: ['Arrow Left / Right', 'Home / End'], scope: 'pixel' },

@@ -227,7 +227,7 @@ import {
 import { ShortcutReferenceDialog } from "./components/ShortcutReferenceDialog";
 import { InspectorLayoutControls } from "./components/InspectorLayoutControls";
 import { documentTabFocusIndex } from "./document-tabs";
-import { menuFocusIndex } from "./popover-navigation";
+import { menuFocusIndex, menuTypeahead, type MenuTypeaheadState } from "./popover-navigation";
 import { resolveScopedAnimationTagId, type ScopedAnimationTagSelection } from "./animation-tag-timeline";
 import { shortcutHelpRequested, toolRailFocusIndex } from "./shortcuts";
 import { createIllustrationClipboardActions } from "./illustration-clipboard";
@@ -1003,6 +1003,7 @@ function DocumentTabs() {
   const allTabsRef = useRef<HTMLDivElement>(null);
   const allTabsButtonRef = useRef<HTMLButtonElement>(null);
   const allTabsMenuRef = useRef<HTMLDivElement>(null);
+  const allTabsTypeaheadRef = useRef<MenuTypeaheadState>({ query: "", at: 0 });
   const focusAfterCloseRef = useRef<string | undefined>(undefined);
   const allTabsMenuId = useId();
   const documents = useMemo(() => snapshot?.documents ?? [], [snapshot?.documents]);
@@ -1110,6 +1111,7 @@ function DocumentTabs() {
   }, [documents]);
 
   useLayoutEffect(() => {
+    allTabsTypeaheadRef.current = { query: "", at: 0 };
     if (showAll) allTabsMenuRef.current
       ?.querySelector<HTMLButtonElement>('[role="menuitem"][tabindex="0"]')
       ?.focus();
@@ -1211,8 +1213,7 @@ function DocumentTabs() {
       event.nativeEvent.isComposing ||
       event.altKey ||
       event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey
+      event.metaKey
     )
       return;
     const items = allTabsMenuRef.current?.querySelectorAll<HTMLButtonElement>(
@@ -1220,10 +1221,17 @@ function DocumentTabs() {
     );
     if (!items?.length) return;
     const currentIndex = [...items].findIndex((item) => item === event.target);
-    const nextIndex = menuFocusIndex(event.key, currentIndex, items.length);
-    if (nextIndex === undefined) return;
+    const navigationIndex = event.shiftKey ? undefined : menuFocusIndex(event.key, currentIndex, items.length);
+    const typed = navigationIndex === undefined ? menuTypeahead(
+      event.key, currentIndex, [...items].map((item) => item.dataset.menuLabel ?? ""),
+      allTabsTypeaheadRef.current, performance.now(),
+    ) : undefined;
+    allTabsTypeaheadRef.current = typed?.state ?? { query: "", at: 0 };
+    if (navigationIndex === undefined && !typed) return;
     event.preventDefault();
     event.stopPropagation();
+    const nextIndex = navigationIndex ?? typed?.index;
+    if (nextIndex === undefined) return;
     setAllTabsFocusIndex(nextIndex);
     items[nextIndex].focus();
   };
@@ -1336,6 +1344,7 @@ function DocumentTabs() {
             className="all-tabs-menu popover"
             role="menu"
             aria-label="All open documents"
+            aria-description="Use arrow keys or type a name to move focus. Press Enter to choose the focused item."
             onKeyDown={handleAllTabsMenuKeys}
           >
             <div className="popover-title">
@@ -1354,6 +1363,7 @@ function DocumentTabs() {
                   }
                   key={document.id}
                   title={document.name}
+                  data-menu-label={document.name}
                   onClick={() => {
                     closeAllTabs(true);
                     void activate(document.id);
@@ -1368,7 +1378,7 @@ function DocumentTabs() {
                 </button>
               ))}
             </div>
-            <div className="all-tabs-batch-actions" role="group" aria-label="All-document actions"><button type="button" role="menuitem" tabIndex={resolvedAllTabsFocusIndex === documents.length ? 0 : -1} aria-disabled={fileActionPending} onClick={() => void runBatchFileAction("save")}><Save size={13} /> Save all</button><button type="button" role="menuitem" tabIndex={resolvedAllTabsFocusIndex === documents.length + 1 ? 0 : -1} onClick={() => { closeAllTabs(true); setBatchExporting(true); }}><Download size={13} /> Batch export</button><button type="button" role="menuitem" tabIndex={resolvedAllTabsFocusIndex === documents.length + 2 ? 0 : -1} className="is-danger" aria-disabled={fileActionPending} onClick={() => void runBatchFileAction("close")}><X size={13} /> Close all</button></div>
+            <div className="all-tabs-batch-actions" role="group" aria-label="All-document actions"><button type="button" role="menuitem" tabIndex={resolvedAllTabsFocusIndex === documents.length ? 0 : -1} data-menu-label="Save all" aria-disabled={fileActionPending} onClick={() => void runBatchFileAction("save")}><Save size={13} /> Save all</button><button type="button" role="menuitem" tabIndex={resolvedAllTabsFocusIndex === documents.length + 1 ? 0 : -1} data-menu-label="Batch export" onClick={() => { closeAllTabs(true); setBatchExporting(true); }}><Download size={13} /> Batch export</button><button type="button" role="menuitem" tabIndex={resolvedAllTabsFocusIndex === documents.length + 2 ? 0 : -1} className="is-danger" data-menu-label="Close all" aria-disabled={fileActionPending} onClick={() => void runBatchFileAction("close")}><X size={13} /> Close all</button></div>
           </div>
         )}
       </div>

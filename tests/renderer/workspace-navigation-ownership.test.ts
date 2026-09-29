@@ -3,7 +3,7 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { documentTabFocusIndex } from '../../src/renderer/document-tabs';
-import { menuFocusIndex } from '../../src/renderer/popover-navigation';
+import { menuFocusIndex, menuTypeahead } from '../../src/renderer/popover-navigation';
 import { toolRailFocusIndex } from '../../src/renderer/shortcuts';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'); const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -16,10 +16,10 @@ function fixture(route: typeof routes[number]) {
     if (route === 'documents' && ts.isJsxAttribute(node) && node.name.getText(parsed) === 'onKeyDown' && node.initializer && ts.isJsxExpression(node.initializer) && node.initializer.expression?.getText(parsed).includes('documentTabFocusIndex(')) expression = node.initializer.expression.getText(parsed);
     ts.forEachChild(node, visit);
   }; visit(parsed);
-  const buttons = ['layers', 'assets', 'activity'].map((panel) => ({ id: `inspector-tab-${panel}`, focus: vi.fn() }));
+  const buttons = ['layers', 'assets', 'activity'].map((panel) => ({ id: `inspector-tab-${panel}`, focus: vi.fn(), dataset: { menuLabel: panel } }));
   const currentTarget = { querySelectorAll: () => buttons, querySelector: (selector: string) => buttons.find((button) => `#${button.id}` === selector) };
   const action = vi.fn(); const frames: Array<() => void> = [];
-  const context = { panelOrder: ['layers', 'assets', 'activity'], visiblePanel: 'layers', setPanel: action, requestAnimationFrame: (callback: () => void) => frames.push(callback), document: { getElementById: (id: string) => buttons.find((button) => button.id === id) }, enabledTools: [{ id: 'select' }, { id: 'pencil' }, { id: 'eraser' }], setFocusedToolId: action, toolRailFocusIndex, documentTabFocusIndex, menuFocusIndex, index: 0, documents: [{ id: 'first' }, { id: 'second' }, { id: 'third' }], activate: action, viewportRef: { current: currentTarget }, allTabsMenuRef: { current: currentTarget }, setAllTabsFocusIndex: action };
+  const context = { panelOrder: ['layers', 'assets', 'activity'], visiblePanel: 'layers', setPanel: action, requestAnimationFrame: (callback: () => void) => frames.push(callback), document: { getElementById: (id: string) => buttons.find((button) => button.id === id) }, enabledTools: [{ id: 'select' }, { id: 'pencil' }, { id: 'eraser' }], setFocusedToolId: action, toolRailFocusIndex, documentTabFocusIndex, menuFocusIndex, menuTypeahead, allTabsTypeaheadRef: { current: { query: "", at: 0 } }, performance: { now: () => 50 }, index: 0, documents: [{ id: 'first' }, { id: 'second' }, { id: 'third' }], activate: action, viewportRef: { current: currentTarget }, allTabsMenuRef: { current: currentTarget }, setAllTabsFocusIndex: action };
   const run = runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return action; })()`, context);
   return { action, buttons, frames, run, event: (overrides: Record<string, unknown> = {}) => ({ key: route === 'tools' || route === 'all-documents' ? 'ArrowDown' : 'ArrowRight', nativeEvent: { isComposing: false }, defaultPrevented: false, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, target: buttons[0], currentTarget, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides }) };
 }
@@ -39,6 +39,19 @@ describe('workspace navigation event ownership', () => {
   it('moves inspector focus from the event target before repaint without leaving delayed focus work', () => {
     const f = fixture('inspector'); f.run(f.event()); f.run(f.event({ target: f.buttons[1] }));
     expect(f.action.mock.calls).toEqual([['assets'], ['activity']]); expect(f.buttons[2].focus).toHaveBeenCalledOnce(); expect(f.frames).toHaveLength(0);
+  });
+  it('uses printable menu keys for label focus, including uppercase, without invoking activation', () => {
+    const f = fixture('all-documents');
+    f.buttons[0].dataset.menuLabel = 'Brick'; f.buttons[1].dataset.menuLabel = 'Berry'; f.buttons[2].dataset.menuLabel = 'Blade';
+    const first = f.event({ key: 'b' }); f.run(first);
+    expect(f.action).toHaveBeenCalledExactlyOnceWith(1); expect(f.buttons[1].focus).toHaveBeenCalledOnce(); expect(first.preventDefault).toHaveBeenCalledOnce();
+    const repeat = f.event({ key: 'B', shiftKey: true, target: f.buttons[1] }); f.run(repeat);
+    expect(f.action).toHaveBeenLastCalledWith(2); expect(f.buttons[2].focus).toHaveBeenCalledOnce(); expect(repeat.stopPropagation).toHaveBeenCalledOnce();
+  });
+  it('consumes unmatched menu typing without focus movement while leaving native activation alone', () => {
+    const f = fixture('all-documents'); const event = f.event({ key: 'z' }); f.run(event);
+    expect(event.preventDefault).toHaveBeenCalledOnce(); expect(event.stopPropagation).toHaveBeenCalledOnce(); expect(f.action).not.toHaveBeenCalled();
+    for (const key of ['Tab', 'Enter', ' ', 'Dead', 'Process']) { const other = f.event({ key }); f.run(other); expect(other.preventDefault).not.toHaveBeenCalled(); }
   });
 });
 
@@ -129,7 +142,7 @@ function allDocumentsFocus() {
   let selected = 1; let nextFrame = 0;
   const frames = new Map<number, () => void>();
   const context = {
-    document, showAll: false, resolvedAllTabsFocusIndex: selected,
+    document, showAll: false, resolvedAllTabsFocusIndex: selected, allTabsTypeaheadRef: { current: { query: '', at: 0 } },
     allTabsMenuRef: { current: { querySelectorAll: () => buttons, querySelector: () => buttons[selected] } },
     allTabsRef: { current: { contains: () => false } }, allTabsButtonRef: { current: { focus: vi.fn() } }, setShowAll: vi.fn(),
     window: { addEventListener: vi.fn(), removeEventListener: vi.fn(), requestAnimationFrame: (callback: () => void) => { frames.set(++nextFrame, callback); return nextFrame; }, cancelAnimationFrame: (id: number) => frames.delete(id) },
