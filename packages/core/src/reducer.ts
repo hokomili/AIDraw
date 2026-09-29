@@ -632,6 +632,15 @@ function applyOperation(
       if (operation.frame.id === '__proto__') throw new Error('Frame ID __proto__ is not supported.');
       if (Object.hasOwn(sprite.frames, operation.frame.id)) throw new Error(`Frame ${operation.frame.id} already exists`);
       assertPixelCelsUsePalette(operation.cels, pixel.palette.length, `New frame ${operation.frame.id}`);
+      const celIds = new Set<string>(); const celLayers = new Set<string>();
+      for (const cel of operation.cels) {
+        if (cel.frameId !== operation.frame.id) throw new Error('New cels must belong to the new frame');
+        if (cel.id === '__proto__') throw new Error('Cel ID __proto__ is not supported.');
+        if (Object.hasOwn(sprite.cels, cel.id) || celIds.has(cel.id)) throw new Error(`Cel ${cel.id} already exists`);
+        if (!Object.hasOwn(sprite.layers, cel.layerId)) throw new Error(`Cel layer ${cel.layerId} does not exist`);
+        if (celLayers.has(cel.layerId)) throw new Error('A new frame must have at most one cel per layer.');
+        celIds.add(cel.id); celLayers.add(cel.layerId);
+      }
       if (operation.paletteOverride) {
         if (operation.paletteOverride.length !== pixel.palette.length || operation.paletteOverride.some((entry, index) => entry.id !== pixel.palette[index]?.id)) {
           throw new Error(`New frame ${operation.frame.id} palette override must match the current palette length and entry order.`);
@@ -641,11 +650,7 @@ function applyOperation(
       sprite.frames[operation.frame.id] = structuredClone(operation.frame);
       const index = Math.max(0, Math.min(operation.index ?? sprite.frameIds.length, sprite.frameIds.length));
       sprite.frameIds.splice(index, 0, operation.frame.id);
-      for (const cel of operation.cels) {
-        if (cel.frameId !== operation.frame.id) throw new Error('New cels must belong to the new frame');
-        if (!sprite.layers[cel.layerId]) throw new Error(`Cel layer ${cel.layerId} does not exist`);
-        sprite.cels[cel.id] = structuredClone(cel);
-      }
+      for (const cel of operation.cels) sprite.cels[cel.id] = structuredClone(cel);
       for (const cel of operation.cels) if (cel.linkedToCelId && !resolvePixelCel(sprite, cel.id)) throw new Error(`Cel ${cel.id} has a cyclic or missing link`);
       touch(sprite, timestamp);
       return { kind: 'pixel.frame.delete', spriteId: sprite.id, frameId: operation.frame.id, expectedRevision: sprite.revision };

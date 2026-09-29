@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Frame-add cel identity and exposure admission
+
+Before installing a new frame, the reducer rejects cels that collide with an existing ID or another cel in the operation, duplicate a layer/frame exposure, reference a missing layer, belong to a different frame, or use the unpersistable `__proto__` key. No existing frame artwork is overwritten to make the addition fit. Supported authored prototype-name cel IDs remain available, and links between newly added cels are still resolved only after the complete admitted batch has been installed. The existing sprite revision, palette validation and reversible transaction remain.
+
 ### Cel-write target ownership
 
 Both direct pixel changes and compact pixel runs require an authored own cel before the pixel writer runs. Missing inherited-name targets cannot mutate shared JavaScript objects even if later transaction handling refuses the operation. Real authored prototype-name cels retain exact writes and Undo. Existing coordinate, palette, revision and actor/history boundaries remain unchanged.
@@ -973,3 +977,6 @@ September 29 sprite layer/cel admission: twenty-four of 28 new cases fail on pre
 
 
 September 29 raw cel-write ownership: eight of fourteen new cases fail on predecessor b1507a5 because the shared inherited object gains pixel chunks even though the operation eventually throws a missing-target error. The isolated test worker restores the exact prior chunks/revision/updatedAt property descriptors in `finally`, including failure paths. Six real own-target controls already pass. Thirty-seven focused checks pass after correction across the fourteen cases and existing reducer checks; explicit refusal occurs before shared state changes, and real writes/Undo and canonical migration remain exact. Typecheck, targeted lint and portability pass. These observations concern core transaction handling, not an exercised MCP/native transport exploit or external process.
+
+
+September 29 frame-add cel admission: eight of thirteen new cases fail on predecessor 2ee613f, reproducing existing/batch ID collisions, duplicate exposures, four inherited missing-layer admissions and an unpersistable cel key. Five existing-valid/refusal controls already pass. Twenty-six focused checks pass after correction across the thirteen cases plus existing frame palette duplication and animation checks; source immutability, real-key pixels, supported new-cel forward linking, canonical migration and Undo are exercised. Typecheck, targeted lint and portability pass. This is a bounded frame-add correction, not a complete operation/transport/native audit.
