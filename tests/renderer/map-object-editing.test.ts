@@ -55,6 +55,14 @@ function evaluate(expression: string, context: Record<string, unknown>) {
 }
 
 describe('map object keyboard selection entry', () => {
+  it.each([false, true])('exposes selected polygon points with the layer protection state %s', (locked) => {
+    const f = fixture(); const polygon = { ...shape, type: 'polygon' as const, points: [{ x: 0, y: 0 }, { x: 8, y: 0 }, { x: 4, y: 8 }] };
+    f.layer.objects = [polygon]; f.layer.locked = locked; state.selectedEntityId = polygon.id;
+    const markup = renderToStaticMarkup(createElement(PixelLayers, { document: f.document }));
+    expect(markup).toContain('aria-label="Points for map object shape"'); expect(markup).toContain('aria-label="Map object point 1 X"');
+    const input = markup.match(/<input\b[^>]*aria-label="Map object point 1 X"[^>]*>/u)![0]; expect(input.includes('readOnly=""')).toBe(locked);
+    state.selectedEntityId = f.layer.id; expect(renderToStaticMarkup(createElement(PixelLayers, { document: f.document }))).not.toContain('aria-label="Points for map object shape"');
+  });
   it('provides enabled named buttons for shapes and tile objects with exact selected state', () => {
     const f = fixture(); f.layer.objects!.push({ id: 'tile', type: 'tile', name: '入口', className: '', gid: 17, x: 0, y: 0, width: 16, height: 16, rotation: 0, properties: {} });
     f.layer.locked = true; state.selectedEntityId = 'tile';
