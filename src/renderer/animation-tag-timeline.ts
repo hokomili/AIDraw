@@ -1,4 +1,4 @@
-import type { PixelAnimationTagSpan } from '@aidraw/core';
+import { pixelAnimationFrames, type PixelAnimationTagSpan, type PixelSprite } from '@aidraw/core';
 
 export const VISIBLE_FRAME_MEMBERSHIP_LIMIT = 4;
 
@@ -41,6 +41,26 @@ export function animationAdvisoryDirection(
   pingPong: boolean,
 ): PixelAnimationTagSpan['tag']['direction'] {
   return selectedDirection ?? (pingPong ? 'ping-pong' : 'forward');
+}
+
+/** Only the next transition owns the running frame's deadline, not artwork metadata. */
+export function spritePlaybackStep(sprite: PixelSprite, tagId: string | undefined, frameId: string | undefined, pingPong: boolean, playDirection: 1 | -1): { frameId: string; delayMs: number; playDirection?: 1 | -1 } | undefined {
+  const frames = pixelAnimationFrames(sprite, tagId);
+  if (!frames.length) return;
+  const currentIndex = frames.indexOf(frameId ?? frames[0]);
+  if (currentIndex >= 0 && frames.length < 2) return;
+  const direction = animationAdvisoryDirection(sprite.tags.find((tag) => tag.id === tagId)?.direction, pingPong);
+  // Enter a newly selected range before charging its entry frame's duration.
+  if (currentIndex < 0) return { frameId: direction === 'reverse' ? frames.at(-1)! : frames[0], delayMs: 0, playDirection: direction === 'reverse' ? -1 : 1 };
+  let nextDirection = direction === 'reverse' ? -1 : playDirection;
+  let nextIndex = currentIndex + nextDirection;
+  let changedDirection: 1 | -1 | undefined;
+  if (direction === 'ping-pong' && (nextIndex < 0 || nextIndex >= frames.length)) {
+    nextDirection = nextDirection === 1 ? -1 : 1; changedDirection = nextDirection; nextIndex = currentIndex + nextDirection;
+  }
+  if (direction === 'forward') nextIndex = (currentIndex + 1) % frames.length;
+  if (direction === 'reverse') nextIndex = (currentIndex <= 0 ? frames.length : currentIndex) - 1;
+  return { frameId: frames[Math.max(0, Math.min(frames.length - 1, nextIndex))], delayMs: sprite.frames[frames[currentIndex]]?.durationMs ?? 100, playDirection: changedDirection };
 }
 
 export function animationTagDirectionLabel(direction: PixelAnimationTagSpan['tag']['direction']): string {

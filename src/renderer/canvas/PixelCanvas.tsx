@@ -99,6 +99,7 @@ import { AnimationTagStrip } from '../components/AnimationTagTimeline';
 import { SpriteFrameStrip } from '../components/SpriteFrameStrip';
 import {
   animationAdvisoryDirection,
+  spritePlaybackStep,
   animationTagMembershipsForFrames,
   animationTagScopeMatches,
   resolveScopedAnimationTagId,
@@ -575,34 +576,22 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     return () => { clearTimer(); reducedMotion?.removeEventListener('change', restart); };
   }, [mapTileAnimations, tilemap]);
 
+  const playbackStep = playing && sprite ? spritePlaybackStep(sprite, selectedTagId, activeFrameId, pingPong, playDirection) : undefined;
+  const nextPlaybackFrameId = playbackStep?.frameId;
+  const playbackDelayMs = playbackStep?.delayMs;
+  const nextPlayDirection = playbackStep?.playDirection;
   useEffect(() => {
-    if (!playing || !sprite) return;
-    const tag = sprite.tags.find((entry) => entry.id === selectedTagId);
-    const playbackFrames = pixelAnimationFrames(sprite, selectedTagId); if (!playbackFrames.length) return;
-    const currentIndex = playbackFrames.indexOf(activeFrameId ?? playbackFrames[0]);
-    if (currentIndex >= 0 && playbackFrames.length < 2) return;
-    const direction = animationAdvisoryDirection(tag?.direction, pingPong);
-    const current = sprite.frames[playbackFrames[Math.max(0, currentIndex)]];
+    if (nextPlaybackFrameId === undefined || playbackDelayMs === undefined) return;
     let active = true;
     const timeout = window.setTimeout(() => {
       if (!active) return;
       framePlaybackTimer.current = undefined;
-      // A changed tag may leave the displayed frame outside its range. Enter
-      // that range first, then charge the entry frame's full authored duration.
-      if (currentIndex < 0) {
-        setPlayDirection(direction === 'reverse' ? -1 : 1);
-        setFrameId(direction === 'reverse' ? playbackFrames.at(-1)! : playbackFrames[0]);
-        return;
-      }
-      let nextDirection = direction === 'reverse' ? -1 : playDirection; let nextIndex = currentIndex + nextDirection;
-      if (direction === 'ping-pong' && (nextIndex < 0 || nextIndex >= playbackFrames.length)) { nextDirection = nextDirection === 1 ? -1 : 1; setPlayDirection(nextDirection); nextIndex = currentIndex + nextDirection; }
-      if (direction === 'forward') nextIndex = (Math.max(0, currentIndex) + 1) % playbackFrames.length;
-      if (direction === 'reverse') nextIndex = (currentIndex <= 0 ? playbackFrames.length : currentIndex) - 1;
-      setFrameId(playbackFrames[Math.max(0, Math.min(playbackFrames.length - 1, nextIndex))]);
-    }, currentIndex < 0 ? 0 : current?.durationMs ?? 100);
+      if (nextPlayDirection !== undefined) setPlayDirection(nextPlayDirection);
+      setFrameId(nextPlaybackFrameId);
+    }, playbackDelayMs);
     framePlaybackTimer.current = timeout;
     return () => { active = false; window.clearTimeout(timeout); if (framePlaybackTimer.current === timeout) framePlaybackTimer.current = undefined; };
-  }, [activeFrameId, pingPong, playDirection, playing, selectedTagId, setFrameId, setPlayDirection, sprite]);
+  }, [activeFrameId, pingPong, playDirection, playing, selectedTagId, nextPlaybackFrameId, playbackDelayMs, nextPlayDirection, setFrameId, setPlayDirection]);
 
   useEffect(() => {
     if (animationTagScopeMatches(selectedTagSelection, document.id, sprite?.id) && !selectedTagId) setSelectedTagSelection(undefined);
