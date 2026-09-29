@@ -54,6 +54,17 @@ function fixture(durations: number[]) {
 }
 
 describe('tile-animation preview scheduling', () => {
+  it.each([{ action: 'focus', remaining: 1 }, { action: 'toggle', remaining: 0 }])('retains the $action control when only $remaining animated frames remain', ({ action, remaining }) => {
+    const f = fixture([100, 150]); const first = f.render(); const original = f.tile.animation;
+    if (action === 'focus') first.toggle.onFocus?.(); else first.toggle.onClick();
+    f.tile.animation = original.slice(0, remaining); const stopped = f.render();
+    expect(stopped.toggle).toMatchObject({ 'aria-disabled': true }); expect(stopped.toggle.disabled).not.toBe(true);
+    expect(vi.getTimerCount()).toBe(0); const writes = hooks.writes;
+    stopped.toggle.onClick(); first.toggle.onClick(); expect(hooks.writes).toBe(writes);
+    f.tile.animation = original; const restored = f.render(); expect(restored.toggle['aria-disabled']).not.toBe(true);
+    expect(restored.toggle['aria-label']).toBe(action === 'focus' ? 'Pause animation preview' : 'Play animation preview');
+    expect(vi.getTimerCount()).toBe(action === 'focus' ? 1 : 0);
+  });
   it('continues through equal-duration neighbors and loops more than once', () => {
     const f = fixture([100, 100, 100]); expect(f.render().label).toContain('frame 1, tile 0');
     for (let tick = 1; tick <= 7; tick++) {
