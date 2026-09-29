@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Checkpoint action labels with long automatic names
+
+Checkpoint restore activity and selected-content merge transactions use bounded generated labels. Repeated restores may retain long automatic checkpoint names without making the next restore fail recovery admission or the next merge fail transaction admission. Full checkpoint names, exact preserved branch snapshots, merge content and Undo remain unchanged; the manual 1–80-character naming rule remains.
+
 ### Project-link action labels
 
 Approved relink/extract jobs and the native project-link command dispatcher bound their generated labels through the same formatter. Long valid link names and source filenames therefore do not turn an authorized link edit into a schema refusal after file work. Source names, link/cache payloads, actor attribution, authority checks, current-document/incarnation/path guards, cancellation and partial-file-output feedback remain unchanged. Palette import labels retain their established behavior because their parser already bounds names to 120 characters.
@@ -1001,3 +1005,6 @@ September 29 inverse operation identity: four new cases fail on predecessor 5555
 
 
 September 29 project-link action labels: five corrected-contract cases fail on predecessor 819f142: two approved file jobs and native embed/extract/relink with valid long names. Three initial palette assertions incorrectly expected an ellipsis; source review confirmed existing 120-character name reduction, and the corrected palette controls already pass on the predecessor. Forty focused checks pass across production-handler palette/link/job tests, whose service fixtures now include real transaction schema admission before the reducer. Typecheck, targeted lint and portability pass. Actor attribution, source guards, partial extraction reporting and exact link/cache/palette Undo retain their exercised checks. File dialogs and I/O are simulated in these handler tests; no native or filesystem-path acceptance is inferred.
+
+
+September 29 checkpoint generated labels: both new real-service cases fail on predecessor b68626d. Repeated automatic restore eventually fails persisted activity validation; merging from a long automatic name returns a transaction conflict. Five focused checks pass after correction, including ten repeated branch restores with complete automatic names and exact journal recovery, long-name selected-content merge with exact asset Undo, and three existing ordinary restore/recovery controls. Forty-seven unrelated service cases are skipped. Typecheck, targeted lint and portability pass. Tests use isolated temporary journals and normal cleanup; native dialog/input and installed recovery acceptance remain deferred.

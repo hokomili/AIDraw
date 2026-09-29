@@ -9,6 +9,7 @@ import {
   applyTransaction,
   createDocument,
   createId,
+  generatedTransactionLabel,
   nowIso,
   rebaseTransactionExpectedRevisions,
   type AIDrawDocument,
@@ -641,7 +642,7 @@ export class DocumentService extends EventEmitter {
     let operations: CanvasOperation[];
     try { operations = checkpointMergeOperations(current, checkpoint.document, sourceIds); }
     catch (error) { return { status: 'conflict', message: error instanceof Error ? error.message : String(error) }; }
-    return this.apply({ id: createId('tx'), clientOperationId: createId('checkpoint-merge'), documentId, actor: structuredClone(actor), label: `Merge checkpoint selection · ${checkpoint.name}`, createdAt: nowIso(), operations, playback: { mode: 'instant', speed: 1 } });
+    return this.apply({ id: createId('tx'), clientOperationId: createId('checkpoint-merge'), documentId, actor: structuredClone(actor), label: generatedTransactionLabel(`Merge checkpoint selection · ${checkpoint.name}`), createdAt: nowIso(), operations, playback: { mode: 'instant', speed: 1 } });
   }
 
   async createCheckpoint(documentId: Id, name: string, actor: Actor = HUMAN_ACTOR, kind: DocumentCheckpointSummary['kind'] = 'manual'): Promise<DocumentCheckpointSummary> {
@@ -729,7 +730,7 @@ export class DocumentService extends EventEmitter {
     restored.activity = [
       ...current.activity,
       {
-        id: createId('activity'), transactionId, actor: structuredClone(actor), label: `Restore checkpoint · ${checkpoint.name}`,
+        id: createId('activity'), transactionId, actor: structuredClone(actor), label: generatedTransactionLabel(`Restore checkpoint · ${checkpoint.name}`),
         timestamp, status: 'committed', operationCount: 0,
         details: `Accepted checkpoint ${checkpoint.id} from revision ${checkpoint.sourceRevision}; the prior branch is preserved as ${automatic.id}.`,
       },
