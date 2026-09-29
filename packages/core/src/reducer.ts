@@ -628,7 +628,9 @@ function applyOperation(
       const sprite = pixel.pixelAssets[operation.spriteId] as PixelSprite | undefined;
       if (!sprite || sprite.type !== 'sprite') throw new Error('Frame additions require a sprite');
       assertRevision(sprite, operation.expectedRevision, operationIndex);
-      if (sprite.frames[operation.frame.id]) throw new Error(`Frame ${operation.frame.id} already exists`);
+      // The current record parser omits this key; do not admit an unpersistable frame.
+      if (operation.frame.id === '__proto__') throw new Error('Frame ID __proto__ is not supported.');
+      if (Object.hasOwn(sprite.frames, operation.frame.id)) throw new Error(`Frame ${operation.frame.id} already exists`);
       assertPixelCelsUsePalette(operation.cels, pixel.palette.length, `New frame ${operation.frame.id}`);
       if (operation.paletteOverride) {
         if (operation.paletteOverride.length !== pixel.palette.length || operation.paletteOverride.some((entry, index) => entry.id !== pixel.palette[index]?.id)) {
@@ -652,7 +654,7 @@ function applyOperation(
       const pixel = requirePixel(document, operationIndex);
       const sprite = pixel.pixelAssets[operation.spriteId] as PixelSprite | undefined;
       if (!sprite || sprite.type !== 'sprite') throw new Error('Frame updates require a sprite');
-      const current = sprite.frames[operation.frame.id];
+      const current = Object.hasOwn(sprite.frames, operation.frame.id) ? sprite.frames[operation.frame.id] : undefined;
       if (!current) throw new Error(`Frame ${operation.frame.id} does not exist`);
       assertRevision(current, operation.expectedRevision, operationIndex);
       const previous = structuredClone(current);
@@ -667,7 +669,7 @@ function applyOperation(
       if (!sprite || sprite.type !== 'sprite') throw new Error('Frame deletion requires a sprite');
       assertRevision(sprite, operation.expectedRevision, operationIndex);
       if (sprite.frameIds.length <= 1) throw new Error('A sprite must retain at least one frame');
-      const frame = sprite.frames[operation.frameId];
+      const frame = Object.hasOwn(sprite.frames, operation.frameId) ? sprite.frames[operation.frameId] : undefined;
       if (!frame) throw new Error(`Frame ${operation.frameId} does not exist`);
       const previousSprite = structuredClone(sprite);
       const index = sprite.frameIds.indexOf(frame.id);

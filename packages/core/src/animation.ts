@@ -140,7 +140,7 @@ export function pixelCelForFrame(sprite: PixelSprite, layerId: Id, frameId: Id):
 }
 
 export function duplicatePixelFrame(sprite: PixelSprite, frameId: Id, context: PixelAnimationEntityContext): DuplicatedPixelFrame {
-  const sourceFrame = sprite.frames[frameId];
+  const sourceFrame = Object.hasOwn(sprite.frames, frameId) ? sprite.frames[frameId] : undefined;
   if (!sourceFrame) throw new Error(`Frame ${frameId} does not exist.`);
   const sourceIndex = sprite.frameIds.indexOf(frameId);
   if (sourceIndex < 0) throw new Error(`Frame ${frameId} is not ordered in the sprite.`);
@@ -293,7 +293,7 @@ export function pixelFramePaletteOverride(sprite: PixelSprite, frameId: Id): Pal
 }
 
 export function setPixelFramePaletteOverride(sprite: PixelSprite, frameId: Id, palette?: PaletteEntry[]): PixelSprite {
-  if (!sprite.frames[frameId]) throw new Error(`Frame ${frameId} does not exist.`);
+  if (!Object.hasOwn(sprite.frames, frameId)) throw new Error(`Frame ${frameId} does not exist.`);
   if (palette && (palette.length < 1 || palette.length > 256)) throw new Error('A frame palette override must contain 1–256 entries.');
   const next = structuredClone(sprite);
   if (palette) next.paletteOverrides[frameId] = structuredClone(palette);

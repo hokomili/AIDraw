@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Authored frame identities in commands
+
+Frame add/replace/delete and duplicate/palette-override helpers distinguish authored own frame records from inherited JavaScript properties. Missing targets such as `constructor`, `toString`, `hasOwnProperty` and `__proto__` cannot become edits to unrelated state. Real authored frames named `constructor`, `toString` or `hasOwnProperty` can be added, edited and deleted through the existing revision-checked transactions with Undo. New `__proto__` frame IDs remain refused explicitly because the current record parser cannot retain that key; this is not a new arbitrary-key persistence contract or a general dictionary audit.
+
 ### Tag membership after frame deletion
 
 Deleting a tag's first endpoint advances it to the next surviving member; deleting its last endpoint retreats it to the previous surviving member. The tag never expands into a neighboring frame outside its original range. A tag whose only member is deleted is removed as before. Overlapping, identical, reverse and ping-pong tags preserve independent IDs, metadata and direction. One existing reversible frame-deletion transaction retains canonical timing, remaining cels and exact tag restoration through Undo/Redo.
@@ -942,3 +946,6 @@ September 29 generated sprite names: eight of ten new cases fail on predecessor 
 
 
 September 29 frame-deletion tag ranges: three of five new canonical cases fail on predecessor 7d79537, showing interior endpoint deletion admitting unrelated neighbors. First/last timeline deletion controls already pass. Six focused checks pass after correction: the five cases cover every position in a five-frame timeline with overlapping/single/identical/full tags and forward/reverse/ping-pong sequences, plus the existing linked-cel materialization/Undo case. Twenty-two unrelated reducer cases are skipped. Canonical migration, source immutability and exact Undo/Redo are exercised; typecheck, targeted lint and portability pass. Native deletion/preview/export acceptance remains deferred.
+
+
+September 29 frame command identity: twelve of sixteen new cases fail on predecessor c22a905: three false duplicate-ID refusals, four accepted missing-target deletions, one accepted missing `__proto__` replacement and four accepted missing-target palette writes. Three function-valued missing replacements already throw during cloning, and the existing unsupported-key add refusal already passes. Thirty-four focused checks pass after correction across those cases and existing animation, duplication and tag-deletion checks; real-key add/edit/delete, canonical migration, source immutability and exact Undo are exercised. Typecheck, targeted lint and portability pass. This is bounded core/transaction evidence, not a native/MCP transport or complete persisted-reference audit.
