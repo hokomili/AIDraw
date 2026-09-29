@@ -124,12 +124,12 @@ export function pixelRawCelForFrame(sprite: PixelSprite, layerId: Id, frameId: I
 }
 
 export function resolvePixelCel(sprite: PixelSprite, celId: Id): PixelCel | undefined {
-  let cel = sprite.cels[celId];
+  let cel = Object.hasOwn(sprite.cels, celId) ? sprite.cels[celId] : undefined;
   const visited = new Set<Id>();
   while (cel?.linkedToCelId) {
     if (visited.has(cel.id)) return undefined;
     visited.add(cel.id);
-    cel = sprite.cels[cel.linkedToCelId];
+    cel = Object.hasOwn(sprite.cels, cel.linkedToCelId) ? sprite.cels[cel.linkedToCelId] : undefined;
   }
   return cel;
 }

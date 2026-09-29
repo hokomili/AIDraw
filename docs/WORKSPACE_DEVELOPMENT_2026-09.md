@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Authored sprite layers and linked cels
+
+Strict sprite asset input requires ordered layers, cel layer references and linked-cel targets to be authored own records. Recovery drops cels assigned to missing layers using its existing ordinary missing-record policy. Linked-cel resolution begins and follows links only through own cel entries; absent inherited-name references resolve to no cel. Persisted missing-link metadata retains its established compatibility behavior, while mutations reject it. Real authored layers/cels named `constructor`, `toString` or `hasOwnProperty` retain their content and linked pixels. This does not establish a general record-key or mutation audit.
+
 ### Frame references at asset and recovery admission
 
 Asset input requires every ordered frame, cel frame reference and frame-palette override to point to an authored own frame record. The common sprite validator applies override-reference validation to persisted assets as well as mutations. Recovery uses own record entries for ordered IDs and treats missing inherited-name frame/cel/tag references like ordinary missing records under its existing normalization policy. An override targeting an absent frame fails canonical admission instead of surviving as unattached palette data. Real authored prototype-name frames and their palettes remain intact. This is a bounded frame-reference correction, not a general arbitrary-key persistence or layer/cel/asset-reference audit.
@@ -959,3 +963,6 @@ September 29 frame-reference admission: nineteen of twenty-four new cases fail o
 
 
 September 29 unnamed-cel name completion: two added cases fail on predecessor 62a7d84 when an existing pixel-bearing cel has an absent or empty name and its source layer/frame names are at the Unicode length limit. Its fallback now uses the same bounded composer as a newly materialized cel. Fifteen focused checks pass across the complete generated-name cases and migration controls, with typecheck, targeted lint and portability. Original cel pixels and authored source names are preserved. This closes the separate existing-record fallback missed by the initial generated-name increment; no native file-opening claim is added.
+
+
+September 29 sprite layer/cel admission: twenty-four of 28 new cases fail on predecessor 7ed35af: twelve strict-asset reference admissions, four missing-layer recovery cases and eight direct/linked missing-cel resolutions. Three real-key and one ordinary missing-layer controls already pass. Fifty focused checks pass after correction across those cases and existing animation, frame/cel-link and migration checks. Typecheck, targeted lint and portability pass. The `__proto__` missing-layer predecessor failed during generated-name fallback, while the other three retained a dangling cel; recovered missing links remain represented but cannot resolve. No native or general mutation audit is claimed.

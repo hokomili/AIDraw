@@ -130,7 +130,7 @@ function normalizeSprite(value: Record<string, unknown>, current: PixelSprite | 
   const cels: Record<string, PixelCel> = {};
   for (const [key, candidate] of Object.entries(celSource)) {
     if (!isRecord(candidate) || typeof candidate.layerId !== 'string' || typeof candidate.frameId !== 'string') continue;
-    if (!layers[candidate.layerId] || !Object.hasOwn(frames, candidate.frameId)) continue;
+    if (!Object.hasOwn(layers, candidate.layerId) || !Object.hasOwn(frames, candidate.frameId)) continue;
     const currentCel = current?.cels[key];
     const layer = layers[candidate.layerId];
     const frame = frames[candidate.frameId];
