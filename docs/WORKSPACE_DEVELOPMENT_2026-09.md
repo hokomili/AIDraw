@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Tile clipboard identity
+
+Tile Copy records the resolved tileset identity and local tile ID for every distinct nonzero base GID. Paste requires those same identities in the destination map within the source project, refusing a missing, reassigned or removed tile before acquiring a lock or submitting an edit. An unresolved source Copy keeps the previous clipboard. Compatible maps keep raw transform bits and selected empty cells; harmless tileset metadata changes remain allowed. This adds no cross-project transport, automatic attachment or GID rebasing.
+
 ### Direct selection movement entry
 
 Move activates Select and focuses the current canvas, making its existing drag and arrow/Shift-arrow routes immediately available. The command checks the current visit, rendered document/tool/layer, frame and selection before retiring an in-progress gesture; it preserves the selection and uses the existing guarded edit/history behavior. Its instructions describe one-cell and ten-cell movement.
@@ -1619,3 +1623,5 @@ September 29 GIF import diagnostics: five predecessor cases fail on d4186f3 for 
 September 29 eyedropper frame color: two predecessor source-handler cases fail on 6c7a372 because an opaque or translucent frame override displays the unrelated document RGB; the document-palette fallback already passes. Thirty focused frame-palette/animation-palette/wrap checks pass, including three new source-branch cases with a supplied raw sampled index and unchanged canonical state. Typecheck, warning-free targeted lint and diff pass. This proves palette lookup and foreground callback values, not the sampling compositor, native pointer coordinates or visual acceptance.
 
 September 29 Move entry: source review replaces the former instruction-only button with guarded Select activation and canvas focus. Fifteen existing nudge/selection-command checks pass, as do typecheck, warning-free targeted lint and diff review. No new tests were added for this reversible focus/tool convenience change; these checks do not prove native focus transfer or key delivery.
+
+September 29 tile clipboard identities: five source-callback cases fail on 5a2a2c4 for a different/missing destination tileset, shifted local ID, removed collection tile and replacement of a valid clipboard by unresolved source cells. The new identity helper was present but not wired into the predecessor callbacks. Forty-two focused clipboard/grid/command/nudge checks pass after wiring, including eight new cases and compatible canonical paste/Undo, exact flags/clears, project-boundary, metadata and immutable-capture controls. Typecheck, warning-free targeted lint, portability (934 tracked plus two new paths) and diff pass. This is source/canonical transaction evidence, not native clipboard or pointer acceptance.

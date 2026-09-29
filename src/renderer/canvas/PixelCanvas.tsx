@@ -116,7 +116,8 @@ import { BitmapTextDialog, type BitmapTextRequest } from '../components/BitmapTe
 import { bresenham } from './geometry';
 import { clientPointToIsometricTile, clientPointToOrthogonalTile, clientPointToPixel, clientPointToTilemapObjectAnchor } from './pixel-coordinates';
 import { pixelSelectionBounds, transformPixelSelection, type PixelSelectionTransform } from '../../common/pixel-selection';
-import { MAX_GRID_LASSO_VERTICES, appendGridLassoPoint, captureGridSelection, combineGridSelection, createGridLassoDraft, placeGridClipboard, rasterizeGridLasso, rasterizeGridRectangle, scaleGridSelection, transformGridSelection, type GridLassoDraft, type GridSelectionClipboard } from '../../common/grid-selection';
+import { MAX_GRID_LASSO_VERTICES, appendGridLassoPoint, captureGridSelection, combineGridSelection, createGridLassoDraft, placeGridClipboard, rasterizeGridLasso, rasterizeGridRectangle, scaleGridSelection, transformGridSelection, type GridLassoDraft } from '../../common/grid-selection';
+import { assertTileSelectionClipboardCompatible, createTileSelectionClipboard, type TileSelectionClipboard } from '../../common/tile-selection-clipboard';
 import type { PixelSelectionFragment } from '../../common/document-fragment';
 import { planPixelSelectionPaste } from '../../common/pixel-selection-clipboard';
 import { drawBoundedGridChecker } from '../../common/grid-checker';
@@ -170,9 +171,7 @@ interface ScopedTagDraft { documentId: string; activeAssetId: string; spriteId: 
 interface MapObjectGesture { layerId: string; objectId: string; mode: 'move' | 'resize' | 'point'; pointIndex?: number; start: PixelPoint; current: PixelPoint; original: MapObject; lockPromise: Promise<{ acquired: boolean; lockId?: string }> }
 type SelectionCombination = 'replace' | 'add' | 'subtract' | 'intersect';
 type PixelSelectionCommand = 'copy' | 'cut' | 'paste' | 'delete' | 'clear' | 'select-all';
-type LocalSelectionClipboard = { kind: 'tile'; sourceDocumentId: string; grid: GridSelectionClipboard<number> };
-
-let localSelectionClipboard: LocalSelectionClipboard | undefined;
+let localSelectionClipboard: TileSelectionClipboard | undefined;
 const MIN_TILE_ANIMATION_TICK_MS = 16;
 const MAX_BROWSER_TIMEOUT_MS = 2_147_483_647;
 const MAX_MAP_TILE_SOURCE_CACHE_BYTES = 64 * 1024 * 1024;
@@ -1255,7 +1254,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (tilemap) {
       const layer = activeTileLayerEntry?.layer;
       if (!layer || layer.type !== 'tile' || !layer.chunks) return false;
-      localSelectionClipboard = { kind: 'tile', sourceDocumentId: document.id, grid: captureGridSelection(selection, (x, y) => readTileAt(layer.chunks!, x, y)) };
+      try { localSelectionClipboard = createTileSelectionClipboard(document, tilemap, captureGridSelection(selection, (x, y) => readTileAt(layer.chunks!, x, y))); }
+      catch (error) { notify(error instanceof Error ? error.message : 'The tile selection could not be copied. The previous tile clipboard was kept.', 'warning'); return false; }
       setClipboardAvailable(true);
       notify(`Copied ${selection.length} selected tile${selection.length === 1 ? '' : 's'} to this project's tile clipboard.`, 'success'); return true;
     }
@@ -1291,7 +1291,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       const clipboard = localSelectionClipboard;
       if (!clipboard) { notify('This project has no copied tile selection.', 'warning'); return; }
       const origin = cursor ?? { x: clipboard.grid.originX, y: clipboard.grid.originY };
-      if (clipboard.sourceDocumentId !== document.id) { notify('Tile selections keep project-local GIDs and can only be pasted inside their source project.', 'warning'); return; }
+      try { assertTileSelectionClipboardCompatible(document, tilemap, clipboard); }
+      catch (error) { notify(error instanceof Error ? error.message : 'The copied tiles are not compatible with this map. Nothing was pasted.', 'warning'); return; }
       const layer = activeTileLayerEntry?.layer; if (!layer || layer.type !== 'tile') return;
       const placed = placeGridClipboard(clipboard.grid, origin, tilemap.infinite ? undefined : { width: tilemap.width, height: tilemap.height }); const bounds = pixelSelectionBounds(placed.selection);
       if (!bounds) { notify('The pasted tile selection falls outside this finite map.', 'warning'); return; }
