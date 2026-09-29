@@ -551,6 +551,7 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .timeline-tag-pages small { font-size: var(--ui-type-caption); color: var(--muted); white-space: nowrap; }
 .timeline-tag-pages button { width: var(--ui-hit-secondary); height: var(--ui-hit-secondary); border-radius: 6px; background: var(--teal-soft); color: var(--teal); cursor: pointer; }
 .timeline-tag-pages button:disabled { opacity: .4; cursor: default; }
+.tag-range-reset { grid-column: 1 / -1; justify-self: start; min-height: var(--ui-hit-secondary); padding: 0 10px; border-radius: 6px; color: var(--teal); background: var(--teal-soft); }
 .frame-strip-workspace > .frame-strip { flex: 1; }
 .frame-strip-pages { flex: 0 0 auto; display: grid; gap: 5px; text-align: center; }
 .frame-strip-pages small { font-size: var(--ui-type-caption); color: var(--muted); line-height: 1.25; }

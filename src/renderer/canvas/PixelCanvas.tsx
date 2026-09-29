@@ -159,11 +159,13 @@ import {
   type WangTerrainSelectionPlan,
 } from '../../common/wang-terrain-authoring';
 import { editableSpriteLayer, spriteRegionBitmap, visibleSpriteLayers, type SpriteRegionBitmap } from './pixel-bitmap';
+import { AnimationTagRangeFields } from '../components/AnimationTagRangeFields';
+import { animationTagRangeView, createAnimationTagRangeDraft, resolveAnimationTagRange, type AnimationTagRangeDraft } from '../animation-tag-range';
 
 interface PixelPoint { x: number; y: number }
 interface PixelView { scale: number; offsetX: number; offsetY: number; logicalWidth: number; logicalHeight: number }
 interface TagDraft { id?: string; name: string; fromFrameId: string; toFrameId: string; direction: 'forward' | 'reverse' | 'ping-pong'; color: string }
-interface ScopedTagDraft { documentId: string; activeAssetId: string; spriteId: string; session: object; busy?: boolean; creationId?: string; original?: AnimationTag; draft: TagDraft }
+interface ScopedTagDraft { documentId: string; activeAssetId: string; spriteId: string; session: object; busy?: boolean; creationId?: string; original?: AnimationTag; draft: TagDraft; range?: AnimationTagRangeDraft }
 interface MapObjectGesture { layerId: string; objectId: string; mode: 'move' | 'resize' | 'point'; pointIndex?: number; start: PixelPoint; current: PixelPoint; original: MapObject; lockPromise: Promise<{ acquired: boolean; lockId?: string }> }
 type SelectionCombination = 'replace' | 'add' | 'subtract' | 'intersect';
 type PixelSelectionCommand = 'copy' | 'cut' | 'paste' | 'delete' | 'clear' | 'select-all';
@@ -2224,6 +2226,16 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     setTagDraftState((current) => current?.session === tagDraftState?.session ? undefined : current);
   };
 
+  const changeTagRange = (field: 'from' | 'to', text: string) => {
+    if (!sprite || readPlaying() === undefined) return;
+    setTagDraftState((current) => current && current.session === tagDraftState?.session && !current.busy
+      ? { ...current, range: { ...(current.range ?? createAnimationTagRangeDraft(sprite.frameIds, current.draft)), [field]: text } } : current);
+  };
+  const resetTagRange = () => {
+    if (readPlaying() === undefined) return;
+    setTagDraftState((current) => current && current.session === tagDraftState?.session && !current.busy ? { ...current, range: undefined } : current);
+  };
+
   const selectAnimationTag = (tagId?: string) => {
     frameActions.supersede();
     void cancelGesture();
@@ -2253,7 +2265,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         // Keep this identity even when confirmation is lost; a deliberate retry
         // must not append another tag after the first one reached the document.
         if (!captured.draft.id && !captured.creationId) setTagDraftState((current) => current?.session === captured.session ? { ...current, creationId: id } : current);
-        operation = planAnimationTagEdit(currentSprite, { ...captured.draft, id }, captured.original);
+        const range = resolveAnimationTagRange(currentSprite.frameIds, captured.draft, captured.range);
+        operation = planAnimationTagEdit(currentSprite, { ...captured.draft, ...range, id }, captured.original);
       }
     } catch (error) { notify(error instanceof Error ? error.message : 'That tag is unavailable. Reopen its editor.', 'warning'); return; }
     const ownsDraft = () => readPlaying() !== undefined && tagDraftStateRef.current?.session === captured.session;
@@ -2297,14 +2310,13 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   if (asset.type === 'tileset' && !sprite) return <div className="empty-canvas"><Grid3X3 size={36} /><strong>Missing tileset pixels</strong><span>The linked source sprite is unavailable.</span></div>;
   const propertiesFrame = propertiesDraft && sprite ? sprite.frames[propertiesDraft.frameId] : undefined;
   const propertiesFrameNumber = propertiesDraft && sprite ? sprite.frameIds.indexOf(propertiesDraft.frameId) + 1 : undefined;
-  const tagFromIndex = tagDraft && sprite ? sprite.frameIds.indexOf(tagDraft.fromFrameId) : -1;
-  const tagToIndex = tagDraft && sprite ? sprite.frameIds.indexOf(tagDraft.toFrameId) : -1;
+  const tagRange = tagDraft && sprite ? animationTagRangeView(sprite.frameIds, tagDraft, tagDraftState?.range) : undefined;
   const tagDraftOrder = tagDraft?.id && sprite ? sprite.tags.findIndex((tag) => tag.id === tagDraft.id) : -1;
   const tagConflict = sprite && tagDraft && !tagDraftState?.busy
     ? animationTagDraftConflict(sprite, tagDraftState?.original, tagDraft.id)
       ?? (!tagDraft.id && tagDraftState?.creationId && sprite.tags.some((tag) => tag.id === tagDraftState.creationId) ? 'This tag is already present. Close this dialog and open the saved tag to review it.' : undefined)
     : undefined;
-  const tagError = tagConflict ?? (!tagDraft?.name.trim() ? 'Enter a tag name.' : tagFromIndex < 0 || tagToIndex < tagFromIndex ? 'The end frame must be at or after the start frame.' : undefined);
+  const tagError = tagConflict ?? (!tagDraft?.name.trim() ? 'Enter a tag name.' : tagRange?.error);
   const activeFrameLinked = Boolean(sprite && activeFrameId && Object.values(sprite.cels).some((cel) => cel.frameId === activeFrameId && cel.linkedToCelId));
   const frameCelLinkBlocked = sprite && activeFrameId ? spriteFrameCelLinkBlockReason(sprite, activeFrameId, !activeFrameLinked) : 'Select a frame first.';
 
@@ -2574,11 +2586,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         <form onSubmit={(event) => { event.preventDefault(); void submitTag(); }}>
           <div className="entry-dialog-body tag-dialog-grid">
             <label className="dialog-field tag-name-field"><span>Name</span><input autoFocus disabled={tagDraftState?.busy} maxLength={120} value={tagDraft.name} onChange={(event) => changeTagDraft({ name: event.target.value })} aria-invalid={!tagDraft.name.trim()} /></label>
-            <label className="dialog-field"><span>Start frame</span><select disabled={tagDraftState?.busy} value={tagDraft.fromFrameId} onChange={(event) => changeTagDraft({ fromFrameId: event.target.value })}>{sprite.frameIds.map((id, index) => <option key={id} value={id}>Frame {index + 1}</option>)}</select></label>
-            <label className="dialog-field"><span>End frame</span><select disabled={tagDraftState?.busy} value={tagDraft.toFrameId} onChange={(event) => changeTagDraft({ toFrameId: event.target.value })}>{sprite.frameIds.map((id, index) => <option key={id} value={id}>Frame {index + 1}</option>)}</select></label>
+            <AnimationTagRangeFields value={tagRange!} count={sprite.frameIds.length} busy={tagDraftState?.busy} canReset={Boolean(tagDraftState?.range)} onChange={changeTagRange} onReset={resetTagRange} />
             <label className="dialog-field"><span>Direction</span><select disabled={tagDraftState?.busy} value={tagDraft.direction} onChange={(event) => changeTagDraft({ direction: event.target.value as TagDraft['direction'] })}><option value="forward">Forward</option><option value="reverse">Reverse</option><option value="ping-pong">Ping-pong</option></select></label>
             <label className="dialog-field"><span>Label color</span><input disabled={tagDraftState?.busy} type="color" value={tagDraft.color.slice(0, 7)} onChange={(event) => changeTagDraft({ color: colorWithRgb(tagDraft.color, event.target.value) })} /></label>
-            <div className="entry-dialog-preview tag-range-preview"><strong>Tagged range</strong><span>{tagError ?? `${tagToIndex - tagFromIndex + 1} frames · ${tagDraft.direction}`}</span></div>
+            <div className="entry-dialog-preview tag-range-preview"><strong>Tagged range</strong><span>{tagError ?? `${tagRange!.toIndex - tagRange!.fromIndex + 1} frames · ${tagDraft.direction}`}</span></div>
             {tagError && <p className="entry-dialog-error" role="alert">{tagError}</p>}
           </div>
           <footer className="modal-footer">{tagDraft.id && <button type="button" className="danger-modal-button" disabled={Boolean(tagConflict) || tagDraftState?.busy} onClick={() => void submitTag(true)}>Delete tag</button>}<button type="button" className="secondary-modal-button" onClick={closeTagDialog}>Cancel</button><button type="submit" className="primary-modal-button" disabled={Boolean(tagError) || tagDraftState?.busy}>{tagDraftState?.busy ? 'Applying…' : tagDraft.id ? 'Save tag' : 'Add tag'}</button></footer>

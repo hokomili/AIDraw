@@ -5,6 +5,7 @@ import { applyTransaction, createId, createPixelDocument, HUMAN_ACTOR, nowIso, t
 import { describe, expect, it, vi } from 'vitest';
 import { animationTagDraftConflict, planAnimationTagDelete, planAnimationTagEdit } from '../../src/common/animation-tag-edit';
 import { animationTagScopeMatches } from '../../src/renderer/animation-tag-timeline';
+import { createAnimationTagRangeDraft, resolveAnimationTagRange } from '../../src/renderer/animation-tag-range';
 
 const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('PixelCanvas.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -34,7 +35,7 @@ function fixture() {
     tagSubmissions: { current: new WeakSet() }, readPlaying: () => visit.current ? false : undefined,
     useEditorStore: { getState: () => ({ snapshot: { activeDocument: document } }) },
     setTagDraftState: (value: any) => { draftRef.current = typeof value === 'function' ? value(draftRef.current) : value; },
-    beginFrameAction: vi.fn(), apply, notify: vi.fn(), planAnimationTagEdit, planAnimationTagDelete, animationTagScopeMatches, createId,
+    beginFrameAction: vi.fn(), apply, notify: vi.fn(), planAnimationTagEdit, planAnimationTagDelete, animationTagScopeMatches, createId, createAnimationTagRangeDraft, resolveAnimationTagRange,
   };
   return { document, sprite, opening, draftRef, visit, context, apply, resolve, reject, change: callback('changeTagDraft', context), submit: callback('submitTag', context) };
 }
@@ -59,6 +60,48 @@ function addedTagId(f: ReturnType<typeof newTagFixture>, call: number) {
 }
 
 describe('animation tag draft submission', () => {
+  it('submits the latest numeric range with metadata and restores the original authored sprite on Undo', async () => {
+    const f = fixture(); const changeRange = callback('changeTagRange', f.context);
+    changeRange('from', '2'); changeRange('to', '2'); f.change({ name: 'Latest range', direction: 'reverse' });
+    const pending = f.submit(); expect(f.apply).toHaveBeenCalledOnce();
+    const committed = applyOperations(f.document, f.apply.mock.calls[0][1]);
+    expect((committed.document as PixelDocument).pixelAssets[f.sprite.id]).toMatchObject({ tags: [{ ...f.opening.original, name: 'Latest range', direction: 'reverse', fromFrameId: f.sprite.frameIds[1], toFrameId: f.sprite.frameIds[1] }] });
+    expect(authoredSprite(applyTransaction(committed.document, committed.inverse).document as PixelDocument, f.sprite.id)).toEqual(authoredSprite(f.document, f.sprite.id));
+    expect(f.document.pixelAssets[f.sprite.id]).toMatchObject({ tags: [f.opening.original] }); f.resolve(true); await pending;
+  });
+
+  it('refuses the latest incomplete range and allows a corrected explicit submission', async () => {
+    const f = fixture(); const changeRange = callback('changeTagRange', f.context); changeRange('to', ''); await f.submit();
+    expect(f.apply).not.toHaveBeenCalled(); expect(f.draftRef.current.range.to).toBe('');
+    changeRange('to', '2'); f.resolve(true); await f.submit(); expect(f.apply).toHaveBeenCalledOnce();
+  });
+
+  it('retains a stale range through source changes and resets only that range before retry', async () => {
+    const f = fixture(); callback('changeTagRange', f.context)('to', '2'); f.change({ name: 'Keep metadata' });
+    const changed = structuredClone(f.document); const sprite = changed.pixelAssets[f.sprite.id]; if (sprite.type !== 'sprite') throw new Error('Expected sprite'); sprite.frameIds.reverse();
+    f.context.useEditorStore.getState = () => ({ snapshot: { activeDocument: changed } });
+    await f.submit(); expect(f.apply).not.toHaveBeenCalled(); expect(f.draftRef.current.range.to).toBe('2');
+    callback('resetTagRange', f.context)(); expect(f.draftRef.current).toMatchObject({ range: undefined, draft: { name: 'Keep metadata' } });
+    f.resolve(true); await f.submit(); const operation = f.apply.mock.calls[0][1][0];
+    if (operation.kind !== 'pixel.asset.replace' || operation.asset.type !== 'sprite') throw new Error('Expected sprite replacement');
+    expect(operation.asset.tags[0]).toMatchObject({ name: 'Keep metadata', fromFrameId: f.opening.original.fromFrameId, toFrameId: f.opening.original.toFrameId });
+  });
+
+  it('rejects retired, busy and superseded range controls without changing the owned draft', () => {
+    const f = fixture(); const changeRange = callback('changeTagRange', f.context); const reset = callback('resetTagRange', f.context);
+    changeRange('to', '2'); const original = f.draftRef.current;
+    for (const reason of ['busy', 'superseded', 'retired']) {
+      const retained = { ...original, busy: reason === 'busy', session: reason === 'superseded' ? {} : original.session }; f.draftRef.current = retained; f.visit.current = reason !== 'retired';
+      changeRange('from', ''); reset(); expect(f.draftRef.current).toBe(retained);
+    }
+  });
+
+  it('keeps deletion independent of an unfinished numeric range', async () => {
+    const f = fixture(); callback('changeTagRange', f.context)('from', ''); f.resolve(true); await f.submit(true);
+    expect(f.apply).toHaveBeenCalledOnce(); const operation = f.apply.mock.calls[0][1][0];
+    if (operation.kind !== 'pixel.asset.replace' || operation.asset.type !== 'sprite') throw new Error('Expected sprite replacement'); expect(operation.asset.tags).toEqual([]);
+  });
+
   it('submits the latest combined fields before repaint and restores authored sprite content on Undo', async () => {
     const f = fixture(); f.change({ name: 'Latest' }); f.change({ toFrameId: f.sprite.frameIds[1], direction: 'reverse', color: '#abcdef' });
     const pending = f.submit(); expect(f.apply).toHaveBeenCalledOnce(); const [label, operations, revision] = f.apply.mock.calls[0];
