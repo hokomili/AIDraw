@@ -3,10 +3,10 @@ import { createPixelDocument, createPixelTileset } from '@aidraw/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TileAnimationEditor } from '../../src/renderer/components/TileAnimationEditor';
 
-const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0 }));
+const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, writes: 0 }));
 function resetHooks() {
   for (const value of hooks.values) value?.cleanup?.();
-  hooks.values = []; hooks.cursor = 0;
+  hooks.values = []; hooks.cursor = 0; hooks.writes = 0;
 }
 vi.mock('react', async (original) => {
   const effect = (setup: () => (() => void) | undefined, deps: unknown[]) => {
@@ -18,7 +18,7 @@ vi.mock('react', async (original) => {
     ...await original<typeof import('react')>(),
     useState: (initial: any) => {
       const index = hooks.cursor++; if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial;
-      return [hooks.values[index], (value: any) => { hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }];
+      return [hooks.values[index], (value: any) => { hooks.writes++; hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }];
     },
     useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
     useCallback: (callback: unknown, deps: unknown[]) => {
@@ -87,5 +87,36 @@ describe('tile-animation preview scheduling', () => {
     const f = fixture([100, 100]); f.render(); f.advance(40);
     const view = f.render(); view.toggle.onClick(); view.toggle.onClick(); f.render();
     expect(f.advance(99).label).toContain('frame 1, tile 0'); expect(f.advance(1).label).toContain('frame 2, tile 1');
+  });
+
+  it('freezes the displayed frame when Pause follows a queued frame update before repaint', () => {
+    const f = fixture([100, 100]); const view = f.render(); vi.advanceTimersByTime(100); view.toggle.onClick();
+    expect(f.render().label).toContain('frame 1, tile 0'); expect(f.render().toggle['aria-label']).toBe('Play animation preview');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('retires a replaced callback without losing ownership of the successor timer', () => {
+    const timers = vi.spyOn(window, 'setTimeout'); const f = fixture([100, 100]); f.render(); const previous = timers.mock.calls[0][0] as () => void;
+    f.tile.animation = [{ tileId: 0, durationMs: 200 }, { tileId: 1, durationMs: 100 }]; const view = f.render(); previous();
+    expect(f.render().label).toContain('frame 1, tile 0'); view.toggle.onClick(); expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('retires retained controls and timeout callbacks on unmount', () => {
+    const timers = vi.spyOn(window, 'setTimeout'); const f = fixture([100, 100]); const view = f.render(); const callback = timers.mock.calls[0][0] as () => void;
+    hooks.values.forEach((value) => value?.cleanup?.()); const writes = hooks.writes; view.toggle.onClick(); callback();
+    expect(hooks.writes).toBe(writes); expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('keeps the current deadline through unchanged animation metadata refresh', () => {
+    const timers = vi.spyOn(window, 'setTimeout'); const f = fixture([100, 150]); f.render(); vi.advanceTimersByTime(60);
+    f.tile.animation = structuredClone(f.tile.animation); f.tile.properties = { name: 'Refreshed' }; f.render();
+    expect(f.advance(39).label).toContain('frame 1, tile 0'); expect(f.advance(1).label).toContain('frame 2, tile 1');
+    expect(timers).toHaveBeenCalledTimes(2);
+  });
+
+  it('retires the original callback immediately through Pause/Play before repaint', () => {
+    const timers = vi.spyOn(window, 'setTimeout'); const f = fixture([100, 100]); const view = f.render(); const callback = timers.mock.calls[0][0] as () => void;
+    view.toggle.onClick(); view.toggle.onClick(); const writes = hooks.writes; callback(); expect(hooks.writes).toBe(writes);
+    f.render(); expect(f.advance(99).label).toContain('frame 1, tile 0'); expect(f.advance(1).label).toContain('frame 2, tile 1');
   });
 });

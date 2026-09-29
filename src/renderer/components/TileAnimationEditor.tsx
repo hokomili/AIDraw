@@ -22,11 +22,15 @@ function TileAnimationPreview({ document, tileset, tile }: Pick<TileAnimationEdi
   const frames = tile.animation.length ? tile.animation : [{ tileId: tile.id, durationMs: 100 }];
   const [frameIndex, setFrameIndex] = useState(0);
   const [transport, setTransport] = useState(() => ({ playing: tile.animation.length > 1 && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches }));
+  const transportRef = useRef(transport);
+  const mounted = useRef(true);
   const playing = transport.playing;
   const stopTimer = useCallback(() => {
     if (timerRef.current !== undefined) window.clearTimeout(timerRef.current);
     timerRef.current = undefined;
   }, []);
+  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; stopTimer(); }; }, [stopTimer]);
+  useLayoutEffect(() => { transportRef.current = transport; }, [transport]);
   const activeIndex = Math.min(frameIndex, frames.length - 1);
   const frame = frames[activeIndex];
   const source = useMemo(() => {
@@ -51,12 +55,24 @@ function TileAnimationPreview({ document, tileset, tile }: Pick<TileAnimationEdi
 
   useLayoutEffect(() => {
     if (!transport.playing || tile.animation.length < 2) return undefined;
-    timerRef.current = window.setTimeout(() => {
+    let active = true;
+    const timeout = window.setTimeout(() => {
+      if (!active || !mounted.current || transportRef.current !== transport || timerRef.current !== timeout) return;
       timerRef.current = undefined;
       setFrameIndex((activeIndex + 1) % tile.animation.length);
     }, Math.min(frame.durationMs, 2_147_483_647));
-    return stopTimer;
+    timerRef.current = timeout;
+    return () => { active = false; if (timerRef.current === timeout) stopTimer(); };
   }, [activeIndex, frame.durationMs, transport, tile.animation.length, stopTimer]);
+
+  const togglePlayback = () => {
+    if (!mounted.current) return;
+    stopTimer();
+    // Pause freezes what the user saw, including over a queued timer update.
+    if (transportRef.current.playing) setFrameIndex(activeIndex);
+    const next = { playing: !transportRef.current.playing };
+    transportRef.current = next; setTransport(next);
+  };
 
   return (
     <div className="tile-animation-preview">
@@ -67,7 +83,7 @@ function TileAnimationPreview({ document, tileset, tile }: Pick<TileAnimationEdi
         <strong>{tile.animation.length ? `Frame ${activeIndex + 1} of ${tile.animation.length}` : 'Static tile'}</strong>
         <small>{source ? `Tile ${frame.tileId} · ${source.rect.width} × ${source.rect.height}px${tile.animation.length ? ` · ${frame.durationMs} ms` : ''}` : 'Source sprite unavailable'}</small>
       </div>
-      {tile.animation.length > 1 && <button type="button" title={playing ? 'Pause animation preview' : 'Play animation preview'} aria-label={playing ? 'Pause animation preview' : 'Play animation preview'} onClick={() => { stopTimer(); setTransport((current) => ({ playing: !current.playing })); }}>{playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}<span>{playing ? 'Pause preview' : 'Play preview'}</span></button>}
+      {tile.animation.length > 1 && <button type="button" title={playing ? 'Pause animation preview' : 'Play animation preview'} aria-label={playing ? 'Pause animation preview' : 'Play animation preview'} onClick={togglePlayback}>{playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}<span>{playing ? 'Pause preview' : 'Play preview'}</span></button>}
     </div>
   );
 }
