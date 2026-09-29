@@ -134,7 +134,7 @@ function normalizeSprite(value: Record<string, unknown>, current: PixelSprite | 
     const currentCel = current?.cels[key];
     const layer = layers[candidate.layerId];
     const frame = frames[candidate.frameId];
-    const base = entityBase(candidate, key, `${layer.name} · ${frame.name}`, currentCel, timestamp, actorId);
+    const base = entityBase(candidate, key, pixelCelName(layer.name, frame.name), currentCel, timestamp, actorId);
     cels[base.id] = {
       ...base,
       layerId: candidate.layerId,

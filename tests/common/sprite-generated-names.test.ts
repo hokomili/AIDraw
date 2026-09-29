@@ -91,4 +91,13 @@ describe('generated sprite names fit the canonical entity limit', () => {
     expect(restored.frames[restored.frameIds[0]].name).toBe('🎨'.repeat(100));
     expect(restored.layers[restored.layerIds[0]].name).toBe('🖌'.repeat(100));
   });
+
+  it.each([undefined, ''])('reconstructs an existing cel with an absent or empty name without losing its pixels', (name) => {
+    const f = fixture('🎨'.repeat(100), '🖌'.repeat(100)); const cel = Object.values(f.sprite.cels)[0];
+    const source = { ...f.document, pixelAssets: { ...f.document.pixelAssets, [f.sprite.id]: { ...f.sprite, cels: { [cel.id]: { ...cel, name } } } } };
+    const restored = spriteOf(core.migrateDocument(source) as core.PixelDocument);
+    expectName(restored.cels[cel.id].name);
+    expect(core.readPixel(restored.cels[cel.id], 1, 2)).toBe(4);
+    expect(restored.frames).toEqual(f.sprite.frames); expect(restored.layers).toEqual(f.sprite.layers);
+  });
 });

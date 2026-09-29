@@ -20,7 +20,7 @@ Deleting a tag's first endpoint advances it to the next surviving member; deleti
 
 ### Generated sprite names within canonical limits
 
-Duplicated frame names reserve space for the existing “ copy” suffix inside the 200-character entity limit. Generated cel names retain both layer and frame labels, sharing the available space when necessary; truncation does not split UTF-16 surrogate pairs. Duplication, new ordinary/linked frames, native new layers and missing-cel normalization share that naming rule. Short names remain byte-for-byte unchanged. Authored source frame/layer names, cel IDs, links, palettes, pixels and reversible operations retain their existing behavior; this does not relax validation for user-authored values.
+Duplicated frame names reserve space for the existing “ copy” suffix inside the 200-character entity limit. Generated cel names retain both layer and frame labels, sharing the available space when necessary; truncation does not split UTF-16 surrogate pairs. Duplication, new ordinary/linked frames, native new layers and both missing-cel and unnamed-cel normalization share that naming rule. Short names remain byte-for-byte unchanged. Authored source frame/layer names, cel IDs, links, palettes, pixels and reversible operations retain their existing behavior; this does not relax validation for user-authored values.
 
 ### Selected-tag preview entry and timer ownership
 
@@ -956,3 +956,6 @@ September 29 frame command identity: twelve of sixteen new cases fail on predece
 
 
 September 29 frame-reference admission: nineteen of twenty-four new cases fail on predecessor b236b0f, including eight invalid frame/cel asset references, three invalid prototype-name overrides, four ghost-frame recovery results and four persisted orphan overrides. Five ordinary/refusal/real-key controls already pass. Thirty-one focused checks pass after correction: the 24 new cases, four existing persisted-pixel schema cases and three migration controls; 25 unrelated schema cases are skipped. Typecheck, targeted lint and portability pass. Recovery retains original valid artwork and input immutability; strict mutations refuse malformed references. Native file opening, transport and general dictionary coverage remain deferred/unclaimed.
+
+
+September 29 unnamed-cel name completion: two added cases fail on predecessor 62a7d84 when an existing pixel-bearing cel has an absent or empty name and its source layer/frame names are at the Unicode length limit. Its fallback now uses the same bounded composer as a newly materialized cel. Fifteen focused checks pass across the complete generated-name cases and migration controls, with typecheck, targeted lint and portability. Original cel pixels and authored source names are preserved. This closes the separate existing-record fallback missed by the initial generated-name increment; no native file-opening claim is added.
