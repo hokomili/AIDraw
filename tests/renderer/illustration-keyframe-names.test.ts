@@ -17,8 +17,9 @@ function extract(path: string, names: string[]) {
   visit(parsed); expect(parts).toHaveLength(names.length);
   return ts.transpileModule(parts.join('\n'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 }
-const panel = extract('../../src/renderer/components/IllustrationAnimationPanel.tsx', ['captureKeyframes', 'timeLabel']);
-const canvas = extract('../../src/renderer/canvas/IllustrationCanvas.tsx', ['finishGesture', 'transformedGestureObjects']);
+const timeFormat = extract('../../src/common/animation-time-label.ts', ['animationTimeLabel']).replace('export ', '');
+const panel = timeFormat + extract('../../src/renderer/components/IllustrationAnimationPanel.tsx', ['captureKeyframes']);
+const canvas = timeFormat + extract('../../src/renderer/canvas/IllustrationCanvas.tsx', ['finishGesture', 'transformedGestureObjects']);
 const names = [
   { label: 'maximum ASCII', name: 'A'.repeat(200) },
   { label: 'maximum Unicode', name: '🎨'.repeat(100) },

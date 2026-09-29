@@ -26,7 +26,7 @@ function fixture(route: string) {
     catch { return { status: 'conflict', message: 'Source changed' }; }
   });
   vi.stubGlobal('window', { aidraw: { applyTransaction: request }, setTimeout: vi.fn() }); useEditorStore.setState({ snapshot: snapshot(live), selectedEntityId: object.id, selectedEntityIds: [object.id] });
-  const context = { document, apply: useEditorStore.getState().apply, selectedObjects: [object], timeMs: 250, keyframesAtPlayhead: route === 'deleteAtPlayhead' ? [keyframe] : [], easing: 'linear', nowIso, createId, HUMAN_ACTOR, generatedEntityName, illustrationKeyframesForObject, structuredClone, timeLabel: () => '0.25s' };
+  const context = { document, apply: useEditorStore.getState().apply, selectedObjects: [object], timeMs: 250, keyframesAtPlayhead: route === 'deleteAtPlayhead' ? [keyframe] : [], easing: 'linear', nowIso, createId, HUMAN_ACTOR, generatedEntityName, illustrationKeyframesForObject, structuredClone, animationTimeLabel: () => '0.25s' };
   return { document, request, run: () => action(route, context)(route === 'changeSettings' ? { durationMs: 3000 } : undefined), current: () => live, inverse: () => inverse, setLive(next: IllustrationDocument) { live = next; useEditorStore.setState({ snapshot: snapshot(live) }); } };
 }
 afterEach(() => vi.unstubAllGlobals());

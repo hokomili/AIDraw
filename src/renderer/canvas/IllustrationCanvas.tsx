@@ -1,3 +1,4 @@
+import { animationTimeLabel } from '../../common/animation-time-label';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
 import {
   HUMAN_ACTOR,
@@ -875,7 +876,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
               return {
                 kind: 'illustration.animation.keyframe.upsert' as const,
                 keyframe: {
-                  id: existing?.id ?? createId('keyframe'), revision: existing?.revision ?? 0, name: generatedEntityName(object.name, { suffix: ` · ${(timeMs / 1_000).toFixed(2)}s` }),
+                  id: existing?.id ?? createId('keyframe'), revision: existing?.revision ?? 0, name: generatedEntityName(object.name, { suffix: ` · ${animationTimeLabel(timeMs)}` }),
                   createdAt: existing?.createdAt ?? timestamp, updatedAt: timestamp, createdBy: existing?.createdBy ?? HUMAN_ACTOR.id,
                   objectId: object.id, timeMs, transform: structuredClone(object.transform), opacity: object.opacity, visible: object.visible, easing: existing?.easing ?? 'ease-in-out' as const,
                 },

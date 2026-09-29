@@ -14,8 +14,8 @@ import {
 } from '@aidraw/core';
 import { useEditorStore } from '../store';
 import { ConfirmedNumberInput } from './ConfirmedNumberInput';
+import { animationTimeLabel } from '../../common/animation-time-label';
 
-function timeLabel(timeMs: number): string { return `${(timeMs / 1_000).toFixed(2)}s`; }
 const KEYFRAME_PAGE_SIZE = 200;
 
 export function IllustrationAnimationPanel({ document }: { document: IllustrationDocument }) {
@@ -126,7 +126,7 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
     for (const object of selectedObjects) {
       const existing = illustrationKeyframesForObject(document, object.id).find((keyframe) => keyframe.timeMs === Math.round(timeMs));
       const keyframe: IllustrationKeyframe = {
-        id: existing?.id ?? createId('keyframe'), revision: existing?.revision ?? 0, name: generatedEntityName(object.name, { suffix: ` · ${timeLabel(timeMs)}` }),
+        id: existing?.id ?? createId('keyframe'), revision: existing?.revision ?? 0, name: generatedEntityName(object.name, { suffix: ` · ${animationTimeLabel(timeMs)}` }),
         createdAt: existing?.createdAt ?? timestamp, updatedAt: timestamp, createdBy: existing?.createdBy ?? HUMAN_ACTOR.id,
         objectId: object.id, timeMs: Math.round(timeMs), transform: structuredClone(object.transform), opacity: object.opacity, visible: object.visible, easing,
       };
@@ -149,12 +149,12 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
     <div className="animation-transport">
       <button className="animation-play" disabled={!orderedKeyframes.length} onClick={togglePlayback} title={playing ? 'Pause illustration animation' : 'Play illustration animation'}>{playing ? <Pause size={15} /> : <Play size={15} />}</button>
       <button onClick={() => scrub(0)} title="Return to the design pose"><RotateCcw size={14} /></button>
-      <strong>{timeLabel(timeMs)}</strong><span>/ {timeLabel(document.animation.durationMs)}</span>
+      <strong>{animationTimeLabel(timeMs)}</strong><span>/ {animationTimeLabel(document.animation.durationMs)}</span>
     </div>
     <div className="illustration-time-track">
       <input aria-label="Illustration animation playhead" type="range" min={0} max={document.animation.durationMs} step={1} value={Math.round(timeMs)} onChange={(event) => scrub(Number(event.target.value))} />
       <div className="illustration-keyframe-markers" aria-label={`${orderedKeyframes.length} illustration keyframes`}>
-        {orderedKeyframes.map((keyframe) => <button key={keyframe.id} style={{ left: `${keyframe.timeMs / document.animation.durationMs * 100}%` }} className={Math.round(timeMs) === keyframe.timeMs ? 'is-active' : ''} title={`${document.objects[keyframe.objectId]?.name ?? 'Orphaned object'} · ${timeLabel(keyframe.timeMs)}`} onClick={() => selectKeyframe(keyframe)} />)}
+        {orderedKeyframes.map((keyframe) => <button key={keyframe.id} style={{ left: `${keyframe.timeMs / document.animation.durationMs * 100}%` }} className={Math.round(timeMs) === keyframe.timeMs ? 'is-active' : ''} title={`${document.objects[keyframe.objectId]?.name ?? 'Orphaned object'} · ${animationTimeLabel(keyframe.timeMs)}`} onClick={() => selectKeyframe(keyframe)} />)}
       </div>
     </div>
     <div className="animation-settings-grid">
@@ -176,7 +176,7 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
       <button type="button" aria-label="Last illustration keyframe page" aria-disabled={pageStart === lastPageStart} onClick={() => changePage(lastPageStart)}>Last</button></span>
     </div>}
     <div className="animation-keyframe-list">
-      {orderedKeyframes.length ? visibleKeyframes.map((keyframe, index) => <button key={keyframe.id} aria-label={`${document.objects[keyframe.objectId]?.name ?? 'Orphaned object'}, keyframe ${pageStart + index + 1} of ${orderedKeyframes.length}, ${timeLabel(keyframe.timeMs)}, ${keyframe.easing}`} className={Math.round(timeMs) === keyframe.timeMs ? 'is-active' : ''} onClick={() => selectKeyframe(keyframe)}><span>{document.objects[keyframe.objectId]?.name ?? 'Orphaned object'}</span><small>{timeLabel(keyframe.timeMs)} · {keyframe.easing}</small></button>) : <span className="empty-animation">No keyframes yet.</span>}
+      {orderedKeyframes.length ? visibleKeyframes.map((keyframe, index) => <button key={keyframe.id} aria-label={`${document.objects[keyframe.objectId]?.name ?? 'Orphaned object'}, keyframe ${pageStart + index + 1} of ${orderedKeyframes.length}, ${animationTimeLabel(keyframe.timeMs)}, ${keyframe.easing}`} className={Math.round(timeMs) === keyframe.timeMs ? 'is-active' : ''} onClick={() => selectKeyframe(keyframe)}><span>{document.objects[keyframe.objectId]?.name ?? 'Orphaned object'}</span><small>{animationTimeLabel(keyframe.timeMs)} · {keyframe.easing}</small></button>) : <span className="empty-animation">No keyframes yet.</span>}
     </div>
   </div>;
 }
