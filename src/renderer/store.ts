@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Actor, CanvasOperation, Id } from '@aidraw/core';
-import { CanvasOperationSchema, HUMAN_ACTOR, createId, normalizeIllustrationObjectForReplacement, nowIso } from '@aidraw/core';
+import { CanvasOperationSchema, HUMAN_ACTOR, createId, generatedTransactionLabel, normalizeIllustrationObjectForReplacement, nowIso } from '@aidraw/core';
 import type { ApplyTransactionResponse, NewDocumentOptions, WorkspaceSnapshot } from '../common/contracts';
 import { DEFAULT_ONION_SKIN_PREFERENCES, parseOnionSkinPreferences, type OnionSkinPreferences } from '../common/onion-skin';
 import { DEFAULT_ORDERED_DITHER_PREFERENCES, parseOrderedDitherPreferences, type OrderedDitherPreferences } from '../common/ordered-dither-preferences';
@@ -280,7 +280,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         documentId: document.id,
         ...(expectedDocumentRevision === undefined ? {} : { expectedDocumentRevision }),
         actor: HUMAN_ACTOR,
-        label,
+        label: generatedTransactionLabel(label),
         createdAt: nowIso(),
         operations: normalizedOperations,
         playback: { mode: 'instant', speed: 1 },

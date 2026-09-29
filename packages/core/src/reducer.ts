@@ -11,6 +11,7 @@ import type {
 } from './model';
 import type { CanvasOperation, CanvasTransaction, PixelSpriteDependencyGuard } from './operations';
 import { TransactionConflictError } from './operations';
+import { generatedTransactionLabel } from './transaction-label';
 import { createId, nowIso } from './ids';
 import { remapPixelCelIndices, writePixelRuns, writePixels, writeTileRuns, writeTiles } from './pixel';
 import { findDocumentAssetReferences, missingImageCollectionSources } from './references';
@@ -926,7 +927,7 @@ export function applyTransaction(
       clientOperationId: `inverse:${transaction.clientOperationId}:${document.revision}`,
       documentId: document.id,
       actor: structuredClone(transaction.actor),
-      label: `Undo ${transaction.label}`,
+      label: generatedTransactionLabel(`Undo ${transaction.label}`),
       createdAt: timestamp,
       operations: rebasedInverseOperations,
       playback: { mode: 'instant', speed: 1 },

@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Bounded generated edit and inverse labels
+
+Human editor dispatch and core inverse creation bound generated history labels to 200 UTF-16 code units, reserving an ellipsis when shortened and preserving surrogate pairs. Short and exactly-at-limit labels remain unchanged. Full authored names, operation payloads, document/revision guards and external caller validation are unchanged. Undo therefore cannot turn an admitted maximum-length label into invalid persisted activity metadata solely by adding its prefix.
+
 ### Frame-add cel identity and exposure admission
 
 Before installing a new frame, the reducer rejects cels that collide with an existing ID or another cel in the operation, duplicate a layer/frame exposure, reference a missing layer, belong to a different frame, or use the unpersistable `__proto__` key. No existing frame artwork is overwritten to make the addition fit. Supported authored prototype-name cel IDs remain available, and links between newly added cels are still resolved only after the complete admitted batch has been installed. The existing sprite revision, palette validation and reversible transaction remain.
@@ -980,3 +984,6 @@ September 29 raw cel-write ownership: eight of fourteen new cases fail on predec
 
 
 September 29 frame-add cel admission: eight of thirteen new cases fail on predecessor 2ee613f, reproducing existing/batch ID collisions, duplicate exposures, four inherited missing-layer admissions and an unpersistable cel key. Five existing-valid/refusal controls already pass. Twenty-six focused checks pass after correction across the thirteen cases plus existing frame palette duplication and animation checks; source immutability, real-key pixels, supported new-cel forward linking, canonical migration and Undo are exercised. Typecheck, targeted lint and portability pass. This is a bounded frame-add correction, not a complete operation/transport/native audit.
+
+
+September 29 generated transaction labels: five of eight new cases fail on predecessor e3f5064. Three human dispatches with valid long entity names are refused at transaction admission; two maximum-length original labels make the first Undo fail persisted activity validation. Three ordinary/exact-boundary controls already pass. Thirty-eight focused checks pass after correction across the full store suite and inverse-label cases, with typecheck, targeted lint and portability. Corrected checks cover full authored names, surrogate boundaries, canonical migration and eight inverse transitions. This is in-process store/core evidence; IPC/native acceptance remains deferred. Recursive inverse client-operation IDs remain a separate metadata limit to resolve next. The tracker introductory paragraph is consolidated here without changing feature rows or gates; its detailed increment evidence remains in this checkpoint.

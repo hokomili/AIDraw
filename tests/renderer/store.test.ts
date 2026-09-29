@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { applyTransaction as reduceTransaction, CanvasOperationSchema, HUMAN_ACTOR, IDENTITY_TRANSFORM, createIllustrationDocument, createPixelDocument, nowIso, type AIDrawDocument, type CanvasOperation, type ShapeObject } from '@aidraw/core';
+import { applyTransaction as reduceTransaction, CanvasOperationSchema, CanvasTransactionSchema, HUMAN_ACTOR, IDENTITY_TRANSFORM, createIllustrationDocument, createPixelDocument, nowIso, type AIDrawDocument, type CanvasOperation, type ShapeObject } from '@aidraw/core';
 import type { AIDrawDesktopAPI, EditorBootstrapSnapshot, WorkspaceEvent, WorkspaceSnapshot } from '../../src/common/contracts';
 import { DEFAULT_ONION_SKIN_PREFERENCES, type OnionSkinPreferences } from '../../src/common/onion-skin';
 import { DEFAULT_ORDERED_DITHER_PREFERENCES, type OrderedDitherPreferences } from '../../src/common/ordered-dither-preferences';
@@ -52,6 +52,33 @@ afterEach(() => {
 });
 
 describe('renderer workspace ordering and document isolation', () => {
+  it.each([
+    { name: 'L'.repeat(200), prefix: 'Hide ', suffix: '' },
+    { name: '🎨'.repeat(100), prefix: 'Link ', suffix: ' cel' },
+    { name: '🎨'.repeat(100), prefix: 'Update: ', suffix: '' },
+    { name: 'L'.repeat(200), prefix: '', suffix: '' },
+    { name: 'Body', prefix: 'Hide ', suffix: '' },
+  ])('admits generated labels while preserving the full authored name ($prefix)', async ({ name, prefix, suffix }) => {
+    const document = createPixelDocument('sprite'); const sprite = document.pixelAssets[document.activeAssetId];
+    if (sprite.type !== 'sprite') throw new Error('Expected sprite');
+    const layer = sprite.layers[sprite.layerIds[0]]; layer.name = name;
+    const next = structuredClone(sprite); next.layers[layer.id].visible = false;
+    const label = prefix + name + suffix; let receivedLabel = ''; let resultDocument: AIDrawDocument | undefined;
+    const applyTransaction = vi.fn<AIDrawDesktopAPI['applyTransaction']>(async (input) => {
+      const transaction = CanvasTransactionSchema.parse(input); receivedLabel = transaction.label;
+      resultDocument = reduceTransaction(document, transaction).document;
+      return { status: 'committed', revision: resultDocument.revision, transactionId: transaction.id };
+    });
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: { aidraw: { applyTransaction }, setTimeout: vi.fn() } });
+    useEditorStore.setState({ snapshot: snapshot(1, document), toast: undefined });
+    await expect(useEditorStore.getState().apply(label, [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }], document.id, document.revision)).resolves.toBe(true);
+    expect(receivedLabel.length).toBeLessThanOrEqual(200); expect(Buffer.from(receivedLabel).toString('utf8')).toBe(receivedLabel);
+    if (label.length <= 200) expect(receivedLabel).toBe(label); else expect(receivedLabel.endsWith('…')).toBe(true);
+    if (resultDocument?.kind !== 'pixel') throw new Error('Expected committed pixel document');
+    const result = resultDocument.pixelAssets[sprite.id]; if (result.type !== 'sprite') throw new Error('Expected sprite');
+    expect(result.layers[layer.id]).toMatchObject({ name, visible: false }); expect(layer.visible).toBe(true);
+  });
+
   it('contains failed bootstrap and exposes a recoverable loading error', async () => {
     const bootstrap = vi.fn().mockRejectedValue(new Error('Connection lost'));
     Object.defineProperty(globalThis, 'window', { configurable: true, value: { aidraw: { bootstrap, onEvent: vi.fn(() => vi.fn()) } } });
