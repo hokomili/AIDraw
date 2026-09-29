@@ -136,7 +136,7 @@ import { composedVisibleTilemapLayers, tilemapLayerScreenTranslation, type Compo
 import { cancelPixelGesture, pixelGestureContextMatches, releasePendingPixelLocks, runCurrentPixelLockAction, type PixelGestureContext } from '../../common/pixel-gesture';
 import { pixelSelectionActionMatches, type PixelSelectionAction } from '../../common/pixel-selection-action';
 import { BoundedResourceCache } from '../../common/bounded-resource-cache';
-import { drawPixelSpriteRegion, pixelSpriteRegionPlan } from '../../common/pixel-sprite-render';
+import { drawPixelSpriteRegion, drawPixelSpriteSampledRegion, pixelSpriteRegionPlan, type DrawPixelSpriteRegionOptions } from '../../common/pixel-sprite-render';
 import { constrainTileTransformFlags, tileTransformFlagsAllowed } from '../../common/tile-transform-options';
 import { EDITOR_DENSITY } from '../../common/editor-layout';
 import { planTileObjectCreation, requireTileObjectPlacementTileset, requireWritableTileObject } from '../../common/tile-object-authoring';
@@ -633,8 +633,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   }, [sprite, tilemap]);
 
   const view: PixelView = useMemo(() => {
-    const fit = Math.max(1, Math.floor(Math.min((size.width - 120) / logical.width, (size.height - 100) / logical.height)));
-    const scale = Math.max(1, Math.round(fit * zoom));
+    const rawFit = Math.min(Math.max(1, size.width - 120) / logical.width, Math.max(1, size.height - 100) / logical.height);
+    const fit = sprite && rawFit < 1 ? rawFit : Math.max(1, Math.floor(rawFit));
+    const requested = fit * zoom;
+    const scale = sprite && requested < 1 ? requested : Math.max(1, Math.round(requested));
     return {
       scale,
       offsetX: Math.round((size.width - logical.width * scale) / 2 + pan.x),
@@ -642,7 +644,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       logicalWidth: logical.width,
       logicalHeight: logical.height,
     };
-  }, [logical, pan, size, zoom]);
+  }, [logical, pan, size, sprite, zoom]);
 
   const mapLayerTranslations = useMemo(() => new Map(visibleMapLayers.map((entry) => [
     entry.layer.id,
@@ -730,15 +732,31 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       : tilemap?.orientation === 'orthogonal'
         ? orthogonalCellRect(point.x, point.y, view.scale, orthogonalCellHeight)
         : { x: point.x * view.scale, y: point.y * view.scale, width: view.scale, height: view.scale };
+    const fillRasterRect = (x: number, y: number, width: number, height: number): void => {
+      if (sprite && view.scale < 1) {
+        const transform = context.getTransform();
+        const left = Math.ceil(x * transform.a + transform.e - 0.5);
+        const top = Math.ceil(y * transform.d + transform.f - 0.5);
+        const right = Math.ceil((x + width) * transform.a + transform.e - 0.5);
+        const bottom = Math.ceil((y + height) * transform.d + transform.f - 0.5);
+        if (right <= left || bottom <= top) return;
+        context.save();
+        try { context.setTransform(1, 0, 0, 1, 0, 0); context.fillRect(left, top, right - left, bottom - top); }
+        finally { context.restore(); }
+      } else context.fillRect(x, y, width, height);
+    };
     const fillGridCell = (point: PixelPoint): void => {
       const rect = gridCellRect(point);
       if (tilemap?.orientation === 'isometric') { traceIsometricCell(context, rect); context.fill(); }
-      else context.fillRect(rect.x, rect.y, rect.width, rect.height);
+      else fillRasterRect(rect.x, rect.y, rect.width, rect.height);
     };
     const strokeGridCell = (point: PixelPoint): void => {
       const rect = gridCellRect(point);
       if (tilemap?.orientation === 'isometric') { traceIsometricCell(context, rect); context.stroke(); }
-      else context.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.width - 1, rect.height - 1);
+      else {
+        const inset = Math.min(0.5, rect.width / 2, rect.height / 2);
+        context.strokeRect(rect.x + inset, rect.y + inset, rect.width - inset * 2, rect.height - inset * 2);
+      }
     };
     const gridCellCenter = (point: PixelPoint): PixelPoint => {
       const rect = gridCellRect(point);
@@ -756,13 +774,23 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       const drawFrame = (targetFrame: string, alpha: number, tint?: string, source = baseRasterViewportRegion!) => {
         context.save();
         try {
-          context.translate(source.x * view.scale, source.y * view.scale); context.scale(view.scale, view.scale);
-          drawPixelSpriteRegion(context, sprite, targetFrame, document.palette, source, {
+          const options: DrawPixelSpriteRegionOptions = {
             invalidChunk: 'skip',
             opacityMultiplier: alpha,
             colorForIndex: (index) => tint ?? paletteColor(index),
             skipPixel: (cel, x, y) => replayMasks.celPixels.get(cel.id)?.has(replayPointKey(x, y)) ?? false,
-          });
+          };
+          if (view.scale < 1) {
+            const transform = context.getTransform();
+            const scaleX = transform.a * view.scale; const scaleY = transform.d * view.scale;
+            context.setTransform(1, 0, 0, 1, 0, 0);
+            drawPixelSpriteSampledRegion(context, sprite, targetFrame, document.palette,
+              { x: -transform.e / scaleX, y: -transform.f / scaleY, width: canvas.width / scaleX, height: canvas.height / scaleY },
+              canvas.width, canvas.height, options);
+          } else {
+            context.translate(source.x * view.scale, source.y * view.scale); context.scale(view.scale, view.scale);
+            drawPixelSpriteRegion(context, sprite, targetFrame, document.palette, source, options);
+          }
         } finally { context.restore(); }
       };
       if (onionSkin && sprite.frameIds.length > 1) {
@@ -940,7 +968,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           const range = overlayRegionFilter?.runOffsets(run.x, run.y, run.length) ?? { start: 0, end: run.length };
           if (range.end <= range.start) continue;
           context.fillStyle = run.index === 0 ? '#ffffff80' : document.palette[run.index]?.color ?? '#ff00ff';
-          context.fillRect((run.x + range.start) * view.scale, run.y * view.scale, (range.end - range.start) * view.scale, view.scale);
+          fillRasterRect((run.x + range.start) * view.scale, run.y * view.scale, (range.end - range.start) * view.scale, view.scale);
         }
       } else if (tool === 'stamp' && tileStampPreview.length) for (const point of tileStampPreview) {
         if (overlayRegionFilter && !overlayRegionFilter.cellIntersects(point.x, point.y)) continue;
@@ -949,7 +977,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       } else if (tool === 'stamp' && stampPreview.length) for (const point of stampPreview) {
         if (overlayRegionFilter && !overlayRegionFilter.cellIntersects(point.x, point.y)) continue;
         context.fillStyle = point.index === 0 ? '#ffffff80' : document.palette[point.index]?.color ?? '#ff00ff';
-        context.fillRect(point.x * view.scale, point.y * view.scale, view.scale, view.scale);
+        fillRasterRect(point.x * view.scale, point.y * view.scale, view.scale, view.scale);
       } else if (tool === 'dither') {
         for (const point of preview) {
           if (!(sprite && wrapEditing) && (point.x < 0 || point.y < 0 || point.x >= logical.gridWidth || point.y >= logical.gridHeight)) continue;
@@ -957,7 +985,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           const sample = sprite && wrapEditing ? wrapPixelPoint(point, sprite.width, sprite.height) : point;
           const index = orderedDitherIndex(sample.x, sample.y, ditherMixIndex, pixelIndex, ditherCoverage, ditherMatrixSize, ditherPhaseX, ditherPhaseY);
           context.fillStyle = index === 0 ? '#ffffff80' : (activePaletteOverride ?? document.palette)[index]?.color ?? '#ff00ff';
-          context.fillRect(point.x * view.scale, point.y * view.scale, view.scale, view.scale);
+          fillRasterRect(point.x * view.scale, point.y * view.scale, view.scale, view.scale);
         }
       } else {
         const drawIndex = tool === 'eraser' ? 0 : pixelIndex;
@@ -996,7 +1024,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
             if (![change.x, change.y, change.index].every(Number.isFinite)) continue;
             if (overlayRegionFilter && !overlayRegionFilter.cellIntersects(change.x, change.y)) continue;
             context.fillStyle = change.index === 0 ? '#ffffff80' : document.palette[change.index]?.color ?? playback.actor.color;
-            context.fillRect(change.x * view.scale, change.y * view.scale, view.scale, view.scale);
+            fillRasterRect(change.x * view.scale, change.y * view.scale, view.scale, view.scale);
           }
         } else if (operation.kind === 'pixel.cel.region' && sprite && operation.spriteId === sprite.id) {
           const targetCel = sprite.cels[operation.celId];
@@ -1006,7 +1034,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
             const range = overlayRegionFilter?.runOffsets(run.x, run.y, run.length) ?? { start: 0, end: run.length };
             if (range.end <= range.start) continue;
             context.fillStyle = run.index === 0 ? '#ffffff80' : document.palette[run.index]?.color ?? playback.actor.color;
-            context.fillRect((run.x + range.start) * view.scale, run.y * view.scale, (range.end - range.start) * view.scale, view.scale);
+            fillRasterRect((run.x + range.start) * view.scale, run.y * view.scale, (range.end - range.start) * view.scale, view.scale);
           }
         } else if (operation.kind === 'pixel.tilemap.set' && tilemap && operation.mapId === tilemap.id) {
           const replayEntry = visibleMapLayers.find((entry) => entry.layer.id === operation.layerId);

@@ -3,7 +3,7 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { createCanvas } from '@napi-rs/canvas';
 import { createPixelDocument, createPixelSprite, writePixels } from '@aidraw/core';
-import { drawPixelSpriteRegion } from '../../src/common/pixel-sprite-render';
+import { drawPixelSpriteRegion, drawPixelSpriteSampledRegion } from '../../src/common/pixel-sprite-render';
 import { describe, expect, it } from 'vitest';
 
 const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
@@ -17,6 +17,15 @@ const visit = (node: ts.Node) => {
 const script = ts.transpileModule(`const drawFrame = ${draw}; drawFrame(activeFrameId, 1); ${wrap}`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 
 describe('sprite wraparound preview rendering', () => {
+  it.each([1, 1.5, 2])('retains reduced-scale wrap placement and alpha at DPR %s', (dpr) => {
+    const document = createPixelDocument('project'); document.palette[2].color = '#ff0000ff'; const sprite = createPixelSprite('Reduced wrap', 4, 4); const cel = Object.values(sprite.cels)[0];
+    writePixels(cel, Array.from({ length: 16 }, (_, n) => ({ x: n % 4, y: Math.floor(n / 4), index: 2 })));
+    const canvas = createCanvas(12 * dpr, 12 * dpr); const context = canvas.getContext('2d'); context.setTransform(dpr, 0, 0, dpr, 4 * dpr, 4 * dpr);
+    runInNewContext(script, { context, canvas, sprite, activeFrameId: sprite.frameIds[0], document, view: { scale: 0.5 }, baseRasterViewportRegion: { x: -8, y: -8, width: 24, height: 24 }, drawPixelSpriteRegion, drawPixelSpriteSampledRegion, paletteColor: (index: number) => document.palette[index].color, replayMasks: { celPixels: new Map() }, replayPointKey: (x: number, y: number) => `${x},${y}`, wrapEditing: true });
+    const reference = createCanvas(1, 1).getContext('2d'); reference.globalAlpha = 0.25; reference.fillStyle = '#ff0000'; reference.fillRect(0, 0, 1, 1); const alpha = reference.getImageData(0, 0, 1, 1).data[3];
+    for (const [x, y] of [[2, 4], [6, 4], [4, 2], [4, 6]]) expect([...context.getImageData(x * dpr, y * dpr, 1, 1).data]).toEqual([255, 0, 0, alpha]);
+    expect([...context.getImageData(4 * dpr, 4 * dpr, 1, 1).data]).toEqual([255, 0, 0, 255]); expect(context.getImageData(2 * dpr, 2 * dpr, 1, 1).data[3]).toBe(0);
+  });
   it.each([1, 0.5, 0.25])('retains the preview multiplier with layer opacity %s', (opacity) => {
     const document = createPixelDocument('project'); document.palette[2].color = '#ff0000ff';
     const sprite = createPixelSprite('Wrap', 2, 2); const layer = sprite.layers[sprite.layerIds[0]]; layer.opacity = opacity;

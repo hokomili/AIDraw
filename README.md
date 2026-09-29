@@ -1,5 +1,7 @@
 # AIDraw
 
+Large sprites can fit the workspace and zoom below one screen pixel per source pixel. Reduced views use nearest-neighbor sampling of the physical viewport; brush/replay previews follow the same sampling, while integer magnification and map zoom retain their existing behavior.
+
 Raster painting and erasing use the selected visible, unlocked paint layer and its visible, unlocked parent groups. A stroke keeps that target through preview and commit; intervening document changes reject it instead of redirecting it. With no selected layer, the first writable paint layer is the default.
 
 Sprite drawing and individual cel exposure edits require visible, unlocked layers and parent groups. Selecting a group does not redirect drawing into a child or another layer. Pixel edits are bound to the observed document revision so intervening protection changes reject queued input. On the focused pixel canvas, arrow keys move selected pixels or tiles one cell; Shift moves ten. Escape cancels a pending move. Moves beyond finite canvas edges are clipped and can be undone.
