@@ -1,6 +1,7 @@
 import { paletteCycleDraftError, planPaletteCycleEdit, type PaletteCycleEditSource } from "../common/palette-cycle-edit";
 import { usePointerState } from "./canvas/use-pointer-state";
 import { useCheckpointActions } from "./use-checkpoint-actions";
+import { useInterchangeReports } from "./use-interchange-reports";
 import { useSourceDrag } from "./use-source-drag";
 import { applyPaletteSelectionEdit } from "./palette-selection-action";
 import { paletteSelectionIndex } from "../common/palette-selection-index";
@@ -5470,13 +5471,41 @@ function CheckpointComparisonDialog({
   );
 }
 
-function InterchangeReportDialog({ report, onClose }: { report: InterchangeReport; onClose: () => void }) {
+function InterchangeReportDialog({ documentId, report, onClose }: { documentId: string; report: InterchangeReport; onClose: () => void }) {
   const notify = useEditorStore((state) => state.notify);
+  const [pending, setPending, pendingRef] = usePointerState(false);
+  const [exportError, setExportError] = useState<string>();
+  const lifetime = useRef({ active: true, retire: undefined as (() => void) | undefined });
+  useLayoutEffect(() => {
+    const owner = lifetime.current; owner.active = true;
+    return () => { owner.active = false; owner.retire?.(); };
+  }, []);
+  const isCurrent = () => lifetime.current.active && useEditorStore.getState().snapshot?.activeDocumentId === documentId;
+  const close = () => { if (isCurrent() && !pendingRef.current) { lifetime.current.active = false; onClose(); } };
+  const exportReport = async () => {
+    if (!isCurrent() || pendingRef.current) return;
+    setPending(true); setExportError(undefined);
+    let owned = true;
+    const unsubscribe = useEditorStore.subscribe(() => { if (!isCurrent()) owned = false; });
+    const retire = () => { owned = false; unsubscribe(); };
+    lifetime.current.retire = retire;
+    try {
+      const result = await window.aidraw.exportInterchangeReport(report.id);
+      if (!owned || !isCurrent()) return;
+      if (result.exported) notify(`Saved report to ${result.filePath}.`, "success");
+      else if (!result.cancelled) setExportError("The report was not exported. It may no longer be available.");
+    } catch {
+      if (owned && isCurrent()) setExportError("Report export could not be confirmed. Check the destination before trying again.");
+    } finally {
+      retire(); lifetime.current.retire = undefined;
+      if (lifetime.current.active) setPending(false);
+    }
+  };
   const pathRows = [
     ...report.sourcePaths.map((path) => ({ label: "Source", path })),
     ...report.destinationPaths.map((path) => ({ label: "Output", path })),
   ];
-  return <ModalShell title={`${report.kind === "import" ? "Import" : "Export"} report · ${report.format.toUpperCase()}`} description={`${report.status} by ${actorIdentityLabel(report.actor)} at ${new Date(report.createdAt).toLocaleString()}. This report remains available after restart.`} className="interchange-report-dialog" onClose={onClose}>
+  return <ModalShell title={`${report.kind === "import" ? "Import" : "Export"} report · ${report.format.toUpperCase()}`} description={`${report.status} by ${actorIdentityLabel(report.actor)} at ${new Date(report.createdAt).toLocaleString()}. This report remains available after restart.`} className="interchange-report-dialog" onClose={close}>
     <div className="interchange-report-body">
       <dl className="interchange-report-summary">
         <div><dt>Documents</dt><dd>{report.documentNames.join(", ") || "No document created"}</dd></div>
@@ -5491,7 +5520,8 @@ function InterchangeReportDialog({ report, onClose }: { report: InterchangeRepor
       {report.fidelity.length > 0 && <section><h4>Structured fidelity reasons</h4><ul>{report.fidelity.map((entry, index) => <li key={`${entry.code}-${entry.subjectId}-${index}`}><strong>{interchangeFidelityCodeLabel(entry.code)}</strong> · {entry.subjectType} “{entry.subjectName || entry.subjectId}”{entry.detail ? ` — ${entry.detail}` : ""}</li>)}</ul></section>}
       {!report.error && report.warnings.length === 0 && report.rasterized.length === 0 && report.fidelity.length === 0 && <div className="interchange-clean">No fidelity warnings were reported by this adapter.</div>}
     </div>
-    <footer className="modal-footer"><button onClick={onClose}>Close</button><button className="primary" onClick={async () => { const result = await window.aidraw.exportInterchangeReport(report.id); if (result.exported) notify(`Saved report to ${result.filePath}.`, "success"); }}>Export report JSON</button></footer>
+    {exportError && <p className="checkpoint-action-error" role="alert">{exportError}</p>}
+    <footer className="modal-footer" aria-busy={pending}><button disabled={pending} onClick={close}>Close</button><button className="primary" disabled={pending} onClick={() => void exportReport()}>{pending ? "Exporting…" : "Export report JSON"}</button></footer>
   </ModalShell>;
 }
 
@@ -5524,28 +5554,38 @@ function CheckpointPanel({ document, checkpoints }: { document: AIDrawDocument; 
   </div>;
 }
 
+function InterchangeReportsPanel({ documentId }: { documentId: string }) {
+  const pulse = useEditorStore((state) => state.reportPulse);
+  const reports = useInterchangeReports(documentId, pulse);
+  return <div className="interchange-reports-panel" aria-busy={reports.loading}>
+    <div className="section-heading"><span>Import & export reports</span><small>{reports.reports.length}</small><button className="report-refresh" disabled={reports.loading} onClick={reports.refresh}>Refresh</button></div>
+    {reports.error && <p className="checkpoint-action-error" role="alert">{reports.error}</p>}
+    <div className="interchange-report-list">
+      {reports.reports.slice(0, 12).map((report) => <button className={`interchange-report-row is-${report.status}`} key={report.id} onClick={() => reports.select(report)}>
+        <span className="interchange-report-icon">{report.kind === "import" ? <Upload size={12} /> : <Download size={12} />}</span>
+        <span><strong>{report.kind === "import" ? "Imported" : "Exported"} {report.format.toUpperCase()}</strong><small>{new Date(report.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · {report.fidelity.length} coded reason{report.fidelity.length === 1 ? "" : "s"} · {report.warnings.length + report.rasterized.length} note{report.warnings.length + report.rasterized.length === 1 ? "" : "s"}</small></span>
+        <em>{report.status}</em>
+      </button>)}
+      {reports.loading && <small className="checkpoint-empty" role="status">Loading reports…</small>}
+      {!reports.loading && !reports.error && reports.reports.length === 0 && <small className="checkpoint-empty">Completed imports and exports will keep their fidelity reports here.</small>}
+    </div>
+    {reports.selected && <InterchangeReportDialog key={reports.selected.id} documentId={documentId} report={reports.selected} onClose={() => reports.close(reports.selected!)} />}
+  </div>;
+}
+
 function ActivityPanel() {
   const snapshot = useEditorStore((state) => state.snapshot);
   const notify = useEditorStore((state) => state.notify);
   const playbacks = useEditorStore((state) => state.playbacks);
-  const reportPulse = useEditorStore((state) => state.reportPulse);
   const document = snapshot?.activeDocument;
   const sessions = snapshot?.mcp.sessions ?? [];
   const [selectedClient, setSelectedClient] = useState<AgentClientId>("codex");
   const [setupResult, setSetupResult] = useState<AgentClientSetupResult>();
   const [configuring, setConfiguring] = useState(false);
   const [engine, setEngine] = useState<EngineStatus>();
-  const [interchangeReports, setInterchangeReports] = useState<InterchangeReport[]>([]);
-  const [selectedReport, setSelectedReport] = useState<InterchangeReport>();
   useEffect(() => {
     void window.aidraw.getEngineStatus().then(setEngine);
   }, []);
-  useEffect(() => {
-    let active = true;
-    if (!document?.id) { setInterchangeReports([]); return () => { active = false; }; }
-    void window.aidraw.listInterchangeReports(document.id).then((reports) => { if (active) setInterchangeReports(reports); });
-    return () => { active = false; };
-  }, [document?.id, reportPulse]);
   if (!document) return null;
   const latestAgentActivity = new Map<string, string>();
   for (const entry of [...document.activity].reverse()) {
@@ -5726,17 +5766,7 @@ function ActivityPanel() {
         </div>
       ))}
       <CheckpointPanel key={document.id} document={document} checkpoints={snapshot?.checkpoints ?? []} />
-      <div className="interchange-reports-panel">
-        <div className="section-heading"><span>Import & export reports</span><small>{interchangeReports.length}</small></div>
-        <div className="interchange-report-list">
-          {interchangeReports.slice(0, 12).map((report) => <button className={`interchange-report-row is-${report.status}`} key={report.id} onClick={() => setSelectedReport(report)}>
-            <span className="interchange-report-icon">{report.kind === "import" ? <Upload size={12} /> : <Download size={12} />}</span>
-            <span><strong>{report.kind === "import" ? "Imported" : "Exported"} {report.format.toUpperCase()}</strong><small>{new Date(report.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · {report.fidelity.length} coded reason{report.fidelity.length === 1 ? "" : "s"} · {report.warnings.length + report.rasterized.length} note{report.warnings.length + report.rasterized.length === 1 ? "" : "s"}</small></span>
-            <em>{report.status}</em>
-          </button>)}
-          {interchangeReports.length === 0 && <small className="checkpoint-empty">Completed imports and exports will keep their fidelity reports here.</small>}
-        </div>
-      </div>
+      <InterchangeReportsPanel key={document.id} documentId={document.id} />
       <div className="section-heading">
         <span>Document activity</span>
         <small>{document.activity.length}</small>
@@ -5841,7 +5871,6 @@ function ActivityPanel() {
           onClose={() => setSetupResult(undefined)}
         />
       )}
-      {selectedReport && <InterchangeReportDialog report={selectedReport} onClose={() => setSelectedReport(undefined)} />}
     </div>
   );
 }

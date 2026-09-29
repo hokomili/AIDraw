@@ -1009,3 +1009,7 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .layer-order-controls button[aria-disabled="true"] { opacity: .5; cursor: default; }
 
 .checkpoint-action-error { margin: 0 20px 12px; color: var(--coral); font-size: var(--ui-type-label); line-height: 1.4; overflow-wrap: anywhere; }
+
+.interchange-reports-panel > .section-heading { flex-wrap: wrap; gap: 6px; }
+.report-refresh { min-height: var(--ui-hit-secondary); padding: 0 8px; border-radius: 7px; background: var(--lavender-soft); color: var(--lavender); font-size: var(--ui-type-label); cursor: pointer; }
+.report-refresh:disabled { opacity: .5; cursor: default; }
