@@ -1,6 +1,7 @@
 import {
   HUMAN_ACTOR,
   createId,
+  generatedEntityName,
   nowIso,
   type CanvasOperation,
   type IllustrationDocument,
@@ -106,7 +107,7 @@ export function buildPolishedGoldMaterial(
   const sourceLayerIndex = Math.max(0, siblingIds.indexOf(sourceLayer.id));
 
   const groupLayer: IllustrationLayer = {
-    id: groupLayerId, revision: 0, name: `Polished Gold · ${source.name}`, createdAt, updatedAt: createdAt, createdBy,
+    id: groupLayerId, revision: 0, name: generatedEntityName(source.name, { prefix: 'Polished Gold · ' }), createdAt, updatedAt: createdAt, createdBy,
     visible: true, locked: false, opacity: 1, blendMode: 'normal', type: 'group', childIds: [], parentId: sourceLayer.parentId,
   };
   const materialLayer: IllustrationLayer = {
@@ -118,7 +119,7 @@ export function buildPolishedGoldMaterial(
   const base: MaterialSource = {
     ...structuredClone(source),
     layerId: materialLayerId,
-    name: `${source.name} · Gold base`,
+    name: generatedEntityName(source.name, { suffix: ' · Gold base' }),
     fill: gradient(bounds, [
       { offset: 0, color: '#4A2306' }, { offset: .1, color: '#7B450C' }, { offset: .22, color: '#D39B2F' },
       { offset: .38, color: '#FFE79A' }, { offset: .48, color: '#A5640D' }, { offset: .62, color: '#F7D267' },

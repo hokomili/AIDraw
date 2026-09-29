@@ -114,6 +114,7 @@ import {
   createPixelTilemap,
   createPixelTileset,
   decodeTiledGid,
+  generatedEntityName,
   illustrationAtTime,
   nextTilesetFirstGid,
   nowIso,
@@ -2946,7 +2947,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
           </label>
           <button className="mask-author-button" onClick={() => {
             const timestamp = nowIso(); const maskLayerId = createId("mask-layer"); const maskObjectId = createId("mask-object");
-            const maskLayer: IllustrationLayer = { id: maskLayerId, revision: 0, name: `${selectedLayer.name} mask`, createdAt: timestamp, updatedAt: timestamp, createdBy: HUMAN_ACTOR.id, visible: false, locked: false, opacity: 1, blendMode: "normal", type: "vector", objectIds: [] };
+            const maskLayer: IllustrationLayer = { id: maskLayerId, revision: 0, name: generatedEntityName(selectedLayer.name, { suffix: " mask" }), createdAt: timestamp, updatedAt: timestamp, createdBy: HUMAN_ACTOR.id, visible: false, locked: false, opacity: 1, blendMode: "normal", type: "vector", objectIds: [] };
             const maskObject: IllustrationObject = { id: maskObjectId, revision: 0, name: "Mask bounds", createdAt: timestamp, updatedAt: timestamp, createdBy: HUMAN_ACTOR.id, layerId: maskLayerId, visible: true, locked: false, opacity: 1, blendMode: "normal", transform: structuredClone(IDENTITY_TRANSFORM), type: "shape", shape: "rectangle", width: document.artboard.width, height: document.artboard.height, fill: { kind: "solid", color: "#ffffff" }, stroke: { paint: { kind: "none" }, width: 0, opacity: 1, lineCap: "round", lineJoin: "round", dash: [] } };
             void apply("Create editable layer mask", [{ kind: "illustration.layer.add", layer: maskLayer }, { kind: "illustration.object.add", object: maskObject }, { kind: "illustration.layer.replace", layer: { ...selectedLayer, maskLayerId }, expectedRevision: selectedLayer.revision }]);
           }}>Create editable layer mask</button>
@@ -3460,7 +3461,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
             ...structuredClone(object),
             id: secondaryId,
             revision: 0,
-            name: `${object.name} part 2`,
+            name: generatedEntityName(object.name, { suffix: " part 2" }),
             createdAt: timestamp,
             updatedAt: timestamp,
             createdBy: HUMAN_ACTOR.id,

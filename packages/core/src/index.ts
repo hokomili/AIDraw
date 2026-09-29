@@ -5,6 +5,7 @@ export * from './pixel-tools';
 export * from './defaults';
 export * from './operations';
 export * from './transaction-label';
+export * from './entity-names';
 export * from './reducer';
 export * from './schemas';
 export * from './wang';

@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Generated illustration names
+
+Polished Gold group/base names, native editable-mask layer names and native split-path secondary names fit the existing 200-character entity limit while retaining their fixed action labels. Abbreviating a source name does not split a Unicode surrogate pair; ordinary names remain unchanged. The original mask/path source name, geometry, material structure and canonical Undo remain authoritative. This increment does not change authored-name admission or claim coverage of every generated name.
+
 ### Checkpoint action labels with long automatic names
 
 Checkpoint restore activity and selected-content merge transactions use bounded generated labels. Repeated restores may retain long automatic checkpoint names without making the next restore fail recovery admission or the next merge fail transaction admission. Full checkpoint names, exact preserved branch snapshots, merge content and Undo remain unchanged; the manual 1–80-character naming rule remains.
@@ -1008,3 +1012,6 @@ September 29 project-link action labels: five corrected-contract cases fail on p
 
 
 September 29 checkpoint generated labels: both new real-service cases fail on predecessor b68626d. Repeated automatic restore eventually fails persisted activity validation; merging from a long automatic name returns a transaction conflict. Five focused checks pass after correction, including ten repeated branch restores with complete automatic names and exact journal recovery, long-name selected-content merge with exact asset Undo, and three existing ordinary restore/recovery controls. Forty-seven unrelated service cases are skipped. Typecheck, targeted lint and portability pass. Tests use isolated temporary journals and normal cleanup; native dialog/input and installed recovery acceptance remain deferred.
+
+
+September 29 generated illustration names: nine of twelve cases fail on predecessor ff0035c after correcting the test fixture's omitted required path fillRule; the initial twelve fixture failures are not product findings. Three ordinary controls already pass. Twenty-one focused checks pass across the twelve new production material/callback cases, existing material tests and brush-source controls. Long ASCII, two Unicode boundaries, actual transaction admission, canonical migration and Undo of artwork (excluding expected revision/timestamp changes) are covered. Typecheck, targeted lint and portability pass. The brush editor only appends its custom suffix to fixed built-in names; existing custom names remain unchanged. Native input and MCP split behavior were not exercised by these cases.
