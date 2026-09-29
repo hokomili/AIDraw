@@ -65,6 +65,7 @@ const fixedShortcutSections: ShortcutSection[] = [
       { id: 'all-documents-typeahead', label: 'Find a name in the focused All documents menu; repeat a letter to cycle matches', keys: ['Type a name'] },
       { id: 'tool-rail', label: 'Move through the focused tool rail', keys: ['Arrow Up / Down', 'Home / End'] },
       { id: 'inspector-tabs', label: 'Move through focused inspector tabs', keys: ['Arrow Left / Right', 'Home / End'] },
+      { id: 'pixel-layers', label: 'Select a sprite or map layer from its focused name', keys: ['Arrow Up / Down', 'Home / End'], scope: 'pixel', fixedReason: 'Fixed layer-list navigation; collapsed children are skipped.' },
       { id: 'animation-frames', label: 'Select a frame in the focused animation strip', keys: ['Arrow Left / Right', 'Home / End'], scope: 'pixel' },
       { id: 'frame-duration', label: 'Edit the focused animation frame name and duration', keys: ['F2'], scope: 'pixel' },
       { id: 'rename-object', label: 'Rename the focused object in the outliner', keys: ['F2'], scope: 'illustration' },

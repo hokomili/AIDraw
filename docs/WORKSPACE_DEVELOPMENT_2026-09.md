@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Sprite and map layer keyboard selection
+
+Focused layer-name buttons use ArrowUp/ArrowDown/Home/End to select and focus displayed rows in the existing flattened order. Collapsed children are skipped, boundary keys retain the boundary row, and focused targets scroll into view. Composition, modifiers, already-handled keys and descendant control events retain their original ownership. Retired panels, changed document/asset/revision and disconnected targets cannot take selection. This changes no canonical artwork or ordering; button accessibility metadata and the pixel shortcut guide expose the fixed route.
+
 ### Nominal bounds in region thumbnails
 
 Bounded sprite-region thumbnails sample only pixels inside the source sprite's declared dimensions. Stored pixels outside those dimensions remain transparent in tile animation, collision, variant and transform previews, matching the shared canonical region compositor. Linked cels, frame palettes, nested opacity and nearest-neighbor sampling stay intact.
@@ -1117,3 +1121,5 @@ September 29 layer-cycle admission: eight self/mutual-cycle regressions across s
 September 29 sparse viewport culling: all three new offscreen-access cases fail on predecessor 5af03ee, including equal candidate/stored counts, a wider sparse view and stored pixels outside nominal bounds. Seven compositor checks pass, preserving exact fractional source-sampling pixels, nominal clipping, opacity/color/replay hooks and both traversal branches. Typecheck, targeted lint, portability (891 tracked) and diff checks pass. No timing/native acceptance is inferred from the payload-access bound. Zoom below the existing one-screen-pixel minimum remains unimplemented; it requires a bounded nearest-neighbor sampling path rather than fractional per-pixel Canvas fills.
 
 September 29 region-thumbnail clipping: four edge-overflow cases fail exact pixel comparison on predecessor 780ba9a. Thirteen bitmap/timeline-thumbnail checks pass; left/right/top/bottom samples now match the canonical region compositor with linked cels, frame palette overrides, multiplied group/layer opacity and unchanged source. Ordinary bounded thumbnails, selected-layer protection, visibility queue and disposal remain covered. Typecheck, targeted lint, portability (891 tracked) and diff checks pass. Large-sprite viewport zoom remains a separate sampling/render-cost design task; no native visual/latency acceptance is claimed.
+
+September 29 layer keyboard selection: 32 focused checks pass across 25 new actual callback/ref/key-binding cases and seven existing shortcut-guide checks. Sprite/map order, collapse skipping, focus/scroll, boundary keys, unchanged artwork, composition/modifier/descendant ownership, changed-source/unmounted/disconnected refusal and guide scope are covered. A test-only union type argument was added after initial typecheck rejected the mixed sprite/map table; final typecheck and targeted lint pass, with portability (891 tracked + one new file) and diff checks. This is a new source keyboard route, not a predecessor-defect count or native/assistive acceptance.

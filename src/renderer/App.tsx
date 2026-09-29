@@ -4007,6 +4007,7 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
   const [mapPropertyValue, setMapPropertyValue] = useState("");
   const [mapObjectType, setMapObjectType] = useState<"rectangle" | "ellipse" | "polygon" | "polyline">("rectangle");
   const [collapsedLayerIds, setCollapsedLayerIds] = useState<Set<string>>(() => new Set());
+  const layerButtons = useRef(new Map<string, HTMLButtonElement>());
   const [, setDraggedLayerId, currentDraggedLayerId] = useSourceDrag<string>(JSON.stringify([document.id, document.revision, asset?.id, asset?.revision]));
   const deletionLifetime = useRef({ mounted: true, pending: false });
   const [deletionPending, setDeletionPending] = useState(false);
@@ -4023,6 +4024,19 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
         : [];
   const layerTable = Object.fromEntries(layers.map((layer) => [layer.id, layer]));
   const flattenedLayers = asset.type === "sprite" || asset.type === "tilemap" ? flattenLayerTree(layerTable, asset.layerIds, collapsedLayerIds) : [];
+  const navigateLayer = (event: React.KeyboardEvent<HTMLButtonElement>, layerId: string) => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target !== event.currentTarget) return;
+    if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key) || !deletionLifetime.current.mounted) return;
+    const live = useEditorStore.getState().snapshot?.activeDocument;
+    if (live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || live.activeAssetId !== asset.id) return;
+    const index = flattenedLayers.findIndex(({ entry }) => entry.id === layerId);
+    if (index < 0) return;
+    const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? flattenedLayers.length - 1 : Math.max(0, Math.min(flattenedLayers.length - 1, index + (event.key === "ArrowDown" ? 1 : -1)));
+    const nextId = flattenedLayers[nextIndex].entry.id; const button = layerButtons.current.get(nextId);
+    if (!button?.isConnected) return;
+    event.preventDefault(); event.stopPropagation();
+    setSelected(nextId); button.focus({ preventScroll: true }); button.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
   const updateAsset = (next: typeof asset, label: string) =>
     apply(label, [
       {
@@ -4262,6 +4276,9 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
             <button
               className="layer-main"
               aria-pressed={selectedLayer?.id === layer.id}
+              aria-keyshortcuts="ArrowUp ArrowDown Home End"
+              ref={(node) => { if (node) layerButtons.current.set(layer.id, node); else layerButtons.current.delete(layer.id); }}
+              onKeyDown={(event) => navigateLayer(event, layer.id)}
               onClick={() => setSelected(layer.id)}
             >
               <span className="layer-thumbnail pixel">
