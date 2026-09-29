@@ -24,11 +24,12 @@ const tags: Record<string, string> = {}; const visit = (node: ts.Node) => { if (
 function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)) return value.flatMap(descendants); return value?.props ? [value, ...descendants(value.props.children)] : []; }
 const change = (value: string) => ({ target: { value } });
 const flush = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
+type ExportResult = { exported: boolean; filePath?: string; warnings: string[]; cancelled?: boolean };
 function fixture() {
   const document = createPixelDocument('sprite'); const sprite = document.pixelAssets[document.activeAssetId] as PixelSprite; sprite.tags = [{ id: 'walk', name: 'Walk', fromFrameId: sprite.frameIds[0], toFrameId: sprite.frameIds[0], direction: 'forward', color: '#ff0000' }]; document.paletteCycles = [{ id: 'cycle', name: 'Water', fromIndex: 1, toIndex: 3, direction: 'forward', stepMs: 100 }];
   const notify = vi.fn(); const state = { snapshot: { activeDocument: document as AIDrawDocument, mcp: { sessions: [] } }, canvasAnimation: { activeAssetId: sprite.id, activeFrameId: sprite.frameIds[0] }, notify };
-  const store = Object.assign((select: (state: any) => any) => select(state), { getState: () => state }); let resolve!: (value: { exported: boolean; warnings: string[]; filePath?: string }) => void;
-  const exportActiveDocument = vi.fn(() => new Promise<{ exported: boolean; warnings: string[]; filePath?: string }>((done) => { resolve = done; }));
+  const store = Object.assign((select: (state: any) => any) => select(state), { getState: () => state }); let resolve!: (value: ExportResult) => void;
+  const exportActiveDocument = vi.fn(() => new Promise<ExportResult>((done) => { resolve = done; }));
   let resolveImport!: (value: { imported: number; warnings: string[] }) => void;
   let resolveSelection!: (value: { selection?: SpriteSheetSelection; cancelled?: boolean }) => void;
   const importFiles = vi.fn(() => new Promise<{ imported: number; warnings: string[] }>((done) => { resolveImport = done; }));
@@ -47,10 +48,24 @@ function fixture() {
     format: (label: string) => elements.find((entry) => entry.type === 'button' && descendants(entry).some((child) => child.type === 'span' && child.props.children === label))!.props,
   }; };
   const open = () => { const view = render(); if (!view.toggle['aria-expanded']) view.toggle.onClick(); return render(); };
-  return { document, sprite, state, render, open, inside, firstControl, trigger, menuNode, wrapNode, runFrames: () => { for (const [id, callback] of frames) { frames.delete(id); callback(); } }, exportActiveDocument, importFiles, selectSpriteSheet, resolveImport: (value: { imported: number; warnings: string[] }) => resolveImport(value), resolveSelection: (value: { selection?: SpriteSheetSelection; cancelled?: boolean }) => resolveSelection(value), notify, resolve: (value: { exported: boolean; filePath?: string; warnings: string[] } = { exported: false, warnings: [] }) => resolve(value) };
+  return { document, sprite, state, render, open, inside, firstControl, trigger, menuNode, wrapNode, runFrames: () => { for (const [id, callback] of frames) { frames.delete(id); callback(); } }, exportActiveDocument, importFiles, selectSpriteSheet, resolveImport: (value: { imported: number; warnings: string[] }) => resolveImport(value), resolveSelection: (value: { selection?: SpriteSheetSelection; cancelled?: boolean }) => resolveSelection(value), notify, resolve: (value: ExportResult = { exported: false, warnings: [] }) => resolve(value) };
 }
 
 describe('reviewed single-document export', () => {
+  it('keeps explicit cancellation quiet even when the prepared artifact has warnings', async () => {
+    const f = fixture(); const view = f.open(); view.input('Pixel export scale').onChange(change('4')); view.format('GIF').onClick();
+    f.resolve({ exported: false, cancelled: true, warnings: ['Partial alpha was flattened.'] }); await flush();
+    expect(f.notify).not.toHaveBeenCalled(); expect(f.exportActiveDocument).toHaveBeenCalledOnce();
+    const next = f.open(); expect(next.input('Pixel export scale').value).toBe(4);
+    next.format('APNG').onClick(); expect(f.exportActiveDocument).toHaveBeenCalledTimes(2);
+  });
+
+  it('still reports a refused export when it was not cancelled', async () => {
+    const f = fixture(); f.open().format('PNG').onClick();
+    f.resolve({ exported: false, warnings: ['The document changed before export.'] }); await flush();
+    expect(f.notify).toHaveBeenCalledExactlyOnceWith('The document changed before export.', 'warning');
+  });
+
   it('shows successful export warnings alongside the destination', async () => {
     const f = fixture(); f.open().format('GIF').onClick();
     f.resolve({ exported: true, filePath: '/exports/walk.gif', warnings: ['Timing was rounded to GIF ticks.', 'Partial alpha was flattened.'] }); await flush();
@@ -82,7 +97,7 @@ describe('reviewed single-document export', () => {
     const f = fixture(); const menu = f.open(); menu.input('Pixel export scale').onChange(change('4')); menu.input('Animation export range').onChange(change('walk')); menu.format('APNG').onClick(); expect(f.exportActiveDocument).toHaveBeenCalledExactlyOnceWith('apng', { scale: 4, animationTagId: 'walk', paletteCycleId: undefined, paletteCycleFrameId: undefined }, { documentId: f.document.id, revision: f.document.revision });
   });
   it('admits one request and holds reopening until it finishes', async () => {
-    const f = fixture(); const menu = f.open(); menu.format('PNG').onClick(); menu.format('PNG').onClick(); expect(f.exportActiveDocument).toHaveBeenCalledOnce(); expect(f.render().toggle.disabled).toBe(true); menu.toggle.onClick(); expect(f.render().toggle['aria-expanded']).toBe(false); f.resolve(); await flush(); expect(f.render().toggle.disabled).toBe(false);
+    const f = fixture(); const menu = f.open(); menu.format('PNG').onClick(); menu.format('PNG').onClick(); expect(f.exportActiveDocument).toHaveBeenCalledOnce(); expect(f.render().toggle.disabled).toBe(false); expect(f.render().toggle['aria-disabled']).toBe(true); menu.toggle.onClick(); expect(f.render().toggle['aria-expanded']).toBe(false); f.resolve(); await flush(); expect(f.render().toggle['aria-disabled']).toBe(false);
   });
   it.each(['document', 'revision'])('refuses an old menu after the %s changes before repaint', (kind) => {
     const f = fixture(); const menu = f.open(); f.state.snapshot.activeDocument = { ...f.document, ...(kind === 'document' ? { id: 'other' } : { revision: f.document.revision + 1 }) }; menu.format('PNG').onClick(); expect(f.exportActiveDocument).not.toHaveBeenCalled();

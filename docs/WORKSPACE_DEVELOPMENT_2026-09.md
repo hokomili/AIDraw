@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Quiet export cancellation
+
+An explicit save/companion-dialog cancellation produces no conversion-warning toast for the unused prepared artifact. It releases pending admission and preserves scale/tag choices for deliberate retry; actual refusals and completed-export warnings retain feedback. The Export trigger remains focusable with pending availability while its existing handler refuses reopening.
+
 ### Visible export warnings
 
 Successful single-document export feedback includes the returned warning text alongside its destination. Batch results render paths, errors and every warning independently, with wrapping readable warning/error lines inside the existing scroll region. File paths no longer suppress warnings. Export planning, file authority, bytes, report persistence and cancellation behavior remain unchanged.
@@ -1551,3 +1555,5 @@ September 29 pixel-canvas advisory ownership: eight corrected-fixture predecesso
 September 29 illustration viewport advisory ownership: three predecessor cases fail on b9da936 for old-document/unmounted publication and missing owned cleanup; the successor/gesture-lock control passes. Forty-eight focused checks pass after correction, including four new illustration cases, the retained pixel advisory cases (now consolidated in canvas-advisory.test.ts), and existing illustration playback/stroke checks. Typecheck, warning-free targeted lint, portability (932 tracked), and diff pass. These are source effects and modeled store/lifecycle calls; native scheduling and IPC delivery remain deferred.
 
 September 29 export warning visibility: two predecessor renderer cases fail on e48289a because successful single and batch exports omit warning text when a file path exists. Fifty-six focused checks pass after correction, including two new returned-warning/rendered-result cases plus existing export admission, pending ownership, batch settings and main batch workflows. Typecheck, warning-free targeted lint, portability (932 tracked), and diff pass. The CSS insertion initially missed its anchor and made no style edit; the wrapping rule was then applied at the observed batch-result selector and diff-checked. These are modeled responses/render trees and source CSS, not native layout or new exported-byte fidelity evidence.
+
+September 29 export cancellation feedback: one predecessor case fails on e6932e6 by displaying prepared-artifact warnings after cancellation; the refused-export control already passes. Thirty-three focused checks pass after correction, including both new result cases and existing export ownership/admission. The existing serialization case now confirms focusable pending availability; no separate test was added for CSS/attribute changes. Typecheck, warning-free targeted lint, portability (932 tracked), and diff pass. Main source returns cancellation before file writes; native dialogs/focus and file-output acceptance remain separate and deferred.

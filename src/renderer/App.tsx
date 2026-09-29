@@ -1598,7 +1598,7 @@ function TopBar({
         paletteCycleId: ["gif", "apng", "sprite-sheet"].includes(format) ? selectedExportCycle?.id : undefined,
         paletteCycleFrameId: ["gif", "apng", "sprite-sheet"].includes(format) && selectedExportCycle ? exportFrameId : undefined,
       }, exportOpening);
-      if (!topBarActive.current) return;
+      if (!topBarActive.current || result.cancelled) return;
       if (result.exported) notify([result.filePath ? `Exported ${result.filePath}.` : "Export complete.", ...result.warnings].join(" "), result.warnings.length ? "warning" : "success");
       else if (result.warnings.length) notify(result.warnings.join(" "), "warning");
     } catch { if (topBarActive.current) notify("Export completion could not be confirmed. Check the destination before trying again.", "error"); }
@@ -1679,7 +1679,8 @@ function TopBar({
             aria-haspopup="dialog"
             aria-expanded={exporting}
             aria-controls={exportMenuId}
-            disabled={exportPending || !document}
+            disabled={!document}
+            aria-disabled={exportPending || !document}
             aria-busy={exportPending}
             onClick={toggleExport}
           >

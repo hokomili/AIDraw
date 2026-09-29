@@ -14,7 +14,7 @@ Tag range editing uses inclusive start/end frame numbers. Unfinished numbers sta
 
 Tile animation editors show 64 frames per page. First/Previous/Next/Last reaches every frame; drag reorders within the page, and Move up/down can cross pages while keeping focus on the moved frame. A confirmed Add shows and focuses the new frame while Add still owns focus. A confirmed keyboard deletion returns focus to the nearest surviving frame, or Add frame when empty. Finish a numeric edit or reset it with Escape before changing pages, adding, reordering or deleting frames. Add frame and timing/ID fields keep their keyboard stops while an edit is pending; fields refuse changes until confirmation returns.
 
-Successful exports display their reported warnings alongside the destination. Batch results keep warning and error details on separate wrapping lines.
+Successful exports display their reported warnings alongside the destination. Cancelling export keeps settings for retry without reporting unused conversion warnings. Batch results keep warning and error details on separate wrapping lines.
 
 The named illustration keyframe list has First/Previous/Next/Last controls for sequences longer than 200 entries. Browsing keeps the playhead and selection unchanged; choosing an entry selects its object and pauses at that exact time. Time labels preserve millisecond differences.
 
