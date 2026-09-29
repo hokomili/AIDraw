@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import type { PixelDocument, PixelSprite } from '@aidraw/core';
 import { SpriteFrameThumbnail } from './SpriteFrameThumbnail';
 import { AnimationFrameTagMembership } from './AnimationTagTimeline';
@@ -27,6 +27,7 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
   const active = useRef(true);
   const currentSprite = useRef(sprite);
   const previousSelection = useRef<{ spriteId: string; frameId: string | undefined } | undefined>(undefined);
+  const [pagesUsed, setPagesUsed] = useState(false);
   const selectedId = sprite.frameIds.includes(activeFrameId ?? '') ? activeFrameId : sprite.frameIds[0];
   const selectedIndex = Math.max(0, sprite.frameIds.indexOf(selectedId ?? ''));
   const pageStart = Math.floor(selectedIndex / MAX_VISIBLE_SPRITE_FRAMES) * MAX_VISIBLE_SPRITE_FRAMES;
@@ -57,6 +58,7 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
   const isCurrent = () => active.current && currentSprite.current === sprite;
   const select = (id: string) => { if (isCurrent()) { pendingFocus.current = undefined; onSelect(id); } };
   const edit = (id: string) => { if (isCurrent()) { pendingFocus.current = undefined; onEditProperties(id); } };
+  const selectPage = (id: string | undefined) => { if (id && isCurrent()) { setPagesUsed(true); select(id); } };
 
   const navigate = (event: KeyboardEvent<HTMLButtonElement>, id: string) => {
     if (!isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -78,10 +80,10 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
 
   return <div className="frame-strip-workspace" role="toolbar" aria-label="Animation frames" aria-describedby={helpId}>
     <span id={helpId} className="visually-hidden">Left and Right Arrow select a frame across pages. Home and End select the first or last frame in the animation. F2 edits the focused frame name and duration. Selecting a frame pauses preview. Page controls select the first frame on the adjacent page.</span>
-    {sprite.frameIds.length > MAX_VISIBLE_SPRITE_FRAMES && <div className="frame-strip-pages" role="group" aria-label="Animation frame pages">
-      <small>Frames {pageStart + 1}–{pageStart + visibleFrameIds.length}<br />of {sprite.frameIds.length}</small>
-      <span><button type="button" aria-label="Previous animation frames" disabled={pageStart === 0} onClick={() => { if (pageStart > 0) select(sprite.frameIds[pageStart - MAX_VISIBLE_SPRITE_FRAMES]); }}>‹</button>
-      <button type="button" aria-label="Next animation frames" disabled={pageStart + MAX_VISIBLE_SPRITE_FRAMES >= sprite.frameIds.length} onClick={() => { const nextId = sprite.frameIds[pageStart + MAX_VISIBLE_SPRITE_FRAMES]; if (nextId) select(nextId); }}>›</button></span>
+    {(sprite.frameIds.length > MAX_VISIBLE_SPRITE_FRAMES || pagesUsed) && <div className="frame-strip-pages" role="group" aria-label="Animation frame pages" onFocus={() => { if (isCurrent()) setPagesUsed(true); }}>
+      <small>Frames {visibleFrameIds.length ? pageStart + 1 : 0}–{pageStart + visibleFrameIds.length}<br />of {sprite.frameIds.length}</small>
+      <span><button type="button" aria-label="Previous animation frames" aria-disabled={pageStart === 0} onClick={() => { if (pageStart > 0) selectPage(sprite.frameIds[pageStart - MAX_VISIBLE_SPRITE_FRAMES]); }}>‹</button>
+      <button type="button" aria-label="Next animation frames" aria-disabled={pageStart + MAX_VISIBLE_SPRITE_FRAMES >= sprite.frameIds.length} onClick={() => selectPage(sprite.frameIds[pageStart + MAX_VISIBLE_SPRITE_FRAMES])}>›</button></span>
     </div>}
     <div className="frame-strip">
     {visibleFrameIds.map((id, pageIndex) => {

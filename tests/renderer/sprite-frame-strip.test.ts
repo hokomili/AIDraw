@@ -12,6 +12,10 @@ vi.mock('react', async (original) => ({
   ...await original<typeof import('react')>(),
   useId: () => 'frame-help',
   useRef: (value: unknown) => hooks.refs[hooks.cursor++] ?? (hooks.refs[hooks.cursor - 1] = { current: value }),
+  useState: (initial: unknown) => {
+    const index = hooks.cursor++; const slot = hooks.refs[index] ?? (hooks.refs[index] = { current: initial });
+    return [slot.current, (value: unknown) => { slot.current = value; }];
+  },
   useLayoutEffect: (effect: () => void) => { hooks.effects.push(effect); },
 }));
 afterEach(() => { hooks.refs = []; hooks.cursor = 0; hooks.effects = []; vi.unstubAllGlobals(); });
@@ -31,6 +35,7 @@ function render(props: ReturnType<typeof fixture> & { addButtonRef?: { current: 
   const element = SpriteFrameStrip(props);
   const elements = descendants(element);
   return { root: element, frames: elements.filter((child) => child.type === 'button' && child.props.onKeyDown).map((child) => child.props as ButtonProps), add: elements.find((child) => child.props['aria-label'] === 'Add frame')!.props as ButtonProps,
+    pages: elements.find((child) => child.props['aria-label'] === 'Animation frame pages')?.props,
     previous: elements.find((child) => child.props['aria-label'] === 'Previous animation frames')?.props,
     next: elements.find((child) => child.props['aria-label'] === 'Next animation frames')?.props };
 }
@@ -159,11 +164,25 @@ describe('bounded animation frame pages', () => {
   });
 
   it('selects neighboring pages and retains global ordinals, properties editing and Add', () => {
-    const props = longFixture(); let view = render(props); expect(view.previous.disabled).toBe(true); view.previous.onClick(); expect(props.onSelect).not.toHaveBeenCalled();
+    const props = longFixture(); let view = render(props); expect(view.previous['aria-disabled']).toBe(true); expect(view.previous.disabled).not.toBe(true); view.previous.onClick(); expect(props.onSelect).not.toHaveBeenCalled();
     view.next.onClick(); expect(props.activeFrameId).toBe('frame-64'); view = render(props);
     expect(view.frames[0]['aria-label']).toContain('Frame 65, 164 milliseconds'); view.frames[0].onDoubleClick(); expect(props.onEditProperties).toHaveBeenCalledWith('frame-64');
-    view.next.onClick(); view = render(props); expect(view.frames).toHaveLength(2); expect(view.next.disabled).toBe(true); expect(view.frames[1]['aria-label']).toContain('Frame 130, 229 milliseconds');
+    view.next.onClick(); view = render(props); expect(view.frames).toHaveLength(2); expect(view.next['aria-disabled']).toBe(true); expect(view.next.disabled).not.toBe(true); expect(view.frames[1]['aria-label']).toContain('Frame 130, 229 milliseconds');
     view.add.onClick({ altKey: true }); expect(props.onAdd).toHaveBeenCalledWith(true); view.previous.onClick(); expect(props.activeFrameId).toBe('frame-64');
+  });
+
+  it.each(['focus', 'browse', 'unused'])('preserves page controls after %s when the sprite shrinks to one page', (use) => {
+    const props = longFixture(); const before = render(props);
+    if (use === 'focus') before.pages.onFocus();
+    if (use === 'browse') before.next.onClick();
+    props.onSelect.mockClear();
+    props.sprite = { ...props.sprite, frameIds: props.sprite.frameIds.slice(0, 1) }; props.activeFrameId = props.sprite.frameIds[0];
+    const after = render(props); hooks.effects.forEach((effect) => effect());
+    if (use === 'unused') { expect(after.pages).toBeUndefined(); return; }
+    expect(after.previous).toMatchObject({ 'aria-disabled': true }); expect(after.previous.disabled).not.toBe(true);
+    expect(after.next).toMatchObject({ 'aria-disabled': true }); expect(after.next.disabled).not.toBe(true);
+    after.previous.onClick(); after.next.onClick(); expect(props.onSelect).not.toHaveBeenCalled();
+    expect(after.frames).toHaveLength(1);
   });
 
   it.each([{ index: 63, key: 'ArrowRight', target: 64 }, { index: 64, key: 'ArrowLeft', target: 63 }, { index: 64, key: 'Home', target: 0 }, { index: 63, key: 'End', target: 129 }])('keeps $key focus across pages from frame $index', ({ index, key: name, target }) => {

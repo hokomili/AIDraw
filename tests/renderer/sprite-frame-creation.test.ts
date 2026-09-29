@@ -110,6 +110,7 @@ describe('sprite frame creation confirmation', () => {
     const f = fixture(); const first = f.render().run('add'); f.commit(0); await first;
     const before = f.state.snapshot.activeDocument;
     const pending = f.render().action(name, -1); const applied = f.commit(1); expect(applied).toBeDefined(); await pending;
+    await f.render().action(name, -1); expect(f.apply).toHaveBeenCalledTimes(2);
     const restored = applyTransaction(f.state.snapshot.activeDocument, CanvasTransactionSchema.parse(applied!.inverse)).document as PixelDocument;
     expect((restored.pixelAssets[before.activeAssetId] as PixelSprite).frameIds).toEqual((before.pixelAssets[before.activeAssetId] as PixelSprite).frameIds);
   });
