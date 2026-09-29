@@ -171,9 +171,10 @@ export function TileAnimationFrameManager({
     target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [animation, focusVersion, pageStart, pending]);
   const isCurrent = () => mounted.current && currentAnimation.current === animation;
+  const hasActiveDraft = () => [...draftReaders.current.values()].some((read) => read());
   const fieldsAreClear = () => {
-    if (![...draftReaders.current.values()].some((read) => read())) { setPageWarning(undefined); return true; }
-    setPageWarning('Finish or reset the edited value before changing pages or reordering frames.'); return false;
+    if (!hasActiveDraft()) { setPageWarning(undefined); return true; }
+    setPageWarning('Finish or reset the edited value before changing pages, reordering or deleting frames.'); return false;
   };
   const registerDraft = (key: string, read: () => boolean) => {
     draftReaders.current.set(key, read);
@@ -201,11 +202,21 @@ export function TileAnimationFrameManager({
     onDraggedFrameIndexChange(undefined);
     onDropFrameIndexChange(undefined);
   };
+  const startDrag = (event: DragEvent<HTMLElement>, index: number) => {
+    if (!isCurrent() || pending || !canNavigate() || !fieldsAreClear()) { event.preventDefault(); return; }
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', String(index));
+    onDraggedFrameIndexChange(index);
+  };
   const dropFrame = (event: DragEvent<HTMLElement>, toIndex: number) => {
-    if (!canDropFrame()) { endDrag(); return; }
+    if (!isCurrent() || pending || !canDropFrame() || !fieldsAreClear()) { endDrag(); return; }
     event.preventDefault();
     onDropFrame(toIndex);
     endDrag();
+  };
+  const deleteFrame = (index: number) => {
+    if (!isCurrent() || pending || !canNavigate() || !fieldsAreClear()) return;
+    void onChange(animation.filter((_, frameIndex) => frameIndex !== index), 'Delete animated tile frame');
   };
 
   return (
@@ -233,7 +244,7 @@ export function TileAnimationFrameManager({
             tabIndex={-1}
             aria-label={`Animation frame ${frameIndex + 1}, tile ${frame.tileId}, ${frame.durationMs} milliseconds`}
             onDragOver={(event) => {
-              if (!canDropFrame()) return;
+              if (!isCurrent() || pending || !canDropFrame() || hasActiveDraft()) return;
               event.preventDefault();
               event.dataTransfer.dropEffect = 'move';
               onDropFrameIndexChange(frameIndex);
@@ -243,7 +254,7 @@ export function TileAnimationFrameManager({
           >
             <header className="tile-animation-frame-header">
               <span className="tile-animation-frame-identity"><strong>Frame {frameIndex + 1}</strong><small>Tile ID {frame.tileId} · {frame.durationMs} ms</small></span>
-              <button type="button" className="tile-animation-drag-handle" draggable={!pending} disabled={pending} aria-label={`Drag animation frame ${frameIndex + 1}`} title={`Drag animation frame ${frameIndex + 1} to reorder`} onDragStart={(event) => { if (pending) { event.preventDefault(); return; } event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', String(frameIndex)); onDraggedFrameIndexChange(frameIndex); }} onDragEnd={endDrag}><GripVertical aria-hidden="true" /><span>Drag frame</span></button>
+              <button type="button" className="tile-animation-drag-handle" draggable={!pending} disabled={pending} aria-label={`Drag animation frame ${frameIndex + 1}`} title={`Drag animation frame ${frameIndex + 1} to reorder`} onDragStart={(event) => startDrag(event, frameIndex)} onDragEnd={endDrag}><GripVertical aria-hidden="true" /><span>Drag frame</span></button>
             </header>
             <div className="tile-animation-frame-fields">
               <label className="tile-animation-field">
@@ -260,7 +271,7 @@ export function TileAnimationFrameManager({
             <div className="tile-animation-frame-actions" role="group" aria-label={`Animation frame ${frameIndex + 1} actions`}>
               <button type="button" data-frame-move="up" aria-label={`Move animation frame ${frameIndex + 1} up`} disabled={frameIndex === 0} aria-disabled={pending} onBlur={(event) => { if (event.currentTarget.isConnected && moveFocus.current?.button === event.currentTarget) moveFocus.current = undefined; }} onClick={(event) => void moveFrame(frameIndex, frameIndex - 1, event.currentTarget)}><ArrowUp aria-hidden="true" /><span>Move up</span></button>
               <button type="button" data-frame-move="down" aria-label={`Move animation frame ${frameIndex + 1} down`} disabled={frameIndex === animation.length - 1} aria-disabled={pending} onBlur={(event) => { if (event.currentTarget.isConnected && moveFocus.current?.button === event.currentTarget) moveFocus.current = undefined; }} onClick={(event) => void moveFrame(frameIndex, frameIndex + 1, event.currentTarget)}><ArrowDown aria-hidden="true" /><span>Move down</span></button>
-              <button type="button" className="tile-animation-delete" disabled={pending} aria-label={`Delete animation frame ${frameIndex + 1}, tile ${frame.tileId}`} onClick={() => onChange(animation.filter((_, index) => index !== frameIndex), 'Delete animated tile frame')}><Trash2 aria-hidden="true" /><span>Delete frame</span></button>
+              <button type="button" className="tile-animation-delete" disabled={pending} aria-label={`Delete animation frame ${frameIndex + 1}, tile ${frame.tileId}`} onClick={() => deleteFrame(frameIndex)}><Trash2 aria-hidden="true" /><span>Delete frame</span></button>
             </div>
           </article>
         ); })}

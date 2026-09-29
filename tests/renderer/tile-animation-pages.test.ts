@@ -22,6 +22,7 @@ function flush(scope: Scope) { scope.effects.splice(0).forEach((effect) => effec
 function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)) return value.flatMap(descendants); return value?.props ? [value, ...descendants(value.props.children)] : []; }
 async function settle() { for (let i = 0; i < 8; i++) await Promise.resolve(); }
 function key(name: string) { return { key: name, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn() }; }
+function dragEvent() { return { preventDefault: vi.fn(), dataTransfer: { effectAllowed: '', setData: vi.fn() } }; }
 
 function fixture(count = 130) {
   const managerScope = scope(); const dom = { body: {}, activeElement: {} as unknown }; dom.activeElement = dom.body;
@@ -52,6 +53,52 @@ function fixture(count = 130) {
 }
 
 describe('tile-animation frame pages', () => {
+  it.each(['Duration (ms)', 'Tile ID', 'Existing collection tile ID'])('keeps unfinished %s drafts when drag or delete would change frame identities', (title) => {
+    const f = fixture(); const fieldScope = scope();
+    if (title === 'Existing collection tile ID') f.props.availableTileIds = Array.from({ length: 130 }, (_, id) => id);
+    let view = f.view();
+    const field = () => { const element = view.field(1, title); const nodes = descendants(render(fieldScope, () => (element.type as any)(element.props))); flush(fieldScope); return nodes.find((entry) => entry.type === 'input')!.props; };
+    field().onChange({ currentTarget: { value: '' } });
+    const drag = dragEvent(); view.button('Drag animation frame 1').onDragStart(drag);
+    expect.soft(drag.preventDefault).toHaveBeenCalledOnce(); expect.soft(f.props.onDraggedFrameIndexChange).not.toHaveBeenCalled();
+    view.button('Delete animation frame 1, tile 0').onClick();
+    view.button('Delete animation frame 2, tile 1').onClick();
+    expect(f.onChange).not.toHaveBeenCalled(); view = f.view(); expect(field().value).toBe(''); expect(view.warning).toContain('Finish or reset');
+    field().onKeyDown(key('Escape')); view.button('Delete animation frame 1, tile 0').onClick(); expect(f.props.animation).toHaveLength(129);
+  });
+
+  it('rechecks drafts at drop and keeps ordinary drag available after reset', () => {
+    const f = fixture(); const fieldScope = scope(); f.props.canDropFrame = () => true;
+    const view = f.view(); const element = view.field(0, 'Duration (ms)');
+    const input = descendants(render(fieldScope, () => (element.type as any)(element.props))).find((entry) => entry.type === 'input')!.props; flush(fieldScope);
+    const start = dragEvent(); view.button('Drag animation frame 1').onDragStart(start); expect(start.preventDefault).not.toHaveBeenCalled(); expect(start.dataTransfer.setData).toHaveBeenCalledWith('text/plain', '0');
+    input.onChange({ currentTarget: { value: '' } });
+    const over = dragEvent(); view.cards[1].props.onDragOver(over); expect(over.preventDefault).not.toHaveBeenCalled();
+    view.cards[1].props.onDrop(dragEvent()); expect(f.props.onDropFrame).not.toHaveBeenCalled(); expect(f.props.onDraggedFrameIndexChange).toHaveBeenLastCalledWith(undefined);
+    input.onKeyDown(key('Escape')); view.button('Drag animation frame 1').onDragStart(dragEvent());
+    view.cards[1].props.onDrop(dragEvent()); expect(f.props.onDropFrame).toHaveBeenCalledExactlyOnceWith(1);
+  });
+
+  it('holds drag/delete while confirmation is pending or refused and releases on reset', async () => {
+    const f = fixture(); const fieldScope = scope(); const view = f.view(); const element = view.field(0, 'Duration (ms)');
+    const input = descendants(render(fieldScope, () => (element.type as any)(element.props))).find((entry) => entry.type === 'input')!.props; flush(fieldScope);
+    let resolve!: (value: boolean) => void; f.onChange.mockImplementationOnce(() => new Promise<boolean>((yes) => { resolve = yes; }));
+    input.onChange({ currentTarget: { value: '250' } }); input.onBlur();
+    const blocked = () => { view.button('Delete animation frame 1, tile 0').onClick(); view.button('Drag animation frame 1').onDragStart(dragEvent()); expect(f.onChange).toHaveBeenCalledTimes(1); expect(f.props.onDraggedFrameIndexChange).not.toHaveBeenCalled(); };
+    blocked(); resolve(false); await settle(); blocked(); input.onKeyDown(key('Escape'));
+    view.button('Delete animation frame 1, tile 0').onClick(); expect(f.onChange).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['source refresh', 'unmount'])('retires saved drag/delete handlers after %s', (change) => {
+    const f = fixture(); f.props.canDropFrame = () => true; const view = f.view();
+    if (change === 'source refresh') { f.props.animation = [...f.props.animation]; f.view(); }
+    else f.managerScope.cleanups.forEach((cleanup) => cleanup());
+    const start = dragEvent(); view.button('Drag animation frame 1').onDragStart(start);
+    view.button('Delete animation frame 1, tile 0').onClick(); view.cards[1].props.onDrop(dragEvent());
+    expect(start.preventDefault).toHaveBeenCalledOnce(); expect(f.onChange).not.toHaveBeenCalled(); expect(f.props.onDropFrame).not.toHaveBeenCalled();
+    expect(vi.mocked(f.props.onDraggedFrameIndexChange).mock.calls.every(([value]) => value === undefined)).toBe(true);
+  });
+
   it('visits every bounded page with global labels and exact edit/delete targets', () => {
     const f = fixture(); let view = f.view(); expect(view.cards).toHaveLength(64); expect(view.button('First tile animation page').disabled).toBe(true);
     view.button('Next tile animation page').onClick(); view = f.view(); expect(view.cards[0].props['aria-label']).toContain('frame 65, tile 64, 164');
