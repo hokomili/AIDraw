@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Pixel layer-cycle mutation admission
+
+Sprite and tilemap asset add/replace requests reject cyclic group-child hierarchies before they can become live state, matching the existing reopen boundary. Valid nested groups, ordering, authored prototype-name group IDs and exact Undo remain available. This does not broaden recovery repairs or change missing-parent/child compatibility.
+
 ### First-frame linked exposure controls
 
 The cel-exposure grid allows an existing linked cel to be unlinked even after its frame moves to the start of the timeline. Independent first-frame cels still cannot link backward, and layer/ancestor protection still applies. Linked exposure details identify the recorded source frame and layer in the current order, including cross-layer links, instead of always claiming that the source is the previous frame.
@@ -1099,3 +1103,5 @@ September 29 sprite-layer linked-cel deletion: all four new valid cases fail on 
 September 29 cyclic cel linking: seven regressions fail on predecessor 8568d0e: individual/whole-frame self-link after reordering, a simultaneous cross-layer cycle, and self/mutual cycle admission through asset add/replace. Fifty-eight distinct focused checks pass across cycle admission, authored-reference compatibility, whole-frame ownership, animation and actual native callbacks. Refusal leaves source pixels and action ownership unchanged; ordinary individual linking/unlinking retains canonical migration and exact Undo. Typecheck passes; a test mock's unused argument declarations were replaced by a function type before targeted lint passed. Portability passes (888 tracked + two new files). No installed/native acceptance is claimed. The exposure grid's first-frame unlink availability remains a separate next correction.
 
 September 29 first-frame unlink access: two new grid cases fail on predecessor c84d701 for a reordered link and a cross-layer source. Twenty focused grid/action/navigation checks pass, including the real individual callback's first-frame unlink, unchanged linked pixels, canonical migration and exact Undo. Independent first-frame linking and locked/hidden ancestor controls remain disabled. Typecheck, targeted lint, portability (890 tracked) and diff checks pass. This is rendered-control/callback source evidence, not native focus/input acceptance.
+
+September 29 layer-cycle admission: eight self/mutual-cycle regressions across sprite/map asset add/replace fail on predecessor 44a85a5, while both valid nested controls already pass. Fifteen focused checks pass, retaining the prior migration refusal for each cycle, real transaction admission for valid groups, authored constructor-name groups, source immutability, exact hierarchy Undo and existing layer-tree move/reorder behavior. Typecheck, targeted lint, portability (890 tracked + one new file) and diff checks pass. No native/package or broader hierarchy-repair claim is made.

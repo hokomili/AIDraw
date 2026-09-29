@@ -1034,6 +1034,11 @@ const PixelTilemapInputSchema = z.object({
 });
 const CanonicalPixelAssetInputSchema = z.discriminatedUnion('type', [PixelSpriteInputSchema, PixelTilesetInputSchema, PixelTilemapInputSchema]);
 const PixelAssetInputSchema = CanonicalPixelAssetInputSchema.superRefine((asset, context) => {
+  if (asset.type === 'sprite' || asset.type === 'tilemap') {
+    const message = `Pixel ${asset.type} layer hierarchy contains a cycle.`;
+    try { assertAcyclicGroupChildren(asset.layers, message); }
+    catch { context.addIssue({ code: 'custom', path: ['layers'], message }); }
+  }
   if (asset.type !== 'sprite') return;
   let missingTarget = false;
   for (const [id, cel] of Object.entries(asset.cels)) if (cel.linkedToCelId && !Object.hasOwn(asset.cels, cel.linkedToCelId)) {
