@@ -18,6 +18,7 @@ import { planSpriteFrameProperties, type SpriteFrameProperties } from '../../com
 import { SpriteFramePropertiesDialog } from '../components/SpriteFramePropertiesDialog';
 import { animationTagDraftConflict, planAnimationTagDelete, planAnimationTagEdit } from '../../common/animation-tag-edit';
 import {
+  pixelFramePaletteOverride,
   decodeTiledGid,
   decodeTilemapChunk,
   encodeTiledGid,
@@ -436,7 +437,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     try { return { capture: captureBitmapGlyph(selection, compositePixelReader(sprite, activeFrameId)) }; }
     catch (error) { return { error: error instanceof Error ? error.message : 'The selected glyph could not be captured.' }; }
   }, [activeFrameId, glyphMapperOpen, selection, sprite]);
-  const activePaletteOverride = sprite && activeFrameId ? sprite.paletteOverrides[activeFrameId] : undefined;
+  const activePaletteOverride = sprite && activeFrameId ? pixelFramePaletteOverride(sprite, activeFrameId) : undefined;
   const activeStamp = resolveReusableStamp(document.stamps, stampChoice);
   const placementStamp: PixelStamp = activeStamp ?? { id: 'builtin-plus', name: 'Built-in plus', width: 3, height: 3, anchorX: 1, anchorY: 1, cells: [{ x: 1, y: 1, index: pixelIndex }, { x: 0, y: 1, index: pixelIndex }, { x: 2, y: 1, index: pixelIndex }, { x: 1, y: 0, index: pixelIndex }, { x: 1, y: 2, index: pixelIndex }] };
   const activePaletteCycle = document.paletteCycles.find((cycle) => cycle.id === activePaletteCycleId) ?? document.paletteCycles[0];
@@ -738,7 +739,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         const cycled = paletteCycling && document.palette.length > 1
           ? activePaletteCycle ? cycledPaletteIndex(index, activePaletteCycle, paletteOffset) : 1 + ((index - 1 + paletteOffset) % (document.palette.length - 1))
           : index;
-        return (sprite.paletteOverrides[activeFrameId] ?? document.palette)[cycled]?.color ?? '#ff00ff';
+        return (pixelFramePaletteOverride(sprite, activeFrameId) ?? document.palette)[cycled]?.color ?? '#ff00ff';
       };
       const drawFrame = (targetFrame: string, alpha: number, tint?: string, source = baseRasterViewportRegion!) => {
         context.save();
@@ -1190,7 +1191,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     }
     if (!sprite || !activeFrameId) return false;
     const layerId = editableSpriteLayer(sprite, selectedEntityId)?.id; const cel = layerId ? celFor(sprite, layerId, activeFrameId) : undefined; if (!cel) return false;
-    const activePalette = sprite.paletteOverrides[activeFrameId] ?? document.palette;
+    const activePalette = pixelFramePaletteOverride(sprite, activeFrameId) ?? document.palette;
     const fragment: PixelSelectionFragment = {
       version: 1,
       kind: 'pixel-selection',
@@ -2026,17 +2027,19 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const togglePaletteOverride = async () => {
     if (!sprite || !activeFrameId) return;
     beginFrameAction();
-    const next = setPixelFramePaletteOverride(sprite, activeFrameId, sprite.paletteOverrides[activeFrameId] ? undefined : document.palette);
-    await apply(next.paletteOverrides[activeFrameId] ? 'Enable frame palette' : 'Use document palette', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }], document.revision);
+    const next = setPixelFramePaletteOverride(sprite, activeFrameId, pixelFramePaletteOverride(sprite, activeFrameId) ? undefined : document.palette);
+    await apply(pixelFramePaletteOverride(next, activeFrameId) ? 'Enable frame palette' : 'Use document palette', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }], document.revision);
   };
 
   const changeOverrideColor = async (color: string) => {
-    if (!sprite || !activeFrameId || !sprite.paletteOverrides[activeFrameId]?.[pixelIndex]) return;
-    const currentColor = sprite.paletteOverrides[activeFrameId][pixelIndex].color;
+    if (!sprite || !activeFrameId) return;
+    const currentPalette = pixelFramePaletteOverride(sprite, activeFrameId);
+    if (!currentPalette?.[pixelIndex]) return;
+    const currentColor = currentPalette[pixelIndex].color;
     const nextColor = paletteColorWithRgb(currentColor, color, pixelIndex);
     if (currentColor.toLowerCase() === nextColor.toLowerCase()) return;
     beginFrameAction();
-    const palette = structuredClone(sprite.paletteOverrides[activeFrameId]); palette[pixelIndex].color = nextColor;
+    const palette = structuredClone(currentPalette); palette[pixelIndex].color = nextColor;
     const next = setPixelFramePaletteOverride(sprite, activeFrameId, palette);
     await apply('Edit frame palette color', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }], document.revision);
   };

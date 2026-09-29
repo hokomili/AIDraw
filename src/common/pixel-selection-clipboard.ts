@@ -1,4 +1,5 @@
 import {
+  pixelFramePaletteOverride,
   createId,
   pixelCelForFrame,
   type CanvasOperation,
@@ -65,7 +66,7 @@ function resolvedPasteTarget(target: PixelSelectionPasteTarget): {
     current = parent;
   }
   if (!Number.isSafeInteger(origin.x) || !Number.isSafeInteger(origin.y)) throw new Error('The paste origin must use exact integer pixel coordinates.');
-  const effectiveColors = (sprite.paletteOverrides[frameId] ?? document.palette).map((entry) => entry.color);
+  const effectiveColors = (pixelFramePaletteOverride(sprite, frameId) ?? document.palette).map((entry) => entry.color);
   if (effectiveColors.length !== document.palette.length) throw new Error('The destination frame palette does not align with the document palette.');
   return { sprite, cel, effectiveColors };
 }

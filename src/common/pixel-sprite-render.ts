@@ -1,4 +1,5 @@
 import {
+  pixelFramePaletteOverride,
   decodePixelChunk,
   pixelCelForFrame,
   type PixelCel,
@@ -129,7 +130,7 @@ export function drawPixelSpriteRegion(
   const lastChunkX = Math.floor((nominalEndX - 1) / 32);
   const lastChunkY = Math.floor((nominalEndY - 1) / 32);
   const candidateChunkCount = (lastChunkX - firstChunkX + 1) * (lastChunkY - firstChunkY + 1);
-  const colors = sprite.paletteOverrides?.[frameId] ?? palette;
+  const colors = pixelFramePaletteOverride(sprite, frameId) ?? palette;
   context.save();
   try {
     context.imageSmoothingEnabled = false;

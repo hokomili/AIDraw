@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
-import { CanvasOperationSchema, HUMAN_ACTOR, applyTransaction, createId, createPixelDocument, nowIso, setPixelFramePaletteOverride, type CanvasOperation, type PixelDocument } from '@aidraw/core';
+import { CanvasOperationSchema, HUMAN_ACTOR, applyTransaction, createId, createPixelDocument, nowIso, pixelFramePaletteOverride, setPixelFramePaletteOverride, type CanvasOperation, type PixelDocument } from '@aidraw/core';
 import { paletteColorWithRgb } from '../../src/common/palette-color';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -21,7 +21,7 @@ function fixture(override = true, index = 1) {
   if (override) sprite.paletteOverrides[activeFrameId] = structuredClone(document.palette);
   const apply = vi.fn<(label: string, operations: CanvasOperation[], revision?: number) => Promise<boolean>>(async () => true);
   const beginFrameAction = vi.fn();
-  const context = { document, sprite, activeFrameId, pixelIndex: index, apply, beginFrameAction, structuredClone, setPixelFramePaletteOverride, paletteColorWithRgb };
+  const context = { document, sprite, activeFrameId, pixelIndex: index, apply, beginFrameAction, structuredClone, pixelFramePaletteOverride, setPixelFramePaletteOverride, paletteColorWithRgb };
   return { ...context, toggle: callback('togglePaletteOverride', context), change: callback('changeOverrideColor', context) };
 }
 

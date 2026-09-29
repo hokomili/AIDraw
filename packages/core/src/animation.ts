@@ -155,7 +155,7 @@ export function duplicatePixelFrame(sprite: PixelSprite, frameId: Id, context: P
         chunks: structuredClone(source?.chunks ?? {}),
       } satisfies PixelCel;
     });
-  const paletteOverride = sprite.paletteOverrides[frameId];
+  const paletteOverride = pixelFramePaletteOverride(sprite, frameId);
   return { frame, cels, index: sourceIndex + 1, ...(paletteOverride ? { paletteOverride: structuredClone(paletteOverride) } : {}) };
 }
 
@@ -268,6 +268,12 @@ export function pixelAnimationTagsForFrame(sprite: PixelSprite, frameId: Id): Pi
   const frameIndex = sprite.frameIds.indexOf(frameId);
   if (frameIndex < 0) throw new Error(`Frame ${frameId} does not exist.`);
   return pixelAnimationTagSpans(sprite).filter((span) => frameIndex >= span.fromIndex && frameIndex <= span.toIndex);
+}
+
+/** Optional overrides must be authored own entries, never inherited object keys. */
+export function pixelFramePaletteOverride(sprite: PixelSprite, frameId: Id): PaletteEntry[] | undefined {
+  const overrides = sprite.paletteOverrides;
+  return overrides && Object.hasOwn(overrides, frameId) ? overrides[frameId] : undefined;
 }
 
 export function setPixelFramePaletteOverride(sprite: PixelSprite, frameId: Id, palette?: PaletteEntry[]): PixelSprite {

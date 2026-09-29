@@ -1,4 +1,5 @@
 import {
+  pixelFramePaletteOverride,
   CanvasOperationSchema,
   HUMAN_ACTOR,
   createId,
@@ -300,7 +301,7 @@ function nearestPaletteIndex(color: string, palette: PaletteEntry[]): number {
 function remapSpritePalette(asset: PixelAsset, mapping: number[]): void {
   if (asset.type !== 'sprite') return;
   for (const cel of Object.values(asset.cels)) {
-    if (asset.paletteOverrides[cel.frameId]) continue;
+    if (pixelFramePaletteOverride(asset, cel.frameId)) continue;
     for (const chunk of Object.values(cel.chunks)) {
       const values = Buffer.from(chunk.data, 'base64');
       if (values.byteLength !== chunk.width * chunk.height) throw new Error(`Pixel chunk in cel ${cel.id} has invalid encoded data.`);

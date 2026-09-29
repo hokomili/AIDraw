@@ -1,4 +1,5 @@
 import {
+  pixelFramePaletteOverride,
   decodePixelChunk,
   pixelCelForFrame,
   PIXEL_CHUNK_SIZE,
@@ -253,7 +254,7 @@ interface SingleLayerAnimationFrame {
 }
 
 function animationFrameColors(palette: PaletteEntry[], sprite: PixelSprite, frameId: string): SingleLayerAnimationFrame['colors'] | undefined {
-  const sourcePalette = sprite.paletteOverrides?.[frameId] ?? palette;
+  const sourcePalette = pixelFramePaletteOverride(sprite, frameId) ?? palette;
   if (sourcePalette.length < 2 || sourcePalette.length > 256) return undefined;
   return sourcePalette.map(({ color }) => {
     const packed = paletteColor(color);

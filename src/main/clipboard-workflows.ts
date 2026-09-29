@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
+  pixelFramePaletteOverride,
   HUMAN_ACTOR,
   IDENTITY_TRANSFORM,
   createId,
@@ -246,7 +247,7 @@ export async function readPixelSelectionFromClipboard(
     assertPixelSelectionPngGeometry(png.width, png.height);
     const sprite = active.pixelAssets[request.spriteId];
     if (!sprite || sprite.type !== 'sprite') throw new Error('The selected sprite is no longer available.');
-    const palette = sprite.paletteOverrides[request.frameId] ?? active.palette;
+    const palette = pixelFramePaletteOverride(sprite, request.frameId) ?? active.palette;
     if (palette.length !== active.palette.length) throw new Error('The destination frame palette does not align with the document palette.');
     const changes = await dependencies.raster.quantizePng(png.bytes, png.width, png.height, palette, {
       alphaThreshold: active.conversionDefaults.alphaThreshold,

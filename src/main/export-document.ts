@@ -5,6 +5,7 @@ import { GIFEncoder, applyPalette, quantize } from 'gifenc';
 import UPNG from 'upng-js';
 import { getStroke } from 'perfect-freehand';
 import {
+  pixelFramePaletteOverride,
   illustrationAnimationSamples,
   illustrationAtTime,
   cycledPaletteIndex,
@@ -1007,7 +1008,7 @@ function paletteCycleFrameSprite(
   cycle: PaletteCycle,
   offset: number,
 ): PixelSprite {
-  const sourcePalette = sprite.paletteOverrides?.[frameId] ?? document.palette;
+  const sourcePalette = pixelFramePaletteOverride(sprite, frameId) ?? document.palette;
   const cycledPalette = sourcePalette.map((entry, index) => {
     const color = sourcePalette[cycledPaletteIndex(index, cycle, offset)]?.color;
     if (!color) throw new Error(`Palette cycle “${cycle.name}” refers to a missing palette entry.`);

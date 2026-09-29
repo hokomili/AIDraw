@@ -1,4 +1,4 @@
-import type { AIDrawDocument, CanvasOperation } from '@aidraw/core';
+import { pixelFramePaletteOverride, type AIDrawDocument, type CanvasOperation } from '@aidraw/core';
 import { paletteSelectionIndex } from '../../common/palette-selection-index';
 import { paletteColorWithRgb } from '../../common/palette-color';
 
@@ -20,7 +20,7 @@ export function ForegroundColorInput({ document, primaryColor, pixelIndex, anima
     ? animation?.activeAssetId === asset.id && asset.frameIds.includes(animation.activeFrameId ?? '')
       ? animation.activeFrameId : asset.frameIds[0]
     : undefined;
-  const override = asset?.type === 'sprite' && frameId ? asset.paletteOverrides[frameId] : undefined;
+  const override = asset?.type === 'sprite' && frameId ? pixelFramePaletteOverride(asset, frameId) : undefined;
   const palette = document.kind === 'pixel' ? override ?? document.palette : undefined;
   const index = paletteSelectionIndex(pixelIndex, palette?.length ?? 0);
   const entry = palette?.[index];

@@ -1,4 +1,5 @@
 import {
+  pixelFramePaletteOverride,
   createPixelCelReader,
   decodePixelChunk,
   pixelCelForFrame,
@@ -91,7 +92,7 @@ export function drawSpriteRegionThumbnail(
   context.save();
   context.clearRect(0, 0, outputWidth, outputHeight);
   context.imageSmoothingEnabled = false;
-  const colors = sprite.paletteOverrides?.[frameId] ?? palette;
+  const colors = pixelFramePaletteOverride(sprite, frameId) ?? palette;
   for (const { layer, opacity } of visibleSpriteLayers(sprite)) {
     if (layer.type !== 'pixel') continue;
     const cel = pixelCelForFrame(sprite, layer.id, frameId);

@@ -32,9 +32,6 @@ describe('sprite-sheet exact entry identity and order', () => {
     { ids: ['a', 'b', 'b#3'], bounce: true },
   ])('reimports $ids in authored order without dropping colliding occurrences', async ({ ids, bounce }) => {
     const f = fixture(ids, bounce);
-    // Exercise sheet keys separately from absent-override lookup: these exact
-    // frame IDs have explicitly authored palettes, including prototype names.
-    if (ids[0] === 'constructor') f.sprite.paletteOverrides = Object.fromEntries(ids.map((id) => [id, structuredClone(f.document.palette)]));
     expect(migrateDocument(structuredClone(f.document))).toMatchObject({ kind: 'pixel' });
     const artifact = await exportDocument(f.document, 'sprite-sheet', { animationTagId: bounce ? 'bounce' : undefined });
     const metadata = JSON.parse(artifact.companion!.data.toString());
