@@ -114,7 +114,7 @@ describe('selected-tile animation editor presentation', () => {
     const moveEvent = { currentTarget: { closest: () => null, ownerDocument: { activeElement: null } } };
     (byLabel('Move animation frame 2 up').props.onClick as (event: typeof moveEvent) => void)(moveEvent);
     (byLabel('Move animation frame 2 down').props.onClick as (event: typeof moveEvent) => void)(moveEvent);
-    (byLabel('Delete animation frame 2, tile 300').props.onClick as () => void)();
+    (byLabel('Delete animation frame 2, tile 300').props.onClick as (event: typeof moveEvent) => void)(moveEvent);
 
     const transferValues = new Map<string, string>();
     const transfer = {

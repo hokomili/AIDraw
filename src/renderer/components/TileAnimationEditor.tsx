@@ -144,18 +144,19 @@ export function TileAnimationFrameManager({
 }: TileAnimationFrameManagerProps) {
   const mounted = useRef(true);
   const currentAnimation = useRef(animation);
+  const addFrameButton = useRef<HTMLButtonElement>(null);
   const draftReaders = useRef(new Map<string, () => boolean>());
   const [requestedPageStart, setPageStart] = useState(0);
   const [pageWarning, setPageWarning] = useState<string>();
   const lastPageStart = Math.max(0, Math.floor((animation.length - 1) / MAX_VISIBLE_TILE_ANIMATION_FRAMES) * MAX_VISIBLE_TILE_ANIMATION_FRAMES);
   const pageStart = Math.min(requestedPageStart, lastPageStart);
   const visibleFrames = animation.slice(pageStart, pageStart + MAX_VISIBLE_TILE_ANIMATION_FRAMES);
-  const moveFocus = useRef<{ button: HTMLButtonElement; list: Element; toIndex: number; direction: 'up' | 'down'; before: TileAnimationFrame[]; after: TileAnimationFrame[] } | undefined>(undefined);
+  const moveFocus = useRef<{ button: HTMLButtonElement; list: Element; toIndex: number; direction: 'up' | 'down' | 'card'; confirmed?: boolean; before: TileAnimationFrame[]; after: TileAnimationFrame[] } | undefined>(undefined);
   const [focusVersion, setFocusVersion] = useState(0);
   useLayoutEffect(() => { const readers = draftReaders.current; mounted.current = true; return () => { mounted.current = false; moveFocus.current = undefined; readers.clear(); }; }, []);
   useLayoutEffect(() => { currentAnimation.current = animation; }, [animation]);
   useLayoutEffect(() => {
-    if (!moveFocus.current || pending) return;
+    if (!moveFocus.current) return;
     const { button, list, toIndex, direction, before, after } = moveFocus.current;
     const ownsFocus = button.ownerDocument.activeElement === button || (!button.isConnected && button.ownerDocument.activeElement === button.ownerDocument.body);
     if (!list.isConnected || !ownsFocus) { moveFocus.current = undefined; return; }
@@ -163,10 +164,11 @@ export function TileAnimationFrameManager({
       if (!sameAnimation(animation, before)) moveFocus.current = undefined;
       return;
     }
+    if (pending || moveFocus.current.confirmed === false) return;
     moveFocus.current = undefined;
     const card = list.querySelectorAll<HTMLElement>('.tile-animation-frame-card')[toIndex - pageStart];
-    const action = card?.querySelector<HTMLButtonElement>(`button[data-frame-move="${direction}"]`);
-    const target = action && !action.disabled ? action : card;
+    const action = direction === 'card' ? undefined : card?.querySelector<HTMLButtonElement>(`button[data-frame-move="${direction}"]`);
+    const target = toIndex < 0 ? addFrameButton.current : action && !action.disabled ? action : card;
     if (!target?.isConnected) return;
     target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [animation, focusVersion, pageStart, pending]);
@@ -214,16 +216,29 @@ export function TileAnimationFrameManager({
     onDropFrame(toIndex);
     endDrag();
   };
-  const deleteFrame = (index: number) => {
+  const deleteFrame = async (index: number, button: HTMLButtonElement) => {
     if (!isCurrent() || pending || !canNavigate() || !fieldsAreClear()) return;
-    void onChange(animation.filter((_, frameIndex) => frameIndex !== index), 'Delete animated tile frame');
+    const after = animation.filter((_, frameIndex) => frameIndex !== index);
+    const list = button.closest('.tile-animation-frame-list');
+    const request = button.ownerDocument.activeElement === button && list?.isConnected
+      ? { button, list, toIndex: Math.min(index, after.length - 1), direction: 'card' as const, confirmed: false, before: animation, after }
+      : undefined;
+    moveFocus.current = request;
+    const applied = await onChange(after, 'Delete animated tile frame');
+    if (!request || moveFocus.current !== request) return;
+    const ownsFocus = button.ownerDocument.activeElement === button || (!button.isConnected && button.ownerDocument.activeElement === button.ownerDocument.body);
+    if (!applied || !mounted.current || !list?.isConnected || !ownsFocus
+      || (!sameAnimation(currentAnimation.current, animation) && !sameAnimation(currentAnimation.current, after))) { moveFocus.current = undefined; return; }
+    request.confirmed = true;
+    setPageStart(Math.floor(Math.max(0, request.toIndex) / MAX_VISIBLE_TILE_ANIMATION_FRAMES) * MAX_VISIBLE_TILE_ANIMATION_FRAMES);
+    setFocusVersion((version) => version + 1);
   };
 
   return (
     <div className="tile-animation-editor" aria-busy={pending}>
       <div className="section-heading tile-animation-heading">
         <span>Animation</span>
-        <button type="button" className="tile-animation-add" aria-label={`Add animation frame for tile ${tileId}`} disabled={pending} onClick={() => onChange([...animation, { tileId, durationMs: 100 }], 'Add animated tile frame')}><Plus aria-hidden="true" /><span>Add frame</span></button>
+        <button ref={addFrameButton} type="button" className="tile-animation-add" aria-label={`Add animation frame for tile ${tileId}`} disabled={pending} onClick={() => onChange([...animation, { tileId, durationMs: 100 }], 'Add animated tile frame')}><Plus aria-hidden="true" /><span>Add frame</span></button>
       </div>
       {preview}
       {error && <p className="entry-dialog-error" role="alert">{error}</p>}
@@ -271,7 +286,7 @@ export function TileAnimationFrameManager({
             <div className="tile-animation-frame-actions" role="group" aria-label={`Animation frame ${frameIndex + 1} actions`}>
               <button type="button" data-frame-move="up" aria-label={`Move animation frame ${frameIndex + 1} up`} disabled={frameIndex === 0} aria-disabled={pending} onBlur={(event) => { if (event.currentTarget.isConnected && moveFocus.current?.button === event.currentTarget) moveFocus.current = undefined; }} onClick={(event) => void moveFrame(frameIndex, frameIndex - 1, event.currentTarget)}><ArrowUp aria-hidden="true" /><span>Move up</span></button>
               <button type="button" data-frame-move="down" aria-label={`Move animation frame ${frameIndex + 1} down`} disabled={frameIndex === animation.length - 1} aria-disabled={pending} onBlur={(event) => { if (event.currentTarget.isConnected && moveFocus.current?.button === event.currentTarget) moveFocus.current = undefined; }} onClick={(event) => void moveFrame(frameIndex, frameIndex + 1, event.currentTarget)}><ArrowDown aria-hidden="true" /><span>Move down</span></button>
-              <button type="button" className="tile-animation-delete" disabled={pending} aria-label={`Delete animation frame ${frameIndex + 1}, tile ${frame.tileId}`} onClick={() => deleteFrame(frameIndex)}><Trash2 aria-hidden="true" /><span>Delete frame</span></button>
+              <button type="button" className="tile-animation-delete" aria-disabled={pending} aria-label={`Delete animation frame ${frameIndex + 1}, tile ${frame.tileId}`} onBlur={(event) => { if (event.currentTarget.isConnected && moveFocus.current?.button === event.currentTarget) moveFocus.current = undefined; }} onClick={(event) => void deleteFrame(frameIndex, event.currentTarget)}><Trash2 aria-hidden="true" /><span>Delete frame</span></button>
             </div>
           </article>
         ); })}

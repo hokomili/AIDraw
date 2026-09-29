@@ -27,12 +27,13 @@ function dragEvent() { return { preventDefault: vi.fn(), dataTransfer: { effectA
 function fixture(count = 130) {
   const managerScope = scope(); const dom = { body: {}, activeElement: {} as unknown }; dom.activeElement = dom.body;
   const nodes = new Map<number, any>(); let visible: number[] = []; let navigation = true;
+  const add = { isConnected: true, focus: vi.fn(() => { dom.activeElement = add; }), scrollIntoView: vi.fn() };
   const list = { isConnected: true, querySelectorAll: () => visible.map((index) => nodes.get(index)) };
   function node(index: number) {
     if (nodes.has(index)) return nodes.get(index);
     const card: any = { isConnected: true, scrollIntoView: vi.fn(), ownerDocument: dom };
     card.focus = vi.fn(() => { dom.activeElement = card; });
-    for (const direction of ['up', 'down']) { const button: any = { isConnected: true, disabled: false, ownerDocument: dom, closest: () => list, scrollIntoView: vi.fn() }; button.focus = vi.fn(() => { dom.activeElement = button; }); card[direction] = button; }
+    for (const direction of ['up', 'down', 'delete']) { const button: any = { isConnected: true, disabled: false, ownerDocument: dom, closest: () => list, scrollIntoView: vi.fn() }; button.focus = vi.fn(() => { dom.activeElement = button; }); card[direction] = button; }
     card.querySelector = (selector: string) => card[selector.includes('"up"') ? 'up' : 'down']; nodes.set(index, card); return card;
   }
   const props: Parameters<typeof TileAnimationFrameManager>[0] = { tileId: 0, animation: Array.from({ length: count }, (_, tileId) => ({ tileId, durationMs: 100 + tileId })), tileCount: count, preview: null, pending: false,
@@ -41,18 +42,61 @@ function fixture(count = 130) {
   const view = () => {
     const tree = render(managerScope, () => TileAnimationFrameManager(props)); const elements = descendants(tree); const cards = elements.filter((entry) => entry.type === 'article');
     const nextVisible = cards.map((card) => Number(card.key));
-    for (const index of visible) if (!nextVisible.includes(index)) { const card = node(index); card.isConnected = false; card.up.isConnected = false; card.down.isConnected = false; if ([card, card.up, card.down].includes(dom.activeElement)) dom.activeElement = dom.body; }
+    for (const index of visible) if (!nextVisible.includes(index)) { const card = node(index); card.isConnected = false; card.up.isConnected = false; card.down.isConnected = false; card.delete.isConnected = false; if ([card, card.up, card.down, card.delete].includes(dom.activeElement)) dom.activeElement = dom.body; }
     visible = nextVisible;
-    for (const card of cards) { const target = node(Number(card.key)); target.isConnected = true; for (const direction of ['up', 'down']) { const control = descendants(card).find((entry) => entry.props['data-frame-move'] === direction)!; target[direction].isConnected = true; target[direction].disabled = control.props.disabled; } }
+    for (const card of cards) { const target = node(Number(card.key)); target.isConnected = true; target.delete.isConnected = true; for (const direction of ['up', 'down']) { const control = descendants(card).find((entry) => entry.props['data-frame-move'] === direction)!; target[direction].isConnected = true; target[direction].disabled = control.props.disabled; } }
+    const addControl = elements.find((entry) => entry.props['aria-label'] === 'Add animation frame for tile 0')!;
+    if (addControl.props.ref) addControl.props.ref.current = add;
     flush(managerScope);
     return { cards, button: (label: string) => elements.find((entry) => entry.props['aria-label'] === label)!.props,
       warning: elements.find((entry) => entry.props.role === 'alert')?.props.children,
       field: (index: number, title: string) => descendants(cards.find((card) => Number(card.key) === index)).find((entry) => entry.props.title === title && typeof entry.type === 'function')! };
   };
-  return { props, onChange, dom, node, view, managerScope, setNavigation: (value: boolean) => { navigation = value; } };
+  return { props, onChange, dom, node, add, view, managerScope, setNavigation: (value: boolean) => { navigation = value; } };
 }
 
 describe('tile-animation frame pages', () => {
+  it.each([1, 65])('recovers keyboard focus after deleting the last card of %s frames', async (count) => {
+    const f = fixture(count); let view = f.view(); if (count > 64) { view.button('Last tile animation page').onClick(); view = f.view(); }
+    const index = count - 1; const button = f.node(index).delete; f.dom.activeElement = button;
+    view.button(`Delete animation frame ${count}, tile ${index}`).onClick({ currentTarget: button }); await settle(); view = f.view();
+    expect(f.props.animation).toHaveLength(count - 1);
+    const target = count === 1 ? f.add : f.node(index - 1);
+    expect(f.dom.activeElement).toBe(target); expect(target.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+    if (count > 1) expect(view.cards.some((card) => Number(card.key) === index - 1)).toBe(true);
+  });
+
+  it('focuses the next surviving card after a middle deletion without arming its Delete button', async () => {
+    const f = fixture(3); const view = f.view(); const button = f.node(1).delete; f.dom.activeElement = button;
+    view.button('Delete animation frame 2, tile 1').onClick({ currentTarget: button }); await settle(); f.view();
+    expect(f.props.animation.map((frame) => frame.tileId)).toEqual([0, 2]); expect(f.dom.activeElement).toBe(f.node(1)); expect(f.node(1).delete.focus).not.toHaveBeenCalled();
+  });
+
+  it.each(['render first', 'reply first'])('waits for both deletion confirmation and the matching frames with %s', async (order) => {
+    const f = fixture(1); const view = f.view(); const button = f.node(0).delete; f.dom.activeElement = button;
+    let resolve!: (value: boolean) => void; f.onChange.mockImplementation(() => new Promise<boolean>((yes) => { resolve = yes; }));
+    view.button('Delete animation frame 1, tile 0').onClick({ currentTarget: button });
+    f.props.pending = true; const pending = f.view().button('Delete animation frame 1, tile 0'); expect(pending.disabled).not.toBe(true); expect(pending['aria-disabled']).toBe(true);
+    pending.onClick({ currentTarget: button }); expect(f.onChange).toHaveBeenCalledOnce();
+    if (order === 'render first') { f.props.animation = []; f.view(); resolve(true); await settle(); }
+    else { resolve(true); await settle(); f.props.pending = false; f.view(); f.props.animation = []; }
+    expect(f.add.focus).not.toHaveBeenCalled(); f.props.pending = false; f.view(); expect(f.dom.activeElement).toBe(f.add);
+    f.view(); expect(f.add.focus).toHaveBeenCalledOnce();
+  });
+
+  it.each(['refused', 'other focus', 'unmount', 'different order', 'blur round trip', 'unowned'])('does not take focus after a deletion with %s', async (condition) => {
+    const f = fixture(3); const view = f.view(); const button = f.node(2).delete; if (condition !== 'unowned') f.dom.activeElement = button;
+    let resolve!: (value: boolean) => void; f.onChange.mockImplementation(() => new Promise<boolean>((yes) => { resolve = yes; }));
+    const remove = view.button('Delete animation frame 3, tile 2'); remove.onClick({ currentTarget: button });
+    const after = f.props.animation.slice(0, 2);
+    if (condition === 'other focus') f.dom.activeElement = {};
+    if (condition === 'unmount') f.managerScope.cleanups.forEach((cleanup) => cleanup());
+    if (condition === 'different order') { f.props.animation = [...after].reverse(); f.view(); }
+    if (condition === 'blur round trip') { remove.onBlur({ currentTarget: button }); f.dom.activeElement = button; }
+    resolve(condition !== 'refused'); await settle(); f.props.animation = after; f.view();
+    expect(f.node(1).focus).not.toHaveBeenCalled(); expect(f.add.focus).not.toHaveBeenCalled();
+  });
+
   it.each(['Duration (ms)', 'Tile ID', 'Existing collection tile ID'])('keeps unfinished %s drafts when drag or delete would change frame identities', (title) => {
     const f = fixture(); const fieldScope = scope();
     if (title === 'Existing collection tile ID') f.props.availableTileIds = Array.from({ length: 130 }, (_, id) => id);
@@ -61,10 +105,10 @@ describe('tile-animation frame pages', () => {
     field().onChange({ currentTarget: { value: '' } });
     const drag = dragEvent(); view.button('Drag animation frame 1').onDragStart(drag);
     expect.soft(drag.preventDefault).toHaveBeenCalledOnce(); expect.soft(f.props.onDraggedFrameIndexChange).not.toHaveBeenCalled();
-    view.button('Delete animation frame 1, tile 0').onClick();
-    view.button('Delete animation frame 2, tile 1').onClick();
+    view.button('Delete animation frame 1, tile 0').onClick({ currentTarget: f.node(0).delete });
+    view.button('Delete animation frame 2, tile 1').onClick({ currentTarget: f.node(1).delete });
     expect(f.onChange).not.toHaveBeenCalled(); view = f.view(); expect(field().value).toBe(''); expect(view.warning).toContain('Finish or reset');
-    field().onKeyDown(key('Escape')); view.button('Delete animation frame 1, tile 0').onClick(); expect(f.props.animation).toHaveLength(129);
+    field().onKeyDown(key('Escape')); view.button('Delete animation frame 1, tile 0').onClick({ currentTarget: f.node(0).delete }); expect(f.props.animation).toHaveLength(129);
   });
 
   it('rechecks drafts at drop and keeps ordinary drag available after reset', () => {
@@ -84,9 +128,9 @@ describe('tile-animation frame pages', () => {
     const input = descendants(render(fieldScope, () => (element.type as any)(element.props))).find((entry) => entry.type === 'input')!.props; flush(fieldScope);
     let resolve!: (value: boolean) => void; f.onChange.mockImplementationOnce(() => new Promise<boolean>((yes) => { resolve = yes; }));
     input.onChange({ currentTarget: { value: '250' } }); input.onBlur();
-    const blocked = () => { view.button('Delete animation frame 1, tile 0').onClick(); view.button('Drag animation frame 1').onDragStart(dragEvent()); expect(f.onChange).toHaveBeenCalledTimes(1); expect(f.props.onDraggedFrameIndexChange).not.toHaveBeenCalled(); };
+    const blocked = () => { view.button('Delete animation frame 1, tile 0').onClick({ currentTarget: f.node(0).delete }); view.button('Drag animation frame 1').onDragStart(dragEvent()); expect(f.onChange).toHaveBeenCalledTimes(1); expect(f.props.onDraggedFrameIndexChange).not.toHaveBeenCalled(); };
     blocked(); resolve(false); await settle(); blocked(); input.onKeyDown(key('Escape'));
-    view.button('Delete animation frame 1, tile 0').onClick(); expect(f.onChange).toHaveBeenCalledTimes(2);
+    view.button('Delete animation frame 1, tile 0').onClick({ currentTarget: f.node(0).delete }); expect(f.onChange).toHaveBeenCalledTimes(2);
   });
 
   it.each(['source refresh', 'unmount'])('retires saved drag/delete handlers after %s', (change) => {
@@ -94,7 +138,7 @@ describe('tile-animation frame pages', () => {
     if (change === 'source refresh') { f.props.animation = [...f.props.animation]; f.view(); }
     else f.managerScope.cleanups.forEach((cleanup) => cleanup());
     const start = dragEvent(); view.button('Drag animation frame 1').onDragStart(start);
-    view.button('Delete animation frame 1, tile 0').onClick(); view.cards[1].props.onDrop(dragEvent());
+    view.button('Delete animation frame 1, tile 0').onClick({ currentTarget: f.node(0).delete }); view.cards[1].props.onDrop(dragEvent());
     expect(start.preventDefault).toHaveBeenCalledOnce(); expect(f.onChange).not.toHaveBeenCalled(); expect(f.props.onDropFrame).not.toHaveBeenCalled();
     expect(vi.mocked(f.props.onDraggedFrameIndexChange).mock.calls.every(([value]) => value === undefined)).toBe(true);
   });
@@ -104,7 +148,7 @@ describe('tile-animation frame pages', () => {
     view.button('Next tile animation page').onClick(); view = f.view(); expect(view.cards[0].props['aria-label']).toContain('frame 65, tile 64, 164');
     view.field(64, 'Duration (ms)').props.onCommit(250); expect(f.props.animation[64].durationMs).toBe(250); expect(f.props.animation[63].durationMs).toBe(163);
     view = f.view(); view.button('Last tile animation page').onClick(); view = f.view(); expect(view.cards).toHaveLength(2); expect(view.button('Next tile animation page').disabled).toBe(true);
-    view.button('Delete animation frame 130, tile 129').onClick(); expect(f.props.animation).toHaveLength(129);
+    view.button('Delete animation frame 130, tile 129').onClick({ currentTarget: f.node(129).delete }); expect(f.props.animation).toHaveLength(129);
     view = f.view(); view.button('Previous tile animation page').onClick(); view = f.view(); expect(view.cards[0].key).toBe('64');
     view.button('First tile animation page').onClick(); expect(f.view().cards[0].key).toBe('0');
   });
