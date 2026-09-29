@@ -924,7 +924,7 @@ function NewDocumentDialog({
 function BatchResultDialog({ title, result, onClose }: { title: string; result: BatchDocumentResult; onClose: () => void }) {
   const failed = result.items.filter((item) => item.status === "failed").length;
   return <EditorDialog title={title} description={`${result.items.length} document${result.items.length === 1 ? "" : "s"} processed${failed ? ` · ${failed} failed` : ""}.`} className="batch-result-dialog" onClose={onClose}>
-    <div className="batch-result-list">{result.items.map((item) => <div className={`batch-result-row is-${item.status}`} key={item.documentId}>
+    <div className="batch-result-list" role="region" aria-label={`${title} details`} tabIndex={0}>{result.items.map((item) => <div className={`batch-result-row is-${item.status}`} key={item.documentId}>
       <span>
         <strong>{item.name}</strong>
         {item.filePath && <small title={item.filePath}>{item.filePath}</small>}

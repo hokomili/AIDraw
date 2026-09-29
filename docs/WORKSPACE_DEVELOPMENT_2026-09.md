@@ -18,7 +18,7 @@ An explicit save/companion-dialog cancellation produces no conversion-warning to
 
 ### Visible export warnings
 
-Successful single-document export feedback includes the returned warning text alongside its destination. Batch results render paths, errors and every warning independently, with wrapping readable warning/error lines inside the existing scroll region. File paths no longer suppress warnings. Export planning, file authority, bytes, report persistence and cancellation behavior remain unchanged.
+Successful single-document export feedback includes the returned warning text alongside its destination. Batch results render paths, errors and every warning independently, with wrapping readable warning/error lines inside the existing scroll region. That region has an explicit named keyboard stop and visible focus outline for navigating long result lists. File paths no longer suppress warnings. Export planning, file authority, bytes, report persistence and cancellation behavior remain unchanged.
 
 ### Owned illustration viewport advisory
 
@@ -1569,3 +1569,5 @@ September 29 export cancellation feedback: one predecessor case fails on e6932e6
 September 29 palette-cycle numeric drafts: four predecessor cases fail on 87cf896 for three empty fields becoming zero and a later field update losing an earlier name edit. Thirty-four focused checks pass after correction, including nine new source-field/submission cases for incomplete/invalid values, before-repaint patching, exact numeric conversion, refusal and explicit retry. Existing planner/source/no-op and pending ownership checks remain. Typecheck, warning-free targeted lint, portability (932 tracked + one new file), and diff pass. Actual JSX handlers and source callbacks run with controlled replies; native numeric-input, IME and dialog acceptance remain deferred.
 
 September 29 palette-cycle opening ownership: eight predecessor cases fail on 91fa1d6 for retired edit/close/save callbacks, four invalid opener conditions and missing refusal feedback. Forty-two focused checks pass after correction, including eight new lifecycle/opener/reopening controls and the expanded existing refusal case. Callback fixtures now snapshot each rendered closure while sharing live refs. Typecheck, warning-free targeted lint, portability (933 tracked), and diff pass. These are retained source callbacks with controlled replies; no native queued-event or canonical engine-write claim follows.
+
+September 29 export-result keyboard affordance: the existing scroll region now has a named region role, tabIndex and focus-visible outline. Source inspection confirms the dialog trap includes explicit tab stops. Typecheck, warning-free targeted lint and diff pass. This small markup/style change adds no test and does not establish that predecessor browsers lacked automatic scroll-region focus or claim native keyboard/layout acceptance.
