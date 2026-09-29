@@ -2413,7 +2413,13 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
     layer: Extract<IllustrationLayer, { type: "vector" }>,
   ) => {
     if (event.shiftKey && selectionAnchor.current) {
-      const ordered = [...layer.objectIds].reverse();
+      const ordered = Array.from(
+        objectListRef.current?.querySelectorAll<HTMLButtonElement>(".object-main") ?? [],
+      )
+        .map((button) => button.dataset.objectId)
+        .filter((id): id is string =>
+          Boolean(id && Object.hasOwn(document.objects, id) && document.objects[id].layerId === layer.id),
+        );
       const from = ordered.indexOf(selectionAnchor.current);
       const to = ordered.indexOf(objectId);
       if (from >= 0 && to >= 0) {

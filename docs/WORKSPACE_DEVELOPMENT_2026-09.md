@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Displayed illustration range selection
+
+Shift-click ranges follow the object name buttons currently displayed in the clicked vector layer, preserving nested group order and excluding collapsed or filtered rows. If the previous anchor is unavailable, selection falls back to the clicked object. Ctrl/Cmd addition and plain-click behavior remain unchanged; selection does not mutate artwork.
+
 The following details were consolidated from Architecture without changing their scope.
 
 ### Layer-list focus after row removal
@@ -1131,3 +1135,5 @@ September 29 layer keyboard selection: 32 focused checks pass across 25 new actu
 September 29 layer group keyboard navigation: 38 focused callback/guide checks pass after adding Left/Right disclosure and hierarchy movement, including six new sprite/map sequences for expand-enter-parent-collapse, root/leaf boundaries and collapsed nested parents. Existing source/event guards and complete artwork immutability remain covered. Typecheck, targeted lint, portability (892 tracked) and diff checks pass. The 38 overlap the prior 32 and are not additive campaign evidence; native/assistive behavior remains deferred.
 
 September 29 layer-list removal focus: 57 focused checks pass across 11 new focus-lifecycle cases, the 31 layer keyboard cases and 15 existing map-object rendering/editing checks. Focus-only recovery covers current selection, adjacent/last rows, removed quick actions, one-time retirement, deliberate blur, other-control focus, document/asset changes and missing/disconnected targets. The hook runs unconditionally before the empty-asset return. Typecheck passes; the test hook was placed in a named component harness after the initial hook-rule lint refusal, then targeted lint/portability (892 tracked + two new files) and diff checks pass. These are source lifecycle observations, with native and assistive acceptance still deferred.
+
+September 29 illustration range selection: seven new grouped/collapsed/filtered/reverse/additive/unavailable-anchor cases fail on predecessor b74c575; four existing-policy controls pass. All 11 callback checks pass after deriving the range from displayed authored objects in the clicked vector layer. Canonical source remains unchanged. Typecheck caught a test-only optional modifier property type, corrected before passing; targeted lint, portability (894 tracked + one new file), and diff checks pass. Actual native input remains deferred.

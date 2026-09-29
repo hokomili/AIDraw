@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Illustration Shift-click selection follows displayed group, collapse and filter order within the clicked vector layer. Eleven focused callback checks pass, retaining plain/additive selection and unchanged artwork; native acceptance and feature statuses remain unchanged.
+
 Sprite/map layer-name buttons support source-guarded Up/Down/Home/End selection and focus in displayed order, plus Left/Right group disclosure and parent/child navigation. Collapsed children are skipped. Removed rows recover lost focus within the same document/asset without changing selection or taking focus from another control. Focused keyboard/lifecycle checks pass; native and assistive acceptance remain deferred, and feature row statuses are unchanged.
 
 Sparse sprite viewport rendering avoids reading offscreen chunk payloads in both traversal strategies, and bounded region thumbnails clip to nominal sprite bounds like the canonical compositor. Focused compositor/thumbnail checks retain exact pixels, links, palettes and opacity. This is source evidence, with no zoom-mode or native performance claim.
