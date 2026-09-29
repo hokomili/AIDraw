@@ -1051,11 +1051,15 @@ async function spriteSheetEntries(
   assertScaledDimensions(columns * sprite.width, rows * sprite.height, scale);
   const frameWidth = sprite.width * scale; const frameHeight = sprite.height * scale;
   const sheetWidth = columns * frameWidth; const sheetHeight = rows * frameHeight;
-  const frames: Record<string, unknown> = {};
+  const frames: Record<string, unknown> = Object.create(null);
+  const entryOrder: string[] = [];
   entries.forEach((entry, index) => {
     const x = index % columns * frameWidth; const y = Math.floor(index / columns) * frameHeight;
-    const key = entry.key ?? (frames[entry.frameId] ? `${entry.frameId}#${index}` : entry.frameId);
+    const baseKey = entry.key ?? entry.frameId;
+    let key = baseKey; let suffix = index;
+    while (Object.hasOwn(frames, key)) key = `${baseKey}#${suffix++}`;
     frames[key] = { frame: { x, y, w: frameWidth, h: frameHeight }, sourceFrameId: entry.frameId, sourceSize: { w: sprite.width, h: sprite.height }, scale, duration: entry.delayMs, ...(entry.metadata ?? {}) };
+    entryOrder.push(key);
   });
   const firstExact = exactNormalCompositeAnimationFrame(document.palette, entries[0].sprite, entries[0].frameId); let exactSheet = firstExact ? new Uint8Array(sheetWidth * sheetHeight * 4) : undefined;
   if (exactSheet) for (let index = 0; index < entries.length; index += 1) {
@@ -1071,7 +1075,7 @@ async function spriteSheetEntries(
     const canvas = createCanvas(sheetWidth, sheetHeight); const context = canvas.getContext('2d'); context.imageSmoothingEnabled = false;
     entries.forEach((entry, index) => context.drawImage(renderSprite(document, entry.sprite, entry.frameId), index % columns * frameWidth, Math.floor(index / columns) * frameHeight, frameWidth, frameHeight)); data = canvas.toBuffer('image/png');
   }
-  return { data, mimeType: 'image/png', extension: 'png', companion: { data: Buffer.from(JSON.stringify({ frames, meta: { app: 'AIDraw', image: `${sprite.name}.png`, size: { w: sheetWidth, h: sheetHeight }, scale, ...metadata } }, null, 2)), extension: 'json', mimeType: 'application/json' }, report: { warnings, rasterized: [] } };
+  return { data, mimeType: 'image/png', extension: 'png', companion: { data: Buffer.from(JSON.stringify({ frames, meta: { app: 'AIDraw', image: `${sprite.name}.png`, size: { w: sheetWidth, h: sheetHeight }, scale, ...metadata, entryOrder } }, null, 2)), extension: 'json', mimeType: 'application/json' }, report: { warnings, rasterized: [] } };
 }
 
 async function spriteSheet(document: PixelDocument, sprite: PixelSprite, scale = 1, tagId?: string): Promise<ExportArtifact> {

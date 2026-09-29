@@ -106,10 +106,21 @@ function positionedRectangle(source: unknown, label: string): { x: number; y: nu
   return rectangle(value, label);
 }
 
-function frameEntries(metadata: UnknownRecord): Array<{ key?: string; source: UnknownRecord }> {
-  if (Array.isArray(metadata.frames)) return metadata.frames.map((value, index) => ({ source: record(value, `Sprite-sheet frame ${index + 1}`) }));
+function frameEntries(metadata: UnknownRecord, meta: UnknownRecord): Array<{ key?: string; source: UnknownRecord }> {
+  if (Array.isArray(metadata.frames)) {
+    if (hasOwn(meta, 'entryOrder')) throw new Error('Sprite-sheet entryOrder requires object-shaped frames with exact keys.');
+    return metadata.frames.map((value, index) => ({ source: record(value, `Sprite-sheet frame ${index + 1}`) }));
+  }
   const frames = record(metadata.frames, 'Sprite-sheet frames');
-  return Object.entries(frames).map(([key, value], index) => ({ key, source: record(value, `Sprite-sheet frame ${index + 1}`) }));
+  let keys = Object.keys(frames);
+  if (hasOwn(meta, 'entryOrder')) {
+    const order = meta.entryOrder;
+    if (!Array.isArray(order) || order.length !== keys.length || order.some((key) => typeof key !== 'string' || !hasOwn(frames, key)) || new Set(order).size !== keys.length) {
+      throw new Error('Sprite-sheet entryOrder must name every exact frame key once.');
+    }
+    keys = order;
+  }
+  return keys.map((key, index) => ({ key, source: record(frames[key], `Sprite-sheet frame ${index + 1}`) }));
 }
 
 function frameName(source: UnknownRecord, key: string | undefined, index: number): string {
@@ -260,7 +271,7 @@ function metadataTags(meta: UnknownRecord, frames: MetadataSpriteSheetFrame[]): 
 export function planMetadataSpriteSheet(metadata: unknown, fallbackImageReference: string): MetadataSpriteSheetPlan {
   const root = record(metadata, 'Sprite-sheet metadata');
   const meta = hasOwn(root, 'meta') ? record(root.meta, 'Sprite-sheet meta') : {};
-  const entries = frameEntries(root);
+  const entries = frameEntries(root, meta);
   if (!entries.length) throw new Error('Sprite-sheet metadata contains no frames.');
   if (entries.length > MAX_METADATA_SPRITE_SHEET_FRAMES) throw new Error(`Sprite-sheet metadata exceeds the ${MAX_METADATA_SPRITE_SHEET_FRAMES.toLocaleString('en-US')}-frame limit.`);
   const explicitConvention = entries.some(({ source }) => hasOwn(source, 'rotated') || hasOwn(source, 'trimmed') || hasOwn(source, 'spriteSourceSize'));
