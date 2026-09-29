@@ -2,6 +2,11 @@ import { Children, isValidElement, type ReactElement, type ReactNode } from 'rea
 import { describe, expect, it, vi } from 'vitest';
 import { TilesetTileChooser } from '../../src/renderer/components/TilesetTileChooser';
 
+vi.mock('react', async (original) => ({ ...await original<typeof import('react')>(),
+  useRef: (value: unknown) => ({ current: value }),
+  useLayoutEffect: () => undefined,
+}));
+
 function descendants(node: ReactNode): ReactElement<Record<string, any>>[] {
   const result: ReactElement<Record<string, any>>[] = [];
   Children.forEach(node, (child) => { if (isValidElement<Record<string, any>>(child)) { result.push(child); result.push(...descendants(child.props.children)); } }); return result;

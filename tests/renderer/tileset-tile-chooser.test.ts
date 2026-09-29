@@ -1,9 +1,14 @@
 import { Children, createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFile } from "node:fs/promises";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { TilesetTileChooser } from "../../src/renderer/components/TilesetTileChooser";
+
+vi.mock("react", async (original) => ({ ...await original<typeof import("react")>(),
+  useRef: (value: unknown) => ({ current: value }),
+  useLayoutEffect: () => undefined,
+}));
 
 function descendantElements(node: ReactNode): ReactElement[] {
   if (!isValidElement(node)) return [];

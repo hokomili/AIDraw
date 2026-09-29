@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Tileset-picker removal focus
+
+The exact-ID tileset chooser restores stranded body focus after a focused tile is removed, using the current tab stop without changing the selected tile or collision selection. Removing all tiles focuses the existing empty-state message, which has a visible focus outline and is outside the ordinary Tab order. If tiles return while that message owns focus, the new tile tab stop takes its place. Deliberate blur, focus elsewhere and selection-only changes do not trigger recovery. Atlas bounds and sparse IDs remain unchanged.
+
 ### Palette-swatch removal focus
 
 The indexed palette tracks focus within its swatch grid. If a palette edit removes that exact node and focus falls to the body, the current selected tab stop is focused and revealed with nearest scrolling. Selection changes alone and focus moved elsewhere do not trigger recovery; deliberate blur clears ownership. This only restores presentation focus and does not change the selected paint index or canonical palette.
@@ -739,3 +743,6 @@ September 29 Export focus ownership: 31 distinct focused export-menu/popover che
 
 
 September 29 palette-swatch removal focus: 38 focused palette focus/control/keyboard checks plus typecheck/lint pass. One predecessor case reproduces absent recovery after the focused swatch is removed; three other-focus/blur/surviving-swatch controls already pass. Existing direct-component control/keyboard fixtures now provide refs and inert layout effects; the dedicated focus fixture owns modeled node/effect assertions. Native focus/removal/scroll and assistive acceptance remain deferred.
+
+
+September 29 tileset-picker removal focus: 17 focused chooser focus/keyboard/presentation checks plus typecheck/lint pass. Three predecessor cases reproduce absent recovery after a sparse tile disappears, all tiles disappear, or a focused empty message is replaced by tiles; three other-focus/blur/selection controls already pass. Existing direct-component fixtures now provide refs and inert layout effects. The empty message remains outside the ordinary Tab order and has an explicit focus-visible outline. Modeled nodes/effects and static presentation do not establish native focus/removal/scroll or assistive acceptance.

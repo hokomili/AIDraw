@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import type { KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, type FocusEvent, type KeyboardEvent } from "react";
 import { paletteNavigationIndex as gridNavigationIndex } from "../palette-navigation";
 
 export interface TilesetTileChooserProps {
@@ -15,10 +15,26 @@ export function TilesetTileChooser({
   selectedTileId,
   onSelect,
 }: TilesetTileChooserProps) {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const emptyRef = useRef<HTMLParagraphElement>(null);
+  const focusedTileRef = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const previous = focusedTileRef.current;
+    if (!previous || previous.isConnected || document.activeElement !== document.body) return;
+    const target = gridRef.current?.querySelector<HTMLButtonElement>('button[data-tile-id][tabindex="0"]') ?? emptyRef.current;
+    focusedTileRef.current = null;
+    if (!target?.isConnected) return;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [tileIds, selectedTileId]);
+  const onFocus = (event: FocusEvent<HTMLElement>) => { focusedTileRef.current = event.target; };
+  const onBlur = (event: FocusEvent<HTMLElement>) => {
+    if (event.target.isConnected) focusedTileRef.current = null;
+  };
   const sourceLabel = sourceKind === "image-collection" ? "image-collection" : "atlas";
   if (tileIds.length === 0) {
     return (
-      <p className="tile-definition-empty" role="status">
+      <p className="tile-definition-empty" role="status" ref={emptyRef} tabIndex={-1} onFocus={onFocus} onBlur={onBlur}>
         No {sourceKind === "image-collection" ? "authored image-collection" : "atlas"} tile IDs are available.
       </p>
     );
@@ -40,7 +56,7 @@ export function TilesetTileChooser({
   };
 
   return (
-    <div className="tile-definition-grid" role="group" aria-label={`${sourceLabel} tile IDs`} aria-description="Use arrow keys to choose a tile. Home and End choose the first and last displayed tiles.">
+    <div className="tile-definition-grid" role="group" aria-label={`${sourceLabel} tile IDs`} aria-description="Use arrow keys to choose a tile. Home and End choose the first and last displayed tiles." ref={gridRef} onFocus={onFocus} onBlur={onBlur}>
       {tileIds.map((tileId, index) => {
         const selected = tileId === selectedTileId;
         return (
