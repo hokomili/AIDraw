@@ -6,6 +6,8 @@ Sprite drawing and individual cel exposure edits require visible, unlocked layer
 
 With a sprite or map layer name focused, Up/Down selects the adjacent displayed layer; Home/End selects the first/last. Left collapses a group or selects its parent; Right expands a group or selects its first displayed child. Focus follows selection and collapsed children are skipped. These keys change selection and local disclosure only.
 
+With an illustration layer or object name focused, Up/Down selects the adjacent displayed row and Home/End selects the first/last. Collapsed and filtered rows are skipped; F2 still renames the focused object.
+
 Map and tileset collision controls offer only shape conversions supported by the existing geometry. Create a new shape when another outline is needed. Object editing requires visible, unlocked layers and parent groups.
 
 Map drawing uses the selected visible, unlocked tile layer. Sprite-only fill, color replacement, wand, palette picker, bitmap text, dithering and tonal tools are disabled on maps; map drawing retains pencil, eraser, shapes, stamps, Wang terrain and tile objects.

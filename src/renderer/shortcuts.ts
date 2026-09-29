@@ -66,6 +66,7 @@ const fixedShortcutSections: ShortcutSection[] = [
       { id: 'tool-rail', label: 'Move through the focused tool rail', keys: ['Arrow Up / Down', 'Home / End'] },
       { id: 'inspector-tabs', label: 'Move through focused inspector tabs', keys: ['Arrow Left / Right', 'Home / End'] },
       { id: 'pixel-layers', label: 'Navigate sprite or map layers from a focused name', keys: ['Arrow Up / Down', 'Home / End', 'Arrow Left / Right'], scope: 'pixel', fixedReason: 'Collapsed children are skipped. Left collapses or selects the parent; Right expands or selects the first displayed child.' },
+      { id: 'illustration-outliner', label: 'Navigate illustration layers and objects from a focused name', keys: ['Arrow Up / Down', 'Home / End'], scope: 'illustration', fixedReason: 'Follows displayed rows, skipping collapsed and filtered content.' },
       { id: 'animation-frames', label: 'Select a frame in the focused animation strip', keys: ['Arrow Left / Right', 'Home / End'], scope: 'pixel' },
       { id: 'frame-duration', label: 'Edit the focused animation frame name and duration', keys: ['F2'], scope: 'pixel' },
       { id: 'rename-object', label: 'Rename the focused object in the outliner', keys: ['F2'], scope: 'illustration' },

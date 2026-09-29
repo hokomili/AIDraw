@@ -90,7 +90,7 @@ function expression(kind: 'key' | 'focus' | 'filter') {
 }
 describe('outliner rename keyboard entry and return', () => {
   it('opens F2 only for the focused object and leaves other key owners untouched', () => {
-    const setRenamingObjectId = vi.fn(); const run = runInNewContext(expression('key'), { setRenamingObjectId, object: { id: 'exact' } });
+    const setRenamingObjectId = vi.fn(); const run = runInNewContext(expression('key'), { setRenamingObjectId, object: { id: 'exact' }, navigateOutliner: vi.fn() });
     const event = { key: 'F2', defaultPrevented: false, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn() };
     for (const overrides of [{ defaultPrevented: true }, { nativeEvent: { isComposing: true } }, { altKey: true }, { ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { key: 'Enter' }]) run({ ...event, ...overrides });
     expect(setRenamingObjectId).not.toHaveBeenCalled(); expect(event.preventDefault).not.toHaveBeenCalled();

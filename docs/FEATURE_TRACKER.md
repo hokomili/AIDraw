@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Illustration layer/object names now offer source-guarded Up/Down/Home/End selection and focus in displayed order, preserving F2 rename and input ownership. Forty-five focused navigation/guide/rename checks pass; native and assistive acceptance remain deferred.
+
 Illustration object Up/Down controls retain group membership and local geometry while moving one sibling position, with canonical Undo/Redo. Shift-click selection follows displayed group, collapse and filter order within the clicked vector layer. Eleven focused callback checks pass, retaining plain/additive selection and unchanged artwork; native acceptance and feature statuses remain unchanged.
 
 Sprite/map layer-name buttons support source-guarded Up/Down/Home/End selection and focus in displayed order, plus Left/Right group disclosure and parent/child navigation. Collapsed children are skipped. Removed rows recover lost focus within the same document/asset without changing selection or taking focus from another control. Focused keyboard/lifecycle checks pass; native and assistive acceptance remain deferred, and feature row statuses are unchanged.
