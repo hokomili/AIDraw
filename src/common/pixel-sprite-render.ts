@@ -40,6 +40,11 @@ export interface DrawPixelSpriteRegionOptions {
   skipPixel?: (cel: PixelCel, x: number, y: number, index: number) => boolean;
 }
 
+export interface DrawPixelSpriteSampledRegionOptions extends DrawPixelSpriteRegionOptions {
+  /** Existing thumbnail sampling uses each output cell's start instead of its center. */
+  sampleAt?: 'center' | 'start';
+}
+
 function assertRegion(source: PixelSpriteRegion): void {
   if (![source.x, source.y, source.width, source.height].every(Number.isFinite) || source.width <= 0 || source.height <= 0) {
     throw new RangeError('Pixel sprite source rectangles must use finite positive geometry.');
@@ -191,13 +196,14 @@ export function drawPixelSpriteSampledRegion(
   source: PixelSpriteRegion,
   outputWidth: number,
   outputHeight: number,
-  options: DrawPixelSpriteRegionOptions = {},
+  options: DrawPixelSpriteSampledRegionOptions = {},
 ): void {
   assertRegion(source);
   if (!Number.isSafeInteger(outputWidth) || outputWidth < 1 || !Number.isSafeInteger(outputHeight) || outputHeight < 1 || !Number.isSafeInteger(outputWidth * outputHeight)) throw new RangeError('Sprite sample dimensions must be positive safe integers.');
   const opacityMultiplier = options.opacityMultiplier ?? 1;
   if (!Number.isFinite(opacityMultiplier) || opacityMultiplier < 0 || opacityMultiplier > 1) throw new RangeError('Pixel sprite opacity multiplier must be between zero and one.');
   const colors = pixelFramePaletteOverride(sprite, frameId) ?? palette;
+  const sampleOffset = options.sampleAt === 'start' ? 0 : 0.5;
   context.save();
   try {
     context.imageSmoothingEnabled = false;
@@ -208,12 +214,12 @@ export function drawPixelSpriteSampledRegion(
       context.globalCompositeOperation = layer.blendMode === 'normal' ? 'source-over' : layer.blendMode;
       const rowChunks = new Map<number, Uint8Array | undefined>(); let previousChunkY: number | undefined;
       for (let y = 0; y < outputHeight; y += 1) {
-        const sourceY = Math.floor(source.y + (y + 0.5) * source.height / outputHeight);
+        const sourceY = Math.floor(source.y + (y + sampleOffset) * source.height / outputHeight);
         if (sourceY < 0 || sourceY >= sprite.height) continue;
         const chunkY = Math.floor(sourceY / 32);
         if (chunkY !== previousChunkY) { rowChunks.clear(); previousChunkY = chunkY; }
         for (let x = 0; x < outputWidth; x += 1) {
-          const sourceX = Math.floor(source.x + (x + 0.5) * source.width / outputWidth);
+          const sourceX = Math.floor(source.x + (x + sampleOffset) * source.width / outputWidth);
           if (sourceX < 0 || sourceX >= sprite.width) continue;
           const chunkX = Math.floor(sourceX / 32);
           if (!rowChunks.has(chunkX)) {

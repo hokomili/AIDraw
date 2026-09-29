@@ -18,6 +18,8 @@ Sprite fit may reduce below one screen pixel per source pixel and further zoom-o
 
 ### Bounded sprite preview sampling primitive
 
+Region and whole-sprite thumbnails reuse the same row-bounded sampler with their established start-of-output-cell sample positions. The live canvas retains center sampling. Thumbnail clearing, nominal clipping, frame palettes, links and layer compositing stay intact; context restoration also runs on errors.
+
 A shared nearest-neighbor sampler composites destination-pixel centers directly, preserving existing visible-layer/link/palette/opacity/blend and editor tint/replay hooks. It performs work over the requested output samples and retains decoded chunks for only the current source chunk row of one layer. It creates no full-source bitmap. Destination geometry must be positive safe integers and the destination transform integer aligned. The later fractional-zoom increment below integrates this primitive into the sprite canvas.
 
 ### Sprite wrap-preview opacity
@@ -1193,3 +1195,5 @@ September 29 sprite fractional zoom: four fit/zoom controls fail on predecessor 
 September 29 replay mask identity: five sprite cases fail on predecessor 87a64aa, and two map-key collision cases fail on its unchanged key helper during correction. Fourteen focused checks pass, including exact active-frame pixels, set/region foreign-asset isolation, zero/one/transitive links, mask union, disabled replay, malformed-link refusal, source preservation, colon-bearing map/layer pairs and existing illustration masks. Typecheck, targeted lint, portability (902 tracked + one new file), and diff checks pass. This is source mask/compositor evidence, not native timed-replay acceptance.
 
 September 29 linked exposure writes: six new direct/transitive and whole-transaction refusal cases fail on predecessor 8d2238f; four source-edit/unlink controls already pass. Twenty-two focused reducer/animation/native-callback checks pass after correction, retaining real schema/migration, visible linked pixels, source preservation and exact artwork Undo/Redo. Typecheck, targeted lint, portability (903 tracked + one new file), and diff checks pass. Served help/discovery descriptions and MCP documentation now explain the source-cel rule. This is core/handler evidence, not a new installed or vendor-client acceptance result.
+
+September 29 thumbnail sampler reuse: 21 existing focused sampler/bitmap/frame-thumbnail checks pass after replacing the full-lifetime decoded-chunk reader with the shared one-chunk-row cache. Exact thumbnail sample positions, clipped borders, links, palettes, nested opacity and lifecycle results remain. Typecheck, targeted lint, portability (904 tracked), and diff checks pass. This reduces retained decoded-source reachability by design, without a measured heap/frame-time or native acceptance claim; no predecessor defect count is assigned to this resource improvement.

@@ -1,13 +1,10 @@
 import {
-  pixelFramePaletteOverride,
-  createPixelCelReader,
   decodePixelChunk,
-  pixelCelForFrame,
   type PixelCel,
   type PixelDocument,
   type PixelSprite,
 } from '@aidraw/core';
-import { drawPixelSpriteRegion, pixelSpriteRegionPlan, type PixelSpriteRegion } from '../../common/pixel-sprite-render';
+import { drawPixelSpriteRegion, drawPixelSpriteSampledRegion, pixelSpriteRegionPlan, type PixelSpriteRegion } from '../../common/pixel-sprite-render';
 import { isWritableSpriteLayer } from '../../common/sprite-layer-access';
 
 export function recordValues<T>(value: unknown): T[] {
@@ -90,30 +87,10 @@ export function drawSpriteRegionThumbnail(
   if (!Number.isInteger(outputWidth) || outputWidth < 1 || !Number.isInteger(outputHeight) || outputHeight < 1) throw new Error('Sprite thumbnail dimensions must be positive integers.');
   if (![source.x, source.y, source.width, source.height].every(Number.isInteger) || source.width < 1 || source.height < 1) throw new Error('Sprite thumbnail source rectangles must use positive integer geometry.');
   context.save();
-  context.clearRect(0, 0, outputWidth, outputHeight);
-  context.imageSmoothingEnabled = false;
-  const colors = pixelFramePaletteOverride(sprite, frameId) ?? palette;
-  for (const { layer, opacity } of visibleSpriteLayers(sprite)) {
-    if (layer.type !== 'pixel') continue;
-    const cel = pixelCelForFrame(sprite, layer.id, frameId);
-    if (!cel) continue;
-    const read = createPixelCelReader(cel);
-    context.globalAlpha = opacity;
-    context.globalCompositeOperation = layer.blendMode === 'normal' ? 'source-over' : layer.blendMode;
-    for (let y = 0; y < outputHeight; y += 1) {
-      const sourceY = source.y + Math.min(source.height - 1, Math.floor(y * source.height / outputHeight));
-      if (sourceY < 0 || sourceY >= sprite.height) continue;
-      for (let x = 0; x < outputWidth; x += 1) {
-        const sourceX = source.x + Math.min(source.width - 1, Math.floor(x * source.width / outputWidth));
-        if (sourceX < 0 || sourceX >= sprite.width) continue;
-        const index = read(sourceX, sourceY);
-        if (!index) continue;
-        context.fillStyle = colors[index]?.color ?? '#ff00ff';
-        context.fillRect(x, y, 1, 1);
-      }
-    }
-  }
-  context.restore();
+  try {
+    context.clearRect(0, 0, outputWidth, outputHeight);
+    drawPixelSpriteSampledRegion(context, sprite, frameId, palette, source, outputWidth, outputHeight, { invalidChunk: 'skip', sampleAt: 'start' });
+  } finally { context.restore(); }
 }
 
 export interface SpriteRegionBitmap {
