@@ -2302,11 +2302,16 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
 
   const selectAnimationTag = (tagId?: string) => {
     const current = currentTimelineSprite();
-    if (!current) return;
+    const wasPlaying = readPlaying();
+    if (!current || wasPlaying === undefined) return;
     const tag = tagId ? current.tags.find((entry) => entry.id === tagId) : undefined;
     if (tagId && !tag) return;
     frameActions.supersede();
     void cancelGesture();
+    // Retire the old range timer before a queued tick can overwrite this choice.
+    // A fresh play intent also restarts a reselected range at its full duration.
+    pauseFramePlayback(false);
+    if (wasPlaying) setPlaying(true);
     if (!tag) { setSelectedTagSelection(undefined); return; }
     setSelectedTagSelection({ documentId: document.id, spriteId: current.id, tagId: tag.id });
     setPlayDirection(tag.direction === 'reverse' ? -1 : 1);

@@ -45,10 +45,11 @@ function evaluate(expression: string, context: Record<string, unknown>): any {
 function fixture() {
   const sprite = createPixelSprite('Sprite', 1, 1); const original = sprite.frames[sprite.frameIds[0]];
   sprite.frameIds = ['a', 'b']; sprite.frames = Object.fromEntries(sprite.frameIds.map((id) => [id, { ...original, id, durationMs: 100 }]));
-  const context: Record<string, any> = { sprite, selectedTagId: undefined, pingPong: false, framePlaybackTimer: { current: undefined },
+  const context: Record<string, any> = { document: { id: 'document-a' }, sprite, selectedTagId: undefined, pingPong: false, framePlaybackTimer: { current: undefined },
     window: { setTimeout, clearTimeout }, pixelAnimationFrames, animationAdvisoryDirection, spritePlaybackStep, useCallback: memo,
     frameActions: { supersede: vi.fn(), isCurrent: () => true }, cancelGesture: vi.fn(async () => undefined),
   };
+  context.setSelectedTagSelection = (selection: { tagId: string } | undefined) => { context.selectedTagId = selection?.tagId; };
   let scope = 'document-a/sprite'; let previous: unknown[] | undefined; let cleanup: (() => void) | undefined;
   const Render = () => {
     hooks.cursor = 0; const timeline = useSpriteTimeline(scope, sprite.frameIds);
@@ -59,12 +60,42 @@ function fixture() {
       cleanup?.(); previous = next; cleanup = evaluate(effect, { ...context })();
     }
     const snapshot = { ...context }; snapshot.pauseFramePlayback = evaluate(declarations.get('pauseFramePlayback')!, snapshot);
-    return { ...timeline, click: evaluate(declarations.get('toggleFramePlayback')!, snapshot), pause: snapshot.pauseFramePlayback };
+    snapshot.currentTimelineSprite = () => timeline.readPlaying() === undefined ? undefined : context.sprite;
+    return { ...timeline, click: evaluate(declarations.get('toggleFramePlayback')!, snapshot), pause: snapshot.pauseFramePlayback,
+      selectTag: evaluate(declarations.get('selectAnimationTag')!, snapshot) as (id?: string) => void };
   };
   return { render: Render, context, setScope: (next: string) => { scope = next; }, advance: (ms: number) => { vi.advanceTimersByTime(ms); return Render(); } };
 }
 
 describe('sprite playback transport intent', () => {
+  it('retires the old tag timer immediately before repaint can overwrite a new one-frame tag', () => {
+    const f = fixture(); f.context.sprite.tags = [{ id: 'still', name: 'Still', fromFrameId: 'a', toFrameId: 'a', direction: 'forward', color: '#ffffff' }];
+    const timeouts = vi.spyOn(f.context.window, 'setTimeout');
+    f.render().click(); const view = f.render(); vi.advanceTimersByTime(40); view.selectTag('still');
+    (timeouts.mock.calls[0][0] as () => void)();
+    vi.advanceTimersByTime(60); expect(f.render()).toMatchObject({ frameId: 'a', playing: true }); expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('gives an explicitly reselected range its full first-frame duration', () => {
+    const f = fixture(); f.context.sprite.tags = [{ id: 'loop', name: 'Loop', fromFrameId: 'a', toFrameId: 'b', direction: 'forward', color: '#ffffff' }];
+    f.render().selectTag('loop'); f.render().click(); const view = f.render(); vi.advanceTimersByTime(40);
+    view.selectTag('loop'); f.render(); expect(f.advance(60).frameId).toBe('a'); expect(f.advance(40).frameId).toBe('b');
+  });
+
+  it('retains Pause when selecting a reverse tag and clears a playing range from the displayed frame', () => {
+    const f = fixture(); f.context.sprite.tags = [{ id: 'reverse', name: 'Reverse', fromFrameId: 'a', toFrameId: 'b', direction: 'reverse', color: '#ffffff' }];
+    f.render().selectTag('reverse'); expect(f.render()).toMatchObject({ frameId: 'b', playing: false, playDirection: -1 }); expect(vi.getTimerCount()).toBe(0);
+    f.render().click(); const view = f.render(); vi.advanceTimersByTime(40); view.selectTag();
+    expect(f.render()).toMatchObject({ frameId: 'b', playing: true }); expect(f.context.selectedTagId).toBeUndefined();
+    expect(f.advance(60).frameId).toBe('b'); expect(f.advance(40).frameId).toBe('a');
+  });
+
+  it('does not let a retired tag control stop another visit’s transport', () => {
+    const f = fixture(); const old = f.render(); f.setScope('document-b/sprite'); f.render().click(); f.render();
+    const cancellations = f.context.cancelGesture.mock.calls.length; old.selectTag();
+    expect(f.render().playing).toBe(true); expect(vi.getTimerCount()).toBe(1); expect(f.context.cancelGesture).toHaveBeenCalledTimes(cancellations);
+    expect(f.advance(100).frameId).toBe('b');
+  });
   it('honors Play then Pause before repaint', () => {
     const f = fixture(); const view = f.render(); view.click(); view.click();
     expect(f.render().playing).toBe(false); expect(vi.getTimerCount()).toBe(0);

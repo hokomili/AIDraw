@@ -8,7 +8,7 @@ Sprite drawing and individual cel exposure edits require visible, unlocked layer
 
 The animation frame strip shows up to 64 frames around the current selection. Page buttons select the first frame on the adjacent page; Left/Right and Home/End navigate the full animation and keep keyboard focus on the selected frame. F2 opens that frame's name and duration. On the focused sprite canvas, Page Up/Page Down selects the previous/next frame and pauses preview without moving keyboard focus. Add, Alt-Add (linked cels), Duplicate, Delete, Move, cel linking and frame palette controls wait for a pending frame edit to finish; you can still select another frame while waiting. Move, Delete and page controls keep keyboard focus when they reach a boundary; page controls remain available after use if the animation shrinks.
 
-The animation tag strip also shows up to 64 tags per page. Its page buttons and Left/Right or Home/End keys browse tags without changing the preview selection; Enter/Space selects the focused tag, and F2 edits that exact tag.
+The animation tag strip also shows up to 64 tags per page. Its page buttons and Left/Right or Home/End keys browse tags without changing the preview selection; Enter/Space selects the focused tag, and F2 edits that exact tag. Selecting or reselecting a tag starts its entry frame for the full duration while preserving Play/Pause.
 
 Tag range editing uses inclusive start/end frame numbers. Unfinished numbers stay visible until corrected; if frames are reordered, added or removed during a range edit, Reset frame range reloads the original endpoint IDs at their current positions before another save.
 
