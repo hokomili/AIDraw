@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Palette-swatch removal focus
+
+The indexed palette tracks focus within its swatch grid. If a palette edit removes that exact node and focus falls to the body, the current selected tab stop is focused and revealed with nearest scrolling. Selection changes alone and focus moved elsewhere do not trigger recovery; deliberate blur clears ownership. This only restores presentation focus and does not change the selected paint index or canonical palette.
+
 ### Animation-tag removal focus
 
 The tag strip tracks its focused button and restores focus only when that exact node is removed and the browser leaves focus on the body. A remaining roving tab stop is preferred; after the last tag disappears, the existing Add tag control is used. Recovery reveals the target with nearest scrolling and never selects a tag or changes preview. Focus in another control and deliberate blur stay untouched. The strip instance persists through an empty tag list while rendering no empty toolbar, and each sprite owns a separate instance.
@@ -732,3 +736,6 @@ September 29 All documents focus-leave dismissal: 38 distinct focused workspace-
 
 
 September 29 Export focus ownership: 31 distinct focused export-menu/popover checks plus typecheck/lint pass. Three predecessor cases reproduce delayed rather than opening focus, absent focus-leave dismissal and interception of external Escape; internal/replaced-opening control already passes. The fixture now models attached menu/trigger/wrapper refs and queued animation frames. The final focus boundary includes the trigger to avoid blur-before-click reopening; its toggle control passes. Existing reviewed document, current settings, pending requests and import-picker checks remain intact. Native focus/Tab/select/popup/event timing and export dialog acceptance remain deferred.
+
+
+September 29 palette-swatch removal focus: 38 focused palette focus/control/keyboard checks plus typecheck/lint pass. One predecessor case reproduces absent recovery after the focused swatch is removed; three other-focus/blur/surviving-swatch controls already pass. Existing direct-component control/keyboard fixtures now provide refs and inert layout effects; the dedicated focus fixture owns modeled node/effect assertions. Native focus/removal/scroll and assistive acceptance remain deferred.

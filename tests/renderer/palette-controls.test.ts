@@ -2,7 +2,7 @@ import { Children, createElement, isValidElement, type ReactElement, type ReactN
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFile } from "node:fs/promises";
 import type { PaletteEntry } from "@aidraw/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   PALETTE_USAGE_REVIEW_LIMIT,
@@ -10,6 +10,8 @@ import {
   PaletteSwatch,
   type PaletteControlsProps,
 } from "../../src/renderer/components/PaletteControls";
+
+vi.mock('react', async (original) => ({ ...await original<typeof import('react')>(), useRef: (current: unknown) => ({ current }), useLayoutEffect: () => undefined }));
 
 function descendantElements(node: ReactNode): ReactElement[] {
   if (!isValidElement(node)) return [];

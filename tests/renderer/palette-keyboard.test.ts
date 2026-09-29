@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { PaletteControls, PaletteSwatch, type PaletteControlsProps } from '../../src/renderer/components/PaletteControls';
 import { paletteNavigationIndex } from '../../src/renderer/palette-navigation';
 
+vi.mock('react', async (original) => ({ ...await original<typeof import('react')>(), useRef: (current: unknown) => ({ current }), useLayoutEffect: () => undefined }));
+
 function elements(node: ReactNode): ReactElement<Record<string, any>>[] {
   const result: ReactElement<Record<string, any>>[] = []; Children.forEach(node, (child) => { if (isValidElement<Record<string, any>>(child)) { result.push(child); result.push(...elements(child.props.children)); } }); return result;
 }

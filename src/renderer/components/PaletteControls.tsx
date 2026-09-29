@@ -1,4 +1,4 @@
-import type { CSSProperties, KeyboardEventHandler, KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEventHandler, type KeyboardEvent } from "react";
 import type { PaletteEntry } from "@aidraw/core";
 import {
   ArrowDown,
@@ -119,6 +119,18 @@ export function PaletteControls({
   onReplaceAndDelete,
 }: PaletteControlsProps) {
   const selectedIndex = paletteSelectionIndex(storedIndex, palette.length);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const focusedSwatch = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (focusedSwatch.current && !focusedSwatch.current.isConnected && document.activeElement === document.body) {
+      const target = gridRef.current?.querySelector<HTMLButtonElement>('.palette-swatch[tabindex="0"]');
+      focusedSwatch.current = null;
+      if (target?.isConnected) {
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    }
+  }, [palette, selectedIndex]);
   const selected = palette[selectedIndex] ?? palette[0];
   if (!selected) return null;
   const effectiveReplacementIndex = replacementIndex === selectedIndex || replacementIndex >= palette.length
@@ -174,7 +186,9 @@ export function PaletteControls({
         <button type="button" aria-disabled={filePending} onClick={onExportGpl} title="Export GIMP palette; transparent index 0 is omitted" aria-label="Export GIMP GPL palette; transparent index 0 is omitted"><Download /><span>GPL</span></button>
       </div>
 
-      <div className="palette-grid" role="group" aria-label="Indexed palette colors" aria-description="Use arrow keys to choose a color. Home and End choose the first and last colors.">
+      <div ref={gridRef} className="palette-grid" role="group" aria-label="Indexed palette colors" aria-description="Use arrow keys to choose a color. Home and End choose the first and last colors."
+        onFocus={(event) => { focusedSwatch.current = event.target as HTMLElement; }}
+        onBlur={(event) => { if ((event.target as HTMLElement).isConnected) focusedSwatch.current = null; }}>
         {palette.map((entry, entryIndex) => (
           <PaletteSwatch
             key={entry.id}
