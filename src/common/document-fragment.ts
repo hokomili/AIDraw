@@ -3,6 +3,7 @@ import {
   CanvasOperationSchema,
   HUMAN_ACTOR,
   createId,
+  generatedEntityName,
   nowIso,
   type AIDrawDocument,
   type CanvasOperation,
@@ -330,7 +331,7 @@ function pixelImportOperations(document: PixelDocument, fragment: Extract<AIDraw
   for (const source of [...fragment.pixelAssets].sort((left, right) => order[left.type] - order[right.type])) {
     const asset = structuredClone(source);
     asset.id = ids.get(source.id)!;
-    asset.name = `${asset.name} copy`;
+    asset.name = generatedEntityName(asset.name, { suffix: ' copy' });
     asset.revision = 0;
     remapSpritePalette(asset, mapping);
     if (asset.type === 'tileset') {

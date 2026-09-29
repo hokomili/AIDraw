@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Copied checkpoint and pixel-asset names
+
+Checkpoint illustration layer copies and imported pixel-fragment assets bound their generated names while preserving the checkpoint/copy suffix. Sprite, tileset and map dependency IDs still remap together; source names, artwork, palettes and target-branch Undo remain unchanged. Pixel checkpoint merges share the fragment planner.
+
 ### Animation keyframe names
 
 Capture and canvas pose-drag keyframes abbreviate a long source object name while retaining the exact time suffix. New and existing keyframes keep their IDs, pose, time, attribution/easing behavior and Undo. The authored object name and base geometry remain unchanged.
@@ -1029,3 +1033,6 @@ September 29 duplicate/join/split names: eleven of fourteen new cases fail on pr
 
 
 September 29 animation keyframe names: twelve of sixteen new cases fail on predecessor b7357d1; four ordinary controls already pass. Twenty-nine focused checks pass across the new capture/drag cases, source-ownership checks (now using real transaction schema admission) and core animation cases. Both new and updated keyframes exercise long ASCII/two Unicode boundaries, canonical migration, pose-content Undo, unchanged base objects and drag lock/capture release. Typecheck, targeted lint and portability pass (883 tracked + one new file). Production handlers run in process with captured gestures; this is not native gesture, focus or lock-transport acceptance.
+
+
+September 29 copied asset names: nine of twelve new cases fail on predecessor 5850927; three ordinary controls already pass. Twenty-one focused checks pass across the new illustration checkpoint and pixel fragment/checkpoint cases plus existing checkpoint/fragment checks. Maximum ASCII/two Unicode boundaries, complete sprite→tileset→map remapping, exact cel bytes, unchanged source, canonical migration and target artwork/asset/palette Undo are exercised. Typecheck, targeted lint and portability pass (884 tracked + one new file). These are in-process planners; clipboard/native dialogs and public transport remain outside the result.

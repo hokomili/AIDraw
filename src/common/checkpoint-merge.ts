@@ -1,6 +1,7 @@
 import {
   HUMAN_ACTOR,
   createId,
+  generatedEntityName,
   nowIso,
   type AIDrawDocument,
   type CanvasOperation,
@@ -69,7 +70,7 @@ function illustrationMergeOperations(target: IllustrationDocument, source: Illus
     assetIds.set(id, next.id); operations.push({ kind: 'asset.add', asset: next });
   }
   for (const sourceLayer of layers) {
-    const layer = structuredClone(sourceLayer); layer.id = layerIds.get(sourceLayer.id)!; layer.name = `${sourceLayer.name} · checkpoint`; layer.revision = 0; layer.createdAt = timestamp; layer.updatedAt = timestamp; layer.createdBy = HUMAN_ACTOR.id;
+    const layer = structuredClone(sourceLayer); layer.id = layerIds.get(sourceLayer.id)!; layer.name = generatedEntityName(sourceLayer.name, { suffix: ' · checkpoint' }); layer.revision = 0; layer.createdAt = timestamp; layer.updatedAt = timestamp; layer.createdBy = HUMAN_ACTOR.id;
     layer.parentId = sourceLayer.parentId ? layerIds.get(sourceLayer.parentId) : undefined;
     layer.maskLayerId = sourceLayer.maskLayerId ? layerIds.get(sourceLayer.maskLayerId) : undefined;
     if (layer.type === 'group') layer.childIds = [];
