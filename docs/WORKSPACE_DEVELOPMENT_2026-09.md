@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Illustration object sibling reorder
+
+Object Up/Down controls move one position among siblings in the outliner's established order. Group children retain their parent, local transforms, subtree and flat storage positions; root moves skip stored descendants. Boundary controls disable at the first/last sibling. Plans are indexed once per document snapshot and dispatch through the existing revision-bound transaction route.
+
 ### Displayed illustration range selection
 
 Shift-click ranges follow the object name buttons currently displayed in the clicked vector layer, preserving nested group order and excluding collapsed or filtered rows. If the previous anchor is unavailable, selection falls back to the clicked object. Ctrl/Cmd addition and plain-click behavior remain unchanged; selection does not mutate artwork.
@@ -1137,3 +1141,5 @@ September 29 layer group keyboard navigation: 38 focused callback/guide checks p
 September 29 layer-list removal focus: 57 focused checks pass across 11 new focus-lifecycle cases, the 31 layer keyboard cases and 15 existing map-object rendering/editing checks. Focus-only recovery covers current selection, adjacent/last rows, removed quick actions, one-time retirement, deliberate blur, other-control focus, document/asset changes and missing/disconnected targets. The hook runs unconditionally before the empty-asset return. Typecheck passes; the test hook was placed in a named component harness after the initial hook-rule lint refusal, then targeted lint/portability (892 tracked + two new files) and diff checks pass. These are source lifecycle observations, with native and assistive acceptance still deferred.
 
 September 29 illustration range selection: seven new grouped/collapsed/filtered/reverse/additive/unavailable-anchor cases fail on predecessor b74c575; four existing-policy controls pass. All 11 callback checks pass after deriving the range from displayed authored objects in the clicked vector layer. Canonical source remains unchanged. Typecheck caught a test-only optional modifier property type, corrected before passing; targeted lint, portability (894 tracked + one new file), and diff checks pass. Actual native input remains deferred.
+
+September 29 illustration sibling reorder: ten of 12 new control cases fail on predecessor 007faed, including ungrouped children, unchanged visible root order and incorrect child boundary controls; two root boundary controls pass. Forty-two focused checks pass after correction, including the existing 30 inspector/source-selection cases. Real schema/reducer/migration and exact artwork Undo/Redo cover transformed parents, nested subtrees and root ordering. The first post-fix run caught a test comparator that incorrectly expected Undo to remove activity/dirty metadata; the comparator now excludes only normal transaction bookkeeping. Typecheck, targeted lint, portability (895 tracked + two new files), and diff checks pass. Native interaction remains deferred.

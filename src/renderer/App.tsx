@@ -14,6 +14,7 @@ import { colorWithOpacity } from "../common/color";
 import { applyPixelDeletionSelection } from "./pixel-deletion-selection";
 import { planIllustrationObjectDuplicate } from "../common/illustration-duplicate";
 import { illustrationObjectDeletionOrder } from "../common/illustration-deletion";
+import { planIllustrationObjectSiblingMoves } from "../common/illustration-object-order";
 import { isMapCanvasTool } from "./map-tool-availability";
 import { CopyTextButton } from './components/CopyTextButton';
 import {
@@ -2292,6 +2293,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
   }, [renamingObjectId]);
   const [draggedObjectId, setDraggedObjectId, currentDraggedObjectId] = useSourceDrag<string>(JSON.stringify([document.id, document.revision]));
   const selectionAnchor = useRef<string | undefined>(undefined);
+  const objectSiblingMoves = useMemo(() => planIllustrationObjectSiblingMoves(document), [document]);
   const selectedLayer = selected ? document.layers[selected] : undefined;
   const selectedLayerDescendants = selectedLayer ? layerTreeDescendants(document.layers, selectedLayer.id) : new Set<string>();
   const normalizedQuery = query.trim().toLocaleLowerCase();
@@ -2527,7 +2529,8 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
             if (normalizedQuery && !objectMatches(objectId)) return null;
             const nextPath = new Set(path);
             nextPath.add(objectId);
-            const layerIndex = layer.objectIds.indexOf(object.id);
+            const moveUp = objectSiblingMoves.get(object.id)?.up;
+            const moveDown = objectSiblingMoves.get(object.id)?.down;
             const isGroup = object.type === "group";
             const isCollapsed = collapsedIds.has(object.id);
             const ObjectIcon =
@@ -2667,9 +2670,9 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                     <button
                       type="button"
                       title="Move object up"
-                      disabled={layerIndex >= layer.objectIds.length - 1}
+                      disabled={!moveUp}
                       onClick={() =>
-                        moveObject(object, layer.id, layerIndex + 1)
+                        moveUp && void apply(`Move ${object.name}`, [moveUp])
                       }
                     >
                       <ArrowUp size={11} />
@@ -2677,9 +2680,9 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                     <button
                       type="button"
                       title="Move object down"
-                      disabled={layerIndex <= 0}
+                      disabled={!moveDown}
                       onClick={() =>
-                        moveObject(object, layer.id, layerIndex - 1)
+                        moveDown && void apply(`Move ${object.name}`, [moveDown])
                       }
                     >
                       <ArrowDown size={11} />
