@@ -8,7 +8,11 @@ import { describe, expect, it, vi } from 'vitest';
 const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('PixelCanvas.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 function callback(name: string, context: Record<string, unknown>): (...args: any[]) => Promise<void> {
-  let expression = ''; const visit = (node: ts.Node) => { if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === name) expression = node.initializer!.getText(parsed); ts.forEachChild(node, visit); }; visit(parsed);
+  let expression = ''; const visit = (node: ts.Node) => {
+    if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === name) expression = node.initializer!.getText(parsed);
+    if (name === 'eyedropper' && ts.isIfStatement(node) && node.expression.getText(parsed) === "tool === 'eyedropper' && sprite && activeFrameId") expression = `() => ${node.thenStatement.getText(parsed)}`;
+    ts.forEachChild(node, visit);
+  }; visit(parsed);
   if (!expression) throw new Error(`Missing callback ${name}`);
   return runInNewContext(`(${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText.replace(/^const action = /, '').trim().replace(/;$/, '')})`, context);
 }
@@ -26,6 +30,20 @@ function fixture(override = true, index = 1) {
 }
 
 describe('frame palette action admission', () => {
+  it.each(['#abcdef', '#12345680'])('shows the sampled frame override RGB %s while preserving its raw index', async (color) => {
+    const f = fixture(); f.sprite.paletteOverrides[f.activeFrameId][1].color = color;
+    const before = structuredClone(f.document); const setPixelIndex = vi.fn(); const setColor = vi.fn();
+    await callback('eyedropper', { ...f, spritePoint: { x: 3, y: 4 }, pixelAt: () => 1, setPixelIndex, useEditorStore: { getState: () => ({ setColor }) }, pixelFramePaletteOverride })();
+    expect(setPixelIndex).toHaveBeenCalledWith(1); expect(setColor).toHaveBeenCalledWith(color.slice(0, 7));
+    expect(f.document).toEqual(before); expect(f.apply).not.toHaveBeenCalled();
+  });
+
+  it('samples the document color when the active frame has no override', async () => {
+    const f = fixture(false); const setPixelIndex = vi.fn(); const setColor = vi.fn();
+    await callback('eyedropper', { ...f, spritePoint: { x: 3, y: 4 }, pixelAt: () => 2, setPixelIndex, useEditorStore: { getState: () => ({ setColor }) }, pixelFramePaletteOverride })();
+    expect(setPixelIndex).toHaveBeenCalledWith(2); expect(setColor).toHaveBeenCalledWith(f.document.palette[2].color.slice(0, 7));
+  });
+
   it.each(['00', '80', 'ff'])('retains existing %s alpha during frame RGB edits', async (alpha) => {
     const f = fixture(); f.sprite.paletteOverrides[f.activeFrameId][1].color = '#112233' + alpha;
     await f.change('#112233'); expect(f.apply).not.toHaveBeenCalled();

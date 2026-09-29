@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+The sprite eyedropper now displays the active frame override’s RGB while retaining its sampled palette index. Two predecessor source failures and 30 focused passing checks retain the document-palette fallback and canonical state. Native/compositor acceptance and feature statuses remain unchanged.
+
 GIF pixel import now reports repeat-policy loss and its existing 100 ms missing/zero-delay fallback, with explicit refusal above the canonical frame-duration ceiling. Five predecessor import regressions and 86 focused passing checks cover exact controls, retained bytes/pixels and Buffer/Uint8Array inspection. Feature statuses and broader acceptance remain unchanged.
 
 APNG pixel import now reports discarded finite repeat limits and normalized delays, retaining source bytes, and explicitly refuses frames beyond the existing 60,000 ms limit. Five predecessor regressions and 89 passing focused checks cover timing, exact controls, bytes and pixels. Feature status and native/producer acceptance remain unchanged.

@@ -1716,7 +1716,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (tool === 'eyedropper' && sprite && activeFrameId) {
       const value = pixelAt(sprite, activeFrameId, spritePoint.x, spritePoint.y);
       setPixelIndex(value);
-      const color = document.palette[value]?.color;
+      const color = (pixelFramePaletteOverride(sprite, activeFrameId) ?? document.palette)[value]?.color;
       if (color) useEditorStore.getState().setColor(color.slice(0, 7));
       return;
     }
