@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createIllustrationDocument, createPixelDocument, HUMAN_ACTOR, IDENTITY_TRANSFORM, nowIso, writePixels, type ShapeObject } from '@aidraw/core';
 import { decompressFrames, parseGIF } from 'gifuct-js';
+import UPNG from 'upng-js';
 import { exportDocument } from '../../src/main/export-document';
 
 function pixelFixture(opacity = 0.75, transparent = false) {
@@ -30,6 +31,53 @@ function illustrationFixture() {
 }
 
 function decode(bytes: Uint8Array) { return decompressFrames(parseGIF(Uint8Array.from(bytes).buffer), true); }
+function encodedGifDelays(bytes: Uint8Array) { return parseGIF(Uint8Array.from(bytes).buffer).frames.flatMap((frame) => 'gce' in frame ? [frame.gce.delay * 10] : []); }
+
+describe('GIF export fidelity feedback', () => {
+  it.each([1, 17])('reports the encoded rounding of a %s ms sprite frame and retains APNG timing', async (durationMs) => {
+    const { document, sprite, cel } = pixelFixture(1);
+    sprite.frames[sprite.frameIds[0]].durationMs = durationMs;
+    const gif = await exportDocument(document, 'gif');
+    expect(encodedGifDelays(gif.data)).toEqual([durationMs === 1 ? 0 : 20]);
+    expect(gif.report.warnings).toContainEqual(expect.stringMatching(/GIF rounded 1 frame delay.*10 ms/));
+    if (durationMs === 1) expect(gif.report.warnings.join(' ')).toMatch(/0 ms.*viewers/);
+    // UPNG emits a static PNG for one frame; use a real animation for timing.
+    sprite.frameIds.push('apng-control');
+    sprite.frames['apng-control'] = { ...sprite.frames[sprite.frameIds[0]], id: 'apng-control', durationMs: 100 };
+    sprite.cels['apng-control-cel'] = { ...structuredClone(cel), id: 'apng-control-cel', frameId: 'apng-control', chunks: {} };
+    writePixels(sprite.cels['apng-control-cel'], [{ x: 0, y: 0, index: 2 }]);
+    const apng = await exportDocument(document, 'apng');
+    expect(UPNG.decode(Uint8Array.from(apng.data).buffer).frames.map((frame) => frame.delay)).toEqual([durationMs, 100]);
+    expect(apng.report.warnings).not.toContainEqual(expect.stringMatching(/GIF/));
+    expect(sprite.frames[sprite.frameIds[0]].durationMs).toBe(durationMs);
+  });
+
+  it('reports illustration sample rounding alongside its existing rasterization message', async () => {
+    const document = illustrationFixture(); document.animation.framesPerSecond = 24;
+    const gif = await exportDocument(document, 'gif');
+    expect(encodedGifDelays(gif.data)).toEqual([40, 40, 40]);
+    expect(gif.report.warnings[0]).toMatch(/Rasterized 3 illustration frames/);
+    expect(gif.report.warnings).toContainEqual(expect.stringMatching(/GIF rounded 3 frame delays.*10 ms/));
+  });
+
+  it.each(['sprite', 'illustration'] as const)('reports the quantized %s color and opacity limitations', async (kind) => {
+    const document = kind === 'sprite' ? pixelFixture().document : illustrationFixture();
+    const gif = await exportDocument(document, 'gif');
+    expect(gif.report.warnings).toContainEqual(expect.stringMatching(/GIF.*quantiz.*partial opacity.*APNG/));
+  });
+
+  it('keeps exact eligible tag output free of unrelated rounding and quantization warnings', async () => {
+    const { document, sprite, cel } = pixelFixture(1);
+    sprite.frames[sprite.frameIds[0]].durationMs = 17;
+    sprite.frameIds.push('exact-frame');
+    sprite.frames['exact-frame'] = { ...sprite.frames[sprite.frameIds[0]], id: 'exact-frame', durationMs: 120 };
+    sprite.cels['exact-cel'] = { ...structuredClone(cel), id: 'exact-cel', frameId: 'exact-frame' };
+    sprite.tags = [{ id: 'exact', name: 'Exact', fromFrameId: 'exact-frame', toFrameId: 'exact-frame', direction: 'forward', color: '#ff0000' }];
+    const gif = await exportDocument(document, 'gif', { animationTagId: 'exact' });
+    expect(encodedGifDelays(gif.data)).toEqual([120]);
+    expect(gif.report.warnings).toEqual(['Exported animation tag “Exact” using forward playback.']);
+  });
+});
 
 describe('GIF quantized palette transparency', () => {
   it('retains every visible quantized sprite color when the palette has no transparent entry', async () => {

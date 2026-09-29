@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+GIF reports now disclose actual frame-delay rounding and quantized color/opacity limits. Five predecessor warning failures and 46 focused passing exporter/palette checks cover raw GIF timing fields, APNG timing controls and exact-tag output. Existing encoded bytes and palette-cycle timing refusal remain unchanged.
+
 Quantized sprite and illustration GIF exports now use the actual transparent palette entry, preserving visible slot-zero colors in opaque palettes. Three predecessor pixel failures and 40 passing focused exporter/palette checks cover the correction, including transparent controls, frame disposal and source immutability. Native/external-viewer acceptance and feature statuses remain unchanged.
 
 Large sprites now fit and zoom below one screen pixel per source pixel using bounded nearest-neighbor viewport sampling. Thirty-four focused viewport/wrap/coordinate checks preserve artwork/preview/input agreement, onion/wrap behavior and integer/map controls. Native visual/input and performance acceptance remain deferred; feature statuses are unchanged.

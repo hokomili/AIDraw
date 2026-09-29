@@ -1137,6 +1137,15 @@ function quantizedGifPalette(frame: Uint8Array) {
   return { palette, transparent: transparentIndex >= 0, transparentIndex: Math.max(0, transparentIndex), dispose: 2 };
 }
 
+function gifFidelityWarnings(delays: number[], quantized: boolean): string[] {
+  const warnings: string[] = [];
+  const rounded = delays.filter((delay) => Math.round(delay / 10) * 10 !== delay).length;
+  const zero = delays.filter((delay) => Math.round(delay / 10) === 0).length;
+  if (rounded) warnings.push(`GIF rounded ${rounded} frame delay${rounded === 1 ? '' : 's'} to the nearest 10 ms.${zero ? ` ${zero} became 0 ms, whose playback timing can vary between viewers.` : ''} Use APNG for millisecond frame delays.`);
+  if (quantized) warnings.push('GIF used color quantization and binary transparency; colors may change and partial opacity is not preserved. Use APNG to retain full-color alpha.');
+  return warnings;
+}
+
 async function encodePixelAnimation(
   document: PixelDocument,
   sprite: PixelSprite,
@@ -1184,7 +1193,7 @@ async function encodePixelAnimation(
     });
   }
   encoder.finish();
-  return { data: Buffer.from(encoder.bytes()), mimeType: 'image/gif', extension: 'gif', report: { warnings, rasterized: [] } };
+  return { data: Buffer.from(encoder.bytes()), mimeType: 'image/gif', extension: 'gif', report: { warnings: [...warnings, ...gifFidelityWarnings(delays, !everyFrameIsExact)], rasterized: [] } };
 }
 
 async function animatedImage(document: PixelDocument, sprite: PixelSprite, format: 'gif' | 'apng', scale = 1, tagId?: string): Promise<ExportArtifact> {
@@ -1238,7 +1247,7 @@ async function animatedIllustrationImage(document: IllustrationDocument, format:
     encoder.writeFrame(applyPalette(frame, options.palette, 'rgba4444'), document.artboard.width, document.artboard.height, { ...options, delay: delays[index], repeat: index === 0 ? (document.animation.playback === 'once' ? -1 : 0) : undefined });
   });
   encoder.finish();
-  return { data: Buffer.from(encoder.bytes()), mimeType: 'image/gif', extension: 'gif', report: { warnings, rasterized: ['illustration animation frames'] } };
+  return { data: Buffer.from(encoder.bytes()), mimeType: 'image/gif', extension: 'gif', report: { warnings: [...warnings, ...gifFidelityWarnings(delays, true)], rasterized: ['illustration animation frames'] } };
 }
 
 export async function exportDocument(document: AIDrawDocument, format: ExportFormat, options: ExportOptions = {}): Promise<ExportArtifact> {
