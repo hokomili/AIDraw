@@ -10,6 +10,7 @@ import {
 } from './transaction-policy';
 import { MAX_SPRITE_SHEET_PREVIEW_BYTES } from './utility-contract';
 import { readBoundedRegularFile } from './bounded-file-read';
+import { validatePngDefaultImage } from './apng';
 
 export type SpriteSheetSourceMimeType = 'image/png' | 'image/jpeg' | 'image/webp';
 
@@ -54,6 +55,7 @@ export async function readBoundedSpriteSheetSource(filePath: string): Promise<Bu
 export async function inspectSpriteSheetBytes(bytes: Buffer): Promise<SpriteSheetInspection> {
   if (bytes.byteLength < 1 || bytes.byteLength > MAX_INLINE_ASSET_BYTES) throw new Error("Sprite-sheet source exceeds AIDraw's 1,500,000-byte editable-asset limit.");
   const source = inspectSpriteSheetSource(bytes);
+  if (source.mimeType === 'image/png') validatePngDefaultImage(bytes);
   let image: Awaited<ReturnType<typeof loadImage>>;
   try { image = await loadImage(bytes); }
   catch { throw new Error('The selected sprite sheet is corrupt or uses an unsupported codec.'); }

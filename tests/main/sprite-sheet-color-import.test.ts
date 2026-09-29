@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DEFAULT_PALETTE, readPixel, type PixelDocument, type PixelSprite } from '@aidraw/core';
 import { afterEach, describe, expect, it } from 'vitest';
-import { importDocument } from '../../src/main/import-document';
+import { importDocument, importSlicedSpriteSheetBytes } from '../../src/main/import-document';
+import { inspectSpriteSheetBytes } from '../../src/main/sprite-sheet-preview';
 
 const directories: string[] = [];
 afterEach(async () => { await Promise.all(directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true }))); });
@@ -94,5 +95,49 @@ describe('sprite-sheet import color fidelity', () => {
     }
     const result = await importFrames([expected], bytes); const { document, sprite } = pixelDocument(result);
     expect(colors(document, sprite)).toEqual([expected]); expect(result.warnings).toEqual([]);
+  });
+});
+
+function sliceFrames(frames: Rgba[][], bytes = png(frames), trimAndSkip = false) {
+  return importSlicedSpriteSheetBytes(bytes, 'Grid sheet', 'image/png', {
+    frameWidth: frames[0].length, frameHeight: 1, frameCount: frames.length,
+    marginX: 0, marginY: 0, spacingX: 0, spacingY: 0, order: 'rows',
+    durationMs: 175, trimTransparent: trimAndSkip, skipEmpty: trimAndSkip,
+  });
+}
+
+describe('grid-sheet colors and PNG admission', () => {
+  it('retains exact frame colors after skipping an empty row and trimming the shared border', async () => {
+    const clear: Rgba = [0, 0, 0, 0];
+    const frames: Rgba[][] = [[clear, [17, 51, 85, 128], clear, clear], [clear, clear, clear, clear], [clear, clear, [101, 43, 205, 192], clear]];
+    const bytes = png(frames); const result = await sliceFrames(frames, bytes, true); const { document, sprite } = pixelDocument(result);
+    expect(colors(document, sprite)).toEqual([[[17, 51, 85, 128], clear], [clear, [101, 43, 205, 192]]]);
+    expect([sprite.width, sprite.height]).toEqual([2, 1]);
+    expect(sprite.frameIds.map((id) => [sprite.frames[id].name, sprite.frames[id].durationMs])).toEqual([['Frame 1', 175], ['Frame 3', 175]]);
+    expect(result.warnings.join(' ')).toContain('Skipped 1 fully transparent frame');
+    expect(result.warnings.join(' ')).toContain('Trimmed the shared transparent border');
+    expect(result.warnings.join(' ')).not.toContain('quantized');
+    expect(Object.values(document.assets)[0].data).toBe(bytes.toString('base64'));
+  });
+
+  it('keeps per-frame palettes for a sliced animation with more than 255 colors in its union', async () => {
+    const frames = [0, 1].map((frame) => Array.from({ length: 150 }, (_, index): Rgba => [index, frame ? 151 : 73, 99, 255]));
+    const result = await sliceFrames(frames); const { document, sprite } = pixelDocument(result);
+    expect(colors(document, sprite)).toEqual(frames); expect(Object.keys(sprite.paletteOverrides)).toHaveLength(1);
+    expect(result.warnings.join(' ')).not.toContain('quantized');
+  });
+
+  it('keeps one consistent fallback when a sliced frame exceeds the exact palette limit', async () => {
+    const frames: Rgba[][] = [Array.from({ length: 256 }, (_, index) => [index, 73, 99, 255])];
+    const result = await sliceFrames(frames); const { document, sprite } = pixelDocument(result);
+    expect(document.palette).toEqual(DEFAULT_PALETTE); expect(sprite.paletteOverrides).toEqual({});
+    expect(result.warnings).toContain('One or more animation frames contain more than 255 visible RGBA colors after the alpha threshold; frames were quantized to the document palette and the original source remains embedded.');
+  });
+
+  it.each(['preview', 'slice'])('rejects incomplete PNG bytes before %s can produce blank content', async (route) => {
+    const frames: Rgba[][] = [[[17, 33, 65, 255]]]; const bytes = png(frames).subarray(0, 41);
+    // Reduce unexpected success to a scalar so a failed regression never prints source assets.
+    const result = route === 'preview' ? inspectSpriteSheetBytes(bytes) : sliceFrames(frames, bytes);
+    await expect(result.then(() => 'accepted')).rejects.toThrow(/PNG.*(boundary|complete)/);
   });
 });

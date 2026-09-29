@@ -377,11 +377,21 @@ function rgbaCrop(source: Uint8ClampedArray, sourceWidth: number, x: number, y: 
 
 export async function importSlicedSpriteSheetBytes(bytes: Buffer, name: string, mimeType: string, value: SpriteSheetSliceOptions): Promise<ImportResult> {
   assertImportedInlineAssetBytes(bytes, 'Sprite-sheet source');
-  const options = validateSpriteSheetSliceOptions(value); const sourceIdentity = inspectSpriteSheetSource(bytes); if (sourceIdentity.mimeType !== mimeType) throw new Error('Sprite-sheet source MIME disagrees with its file header.'); const image = await loadImage(bytes);
-  const width = image.width; const height = image.height;
-  if (width !== sourceIdentity.width || height !== sourceIdentity.height) throw new Error('Decoded sprite-sheet dimensions disagree with its display-oriented file header.');
-  const layout = calculateSpriteSheetLayout(width, height, options); const canvas = createCanvas(width, height); const context = canvas.getContext('2d'); context.imageSmoothingEnabled = false; context.drawImage(image, 0, 0);
-  const decoded = layout.frames.map((frame) => ({ frame, rgba: context.getImageData(frame.x, frame.y, frame.width, frame.height).data }));
+  const options = validateSpriteSheetSliceOptions(value); const sourceIdentity = inspectSpriteSheetSource(bytes); if (sourceIdentity.mimeType !== mimeType) throw new Error('Sprite-sheet source MIME disagrees with its file header.');
+  const { width, height } = sourceIdentity;
+  const layout = calculateSpriteSheetLayout(width, height, options);
+  let atlas: Uint8ClampedArray;
+  if (sourceIdentity.mimeType === 'image/png') atlas = decodePngDefaultImage(bytes).rgba;
+  else {
+    const image = await loadImage(bytes);
+    if (width !== image.width || height !== image.height) throw new Error('Decoded sprite-sheet dimensions disagree with its display-oriented file header.');
+    const canvas = createCanvas(width, height);
+    try {
+      const context = canvas.getContext('2d'); context.imageSmoothingEnabled = false; context.drawImage(image, 0, 0);
+      atlas = context.getImageData(0, 0, width, height).data;
+    } finally { canvas.width = 1; canvas.height = 1; }
+  }
+  const decoded = layout.frames.map((frame) => ({ frame, rgba: rgbaCrop(atlas, width, frame.x, frame.y, frame.width, frame.height) }));
   const kept = options.skipEmpty ? decoded.filter(({ rgba }) => { for (let offset = 3; offset < rgba.length; offset += 4) if (rgba[offset] > 0) return true; return false; }) : decoded;
   if (!kept.length) throw new Error('Every selected sprite-sheet frame is fully transparent.');
   let trim = { x: 0, y: 0, width: options.frameWidth, height: options.frameHeight }; let hasOpaque = false;
@@ -392,17 +402,23 @@ export async function importSlicedSpriteSheetBytes(bytes: Buffer, name: string, 
   }
   const document = createPixelDocument('sprite', name); const sprite = createPixelSprite(name, trim.width, trim.height); document.pixelAssets = { [sprite.id]: sprite }; document.assetIds = [sprite.id]; document.activeAssetId = sprite.id;
   const layerId = sprite.layerIds[0]; const firstFrameId = sprite.frameIds[0]; const firstCel = Object.values(sprite.cels)[0];
+  const planner = createExactAnimationPalettePlanner(document.palette, document.conversionDefaults.alphaThreshold);
+  for (const { rgba } of kept) if (!planner.addFrame(rgbaCrop(rgba, options.frameWidth, trim.x, trim.y, trim.width, trim.height))) break;
+  const exactPlan = planner.finish(); if (exactPlan) document.palette = structuredClone(exactPlan.palette);
   kept.forEach(({ frame, rgba }, index) => {
-    const pixels = rgbaCrop(rgba, options.frameWidth, trim.x, trim.y, trim.width, trim.height); const changes = quantizeRgbaToPalette(pixels, trim.width, trim.height, document.palette, { alphaThreshold: document.conversionDefaults.alphaThreshold, dithering: document.conversionDefaults.dithering, includeTransparent: true });
-    if (index === 0) { sprite.frames[firstFrameId].name = `Frame ${frame.index + 1}`; sprite.frames[firstFrameId].durationMs = options.durationMs; writePixels(firstCel, changes); return; }
-    const timestamp = nowIso(); const frameId = createId('frame'); const celId = createId('cel'); sprite.frameIds.push(frameId); sprite.frames[frameId] = { id: frameId, revision: 0, name: `Frame ${frame.index + 1}`, createdAt: timestamp, updatedAt: timestamp, createdBy: HUMAN_ACTOR.id, durationMs: options.durationMs }; sprite.cels[celId] = { id: celId, revision: 0, name: `Pixels · Frame ${frame.index + 1}`, createdAt: timestamp, updatedAt: timestamp, createdBy: HUMAN_ACTOR.id, layerId, frameId, chunks: {} }; writePixels(sprite.cels[celId], changes);
+    const pixels = rgbaCrop(rgba, options.frameWidth, trim.x, trim.y, trim.width, trim.height);
+    const changes = exactPlan
+      ? exactAnimationFrameChanges(pixels, trim.width, trim.height, exactPlan.frames[index], exactPlan.alphaThreshold)
+      : quantizeRgbaToPalette(pixels, trim.width, trim.height, document.palette, { alphaThreshold: document.conversionDefaults.alphaThreshold, dithering: document.conversionDefaults.dithering, includeTransparent: true });
+    if (index === 0) { sprite.frames[firstFrameId].name = `Frame ${frame.index + 1}`; sprite.frames[firstFrameId].durationMs = options.durationMs; writePixels(firstCel, changes); setImportedFramePalette(sprite, firstFrameId, exactPlan, index); return; }
+    const timestamp = nowIso(); const frameId = createId('frame'); const celId = createId('cel'); sprite.frameIds.push(frameId); sprite.frames[frameId] = { id: frameId, revision: 0, name: `Frame ${frame.index + 1}`, createdAt: timestamp, updatedAt: timestamp, createdBy: HUMAN_ACTOR.id, durationMs: options.durationMs }; sprite.cels[celId] = { id: celId, revision: 0, name: `Pixels · Frame ${frame.index + 1}`, createdAt: timestamp, updatedAt: timestamp, createdBy: HUMAN_ACTOR.id, layerId, frameId, chunks: {} }; writePixels(sprite.cels[celId], changes); setImportedFramePalette(sprite, frameId, exactPlan, index);
   });
   const source = imageAsset(`${name} source`, mimeType, bytes); document.assets[source.id] = source; document.dirty = true;
   const warnings = [`Sliced ${kept.length} frame${kept.length === 1 ? '' : 's'} from a ${layout.columns}×${layout.rows} grid; the source sheet is embedded.`];
   if (options.skipEmpty && kept.length !== decoded.length) warnings.push(`Skipped ${decoded.length - kept.length} fully transparent frame${decoded.length - kept.length === 1 ? '' : 's'}.`);
   if (options.trimTransparent && hasOpaque && (trim.width !== options.frameWidth || trim.height !== options.frameHeight)) warnings.push(`Trimmed the shared transparent border from ${options.frameWidth}×${options.frameHeight} to ${trim.width}×${trim.height} without changing frame alignment.`);
   else if (options.trimTransparent && !hasOpaque) warnings.push('No opaque pixels were available for shared-border trimming.');
-  warnings.push('Full-color sheet pixels were quantized to the document indexed palette.');
+  if (!exactPlan) warnings.push(ANIMATION_PALETTE_FALLBACK_WARNING);
   return { documents: [document], warnings };
 }
 
