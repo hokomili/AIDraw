@@ -1162,6 +1162,15 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     };
   };
   const selectionActionCurrent = (action: PixelSelectionAction, committed = false) => pixelSelectionActionMatches(action, { context: readGestureContext(), selection: selectionRef.current, epoch: gestureEpochRef.current }, committed);
+  const prepareSelectionMove = () => {
+    if (!frameActions.isCurrent() || !selection.length || selection !== selectionRef.current || (sprite && readFrameId() !== activeFrameId)) return;
+    const context = { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: sprite?.id ?? tilemap?.id ?? '', frameId: sprite ? activeFrameId : undefined, entityId: selectedEntityId, tool };
+    if (!pixelGestureContextMatches(context, readGestureContext())) return;
+    beginSelectionAction();
+    setTool('select');
+    canvasRef.current?.focus({ preventScroll: true });
+    notify('Drag inside the selection or use arrow keys to move it. Shift+arrow moves ten cells.', 'info');
+  };
   const applySelectionAction = async (action: PixelSelectionAction, label: string, operations: CanvasOperation[], expectedRevision = action.context.documentRevision): Promise<boolean> => {
     if (!selectionActionCurrent(action)) return false;
     const committed = await applyGuarded(label, operations, expectedRevision);
@@ -2489,7 +2498,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           <button disabled={sprite ? !activeStamp : !activeTileStamp} onClick={() => void deleteActiveStamp()} title="Delete saved stamp"><Trash2 size={13} /></button>
         </>}
         {selection.length > 0 && <>
-          <button onClick={() => notify('With Select active, drag from inside the marching ants to move this indexed content.', 'info')} title="Drag inside the selection to move it"><Move size={13} /> Move</button>
+          <button onClick={prepareSelectionMove} title="Focus the canvas to move the selection by dragging or with arrow keys (Shift: ten cells)"><Move size={13} /> Move</button>
           <button onClick={() => void runSelectionCommand(() => copyLocalSelection())} title="Copy exact indexed selection (Ctrl+C)"><Copy size={13} /> Copy</button>
           <button onClick={() => void runSelectionCommand(() => cutLocalSelection())} title="Cut exact indexed selection (Ctrl+X)"><Scissors size={13} /> Cut</button>
           <button onClick={() => void runSelectionCommand(() => transformSelection('flip-horizontal'))} title="Flip selected pixels horizontally"><FlipHorizontal2 size={13} /> H</button>

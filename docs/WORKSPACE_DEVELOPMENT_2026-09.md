@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Direct selection movement entry
+
+Move activates Select and focuses the current canvas, making its existing drag and arrow/Shift-arrow routes immediately available. The command checks the current visit, rendered document/tool/layer, frame and selection before retiring an in-progress gesture; it preserves the selection and uses the existing guarded edit/history behavior. Its instructions describe one-cell and ten-cell movement.
+
 ### Frame-aware eyedropper color
 
 The sprite eyedropper retains the sampled canonical index and uses the active frame’s effective palette for the displayed foreground RGB. Without an override it uses the document palette. Sampling does not change palette entries, opacity, artwork or transaction history; the existing indexed sampling/coordinate and visit-admission behavior remains.
@@ -1613,3 +1617,5 @@ September 29 APNG import diagnostics: five predecessor cases fail on a16a82b for
 September 29 GIF import diagnostics: five predecessor cases fail on d4186f3 for silent finite/no-extension repeat behavior, missing/zero-delay defaults and overlong-frame source returns. The exact 10 ms infinite-loop control passes. Typecheck exposed Buffer-specific methods in the first inspector implementation; two additional plain-Uint8Array regressions fail on that intermediate code, then pass after using bounded byte reads/TextDecoder. Eighty-six focused import/decoder/hardening checks pass, including six new import cases and both input-type controls. Typecheck, warning-free targeted lint, portability (934 tracked) and diff pass. Overlong predecessor returns do not establish downstream admission. Repeat recognition is limited to the supported extension; generic warning covers other multi-frame cases. No broad producer, viewer, native or package acceptance follows.
 
 September 29 eyedropper frame color: two predecessor source-handler cases fail on 6c7a372 because an opaque or translucent frame override displays the unrelated document RGB; the document-palette fallback already passes. Thirty focused frame-palette/animation-palette/wrap checks pass, including three new source-branch cases with a supplied raw sampled index and unchanged canonical state. Typecheck, warning-free targeted lint and diff pass. This proves palette lookup and foreground callback values, not the sampling compositor, native pointer coordinates or visual acceptance.
+
+September 29 Move entry: source review replaces the former instruction-only button with guarded Select activation and canvas focus. Fifteen existing nudge/selection-command checks pass, as do typecheck, warning-free targeted lint and diff review. No new tests were added for this reversible focus/tool convenience change; these checks do not prove native focus transfer or key delivery.
