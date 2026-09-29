@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Mask-aware vector-layer deletion
+
+Deleting a vector layer orders its object removals so selected mask owners precede their targets, then removes the empty layer in the same canonical transaction. Shared masks, mask chains and masked groups keep exact artwork Undo. Cyclic masks and more than 255 objects are refused before dispatch so the layer removal still fits the unchanged 256-operation limit; existing source/selection ownership remains.
+
 ### Canonical fragment export order
 
 Illustration fragment export walks canonical layer roots, group-layer children and vector object order before collecting selected records and their existing relation closure. Reordered artwork therefore retains its stacking after import, independent of creation order or selection order. Previously exportable detached records remain a trailing compatibility fallback. This preserves the existing object-fragment format; layer compositing metadata is not newly represented.
@@ -1067,3 +1071,6 @@ September 29 fragment dependency order: all three new valid forward-reference ca
 
 
 September 29 fragment export order: three new reordered-source cases fail on predecessor 1f6f93c in exact pixel comparisons. Twenty-three focused checks pass across 17 geometry/refusal cases and six existing fragment cases, including object order, separate vector-layer order and nested group-layer order with explicit selected IDs, translated overlap, source immutability and Undo/Redo. Typecheck passed after narrowing a test-only property-removal cast; targeted lint/portability pass (887 tracked). Existing layer-opacity/blend/mask loss outside the object-fragment model remains outside this bounded ordering claim; native clipboard acceptance stays deferred.
+
+
+September 29 vector-layer deletion: four of five new valid mask-order cases fail on predecessor 6eac6a1; the already ordered owner-first control passes. Twenty-seven distinct inspector/source-selection checks pass after correction, including the five cases, exact-255-object plus layer admission/Undo, and pre-dispatch over-limit/cyclic-mask refusals. The desktop-request fixture now enforces real transaction schema admission. Complete source artwork, layer/object ordering, selection completion and canonical migration/Undo remain covered. The final boundary test initially failed typecheck because a repeated indexed layer access was not narrowed; a stable local variable corrects that test-only error, and typecheck, targeted lint and portability pass (887 tracked + one new file). The prematurely written pass record was corrected before continuing. This is in-process native-handler evidence; actual native input and non-empty group-layer deletion remain separate.

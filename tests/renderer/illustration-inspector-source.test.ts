@@ -2,12 +2,13 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HUMAN_ACTOR, IDENTITY_TRANSFORM, applyTransaction, createId, createIllustrationDocument, generatedEntityName, nowIso, type CanvasTransaction, type IllustrationDocument, type ShapeObject } from '@aidraw/core';
+import { CanvasTransactionSchema, HUMAN_ACTOR, IDENTITY_TRANSFORM, applyTransaction, createId, createIllustrationDocument, generatedEntityName, migrateDocument, nowIso, type CanvasTransaction, type GroupObject, type IllustrationDocument, type ShapeObject } from '@aidraw/core';
 import { useEditorStore } from '../../src/renderer/store';
 import type { AIDrawDesktopAPI, WorkspaceSnapshot } from '../../src/common/contracts';
 import { applyIllustrationSelectionEdit } from '../../src/renderer/illustration-selection-edit';
 import { layerSiblingMoveIndex } from '../../src/common/layer-tree';
 import { planIllustrationObjectDuplicate } from '@common/illustration-duplicate';
+import { illustrationObjectDeletionOrder } from '@common/illustration-deletion';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'); const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const components = ['IllustrationLayers', 'ObjectInspector', 'ArtboardInspector'] as const;
@@ -22,14 +23,14 @@ function fixture(component: typeof components[number]) {
   const object: ShapeObject = { id: 'shape', type: 'shape', shape: 'rectangle', cornerRadius: 0, name: 'Shape', layerId: layer.id, revision: 0, createdAt: time, updatedAt: time, createdBy: HUMAN_ACTOR.id, visible: true, locked: false, opacity: 1, blendMode: 'normal', transform: { ...IDENTITY_TRANSFORM }, width: 4, height: 3, fill: { kind: 'solid', color: '#abcdef' }, stroke: { paint: { kind: 'none' }, width: 0, opacity: 1, lineCap: 'round', lineJoin: 'round', dash: [] } };
   document.objects[object.id] = object; layer.objectIds.push(object.id);
   let live = structuredClone(document); let inverse!: CanvasTransaction;
-  const request = vi.fn<AIDrawDesktopAPI['applyTransaction']>(async (transaction) => { try { const result = applyTransaction(live, transaction); live = result.document as IllustrationDocument; inverse = result.inverse; return { status: 'committed' }; } catch { return { status: 'conflict', message: 'Source changed' }; } });
+  const request = vi.fn<AIDrawDesktopAPI['applyTransaction']>(async (transaction) => { try { const result = applyTransaction(live, CanvasTransactionSchema.parse(transaction)); live = result.document as IllustrationDocument; inverse = result.inverse; return { status: 'committed' }; } catch { return { status: 'conflict', message: 'Source changed' }; } });
   const selection = [object.id];
   vi.stubGlobal('window', { aidraw: { applyTransaction: request }, setTimeout: vi.fn() }); useEditorStore.setState({ snapshot: snapshot(live), selectedEntityIds: selection, selectedEntityId: object.id, selectedTool: 'select' });
   const lifetime = { mounted: true, pending: false }; const setSelectedObjects = vi.fn(useEditorStore.getState().setSelectedEntities);
-  const context: Record<string, unknown> = { document, selected: object.id, selectedObjects: selection, applyTransaction: useEditorStore.getState().apply, useEditorStore: (select: (state: unknown) => unknown) => select(useEditorStore.getState()), snapSettings: document.snapSettings, setSelectedObjects, setSelected: vi.fn(useEditorStore.getState().setSelectedEntity), structuredClone, nowIso, createId, generatedEntityName, planIllustrationObjectDuplicate, HUMAN_ACTOR, notify: vi.fn(), applySelection: (label: string, operations: CanvasTransaction['operations'], onConfirmed: () => void) => applyIllustrationSelectionEdit(useEditorStore, lifetime, document, selection, label, operations, onConfirmed) };
+  const context: Record<string, unknown> = { document, selected: object.id, selectedObjects: selection, applyTransaction: useEditorStore.getState().apply, useEditorStore: (select: (state: unknown) => unknown) => select(useEditorStore.getState()), snapSettings: document.snapSettings, setSelectedObjects, setSelected: vi.fn(useEditorStore.getState().setSelectedEntity), structuredClone, nowIso, createId, generatedEntityName, planIllustrationObjectDuplicate, illustrationObjectDeletionOrder, HUMAN_ACTOR, notify: vi.fn(), applySelection: (label: string, operations: CanvasTransaction['operations'], onConfirmed: () => void) => applyIllustrationSelectionEdit(useEditorStore, lifetime, document, selection, label, operations, onConfirmed) };
   context.apply = callback(component, 'apply', context);
   const run = () => component === 'ArtboardInspector' ? callback(component, 'replaceSnapping', context)({ grid: true }) : callback(component, 'replace', context)({ ...(component === 'IllustrationLayers' ? layer : object), name: 'Edited' }, 'Rename');
-  return { document, layer, object, request, run, setSelectedObjects, moveLayerBy: (direction: -1 | 1) => callback(component, 'moveSelectedLayerBy', { ...context, selectedLayer: layer, layerSiblingMoveIndex })(direction), rename: () => callback(component, 'replaceObject', context)({ ...object, name: 'Renamed object' }, 'Rename object'), action: (name: string) => callback(component, name, context)(name === 'remove' ? layer : object), current: () => live, inverse: () => inverse, setLive(next: IllustrationDocument) { live = next; useEditorStore.setState({ snapshot: snapshot(live) }); } };
+  return { document, layer, object, request, run, setSelectedObjects, notify: context.notify, moveLayerBy: (direction: -1 | 1) => callback(component, 'moveSelectedLayerBy', { ...context, selectedLayer: layer, layerSiblingMoveIndex })(direction), rename: () => callback(component, 'replaceObject', context)({ ...object, name: 'Renamed object' }, 'Rename object'), action: (name: string) => callback(component, name, context)(name === 'remove' ? layer : object), current: () => live, inverse: () => inverse, setLive(next: IllustrationDocument) { live = next; useEditorStore.setState({ snapshot: snapshot(live) }); } };
 }
 const flush = async () => { for (let index = 0; index < 6; index++) await Promise.resolve(); };
 afterEach(() => vi.unstubAllGlobals());
@@ -53,6 +54,46 @@ describe('illustration inspector source ownership', () => {
 });
 
 describe('illustration outliner selection completion', () => {
+  it('deletes exactly 255 objects plus their vector layer in one undoable transaction', async () => {
+    const f = fixture('IllustrationLayers'); const objects = Array.from({ length: 255 }, (_, index) => ({ ...structuredClone(f.object), id: index ? `object-${index}` : f.object.id }));
+    f.document.objects = Object.fromEntries(objects.map((object) => [object.id, object])); f.layer.objectIds = objects.map((object) => object.id);
+    const before = structuredClone(f.document); f.setLive(structuredClone(f.document)); f.action('remove'); await flush();
+    expect(f.request).toHaveBeenCalledOnce(); expect(f.request.mock.calls[0][0].operations).toHaveLength(256); expect(f.current().objects).toEqual({}); expect(f.current().layers[f.layer.id]).toBeUndefined();
+    const restored = applyTransaction(f.current(), CanvasTransactionSchema.parse(f.inverse())).document as IllustrationDocument;
+    const originalLayer = before.layers[f.layer.id]; if (originalLayer.type !== 'vector') throw new Error('Expected original vector layer');
+    expect(restored.objects).toEqual(before.objects); expect(restored.layerIds).toEqual(before.layerIds); expect((restored.layers[f.layer.id] as typeof f.layer).objectIds).toEqual(originalLayer.objectIds);
+  });
+
+  it.each(['too-large', 'mask-cycle'])('refuses %s layer deletion before dispatch or selection changes', async (mode) => {
+    const f = fixture('IllustrationLayers'); const objects = Array.from({ length: mode === 'too-large' ? 256 : 2 }, (_, index) => ({ ...structuredClone(f.object), id: index ? `object-${index}` : f.object.id }));
+    if (mode === 'mask-cycle') { objects[0].maskObjectId = objects[1].id; objects[1].maskObjectId = objects[0].id; }
+    f.document.objects = Object.fromEntries(objects.map((object) => [object.id, object])); f.layer.objectIds = objects.map((object) => object.id);
+    const before = structuredClone(f.document); f.setLive(structuredClone(f.document)); f.action('remove'); await flush();
+    expect(f.request).not.toHaveBeenCalled(); expect(f.setSelectedObjects).not.toHaveBeenCalled(); expect(f.current()).toEqual(before); expect(f.notify).toHaveBeenCalledWith(expect.stringMatching(mode === 'too-large' ? /255/ : /cyclic mask/), 'error');
+  });
+
+  it.each(['mask-first', 'owner-first', 'shared-mask', 'masked-group', 'mask-chain'])('removes a vector layer with %s dependencies and restores all artwork with Undo', async (mode) => {
+    const f = fixture('IllustrationLayers'); const mask = f.object;
+    const owner: ShapeObject = { ...structuredClone(mask), id: 'owner', name: 'Owner', maskObjectId: mask.id };
+    f.document.objects[owner.id] = owner; f.layer.objectIds = mode === 'owner-first' ? [owner.id, mask.id] : [mask.id, owner.id];
+    if (mode === 'shared-mask' || mode === 'mask-chain') {
+      const second = { ...structuredClone(owner), id: 'second-owner', name: 'Second', maskObjectId: mode === 'mask-chain' ? owner.id : mask.id };
+      f.document.objects[second.id] = second; f.layer.objectIds.push(second.id);
+    } else if (mode === 'masked-group') {
+      delete owner.maskObjectId;
+      const group: GroupObject = { id: 'masked-group', revision: 0, name: 'Masked group', createdAt: nowIso(), updatedAt: nowIso(), createdBy: HUMAN_ACTOR.id, layerId: f.layer.id, visible: true, locked: false, opacity: 0.7, blendMode: 'normal', transform: { ...IDENTITY_TRANSFORM, x: 20 }, type: 'group', childIds: [owner.id], maskObjectId: mask.id };
+      f.document.objects[group.id] = group; f.layer.objectIds.push(group.id);
+    }
+    migrateDocument(structuredClone(f.document)); const before = structuredClone(f.document); f.setLive(structuredClone(f.document));
+    f.action('remove'); await flush();
+    expect(f.current().layers[f.layer.id]).toBeUndefined(); expect(f.current().objects).toEqual({}); expect(f.setSelectedObjects).toHaveBeenCalledExactlyOnceWith([]); expect(f.document).toEqual(before);
+    const restored = applyTransaction(f.current(), CanvasTransactionSchema.parse(f.inverse())).document as IllustrationDocument;
+    migrateDocument(structuredClone(restored)); expect(restored.layerIds).toEqual(before.layerIds);
+    expect(Object.keys(restored.objects).sort()).toEqual(Object.keys(before.objects).sort());
+    for (const [id, object] of Object.entries(restored.objects)) expect(object).toEqual({ ...before.objects[id], revision: object.revision, updatedAt: object.updatedAt });
+    expect(restored.layers[f.layer.id]).toEqual({ ...before.layers[f.layer.id], revision: restored.layers[f.layer.id].revision, updatedAt: restored.layers[f.layer.id].updatedAt });
+  });
+
   it('moves a selected illustration layer one sibling step and restores its order with Undo', async () => {
     const f = fixture('IllustrationLayers'); const index = f.document.layerIds.indexOf(f.layer.id); const direction = index > 0 ? -1 : 1;
     expect(await f.moveLayerBy(direction)).toBe(true);

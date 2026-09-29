@@ -12,6 +12,7 @@ import { colorWithRgb, paletteColorWithRgb } from "../common/palette-color";
 import { colorWithOpacity } from "../common/color";
 import { applyPixelDeletionSelection } from "./pixel-deletion-selection";
 import { planIllustrationObjectDuplicate } from "../common/illustration-duplicate";
+import { illustrationObjectDeletionOrder } from "../common/illustration-deletion";
 import { isMapCanvasTool } from "./map-tool-availability";
 import { CopyTextButton } from './components/CopyTextButton';
 import {
@@ -2333,18 +2334,18 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
       notify("An illustration must keep at least one layer.", "warning");
       return;
     }
-    const operations: CanvasOperation[] =
-      layer.type === "vector"
-        ? layer.objectIds.map((objectId) => ({
-            kind: "illustration.object.delete" as const,
-            objectId,
-          }))
+    try {
+      const operations: CanvasOperation[] = layer.type === "vector"
+        ? illustrationObjectDeletionOrder(document, layer.objectIds, 255).map((objectId) => ({ kind: "illustration.object.delete", objectId }))
         : [];
-    operations.push({ kind: "illustration.layer.delete", layerId: layer.id });
-    const removedIds = new Set([layer.id, ...(layer.type === "vector" ? layer.objectIds : [])]);
-    void applySelection(`Delete ${layer.name}`, operations, () => {
-      if (selectedObjects.some((id) => removedIds.has(id))) setSelectedObjects(selectedObjects.filter((id) => !removedIds.has(id)));
-    });
+      operations.push({ kind: "illustration.layer.delete", layerId: layer.id });
+      const removedIds = new Set([layer.id, ...(layer.type === "vector" ? layer.objectIds : [])]);
+      void applySelection(`Delete ${layer.name}`, operations, () => {
+        if (selectedObjects.some((id) => removedIds.has(id))) setSelectedObjects(selectedObjects.filter((id) => !removedIds.has(id)));
+      });
+    } catch (error) {
+      notify(error instanceof Error ? error.message : String(error), "error");
+    }
   };
   const replaceObject = (object: IllustrationObject, label: string) =>
     apply(label, [
