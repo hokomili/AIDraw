@@ -3,6 +3,7 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { CanvasTransactionSchema, HUMAN_ACTOR, applyTransaction, createId, createPixelDocument, duplicatePixelFrame, nowIso, pixelCelName, pixelRawCelForFrame, reorderPixelFrame, pixelFramePaletteOverride, setPixelFramePaletteOverride, pixelAnimationFrames, setPixelCelLinked, type CanvasOperation, type PixelDocument, type PixelSprite } from '@aidraw/core';
+import { pixelSelectionNudgeOffset, shortcutSections } from '../../src/renderer/shortcuts';
 import { animationAdvisoryDirection } from '../../src/renderer/animation-tag-timeline';
 import { isWritableSpriteLayer } from '../../src/common/sprite-layer-access';
 import { planSpriteFrameCelLink } from '../../src/common/sprite-frame-cel-link';
@@ -32,9 +33,9 @@ function fixture() {
   const apply = vi.fn((_label: string, operations: CanvasOperation[]) => new Promise<boolean>((resolve, reject) => requests.push({ operations, resolve, reject })));
   const notify = vi.fn(); const cancelGesture = vi.fn(); const pauseFramePlayback = vi.fn();
   let frameActions: ReturnType<typeof createSpriteFrameActionGuard> | undefined; let scope: string | undefined;
-  const render = () => {
+  const render = (hasTimeline = true) => {
     const document = state.snapshot.activeDocument; const sprite = document.pixelAssets[document.activeAssetId] as PixelSprite;
-    const context: Record<string, any> = { document, sprite, activeFrameId: selection, mountedRef, frameEditRef,
+    const context: Record<string, any> = { document, sprite, activeFrameId: selection, mountedRef, frameEditRef, hasTimeline, pixelSelectionNudgeOffset, selectionRef: { current: [] },
       setFrameEdit: (value: unknown) => { frameEditRef.current = value; }, frameEdit: frameEditRef.current,
       useEditorStore: { getState: () => state }, useMemo: (callback: () => unknown) => callback(), createSpriteFrameActionGuard,
       apply, notify, cancelGesture, pauseFramePlayback, setFrameId: (id: string) => { selection = id; },
@@ -45,11 +46,12 @@ function fixture() {
     const nextScope = JSON.stringify([document.id, document.activeAssetId, sprite.id]);
     if (scope !== nextScope) { frameActions?.detach(); scope = nextScope; frameActions = evaluate('frameActions', context); frameActions!.attach(); }
     context.frameActions = frameActions;
-    for (const name of ['currentTimelineSprite', 'beginFrameAction', 'isCurrentFrameSource', 'beginFrameEdit', 'selectFrame', 'addFrame', 'duplicateFrame', 'deleteFrame', 'moveFrame', 'toggleCelLink', 'togglePaletteOverride', 'changeOverrideColor', 'toggleFramePlayback', 'selectAnimationTag', 'openTagDialog', 'toggleCelExposureLink']) {
+    for (const name of ['currentTimelineSprite', 'beginFrameAction', 'isCurrentFrameSource', 'beginFrameEdit', 'selectFrame', 'addFrame', 'duplicateFrame', 'deleteFrame', 'moveFrame', 'toggleCelLink', 'togglePaletteOverride', 'changeOverrideColor', 'toggleFramePlayback', 'selectAnimationTag', 'openTagDialog', 'toggleCelExposureLink', 'onCanvasKeyDown']) {
       if (expressions.has(name)) context[name] = evaluate(name, context);
     }
     return { run: (action: Action) => action === 'duplicate' ? context.duplicateFrame() as Promise<void> : context.addFrame(action === 'linked') as Promise<void>,
       select: context.selectFrame as (id: string) => void,
+      key: context.onCanvasKeyDown as (event: unknown) => void,
       action: (name: string, ...args: unknown[]) => context[name](...args) as Promise<void>,
       pending: expressions.has('frameEditPending') ? evaluate('frameEditPending', context) : false,
     };
@@ -66,6 +68,44 @@ function fixture() {
     unmount: () => { mountedRef.current = false; frameActions?.detach(); },
   };
 }
+
+function canvasKey(key: string, overrides: Record<string, unknown> = {}) {
+  const canvas = {}; const nativeEvent = { key, isComposing: false, defaultPrevented: false, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, ...overrides };
+  return { ...nativeEvent, nativeEvent, target: canvas, currentTarget: canvas, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides };
+}
+
+describe('focused sprite canvas frame navigation', () => {
+  it('steps through the complete frame order before repaint and clamps at both ends', async () => {
+    const f = fixture(); const original = f.selection(); let pending = f.render().run('add'); f.commit(0); await pending;
+    const middle = f.selection(); pending = f.render().run('add'); f.commit(1); await pending; const last = f.selection();
+    const view = f.render();
+    const up = canvasKey('PageUp'); view.key(up); expect(f.selection()).toBe(middle);
+    view.key(canvasKey('PageUp', { repeat: true })); expect(f.selection()).toBe(original);
+    view.key(canvasKey('PageUp')); expect(f.selection()).toBe(original);
+    view.key(canvasKey('PageDown')); expect(f.selection()).toBe(middle);
+    view.key(canvasKey('PageDown', { repeat: true })); view.key(canvasKey('PageDown')); expect(f.selection()).toBe(last);
+    expect(up.preventDefault).toHaveBeenCalledOnce(); expect(up.stopPropagation).toHaveBeenCalledOnce(); expect(f.apply).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves modified, composing, handled, descendant and non-timeline events alone', () => {
+    const f = fixture(); const view = f.render();
+    for (const overrides of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }, { shiftKey: true }, { isComposing: true }, { defaultPrevented: true }, { target: {} }]) {
+      const event = canvasKey('PageDown', overrides); view.key(event); expect(event.preventDefault).not.toHaveBeenCalled();
+    }
+    const hidden = canvasKey('PageUp'); f.render(false).key(hidden); expect(hidden.preventDefault).not.toHaveBeenCalled();
+    expect(f.cancelGesture).not.toHaveBeenCalled(); expect(f.apply).not.toHaveBeenCalled();
+  });
+
+  it('does not claim a saved canvas key after the live asset changes', () => {
+    const f = fixture(); const view = f.render(); f.state.snapshot.activeDocument = { ...f.initial, activeAssetId: 'other' };
+    const event = canvasKey('PageDown'); view.key(event); expect(event.preventDefault).not.toHaveBeenCalled(); expect(f.cancelGesture).not.toHaveBeenCalled();
+  });
+
+  it('publishes the route in pixel help only', () => {
+    const find = (mode: 'pixel' | 'illustration') => shortcutSections(mode).flatMap((section) => section.entries).find((entry) => entry.id === 'canvas-animation-frames');
+    expect(find('pixel')).toMatchObject({ keys: ['Page Up / Page Down'] }); expect(find('illustration')).toBeUndefined();
+  });
+});
 
 describe('sprite frame creation confirmation', () => {
   it('keeps an explicit cel exposure target independent of the selected frame', async () => {

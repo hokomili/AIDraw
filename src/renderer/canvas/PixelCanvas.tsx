@@ -1970,6 +1970,15 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
 
   const onCanvasKeyDown = (event: ReactKeyboardEvent<HTMLCanvasElement>) => {
     if (event.defaultPrevented || event.nativeEvent.isComposing || event.target !== event.currentTarget) return;
+    if ((event.key === 'PageUp' || event.key === 'PageDown') && hasTimeline && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      const current = currentTimelineSprite();
+      const index = current?.frameIds.indexOf(readFrameId() ?? '') ?? -1;
+      if (!current || index < 0) return;
+      event.preventDefault(); event.stopPropagation();
+      const next = Math.max(0, Math.min(current.frameIds.length - 1, index + (event.key === 'PageUp' ? -1 : 1)));
+      selectFrame(current.frameIds[next]);
+      return;
+    }
     if (event.key === 'Escape' && (startRef.current || mapObjectGestureRef.current || lockPromiseRef.current || selectionOffsetRef.current || selectionNudgePendingRef.current)) {
       event.preventDefault(); event.stopPropagation(); void cancelGesture(); return;
     }
@@ -2385,7 +2394,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         role="application"
         aria-label={`Pixel-art canvas for ${document.name}`}
         aria-describedby="aidraw-canvas-keyboard-help"
-        aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown"
+        aria-keyshortcuts={`ArrowLeft ArrowRight ArrowUp ArrowDown Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown${hasTimeline ? ' PageUp PageDown' : ''}`}
         tabIndex={0}
         className={`drawing-canvas pixel-canvas tool-${tool}`}
         style={{ width: size.width, height: size.height }}
