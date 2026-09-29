@@ -327,6 +327,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const setPlaying = (playing: boolean) => updateTimeline({ playing });
   const setPlayDirection = useCallback((playDirection: 1 | -1) => updateTimeline({ playDirection }), [updateTimeline]);
   const [tileAnimationTimeMs, setTileAnimationTimeMs] = useState(0);
+  const tileAnimationClockRef = useRef<{ scope: string; epoch: number } | undefined>(undefined);
   const framePlaybackTimer = useRef<number | undefined>(undefined);
   const [pingPong, setPingPong] = useState(false);
   const [onionSettingsOpen, setOnionSettingsOpen] = useState(false);
@@ -556,25 +557,28 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   }, [activePaletteCycle, document.palette.length, paletteCycling]);
 
   useEffect(() => {
-    setTileAnimationTimeMs(0);
-    if (!tilemap || !mapTileAnimations.length) return;
+    if (!tilemap || !mapTileAnimations.length) { tileAnimationClockRef.current = undefined; setTileAnimationTimeMs(0); return; }
+    const scope = JSON.stringify([document.id, tilemap.id]);
+    if (tileAnimationClockRef.current?.scope !== scope) tileAnimationClockRef.current = { scope, epoch: window.performance.now() };
+    const clock = tileAnimationClockRef.current;
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    let epoch = window.performance.now();
+    let active = true;
     let timeout: number | undefined;
     const clearTimer = () => { if (timeout !== undefined) window.clearTimeout(timeout); timeout = undefined; };
     const tick = () => {
+      if (!active) return;
       clearTimer();
       if (reducedMotion?.matches) { setTileAnimationTimeMs(0); return; }
-      const elapsedMs = Math.max(0, Math.floor(window.performance.now() - epoch));
+      const elapsedMs = Math.max(0, Math.floor(window.performance.now() - clock.epoch));
       setTileAnimationTimeMs(elapsedMs);
       const nextBoundaryMs = mapTileAnimations.reduce((minimum, animation) => Math.min(minimum, tileAnimationFrameAt(animation, elapsedMs)?.remainingMs ?? MAX_BROWSER_TIMEOUT_MS), MAX_BROWSER_TIMEOUT_MS);
       timeout = window.setTimeout(tick, Math.max(MIN_TILE_ANIMATION_TICK_MS, Math.min(MAX_BROWSER_TIMEOUT_MS, nextBoundaryMs)));
     };
-    const restart = () => { clearTimer(); epoch = window.performance.now(); tick(); };
-    restart();
+    const restart = () => { if (!active) return; clearTimer(); clock.epoch = window.performance.now(); tick(); };
+    tick();
     reducedMotion?.addEventListener('change', restart);
-    return () => { clearTimer(); reducedMotion?.removeEventListener('change', restart); };
-  }, [mapTileAnimations, tilemap]);
+    return () => { active = false; clearTimer(); reducedMotion?.removeEventListener('change', restart); };
+  }, [document.id, mapTileAnimations, tilemap]);
 
   const playbackStep = playing && sprite ? spritePlaybackStep(sprite, selectedTagId, activeFrameId, pingPong, playDirection) : undefined;
   const nextPlaybackFrameId = playbackStep?.frameId;
