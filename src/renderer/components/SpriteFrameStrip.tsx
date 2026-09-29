@@ -1,12 +1,13 @@
 import { useId, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
-import { Grid3X3 } from 'lucide-react';
-import type { PixelSprite } from '@aidraw/core';
+import type { PixelDocument, PixelSprite } from '@aidraw/core';
+import { SpriteFrameThumbnail } from './SpriteFrameThumbnail';
 import { AnimationFrameTagMembership } from './AnimationTagTimeline';
 import { animationTagMembershipSummary, type AnimationTagFrameMembership } from '../animation-tag-timeline';
 import { animationFrameNavigationIndex } from '../frame-navigation';
 
 interface SpriteFrameStripProps {
   sprite: PixelSprite;
+  palette: PixelDocument['palette'];
   activeFrameId?: string;
   memberships: AnimationTagFrameMembership[];
   onSelect(frameId: string): void;
@@ -14,7 +15,7 @@ interface SpriteFrameStripProps {
   onAdd(linked: boolean): void;
 }
 
-export function SpriteFrameStrip({ sprite, activeFrameId, memberships, onSelect, onEditDuration, onAdd }: SpriteFrameStripProps) {
+export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, onSelect, onEditDuration, onAdd }: SpriteFrameStripProps) {
   const helpId = useId();
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const focusedButton = useRef<HTMLButtonElement | null>(null);
@@ -62,7 +63,7 @@ export function SpriteFrameStrip({ sprite, activeFrameId, memberships, onSelect,
         onClick={() => onSelect(id)}
         onDoubleClick={() => onEditDuration(id)}
         title={`${summary} Double-click or press F2 to edit duration.`}
-      ><span className="frame-thumb"><Grid3X3 size={13} /></span><AnimationFrameTagMembership membership={membership} /><small>{index + 1}</small><em>{sprite.frames[id]?.durationMs ?? 100}ms</em></button>;
+      ><SpriteFrameThumbnail sprite={sprite} frameId={id} palette={palette} /><AnimationFrameTagMembership membership={membership} /><small>{index + 1}</small><em>{sprite.frames[id]?.durationMs ?? 100}ms</em></button>;
     })}
     <button type="button" aria-label="Add frame" className="add-frame" title="Add frame (Alt: linked cel)" onClick={(event) => onAdd(event.altKey)}>+</button>
   </div>;

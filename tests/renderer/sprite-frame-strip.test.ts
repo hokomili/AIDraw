@@ -1,7 +1,7 @@
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createPixelSprite } from '@aidraw/core';
+import { createPixelDocument, createPixelSprite } from '@aidraw/core';
 import { SpriteFrameStrip } from '../../src/renderer/components/SpriteFrameStrip';
 import { animationFrameNavigationIndex } from '../../src/renderer/frame-navigation';
 
@@ -19,7 +19,7 @@ function fixture() {
   const frame = sprite.frames[sprite.frameIds[0]];
   sprite.frameIds = ['a', 'b', 'c'];
   sprite.frames = Object.fromEntries(sprite.frameIds.map((id, index) => [id, { ...frame, id, name: `Frame ${index + 1}`, durationMs: 100 + index * 50 }]));
-  return { sprite, activeFrameId: 'b', memberships: [], onSelect: vi.fn(), onEditDuration: vi.fn(), onAdd: vi.fn() };
+  return { sprite, palette: createPixelDocument().palette, activeFrameId: 'b', memberships: [], onSelect: vi.fn(), onEditDuration: vi.fn(), onAdd: vi.fn() };
 }
 
 type ButtonProps = { ref?(node: any): void; onKeyDown(event: any): void; onFocus(event: any): void; onClick(event?: any): void; onDoubleClick(): void; tabIndex: number };

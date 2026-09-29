@@ -2351,6 +2351,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           <AnimationTagStrip key={sprite.id} spans={animationTagSpans} activeFrameIndex={activeFrameIndex} selectedTagId={selectedTagId} onSelect={selectAnimationTag} onEdit={openTagDialog} emptyFocusRef={addAnimationTagRef} />
           <SpriteFrameStrip
             sprite={sprite}
+            palette={document.palette}
             activeFrameId={activeFrameId}
             memberships={animationTagMemberships}
             onSelect={selectFrame}
