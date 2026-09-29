@@ -75,7 +75,7 @@ function entityBase(
 }
 
 function orderedIds(value: unknown, available: Record<string, unknown>): string[] {
-  const listed = Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string' && id in available) : [];
+  const listed = Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string' && Object.hasOwn(available, id)) : [];
   return [...new Set([...listed, ...Object.keys(available)])];
 }
 
@@ -130,7 +130,7 @@ function normalizeSprite(value: Record<string, unknown>, current: PixelSprite | 
   const cels: Record<string, PixelCel> = {};
   for (const [key, candidate] of Object.entries(celSource)) {
     if (!isRecord(candidate) || typeof candidate.layerId !== 'string' || typeof candidate.frameId !== 'string') continue;
-    if (!layers[candidate.layerId] || !frames[candidate.frameId]) continue;
+    if (!layers[candidate.layerId] || !Object.hasOwn(frames, candidate.frameId)) continue;
     const currentCel = current?.cels[key];
     const layer = layers[candidate.layerId];
     const frame = frames[candidate.frameId];
@@ -159,7 +159,7 @@ function normalizeSprite(value: Record<string, unknown>, current: PixelSprite | 
 
   const tags = Array.isArray(value.tags) ? value.tags.flatMap((candidate) => {
     if (!isRecord(candidate) || typeof candidate.id !== 'string' || typeof candidate.name !== 'string') return [];
-    if (typeof candidate.fromFrameId !== 'string' || typeof candidate.toFrameId !== 'string' || !frames[candidate.fromFrameId] || !frames[candidate.toFrameId]) return [];
+    if (typeof candidate.fromFrameId !== 'string' || typeof candidate.toFrameId !== 'string' || !Object.hasOwn(frames, candidate.fromFrameId) || !Object.hasOwn(frames, candidate.toFrameId)) return [];
     const direction: AnimationTag['direction'] = candidate.direction === 'reverse' || candidate.direction === 'ping-pong' ? candidate.direction : 'forward';
     return [{ id: candidate.id, name: candidate.name, fromFrameId: candidate.fromFrameId, toFrameId: candidate.toFrameId, direction, color: text(candidate.color, '#31a6a0') }];
   }) : [];

@@ -942,11 +942,12 @@ const PixelSpriteInputSchema = z.object({
   paletteOverrides: PixelPaletteOverridesInputSchema,
 }).strict().superRefine((sprite, context) => {
   sprite.layerIds.forEach((id, index) => { if (!sprite.layers[id]) context.addIssue({ code: 'custom', path: ['layerIds', index], message: `Sprite layer ${id} is missing` }); });
-  sprite.frameIds.forEach((id, index) => { if (!sprite.frames[id]) context.addIssue({ code: 'custom', path: ['frameIds', index], message: `Sprite frame ${id} is missing` }); });
+  sprite.frameIds.forEach((id, index) => { if (!Object.hasOwn(sprite.frames, id)) context.addIssue({ code: 'custom', path: ['frameIds', index], message: `Sprite frame ${id} is missing` }); });
   for (const [id, cel] of Object.entries(sprite.cels)) {
     if (!sprite.layers[cel.layerId]) context.addIssue({ code: 'custom', path: ['cels', id, 'layerId'], message: `Cel ${id} references missing layer ${cel.layerId}` });
-    if (!sprite.frames[cel.frameId]) context.addIssue({ code: 'custom', path: ['cels', id, 'frameId'], message: `Cel ${id} references missing frame ${cel.frameId}` });
+    if (!Object.hasOwn(sprite.frames, cel.frameId)) context.addIssue({ code: 'custom', path: ['cels', id, 'frameId'], message: `Cel ${id} references missing frame ${cel.frameId}` });
   }
+  for (const frameId of Object.keys(sprite.paletteOverrides)) if (!Object.hasOwn(sprite.frames, frameId)) context.addIssue({ code: 'custom', path: ['paletteOverrides', frameId], message: `Palette override references missing frame ${frameId}` });
   for (const [index, tag] of sprite.tags.entries()) {
     const from = sprite.frameIds.indexOf(tag.fromFrameId); const to = sprite.frameIds.indexOf(tag.toFrameId);
     if (from < 0 || to < from) context.addIssue({ code: 'custom', path: ['tags', index], message: `Animation tag ${tag.id} has an invalid frame range` });
@@ -1035,7 +1036,6 @@ const CanonicalPixelAssetInputSchema = z.discriminatedUnion('type', [PixelSprite
 const PixelAssetInputSchema = CanonicalPixelAssetInputSchema.superRefine((asset, context) => {
   if (asset.type !== 'sprite') return;
   for (const [id, cel] of Object.entries(asset.cels)) if (cel.linkedToCelId && !asset.cels[cel.linkedToCelId]) context.addIssue({ code: 'custom', path: ['cels', id, 'linkedToCelId'], message: `Cel ${id} references missing linked cel ${cel.linkedToCelId}` });
-  for (const frameId of Object.keys(asset.paletteOverrides)) if (!asset.frames[frameId]) context.addIssue({ code: 'custom', path: ['paletteOverrides', frameId], message: `Palette override references missing frame ${frameId}` });
 });
 const PixelAssetRecordsInputSchema = z.record(z.string(), CanonicalPixelAssetInputSchema).superRefine((assets, context) => {
   for (const [id, asset] of Object.entries(assets)) if (id !== asset.id) context.addIssue({ code: 'custom', path: [id, 'id'], message: 'Pixel asset record keys must match entity IDs' });

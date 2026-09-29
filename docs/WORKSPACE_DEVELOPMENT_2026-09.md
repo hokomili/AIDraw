@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Frame references at asset and recovery admission
+
+Asset input requires every ordered frame, cel frame reference and frame-palette override to point to an authored own frame record. The common sprite validator applies override-reference validation to persisted assets as well as mutations. Recovery uses own record entries for ordered IDs and treats missing inherited-name frame/cel/tag references like ordinary missing records under its existing normalization policy. An override targeting an absent frame fails canonical admission instead of surviving as unattached palette data. Real authored prototype-name frames and their palettes remain intact. This is a bounded frame-reference correction, not a general arbitrary-key persistence or layer/cel/asset-reference audit.
+
 ### Authored frame identities in commands
 
 Frame add/replace/delete and duplicate/palette-override helpers distinguish authored own frame records from inherited JavaScript properties. Missing targets such as `constructor`, `toString`, `hasOwnProperty` and `__proto__` cannot become edits to unrelated state. Real authored frames named `constructor`, `toString` or `hasOwnProperty` can be added, edited and deleted through the existing revision-checked transactions with Undo. New `__proto__` frame IDs remain refused explicitly because the current record parser cannot retain that key; this is not a new arbitrary-key persistence contract or a general dictionary audit.
@@ -949,3 +953,6 @@ September 29 frame-deletion tag ranges: three of five new canonical cases fail o
 
 
 September 29 frame command identity: twelve of sixteen new cases fail on predecessor c22a905: three false duplicate-ID refusals, four accepted missing-target deletions, one accepted missing `__proto__` replacement and four accepted missing-target palette writes. Three function-valued missing replacements already throw during cloning, and the existing unsupported-key add refusal already passes. Thirty-four focused checks pass after correction across those cases and existing animation, duplication and tag-deletion checks; real-key add/edit/delete, canonical migration, source immutability and exact Undo are exercised. Typecheck, targeted lint and portability pass. This is bounded core/transaction evidence, not a native/MCP transport or complete persisted-reference audit.
+
+
+September 29 frame-reference admission: nineteen of twenty-four new cases fail on predecessor b236b0f, including eight invalid frame/cel asset references, three invalid prototype-name overrides, four ghost-frame recovery results and four persisted orphan overrides. Five ordinary/refusal/real-key controls already pass. Thirty-one focused checks pass after correction: the 24 new cases, four existing persisted-pixel schema cases and three migration controls; 25 unrelated schema cases are skipped. Typecheck, targeted lint and portability pass. Recovery retains original valid artwork and input immutability; strict mutations refuse malformed references. Native file opening, transport and general dictionary coverage remain deferred/unclaimed.
