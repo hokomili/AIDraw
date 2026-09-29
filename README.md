@@ -8,6 +8,8 @@ Sprite drawing and individual cel exposure edits require visible, unlocked layer
 
 The animation frame strip shows up to 64 frames around the current selection. Page buttons select the first frame on the adjacent page; Left/Right and Home/End navigate the full animation and keep keyboard focus on the selected frame. F2 opens that frame's name and duration.
 
+The animation tag strip also shows up to 64 tags per page. Its page buttons and Left/Right or Home/End keys browse tags without changing the preview selection; Enter/Space selects the focused tag, and F2 edits that exact tag.
+
 With a sprite or map layer name focused, Up/Down selects the adjacent displayed layer; Home/End selects the first/last. Left collapses a group or selects its parent; Right expands a group or selects its first displayed child. Focus follows selection and collapsed children are skipped. These keys change selection and local disclosure only.
 
 With an illustration layer or object name focused, Up/Down selects the adjacent displayed row and Home/End selects the first/last. Collapsed and filtered rows are skipped. Left collapses or selects the parent; Right expands or selects the first displayed child. Filter results stay expanded. F2 still renames the focused object.

@@ -2,6 +2,8 @@ import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type Keyb
 import type { PixelAnimationTagSpan } from '@aidraw/core';
 import { animationTagDirectionLabel, animationTagFocusIndex, animationTagMembershipSummary, animationTagRangeLabel, type AnimationTagFrameMembership } from '../animation-tag-timeline';
 
+const MAX_VISIBLE_ANIMATION_TAGS = 64;
+
 export function AnimationFrameTagMembership({ membership }: { membership: AnimationTagFrameMembership }) {
   if (!membership.count) return null;
   return <span className="frame-tag-membership" aria-hidden="true" title={animationTagMembershipSummary(membership)}>
@@ -28,14 +30,32 @@ export function AnimationTagStrip({
   const helpId = useId();
   const buttonRefs = useRef(new Map<string, HTMLButtonElement>());
   const focusedButton = useRef<HTMLButtonElement | null>(null);
+  const pendingFocus = useRef<{ id: string; source: HTMLButtonElement; spans: PixelAnimationTagSpan[] } | undefined>(undefined);
+  const active = useRef(true);
+  const currentSpans = useRef(spans);
   const [rovingTagId, setRovingTagId] = useState(() => spans.some((span) => span.tag.id === selectedTagId) ? selectedTagId : spans[0]?.tag.id);
 
   const resolvedRovingTagId = spans.some((span) => span.tag.id === rovingTagId)
     ? rovingTagId
     : spans.some((span) => span.tag.id === selectedTagId) ? selectedTagId : spans[0]?.tag.id;
+  const rovingIndex = Math.max(0, spans.findIndex((span) => span.tag.id === resolvedRovingTagId));
+  const pageStart = Math.floor(rovingIndex / MAX_VISIBLE_ANIMATION_TAGS) * MAX_VISIBLE_ANIMATION_TAGS;
+  const visibleSpans = spans.slice(pageStart, pageStart + MAX_VISIBLE_ANIMATION_TAGS);
+
+  useLayoutEffect(() => { active.current = true; return () => { active.current = false; pendingFocus.current = undefined; }; }, []);
+  useLayoutEffect(() => { currentSpans.current = spans; }, [spans]);
 
   useLayoutEffect(() => {
-    if (focusedButton.current && !focusedButton.current.isConnected) {
+    const request = pendingFocus.current;
+    pendingFocus.current = undefined;
+    if (request) {
+      if (focusedButton.current === request.source) focusedButton.current = null;
+      const ownsFocus = document.activeElement === request.source || (!request.source.isConnected && document.activeElement === document.body);
+      const target = buttonRefs.current.get(request.id);
+      if (request.spans === spans && request.id === resolvedRovingTagId && ownsFocus && target?.isConnected) {
+        target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    } else if (focusedButton.current && !focusedButton.current.isConnected) {
       focusedButton.current = null;
       if (document.activeElement !== document.body) return;
       const target = resolvedRovingTagId ? buttonRefs.current.get(resolvedRovingTagId) : emptyFocusRef?.current;
@@ -46,11 +66,18 @@ export function AnimationTagStrip({
     }
   }, [resolvedRovingTagId, spans, emptyFocusRef]);
 
+  const isCurrent = () => active.current && currentSpans.current === spans;
+  const edit = (tagId: string) => { if (isCurrent()) { pendingFocus.current = undefined; onEdit(tagId); } };
+  const page = (start: number) => {
+    if (!isCurrent() || start < 0 || start >= spans.length) return;
+    pendingFocus.current = undefined; setRovingTagId(spans[start].tag.id);
+  };
+
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, tagId: string) => {
-    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === 'F2') {
       event.preventDefault(); event.stopPropagation();
-      onEdit(tagId);
+      edit(tagId);
       return;
     }
     const currentIndex = spans.findIndex((span) => span.tag.id === tagId);
@@ -58,14 +85,24 @@ export function AnimationTagStrip({
     if (nextIndex === undefined) return;
     event.preventDefault(); event.stopPropagation();
     const nextId = spans[nextIndex].tag.id;
+    const target = buttonRefs.current.get(nextId);
+    pendingFocus.current = target?.isConnected ? undefined : { id: nextId, source: event.currentTarget, spans };
     setRovingTagId(nextId);
-    buttonRefs.current.get(nextId)?.focus();
+    if (target?.isConnected) {
+      target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
   };
 
   if (!spans.length) return null;
-  return <div className="timeline-tags" role="toolbar" aria-label="Independent animation tags" aria-describedby={helpId}>
-    <span id={helpId} className="timeline-tags-help">Each tag is an independent inclusive frame range. Arrow keys move between tags, Home and End move to the first or last tag, Enter or Space selects only that tag for preview, and F2 edits that exact tag.</span>
-    {spans.map((span) => {
+  return <div className="timeline-tags-workspace" role="toolbar" aria-label="Independent animation tags" aria-describedby={helpId}>
+    <span id={helpId} className="timeline-tags-help">Each tag is an independent inclusive frame range. Arrow keys move between tags across pages, Home and End move to the first or last tag, Enter or Space selects only that tag for preview, and F2 edits that exact tag. Page controls browse tags without changing preview selection.</span>
+    {spans.length > MAX_VISIBLE_ANIMATION_TAGS && <div className="timeline-tag-pages" role="group" aria-label="Animation tag pages">
+      <button type="button" aria-label="Previous animation tags" disabled={pageStart === 0} onClick={() => page(pageStart - MAX_VISIBLE_ANIMATION_TAGS)}>‹</button>
+      <small>{pageStart + 1}–{pageStart + visibleSpans.length} / {spans.length}</small>
+      <button type="button" aria-label="Next animation tags" disabled={pageStart + MAX_VISIBLE_ANIMATION_TAGS >= spans.length} onClick={() => page(pageStart + MAX_VISIBLE_ANIMATION_TAGS)}>›</button>
+    </div>}
+    <div className="timeline-tags">
+    {visibleSpans.map((span) => {
       const selected = selectedTagId === span.tag.id;
       const containsActiveFrame = activeFrameIndex >= span.fromIndex && activeFrameIndex <= span.toIndex;
       const direction = animationTagDirectionLabel(span.tag.direction);
@@ -81,16 +118,17 @@ export function AnimationTagStrip({
         tabIndex={resolvedRovingTagId === span.tag.id ? 0 : -1}
         className={[selected ? 'is-active' : '', containsActiveFrame ? 'contains-active-frame' : ''].filter(Boolean).join(' ')}
         style={{ '--tag-color': span.tag.color } as CSSProperties}
-        onFocus={(event) => { focusedButton.current = event.currentTarget; setRovingTagId(span.tag.id); }}
-        onBlur={(event) => { if (event.currentTarget.isConnected) focusedButton.current = null; }}
+        onFocus={(event) => { if (isCurrent()) { focusedButton.current = event.currentTarget; setRovingTagId(span.tag.id); } }}
+        onBlur={(event) => { if (event.currentTarget.isConnected) { focusedButton.current = null; if (pendingFocus.current?.source === event.currentTarget) pendingFocus.current = undefined; } }}
         onKeyDown={(event) => handleKeyDown(event, span.tag.id)}
-        onClick={() => onSelect(selected ? undefined : span.tag.id)}
-        onDoubleClick={() => onEdit(span.tag.id)}
+        onClick={() => { if (isCurrent()) { pendingFocus.current = undefined; onSelect(selected ? undefined : span.tag.id); } }}
+        onDoubleClick={() => edit(span.tag.id)}
         title={`Select ${accessibleName}. Double-click or press F2 to edit this exact tag.`}
       >
         <span className="timeline-tag-name">{span.tag.name}</span>
         <span className="timeline-tag-range">{range} · {direction}</span>
       </button>;
     })}
+    </div>
   </div>;
 }

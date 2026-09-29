@@ -62,7 +62,7 @@ describe('timeline keyboard event ownership', () => {
     expect(f.onSelect).not.toHaveBeenCalled(); expect(f.onEdit).not.toHaveBeenCalled();
   });
   it('consumes ordinary tag navigation/edit without selecting during focus-only movement', () => {
-    const f = fixture(); const focus = vi.fn(); f.tags[1].props.ref({ focus });
+    const f = fixture(); const focus = vi.fn(); f.tags[1].props.ref({ focus, scrollIntoView: vi.fn(), isConnected: true });
     const move = key('ArrowRight'); f.tags[0].props.onKeyDown(move);
     expect(focus).toHaveBeenCalledOnce(); expect(f.onSelect).not.toHaveBeenCalled();
     expect(move.preventDefault).toHaveBeenCalledOnce(); expect(move.stopPropagation).toHaveBeenCalledOnce();

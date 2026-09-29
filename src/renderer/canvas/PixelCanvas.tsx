@@ -2442,7 +2442,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
             {activePaletteOverride?.[pixelIndex] && <input aria-label="Active frame palette color" title="Change RGB; existing opacity is preserved" type="color" value={activePaletteOverride[pixelIndex].color.slice(0, 7)} onChange={(event) => void changeOverrideColor(event.target.value)} />}
             <button aria-label="Delete active frame" onClick={() => void deleteFrame()} disabled={sprite.frameIds.length <= 1} title="Delete active frame"><Trash2 size={12} /></button>
           </div>
-          <AnimationTagStrip key={sprite.id} spans={animationTagSpans} activeFrameIndex={activeFrameIndex} selectedTagId={selectedTagId} onSelect={selectAnimationTag} onEdit={openTagDialog} emptyFocusRef={addAnimationTagRef} />
+          <AnimationTagStrip key={JSON.stringify([document.id, sprite.id])} spans={animationTagSpans} activeFrameIndex={activeFrameIndex} selectedTagId={selectedTagId} onSelect={selectAnimationTag} onEdit={openTagDialog} emptyFocusRef={addAnimationTagRef} />
           <SpriteFrameStrip
             key={JSON.stringify([document.id, sprite.id])}
             addButtonRef={addFrameRef}
