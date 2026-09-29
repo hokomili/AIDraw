@@ -1,0 +1,68 @@
+import type { ReactElement } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SpriteSymmetrySettingsPanel } from '../../src/renderer/components/SpriteSymmetrySettingsPanel';
+
+const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[] }));
+vi.mock('react', async (original) => ({
+  ...await original<typeof import('react')>(), useCallback: (callback: unknown) => callback,
+  useState: (initial: any) => { const index = hooks.cursor++; if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial; return [hooks.values[index], (value: any) => { hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }]; },
+  useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
+  useLayoutEffect: (setup: () => (() => void) | undefined, dependencies: unknown[]) => { const index = hooks.cursor++; const previous = hooks.values[index]; if (previous && dependencies.every((value, position) => value === previous[position])) return; hooks.values[index] = dependencies; const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup); },
+}));
+afterEach(() => { hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; });
+function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)) return value.flatMap(descendants); return value?.props ? [value, ...descendants(value.props.children)] : []; }
+const inputEvent = (value: string) => ({ target: { value }, currentTarget: { value } });
+const keyEvent = (key: string, override: Record<string, unknown> = {}) => ({ key, nativeEvent: { isComposing: false }, defaultPrevented: false, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...override });
+function fixture() {
+  const props = { mode: 'both' as const, horizontalAxis: 3.5, verticalAxis: 2, width: 8, height: 6, source: 'saved' as const, onModeChange: vi.fn(), onAxesChange: vi.fn(() => true), onClose: vi.fn() };
+  const render = () => {
+    hooks.cursor = 0; const elements = descendants(SpriteSymmetrySettingsPanel(props));
+    const input = (axis: 'X' | 'Y') => elements.find((entry) => entry.type === 'input' && entry.props['aria-label'] === (axis === 'X' ? 'Horizontal symmetry axis X' : 'Vertical symmetry axis Y'))!.props;
+    const button = (name: string) => elements.find((entry) => entry.type === 'button' && (entry.props.children === name || entry.props['aria-label'] === name))?.props;
+    return { input, button, error: elements.find((entry) => entry.props.role === 'alert')?.props.children, panel: elements[0].props };
+  };
+  return { props, render };
+}
+describe('sprite symmetry axis drafts', () => {
+  it('retains empty and fractional text until deliberate confirmation', () => {
+    const f = fixture(); const view = f.render(); const empty = inputEvent(''); view.input('X').onChange(empty);
+    expect(empty.currentTarget.value).toBe(''); expect(f.props.onAxesChange).not.toHaveBeenCalled(); expect(f.render().input('X').value).toBe('');
+    view.input('X').onChange(inputEvent('1.5')); view.input('Y').onChange(inputEvent('4.5'));
+    expect(f.props.onAxesChange).not.toHaveBeenCalled(); f.render().button('Apply axes')!.onClick(); expect(f.props.onAxesChange).toHaveBeenCalledExactlyOnceWith(1.5, 4.5);
+  });
+  it('refuses invalid half-pixel or out-of-bounds drafts and leaves them editable', () => {
+    const f = fixture(); const view = f.render(); view.input('X').onChange(inputEvent('1.25'));
+    const invalid = f.render(); expect(invalid.input('X').value).toBe('1.25'); expect(invalid.button('Apply axes')!.disabled).toBe(true); invalid.button('Apply axes')!.onClick(); expect(f.props.onAxesChange).not.toHaveBeenCalled(); expect(f.render().error).toBeTruthy();
+    view.input('X').onChange(inputEvent('8')); f.render().button('Apply axes')!.onClick(); expect(f.props.onAxesChange).not.toHaveBeenCalled();
+  });
+  it('preserves original drafts through a source refresh until explicitly reset', () => {
+    const f = fixture(); f.render().input('X').onChange(inputEvent('1.5')); f.props.horizontalAxis = 4; const changed = f.render();
+    expect(changed.input('X').value).toBe('1.5'); changed.button('Apply axes')!.onClick(); expect(f.props.onAxesChange).not.toHaveBeenCalled(); expect(f.render().error).toMatch(/changed/);
+    changed.button('Reset draft')!.onClick(); expect(f.render().input('X').value).toBe(4);
+  });
+  it('retains refused confirmation and resets a draft with plain Escape without closing', () => {
+    const f = fixture(); f.props.onAxesChange.mockReturnValue(false); const view = f.render(); view.input('X').onChange(inputEvent('1.5')); f.render().button('Apply axes')!.onClick();
+    expect(f.render().input('X').value).toBe('1.5'); const escape = keyEvent('Escape'); f.render().input('X').onKeyDown(escape);
+    expect(escape.preventDefault).toHaveBeenCalledOnce(); expect(escape.stopPropagation).toHaveBeenCalledOnce(); expect(f.props.onClose).not.toHaveBeenCalled(); expect(f.render().input('X').value).toBe(3.5);
+  });
+  it('leaves handled and modified confirmation keys untouched, while Enter reads both latest fields', () => {
+    const f = fixture(); const view = f.render(); view.input('X').onChange(inputEvent('1.5')); view.input('Y').onChange(inputEvent('4'));
+    for (const overrides of [{ defaultPrevented: true }, { nativeEvent: { isComposing: true } }, { ctrlKey: true }, { metaKey: true }, { altKey: true }, { shiftKey: true }]) { const key = keyEvent('Enter', overrides); f.render().input('X').onKeyDown(key); expect(key.preventDefault).not.toHaveBeenCalled(); }
+    expect(f.props.onAxesChange).not.toHaveBeenCalled(); const key = keyEvent('Enter'); f.render().input('X').onKeyDown(key); expect(f.props.onAxesChange).toHaveBeenCalledExactlyOnceWith(1.5, 4); expect(key.stopPropagation).toHaveBeenCalledOnce();
+  });
+  it('holds Center during a draft and retires controls after Close', () => {
+    const f = fixture(); const view = f.render(); view.input('X').onChange(inputEvent('1.5')); const editing = f.render(); expect(editing.button('Center both axes')!.disabled).toBe(true);
+    editing.button('Center both axes')!.onClick(); expect(f.props.onAxesChange).not.toHaveBeenCalled(); editing.button('Close symmetry settings')!.onClick(); editing.button('Close symmetry settings')!.onClick(); editing.button('Apply axes')!.onClick();
+    expect(f.props.onClose).toHaveBeenCalledOnce(); expect(f.props.onAxesChange).not.toHaveBeenCalled();
+  });
+  it('clears a no-op draft and retains an uncertain change without replay', () => {
+    const f = fixture(); f.render().input('X').onChange(inputEvent('3.50')); f.render().button('Apply axes')!.onClick();
+    expect(f.props.onAxesChange).not.toHaveBeenCalled(); expect(f.render().button('Apply axes')!.disabled).toBe(true);
+    f.props.onAxesChange.mockImplementation(() => { throw new Error('Reply unavailable'); }); f.render().input('X').onChange(inputEvent('1.5')); f.render().button('Apply axes')!.onClick();
+    expect(f.render().error).toMatch(/could not be confirmed/); expect(f.render().input('X').value).toBe('1.5'); expect(f.props.onAxesChange).toHaveBeenCalledOnce();
+  });
+  it('retires inputs and confirmation after layout cleanup', () => {
+    const f = fixture(); f.render().input('X').onChange(inputEvent('1.5')); const view = f.render(); hooks.cleanups.splice(0).forEach((cleanup) => cleanup());
+    view.button('Apply axes')!.onClick(); view.input('Y').onChange(inputEvent('4')); view.button('Center both axes')!.onClick(); expect(f.props.onAxesChange).not.toHaveBeenCalled();
+  });
+});

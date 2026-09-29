@@ -6,6 +6,12 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Confirmed sprite-symmetry axes
+
+Symmetry axis inputs retain raw paired drafts until Apply axes or plain Enter. Both values must satisfy the existing half-pixel and sprite bounds; invalid text remains visible with feedback. Plain Escape resets an active draft without closing the panel; modified/handled/composing keys stay unclaimed. Original axes/dimensions and their commit callback remain bound through refresh, with explicit Reset required after a source conflict. Center holds during a draft. No-op confirmation clears without saving; refusal/uncertainty retains the draft without replay. Close/layout cleanup retire controls.
+
+The canvas checks the exact current document, active sprite, dimensions and original effective axes before applying. It merges into current preferences, preserving global mode and unrelated sprite bindings; mode changes likewise read current settings. Panel instances are keyed by document/sprite/dimensions. This confirms live editor preferences, while asynchronous disk-save warnings and the existing persistence schema remain unchanged. Artwork and symmetry kernels are unchanged.
+
 ### Inspector resize keyboard ownership
 
 The inspector separator preserves handled/composing and Ctrl/Meta/Alt keyboard input without resizing or cancelling an active drag. Its plain Arrow/Home/End and deliberate Shift-arrow larger steps consume default behavior and propagation before taking layout ownership. Existing bounds, no-op suppression, pointer completion/cancellation and saved-width presentation remain unchanged.
@@ -703,3 +709,6 @@ September 29 inspector resize keyboard ownership: 25 distinct focused pointer-co
 
 
 September 29 native New-document modal ownership: 34 focused window-navigation/shortcut-guide checks plus typecheck/lint pass. One predecessor case reproduces two native-event creation-state changes while a modal is present; the modal-free kind/default routing and unsubscribe control already passes. The actual extracted subscription callback now uses the existing renderer modal policy. Native menu activation, Electron delivery and modal layout/focus acceptance remain deferred.
+
+
+September 29 confirmed sprite-symmetry axes: 28 distinct focused draft/source/presentation/common-symmetry checks pass, plus typecheck/lint. Six panel predecessor cases expose blank/invalid/source draft replacement, absent Apply/field key routes and an unheld Center; several stop before later assertions. Five initial source checks stopped only at the new boolean return contract, so their assertion order was corrected before implementation; the resulting predecessor run proves mode rollback plus four stale-source preference writes. The mode case stops before its unrelated-binding assertion. Added controls cover no-op clearing, uncertainty without replay, layout cleanup, mode changes retaining newly saved axes and a setter failure after a live change. That failure reaches the panel as uncertainty rather than a false known-refusal result. Type/source/static presentation evidence does not establish native fractional input, pointer/focus/layout, drawing output or restart persistence.

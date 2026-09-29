@@ -1,4 +1,15 @@
-import type { SpriteSymmetryMode } from '../../common/sprite-symmetry';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { isHalfPixelAxis, type SpriteSymmetryMode } from '../../common/sprite-symmetry';
+import { usePointerState } from '../canvas/use-pointer-state';
+
+interface AxesSource { horizontalAxis: number; verticalAxis: number; width: number; height: number }
+interface AxesDraft extends AxesSource { horizontal: string; vertical: string; commit(horizontal: number, vertical: number): boolean }
+function axesDraftError(draft: AxesDraft, source: AxesSource): string | undefined {
+  if (draft.horizontalAxis !== source.horizontalAxis || draft.verticalAxis !== source.verticalAxis || draft.width !== source.width || draft.height !== source.height) return 'The axes or sprite size changed. Reset the draft to use the current settings.';
+  if (!draft.horizontal.trim() || !isHalfPixelAxis(Number(draft.horizontal), draft.width)) return `Horizontal axis must be a half-pixel value from 0 to ${draft.width - 1}.`;
+  if (!draft.vertical.trim() || !isHalfPixelAxis(Number(draft.vertical), draft.height)) return `Vertical axis must be a half-pixel value from 0 to ${draft.height - 1}.`;
+  return undefined;
+}
 
 interface SpriteSymmetrySettingsPanelProps {
   mode: SpriteSymmetryMode;
@@ -8,7 +19,7 @@ interface SpriteSymmetrySettingsPanelProps {
   height: number;
   source: 'saved' | 'centered-default';
   onModeChange(mode: SpriteSymmetryMode): void;
-  onAxesChange(horizontalAxis: number, verticalAxis: number): void;
+  onAxesChange(horizontalAxis: number, verticalAxis: number): boolean;
   onClose(): void;
 }
 
@@ -25,26 +36,57 @@ export function SpriteSymmetrySettingsPanel({
 }: SpriteSymmetrySettingsPanelProps) {
   const centeredHorizontal = (width - 1) / 2;
   const centeredVertical = (height - 1) / 2;
-  const updateAxis = (axis: 'horizontal' | 'vertical', input: HTMLInputElement) => {
-    const value = input.value;
-    const parsed = Number(value);
-    const limit = axis === 'horizontal' ? width - 1 : height - 1;
-    if (!value.trim() || !Number.isFinite(parsed) || !Number.isSafeInteger(parsed * 2) || parsed < 0 || parsed > limit) {
-      input.value = String(axis === 'horizontal' ? horizontalAxis : verticalAxis);
-      return;
-    }
-    onAxesChange(axis === 'horizontal' ? parsed : horizontalAxis, axis === 'vertical' ? parsed : verticalAxis);
+  const [draft, setDraft, draftRef] = usePointerState<AxesDraft | undefined>(undefined);
+  const [error, setError] = useState<string>();
+  const active = useRef(true);
+  const currentSource = useRef<AxesSource>({ horizontalAxis, verticalAxis, width, height });
+  useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  useLayoutEffect(() => { currentSource.current = { horizontalAxis, verticalAxis, width, height }; }, [horizontalAxis, verticalAxis, width, height]);
+  const close = () => { if (active.current) { active.current = false; onClose(); } };
+  const reset = () => { if (active.current) { setDraft(undefined); setError(undefined); } };
+  const updateAxis = (axis: 'horizontal' | 'vertical', value: string) => {
+    if (!active.current) return;
+    setDraft((current) => ({ ...(current ?? { horizontalAxis, verticalAxis, width, height, horizontal: String(horizontalAxis), vertical: String(verticalAxis), commit: onAxesChange }), [axis]: value }));
+    setError(undefined);
   };
+  const apply = () => {
+    const pending = draftRef.current;
+    if (!active.current || !pending) return;
+    const invalid = axesDraftError(pending, currentSource.current);
+    if (invalid) { setError(invalid); return; }
+    const horizontal = Number(pending.horizontal); const vertical = Number(pending.vertical);
+    if (horizontal === pending.horizontalAxis && vertical === pending.verticalAxis) { reset(); return; }
+    try {
+      const confirmed = pending.commit(horizontal, vertical);
+      if (!active.current || draftRef.current !== pending) return;
+      if (confirmed) reset(); else setError('The axes were not applied. Reset the draft to review the current settings.');
+    } catch { if (active.current) setError('The axis change could not be confirmed. Check the current settings before trying again.'); }
+  };
+  const handleDraftKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (!active.current || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key !== 'Enter' && event.key !== 'Escape') return;
+    if (event.key === 'Escape' && !draftRef.current) return;
+    event.preventDefault(); event.stopPropagation();
+    if (event.key === 'Escape') reset(); else apply();
+  };
+  const center = () => {
+    if (!active.current || draftRef.current) return;
+    try { if (!onAxesChange(centeredHorizontal, centeredVertical)) setError('The axes were not centered. Check the current settings before trying again.'); else setError(undefined); }
+    catch { if (active.current) setError('Centering could not be confirmed. Check the current settings before trying again.'); }
+  };
+  const validationError = draft ? axesDraftError(draft, { horizontalAxis, verticalAxis, width, height }) : undefined;
   return (
     <section id="sprite-symmetry-settings" className="sprite-symmetry-settings" aria-label="Sprite symmetry settings" onKeyDown={(event) => {
       if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      event.preventDefault(); event.stopPropagation(); onClose();
+      event.preventDefault(); event.stopPropagation(); close();
     }}>
-      <header><span><strong>Symmetry axes</strong><small>Human-local · half-pixel grid</small></span><button type="button" onClick={onClose} aria-label="Close symmetry settings">×</button></header>
-      <label><span>Mode</span><select autoFocus aria-label="Sprite symmetry mode" value={mode} onChange={(event) => onModeChange(event.target.value as SpriteSymmetryMode)}><option value="none">None</option><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option><option value="both">Both</option></select></label>
-      <label><span>Horizontal axis X</span><input aria-label="Horizontal symmetry axis X" type="number" min={0} max={width - 1} step={0.5} value={horizontalAxis} onChange={(event) => updateAxis('horizontal', event.currentTarget)} /></label>
-      <label><span>Vertical axis Y</span><input aria-label="Vertical symmetry axis Y" type="number" min={0} max={height - 1} step={0.5} value={verticalAxis} onChange={(event) => updateAxis('vertical', event.currentTarget)} /></label>
-      <button type="button" onClick={() => onAxesChange(centeredHorizontal, centeredVertical)} disabled={horizontalAxis === centeredHorizontal && verticalAxis === centeredVertical}>Center both axes</button>
+      <header><span><strong>Symmetry axes</strong><small>Human-local · half-pixel grid</small></span><button type="button" onClick={close} aria-label="Close symmetry settings">×</button></header>
+      <label><span>Mode</span><select autoFocus aria-label="Sprite symmetry mode" value={mode} onChange={(event) => { if (active.current) onModeChange(event.target.value as SpriteSymmetryMode); }}><option value="none">None</option><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option><option value="both">Both</option></select></label>
+      <label><span>Horizontal axis X</span><input aria-label="Horizontal symmetry axis X" type="number" min={0} max={width - 1} step={0.5} value={draft?.horizontal ?? horizontalAxis} aria-invalid={Boolean(validationError)} onChange={(event) => updateAxis('horizontal', event.currentTarget.value)} onKeyDown={handleDraftKey} /></label>
+      <label><span>Vertical axis Y</span><input aria-label="Vertical symmetry axis Y" type="number" min={0} max={height - 1} step={0.5} value={draft?.vertical ?? verticalAxis} aria-invalid={Boolean(validationError)} onChange={(event) => updateAxis('vertical', event.currentTarget.value)} onKeyDown={handleDraftKey} /></label>
+      <div className="symmetry-axis-actions"><button type="button" onClick={apply} disabled={!draft || Boolean(validationError)}>Apply axes</button><button type="button" onClick={reset} disabled={!draft}>Reset draft</button></div>
+      {(validationError || error || draft) && <p role={validationError || error ? 'alert' : 'status'}>{validationError ?? error ?? 'Apply axes or press Enter to confirm both values. Escape resets the draft.'}</p>}
+      <button type="button" onClick={center} disabled={Boolean(draft) || (horizontalAxis === centeredHorizontal && verticalAxis === centeredVertical)}>Center both axes</button>
       <p>{source === 'saved' ? `Custom axes for this ${width} × ${height} sprite.` : `Centered defaults for this ${width} × ${height} sprite.`} Axes use pixel-center coordinates and do not change artwork; a warning reports any save failure.</p>
     </section>
   );

@@ -359,7 +359,6 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const onionSettings = useEditorStore((state) => state.onionSkinPreferences);
   const setOnionSkinPreferences = useEditorStore((state) => state.setOnionSkinPreferences);
   const symmetryPreferences = useEditorStore((state) => state.symmetryPreferences);
-  const setSpriteSymmetryPreferences = useEditorStore((state) => state.setSpriteSymmetryPreferences);
   const onionSkin = onionSettings.enabled;
   const symmetry = useMemo(() => sprite
     ? effectiveSpriteSymmetry(symmetryPreferences, { documentId: document.id, spriteId: sprite.id, width: sprite.width, height: sprite.height })
@@ -1068,20 +1067,25 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const withSymmetry = <T extends PixelPoint>(points: readonly T[]): T[] => expandSpriteSymmetry(points, symmetry);
-  const saveSymmetryAxes = (horizontalAxis: number, verticalAxis: number): void => {
-    if (!sprite) return;
-    try {
-      setSpriteSymmetryPreferences(withSpriteSymmetryAxes(symmetryPreferences, {
-        documentId: document.id,
-        spriteId: sprite.id,
-        width: sprite.width,
-        height: sprite.height,
-        horizontalAxis,
-        verticalAxis,
-      }));
-    } catch {
-      notify('This sprite identity cannot be stored in the bounded local symmetry settings; centered axes remain active.', 'warning');
-    }
+  const saveSymmetryAxes = (horizontalAxis: number, verticalAxis: number): boolean => {
+    if (!sprite) return false;
+    const state = useEditorStore.getState();
+    const currentDocument = state.snapshot?.activeDocument;
+    const currentSprite = currentDocument?.kind === 'pixel' ? currentDocument.pixelAssets[currentDocument.activeAssetId] : undefined;
+    if (currentDocument?.id !== document.id || currentSprite?.type !== 'sprite' || currentSprite.id !== sprite.id || currentSprite.width !== sprite.width || currentSprite.height !== sprite.height) return false;
+    const target = { documentId: document.id, spriteId: sprite.id, width: sprite.width, height: sprite.height };
+    const currentAxes = effectiveSpriteSymmetry(state.symmetryPreferences, target);
+    if (currentAxes.horizontalAxis !== symmetry.horizontalAxis || currentAxes.verticalAxis !== symmetry.verticalAxis) return false;
+    state.setSpriteSymmetryPreferences(withSpriteSymmetryAxes(state.symmetryPreferences, {
+      ...target,
+      horizontalAxis,
+      verticalAxis,
+    }));
+    return true;
+  };
+  const saveSymmetryMode = (mode: typeof symmetry.mode) => {
+    const state = useEditorStore.getState();
+    state.setSpriteSymmetryPreferences(withSpriteSymmetryMode(state.symmetryPreferences, mode));
   };
 
   const beginSelectionAction = (): PixelSelectionAction => {
@@ -2235,7 +2239,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         {hasTimeline && <button className={onionSkin ? 'is-active' : ''} aria-pressed={onionSkin} onClick={() => setOnionSkinPreferences({ ...onionSettings, enabled: !onionSkin })} title="Onion skin"><Eye size={14} /> Onion</button>}
         {hasTimeline && <button ref={onionSettingsToggleRef} className={onionSettingsOpen ? 'is-active' : ''} aria-expanded={onionSettingsOpen} aria-controls="onion-skin-settings" onClick={() => { setOnionSettingsOpen((open) => !open); setExposureGridOpen(false); }} title="Configure bounded onion skin frames, tint, and opacity"><SlidersHorizontal size={13} /> Onion setup</button>}
         {sprite && <button className={wrapEditing ? 'is-active' : ''} aria-pressed={wrapEditing} onClick={() => setWrapEditing((value) => !value)} title="Preview and edit through repeated copies across opposite sprite edges"><Repeat2 size={14} /> Wrap edit</button>}
-        {sprite && <label className="symmetry-mode-control"><FlipHorizontal2 size={14} /><span>Symmetry</span><select aria-label="Sprite symmetry mode" value={symmetry.mode} onChange={(event) => setSpriteSymmetryPreferences(withSpriteSymmetryMode(symmetryPreferences, event.target.value as typeof symmetry.mode))}><option value="none">None</option><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option><option value="both">Both</option></select></label>}
+        {sprite && <label className="symmetry-mode-control"><FlipHorizontal2 size={14} /><span>Symmetry</span><select aria-label="Sprite symmetry mode" value={symmetry.mode} onChange={(event) => saveSymmetryMode(event.target.value as typeof symmetry.mode)}><option value="none">None</option><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option><option value="both">Both</option></select></label>}
         {sprite && <button ref={symmetrySettingsToggleRef} className={symmetrySettingsOpen ? 'is-active' : ''} aria-expanded={symmetrySettingsOpen} aria-controls="sprite-symmetry-settings" onClick={() => { setSymmetrySettingsOpen((open) => !open); setOnionSettingsOpen(false); }} title="Set exact half-pixel symmetry axes for this sprite"><SlidersHorizontal size={13} /> Symmetry setup</button>}
         {sprite && <button className={paletteCycling ? 'is-active' : ''} aria-pressed={paletteCycling} onClick={() => { if (paletteCycling) setPaletteOffset(0); setPaletteCycling(!paletteCycling); }} title="Palette cycling preview"><Repeat2 size={14} /> Cycle</button>}
         {paletteCycling && document.paletteCycles.length > 0 && <select aria-label="Active palette cycle" value={activePaletteCycle?.id} onChange={(event) => { setActivePaletteCycleId(event.target.value); setPaletteOffset(0); }} title="Named palette cycle">{document.paletteCycles.map((cycle) => <option key={cycle.id} value={cycle.id}>{cycle.name}</option>)}</select>}
@@ -2312,13 +2316,14 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         onClose={() => setTileTransformPickerOpen(false)}
       />}
       {symmetrySettingsOpen && sprite && <SpriteSymmetrySettingsPanel
+        key={JSON.stringify([document.id, sprite.id, sprite.width, sprite.height])}
         mode={symmetry.mode}
         horizontalAxis={symmetry.horizontalAxis}
         verticalAxis={symmetry.verticalAxis}
         width={sprite.width}
         height={sprite.height}
         source={symmetry.source}
-        onModeChange={(mode) => setSpriteSymmetryPreferences(withSpriteSymmetryMode(symmetryPreferences, mode))}
+        onModeChange={saveSymmetryMode}
         onAxesChange={saveSymmetryAxes}
         onClose={closeSymmetrySettings}
       />}

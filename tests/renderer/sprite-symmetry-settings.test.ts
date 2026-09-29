@@ -8,7 +8,7 @@ describe('sprite symmetry settings', () => {
   it('renders deliberate modes, bounded half-pixel axes, binding truth, and accessible controls', () => {
     const markup = renderToStaticMarkup(createElement(SpriteSymmetrySettingsPanel, {
       mode: 'both', horizontalAxis: 3.5, verticalAxis: 2, width: 8, height: 6, source: 'saved',
-      onModeChange: () => undefined, onAxesChange: () => undefined, onClose: () => undefined,
+      onModeChange: () => undefined, onAxesChange: () => true, onClose: () => undefined,
     }));
     expect(markup).toContain('aria-label="Sprite symmetry settings"');
     expect(markup).toContain('aria-label="Sprite symmetry mode"');
