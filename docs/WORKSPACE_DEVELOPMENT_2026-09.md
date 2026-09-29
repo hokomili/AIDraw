@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Duplicate and joined illustration names
+
+Native object duplication and the agent split planner preserve their copy/part labels within the canonical entity-name limit. Shared path joining reserves space for both source names and lets a longer name use space left by a shorter one, without splitting surrogate pairs. Native and agent join callers share that planner; geometry, transforms, source identities and canonical artwork Undo remain unchanged.
+
 ### Generated illustration names
 
 Polished Gold group/base names, native editable-mask layer names and native split-path secondary names fit the existing 200-character entity limit while retaining their fixed action labels. Abbreviating a source name does not split a Unicode surrogate pair; ordinary names remain unchanged. The original mask/path source name, geometry, material structure and canonical Undo remain authoritative. This increment does not change authored-name admission or claim coverage of every generated name.
@@ -1015,3 +1019,6 @@ September 29 checkpoint generated labels: both new real-service cases fail on pr
 
 
 September 29 generated illustration names: nine of twelve cases fail on predecessor ff0035c after correcting the test fixture's omitted required path fillRule; the initial twelve fixture failures are not product findings. Three ordinary controls already pass. Twenty-one focused checks pass across the twelve new production material/callback cases, existing material tests and brush-source controls. Long ASCII, two Unicode boundaries, actual transaction admission, canonical migration and Undo of artwork (excluding expected revision/timestamp changes) are covered. Typecheck, targeted lint and portability pass. The brush editor only appends its custom suffix to fixed built-in names; existing custom names remain unchanged. Native input and MCP split behavior were not exercised by these cases.
+
+
+September 29 duplicate/join/split names: eleven of fourteen new cases fail on predecessor 02251ef; three ordinary controls already pass. An initial AST-fixture setup omitted ExpectedRevisionsSchema, and an initial geometry assertion expected cubic serialization for retained line segments; both fixture errors were corrected before the retained predecessor result. Thirty focused checks pass across 26 generated-name cases and existing material/topology checks. Actual production callbacks and the agent operation expander are evaluated in process through real transaction admission, migration and artwork Undo; no public MCP transport or native input was exercised. Typecheck, targeted lint and portability pass (883 tracked paths).

@@ -1,24 +1,36 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
+import { z } from 'zod';
 import * as core from '@aidraw/core';
 import { describe, expect, it, vi } from 'vitest';
 import { buildPolishedGoldMaterial } from '@common/material-presets';
 import { splitPathAtNode } from '@common/path-nodes';
+import { joinPathObjects } from '@common/path-topology';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-let maskCallback = ''; let splitCallback = '';
+let maskCallback = ''; let splitCallback = ''; let duplicateCallback = '';
 function collect(node: ts.Node) {
   if (ts.isJsxOpeningElement(node) && node.attributes.properties.some((attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText(parsed) === 'className' && attribute.initializer?.getText(parsed) === '"mask-author-button"')) {
     const attribute = node.attributes.properties.find((entry) => ts.isJsxAttribute(entry) && entry.name.getText(parsed) === 'onClick') as ts.JsxAttribute;
     maskCallback = (attribute.initializer as ts.JsxExpression).expression!.getText(parsed);
   }
   if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === 'splitSelectedPath') splitCallback = node.initializer!.getText(parsed);
+  if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === 'duplicateObject') duplicateCallback = node.initializer!.getText(parsed);
   ts.forEachChild(node, collect);
 }
 collect(parsed);
 const compile = (callback: string) => ts.transpileModule(`(${callback})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+
+const hostSource = readFileSync(new URL('../../src/main/mcp-host.ts', import.meta.url), 'utf8');
+const host = ts.createSourceFile('mcp-host.ts', hostSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+const hostParts: string[] = [];
+for (const statement of host.statements) {
+  if (ts.isFunctionDeclaration(statement) && ['expandAgentCanvasOperation', 'semanticPath'].includes(statement.name?.text ?? '')) hostParts.push(statement.getText(host));
+  if (ts.isVariableStatement(statement) && statement.declarationList.declarations.some((entry) => ['ExpectedRevisionsSchema', 'IllustrationPathSplitSchema', 'IllustrationPathJoinSchema'].includes(entry.name.getText(host)))) hostParts.push(statement.getText(host));
+}
+const agentPlanner = runInNewContext(`(() => { ${ts.transpileModule(hostParts.join('\n'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return expandAgentCanvasOperation; })()`, { ...core, z, structuredClone, splitPathAtNode, joinPathObjects });
 
 function fixture(name: string) {
   const document = core.createIllustrationDocument();
@@ -107,5 +119,46 @@ describe('generated illustration names retain canonical admission and Undo', () 
     expect(secondary).toMatchObject({ pathData: split.secondaryPathData, closed: false, transform: f.object.transform, stroke: f.object.stroke });
     expect(setSelected).toHaveBeenCalledExactlyOnceWith([f.object.id, secondary.id]);
     if (name === 'Silhouette') expect(secondary.name).toBe('Silhouette part 2');
+  });
+
+  it.each(cases)('duplicates a native object named $label', ({ name }) => {
+    const f = fixture(name); let result: core.IllustrationDocument | undefined; const setSelectedObjects = vi.fn();
+    runInNewContext(compile(duplicateCallback), { ...core, structuredClone, document: f.document, setSelectedObjects,
+      applySelection: (_label: string, operations: core.CanvasOperation[], select: () => void) => { result = commit(f.document, operations); select(); return true; },
+    })(f.object);
+    const copy = Object.values(result!.objects).find((object) => object.id !== f.object.id)!;
+    expectName(copy.name); expect(copy.name.endsWith(' copy')).toBe(true);
+    expect(copy).toMatchObject({ pathData: f.object.pathData, transform: f.object.transform, stroke: f.object.stroke });
+    expect(result!.objects[f.object.id]).toEqual(f.object); expect(setSelectedObjects).toHaveBeenCalledExactlyOnceWith([copy.id]);
+    if (name === 'Silhouette') expect(copy.name).toBe('Silhouette copy');
+  });
+
+  it.each(cases)('plans an agent split for $label through canonical admission', async ({ name }) => {
+    const f = fixture(name);
+    const operations = await agentPlanner(f.document, { kind: 'illustration.path.split', objectId: f.object.id, nodeIndex: 1, newObjectId: 'agent-tail', expectedRevision: f.object.revision }, undefined, core.HUMAN_ACTOR, f.document.assets, {}, {});
+    const result = commit(f.document, operations); const secondary = result.objects['agent-tail'];
+    expectName(secondary.name); expect(secondary.name.endsWith(' part 2')).toBe(true);
+    const split = splitPathAtNode(f.object.pathData, 1);
+    expect(result.objects[f.object.id]).toMatchObject({ name, pathData: split.primaryPathData, closed: false });
+    expect(secondary).toMatchObject({ pathData: split.secondaryPathData, transform: f.object.transform, stroke: f.object.stroke });
+    if (name === 'Silhouette') expect(secondary.name).toBe('Silhouette part 2');
+  });
+
+  it.each([
+    ...cases.map((entry) => ({ ...entry, secondaryName: entry.name })),
+    { label: 'long first and short second', name: 'A'.repeat(200), secondaryName: 'Tip' },
+    { label: 'short first and long second', name: 'Tip', secondaryName: '🎨'.repeat(100) },
+  ])('joins $label names without losing either path or its Undo', async ({ name, secondaryName }) => {
+    const f = fixture(name); const secondary = { ...structuredClone(f.object), id: 'other-path', name: secondaryName, transform: { ...f.object.transform, x: 110, y: 80 } };
+    f.document.objects[secondary.id] = secondary; f.layer.objectIds.push(secondary.id);
+    const operations = await agentPlanner(f.document, { kind: 'illustration.path.join', primaryObjectId: f.object.id, secondaryObjectId: secondary.id, endpoints: 'end-start', expectedRevisions: { [f.object.id]: 0, [secondary.id]: 0 } }, undefined, core.HUMAN_ACTOR, f.document.assets, {}, {});
+    const result = commit(f.document, operations); const joined = result.objects[f.object.id];
+    expectName(joined.name); const [first, second] = joined.name.split(' + ');
+    expect(first).toBeTruthy(); expect(second).toBeTruthy();
+    expect(name.startsWith(first.replace(/…$/u, ''))).toBe(true); expect(secondaryName.startsWith(second.replace(/…$/u, ''))).toBe(true);
+    if (name.length < 100) expect(first).toBe(name); if (secondaryName.length < 100) expect(second).toBe(secondaryName);
+    expect(joined).toMatchObject({ pathData: 'M 0 0 L 40 0 L 80 40 L 120 40 L 160 80', transform: f.object.transform, stroke: f.object.stroke });
+    expect(result.objects[secondary.id]).toBeUndefined(); expect(f.object.name).toBe(name);
+    if (name === 'Silhouette') expect(joined.name).toBe('Silhouette + Silhouette');
   });
 });

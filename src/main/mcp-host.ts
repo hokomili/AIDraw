@@ -29,6 +29,7 @@ import {
   duplicatePixelFrame,
   encodeTiledGid,
   floodPixelRegion,
+  generatedEntityName,
   isImageCollectionTileset,
   materializeIllustrationObjectAuthoringInput,
   normalizeIllustrationObjectForReplacement,
@@ -1355,7 +1356,7 @@ async function expandAgentCanvasOperation(
     if (split.secondaryPathData) {
       const timestamp = nowIso(); const layer = target.document.layers[target.object.layerId]; if (!layer || layer.type !== 'vector') throw new Error('The path vector layer does not exist.');
       const parent = Object.values(target.document.objects).find((entry) => entry.type === 'group' && entry.childIds.includes(target.object.id));
-      const object = { ...structuredClone(target.object), id: operation.newObjectId ?? createId('path'), revision: 0, name: `${target.object.name} part 2`, createdAt: timestamp, updatedAt: timestamp, pathData: split.secondaryPathData, closed: false };
+      const object = { ...structuredClone(target.object), id: operation.newObjectId ?? createId('path'), revision: 0, name: generatedEntityName(target.object.name, { suffix: ' part 2' }), createdAt: timestamp, updatedAt: timestamp, pathData: split.secondaryPathData, closed: false };
       operations.push({ kind: 'illustration.object.add', object, index: Math.max(0, layer.objectIds.indexOf(target.object.id) + 1), parentGroupId: parent?.id, groupIndex: parent?.type === 'group' ? Math.max(0, parent.childIds.indexOf(target.object.id) + 1) : undefined });
     }
     return operations;

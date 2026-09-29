@@ -2374,7 +2374,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
     const timestamp = nowIso();
     copy.id = createId("object");
     copy.revision = 0;
-    copy.name = `${object.name} copy`;
+    copy.name = generatedEntityName(object.name, { suffix: " copy" });
     copy.createdAt = timestamp;
     copy.updatedAt = timestamp;
     copy.createdBy = HUMAN_ACTOR.id;

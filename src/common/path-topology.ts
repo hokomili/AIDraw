@@ -1,4 +1,4 @@
-import type { PathObject, Transform } from '@aidraw/core';
+import { joinedEntityName, type PathObject, type Transform } from '@aidraw/core';
 import {
   inspectPathNodes,
   joinPathData,
@@ -90,7 +90,7 @@ export function joinPathObjects(primary: PathObject, secondary: PathObject, mode
   const secondaryToPrimary = multiply(invert(objectMatrix(primary.transform)), objectMatrix(secondary.transform));
   return {
     ...primary,
-    name: `${primary.name} + ${secondary.name}`,
+    name: joinedEntityName(primary.name, secondary.name),
     pathData: joinPathData(primary.pathData, transformPathData(secondary.pathData, secondaryToPrimary), primaryEndpoint, secondaryEndpoint),
     closed: false,
   };
