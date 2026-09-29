@@ -6,6 +6,7 @@ import { moveTileAnimationFrame, resolveTilesetTileSource, type TileAnimationFra
 import { drawSpriteRegionThumbnail } from '../canvas/pixel-bitmap';
 import { usePointerState } from '../canvas/use-pointer-state';
 import { ConfirmedNumberInput } from './ConfirmedNumberInput';
+import { CollectionTileIdInput } from './CollectionTileIdInput';
 
 interface TileAnimationEditorProps {
   document: PixelDocument;
@@ -210,7 +211,7 @@ export function TileAnimationFrameManager({
               <label className="tile-animation-field">
                 <span>Tile ID</span>
                 {availableTileIds
-                  ? <select disabled={pending} aria-label={`Animation frame ${frameIndex + 1} tile ID`} title="Existing collection tile ID" value={frame.tileId} onChange={(event) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, tileId: Number(event.currentTarget.value) } : entry), 'Edit animated tile frame')}>{availableTileIds.map((availableTileId) => <option key={availableTileId} value={availableTileId}>{availableTileId}</option>)}</select>
+                  ? <CollectionTileIdInput disabled={pending} aria-label={`Animation frame ${frameIndex + 1} tile ID`} title="Existing collection tile ID" availableTileIds={availableTileIds} value={frame.tileId} onCommit={(tileId) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, tileId } : entry), 'Edit animated tile frame')} />
                   : <ConfirmedNumberInput integer disabled={pending} aria-label={`Animation frame ${frameIndex + 1} tile ID`} title="Tile ID" min={0} max={tileCount - 1} value={frame.tileId} onCommit={(tileId) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, tileId } : entry), 'Edit animated tile frame')} />}
               </label>
               <label className="tile-animation-field">

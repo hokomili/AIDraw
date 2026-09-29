@@ -30,9 +30,9 @@ describe('tile animation editor wiring', () => {
 
   it('uses an exact sparse-ID chooser for image-collection animation frames', async () => {
     const source = await readFile(new URL('../../src/renderer/components/TileAnimationEditor.tsx', import.meta.url), 'utf8');
-    expect(source).toContain('? <select disabled={pending} aria-label={`Animation frame ${frameIndex + 1} tile ID`}');
+    expect(source).toContain('? <CollectionTileIdInput disabled={pending} aria-label={`Animation frame ${frameIndex + 1} tile ID`}');
     expect(source).toContain('Existing collection tile ID');
-    expect(source).toContain('availableTileIds.map((availableTileId)');
+    expect(source).toContain('availableTileIds={availableTileIds}');
     expect(source).toContain('<span>Tile ID</span>');
     expect(source).toContain('<span>Duration (ms)</span>');
   });

@@ -46,6 +46,13 @@ function managerTree(props: Parameters<typeof TileAnimationFrameManager>[0]) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('selected-tile animation editor presentation', () => {
+  it('bounds sparse collection choices instead of repeating a complete tile list for each frame', () => {
+    const availableTileIds = Array.from({ length: 10_000 }, (_, index) => index * 3);
+    const markup = renderToStaticMarkup(manager({ availableTileIds, tileCount: availableTileIds.length, animation: [{ tileId: 29_997, durationMs: 100 }] }));
+    expect((markup.match(/<option\b/gu) ?? []).length).toBeLessThanOrEqual(64);
+    expect(markup).toContain('value="29997"'); expect(markup).toMatch(/inputmode="numeric"/iu);
+  });
+
   it('shows exact authored-order frame identities, labeled values, sparse choices, and visible actions', () => {
     const markup = renderToStaticMarkup(manager());
     expect(markup).toContain('aria-label="Add animation frame for tile 300"');
@@ -96,7 +103,7 @@ describe('selected-tile animation editor presentation', () => {
     expect(byLabel('Drag animation frame 2').props.draggable).toBe(true);
 
     (byLabel('Add animation frame for tile 300').props.onClick as () => void)();
-    (byLabel('Animation frame 2 tile ID').props.onChange as (event: { currentTarget: { value: string } }) => void)({ currentTarget: { value: '0' } });
+    (byLabel('Animation frame 2 tile ID').props.onCommit as (value: number) => void)(0);
     (byLabel('Animation frame 2 duration in milliseconds').props.onCommit as (value: number) => void)(60_000);
     const moveEvent = { currentTarget: { closest: () => null, ownerDocument: { activeElement: null } } };
     (byLabel('Move animation frame 2 up').props.onClick as (event: typeof moveEvent) => void)(moveEvent);
