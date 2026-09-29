@@ -25,15 +25,15 @@ function fixture() {
   const initial = createPixelDocument('sprite');
   const state = { snapshot: { activeDocument: initial }, selectedEntityId: (initial.pixelAssets[initial.activeAssetId] as PixelSprite).layerIds[0] };
   let selection = (initial.pixelAssets[initial.activeAssetId] as PixelSprite).frameIds[0];
-  const mountedRef = { current: true }; const frameCreationRef = { current: undefined as any };
+  const mountedRef = { current: true }; const frameEditRef = { current: undefined as any };
   const requests: Array<{ operations: CanvasOperation[]; resolve(value: boolean): void; reject(error: Error): void }> = [];
   const apply = vi.fn((_label: string, operations: CanvasOperation[]) => new Promise<boolean>((resolve, reject) => requests.push({ operations, resolve, reject })));
   const notify = vi.fn(); const cancelGesture = vi.fn(); const pauseFramePlayback = vi.fn();
   let frameActions: ReturnType<typeof createSpriteFrameActionGuard> | undefined; let scope: string | undefined;
   const render = () => {
     const document = state.snapshot.activeDocument; const sprite = document.pixelAssets[document.activeAssetId] as PixelSprite;
-    const context: Record<string, any> = { document, sprite, activeFrameId: selection, mountedRef, frameCreationRef,
-      setFrameCreation: (value: unknown) => { frameCreationRef.current = value; }, frameCreation: frameCreationRef.current,
+    const context: Record<string, any> = { document, sprite, activeFrameId: selection, mountedRef, frameEditRef,
+      setFrameEdit: (value: unknown) => { frameEditRef.current = value; }, frameEdit: frameEditRef.current,
       useEditorStore: { getState: () => state }, useMemo: (callback: () => unknown) => callback(), createSpriteFrameActionGuard,
       apply, notify, cancelGesture, pauseFramePlayback, setFrameId: (id: string) => { selection = id; },
       nowIso, createId, HUMAN_ACTOR, pixelCelName, celFor: pixelRawCelForFrame, duplicatePixelFrame, reorderPixelFrame,
@@ -42,13 +42,13 @@ function fixture() {
     const nextScope = JSON.stringify([document.id, document.activeAssetId, sprite.id]);
     if (scope !== nextScope) { frameActions?.detach(); scope = nextScope; frameActions = evaluate('frameActions', context); frameActions!.attach(); }
     context.frameActions = frameActions;
-    for (const name of ['beginFrameAction', 'isCurrentFrameSource', 'beginFrameCreation', 'selectFrame', 'addFrame', 'duplicateFrame', 'deleteFrame', 'moveFrame', 'toggleCelLink', 'togglePaletteOverride', 'changeOverrideColor']) {
+    for (const name of ['beginFrameAction', 'isCurrentFrameSource', 'beginFrameEdit', 'selectFrame', 'addFrame', 'duplicateFrame', 'deleteFrame', 'moveFrame', 'toggleCelLink', 'togglePaletteOverride', 'changeOverrideColor']) {
       if (expressions.has(name)) context[name] = evaluate(name, context);
     }
     return { run: (action: Action) => action === 'duplicate' ? context.duplicateFrame() as Promise<void> : context.addFrame(action === 'linked') as Promise<void>,
       select: context.selectFrame as (id: string) => void,
       action: (name: string, ...args: unknown[]) => context[name](...args) as Promise<void>,
-      pending: expressions.has('frameCreationPending') ? evaluate('frameCreationPending', context) : false,
+      pending: expressions.has('frameEditPending') ? evaluate('frameEditPending', context) : false,
     };
   };
   const commit = (index: number) => {
@@ -65,6 +65,37 @@ function fixture() {
 }
 
 describe('sprite frame creation confirmation', () => {
+  it.each(['moveFrame', 'toggleCelLink', 'togglePaletteOverride', 'changeOverrideColor'])('holds creation during %s and permits an explicit retry after refusal', async (name) => {
+    const f = fixture(); const setup = f.render().run('add'); f.commit(0); await setup;
+    const selected = f.selection(); const sprite = f.state.snapshot.activeDocument.pixelAssets[f.initial.activeAssetId] as PixelSprite;
+    sprite.paletteOverrides[selected] = structuredClone(f.initial.palette);
+    const view = f.render(); const arg = name === 'moveFrame' ? -1 : '#abcdef';
+    const pending = view.action(name, arg); expect(f.render().pending).toBe(true);
+    await view.run('add'); expect(f.apply).toHaveBeenCalledTimes(2);
+    f.requests[1].resolve(false); await pending;
+    expect(f.selection()).toBe(selected); expect(f.render().pending).toBe(false);
+    const retry = f.render().action(name, arg); expect(f.apply).toHaveBeenCalledTimes(3);
+    expect(f.commit(2)).toBeDefined(); await retry; expect(f.render().pending).toBe(false);
+    expect((f.state.snapshot.activeDocument.pixelAssets[sprite.id] as PixelSprite).frameIds).toHaveLength(2);
+  });
+  it.each([
+    ['deleteFrame', 'deleteFrame'], ['addFrame', 'deleteFrame'], ['duplicateFrame', 'moveFrame'],
+    ['deleteFrame', 'addFrame'], ['addFrame', 'toggleCelLink'], ['addFrame', 'togglePaletteOverride'], ['addFrame', 'changeOverrideColor'],
+  ])('keeps the successful %s follow-up when %s is requested while pending', async (firstName, secondName) => {
+    const f = fixture(); let setup = f.render().run('add'); f.commit(0); await setup;
+    const middle = f.selection(); setup = f.render().run('add'); f.commit(1); await setup;
+    const last = f.selection(); f.render().select(middle);
+    const sprite = f.state.snapshot.activeDocument.pixelAssets[f.initial.activeAssetId] as PixelSprite;
+    sprite.paletteOverrides[middle] = structuredClone(f.initial.palette);
+    const view = f.render(); const first = view.action(firstName, false);
+    const second = view.action(secondName, secondName === 'moveFrame' ? -1 : secondName === 'changeOverrideColor' ? '#abcdef' : false);
+    expect.soft(f.apply).toHaveBeenCalledTimes(3);
+    const operation = f.requests[2].operations[0];
+    const expected = operation.kind === 'pixel.frame.add' ? operation.frame.id : last;
+    expect(f.commit(2)).toBeDefined();
+    if (f.requests[3]) expect(f.commit(3)).toBeUndefined();
+    await Promise.all([first, second]); expect(f.selection()).toBe(expected);
+  });
   it.each(['duplicateFrame', 'deleteFrame', 'moveFrame', 'toggleCelLink', 'togglePaletteOverride', 'changeOverrideColor'])('retires %s immediately when another frame is selected', async (name) => {
     const f = fixture(); const original = f.selection(); const first = f.render().run('add'); f.commit(0); await first;
     const sprite = f.state.snapshot.activeDocument.pixelAssets[f.initial.activeAssetId] as PixelSprite;

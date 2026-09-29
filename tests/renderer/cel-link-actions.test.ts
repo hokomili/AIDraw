@@ -23,7 +23,7 @@ function fixture() {
   for (const cel of duplicate.cels) sprite.cels[cel.id] = cel;
   const apply = vi.fn<(label: string, operations: CanvasOperation[]) => Promise<boolean>>(async () => true);
   const notify = vi.fn(); const beginFrameAction = vi.fn();
-  const context = { sprite, activeFrameId: duplicate.frame.id, apply, notify, beginFrameAction, isCurrentFrameSource: () => true, pixelRawCelForFrame, isWritableSpriteLayer, setPixelCelLinked, planSpriteFrameCelLink, Error };
+  const context = { sprite, activeFrameId: duplicate.frame.id, apply, notify, beginFrameAction, isCurrentFrameSource: () => true, beginFrameEdit: () => { beginFrameAction(); return { complete: () => undefined }; }, pixelRawCelForFrame, isWritableSpriteLayer, setPixelCelLinked, planSpriteFrameCelLink, Error };
   return { document, sprite, frameId, layerId, first, secondFrameId: duplicate.frame.id, context };
 }
 

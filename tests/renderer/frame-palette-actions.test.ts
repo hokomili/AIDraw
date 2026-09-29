@@ -21,7 +21,7 @@ function fixture(override = true, index = 1) {
   if (override) sprite.paletteOverrides[activeFrameId] = structuredClone(document.palette);
   const apply = vi.fn<(label: string, operations: CanvasOperation[], revision?: number) => Promise<boolean>>(async () => true);
   const beginFrameAction = vi.fn();
-  const context = { document, sprite, activeFrameId, pixelIndex: index, apply, beginFrameAction, isCurrentFrameSource: () => true, structuredClone, pixelFramePaletteOverride, setPixelFramePaletteOverride, paletteColorWithRgb };
+  const context = { document, sprite, activeFrameId, pixelIndex: index, apply, beginFrameAction, isCurrentFrameSource: () => true, beginFrameEdit: () => { beginFrameAction(); return { complete: () => undefined }; }, structuredClone, pixelFramePaletteOverride, setPixelFramePaletteOverride, paletteColorWithRgb };
   return { ...context, toggle: callback('togglePaletteOverride', context), change: callback('changeOverrideColor', context) };
 }
 

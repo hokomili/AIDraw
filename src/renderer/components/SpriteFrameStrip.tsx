@@ -13,13 +13,13 @@ interface SpriteFrameStripProps {
   activeFrameId?: string;
   memberships: AnimationTagFrameMembership[];
   addButtonRef?: RefObject<HTMLButtonElement | null>;
-  creationPending?: boolean;
+  editPending?: boolean;
   onSelect(frameId: string): void;
   onEditProperties(frameId: string): void;
   onAdd(linked: boolean): void;
 }
 
-export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, addButtonRef, creationPending = false, onSelect, onEditProperties, onAdd }: SpriteFrameStripProps) {
+export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, addButtonRef, editPending = false, onSelect, onEditProperties, onAdd }: SpriteFrameStripProps) {
   const helpId = useId();
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const focusedButton = useRef<HTMLButtonElement | null>(null);
@@ -108,7 +108,7 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
         title={`${label}. ${summary} Double-click or press F2 to edit name and duration.`}
       ><SpriteFrameThumbnail sprite={sprite} frameId={id} palette={palette} /><AnimationFrameTagMembership membership={membership} /><small>{index + 1}</small><em>{sprite.frames[id]?.durationMs ?? 100}ms</em></button>;
     })}
-    <button ref={addButtonRef} type="button" aria-label="Add frame" aria-disabled={creationPending || undefined} aria-busy={creationPending || undefined} className="add-frame" title={creationPending ? 'Waiting for frame creation' : 'Add frame (Alt: linked cel)'} onClick={(event) => { if (isCurrent() && !creationPending) { pendingFocus.current = undefined; onAdd(event.altKey); } }}>+</button>
+    <button ref={addButtonRef} type="button" aria-label="Add frame" aria-disabled={editPending || undefined} aria-busy={editPending || undefined} className="add-frame" title={editPending ? 'Waiting for frame edit' : 'Add frame (Alt: linked cel)'} onClick={(event) => { if (isCurrent() && !editPending) { pendingFocus.current = undefined; onAdd(event.altKey); } }}>+</button>
     </div>
   </div>;
 }

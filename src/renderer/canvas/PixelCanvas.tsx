@@ -433,8 +433,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const currentSpriteId = asset?.type === 'sprite' ? asset.id : asset?.type === 'tileset' ? asset.spriteAssetId : undefined;
     return currentSpriteId === sprite?.id;
   }), [document.id, document.activeAssetId, sprite?.id]);
-  const [frameCreation, setFrameCreation, frameCreationRef] = usePointerState<{ owner: typeof frameActions } | undefined>(undefined);
-  const frameCreationPending = frameCreation?.owner === frameActions;
+  const [frameEdit, setFrameEdit, frameEditRef] = usePointerState<{ owner: typeof frameActions } | undefined>(undefined);
+  const frameEditPending = frameEdit?.owner === frameActions;
   useLayoutEffect(() => {
     frameActions.attach();
     return () => {
@@ -2052,17 +2052,21 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     return current?.kind === 'pixel' && current.pixelAssets[sprite.id] === sprite;
   };
 
-  const beginFrameCreation = () => {
-    if (!isCurrentFrameSource() || frameCreationRef.current?.owner === frameActions) return;
+  const beginFrameEdit = () => {
+    if (!isCurrentFrameSource() || frameEditRef.current?.owner === frameActions) return;
     const request = { owner: frameActions };
-    setFrameCreation(request);
+    setFrameEdit(request);
     const acceptSelection = beginFrameAction();
-    return { acceptSelection, complete: () => { if (frameCreationRef.current === request) setFrameCreation(undefined); } };
+    return { acceptSelection, complete: () => {
+      if (frameEditRef.current !== request) return;
+      frameEditRef.current = undefined;
+      if (mountedRef.current) setFrameEdit(undefined);
+    } };
   };
 
   const addFrame = async (linked: boolean) => {
     if (!sprite) return;
-    const request = beginFrameCreation();
+    const request = beginFrameEdit();
     if (!request) return;
     try {
       const timestamp = nowIso();
@@ -2082,7 +2086,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
 
   const duplicateFrame = async () => {
     if (!sprite || !activeFrameId) return;
-    const request = beginFrameCreation();
+    const request = beginFrameEdit();
     if (!request) return;
     try {
       const duplicate = duplicatePixelFrame(sprite, activeFrameId, { actorId: HUMAN_ACTOR.id, timestamp: nowIso() });
@@ -2092,17 +2096,23 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
 
   const deleteFrame = async () => {
     if (!sprite || !activeFrameId || sprite.frameIds.length <= 1 || !isCurrentFrameSource()) return;
-    const acceptSelection = beginFrameAction();
-    const index = sprite.frameIds.indexOf(activeFrameId); const nextFrame = sprite.frameIds[index + 1] ?? sprite.frameIds[index - 1];
-    if (await apply('Delete frame', [{ kind: 'pixel.frame.delete', spriteId: sprite.id, frameId: activeFrameId, expectedRevision: sprite.revision }]) && acceptSelection()) setFrameId(nextFrame);
+    const request = beginFrameEdit();
+    if (!request) return;
+    try {
+      const index = sprite.frameIds.indexOf(activeFrameId); const nextFrame = sprite.frameIds[index + 1] ?? sprite.frameIds[index - 1];
+      if (await apply('Delete frame', [{ kind: 'pixel.frame.delete', spriteId: sprite.id, frameId: activeFrameId, expectedRevision: sprite.revision }]) && request.acceptSelection()) setFrameId(nextFrame);
+    } finally { request.complete(); }
   };
 
   const moveFrame = async (direction: -1 | 1) => {
     if (!sprite || !activeFrameId || !isCurrentFrameSource()) return;
     const index = sprite.frameIds.indexOf(activeFrameId); const target = index + direction; if (target < 0 || target >= sprite.frameIds.length) return;
-    beginFrameAction();
-    const next = reorderPixelFrame(sprite, activeFrameId, direction);
-    await apply(direction < 0 ? 'Move frame left' : 'Move frame right', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }]);
+    const request = beginFrameEdit();
+    if (!request) return;
+    try {
+      const next = reorderPixelFrame(sprite, activeFrameId, direction);
+      await apply(direction < 0 ? 'Move frame left' : 'Move frame right', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }]);
+    } finally { request.complete(); }
   };
 
   const toggleCelLink = async () => {
@@ -2111,8 +2121,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     let operation: CanvasOperation;
     try { operation = planSpriteFrameCelLink(sprite, activeFrameId, !linked); }
     catch (error) { notify(error instanceof Error ? error.message : 'Those frame cels are unavailable. No cels changed.', 'warning'); return; }
-    beginFrameAction();
-    await apply(linked ? 'Unlink frame cels' : 'Link frame cels', [operation]);
+    const request = beginFrameEdit();
+    if (!request) return;
+    try { await apply(linked ? 'Unlink frame cels' : 'Link frame cels', [operation]); }
+    finally { request.complete(); }
   };
 
   const toggleCelExposureLink = async (layerId: string, targetFrameId: string) => {
@@ -2130,9 +2142,12 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
 
   const togglePaletteOverride = async () => {
     if (!sprite || !activeFrameId || !isCurrentFrameSource()) return;
-    beginFrameAction();
-    const next = setPixelFramePaletteOverride(sprite, activeFrameId, pixelFramePaletteOverride(sprite, activeFrameId) ? undefined : document.palette);
-    await apply(pixelFramePaletteOverride(next, activeFrameId) ? 'Enable frame palette' : 'Use document palette', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }], document.revision);
+    const request = beginFrameEdit();
+    if (!request) return;
+    try {
+      const next = setPixelFramePaletteOverride(sprite, activeFrameId, pixelFramePaletteOverride(sprite, activeFrameId) ? undefined : document.palette);
+      await apply(pixelFramePaletteOverride(next, activeFrameId) ? 'Enable frame palette' : 'Use document palette', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }], document.revision);
+    } finally { request.complete(); }
   };
 
   const changeOverrideColor = async (color: string) => {
@@ -2142,10 +2157,13 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const currentColor = currentPalette[pixelIndex].color;
     const nextColor = paletteColorWithRgb(currentColor, color, pixelIndex);
     if (currentColor.toLowerCase() === nextColor.toLowerCase()) return;
-    beginFrameAction();
-    const palette = structuredClone(currentPalette); palette[pixelIndex].color = nextColor;
-    const next = setPixelFramePaletteOverride(sprite, activeFrameId, palette);
-    await apply('Edit frame palette color', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }], document.revision);
+    const request = beginFrameEdit();
+    if (!request) return;
+    try {
+      const palette = structuredClone(currentPalette); palette[pixelIndex].color = nextColor;
+      const next = setPixelFramePaletteOverride(sprite, activeFrameId, palette);
+      await apply('Edit frame palette color', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }], document.revision);
+    } finally { request.complete(); }
   };
 
   const addBitmapText = async (request: BitmapTextRequest) => {
@@ -2474,21 +2492,21 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
             <button aria-label="Toggle ping-pong playback" aria-pressed={pingPong} className={pingPong ? 'is-active' : ''} title="Ping-pong playback" onClick={() => { frameActions.supersede(); setPingPong((value) => !value); setPlayDirection(1); }}><Repeat2 size={14} /></button>
           </div>
           <div className="timeline-label"><strong>Animation</strong><small>{sprite.frameIds.length} frames · {sprite.tags.length} tags</small><button ref={addAnimationTagRef} onClick={() => openTagDialog()}>+ Tag</button></div>
-          <div className="timeline-frame-actions">
-            <button aria-label="Move active frame left" onClick={() => void moveFrame(-1)} disabled={sprite.frameIds.indexOf(activeFrameId ?? '') <= 0} title="Move active frame left"><ArrowLeft size={12} /></button>
-            <button aria-label="Move active frame right" onClick={() => void moveFrame(1)} disabled={sprite.frameIds.indexOf(activeFrameId ?? '') >= sprite.frameIds.length - 1} title="Move active frame right"><ArrowRight size={12} /></button>
-            <button aria-label="Duplicate active frame" aria-disabled={frameCreationPending || undefined} aria-busy={frameCreationPending || undefined} onClick={() => void duplicateFrame()} title={frameCreationPending ? 'Waiting for frame creation' : 'Duplicate active frame'}><Copy size={12} /></button>
-            <button aria-label={activeFrameLinked ? 'Unlink active frame cels' : 'Link active frame cels to previous frame'} disabled={Boolean(frameCelLinkBlocked)} className={activeFrameLinked ? 'is-active' : ''} onClick={() => void toggleCelLink()} title={frameCelLinkBlocked ?? (activeFrameLinked ? 'Unlink active frame cels' : 'Link active frame cels to previous frame')}>{activeFrameLinked ? <Unlink2 size={12} /> : <Link2 size={12} />}</button>
+          <div className="timeline-frame-actions" aria-busy={frameEditPending || undefined}>
+            <button aria-label="Move active frame left" aria-disabled={frameEditPending || undefined} onClick={() => void moveFrame(-1)} disabled={sprite.frameIds.indexOf(activeFrameId ?? '') <= 0} title="Move active frame left"><ArrowLeft size={12} /></button>
+            <button aria-label="Move active frame right" aria-disabled={frameEditPending || undefined} onClick={() => void moveFrame(1)} disabled={sprite.frameIds.indexOf(activeFrameId ?? '') >= sprite.frameIds.length - 1} title="Move active frame right"><ArrowRight size={12} /></button>
+            <button aria-label="Duplicate active frame" aria-disabled={frameEditPending || undefined} aria-busy={frameEditPending || undefined} onClick={() => void duplicateFrame()} title={frameEditPending ? 'Waiting for frame edit' : 'Duplicate active frame'}><Copy size={12} /></button>
+            <button aria-label={activeFrameLinked ? 'Unlink active frame cels' : 'Link active frame cels to previous frame'} aria-disabled={frameEditPending || undefined} disabled={Boolean(frameCelLinkBlocked)} className={activeFrameLinked ? 'is-active' : ''} onClick={() => void toggleCelLink()} title={frameCelLinkBlocked ?? (activeFrameLinked ? 'Unlink active frame cels' : 'Link active frame cels to previous frame')}>{activeFrameLinked ? <Unlink2 size={12} /> : <Link2 size={12} />}</button>
             <button ref={exposureGridToggleRef} aria-label="Toggle cel exposure grid" aria-expanded={exposureGridOpen} className={exposureGridOpen ? 'is-active' : ''} onClick={() => { setExposureGridOpen((open) => !open); setOnionSettingsOpen(false); }} title="Open layer-by-frame cel exposure grid"><Table2 size={12} /></button>
-            <button aria-label={activePaletteOverride ? 'Use document palette' : 'Create per-frame palette override'} aria-pressed={Boolean(activePaletteOverride)} className={activePaletteOverride ? 'is-active' : ''} onClick={() => void togglePaletteOverride()} title={activePaletteOverride ? 'Use document palette' : 'Create per-frame palette override'}><Palette size={12} /></button>
-            {activePaletteOverride?.[pixelIndex] && <input aria-label="Active frame palette color" title="Change RGB; existing opacity is preserved" type="color" value={activePaletteOverride[pixelIndex].color.slice(0, 7)} onChange={(event) => void changeOverrideColor(event.target.value)} />}
-            <button aria-label="Delete active frame" onClick={() => void deleteFrame()} disabled={sprite.frameIds.length <= 1} title="Delete active frame"><Trash2 size={12} /></button>
+            <button aria-label={activePaletteOverride ? 'Use document palette' : 'Create per-frame palette override'} aria-disabled={frameEditPending || undefined} aria-pressed={Boolean(activePaletteOverride)} className={activePaletteOverride ? 'is-active' : ''} onClick={() => void togglePaletteOverride()} title={activePaletteOverride ? 'Use document palette' : 'Create per-frame palette override'}><Palette size={12} /></button>
+            {activePaletteOverride?.[pixelIndex] && <input aria-label="Active frame palette color" aria-disabled={frameEditPending || undefined} title="Change RGB; existing opacity is preserved" type="color" value={activePaletteOverride[pixelIndex].color.slice(0, 7)} onChange={(event) => void changeOverrideColor(event.target.value)} />}
+            <button aria-label="Delete active frame" aria-disabled={frameEditPending || undefined} onClick={() => void deleteFrame()} disabled={sprite.frameIds.length <= 1} title="Delete active frame"><Trash2 size={12} /></button>
           </div>
           <AnimationTagStrip key={JSON.stringify([document.id, sprite.id])} spans={animationTagSpans} activeFrameIndex={activeFrameIndex} selectedTagId={selectedTagId} onSelect={selectAnimationTag} onEdit={openTagDialog} emptyFocusRef={addAnimationTagRef} />
           <SpriteFrameStrip
             key={JSON.stringify([document.id, sprite.id])}
             addButtonRef={addFrameRef}
-            creationPending={frameCreationPending}
+            editPending={frameEditPending}
             sprite={sprite}
             palette={document.palette}
             activeFrameId={activeFrameId}
