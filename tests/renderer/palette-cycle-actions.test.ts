@@ -11,7 +11,8 @@ const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, tr
 const panel = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'PalettePanel')!;
 function callback(name: string, context: Record<string, unknown>) {
   let expression = ''; const visit = (node: ts.Node) => { if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === name) expression = node.initializer!.getText(parsed); ts.forEachChild(node, visit); }; visit(panel);
-  return runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return action; })()`, context);
+  if (!expression) throw new Error(`Missing callback ${name}`);
+  return runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return action; })()`, { ...context });
 }
 function fieldChange(name: string, context: Record<string, unknown>) {
   let expression = '';
@@ -32,12 +33,47 @@ function fixture() {
   const document = createPixelDocument('sprite'); const original: PaletteCycle = { id: 'cycle', name: 'Walk', fromIndex: 1, toIndex: 3, direction: 'forward', stepMs: 100 }; const draft = createPaletteCycleDraft(original);
   let resolve!: (value: boolean) => void; let reject!: (error: Error) => void; const pending = new Promise<boolean>((done, fail) => { resolve = done; reject = fail; }); const apply = vi.fn(() => pending);
   const context: Record<string, any> = { document, cycleDraft: draft, cycleDraftRef: { current: draft }, cycleSourceRef: { current: { id: 'opening', original: undefined, paletteEntryIds: document.palette.map((entry) => entry.id), pending: false } }, paletteMountedRef: { current: true }, apply, applyTransaction: apply, setCycleDraft: vi.fn(), setCyclePending: vi.fn(), setCycleActionError: vi.fn(), useEditorStore: { getState: () => ({ snapshot: { activeDocument: document } }) }, structuredClone };
-  context.planPaletteCycleEdit = planPaletteCycleEdit; context.reviewPaletteCycleDraft = reviewPaletteCycleDraft; context.Error = Error; context.closeCycle = callback('closeCycle', context);
+  context.planPaletteCycleEdit = planPaletteCycleEdit; context.reviewPaletteCycleDraft = reviewPaletteCycleDraft; context.createPaletteCycleDraft = createPaletteCycleDraft; context.createId = () => 'new-opening'; context.Error = Error;
+  context.cycleOpeningId = context.cycleSourceRef.current.id; context.cycleEditorIsCurrent = callback('cycleEditorIsCurrent', context); context.closeCycle = callback('closeCycle', context);
   context.setCycleDraft.mockImplementation((value: unknown) => { context.cycleDraftRef.current = value; });
   context.updateCycleDraft = callback('updateCycleDraft', context);
   return { context, document, original, apply, resolve, reject, save: callback('saveCycle', context) };
 }
 describe('palette-cycle draft ownership', () => {
+  it('opens, edits and saves a fresh cycle after the preceding opening closes', async () => {
+    const f = fixture(); const oldClose = f.context.closeCycle; oldClose();
+    callback('openCycle', f.context)(f.original); const opening = f.context.cycleSourceRef.current;
+    expect(opening).toMatchObject({ id: 'new-opening', pending: false, paletteEntryIds: f.document.palette.map((entry) => entry.id) });
+    expect(f.context.cycleDraftRef.current).toEqual(createPaletteCycleDraft(f.original));
+    f.context.cycleOpeningId = opening.id; f.context.cycleEditorIsCurrent = callback('cycleEditorIsCurrent', f.context); f.context.closeCycle = callback('closeCycle', f.context);
+    callback('updateCycleDraft', f.context)({ stepMs: '200' }); oldClose(); expect(f.context.cycleDraftRef.current.stepMs).toBe('200');
+    f.apply.mockResolvedValueOnce(true); await callback('saveCycle', f.context)();
+    expect(f.apply).toHaveBeenCalledOnce(); expect(f.context.cycleSourceRef.current).toBeUndefined(); expect(f.context.cycleDraftRef.current).toBeUndefined();
+  });
+
+  it.each(['edit', 'close', 'save'])('retires an old %s callback when a new cycle opening replaces it', async (action) => {
+    const f = fixture(); const edit = f.context.updateCycleDraft; const close = f.context.closeCycle;
+    const successor = { ...f.context.cycleDraftRef.current, id: 'successor', name: 'Successor' };
+    const opening = { ...f.context.cycleSourceRef.current, id: 'successor-opening' };
+    f.context.cycleSourceRef.current = opening; f.context.cycleDraftRef.current = successor;
+    f.apply.mockResolvedValueOnce(true);
+    if (action === 'edit') edit({ name: 'Retired input' });
+    if (action === 'close') close();
+    if (action === 'save') await f.save();
+    expect(f.apply).not.toHaveBeenCalled(); expect(f.context.setCycleDraft).not.toHaveBeenCalled();
+    expect(f.context.cycleDraftRef.current).toBe(successor); expect(f.context.cycleSourceRef.current).toBe(opening);
+  });
+
+  it.each(['already open', 'pending', 'inactive document', 'unmount'])('does not open a cycle editor with %s', (condition) => {
+    const f = fixture(); const open = callback('openCycle', f.context);
+    if (condition === 'pending') f.context.cycleSourceRef.current.pending = true;
+    if (condition === 'inactive document' || condition === 'unmount') f.context.cycleSourceRef.current = undefined;
+    if (condition === 'inactive document') f.context.useEditorStore.getState = () => ({ snapshot: { activeDocument: createPixelDocument('sprite') } });
+    if (condition === 'unmount') f.context.paletteMountedRef.current = false;
+    const before = f.context.cycleSourceRef.current; open(f.original);
+    expect(f.context.setCycleDraft).not.toHaveBeenCalled(); expect(f.context.cycleSourceRef.current).toBe(before);
+  });
+
   it.each(['fromIndex', 'toIndex', 'stepMs'])('retains an empty %s input until the user completes it', async (name) => {
     const f = fixture(); fieldChange(name, f.context)({ target: { value: '' } });
     expect(f.context.cycleDraftRef.current[name]).toBe(''); await f.save();
@@ -75,7 +111,7 @@ describe('palette-cycle draft ownership', () => {
   });
   it('holds the draft and excludes a refused save from closing it', async () => {
     const f = fixture(); const pending = f.save(); callback('updateCycleDraft', f.context)({ ...f.context.cycleDraft, name: 'Changed during save' }); expect(f.context.setCycleDraft).not.toHaveBeenCalled();
-    f.resolve(false); await pending; expect(f.context.setCycleDraft).not.toHaveBeenCalled(); expect(f.context.setCyclePending).toHaveBeenLastCalledWith(false);
+    f.resolve(false); await pending; expect(f.context.setCycleDraft).not.toHaveBeenCalled(); expect(f.context.setCyclePending).toHaveBeenLastCalledWith(false); expect(f.context.setCycleActionError).toHaveBeenLastCalledWith(expect.stringContaining('not applied'));
   });
   it('keeps errors and completion from a closed opening out of its successor', async () => {
     const f = fixture(); const pending = f.save(); callback('closeCycle', f.context)(); f.context.setCycleActionError.mockClear(); f.context.setCyclePending.mockClear(); f.context.cycleSourceRef.current = { id: 'newer', pending: true };

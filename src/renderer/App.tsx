@@ -5292,7 +5292,10 @@ function PalettePanel({ document }: { document: PixelDocument }) {
   const notify = useEditorStore((state) => state.notify);
   const [cycleDraft, setCycleDraft, cycleDraftRef] = usePointerState<PaletteCycleDraft | undefined>(undefined);
   const cycleSourceRef = useRef<(PaletteCycleEditSource & { id: string; pending: boolean }) | undefined>(undefined);
+  const cycleOpeningId = cycleSourceRef.current?.id;
   const paletteMountedRef = useRef(true);
+  const cycleEditorIsCurrent = () => paletteMountedRef.current && Boolean(cycleOpeningId) && cycleSourceRef.current?.id === cycleOpeningId
+    && useEditorStore.getState().snapshot?.activeDocument?.id === document.id;
   const applyPaletteSelection = (label: string, operations: CanvasOperation[], onConfirmed: () => void) => applyPaletteSelectionEdit({ getState: useEditorStore.getState, subscribe: useEditorStore.subscribe, isCurrent: () => paletteMountedRef.current }, document, storedIndex, label, operations, onConfirmed);
   const [cyclePending, setCyclePending] = useState(false);
   const [cycleActionError, setCycleActionError] = useState<string>();
@@ -5301,19 +5304,23 @@ function PalettePanel({ document }: { document: PixelDocument }) {
     return () => { paletteMountedRef.current = false; cycleSourceRef.current = undefined; };
   }, []);
   const openCycle = (draft: PaletteCycle, original?: PaletteCycle) => {
+    if (!paletteMountedRef.current || cycleSourceRef.current) return;
+    const live = useEditorStore.getState().snapshot?.activeDocument;
+    if (live?.kind !== "pixel" || live.id !== document.id) return;
     cycleSourceRef.current = { id: createId("cycle-editor"), pending: false, original: original && structuredClone(original), paletteEntryIds: document.palette.map((entry) => entry.id) };
     setCycleDraft(createPaletteCycleDraft(draft));
     setCyclePending(false);
     setCycleActionError(undefined);
   };
   const closeCycle = () => {
+    if (!cycleEditorIsCurrent()) return;
     cycleSourceRef.current = undefined;
     setCycleDraft(undefined);
     setCyclePending(false);
     setCycleActionError(undefined);
   };
   const updateCycleDraft = (patch: Partial<PaletteCycleDraft>) => {
-    if (!cycleSourceRef.current || cycleSourceRef.current.pending || !cycleDraftRef.current) return;
+    if (!cycleEditorIsCurrent() || !cycleSourceRef.current || cycleSourceRef.current.pending || !cycleDraftRef.current) return;
     setCycleDraft({ ...cycleDraftRef.current, ...patch });
     setCycleActionError(undefined);
   };
@@ -5355,7 +5362,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
   const saveCycle = async () => {
     const source = cycleSourceRef.current;
     const draft = cycleDraftRef.current;
-    if (!paletteMountedRef.current || !source || source.pending || !draft) return;
+    if (!cycleEditorIsCurrent() || !source || source.pending || !draft) return;
     const live = useEditorStore.getState().snapshot?.activeDocument;
     if (live?.kind !== "pixel" || live.id !== document.id) return;
     const review = reviewPaletteCycleDraft(draft, live.palette.length);
@@ -5368,9 +5375,12 @@ function PalettePanel({ document }: { document: PixelDocument }) {
     setCycleActionError(undefined);
     try {
       const committed = !operations.length || await applyTransaction(source.original ? "Edit palette cycle" : "Add palette cycle", operations, live.id, live.revision);
-      if (committed && paletteMountedRef.current && cycleSourceRef.current === source && useEditorStore.getState().snapshot?.activeDocument?.id === document.id) closeCycle();
+      if (cycleEditorIsCurrent() && cycleSourceRef.current === source) {
+        if (committed) closeCycle();
+        else setCycleActionError("The cycle was not applied. Your draft is retained; review it before trying again.");
+      }
     } catch {
-      if (paletteMountedRef.current && cycleSourceRef.current === source) setCycleActionError("Cycle saving could not be confirmed. Check the palette cycles before trying again.");
+      if (cycleEditorIsCurrent() && cycleSourceRef.current === source) setCycleActionError("Cycle saving could not be confirmed. Check the palette cycles before trying again.");
     } finally {
       source.pending = false;
       if (paletteMountedRef.current && cycleSourceRef.current === source) setCyclePending(false);

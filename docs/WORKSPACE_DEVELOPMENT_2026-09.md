@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Owned palette-cycle dialog openings
+
+Cycle edit, Save and Cancel callbacks require their exact current opening and live document. An existing or pending opening cannot be replaced by another Open request, and inactive/unmounted openers refuse work. Closing still permits a fresh deliberate opening while old replies remain retired. A refused save now explains that the draft is retained. Numeric text, source planning and canonical cycle operations retain their existing contracts.
+
 ### Text-preserving palette-cycle drafts
 
 Palette-cycle range and step fields keep their raw text until confirmed. Field updates patch the immediate draft rather than rebuilding it from an older render, preserving earlier name/range/timing changes. Preview and submission share numeric conversion and existing canonical validation; empty, fractional or out-of-range values retain their text and issue no transaction. Complete values reach the existing source-bound planner as numbers, and refused saves preserve text for retry.
@@ -1563,3 +1567,5 @@ September 29 export warning visibility: two predecessor renderer cases fail on e
 September 29 export cancellation feedback: one predecessor case fails on e6932e6 by displaying prepared-artifact warnings after cancellation; the refused-export control already passes. Thirty-three focused checks pass after correction, including both new result cases and existing export ownership/admission. The existing serialization case now confirms focusable pending availability; no separate test was added for CSS/attribute changes. Typecheck, warning-free targeted lint, portability (932 tracked), and diff pass. Main source returns cancellation before file writes; native dialogs/focus and file-output acceptance remain separate and deferred.
 
 September 29 palette-cycle numeric drafts: four predecessor cases fail on 87cf896 for three empty fields becoming zero and a later field update losing an earlier name edit. Thirty-four focused checks pass after correction, including nine new source-field/submission cases for incomplete/invalid values, before-repaint patching, exact numeric conversion, refusal and explicit retry. Existing planner/source/no-op and pending ownership checks remain. Typecheck, warning-free targeted lint, portability (932 tracked + one new file), and diff pass. Actual JSX handlers and source callbacks run with controlled replies; native numeric-input, IME and dialog acceptance remain deferred.
+
+September 29 palette-cycle opening ownership: eight predecessor cases fail on 91fa1d6 for retired edit/close/save callbacks, four invalid opener conditions and missing refusal feedback. Forty-two focused checks pass after correction, including eight new lifecycle/opener/reopening controls and the expanded existing refusal case. Callback fixtures now snapshot each rendered closure while sharing live refs. Typecheck, warning-free targeted lint, portability (933 tracked), and diff pass. These are retained source callbacks with controlled replies; no native queued-event or canonical engine-write claim follows.
