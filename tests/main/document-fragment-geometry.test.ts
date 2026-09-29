@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyTransaction, createIllustrationDocument, HUMAN_ACTOR, IDENTITY_TRANSFORM, nowIso, type CanvasTransaction, type GroupObject, type IllustrationDocument, type ShapeObject } from '@aidraw/core';
+import { CanvasTransactionSchema, applyTransaction, createIllustrationDocument, HUMAN_ACTOR, IDENTITY_TRANSFORM, migrateDocument, nowIso, type GroupObject, type IllustrationDocument, type ShapeObject } from '@aidraw/core';
 import { exportIllustrationFragment, importDocumentFragmentOperations } from '../../src/common/document-fragment';
 import { renderIllustration } from '../../src/main/render-document';
 
@@ -9,22 +9,28 @@ function fixture() {
   const layer = Object.values(document.layers).find((entry) => entry.type === 'vector')!;
   if (layer.type !== 'vector') throw new Error('Expected vector layer');
   const base = (id: string, x: number, y: number) => ({ id, name: id, layerId: layer.id, revision: 0, createdAt: nowIso(), updatedAt: nowIso(), createdBy: HUMAN_ACTOR.id, visible: true, locked: false, opacity: 1, blendMode: 'normal' as const, transform: { ...IDENTITY_TRANSFORM, x, y } });
-  const shape = (id: string, x: number, y: number, color: string): ShapeObject => ({ ...base(id, x, y), type: 'shape', shape: 'rectangle', width: 20, height: 20, fill: { kind: 'solid', color }, stroke: { paint: { kind: 'none' }, width: 1, opacity: 1, lineCap: 'round', lineJoin: 'round', dash: [] } });
+  const shape = (id: string, x: number, y: number, color: string): ShapeObject => ({ ...base(id, x, y), type: 'shape', shape: 'rectangle', cornerRadius: 0, width: 20, height: 20, fill: { kind: 'solid', color }, stroke: { paint: { kind: 'none' }, width: 1, opacity: 1, lineCap: 'round', lineJoin: 'round', dash: [] } });
   const group = (id: string, x: number, y: number, childIds: string[]): GroupObject => ({ ...base(id, x, y), type: 'group', childIds });
   return { document, layer, shape, group };
 }
 
 async function assertRigidImport(source: IllustrationDocument, offsetX: number, offsetY: number) {
   const original = structuredClone(source);
+  migrateDocument(structuredClone(source));
   const fragment = exportIllustrationFragment(source, []);
   const frozenFragment = structuredClone(fragment);
   const target = createIllustrationDocument('Imported geometry');
   target.artboard = structuredClone(source.artboard);
+  const targetLayer = Object.values(target.layers).find((entry) => entry.type === 'vector')!;
+  const marker: ShapeObject = { ...fixture().shape('existing-target', 0, 0, '#ffffff'), layerId: targetLayer.id, visible: false };
+  target.objects[marker.id] = marker; targetLayer.objectIds.push(marker.id);
   const before = structuredClone(target);
   const operations = importDocumentFragmentOperations(target, fragment, { offsetX, offsetY });
-  const transaction: CanvasTransaction = { id: 'import-geometry', clientOperationId: 'import-geometry', documentId: target.id, actor: HUMAN_ACTOR, label: 'Import geometry', createdAt: nowIso(), operations };
+  const transaction = CanvasTransactionSchema.parse({ id: 'import-geometry', clientOperationId: 'import-geometry', documentId: target.id, actor: HUMAN_ACTOR, label: 'Import geometry', createdAt: nowIso(), operations });
   const result = applyTransaction(target, transaction);
   if (result.document.kind !== 'illustration') throw new Error('Expected illustration');
+  expect((result.document.layers[targetLayer.id] as typeof targetLayer).objectIds[0]).toBe(marker.id);
+  migrateDocument(structuredClone(result.document));
   const pixels = async (document: IllustrationDocument) => (await renderIllustration(document)).getContext('2d').getImageData(0, 0, 256, 256).data;
   const sourcePixels = await pixels(source);
   const actualPixels = await pixels(result.document);
@@ -50,6 +56,22 @@ async function assertRigidImport(source: IllustrationDocument, offsetX: number, 
 }
 
 describe('illustration fragment world-space placement', () => {
+  it.each(['group-first', 'visible-mask-last', 'shared-mask-last'])('admits forward dependencies for $0 while preserving exact stacking and pixels', async (mode) => {
+    const { document, layer, shape, group } = fixture();
+    const leaf = shape('leaf', 10, 10, '#ff0000'); leaf.opacity = 0.7;
+    const root = shape('root', mode === 'group-first' ? 90 : 14, mode === 'group-first' ? 55 : 16, '#0000ff'); root.opacity = 0.5;
+    const outer = group('outer', 80, 45, [leaf.id]);
+    const mask = shape('mask', 12, 12, '#ffd000'); mask.width = 8;
+    if (mode !== 'group-first') leaf.maskObjectId = mask.id;
+    if (mode === 'shared-mask-last') root.maskObjectId = mask.id;
+    document.objects = mode === 'group-first' ? { outer, root, leaf } : mode === 'visible-mask-last' ? { leaf, root, mask } : { outer, root, leaf, mask };
+    layer.objectIds = Object.keys(document.objects);
+    const imported = await assertRigidImport(document, 16, 16);
+    const importedLayer = Object.values(imported.layers).find((entry) => entry.type === 'vector')!;
+    const names = importedLayer.objectIds.map((id) => imported.objects[id]).filter((object) => object.visible).map((object) => object.name);
+    expect(names).toEqual(layer.objectIds.map((id) => document.objects[id]).filter((object) => object.visible).map((object) => object.name));
+  });
+
   it.each([{ x: 16, y: 16 }, { x: -7, y: 9 }, { x: 0, y: 0 }])('translates mixed-depth leaves rigidly by $x/$y', async ({ x, y }) => {
     const { document, layer, shape, group } = fixture();
     const red = shape('red', 10, 10, '#ff0000');
@@ -61,7 +83,7 @@ describe('illustration fragment world-space placement', () => {
     layer.objectIds = Object.keys(document.objects);
     const imported = await assertRigidImport(document, x, y);
     for (const child of [red, blue, inner]) expect(Object.values(imported.objects).find((object) => object.name === child.name)?.transform).toEqual(child.transform);
-    expect(Object.values(imported.objects)).toHaveLength(5);
+    expect(Object.values(imported.objects)).toHaveLength(6);
   });
 
   it('preserves rotated and scaled nested geometry without changing child transforms', async () => {
@@ -106,5 +128,15 @@ describe('illustration fragment world-space placement', () => {
     const target = createIllustrationDocument('Bounded import'); const before = structuredClone(target);
     expect(() => importDocumentFragmentOperations(target, fragment)).toThrow('Fragment expansion exceeds 256 canonical operations.');
     expect(fragment).toEqual(frozen); expect(target).toEqual(before);
+  });
+
+  it.each(['group', 'mask'])('refuses cyclic $0 dependencies before returning a partial plan', (kind) => {
+    const { document, layer, shape, group } = fixture();
+    const first = kind === 'group' ? group('first', 0, 0, ['second']) : { ...shape('first', 0, 0, '#ff0000'), maskObjectId: 'second' };
+    const second = kind === 'group' ? group('second', 0, 0, ['first']) : { ...shape('second', 0, 0, '#00ff00'), maskObjectId: 'first' };
+    document.objects = { first, second }; layer.objectIds = [first.id, second.id];
+    const fragment = exportIllustrationFragment(document, []); const before = structuredClone(fragment); const target = createIllustrationDocument(); const original = structuredClone(target);
+    expect(() => importDocumentFragmentOperations(target, fragment)).toThrow('Illustration fragment object dependencies contain a cycle.');
+    expect(fragment).toEqual(before); expect(target).toEqual(original);
   });
 });

@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Illustration fragment dependency admission
+
+Fragment import creates group children and mask targets before their owners, while explicit insertion positions preserve the fragment array's stacking order. Existing target objects keep their positions. Extra hidden mask copies retain their established geometry behavior, and cyclic dependencies fail before any plan is dispatched. Existing object/byte/operation bounds remain.
+
 ### Complete outliner object duplication
 
 Duplicate copies the selected object and its complete group subtree beside the source in the same parent, retaining local transforms, child order and ordinary entity fields. Internal masks point to copied mask objects; masks outside the subtree and image assets remain shared. Dependencies are added before their owners, even when source records list parents first. Root names retain the bounded copy suffix, children keep their authored names, and selection changes only after the existing revision-bound action confirms. One copy may contain at most 256 objects; larger groups report a refusal before dispatch. This copies base artwork, retaining the previous policy of not cloning animation keyframes.
@@ -1053,3 +1057,6 @@ September 29 generated-name fixture follow-up: the older inspector and structura
 
 
 September 29 outliner duplication: seven of nine initial cases fail on predecessor ad06ece, exposing empty copied groups, lost parent placement and silent truncation of an oversized group. Plain-object and empty-group controls already pass. Fifty-five distinct focused checks pass across the ten final duplication cases, 19 inspector/source-selection cases and 26 generated-name cases; the added exact-256 case proves full admission and Undo, alongside pre-dispatch refusal at 257. Nested transforms, sibling/child order, internal/external masks, unchanged originals, canonical migration and complete artwork Undo are exercised. Updated extracted-callback fixtures provide the production planner. Typecheck, targeted lint and portability pass (885 tracked + two new files). No native input, animation-copy feature, renderer pixel comparison or new release acceptance is claimed.
+
+
+September 29 fragment dependency order: all three new valid forward-reference cases fail on predecessor 46ba629 at group-child or mask-target admission. Twenty-three distinct focused checks pass across 14 geometry/refusal cases and existing fragment/checkpoint checks. The geometry fixture now uses real transaction admission, canonical migration and a pre-existing hidden target object. Exact 256×256 RGBA comparisons cover translated overlap order, visible/shared masks, nested groups, unchanged input and Undo/Redo; two added malformed group/mask cycle controls refuse before returning a plan. Typecheck initially required an explicit CanvasOperation[] annotation for the mixed ordered result, then passed; targeted lint/portability pass (887 tracked). These are in-process canonical/render tests, not OS clipboard or native interaction acceptance. Export selection still needs a separate review of canonical layer order versus object-record insertion order.

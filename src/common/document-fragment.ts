@@ -279,7 +279,26 @@ function illustrationImportOperations(document: IllustrationDocument, fragment: 
     operations.push({ kind: 'illustration.object.add', object });
   }
   if (operations.length > 256) throw new Error('Fragment expansion exceeds 256 canonical operations.');
-  return operations;
+  const additions = operations.filter((operation): operation is Extract<CanvasOperation, { kind: 'illustration.object.add' }> => operation.kind === 'illustration.object.add');
+  const byId = new Map(additions.map((operation, index) => [operation.object.id, { operation, index }]));
+  const ordered: CanvasOperation[] = operations.filter((operation) => operation.kind !== 'illustration.object.add');
+  const visiting = new Set<string>(); const added = new Set<string>();
+  const append = (id: string) => {
+    if (added.has(id)) return;
+    if (visiting.has(id)) throw new Error('Illustration fragment object dependencies contain a cycle.');
+    const entry = byId.get(id); if (!entry) throw new Error('Illustration fragment object dependency is missing.');
+    visiting.add(id);
+    const object = entry.operation.object;
+    if (object.type === 'group') object.childIds.forEach(append);
+    if (object.maskObjectId) append(object.maskObjectId);
+    // Dependencies must exist first, but their insertion positions retain the
+    // fragment's authored order, including visible masks and overlapping roots.
+    const preceding = [...added].filter((other) => byId.get(other)!.index < entry.index).length;
+    ordered.push({ ...entry.operation, index: layer.objectIds.length + preceding });
+    visiting.delete(id); added.add(id);
+  };
+  for (const operation of additions) append(operation.object.id);
+  return ordered;
 }
 
 function colorChannels(color: string): [number, number, number, number] {
