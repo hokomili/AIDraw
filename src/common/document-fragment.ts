@@ -180,7 +180,22 @@ export function exportIllustrationFragment(document: IllustrationDocument, objec
     if (object.maskObjectId) queue.push(object.maskObjectId);
     if (object.type === 'group') queue.push(...object.childIds);
   }
-  const objects = Object.values(document.objects).filter((object) => ids.has(object.id));
+  const objects: IllustrationObject[] = []; const added = new Set<string>(); const visitedLayers = new Set<string>();
+  const appendObject = (id: string) => {
+    const object = document.objects[id];
+    if (!object || !ids.has(id) || added.has(id)) return;
+    objects.push(object); added.add(id);
+  };
+  const visitLayer = (id: string) => {
+    const layer = document.layers[id];
+    if (!layer || visitedLayers.has(id)) return;
+    visitedLayers.add(id);
+    if (layer.type === 'group') layer.childIds.forEach(visitLayer);
+    else if (layer.type === 'vector') layer.objectIds.forEach(appendObject);
+  };
+  document.layerIds.forEach(visitLayer);
+  // Retain previously exportable detached records after all canonically ordered artwork.
+  Object.keys(document.objects).forEach(appendObject);
   if (!objects.length) throw new Error('No illustration objects were selected for export.');
   const assetIds = new Set(objects.flatMap((object) => object.type === 'image' ? [object.assetId] : []));
   return parseDocumentFragment({ version: 1, kind: 'illustration-objects', objects, assets: [...assetIds].map((id) => document.assets[id]).filter(Boolean) });

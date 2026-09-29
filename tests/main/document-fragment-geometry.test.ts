@@ -14,10 +14,10 @@ function fixture() {
   return { document, layer, shape, group };
 }
 
-async function assertRigidImport(source: IllustrationDocument, offsetX: number, offsetY: number) {
+async function assertRigidImport(source: IllustrationDocument, offsetX: number, offsetY: number, selectedIds: string[] = []) {
   const original = structuredClone(source);
   migrateDocument(structuredClone(source));
-  const fragment = exportIllustrationFragment(source, []);
+  const fragment = exportIllustrationFragment(source, selectedIds);
   const frozenFragment = structuredClone(fragment);
   const target = createIllustrationDocument('Imported geometry');
   target.artboard = structuredClone(source.artboard);
@@ -56,6 +56,27 @@ async function assertRigidImport(source: IllustrationDocument, offsetX: number, 
 }
 
 describe('illustration fragment world-space placement', () => {
+  it.each(['object-order', 'layer-order', 'layer-group-order'])('exports canonical $0 after reordering, independent of record creation order', async (mode) => {
+    const { document, layer, shape } = fixture();
+    const red = shape('red', 20, 20, '#ff0000'); red.opacity = 0.7;
+    const blue = shape('blue', 20, 20, '#0000ff'); blue.opacity = 0.5;
+    document.objects = { red, blue }; layer.objectIds = [blue.id, red.id];
+    if (mode !== 'object-order') {
+      const second = { ...structuredClone(layer), id: 'second-layer', name: 'Second', objectIds: [blue.id] }; blue.layerId = second.id; layer.objectIds = [red.id];
+      document.layers[second.id] = second;
+      if (mode === 'layer-order') document.layerIds = [second.id, ...document.layerIds];
+      else {
+        const parent = { ...layer, id: 'parent-layer', name: 'Parent', type: 'group' as const, childIds: [second.id, layer.id] };
+        delete (parent as { objectIds?: string[] }).objectIds;
+        layer.parentId = parent.id; second.parentId = parent.id; document.layers[parent.id] = parent;
+        document.layerIds = [parent.id, ...document.layerIds.filter((id) => id !== layer.id)];
+      }
+    }
+    const imported = await assertRigidImport(document, 16, 16, [red.id, blue.id]);
+    const importedLayer = Object.values(imported.layers).find((entry) => entry.type === 'vector')!;
+    expect(importedLayer.objectIds.map((id) => imported.objects[id].name)).toEqual(['existing-target', 'blue', 'red']);
+  });
+
   it.each(['group-first', 'visible-mask-last', 'shared-mask-last'])('admits forward dependencies for $0 while preserving exact stacking and pixels', async (mode) => {
     const { document, layer, shape, group } = fixture();
     const leaf = shape('leaf', 10, 10, '#ff0000'); leaf.opacity = 0.7;

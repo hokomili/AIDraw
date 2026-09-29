@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Canonical fragment export order
+
+Illustration fragment export walks canonical layer roots, group-layer children and vector object order before collecting selected records and their existing relation closure. Reordered artwork therefore retains its stacking after import, independent of creation order or selection order. Previously exportable detached records remain a trailing compatibility fallback. This preserves the existing object-fragment format; layer compositing metadata is not newly represented.
+
 ### Illustration fragment dependency admission
 
 Fragment import creates group children and mask targets before their owners, while explicit insertion positions preserve the fragment array's stacking order. Existing target objects keep their positions. Extra hidden mask copies retain their established geometry behavior, and cyclic dependencies fail before any plan is dispatched. Existing object/byte/operation bounds remain.
@@ -1060,3 +1064,6 @@ September 29 outliner duplication: seven of nine initial cases fail on predecess
 
 
 September 29 fragment dependency order: all three new valid forward-reference cases fail on predecessor 46ba629 at group-child or mask-target admission. Twenty-three distinct focused checks pass across 14 geometry/refusal cases and existing fragment/checkpoint checks. The geometry fixture now uses real transaction admission, canonical migration and a pre-existing hidden target object. Exact 256×256 RGBA comparisons cover translated overlap order, visible/shared masks, nested groups, unchanged input and Undo/Redo; two added malformed group/mask cycle controls refuse before returning a plan. Typecheck initially required an explicit CanvasOperation[] annotation for the mixed ordered result, then passed; targeted lint/portability pass (887 tracked). These are in-process canonical/render tests, not OS clipboard or native interaction acceptance. Export selection still needs a separate review of canonical layer order versus object-record insertion order.
+
+
+September 29 fragment export order: three new reordered-source cases fail on predecessor 1f6f93c in exact pixel comparisons. Twenty-three focused checks pass across 17 geometry/refusal cases and six existing fragment cases, including object order, separate vector-layer order and nested group-layer order with explicit selected IDs, translated overlap, source immutability and Undo/Redo. Typecheck passed after narrowing a test-only property-removal cast; targeted lint/portability pass (887 tracked). Existing layer-opacity/blend/mask loss outside the object-fragment model remains outside this bounded ordering claim; native clipboard acceptance stays deferred.
