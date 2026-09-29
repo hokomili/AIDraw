@@ -41,13 +41,47 @@ function fixture(playback: 'ping-pong' | 'once' = 'ping-pong') {
     testState.cursor = 0; const elements = descendants(IllustrationAnimationPanel(props));
     const duration = elements.find((element) => element.props.title === 'Duration in seconds' || (element.type === 'input' && element.props.type === 'number'))!;
     const field = descendants(typeof duration.type === 'function' ? (duration.type as (props: any) => ReactElement<any>)(duration.props) : duration);
-    return { duration: field.find((element) => element.type === 'input')!.props, error: field.find((element) => element.props.role === 'alert')?.props.children, toggle: elements.find((element) => element.props.className === 'animation-play')!.props, scrub: elements.find((element) => element.props['aria-label'] === 'Illustration animation playhead')!.props };
+    const keyframe = (className: string) => descendants(elements.find((element) => element.props.className === className)).find((element) => element.type === 'button')!.props;
+    return { keyframe: keyframe('animation-keyframe-list'), marker: keyframe('illustration-keyframe-markers'), duration: field.find((element) => element.type === 'input')!.props, error: field.find((element) => element.props.role === 'alert')?.props.children, toggle: elements.find((element) => element.props.className === 'animation-play')!.props, scrub: elements.find((element) => element.props['aria-label'] === 'Illustration animation playhead')!.props };
   };
   render(); render();
   return { document, props, render, state: () => testState.store.canvasAnimation, advance(ms: number) { vi.advanceTimersByTime(ms); return render(); } };
 }
 
 describe('illustration playback phase', () => {
+  it.each(['pause', 'scrub'])('ignores a retained interval callback after %s', (action) => {
+    const intervals = vi.spyOn(window, 'setInterval'); const f = fixture(); f.render().toggle.onClick(); f.render();
+    const retiredTick = intervals.mock.calls.at(-1)![0] as () => void;
+    if (action === 'pause') f.render().toggle.onClick();
+    else f.render().scrub.onChange({ target: { value: '250' } });
+    const stopped = f.state(); retiredTick(); expect(f.state()).toBe(stopped); expect(stopped.playing).toBe(false); expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each(['transport restart', 'source refresh'])('does not advance or cancel a successor interval after %s', (change) => {
+    const intervals = vi.spyOn(window, 'setInterval'); const f = fixture(); f.render().toggle.onClick(); f.render();
+    const retiredTick = intervals.mock.calls.at(-1)![0] as () => void;
+    if (change === 'transport restart') { const button = f.render().toggle; button.onClick(); button.onClick(); }
+    else { const revised = { ...f.document, revision: 1 }; f.props.document = revised; testState.store.snapshot.activeDocument = revised; }
+    f.render(); const current = f.state(); expect(vi.getTimerCount()).toBe(1);
+    retiredTick(); expect(f.state()).toBe(current); expect(vi.getTimerCount()).toBe(1);
+    f.advance(100); expect(f.state().illustrationTimeMs).toBe(100);
+  });
+
+  it.each(['document switch', 'source refresh', 'unmount'])('retires keyframe selection after %s', (change) => {
+    const f = fixture(); const view = f.render();
+    if (change === 'document switch') testState.store.snapshot.activeDocument = createIllustrationDocument('Other');
+    if (change === 'source refresh') testState.store.snapshot.activeDocument = { ...f.document, revision: 1 };
+    if (change === 'unmount') for (const value of testState.hooks) value?.cleanup?.();
+    const current = f.state(); view.keyframe.onClick(); view.marker.onClick();
+    expect(testState.store.setSelectedEntities).not.toHaveBeenCalled(); expect(f.state()).toBe(current);
+  });
+
+  it('selects the exact current keyframe from either list or marker and pauses at its time', () => {
+    const f = fixture(); f.document.animation.keyframes.pose.timeMs = 250;
+    f.render().keyframe.onClick(); expect(f.state()).toMatchObject({ playing: false, illustrationTimeMs: 250 });
+    f.render().marker.onClick(); expect(testState.store.setSelectedEntities.mock.calls).toEqual([[['shape']], [['shape']]]);
+  });
+
   it('resumes a paused ping-pong preview in the same reverse direction', () => {
     const f = fixture(); f.render().toggle.onClick(); f.render(); f.advance(1300); expect(f.state().illustrationTimeMs).toBe(700);
     f.render().toggle.onClick(); f.render(); expect(f.state().playing).toBe(false); expect(vi.getTimerCount()).toBe(0);

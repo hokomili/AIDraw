@@ -69,8 +69,11 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
   useLayoutEffect(() => {
     if (!playing || !sourceCurrent() || !useEditorStore.getState().canvasAnimation?.playing) return;
     const step = Math.max(16, Math.round(1_000 / document.animation.framesPerSecond));
-    timerRef.current = window.setInterval(() => {
-      if (!sourceCurrent() || useEditorStore.getState().canvasAnimation !== publishedRef.current) { stopTimer(); return; }
+    let active = true;
+    const timer = window.setInterval(() => {
+      if (!active || timerRef.current !== timer) return;
+      const current = useEditorStore.getState().canvasAnimation;
+      if (!sourceCurrent() || current !== publishedRef.current || !current?.playing) { stopTimer(); return; }
       elapsedRef.current += step;
       if (document.animation.playback === 'once' && elapsedRef.current >= document.animation.durationMs) {
         stopTimer(); publish(document.animation.durationMs, false);
@@ -78,7 +81,8 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
       }
       publish(illustrationPlaybackTime(document.animation, elapsedRef.current), true);
     }, step);
-    return stopTimer;
+    timerRef.current = timer;
+    return () => { active = false; if (timerRef.current === timer) stopTimer(); };
   }, [document.animation, playing, playbackIntent, publish, sourceCurrent, stopTimer]);
 
   const scrub = (nextTime: number) => {
@@ -86,6 +90,11 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
     stopTimer(); setPlaybackIntent((intent) => intent + 1);
     elapsedRef.current = nextTime;
     publish(nextTime, false);
+  };
+  const selectKeyframe = (keyframe: IllustrationKeyframe) => {
+    if (!sourceCurrent()) return;
+    scrub(keyframe.timeMs);
+    if (document.objects[keyframe.objectId]) setSelected([keyframe.objectId]);
   };
 
   const togglePlayback = () => {
@@ -135,7 +144,7 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
     <div className="illustration-time-track">
       <input aria-label="Illustration animation playhead" type="range" min={0} max={document.animation.durationMs} step={1} value={Math.round(timeMs)} onChange={(event) => scrub(Number(event.target.value))} />
       <div className="illustration-keyframe-markers" aria-label={`${orderedKeyframes.length} illustration keyframes`}>
-        {orderedKeyframes.map((keyframe) => <button key={keyframe.id} style={{ left: `${keyframe.timeMs / document.animation.durationMs * 100}%` }} className={Math.round(timeMs) === keyframe.timeMs ? 'is-active' : ''} title={`${document.objects[keyframe.objectId]?.name ?? 'Orphaned object'} · ${timeLabel(keyframe.timeMs)}`} onClick={() => { if (!sourceCurrent()) return; scrub(keyframe.timeMs); if (document.objects[keyframe.objectId]) setSelected([keyframe.objectId]); }} />)}
+        {orderedKeyframes.map((keyframe) => <button key={keyframe.id} style={{ left: `${keyframe.timeMs / document.animation.durationMs * 100}%` }} className={Math.round(timeMs) === keyframe.timeMs ? 'is-active' : ''} title={`${document.objects[keyframe.objectId]?.name ?? 'Orphaned object'} · ${timeLabel(keyframe.timeMs)}`} onClick={() => selectKeyframe(keyframe)} />)}
       </div>
     </div>
     <div className="animation-settings-grid">
@@ -150,7 +159,7 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
     </div>
     <p className="animation-selection-note">{selectedObjects.length ? `${selectedObjects.length} selected object${selectedObjects.length === 1 ? '' : 's'} · captures transform, opacity, and visibility.` : 'Select one or more vector objects, move to a time, then capture their pose.'}</p>
     <div className="animation-keyframe-list">
-      {orderedKeyframes.length ? orderedKeyframes.slice(0, 200).map((keyframe) => <button key={keyframe.id} className={Math.round(timeMs) === keyframe.timeMs ? 'is-active' : ''} onClick={() => { scrub(keyframe.timeMs); if (document.objects[keyframe.objectId]) setSelected([keyframe.objectId]); }}><span>{document.objects[keyframe.objectId]?.name ?? 'Orphaned object'}</span><small>{timeLabel(keyframe.timeMs)} · {keyframe.easing}</small></button>) : <span className="empty-animation">No keyframes yet.</span>}
+      {orderedKeyframes.length ? orderedKeyframes.slice(0, 200).map((keyframe) => <button key={keyframe.id} className={Math.round(timeMs) === keyframe.timeMs ? 'is-active' : ''} onClick={() => selectKeyframe(keyframe)}><span>{document.objects[keyframe.objectId]?.name ?? 'Orphaned object'}</span><small>{timeLabel(keyframe.timeMs)} · {keyframe.easing}</small></button>) : <span className="empty-animation">No keyframes yet.</span>}
       {orderedKeyframes.length > 200 && <span className="empty-animation">Showing the first 200 of {orderedKeyframes.length} keyframes.</span>}
     </div>
   </div>;
