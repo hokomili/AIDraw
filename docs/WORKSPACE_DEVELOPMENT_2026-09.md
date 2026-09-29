@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Cel exposure control ownership
+
+Cel-grid cells, headers, page controls, Link/Unlink and close actions require their current sprite/selection and a live grid. Close retires controls immediately; unmount clears pending focus and removal ownership. Link/Unlink also checks the existing writable-exposure predicate at handler admission. Cross-page focus requires the initiating sprite and exact resulting frame/layer selection; a changed source or superseding selection retires the request without falling through to removed-cell recovery. Ordinary independent paging, exact cell selection, protected-layer inspection and genuine removed-cell focus recovery remain.
+
 ### Sprite timeline scroll intent
 
 The frame strip reveals a frame when the selected frame/sprite changes or owned focus recovery requires it. Artwork and metadata refreshes for the same selection preserve the user's timeline scroll. Explicit keyboard navigation to an already-selected boundary still reveals that frame immediately. Existing full-order page navigation, frame selection, F2 editing and removed-frame focus recovery remain.
@@ -1437,3 +1441,5 @@ September 29 elapsed illustration playback: two predecessor regressions fail on 
 September 29 elapsed palette-cycle timing: two predecessor regressions fail on c49abe7 for delayed named and fallback callbacks, each advancing one step instead of two. Twenty-nine focused cycle-clock/action checks pass after elapsed-step accounting, including two new delayed/wrapped/repeated-delivery cases. Existing clone/name deadlines, range/direction changes, off/on, selection resets and retired callbacks pass with the fixture's monotonic clock. Final typecheck, warning-free targeted lint, portability (930 tracked), and diff pass. Modeled scheduling establishes source behavior only; native visual cadence and latency remain deferred.
 
 September 29 sprite timeline scroll intent: two predecessor regressions fail on 7001efa—same-selection sprite refresh scrolls unnecessarily, while Home on the selected boundary never reveals it. Twenty-one focused frame-strip checks pass after correction, including those two new cases and retained selection/sprite changes, full page access, source retirement and removed-frame recovery. Typecheck, warning-free targeted lint, portability (930 tracked), and diff pass. Assertions observe scroll/focus calls in process; native scroll geometry and keyboard acceptance remain deferred.
+
+September 29 cel exposure ownership: five regressions fail on predecessor 2389bc2 for saved controls after sprite/selection refresh, unmount or close, and stale cross-page focus after a sprite refresh. Twenty-five focused grid/navigation checks pass after correction, including seven new lifetime, superseding-selection and writable/protected link cases. The hook harness now records cleanup lifetimes. Existing exact grid navigation, independent paging, link descriptions/protection and removed-cell recovery pass. Final typecheck, warning-free targeted lint, portability (930 tracked), and diff pass. Retained-handler and modeled DOM evidence does not establish native event/focus or release acceptance.

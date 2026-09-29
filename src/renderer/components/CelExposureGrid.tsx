@@ -22,7 +22,13 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
   const helpId = useId();
   const cells = useRef(new Map<string, HTMLButtonElement>());
   const focusedButton = useRef<HTMLButtonElement | null>(null);
-  const pendingFocus = useRef<{ key: string; source: HTMLButtonElement } | undefined>(undefined);
+  const pendingFocus = useRef<{ key: string; source: HTMLButtonElement; sprite: PixelSprite } | undefined>(undefined);
+  const active = useRef(true);
+  const currentSource = useRef({ sprite, activeFrameId, activeLayerId });
+  useLayoutEffect(() => { active.current = true; return () => { active.current = false; pendingFocus.current = undefined; focusedButton.current = null; }; }, []);
+  useLayoutEffect(() => { currentSource.current = { sprite, activeFrameId, activeLayerId }; }, [sprite, activeFrameId, activeLayerId]);
+  const isCurrent = () => active.current && currentSource.current.sprite === sprite
+    && currentSource.current.activeFrameId === activeFrameId && currentSource.current.activeLayerId === activeLayerId;
   const layers = useMemo(() => flattenLayerTree(sprite.layers, sprite.layerIds).map(({ entry }) => entry).filter((layer) => layer.type === 'pixel'), [sprite.layerIds, sprite.layers]);
   const resolvedLayerId = layers.some((layer) => layer.id === activeLayerId) ? activeLayerId! : layers[0]?.id;
   const activeFrameIndex = Math.max(0, sprite.frameIds.indexOf(activeFrameId));
@@ -61,8 +67,12 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
   const entryFrameId = frames.includes(activeFrameId) ? activeFrameId : frames[0];
   const entryLayerId = shownLayers.some((layer) => layer.id === resolvedLayerId) ? resolvedLayerId : shownLayers[0]?.id;
   const cellKey = (frameId: string, layerId: string) => JSON.stringify([frameId, layerId]);
+  const select = (frameId: string, layerId: string) => { if (isCurrent()) { pendingFocus.current = undefined; onSelect(frameId, layerId); } };
+  const close = () => { if (isCurrent()) { active.current = false; pendingFocus.current = undefined; focusedButton.current = null; onClose(); } };
+  const browseFrames = (page: number) => { if (isCurrent()) { pendingFocus.current = undefined; setFramePage(page); } };
+  const browseLayers = (page: number) => { if (isCurrent()) { pendingFocus.current = undefined; setLayerPage(page); } };
   const focusHandlers = {
-    onFocus: (event: FocusEvent<HTMLButtonElement>) => { focusedButton.current = event.currentTarget; },
+    onFocus: (event: FocusEvent<HTMLButtonElement>) => { if (isCurrent()) focusedButton.current = event.currentTarget; },
     onBlur: (event: FocusEvent<HTMLButtonElement>) => {
       if (event.currentTarget.isConnected) {
         focusedButton.current = null;
@@ -74,23 +84,26 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
   useLayoutEffect(() => {
     const request = pendingFocus.current;
     pendingFocus.current = undefined;
-    const ownsRequest = request && (document.activeElement === request.source || (!request.source.isConnected && document.activeElement === document.body));
+    if (request && focusedButton.current === request.source) focusedButton.current = null;
+    if (!active.current) return;
+    const ownsRequest = request && request.sprite === sprite && resolvedLayerId && request.key === cellKey(activeFrameId, resolvedLayerId)
+      && (document.activeElement === request.source || (!request.source.isConnected && document.activeElement === document.body));
     const requested = ownsRequest ? cells.current.get(request.key) : undefined;
     const removed = focusedButton.current && !focusedButton.current.isConnected;
     if (removed) focusedButton.current = null;
-    const recover = removed && document.activeElement === document.body;
+    const recover = !request && removed && document.activeElement === document.body;
     const entry = entryFrameId && entryLayerId ? cells.current.get(cellKey(entryFrameId, entryLayerId)) : undefined;
     const target = requested ?? (recover ? entry : undefined);
     if (target?.isConnected) { target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   });
 
   const navigate = (event: KeyboardEvent<HTMLButtonElement>, frameId: string, layerId: string) => {
-    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.shiftKey || (event.ctrlKey && event.metaKey)) return;
+    if (!isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.shiftKey || (event.ctrlKey && event.metaKey)) return;
     const next = exposureNavigationTarget(event.key, { frame: sprite.frameIds.indexOf(frameId), layer: layers.findIndex((layer) => layer.id === layerId) }, sprite.frameIds.length, layers.length, event.ctrlKey || event.metaKey);
     if (!next) return;
     event.preventDefault(); event.stopPropagation();
     const nextFrameId = sprite.frameIds[next.frame]; const nextLayerId = layers[next.layer].id;
-    pendingFocus.current = { key: cellKey(nextFrameId, nextLayerId), source: event.currentTarget };
+    pendingFocus.current = { key: cellKey(nextFrameId, nextLayerId), source: event.currentTarget, sprite };
     setFramePage(Math.floor(next.frame / MAX_VISIBLE_EXPOSURE_FRAMES));
     setLayerPage(Math.floor(next.layer / MAX_VISIBLE_EXPOSURE_LAYERS));
     onSelect(nextFrameId, nextLayerId);
@@ -100,29 +113,29 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
   };
 
   return <section className="cel-exposure-panel" aria-label="Cel exposure grid" onKeyDown={(event) => {
-    if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    event.preventDefault(); event.stopPropagation(); onClose();
+    if (!isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault(); event.stopPropagation(); close();
   }}>
     <header>
       <span><strong>Cel exposure</strong><small>{layers.length} pixel layer{layers.length === 1 ? '' : 's'} × {sprite.frameIds.length} frame{sprite.frameIds.length === 1 ? '' : 's'}</small></span>
       <span className="cel-exposure-paging">
-        <button aria-label="Previous layer page" disabled={boundedLayerPage === 0} onClick={() => setLayerPage(Math.max(0, boundedLayerPage - 1))}><ChevronUp size={EDITOR_DENSITY.secondaryIcon} /></button>
+        <button aria-label="Previous layer page" disabled={boundedLayerPage === 0} onClick={() => browseLayers(Math.max(0, boundedLayerPage - 1))}><ChevronUp size={EDITOR_DENSITY.secondaryIcon} /></button>
         <small>Layers {layers.length ? layerStart + 1 : 0}–{Math.min(layers.length, layerStart + shownLayers.length)}</small>
-        <button aria-label="Next layer page" disabled={boundedLayerPage >= layerPageCount - 1} onClick={() => setLayerPage(Math.min(layerPageCount - 1, boundedLayerPage + 1))}><ChevronDown size={EDITOR_DENSITY.secondaryIcon} /></button>
-        <button aria-label="Previous frame page" disabled={boundedFramePage === 0} onClick={() => setFramePage(Math.max(0, boundedFramePage - 1))}><ChevronLeft size={EDITOR_DENSITY.secondaryIcon} /></button>
+        <button aria-label="Next layer page" disabled={boundedLayerPage >= layerPageCount - 1} onClick={() => browseLayers(Math.min(layerPageCount - 1, boundedLayerPage + 1))}><ChevronDown size={EDITOR_DENSITY.secondaryIcon} /></button>
+        <button aria-label="Previous frame page" disabled={boundedFramePage === 0} onClick={() => browseFrames(Math.max(0, boundedFramePage - 1))}><ChevronLeft size={EDITOR_DENSITY.secondaryIcon} /></button>
         <small>Frames {frameStart + 1}–{Math.min(sprite.frameIds.length, frameStart + frames.length)}</small>
-        <button aria-label="Next frame page" disabled={boundedFramePage >= framePageCount - 1} onClick={() => setFramePage(Math.min(framePageCount - 1, boundedFramePage + 1))}><ChevronRight size={EDITOR_DENSITY.secondaryIcon} /></button>
+        <button aria-label="Next frame page" disabled={boundedFramePage >= framePageCount - 1} onClick={() => browseFrames(Math.min(framePageCount - 1, boundedFramePage + 1))}><ChevronRight size={EDITOR_DENSITY.secondaryIcon} /></button>
       </span>
-      <button className="cel-exposure-close" aria-label="Close cel exposure grid" onClick={onClose}><X size={EDITOR_DENSITY.secondaryIcon} /></button>
+      <button className="cel-exposure-close" aria-label="Close cel exposure grid" onClick={close}><X size={EDITOR_DENSITY.secondaryIcon} /></button>
     </header>
     <span id={helpId} className="visually-hidden">Arrow keys select a cel across frames and layers. Home and End select the first or last frame in the layer. Control or Command with Home or End selects the first or last cel in the sprite. Selecting a cel pauses preview.</span>
     <div className="cel-exposure-grid" role="grid" aria-label="Layer and frame cel exposures" aria-describedby={helpId} aria-rowcount={layers.length + 1} aria-colcount={sprite.frameIds.length + 1}>
       <div className="cel-exposure-row cel-exposure-head" role="row" aria-rowindex={1} style={gridStyle}>
         <span role="columnheader" aria-colindex={1}>Layer / frame</span>
-        {frames.map((frameId) => <button key={frameId} role="columnheader" aria-colindex={sprite.frameIds.indexOf(frameId) + 2} tabIndex={-1} {...focusHandlers} className={frameId === activeFrameId ? 'is-active' : ''} onClick={() => resolvedLayerId && onSelect(frameId, resolvedLayerId)} onKeyDown={(event) => entryLayerId && navigate(event, frameId, entryLayerId)} aria-label={`Select frame ${sprite.frameIds.indexOf(frameId) + 1}`}>{sprite.frameIds.indexOf(frameId) + 1}</button>)}
+        {frames.map((frameId) => <button key={frameId} role="columnheader" aria-colindex={sprite.frameIds.indexOf(frameId) + 2} tabIndex={-1} {...focusHandlers} className={frameId === activeFrameId ? 'is-active' : ''} onClick={() => resolvedLayerId && select(frameId, resolvedLayerId)} onKeyDown={(event) => entryLayerId && navigate(event, frameId, entryLayerId)} aria-label={`Select frame ${sprite.frameIds.indexOf(frameId) + 1}`}>{sprite.frameIds.indexOf(frameId) + 1}</button>)}
       </div>
       {shownLayers.map((layer, index) => <div className="cel-exposure-row" role="row" aria-rowindex={layerStart + index + 2} style={gridStyle} key={layer.id}>
-        <button role="rowheader" aria-colindex={1} tabIndex={-1} {...focusHandlers} className={layer.id === resolvedLayerId ? 'is-active' : ''} onClick={() => onSelect(activeFrameId, layer.id)} onKeyDown={(event) => entryFrameId && navigate(event, entryFrameId, layer.id)} title={layer.name}><span>{layer.name}</span>{layer.locked ? <small>locked</small> : !layer.visible ? <small>hidden</small> : null}</button>
+        <button role="rowheader" aria-colindex={1} tabIndex={-1} {...focusHandlers} className={layer.id === resolvedLayerId ? 'is-active' : ''} onClick={() => select(activeFrameId, layer.id)} onKeyDown={(event) => entryFrameId && navigate(event, entryFrameId, layer.id)} title={layer.name}><span>{layer.name}</span>{layer.locked ? <small>locked</small> : !layer.visible ? <small>hidden</small> : null}</button>
         {frames.map((frameId) => {
           const raw = pixelRawCelForFrame(sprite, layer.id, frameId);
           const status = raw?.linkedToCelId ? 'linked' : raw && Object.keys(raw.chunks).length ? 'painted' : raw ? 'blank' : 'missing';
@@ -132,13 +145,13 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
             ref={(node) => { const key = cellKey(frameId, layer.id); if (node) cells.current.set(key, node); else cells.current.delete(key); }}
             {...focusHandlers}
             onKeyDown={(event) => navigate(event, frameId, layer.id)}
-            onClick={() => onSelect(frameId, layer.id)}>{status === 'linked' ? '↗' : status === 'painted' ? '●' : status === 'blank' ? '○' : '–'}</button>;
+            onClick={() => select(frameId, layer.id)}>{status === 'linked' ? '↗' : status === 'painted' ? '●' : status === 'blank' ? '○' : '–'}</button>;
         })}
       </div>)}
     </div>
     <footer>
       <span><strong>{activeLayer?.name ?? 'No pixel layer'} · frame {activeFrameIndex + 1}</strong><small>{linkDescription}</small></span>
-      <button disabled={!activeCanLink} title={activeLayer && !isWritableSpriteLayer(sprite, activeLayer.id) ? 'Show and unlock this layer and its parent groups before changing the cel.' : undefined} onClick={() => activeLayer && onToggleLink(activeLayer.id, activeFrameId)}>{activeRawCel?.linkedToCelId ? <><Unlink2 size={EDITOR_DENSITY.secondaryIcon} /> Unlink copy</> : <><Link2 size={EDITOR_DENSITY.secondaryIcon} /> Link previous</>}</button>
+      <button disabled={!activeCanLink} title={activeLayer && !isWritableSpriteLayer(sprite, activeLayer.id) ? 'Show and unlock this layer and its parent groups before changing the cel.' : undefined} onClick={() => { if (isCurrent() && activeCanLink && activeLayer) onToggleLink(activeLayer.id, activeFrameId); }}>{activeRawCel?.linkedToCelId ? <><Unlink2 size={EDITOR_DENSITY.secondaryIcon} /> Unlink copy</> : <><Link2 size={EDITOR_DENSITY.secondaryIcon} /> Link previous</>}</button>
     </footer>
     <small className="cel-exposure-note">Linking clears this exposure's own pixels and follows the previous resolved cel. Unlinking snapshots the currently resolved pixels. Hidden or locked layers and parent groups are read-only here.</small>
   </section>;

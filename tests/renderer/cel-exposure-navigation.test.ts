@@ -5,7 +5,7 @@ import { CelExposureGrid } from '../../src/renderer/components/CelExposureGrid';
 import { exposureNavigationTarget } from '../../src/renderer/cel-exposure-navigation';
 
 // Exercise source callbacks and hook state, without claiming browser/native dispatch.
-const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, effects: [] as Array<() => void> }));
+const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, effects: [] as Array<() => void>, cleanups: new Map<number, () => void>() }));
 vi.mock('react', async (original) => ({
   ...await original<typeof import('react')>(),
   useId: () => 'exposure-help',
@@ -16,13 +16,13 @@ vi.mock('react', async (original) => ({
     if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial;
     return [hooks.values[index], (value: any) => { hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }];
   },
-  useLayoutEffect: (effect: () => void, deps?: unknown[]) => {
+  useLayoutEffect: (effect: () => void | (() => void), deps?: unknown[]) => {
     const index = hooks.cursor++; const previous = hooks.values[index];
-    if (!deps || !previous || deps.some((value, at) => !Object.is(value, previous[at]))) hooks.effects.push(effect);
+    if (!deps || !previous || deps.some((value, at) => !Object.is(value, previous[at]))) hooks.effects.push(() => { hooks.cleanups.get(index)?.(); const cleanup = effect(); if (cleanup) hooks.cleanups.set(index, cleanup); else hooks.cleanups.delete(index); });
     hooks.values[index] = deps;
   },
 }));
-afterEach(() => { hooks.values = []; hooks.cursor = 0; hooks.effects = []; vi.unstubAllGlobals(); });
+afterEach(() => { hooks.cleanups.forEach((cleanup) => cleanup()); hooks.cleanups.clear(); hooks.values = []; hooks.cursor = 0; hooks.effects = []; vi.unstubAllGlobals(); });
 
 function fixture() {
   const sprite = createPixelSprite('Walk', 16, 16);
@@ -79,10 +79,44 @@ function harness() {
     return { ...props, onKeyDown: (event: any) => props.onKeyDown({ ...event, currentTarget: visibleNodes.get(label) }) };
   };
   render();
-  return { props, dom, render, button, cell, panelKey: (event: any) => panel.props.onKeyDown(event), node: (frame: number, layer: number) => visibleNodes.get(`Layer ${layer}, frame ${frame + 1}: missing`)! };
+  return { props, dom, render, button, cell, headers: () => buttons.filter((entry) => ['columnheader', 'rowheader'].includes(entry.props.role)).map((entry) => entry.props), link: () => buttons.at(-1)!.props, unmount: () => hooks.cleanups.forEach((cleanup) => cleanup()), panelKey: (event: any) => panel.props.onKeyDown(event), node: (frame: number, layer: number) => visibleNodes.get(`Layer ${layer}, frame ${frame + 1}: missing`)! };
 }
 
 describe('cel grid source navigation and focus', () => {
+  it.each(['sprite refresh', 'selection change', 'unmount', 'close'])('retires saved cell/page/close handlers after %s', (change) => {
+    const f = harness(); const oldCell = f.cell(0, 0); const oldPage = f.button('Next frame page'); const oldClose = f.button('Close cel exposure grid'); const headers = f.headers();
+    if (change === 'sprite refresh') { f.props.sprite = { ...f.props.sprite, revision: 1 }; f.render(); }
+    if (change === 'selection change') { f.props.activeFrameId = 'f1'; f.render(); }
+    if (change === 'unmount') f.unmount();
+    if (change === 'close') oldClose.onClick();
+    f.props.onClose.mockClear();
+    oldCell.onClick(); oldCell.onKeyDown(key('ArrowRight')); oldPage.onClick(); oldClose.onClick(); headers.forEach((header) => header.onClick());
+    expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.onClose).not.toHaveBeenCalled();
+    f.render(); expect(f.cell(change === 'selection change' ? 1 : 0, 0)).toBeDefined();
+  });
+
+  it('retires page focus when a newer sprite arrives before the target page commits', () => {
+    const f = harness(); f.props.activeFrameId = 'f11'; f.render(); f.node(11, 0).focus();
+    f.cell(11, 0).onKeyDown(key('ArrowRight')); f.props.sprite = { ...f.props.sprite, revision: 1 }; f.render();
+    expect(f.node(12, 0).focus).not.toHaveBeenCalled(); expect(f.dom.activeElement).toBe(f.dom.body);
+  });
+
+  it('does not focus an earlier keyboard target after selection changes again before commit', () => {
+    const f = harness(); f.props.activeFrameId = 'f11'; f.render(); f.node(11, 0).focus();
+    f.cell(11, 0).onKeyDown(key('ArrowRight')); f.props.activeFrameId = 'f13'; f.render();
+    expect(f.node(12, 0).focus).not.toHaveBeenCalled(); expect(f.node(13, 0).focus).not.toHaveBeenCalled(); expect(f.dom.activeElement).toBe(f.dom.body);
+  });
+
+  it('admits the current writable link and refuses refreshed, protected or unmounted controls', () => {
+    const f = harness(); const cel = Object.values(f.props.sprite.cels)[0];
+    f.props.sprite.cels = { exposure: { ...cel, id: 'exposure', layerId: 'l0', frameId: 'f1' } }; f.props.activeFrameId = 'f1'; f.render();
+    const original = f.link(); expect(original.disabled).toBe(false); original.onClick(); expect(f.props.onToggleLink).toHaveBeenCalledExactlyOnceWith('l0', 'f1');
+    f.props.sprite = { ...f.props.sprite, revision: 1, layers: { ...f.props.sprite.layers, l0: { ...f.props.sprite.layers.l0, locked: true } } }; f.render();
+    original.onClick(); expect(f.link().disabled).toBe(true); f.link().onClick(); expect(f.props.onToggleLink).toHaveBeenCalledOnce();
+    f.props.sprite = { ...f.props.sprite, revision: 2, layers: { ...f.props.sprite.layers, l0: { ...f.props.sprite.layers.l0, locked: false } } }; f.render();
+    const unlocked = f.link(); expect(unlocked.disabled).toBe(false); f.unmount(); unlocked.onClick(); expect(f.props.onToggleLink).toHaveBeenCalledOnce();
+  });
+
   it('crosses both page boundaries and keeps focus on the exact chosen cel', () => {
     const f = harness();
     f.props.activeFrameId = 'f11'; f.props.activeLayerId = 'l5'; f.render();
