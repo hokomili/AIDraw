@@ -5895,12 +5895,11 @@ function AssetsPanel({ document }: { document: AIDrawDocument }) {
       <div className="assets-panel">
         <div className="panel-title">
           <span>Assets</span>
-          <button className="small-icon-button">+</button>
         </div>
         {assets.length === 0 ? (
           <div className="empty-panel">
             <Image size={28} />
-            <span>Drop images or fonts here.</span>
+            <span>No assets in this document.</span>
           </div>
         ) : (
           <div className="asset-grid">

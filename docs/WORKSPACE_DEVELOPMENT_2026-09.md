@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Illustration asset-list empty state
+
+The illustration Assets panel describes an empty document asset list directly. Its inert Add button and unsupported drop-files invitation are removed. Existing asset cards and the toolbar's document-import workflow retain their existing behavior.
+
 ### Outliner selection and expansion state
 
 Illustration layer/object and sprite/map layer selection buttons expose aria-pressed from the same selection used by their visual rows, including illustration multi-selection and selected map-object parent layers. Expandable object groups, illustration vector/group layers and pixel groups expose their actual expansion state; paint leaves omit it. Pixel group controls name their exact layer. A nonempty illustration filter forces relevant groups open, so their labels explain filter expansion and collapse controls remain inactive without changing saved collapse choices. Clearing the filter restores the prior collapse state.
@@ -802,3 +806,6 @@ September 29 parent-group choice correction: two focused actual-selector checks 
 
 
 September 29 outliner programmatic states: five focused actual-attribute/callback cases plus typecheck/lint pass. Five predecessor cases stop at absent selected/expanded state, before their later inactive/leaf/filter/name assertions. Final cases cover selected and unselected rows, multi-selection, paint leaves, ordinary expansion and filtered expansion with inert collapse callbacks. This is source attribute and callback evidence, not native accessibility-tree, screen-reader, focus or visual acceptance.
+
+
+September 29 illustration Assets empty-state correction: direct source review confirms the removed Add control had no handler and the panel had no file-drop route. Targeted App lint and diff checks pass. This text/dead-control cleanup adds no runtime tests or claim of a new asset-ingest workflow; native presentation remains deferred.
