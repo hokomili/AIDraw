@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Document-owned checkpoint workflows
+
+A keyed checkpoint panel separates each document's name draft, comparison and action feedback while Activity engine/client setup stays outside that boundary. One synchronous guard serializes save, compare, restore, merge and delete. Save reads the latest name and clears only the submitted draft, preserving typing during a pending save. Requests capture their document and subscribe to workspace changes; switching away retires their UI completion even when returning before repaint. Unmount retires subscriptions and retained handlers. Comparison identity, checkpoint availability and selected candidate membership are checked before use; malformed replies cannot open another comparison. An open comparison excludes background actions, and only its exact callbacks may merge, restore or close it. Refusal, uncertainty and checkpoint removal retain actionable feedback without automatic replay. Existing service revision, safety-branch, persistence and transaction behavior remains authoritative; this does not add atomic reviewed-revision admission.
+
 ### Serialized checkpoint comparison actions
 
 Checkpoint comparison uses one synchronous pending guard for Merge, Restore, Reject and candidate edits. Merge reads the current unique choices, including changes before repaint. Closing retires old handlers once; layout cleanup retires pending completion. An uncertain reply remains in the dialog with its choices and explicit feedback, without automatic replay. Presentation mode and opacity remain available during an action. Document-switch ownership is a separate Activity panel concern.
@@ -816,3 +820,6 @@ September 29 illustration Assets empty-state correction: direct source review co
 
 
 September 29 checkpoint comparison actions: seven focused actual-component hook/callback checks pass, plus typecheck, targeted lint and portability (845 tracked plus one new test). The predecessor reproduces stale candidate submission, concurrent Merge/Restore calls, repeated Close, escaped rejected replies and action dispatch after cleanup. Final assertions also cover pending control state, retained choices/error feedback and no late state writes. These are renderer source checks; native modal/focus/IPC behavior remains deferred, and Activity panel document ownership is not yet claimed.
+
+
+September 29 checkpoint document ownership: 20 distinct focused checkpoint hook/dialog checks pass across the two files (13 source-action and seven dialog cases). Actual hook callbacks with the store prove current-name submission, serialized operations, newer-draft retention, switch-away/back retirement, source/candidate/response identity, removal/refusal/uncertainty feedback, exact-comparison close, success and cleanup; keyed parent wiring is checked separately. The preceding Activity handlers were inspected for their unconditional late state writes; no additional predecessor runtime reproduction is claimed. Test-harness lint required moving the hook call into a named component and keeping cursor reset outside it. Typecheck, targeted lint and portability (846 tracked plus two new files) pass. Native input/modal/IPC and canonical checkpoint persistence acceptance are not established by these renderer checks.

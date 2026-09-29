@@ -1,5 +1,6 @@
 import { paletteCycleDraftError, planPaletteCycleEdit, type PaletteCycleEditSource } from "../common/palette-cycle-edit";
 import { usePointerState } from "./canvas/use-pointer-state";
+import { useCheckpointActions } from "./use-checkpoint-actions";
 import { useSourceDrag } from "./use-source-drag";
 import { applyPaletteSelectionEdit } from "./palette-selection-action";
 import { paletteSelectionIndex } from "../common/palette-selection-index";
@@ -182,6 +183,7 @@ import { resolveTilesetTileSource } from "../common/tile-animation";
 import type {
   BatchDocumentResult,
   CheckpointComparisonResult,
+  DocumentCheckpointSummary,
   DocumentTab,
   DocumentPreset,
   EngineStatus,
@@ -5381,12 +5383,14 @@ function CheckpointComparisonDialog({
   onClose,
   onRestore,
   onMerge,
+  actionError,
 }: {
   comparison: CheckpointComparisonResult;
   pixelArt: boolean;
   onClose: () => void;
   onRestore: () => Promise<void>;
   onMerge: (sourceIds: string[]) => Promise<void>;
+  actionError?: string;
 }) {
   const [mode, setMode] = useState<"side-by-side" | "overlay">("side-by-side");
   const [opacity, setOpacity] = useState(50);
@@ -5449,7 +5453,7 @@ function CheckpointComparisonDialog({
         <span><strong>Selective merge</strong><small>Duplicate chosen top-level layers or project assets into the current branch without replacing it.</small></span>
         <div className="checkpoint-merge-candidates">{comparison.candidates.map((candidate) => <label key={candidate.id}><input type="checkbox" checked={selectedCandidates.includes(candidate.id)} disabled={Boolean(pending)} onChange={(event) => changeCandidate(candidate.id, event.target.checked)} /><span><strong>{candidate.name}</strong><small>{candidate.detail}</small></span></label>)}</div>
       </div>
-      {error && <p className="checkpoint-action-error" role="alert">{error}</p>}
+      {(error || actionError) && <p className="checkpoint-action-error" role="alert">{error || actionError}</p>}
       <footer className="modal-footer checkpoint-compare-footer" aria-busy={Boolean(pending)}>
         <span>Reject leaves the current branch untouched.</span>
         <button disabled={Boolean(pending)} onClick={close}>Reject</button>
@@ -5491,6 +5495,35 @@ function InterchangeReportDialog({ report, onClose }: { report: InterchangeRepor
   </ModalShell>;
 }
 
+function CheckpointPanel({ document, checkpoints }: { document: AIDrawDocument; checkpoints: DocumentCheckpointSummary[] }) {
+  const actions = useCheckpointActions(document.id);
+  const comparison = actions.comparison;
+  const blocked = Boolean(actions.pending || comparison);
+  return <div className="checkpoint-panel" aria-busy={Boolean(actions.pending)}>
+    <div className="section-heading"><span>Checkpoints & variants</span><small>{checkpoints.length}/32</small></div>
+    <form className="checkpoint-create" onSubmit={(event) => { event.preventDefault(); void actions.save(); }}>
+      <input aria-label="Checkpoint name" maxLength={80} placeholder="Name this branch point…" value={actions.name} onChange={(event) => actions.setName(event.target.value)} />
+      <button disabled={blocked || !actions.name.trim() || actions.name.trim().length > 80}>{actions.pending === "save" ? "Saving…" : "Save state"}</button>
+    </form>
+    {actions.error && !comparison && <p className="checkpoint-action-error" role="alert">{actions.error}</p>}
+    <div className="checkpoint-list">
+      {checkpoints.map((checkpoint) => <div className="checkpoint-row" key={checkpoint.id}>
+        <span className="checkpoint-icon"><Repeat2 size={12} /></span>
+        <span className="checkpoint-copy"><strong>{checkpoint.name}</strong><small>{checkpoint.kind === "automatic" ? "Safety branch" : actorIdentityLabel(checkpoint.createdBy)} · r{checkpoint.sourceRevision} · {new Date(checkpoint.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small></span>
+        <span className="checkpoint-actions">
+          <button title="Compare checkpoint" disabled={blocked} onClick={() => void actions.compare(checkpoint)}>Compare</button>
+          <button title="Restore checkpoint" disabled={blocked} onClick={() => void actions.restore(checkpoint)}>Restore</button>
+          <button className="danger" title="Delete checkpoint" disabled={blocked} onClick={() => void actions.remove(checkpoint)}><Trash2 size={10} /></button>
+        </span>
+      </div>)}
+      {checkpoints.length === 0 && <small className="checkpoint-empty">Save an editable branch point before trying a risky human or agent change.</small>}
+    </div>
+    {comparison && <CheckpointComparisonDialog key={comparison.checkpoint.id} comparison={comparison} pixelArt={document.kind === "pixel"}
+      actionError={actions.error} onClose={() => actions.close(comparison)}
+      onRestore={() => actions.restore(comparison.checkpoint, comparison)} onMerge={(ids) => actions.merge(comparison, ids)} />}
+  </div>;
+}
+
 function ActivityPanel() {
   const snapshot = useEditorStore((state) => state.snapshot);
   const notify = useEditorStore((state) => state.notify);
@@ -5502,8 +5535,6 @@ function ActivityPanel() {
   const [setupResult, setSetupResult] = useState<AgentClientSetupResult>();
   const [configuring, setConfiguring] = useState(false);
   const [engine, setEngine] = useState<EngineStatus>();
-  const [checkpointName, setCheckpointName] = useState("");
-  const [checkpointComparison, setCheckpointComparison] = useState<CheckpointComparisonResult>();
   const [interchangeReports, setInterchangeReports] = useState<InterchangeReport[]>([]);
   const [selectedReport, setSelectedReport] = useState<InterchangeReport>();
   useEffect(() => {
@@ -5694,62 +5725,7 @@ function ActivityPanel() {
           </span>
         </div>
       ))}
-      <div className="checkpoint-panel">
-        <div className="section-heading">
-          <span>Checkpoints & variants</span>
-          <small>{snapshot?.checkpoints.length ?? 0}/32</small>
-        </div>
-        <form
-          className="checkpoint-create"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            const name = checkpointName.trim();
-            if (!name) return;
-            try {
-              await window.aidraw.createCheckpoint(document.id, name);
-              setCheckpointName("");
-              notify(`Checkpoint “${name}” created.`, "success");
-            } catch (error) {
-              notify(error instanceof Error ? error.message : String(error), "error");
-            }
-          }}
-        >
-          <input aria-label="Checkpoint name" maxLength={80} placeholder="Name this branch point…" value={checkpointName} onChange={(event) => setCheckpointName(event.target.value)} />
-          <button disabled={!checkpointName.trim()}>Save state</button>
-        </form>
-        <div className="checkpoint-list">
-          {(snapshot?.checkpoints ?? []).map((checkpoint) => (
-            <div className="checkpoint-row" key={checkpoint.id}>
-              <span className="checkpoint-icon"><Repeat2 size={12} /></span>
-              <span className="checkpoint-copy">
-                <strong>{checkpoint.name}</strong>
-                <small>{checkpoint.kind === "automatic" ? "Safety branch" : actorIdentityLabel(checkpoint.createdBy)} · r{checkpoint.sourceRevision} · {new Date(checkpoint.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small>
-              </span>
-              <span className="checkpoint-actions">
-                <button title="Compare checkpoint" onClick={async () => {
-                  try { setCheckpointComparison(await window.aidraw.compareCheckpoint(document.id, checkpoint.id)); }
-                  catch (error) { notify(error instanceof Error ? error.message : String(error), "error"); }
-                }}>Compare</button>
-                <button title="Restore checkpoint" onClick={async () => {
-                  try {
-                    const result = await window.aidraw.restoreCheckpoint(document.id, checkpoint.id);
-                    if (result.status === "committed") notify(`Restored “${checkpoint.name}”. The previous branch was saved automatically.`, "success");
-                    else notify(result.message ?? "Checkpoint restore failed.", result.status === "locked" ? "warning" : "error");
-                  } catch (error) { notify(error instanceof Error ? error.message : String(error), "error"); }
-                }}>Restore</button>
-                <button className="danger" title="Delete checkpoint" onClick={async () => {
-                  try {
-                    const result = await window.aidraw.deleteCheckpoint(document.id, checkpoint.id);
-                    if (!result.deleted) notify(result.message ?? "Checkpoint delete failed.", "warning");
-                    else if (checkpointComparison?.checkpoint.id === checkpoint.id) setCheckpointComparison(undefined);
-                  } catch (error) { notify(error instanceof Error ? error.message : String(error), "error"); }
-                }}><Trash2 size={10} /></button>
-              </span>
-            </div>
-          ))}
-          {(snapshot?.checkpoints.length ?? 0) === 0 && <small className="checkpoint-empty">Save an editable branch point before trying a risky human or agent change.</small>}
-        </div>
-      </div>
+      <CheckpointPanel key={document.id} document={document} checkpoints={snapshot?.checkpoints ?? []} />
       <div className="interchange-reports-panel">
         <div className="section-heading"><span>Import & export reports</span><small>{interchangeReports.length}</small></div>
         <div className="interchange-report-list">
@@ -5863,27 +5839,6 @@ function ActivityPanel() {
         <AgentSetupResultDialog
           result={setupResult}
           onClose={() => setSetupResult(undefined)}
-        />
-      )}
-      {checkpointComparison && (
-        <CheckpointComparisonDialog
-          comparison={checkpointComparison}
-          pixelArt={document.kind === "pixel"}
-          onClose={() => setCheckpointComparison(undefined)}
-          onRestore={async () => {
-            const result = await window.aidraw.restoreCheckpoint(document.id, checkpointComparison.checkpoint.id);
-            if (result.status !== "committed") {
-              notify(result.message ?? "Checkpoint restore failed.", result.status === "locked" ? "warning" : "error");
-              return;
-            }
-            setCheckpointComparison(undefined);
-            notify(`Accepted “${checkpointComparison.checkpoint.name}”. The previous branch was saved automatically.`, "success");
-          }}
-          onMerge={async (sourceIds) => {
-            const result = await window.aidraw.mergeCheckpoint(document.id, checkpointComparison.checkpoint.id, sourceIds);
-            if (result.status !== "committed") { notify(result.message ?? "Checkpoint merge failed.", result.status === "locked" ? "warning" : "error"); return; }
-            setCheckpointComparison(undefined); notify(`Merged ${sourceIds.length} checkpoint selection${sourceIds.length === 1 ? "" : "s"} into the current branch.`, "success");
-          }}
         />
       )}
       {selectedReport && <InterchangeReportDialog report={selectedReport} onClose={() => setSelectedReport(undefined)} />}
