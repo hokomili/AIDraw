@@ -4,6 +4,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 ## Implemented contracts
 
+### Cel-grid page focus ownership
+
+Keyboard navigation across exposure-grid pages records its initiating cell. The committed page focuses the requested exposure only while that cell still owns focus, or while its removal has left focus on the body. Deliberate blur cancels the request, and each page request is consumed once. Immediate visible-cell navigation and independent frame/layer paging remain intact.
+
 ### Confirmed tile-animation reorder focus
 
 Move up/down retains a focusable initiating button while its transaction is pending. On confirmed success and the matching displayed frame order, focus follows the moved frame's same-direction action. At a boundary it lands on the frame card instead of the opposite action. Refusal, changed focus, unmount, detached lists or a different resulting order cancel recovery; confirmation alone never changes canonical animation. Pointer activation that did not own focus cannot claim it.
@@ -1225,3 +1229,5 @@ September 29 map-object keyboard entry: 32 distinct focused object/shortcut chec
 September 29 tile-animation reorder focus: 37 distinct focused frame-manager/drag/source/ordering checks pass, including 10 new focus sequences. Repeated moves retain the same authored frame, boundaries focus its card, pending input stays serialized, and reply-before-render plus refusal/focus/unmount/list/order controls are covered. Lint rejected effect-driven state retirement; a ref now consumes the request without an extra render, and the final 25 affected focus/editor/drag cases plus typecheck and targeted lint pass. Portability (905 tracked + one new file) and diff checks pass. Native focus/keyboard acceptance remains deferred.
 
 September 29 picker focus retirement: all five new delayed-refresh regressions fail on predecessor 1cccd88, with 31 existing controls passing. Fifty focused frame/tag/cel/asset/tile focus/navigation/markup checks pass after each removed-focus request is consumed before checking the new focus owner. Existing survivor and empty-state targets remain; the sprite fixture now marks its replacement node connected. Typecheck, targeted lint, portability (906 tracked), and diff checks pass. This is source lifecycle evidence, not native or assistive acceptance.
+
+September 29 cel-grid pending focus: two new intervening-focus/deliberate-blur regressions fail on predecessor 0201be8; seven navigation controls pass. All 18 focused exposure navigation/markup cases pass after binding the queued request to its source cell, retaining both page-axis crossings, immediate/boundary navigation and removed-cell recovery. Typecheck, targeted lint, portability (906 tracked), and diff checks pass. Actual native event timing remains deferred.

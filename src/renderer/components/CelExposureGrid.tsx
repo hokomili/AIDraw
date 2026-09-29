@@ -22,7 +22,7 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
   const helpId = useId();
   const cells = useRef(new Map<string, HTMLButtonElement>());
   const focusedButton = useRef<HTMLButtonElement | null>(null);
-  const pendingFocus = useRef<string | undefined>(undefined);
+  const pendingFocus = useRef<{ key: string; source: HTMLButtonElement } | undefined>(undefined);
   const layers = useMemo(() => flattenLayerTree(sprite.layers, sprite.layerIds).map(({ entry }) => entry).filter((layer) => layer.type === 'pixel'), [sprite.layerIds, sprite.layers]);
   const resolvedLayerId = layers.some((layer) => layer.id === activeLayerId) ? activeLayerId! : layers[0]?.id;
   const activeFrameIndex = Math.max(0, sprite.frameIds.indexOf(activeFrameId));
@@ -63,18 +63,25 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
   const cellKey = (frameId: string, layerId: string) => JSON.stringify([frameId, layerId]);
   const focusHandlers = {
     onFocus: (event: FocusEvent<HTMLButtonElement>) => { focusedButton.current = event.currentTarget; },
-    onBlur: (event: FocusEvent<HTMLButtonElement>) => { if (event.currentTarget.isConnected) focusedButton.current = null; },
+    onBlur: (event: FocusEvent<HTMLButtonElement>) => {
+      if (event.currentTarget.isConnected) {
+        focusedButton.current = null;
+        if (pendingFocus.current?.source === event.currentTarget) pendingFocus.current = undefined;
+      }
+    },
   };
 
   useLayoutEffect(() => {
-    const requested = pendingFocus.current ? cells.current.get(pendingFocus.current) : undefined;
+    const request = pendingFocus.current;
+    pendingFocus.current = undefined;
+    const ownsRequest = request && (document.activeElement === request.source || (!request.source.isConnected && document.activeElement === document.body));
+    const requested = ownsRequest ? cells.current.get(request.key) : undefined;
     const removed = focusedButton.current && !focusedButton.current.isConnected;
     if (removed) focusedButton.current = null;
     const recover = removed && document.activeElement === document.body;
     const entry = entryFrameId && entryLayerId ? cells.current.get(cellKey(entryFrameId, entryLayerId)) : undefined;
     const target = requested ?? (recover ? entry : undefined);
     if (target?.isConnected) { target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
-    pendingFocus.current = undefined;
   });
 
   const navigate = (event: KeyboardEvent<HTMLButtonElement>, frameId: string, layerId: string) => {
@@ -83,13 +90,13 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
     if (!next) return;
     event.preventDefault(); event.stopPropagation();
     const nextFrameId = sprite.frameIds[next.frame]; const nextLayerId = layers[next.layer].id;
-    pendingFocus.current = cellKey(nextFrameId, nextLayerId);
+    pendingFocus.current = { key: cellKey(nextFrameId, nextLayerId), source: event.currentTarget };
     setFramePage(Math.floor(next.frame / MAX_VISIBLE_EXPOSURE_FRAMES));
     setLayerPage(Math.floor(next.layer / MAX_VISIBLE_EXPOSURE_LAYERS));
     onSelect(nextFrameId, nextLayerId);
     // Boundary keys need no React state change, so also handle an already visible cell.
-    const target = cells.current.get(pendingFocus.current);
-    if (target) { target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); pendingFocus.current = undefined; }
+    const target = cells.current.get(cellKey(nextFrameId, nextLayerId));
+    if (target?.isConnected) { pendingFocus.current = undefined; target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   };
 
   return <section className="cel-exposure-panel" aria-label="Cel exposure grid" onKeyDown={(event) => {

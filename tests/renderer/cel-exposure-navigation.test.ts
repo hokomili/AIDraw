@@ -74,7 +74,10 @@ function harness() {
     if (!result) throw new Error(`Missing ${name}`);
     return result.props;
   };
-  const cell = (frame: number, layer: number) => button(`Layer ${layer}, frame ${frame + 1}: missing`);
+  const cell = (frame: number, layer: number) => {
+    const label = `Layer ${layer}, frame ${frame + 1}: missing`; const props = button(label);
+    return { ...props, onKeyDown: (event: any) => props.onKeyDown({ ...event, currentTarget: visibleNodes.get(label) }) };
+  };
   render();
   return { props, dom, render, button, cell, panelKey: (event: any) => panel.props.onKeyDown(event), node: (frame: number, layer: number) => visibleNodes.get(`Layer ${layer}, frame ${frame + 1}: missing`)! };
 }
@@ -102,6 +105,17 @@ describe('cel grid source navigation and focus', () => {
     f.props.activeFrameId = 'f1'; f.render(); f.render();
     expect(f.cell(1, 6).tabIndex).toBe(0);
     expect(f.props.onSelect).not.toHaveBeenCalled();
+  });
+  it('cancels pending page focus when another control takes focus before the page is committed', () => {
+    const f = harness(); f.props.activeFrameId = 'f11'; f.render(); f.node(11, 0).focus();
+    f.cell(11, 0).onKeyDown(key('ArrowRight')); const outside = {}; f.dom.activeElement = outside; f.render();
+    expect(f.dom.activeElement).toBe(outside); expect(f.node(12, 0).focus).not.toHaveBeenCalled();
+    f.dom.activeElement = f.dom.body; f.render(); expect(f.node(12, 0).focus).not.toHaveBeenCalled();
+  });
+  it('cancels pending page focus when the initiating cell deliberately blurs', () => {
+    const f = harness(); f.props.activeFrameId = 'f11'; f.render(); const old = f.node(11, 0); old.focus(); const cell = f.cell(11, 0);
+    cell.onKeyDown(key('ArrowRight')); cell.onBlur({ currentTarget: old }); f.dom.activeElement = f.dom.body; f.render();
+    expect(f.node(12, 0).focus).not.toHaveBeenCalled();
   });
 
   it('preserves focused controls on a cel revision and recovers only an actually removed focused cell', () => {
