@@ -29,7 +29,7 @@ function render(props: Parameters<typeof EntryDialog>[0]) {
   const submit = elements.find((entry) => entry.type === 'button' && entry.props.type === 'submit')!.props;
   const cancel = elements.find((entry) => entry.type === 'button' && entry.props.type === 'button')!.props;
   const error = elements.find((entry) => entry.props.role === 'alert')?.props.children;
-  return { form, input, submit, cancel, error };
+  return { form, input, submit, cancel, error, surface: elements[0].props };
 }
 function deferred() {
   let resolve!: () => void; let reject!: (reason?: unknown) => void;
@@ -97,5 +97,14 @@ describe('entry dialog latest input and lifetime', () => {
   });
   it('discards late failure feedback and callbacks after layout unmount', async () => {
     const p = props(); const pending = deferred(); p.onSubmit.mockImplementation(() => pending.promise); const view = render(p); view.form.onSubmit(event()); hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); pending.reject(new Error('Late failure')); await flush(); view.form.onSubmit(event()); view.cancel.onClick(); expect(p.onSubmit).toHaveBeenCalledOnce(); expect(p.onClose).not.toHaveBeenCalled(); expect(render(p).error).toBeUndefined();
+  });
+});
+
+
+describe('entry dialog focus fallback forwarding', () => {
+  it('passes the exact stable fallback to its dialog surface', () => {
+    const returnFocusRef = { current: null };
+    const view = render({ title: 'Duration', label: 'Milliseconds', initialValue: '120', onSubmit: vi.fn(), onClose: vi.fn(), returnFocusRef });
+    expect(view.surface.returnFocusRef).toBe(returnFocusRef);
   });
 });

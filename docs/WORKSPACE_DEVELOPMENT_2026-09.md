@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Frame-duration deletion focus recovery
+
+Entry dialogs can forward a stable fallback focus reference. The frame-duration editor captures its own sprite strip's Add frame control as that fallback, so deleting the opener while editing cannot strand focus on the body. An ordinary close still prefers the original frame; newer focus and disconnected controls remain respected by the existing focus-return hook. The frame strip is keyed by document/sprite identity so a removed scope cannot reuse its fallback element in a replacement sprite.
+
 ### Bounded sprite-frame artwork thumbnails
 
 The frame strip now shows frame artwork through the existing nearest-neighbor thumbnail renderer, including linked cels, layer visibility/opacity/blend and per-frame palettes. Preview rasters fit within 52×36 pixels, retain aspect ratio and start at 1×1 before use. Intersection observation targets the visible card wrapper, preloads one adjacent card width and cancels offscreen/removed jobs. A shared queue paints at most one canvas per animation frame and replaces queued work by canvas identity. Changed sources hide stale pixels until their queued paint completes; unavailable canvases retain an explained icon fallback. Small source tokens avoid keeping old sprite graphs in completed-preview state. Selection, navigation, tag/duration copy and canonical artwork stay unchanged; preview sampling is approximate nearest-neighbor presentation, not exported output.
@@ -865,3 +869,6 @@ September 29 approval-card ownership: 17 focused real-hook/store and wiring case
 
 
 September 29 sprite-frame artwork previews: 25 distinct focused queue/component/frame-strip/bitmap/keyboard checks pass with typecheck and targeted lint; portability passes at 857 tracked plus four new files. Queue tests cover one canvas per scheduled frame, replacement, cancellation and continued scheduling after failure. Component checks use actual in-process canvas pixels for aspect fit, frame palette and linked cel output, stale hiding, visible-wrapper observation, cleanup, no-canvas fallback and a wide logical source without a full raster. The 65,535×1 stress fixture is a renderer input, not canonical document admission or a maximum-size product claim. Initial component cases failed on a guessed nonexistent test helper; they use the existing writePixels fixture API now. A second frame-strip fixture needed the new palette prop, and a memo-dependency warning was resolved with a compact source token. The final 1×1 initial allocation check passes. Native appearance, scrolling/paint pacing, browser visibility delivery, assistive and high-DPI acceptance remain deferred.
+
+
+September 29 duration-dialog focus fallback: two new predecessor cases stop at missing fallback forwarding/Add frame ref; both pass with six existing focus-return ownership cases, for eight focused passes. Typecheck, targeted lint and portability (861 tracked) pass. Actual EntryDialog/strip elements and parent wiring bind the source route; modeled focus cases preserve opener, stable fallback, newer focus, disconnected fallback and StrictMode behavior. Native focus delivery after deletion remains deferred.

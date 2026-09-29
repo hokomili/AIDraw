@@ -353,6 +353,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const [exposureGridOpen, setExposureGridOpen] = useState(false);
   const exposureGridToggleRef = useRef<HTMLButtonElement>(null);
   const addAnimationTagRef = useRef<HTMLButtonElement>(null);
+  const addFrameRef = useRef<HTMLButtonElement>(null);
   const [tagDraftState, setTagDraftState] = useState<ScopedTagDraft>();
   const tagSubmissions = useRef(new WeakSet<object>());
   const [selectedTagSelection, setSelectedTagSelection] = useState<ScopedAnimationTagSelection>();
@@ -2350,6 +2351,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           </div>
           <AnimationTagStrip key={sprite.id} spans={animationTagSpans} activeFrameIndex={activeFrameIndex} selectedTagId={selectedTagId} onSelect={selectAnimationTag} onEdit={openTagDialog} emptyFocusRef={addAnimationTagRef} />
           <SpriteFrameStrip
+            key={JSON.stringify([document.id, sprite.id])}
+            addButtonRef={addFrameRef}
             sprite={sprite}
             palette={document.palette}
             activeFrameId={activeFrameId}
@@ -2466,6 +2469,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         onClose={() => { void cancelGesture(); setSelectionScaleOpen(false); }}
       />}
       {durationFrame && durationDraft && <EntryDialog
+        returnFocusRef={addFrameRef}
         key={`${durationDraft.frameId}:${durationDraft.frameRevision}`}
         title={`Frame ${durationFrameNumber} duration`}
         description="Frame timing is stored in milliseconds and is preserved by animated export."

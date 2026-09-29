@@ -75,6 +75,7 @@ export function EntryDialog({
   preview,
   onSubmit,
   onClose,
+  returnFocusRef,
 }: {
   title: string;
   description?: string;
@@ -89,6 +90,7 @@ export function EntryDialog({
   preview?: (value: string) => ReactNode;
   onSubmit: (value: string) => void | Promise<void>;
   onClose: () => void;
+  returnFocusRef?: RefObject<HTMLElement | null>;
 }) {
   const [value, setValue, valueRef] = usePointerState(initialValue);
   const [submitting, setSubmitting] = useState(false);
@@ -113,7 +115,7 @@ export function EntryDialog({
     finally { pendingSubmit.current = false; if (active.current) setSubmitting(false); }
   };
   return (
-    <EditorDialog title={title} description={description} onClose={close}>
+    <EditorDialog title={title} description={description} onClose={close} returnFocusRef={returnFocusRef}>
       <form aria-busy={submitting} onSubmit={(event) => void submit(event)}>
         <div className="entry-dialog-body">
           <label className="dialog-field">
