@@ -6,6 +6,10 @@ This is the repository detail for the September 28–29 workspace, keyboard and 
 
 The following details were consolidated from Architecture without changing their scope.
 
+### Current approval resolution
+
+The job service checks the current approval envelope, finite expiry and offered decision at resolution time. A deadline reached before its timer callback still cancels the request with the existing approval_timeout result and clears its timer; missing/invalid envelopes and unoffered choices reject before an approval event. Current allow-once, session trust, persistent trust and Deny preserve their existing single-resolution behavior. This does not change folder trust scope or file execution authority.
+
 ### Document-owned activity history and replay
 
 Activity rows use one document-keyed request owner for agent Undo, Redo and durable trace Replay. History admission checks the active document, displayed revision, latest actor row and live Undo/Redo availability; a confirmed action consumes that displayed revision until fresh document state arrives. Pending requests exclude one another. Replay still accepts older retained transactions after unrelated edits, but refuses an already active trace or changed row identity. Service refusals and uncertain replies stay visible, while switched/unmounted requests cannot update current feedback or replay automatically. Canonical per-actor history, overlap rules and trace replay remain unchanged. These checks bind renderer dispatch and do not add an atomic expected-revision contract to the service queue.
@@ -844,3 +848,6 @@ September 29 engine/client control ownership: 12 focused checks pass (11 new hoo
 
 
 September 29 Activity history request ownership: ten focused actual-hook/store and parent-wiring checks pass with typecheck, targeted lint and portability (852 tracked plus two new files). The cases cover each pending action against all three routes, current source/actor/history admission, one confirmed request per displayed revision, older trace replay, active-trace exclusion, refusals/uncertainty, switch-away/back and cleanup. The predecessor unguarded callbacks were source-inspected; no separate predecessor runtime result is claimed. No canonical service/schema change or native history/trace/IPC acceptance is inferred.
+
+
+September 29 approval-resolution boundary: seven of 12 new service cases fail on predecessor 726c041 (three clock-advanced requests still queue, three unoffered choices accept, and the missing-envelope case accepts before its later malformed-expiry assertion). All 12 now pass with three selected existing MCP approval/folder-trust cases, for 15 focused passes; the other 69 collected cases are skipped by the selected filter. Typecheck, targeted lint and portability (854 tracked plus one new file) pass. Fake-clock cases deliberately advance wall time without running expiry timers and preserve ordinary timer expiry/current-decision controls. No real file authority, native approval or installed-client acceptance is claimed by the in-process service cases.

@@ -979,6 +979,15 @@ export class DocumentService extends EventEmitter {
   resolveJob(jobId: Id, decision: 'allow-once' | 'allow-session' | 'allow-always' | 'deny'): AsyncJob | undefined {
     const current = this.jobs.get(jobId);
     if (!current || current.status !== 'waiting-for-user') return current ? structuredClone(current) : undefined;
+    if (!current.approval) throw new Error('This job has no current approval.');
+    const expiresAt = Date.parse(current.approval.expiresAt);
+    if (!Number.isFinite(expiresAt)) throw new Error('Approval expiry is invalid.');
+    if (expiresAt <= Date.now()) {
+      const expired: AsyncJob = { ...current, status: 'cancelled', updatedAt: nowIso(), message: 'The in-app approval expired.', approval: undefined, error: { code: 'approval_timeout', message: 'The in-app approval expired.', retryable: true } };
+      this.upsertJob(expired);
+      return structuredClone(expired);
+    }
+    if (!current.approval.options.includes(decision)) throw new Error('That choice was not offered by the current approval.');
     const job: AsyncJob = {
       ...current,
       status: decision === 'deny' ? 'cancelled' : 'queued',
