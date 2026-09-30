@@ -39,7 +39,7 @@ Compact `pixel.frame.palette.replace` transactions retain the addressed frame ID
 
 Compact `pixel.animation.tag.replace` transactions retain only the exact tag ID, optional complete tag metadata and optional insertion/restoration position. Omitting metadata deletes the existing tag; the inverse restores its exact record and authored position without artwork. Current trace/recovery validation recognizes this additive kind. Native document schema/version, the ordered tag list, frame records and chunk storage are unchanged.
 
-Compact `pixel.layer.metadata.replace` transactions carry an asset/layer identity, observed owner revision and only named common metadata values. Their inverses retain only those old scalar values, preserving layer data, hierarchy and revisions. Current trace/recovery validation recognizes the additive kind; native document schema/version, layer records, sprite cels and tile chunks remain unchanged.
+Compact `pixel.layer.metadata.replace` transactions carry an asset/layer identity, observed owner revision and only named metadata values. They include common display fields, sprite blend mode and map drawing-offset/parallax fields. Their inverses retain only those old scalar values, preserving omitted fields, layer data, hierarchy and revisions. Current trace/recovery validation recognizes the additive kind; native document schema/version, layer records, sprite cels and tile chunks remain unchanged.
 
 ## Reusable stamp-library JSON
 

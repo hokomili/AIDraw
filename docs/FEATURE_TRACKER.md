@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Map-layer drawing offsets and parallax now join compact layer metadata, fixing three further populated-map 2 MiB refusals. Existing coordinate/finite-value limits, omitted placement fields, exact tile data and paired Undo/history remain. All 138 focused checks pass (18 new); [September checkpoints](AUTONOMOUS_DEVELOPMENT_2026-09.md) retain source/fixture evidence. Feature statuses and native/package acceptance remain unchanged.
+
 Common sprite/map layer metadata now uses compact canonical deltas, fixing nine reproduced 2 MiB rename/visibility/lock/opacity/blend refusals. Named values, artwork/hierarchy and compact Undo remain exact; structural and map offset/parallax paths retain their contracts. All 191 focused checks pass (71 new), including recovery/history/locks and served discovery. [September checkpoints](AUTONOMOUS_DEVELOPMENT_2026-09.md) record the source evidence; feature statuses and native/package acceptance remain unchanged.
 
 Collection tile-ID activation now follows committed pending state, preserves Tab, and retires replaced dropdown/numeric handlers even when their mode returns. Active/refused numeric drafts retain their source across collection shrink. All 148 focused checks and thirty-seven real-React source cases pass; [September checkpoints](AUTONOMOUS_DEVELOPMENT_2026-09.md) retain the predecessor and fixture evidence. Feature statuses and native/package acceptance remain unchanged.

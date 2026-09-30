@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
-import { HUMAN_ACTOR, createId, createPixelDocument, createPixelSprite, createPixelTileset, nowIso, type CanvasOperation, type CanvasTransaction, type PixelDocument } from '@aidraw/core';
+import { HUMAN_ACTOR, createId, createPixelDocument, createPixelSprite, createPixelTileset, nowIso, type CanvasOperation, type CanvasTransaction, type PixelDocument, type PixelLayerMetadataChanges } from '@aidraw/core';
 import { describe, expect, it, vi } from 'vitest';
 import { DocumentService } from '@main/document-service';
 import { RecoveryJournal } from '@main/journal';
@@ -51,7 +51,11 @@ const metadata = [
 
 describe('production pixel layer metadata submission', () => {
   for (const kind of ['sprite', 'tilemap'] as const) {
-    const cases = kind === 'sprite' ? [...metadata, { name: 'blend', patch: { blendMode: 'multiply' as const } }] : metadata;
+    const cases: Array<{ name: string; patch: PixelLayerMetadataChanges }> = kind === 'sprite' ? [...metadata, { name: 'blend', patch: { blendMode: 'multiply' as const } }] : [...metadata,
+      { name: 'drawing-offset', patch: { offsetX: -1234, offsetY: 5678 } },
+      { name: 'parallax-x', patch: { parallaxX: -0.375 } },
+      { name: 'parallax-y', patch: { parallaxY: 1.125 } },
+    ];
     it.each(cases)(`${kind} $name editing fits ordinary artwork and retains canonical content`, async ({ patch }) => {
       const f = fixture(kind); expect(Buffer.byteLength(JSON.stringify(f.asset))).toBeGreaterThan(MAX_TRANSACTION_SERIALIZED_BYTES);
       const root = await mkdtemp(join(tmpdir(), 'aidraw-layer-metadata-ui-')); const service = new DocumentService(new RecoveryJournal(root), 'test');
@@ -73,10 +77,11 @@ describe('production pixel layer metadata submission', () => {
     });
   }
 
-  it.each([{ objects: [] }, { offsetX: -4, offsetY: 7 }])('retains complete-asset planning for structural or drawing-offset patch %j', async (patch) => {
+  it.each([{ objects: [] }, { offsetX: -4, offsetY: 7 }])('uses the appropriate structural or compact drawing-offset plan for %j', async (patch) => {
     const f = fixture('tilemap', false); const apply = vi.fn(async () => true);
     if ('objects' in patch && f.asset.type === 'tilemap') { const layer = f.asset.layers[f.layer.id]; layer.type = 'object'; delete layer.chunks; layer.objects = []; }
     await expect(actions(f.document, apply)(f.layer, patch, 'Existing layer edit')).resolves.toBe(true);
-    expect(apply).toHaveBeenCalledExactlyOnceWith('Existing layer edit', [{ kind: 'pixel.asset.replace', asset: { ...f.asset, layers: { ...f.asset.layers, [f.layer.id]: { ...f.layer, ...patch } } }, expectedRevision: f.asset.revision }], f.document.id, f.document.revision);
+    const operation = 'objects' in patch ? { kind: 'pixel.asset.replace', asset: { ...f.asset, layers: { ...f.asset.layers, [f.layer.id]: { ...f.layer, ...patch } } }, expectedRevision: f.asset.revision } : { kind: 'pixel.layer.metadata.replace', assetId: f.asset.id, layerId: f.layer.id, changes: patch, expectedRevision: f.asset.revision };
+    expect(apply).toHaveBeenCalledExactlyOnceWith('Existing layer edit', [operation], f.document.id, f.document.revision);
   });
 });

@@ -4211,7 +4211,7 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
     label: string,
   ) => {
     const fields = Object.keys(patch);
-    if (fields.length && fields.every((field) => ["name", "visible", "locked", "opacity", "blendMode"].includes(field))) {
+    if (fields.length && fields.every((field) => ["name", "visible", "locked", "opacity", "blendMode", "offsetX", "offsetY", "parallaxX", "parallaxY"].includes(field))) {
       return apply(label, [{ kind: "pixel.layer.metadata.replace", assetId: asset.id, layerId: layer.id, changes: patch, expectedRevision: asset.revision }], document.id, document.revision);
     }
     const objectEdit = asset.type === "tilemap" && "objects" in patch;

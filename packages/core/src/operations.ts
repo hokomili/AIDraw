@@ -11,6 +11,7 @@ import type {
   PixelCel,
   PixelFrame,
   PixelLayer,
+  TilemapLayer,
   PixelAsset,
   PixelDocument,
   PaletteCycle,
@@ -32,7 +33,7 @@ export interface PixelIndexRun {
   index: number;
 }
 
-export type PixelLayerMetadataChanges = Partial<Pick<PixelLayer, 'name' | 'visible' | 'locked' | 'opacity' | 'blendMode'>>;
+export type PixelLayerMetadataChanges = Partial<Pick<PixelLayer, 'name' | 'visible' | 'locked' | 'opacity' | 'blendMode'> & Pick<TilemapLayer, 'offsetX' | 'offsetY' | 'parallaxX' | 'parallaxY'>>;
 
 export interface TileGidRun {
   x: number;

@@ -713,6 +713,7 @@ function applyOperation(
       if (!operation.changes || Object.values(operation.changes).some((value) => value === undefined)) throw new Error('Layer metadata changes must contain defined field values.');
       const changes = PixelLayerMetadataChangesInputSchema.parse(operation.changes);
       if (asset.type !== 'sprite' && Object.hasOwn(changes, 'blendMode')) throw new Error('Blend mode requires a sprite layer');
+      if (asset.type !== 'tilemap' && ['offsetX', 'offsetY', 'parallaxX', 'parallaxY'].some((field) => Object.hasOwn(changes, field))) throw new Error('Drawing offsets and parallax require a tilemap layer');
       const layer = asset.layers[operation.layerId]; const metadata: PixelLayerMetadataChanges = layer;
       const previous = Object.fromEntries(Object.keys(changes).map((key) => [key, metadata[key as keyof PixelLayerMetadataChanges]]));
       Object.assign(layer, changes); touch(asset, timestamp);

@@ -1,6 +1,6 @@
 import Ajv2020 from 'ajv/dist/2020';
 import { describe, expect, it } from 'vitest';
-import { CanvasOperationSchema, HUMAN_ACTOR, applyTransaction, canvasOperationInputJsonSchema, createId, createPixelDocument, migrateDocument, nowIso, rebaseTransactionExpectedRevisions, writePixels, type CanvasOperation, type CanvasTransaction, type PixelDocument, type PixelSprite, type PixelTilemap } from '@aidraw/core';
+import { CanvasOperationSchema, HUMAN_ACTOR, MAX_TILEMAP_LAYER_OFFSET, applyTransaction, canvasOperationInputJsonSchema, createId, createPixelDocument, migrateDocument, nowIso, rebaseTransactionExpectedRevisions, writePixels, type CanvasOperation, type CanvasTransaction, type PixelDocument, type PixelSprite, type PixelTilemap } from '@aidraw/core';
 
 function fixture(kind: 'sprite' | 'tilemap' = 'sprite', group = false, object = false) {
   const document = createPixelDocument(kind); const asset = document.pixelAssets[document.activeAssetId] as PixelSprite | PixelTilemap;
@@ -9,7 +9,10 @@ function fixture(kind: 'sprite' | 'tilemap' = 'sprite', group = false, object = 
     const cel = Object.values(asset.cels)[0]; writePixels(cel, [{ x: 2, y: 3, index: 7 }]);
     const frameId = 'linked-frame'; asset.frameIds.push(frameId); asset.frames[frameId] = { ...asset.frames[asset.frameIds[0]], id: frameId };
     asset.cels.linked = { ...cel, id: 'linked', frameId, chunks: {}, linkedToCelId: cel.id }; asset.paletteOverrides[frameId] = structuredClone(document.palette);
-  } else if (object) { const mapLayer = asset.layers[layer.id]; mapLayer.type = 'object'; delete mapLayer.chunks; mapLayer.objects = [{ id: 'shape', type: 'rectangle', x: -2.5, y: 4, width: 5, height: 6, properties: { exact: '001' } }]; }
+  } else {
+    const mapLayer = asset.layers[layer.id]; Object.assign(mapLayer, { offsetX: -11, offsetY: 13, parallaxX: 0.75, parallaxY: 1.25 });
+    if (object) { mapLayer.type = 'object'; delete mapLayer.chunks; mapLayer.objects = [{ id: 'shape', type: 'rectangle', x: -2.5, y: 4, width: 5, height: 6, properties: { exact: '001' } }]; }
+  }
   if (group) { const parent = { ...layer, id: 'group', type: 'group' as const, childIds: [layer.id] }; delete (parent as any).chunks; delete (parent as any).objects; layer.parentId = parent.id; asset.layers[parent.id] = parent; asset.layerIds = [parent.id]; layer = parent; }
   const changes = { name: '  Authored layer  ', visible: false, locked: true, opacity: 0.375, ...(asset.type === 'sprite' ? { blendMode: 'multiply' as const } : {}) };
   const operation = { kind: 'pixel.layer.metadata.replace' as const, assetId: asset.id, layerId: layer.id, changes, expectedRevision: asset.revision };
@@ -19,6 +22,20 @@ function tx(document: PixelDocument, operations: CanvasOperation[]): CanvasTrans
 function assetOf(document: unknown): PixelSprite | PixelTilemap { const pixel = document as PixelDocument; return pixel.pixelAssets[pixel.activeAssetId] as PixelSprite | PixelTilemap; }
 
 describe('compact pixel layer metadata kernel', () => {
+  it('keeps bounded map offsets and fractional/zero parallax in one compact exact inverse', () => {
+    const f = fixture('tilemap'); const changes = { offsetX: -MAX_TILEMAP_LAYER_OFFSET, offsetY: MAX_TILEMAP_LAYER_OFFSET, parallaxX: -0.375, parallaxY: 0 };
+    const result = applyTransaction(f.document, tx(f.document, [{ ...f.operation, changes }])); const changed = assetOf(result.document);
+    expect(changed).toEqual({ ...f.asset, layers: { ...f.asset.layers, [f.layer.id]: { ...f.layer, ...changes } }, revision: changed.revision, updatedAt: changed.updatedAt });
+    expect(result.inverse.operations).toEqual([{ ...f.operation, changes: { offsetX: -11, offsetY: 13, parallaxX: 0.75, parallaxY: 1.25 }, expectedRevision: changed.revision }]);
+    expect(assetOf(applyTransaction(result.document, result.inverse).document).layers).toEqual(f.asset.layers); expect(Buffer.byteLength(JSON.stringify(result.inverse))).toBeLessThan(2000);
+  });
+
+  it.each(['fractional-x', 'fractional-y', 'low-x', 'high-y', 'nan-offset', 'infinite-offset', 'nan-parallax', 'infinite-parallax', 'sprite-offset-x', 'sprite-offset-y', 'sprite-parallax-x', 'sprite-parallax-y'] as const)('refuses map placement %s atomically', (condition) => {
+    const f = fixture(condition.startsWith('sprite-') ? 'sprite' : 'tilemap'); const before = structuredClone(f.document);
+    const changes = condition === 'fractional-x' ? { offsetX: 0.5 } : condition === 'fractional-y' ? { offsetY: -0.5 } : condition === 'low-x' ? { offsetX: -MAX_TILEMAP_LAYER_OFFSET - 1 } : condition === 'high-y' ? { offsetY: MAX_TILEMAP_LAYER_OFFSET + 1 } : condition === 'nan-offset' ? { offsetX: Number.NaN } : condition === 'infinite-offset' ? { offsetY: Number.POSITIVE_INFINITY } : condition === 'nan-parallax' ? { parallaxX: Number.NaN } : condition === 'infinite-parallax' ? { parallaxY: Number.NEGATIVE_INFINITY } : condition === 'sprite-offset-x' ? { offsetX: 0 } : condition === 'sprite-offset-y' ? { offsetY: 0 } : condition === 'sprite-parallax-x' ? { parallaxX: 0 } : { parallaxY: 0 };
+    expect(() => applyTransaction(f.document, tx(f.document, [{ kind: 'document.rename', name: 'Must not apply' }, { ...f.operation, changes }]))).toThrow(); expect(f.document).toEqual(before);
+  });
+
   it.each([{ kind: 'sprite', group: false, object: false }, { kind: 'sprite', group: true, object: false }, { kind: 'tilemap', group: false, object: false }, { kind: 'tilemap', group: true, object: false }, { kind: 'tilemap', group: false, object: true }] as const)('updates only named metadata on $kind group=$group object=$object with exact compact Undo/Redo', ({ kind, group, object }) => {
     const f = fixture(kind, group, object); const before = structuredClone(f.document);
     const result = applyTransaction(f.document, tx(f.document, [f.operation])); const changed = assetOf(result.document);
@@ -81,8 +98,8 @@ describe('compact pixel layer metadata kernel', () => {
 
   it('serves closed, nonempty scalar metadata with required owner revision', () => {
     const f = fixture(); const schema = canvasOperationInputJsonSchema(f.operation.kind); const validate = new Ajv2020({ strict: false }).compile(schema);
-    for (const changes of [{ name: '  Exact text  ' }, { visible: false }, { locked: true }, { opacity: 0 }, { blendMode: 'soft-light' }, f.operation.changes]) { const operation = { ...f.operation, changes }; expect(validate(operation)).toBe(true); expect(CanvasOperationSchema.safeParse(operation).success).toBe(true); }
-    for (const operation of [{ ...f.operation, expectedRevision: undefined }, { ...f.operation, extra: true }, { ...f.operation, changes: {} }, { ...f.operation, changes: { opacity: 2 } }, { ...f.operation, changes: { name: '' } }, { ...f.operation, changes: { visible: true, chunks: {} } }]) { expect(validate(operation)).toBe(false); expect(CanvasOperationSchema.safeParse(operation).success).toBe(false); }
+    for (const changes of [{ name: '  Exact text  ' }, { visible: false }, { locked: true }, { opacity: 0 }, { blendMode: 'soft-light' }, { offsetX: -MAX_TILEMAP_LAYER_OFFSET }, { offsetY: MAX_TILEMAP_LAYER_OFFSET }, { parallaxX: -0.375 }, { parallaxY: 0 }, f.operation.changes]) { const operation = { ...f.operation, changes }; expect(validate(operation)).toBe(true); expect(CanvasOperationSchema.safeParse(operation).success).toBe(true); }
+    for (const operation of [{ ...f.operation, expectedRevision: undefined }, { ...f.operation, extra: true }, { ...f.operation, changes: {} }, { ...f.operation, changes: { opacity: 2 } }, { ...f.operation, changes: { name: '' } }, { ...f.operation, changes: { visible: true, chunks: {} } }, { ...f.operation, changes: { offsetX: 0.5 } }, { ...f.operation, changes: { offsetY: MAX_TILEMAP_LAYER_OFFSET + 1 } }]) { expect(validate(operation)).toBe(false); expect(CanvasOperationSchema.safeParse(operation).success).toBe(false); }
     expect(schema.additionalProperties).toBe(false); expect(new Set(schema.required)).toEqual(new Set(['kind', 'assetId', 'layerId', 'changes', 'expectedRevision']));
   });
 });

@@ -835,9 +835,12 @@ const PixelLayerBaseInputShape = {
   blendMode: BlendModeInputSchema,
   parentId: IdSchema.optional(),
 };
+const PixelLayerMetadataOffsetInputSchema = FiniteNumberSchema.int().min(-MAX_TILEMAP_LAYER_OFFSET).max(MAX_TILEMAP_LAYER_OFFSET);
 const PixelLayerMetadataChangesShape = {
   name: EntityBaseInputShape.name.optional(), visible: z.boolean().optional(), locked: z.boolean().optional(),
   opacity: FiniteNumberSchema.min(0).max(1).optional(), blendMode: BlendModeInputSchema.optional(),
+  offsetX: PixelLayerMetadataOffsetInputSchema.optional(), offsetY: PixelLayerMetadataOffsetInputSchema.optional(),
+  parallaxX: FiniteNumberSchema.optional(), parallaxY: FiniteNumberSchema.optional(),
 };
 // At least one named field is required in both Zod admission and the served JSON schema.
 export const PixelLayerMetadataChangesInputSchema = z.union([
@@ -846,6 +849,10 @@ export const PixelLayerMetadataChangesInputSchema = z.union([
   z.object({ ...PixelLayerMetadataChangesShape, locked: z.boolean() }).strict(),
   z.object({ ...PixelLayerMetadataChangesShape, opacity: FiniteNumberSchema.min(0).max(1) }).strict(),
   z.object({ ...PixelLayerMetadataChangesShape, blendMode: BlendModeInputSchema }).strict(),
+  z.object({ ...PixelLayerMetadataChangesShape, offsetX: PixelLayerMetadataOffsetInputSchema }).strict(),
+  z.object({ ...PixelLayerMetadataChangesShape, offsetY: PixelLayerMetadataOffsetInputSchema }).strict(),
+  z.object({ ...PixelLayerMetadataChangesShape, parallaxX: FiniteNumberSchema }).strict(),
+  z.object({ ...PixelLayerMetadataChangesShape, parallaxY: FiniteNumberSchema }).strict(),
 ]);
 const PixelLayerInputSchema = z.discriminatedUnion('type', [
   z.object({ ...PixelLayerBaseInputShape, type: z.literal('pixel') }).strict(),
