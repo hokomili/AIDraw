@@ -135,7 +135,7 @@ import {
   textStyleAt,
 } from "@aidraw/core";
 import { packPixelLinks, pixelLinkHealth } from "../common/pixel-links";
-import { addNativePixelLayer } from "../common/pixel-layer-add";
+import { planNativePixelLayerAddition } from "../common/pixel-layer-add";
 import { ForegroundColorInput } from "./components/ForegroundColorInput";
 import type { PaletteImportMode } from "../common/palette-interchange";
 import {
@@ -6367,14 +6367,7 @@ function RightSidebar({
     if (document.kind !== "pixel") return;
     const asset = document.pixelAssets[document.activeAssetId];
     if (!asset || asset.type === "tileset") return;
-    const next = addNativePixelLayer(asset, kind);
-    void apply("Add pixel layer", [
-      {
-        kind: "pixel.asset.replace",
-        asset: next,
-        expectedRevision: asset.revision,
-      },
-    ]);
+    void apply("Add pixel layer", [planNativePixelLayerAddition(asset, kind)]);
   };
   return (
     <aside id="inspector-sidebar" className="right-sidebar" aria-label="Inspector sidebar" hidden={collapsed}>

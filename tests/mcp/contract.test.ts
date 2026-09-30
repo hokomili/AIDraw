@@ -16,6 +16,7 @@ import { MCP_BRIDGE_PROVISIONAL_HEADER } from '@main/mcp-authority';
 import { renderIllustration } from '@main/render-document';
 import { illustrationToSvg } from '@main/export-document';
 import { TransactionImageWorkContext } from '@main/transaction-policy';
+import { planNativePixelLayerAddition } from '../../src/common/pixel-layer-add';
 
 const temporaryPaths: string[] = [];
 const hosts: McpHost[] = [];
@@ -233,6 +234,29 @@ describe('authenticated stateful MCP contract', () => {
         expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', blocked)).status).toBe('locked'); expect(documents.getDocument(document.id)).toEqual(before); documents.releaseLock(lock.lockId!);
         expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', blocked)).status).toBe('committed'); expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', blocked)).status).toBe('duplicate');
       }
+    } finally { await documents.flushRecovery(); }
+  });
+
+  it.each([['sprite', 'pixel'], ['sprite', 'group'], ['tilemap', 'tile'], ['tilemap', 'object'], ['tilemap', 'group']] as const)('serves compact %s %s creation/deletion with exact retry/history and human locks', async (kind, layerKind) => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-layer-create-')); temporaryPaths.push(root); const traces = new TransactionTraceStore(join(root, 'traces')); const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test', traces);
+    const document = createPixelDocument(kind); const asset = document.pixelAssets[document.activeAssetId]; if (asset.type === 'tileset') throw new Error('Expected layers'); const addition = planNativePixelLayerAddition(asset, layerKind);
+    documents.addDocument(document); const host = new McpHost(documents, 'test', join(root, 'port.json')); hosts.push(host); const started = await host.start('layer-create-test-token'); const client = await initializeClient(started.url, 'layer-create-test-token', 'Layer creation client'); let sequence = 2;
+    const observed = () => { const current = documents.getDocument(document.id)!; if (current.kind !== 'pixel') throw new Error('Expected pixel'); const currentAsset = current.pixelAssets[asset.id]; if (currentAsset.type === 'tileset') throw new Error('Expected layers'); return currentAsset; };
+    try {
+      const index = await callTool(started.url, client.headers, sequence++, 'aidraw_help', { topic: 'operations' }); for (const name of ['pixel.layer.add', 'pixel.layer.delete']) expect((index.operationKinds as string[]).filter((candidate) => candidate === name)).toHaveLength(1);
+      for (const name of ['pixel.layer.add', 'pixel.layer.delete']) { const help = await callTool(started.url, client.headers, sequence++, 'aidraw_help', { topic: 'operations', operation: name }); const detail = help.operation as { inputSchema: DiscoverySchema; preconditions: string[] }; expect(detail.inputSchema).toMatchObject({ additionalProperties: false, required: expect.arrayContaining(['kind', 'assetId', 'expectedRevision']) }); expect(detail.preconditions.join(' ')).toContain('asset-wide'); const validate = new Ajv2020({ strict: false }).compile(detail.inputSchema as object); const operation = name === 'pixel.layer.add' ? addition : { kind: name, assetId: asset.id, layerId: addition.layer.id, expectedRevision: asset.revision }; expect(validate(operation)).toBe(true); expect(validate({ ...operation, extra: true })).toBe(false); expect(validate({ ...operation, expectedRevision: undefined })).toBe(false); }
+      const request = { documentId: document.id, clientOperationId: 'layer-create', label: 'Add layer', operations: [addition], playback: { mode: 'animated', speed: 4 } }; const lock = documents.acquireLock({ documentId: document.id, objectIds: [asset.id] }); const before = documents.getDocument(document.id)!;
+      expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', request)).status).toBe('locked'); expect(documents.getDocument(document.id)).toEqual(before); documents.releaseLock(lock.lockId!);
+      expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', request)).status).toBe('committed'); const changed = observed(); expect(changed.layers[addition.layer.id]).toMatchObject({ type: layerKind, revision: 0 }); expect(changed.layers[addition.layer.id].createdBy).not.toBe(HUMAN_ACTOR.id);
+      expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', request)).status).toBe('duplicate');
+      expect((await callTool(started.url, client.headers, sequence++, 'history_manage', { action: 'undo', documentId: document.id })).status).toBe('committed'); expect(observed()).toEqual({ ...asset, revision: observed().revision, updatedAt: observed().updatedAt });
+      expect((await callTool(started.url, client.headers, sequence++, 'history_manage', { action: 'redo', documentId: document.id })).status).toBe('committed'); expect(observed()).toEqual({ ...changed, revision: observed().revision, updatedAt: observed().updatedAt });
+      const remove = { ...request, clientOperationId: 'layer-delete', label: 'Delete layer', operations: [{ kind: 'pixel.layer.delete', assetId: asset.id, layerId: addition.layer.id, expectedRevision: observed().revision }], playback: { mode: 'instant', speed: 1 } };
+      const region = documents.acquireLock({ documentId: document.id, region: { kind: kind === 'sprite' ? 'pixel' : 'tile', assetId: asset.id, x: 0, y: 0, width: 2, height: 2 } }); const beforeDelete = documents.getDocument(document.id)!;
+      expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', remove)).status).toBe('locked'); expect(documents.getDocument(document.id)).toEqual(beforeDelete); documents.releaseLock(region.lockId!);
+      expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', remove)).status).toBe('committed'); expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', remove)).status).toBe('duplicate'); expect(observed()).toEqual({ ...asset, revision: observed().revision, updatedAt: observed().updatedAt });
+      expect((await callTool(started.url, client.headers, sequence++, 'history_manage', { action: 'undo', documentId: document.id })).status).toBe('committed'); expect(observed()).toEqual({ ...changed, revision: observed().revision, updatedAt: observed().updatedAt });
+      expect((await callTool(started.url, client.headers, sequence++, 'history_manage', { action: 'redo', documentId: document.id })).status).toBe('committed'); const trace = await traces.list(document.id); expect(trace).toHaveLength(6); expect(trace.every((entry) => Buffer.byteLength(JSON.stringify(entry.transaction)) < 2000)).toBe(true);
     } finally { await documents.flushRecovery(); }
   });
 

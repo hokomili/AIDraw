@@ -1142,7 +1142,7 @@ export class DocumentService extends EventEmitter {
 
   private operationTouchesLock(operation: CanvasOperation, lock: HumanLock): boolean {
     if (operation.kind === 'pixel.layer.metadata.replace' && (lock.objectIds?.includes(operation.assetId) || lock.objectIds?.includes(operation.layerId) || lock.region?.assetId === operation.assetId)) return true;
-    if (operation.kind === 'pixel.layer.move') {
+    if (operation.kind === 'pixel.layer.move' || operation.kind === 'pixel.layer.add' || operation.kind === 'pixel.layer.delete') {
       if (lock.objectIds?.includes(operation.assetId) || lock.region?.assetId === operation.assetId) return true;
       const current = this.documents.get(lock.documentId);
       const asset = current?.kind === 'pixel' ? current.pixelAssets[operation.assetId] : undefined;

@@ -1,17 +1,16 @@
-import { HUMAN_ACTOR, createId, nowIso, pixelCelName, type PixelLayer, type PixelSprite, type PixelTilemap, type TilemapLayer } from '@aidraw/core';
+import { HUMAN_ACTOR, createId, nowIso, pixelCelName, type CanvasOperation, type PixelCel, type PixelLayer, type PixelSprite, type PixelTilemap, type TilemapLayer } from '@aidraw/core';
 
-/** Build the native Layers-panel replacement without mutating the current asset. */
-export function addNativePixelLayer(asset: PixelSprite | PixelTilemap, kind: 'pixel' | 'tile' | 'object' | 'group'): PixelSprite | PixelTilemap {
-  const next = structuredClone(asset);
+/** Plan the new records only; existing artwork is never copied into the request. */
+export function planNativePixelLayerAddition(asset: PixelSprite | PixelTilemap, kind: 'pixel' | 'tile' | 'object' | 'group'): Extract<CanvasOperation, { kind: 'pixel.layer.add' }> {
   const timestamp = nowIso();
-  if (next.type === "sprite") {
+  if (asset.type === "sprite") {
     const layer: PixelLayer = {
       id: createId("layer"),
       revision: 0,
       name:
         kind === "group"
-          ? `Group ${next.layerIds.length + 1}`
-          : `Pixels ${next.layerIds.length + 1}`,
+          ? `Group ${asset.layerIds.length + 1}`
+          : `Pixels ${asset.layerIds.length + 1}`,
       createdAt: timestamp,
       updatedAt: timestamp,
       createdBy: HUMAN_ACTOR.id,
@@ -22,29 +21,29 @@ export function addNativePixelLayer(asset: PixelSprite | PixelTilemap, kind: 'pi
       blendMode: "normal",
       ...(kind === "group" ? { childIds: [] } : {}),
     };
-    next.layers[layer.id] = layer;
-    next.layerIds.push(layer.id);
+    const cels: PixelCel[] = [];
     if (layer.type === "pixel")
-      for (const frameId of next.frameIds) {
+      for (const frameId of asset.frameIds) {
         const id = createId("cel");
-        next.cels[id] = {
+        cels.push({
           id,
           revision: 0,
-          name: pixelCelName(layer.name, next.frames[frameId].name),
+          name: pixelCelName(layer.name, asset.frames[frameId].name),
           createdAt: timestamp,
           updatedAt: timestamp,
           createdBy: HUMAN_ACTOR.id,
           layerId: layer.id,
           frameId,
           chunks: {},
-        };
+        });
       }
+    return { kind: 'pixel.layer.add', assetId: asset.id, layer, cels, expectedRevision: asset.revision };
   } else {
     const mapKind = kind === "pixel" ? "tile" : kind;
     const layer: TilemapLayer = {
       id: createId("map-layer"),
       revision: 0,
-      name: `${mapKind === "tile" ? "Tiles" : mapKind === "object" ? "Objects" : "Group"} ${next.layerIds.length + 1}`,
+      name: `${mapKind === "tile" ? "Tiles" : mapKind === "object" ? "Objects" : "Group"} ${asset.layerIds.length + 1}`,
       createdAt: timestamp,
       updatedAt: timestamp,
       createdBy: HUMAN_ACTOR.id,
@@ -58,8 +57,14 @@ export function addNativePixelLayer(asset: PixelSprite | PixelTilemap, kind: 'pi
       parallaxX: 1,
       parallaxY: 1,
     };
-    next.layers[layer.id] = layer;
-    next.layerIds.push(layer.id);
+    return { kind: 'pixel.layer.add', assetId: asset.id, layer, cels: [], expectedRevision: asset.revision };
   }
+}
+
+/** Retain the existing whole-asset helper for callers that require a replacement. */
+export function addNativePixelLayer(asset: PixelSprite | PixelTilemap, kind: 'pixel' | 'tile' | 'object' | 'group'): PixelSprite | PixelTilemap {
+  const addition = planNativePixelLayerAddition(asset, kind); const next = structuredClone(asset);
+  Object.defineProperty(next.layers, addition.layer.id, { value: addition.layer, enumerable: true, writable: true, configurable: true }); next.layerIds.push(addition.layer.id);
+  if (next.type === 'sprite') for (const cel of addition.cels) next.cels[cel.id] = cel;
   return next;
 }

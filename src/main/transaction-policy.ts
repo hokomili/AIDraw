@@ -418,6 +418,8 @@ function normalizeEntityOperation(document: AIDrawDocument, operation: CanvasOpe
       return { ...operation, stroke: { ...structuredClone(operation.stroke), actorId: actor.id } };
     case 'illustration.animation.keyframe.upsert':
       return { ...operation, keyframe: normalizeEntity(operation.keyframe, actor, timestamp, document.kind === 'illustration' ? document.animation.keyframes[operation.keyframe.id] : undefined) };
+    case 'pixel.layer.add':
+      return { ...operation, layer: normalizeEntity(operation.layer, actor, timestamp), cels: operation.cels.map((cel) => normalizeEntity(cel, actor, timestamp)) };
     case 'pixel.frame.add':
       return {
         ...operation,

@@ -1,5 +1,7 @@
 # AIDraw
 
+Adding blank pixel, tile, object and group layers works on large sprites and maps. Sprite pixel layers receive a blank cel in every existing frame, and creation Undo/Redo preserves the other artwork.
+
 Sprite and map layer moves use compact transactions, so changing stacking order or moving into and out of groups works without resending large artwork. Up/Down controls, dragging and the parent selector keep their existing ordering rules and Undo behavior.
 
 The inspector remembers its last selected Layers, Assets, Animate or Activity tab across editor starts. Pixel documents display Layers when Animate is preferred, and illustration restores Animate on return. Inspector resize, collapse and Map setup changes retain that tab choice; Reset inspector layout retains it too. This workspace preference stays local to the editor and does not change saved artwork.

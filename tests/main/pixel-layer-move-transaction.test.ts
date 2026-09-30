@@ -8,6 +8,7 @@ import { RecoveryJournal } from '@main/journal';
 import { readNativeDocument, writeNativeDocument } from '@main/persistence';
 import { TransactionTraceStore } from '@main/trace-store';
 import { MAX_TRANSACTION_SERIALIZED_BYTES } from '../../src/common/transaction-limits';
+import { planNativePixelLayerAddition } from '../../src/common/pixel-layer-add';
 
 const AGENT = { id: 'move-agent', kind: 'agent' as const, name: 'Move agent', color: '#123456' };
 function fixture(kind: 'sprite' | 'tilemap', large = false) {
@@ -90,5 +91,78 @@ describe('compact layer movement service', () => {
         expect((await service.apply({ ...tx(f.document, [f.operation]), expectedDocumentRevision: before.revision })).status).toBe('committed'); service.releaseLock(lock.lockId!);
       } finally { await service.flushRecovery(); await rm(root, { recursive: true, force: true }); }
     });
+  }
+});
+
+describe('compact layer creation service', () => {
+  it.each(['sprite', 'tilemap'] as const)('%s creation restores a prior zero-editable asset exactly through history', async (kind) => {
+    const f = fixture(kind); for (const layer of Object.values(f.asset.layers)) if (layer.type === 'pixel' || layer.type === 'tile') { if (f.asset.type === 'sprite') Object.assign(layer, { type: 'group', childIds: [] }); else { Object.assign(layer, { type: 'object', objects: [] }); delete f.asset.layers[layer.id].chunks; } }
+    const addition = planNativePixelLayerAddition(f.asset, kind === 'sprite' ? 'pixel' : 'tile'); const root = await mkdtemp(join(tmpdir(), 'aidraw-first-editable-layer-')); const traces = new TransactionTraceStore(join(root, 'traces')); const service = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test', traces);
+    try {
+      service.addDocument(f.document); expect((await service.apply(tx(f.document, [addition]))).status).toBe('committed'); const added = assetOf(service.getDocument(f.document.id));
+      expect((await service.undo(f.document.id, HUMAN_ACTOR)).status).toBe('committed'); const undone = assetOf(service.getDocument(f.document.id)); expect(undone).toEqual({ ...f.asset, revision: undone.revision, updatedAt: undone.updatedAt });
+      expect((await service.redo(f.document.id, HUMAN_ACTOR)).status).toBe('committed'); const redone = assetOf(service.getDocument(f.document.id)); expect(redone).toEqual({ ...added, revision: redone.revision, updatedAt: redone.updatedAt });
+      expect((await traces.list(f.document.id)).map((entry) => entry.transaction.operations[0].kind)).toEqual(['pixel.layer.add', 'pixel.asset.replace', 'pixel.asset.replace']);
+    } finally { await service.flushRecovery(); await rm(root, { recursive: true, force: true }); }
+  });
+
+  it.each([['sprite', 'pixel'], ['sprite', 'group'], ['tilemap', 'tile'], ['tilemap', 'object'], ['tilemap', 'group']] as const)('%s %s creation owns new records and keeps all large-artwork traces/native/recovery exact', async (kind, layerKind) => {
+    const f = fixture(kind, true); const addition = planNativePixelLayerAddition(f.asset, layerKind); expect(Buffer.byteLength(JSON.stringify(f.asset))).toBeGreaterThan(MAX_TRANSACTION_SERIALIZED_BYTES);
+    for (const entity of [addition.layer, ...addition.cels]) Object.assign(entity, { revision: 999, createdBy: 'forged', createdAt: '1970-01-01T00:00:00.000Z', updatedAt: '1970-01-01T00:00:00.000Z' });
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-layer-create-')); const traces = new TransactionTraceStore(join(root, 'traces')); const service = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test', traces);
+    try {
+      service.addDocument(f.document); const request = tx(f.document, [addition], AGENT); expect(Buffer.byteLength(JSON.stringify(request))).toBeLessThan(2000); expect((await service.apply(request)).status).toBe('committed'); const changed = assetOf(service.getDocument(f.document.id)); const layer = changed.layers[addition.layer.id]; const stamp = layer.createdAt;
+      expect(layer).toEqual({ ...addition.layer, revision: 0, createdBy: AGENT.id, createdAt: stamp, updatedAt: stamp }); expect(stamp).not.toBe(addition.layer.createdAt);
+      const cels = changed.type === 'sprite' ? Object.values(changed.cels).filter((cel) => cel.layerId === layer.id) : [];
+      expect(cels).toEqual(addition.cels.map((cel) => ({ ...cel, revision: 0, createdBy: AGENT.id, createdAt: stamp, updatedAt: stamp })));
+      expect(changed).toEqual({ ...f.asset, layers: { ...f.asset.layers, [layer.id]: layer }, layerIds: [...f.asset.layerIds, layer.id], ...(changed.type === 'sprite' && f.asset.type === 'sprite' ? { cels: { ...f.asset.cels, ...Object.fromEntries(cels.map((cel) => [cel.id, cel])) } } : {}), revision: changed.revision, updatedAt: changed.updatedAt });
+      expect((await service.apply(request)).status).toBe('duplicate'); expect((await service.undo(f.document.id, AGENT)).status).toBe('committed'); const undone = assetOf(service.getDocument(f.document.id)); expect(undone).toEqual({ ...f.asset, revision: undone.revision, updatedAt: undone.updatedAt });
+      expect((await service.redo(f.document.id, AGENT)).status).toBe('committed'); const latest = service.getDocument(f.document.id)!; expect(assetOf(latest)).toEqual({ ...changed, revision: assetOf(latest).revision, updatedAt: assetOf(latest).updatedAt });
+      await service.flushRecovery(); const trace = await traces.list(f.document.id); expect(trace).toHaveLength(3); expect(trace.map((entry) => entry.transaction.operations[0].kind)).toEqual(['pixel.layer.add', 'pixel.layer.delete', 'pixel.layer.add']); expect(trace.every((entry) => Buffer.byteLength(JSON.stringify(entry.transaction)) < 2000)).toBe(true);
+      const replayed = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test'); expect(await replayed.recover()).toBe(1); const replay = replayed.getDocument(f.document.id)!;
+      expect(replay).toEqual({ ...latest, updatedAt: replay.updatedAt, activity: latest.activity.map((entry, index) => ({ ...entry, id: replay.activity[index].id, timestamp: replay.activity[index].timestamp })), pixelAssets: { ...(latest as PixelDocument).pixelAssets, [f.asset.id]: { ...assetOf(latest), updatedAt: assetOf(replay).updatedAt } } });
+      const native = await writeNativeDocument(join(root, 'creation.aidraw'), latest, 'test', undefined, trace); const loaded = await readNativeDocument(native); expect(loaded.document).toEqual({ ...latest, dirty: false, filePath: native }); expect(loaded.trace).toEqual(trace); expect(loaded.warnings).toEqual([]);
+      await service.compactRecovery(); const recovered = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test'); expect(await recovered.recover()).toBe(1); expect(recovered.getDocument(f.document.id)).toEqual(latest);
+    } finally { await service.flushRecovery(); await rm(root, { recursive: true, force: true }); }
+  });
+
+  for (const kind of ['sprite', 'tilemap'] as const) {
+    for (const phase of ['add', 'delete'] as const) {
+      it.each(['same-asset', 'other-asset'] as const)(`${kind} ${phase} preserves structural actor history after %s edits`, async (target) => {
+        const f = fixture(kind); const addition = planNativePixelLayerAddition(f.asset, kind === 'sprite' ? 'pixel' : 'object'); const root = await mkdtemp(join(tmpdir(), 'aidraw-layer-create-history-')); const service = new DocumentService(new RecoveryJournal(root), 'test');
+        try {
+          service.addDocument(f.document); expect((await service.apply(tx(f.document, [addition]))).status).toBe('committed'); const added = assetOf(service.getDocument(f.document.id));
+          if (phase === 'delete') expect((await service.apply(tx(f.document, [{ kind: 'pixel.layer.delete', assetId: f.asset.id, layerId: addition.layer.id, expectedRevision: added.revision }]))).status).toBe('committed');
+          const current = assetOf(service.getDocument(f.document.id)); const owner = target === 'same-asset' ? current : f.unrelated;
+          expect((await service.apply(tx(f.document, [{ kind: 'pixel.layer.metadata.replace', assetId: owner.id, layerId: target === 'same-asset' ? f.other.id : f.unrelated.layerIds[0], changes: { name: 'Foreign edit' }, expectedRevision: owner.revision }], AGENT))).status).toBe('committed'); const before = service.getDocument(f.document.id)!;
+          expect((await service.undo(f.document.id, HUMAN_ACTOR)).status).toBe(target === 'same-asset' ? 'conflict' : 'committed');
+          if (target === 'same-asset') expect(service.getDocument(f.document.id)).toEqual(before);
+          else { const latest = service.getDocument(f.document.id) as PixelDocument; const expected = phase === 'add' ? f.asset : added; expect(assetOf(latest)).toEqual({ ...expected, revision: assetOf(latest).revision, updatedAt: assetOf(latest).updatedAt }); expect(latest.pixelAssets[f.unrelated.id]).toEqual((before as PixelDocument).pixelAssets[f.unrelated.id]); }
+        } finally { await service.flushRecovery(); await rm(root, { recursive: true, force: true }); }
+      });
+
+      it.each(['asset', 'layer', 'region', 'unrelated-asset'] as const)(`${kind} ${phase} honors human %s locks before state/history/trace/dedupe and exact retry`, async (scope) => {
+        const f = fixture(kind); const addition = planNativePixelLayerAddition(f.asset, kind === 'sprite' ? 'pixel' : 'object'); const root = await mkdtemp(join(tmpdir(), 'aidraw-layer-create-lock-')); const traces = new TransactionTraceStore(join(root, 'traces')); const service = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test', traces);
+        try {
+          service.addDocument(f.document); let operation: CanvasOperation = addition;
+          if (phase === 'delete') { expect((await service.apply(tx(f.document, [addition]))).status).toBe('committed'); operation = { kind: 'pixel.layer.delete', assetId: f.asset.id, layerId: addition.layer.id, expectedRevision: assetOf(service.getDocument(f.document.id)).revision }; }
+          const lock = service.acquireLock(scope === 'region' ? { documentId: f.document.id, region: { kind: kind === 'sprite' ? 'pixel' : 'tile', assetId: f.asset.id, x: 0, y: 0, width: 2, height: 2 } } : { documentId: f.document.id, objectIds: [scope === 'asset' ? f.asset.id : scope === 'layer' ? f.layer.id : f.unrelated.id] });
+          const request = tx(f.document, [{ kind: 'document.rename', name: 'Atomic creation' }, operation], AGENT); const before = service.getDocument(f.document.id)!; const beforeTrace = await traces.list(f.document.id);
+          if (scope !== 'unrelated-asset') { expect((await service.apply(request)).status).toBe('locked'); expect(service.getDocument(f.document.id)).toEqual(before); expect(await traces.list(f.document.id)).toEqual(beforeTrace); expect(service.getCommittedOperationResult(f.document.id, request.clientOperationId)).toBeUndefined(); expect(await service.undo(f.document.id, AGENT)).toMatchObject({ status: 'conflict', message: 'Nothing to undo.' }); service.releaseLock(lock.lockId!); }
+          expect((await service.apply(request)).status).toBe('committed'); expect((await service.apply(request)).status).toBe('duplicate'); if (scope === 'unrelated-asset') service.releaseLock(lock.lockId!);
+        } finally { await service.flushRecovery(); await rm(root, { recursive: true, force: true }); }
+      });
+
+      it(`${kind} ${phase} retains human edits under their own lock and the extra document revision guard`, async () => {
+        const f = fixture(kind); const addition = planNativePixelLayerAddition(f.asset, kind === 'sprite' ? 'pixel' : 'object'); const root = await mkdtemp(join(tmpdir(), 'aidraw-layer-create-human-')); const service = new DocumentService(new RecoveryJournal(root), 'test');
+        try {
+          service.addDocument(f.document); let operation: CanvasOperation = addition;
+          if (phase === 'delete') { expect((await service.apply(tx(f.document, [addition]))).status).toBe('committed'); operation = { kind: 'pixel.layer.delete', assetId: f.asset.id, layerId: addition.layer.id, expectedRevision: assetOf(service.getDocument(f.document.id)).revision }; }
+          const revision = service.getDocument(f.document.id)!.revision; const lock = service.acquireLock({ documentId: f.document.id, objectIds: [f.asset.id, f.layer.id] }); expect((await service.apply(tx(f.document, [{ kind: 'document.rename', name: 'Newer doc' }]))).status).toBe('committed'); const before = service.getDocument(f.document.id)!;
+          expect((await service.apply({ ...tx(f.document, [operation]), expectedDocumentRevision: revision })).status).toBe('conflict'); expect(service.getDocument(f.document.id)).toEqual(before);
+          expect((await service.apply({ ...tx(f.document, [operation]), expectedDocumentRevision: before.revision })).status).toBe('committed'); service.releaseLock(lock.lockId!);
+        } finally { await service.flushRecovery(); await rm(root, { recursive: true, force: true }); }
+      });
+    }
   }
 });
