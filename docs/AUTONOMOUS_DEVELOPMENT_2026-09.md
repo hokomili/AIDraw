@@ -379,6 +379,12 @@ The related canvas-advisory AST fixture initially omitted the new observer bindi
 
 Reports remain in `test-results/autonomous-development-20260930/sprite-frame-choice-*`. Typecheck, warning-free targeted lint on five TypeScript files, portability (996 tracked plus one new path) and diff checks pass. This continues the September 30 assignment on October 1 locally. No canonical/MCP/file/history format, package, user profile, consumer, shared-manager, tester or external Git action changed; native/pre-RC acceptance remains deferred.
 
+## Read-only frame-strip focus review
+
+After `18e8ed4`, a fresh actual SpriteFrameStrip/React Strict Mode/synthetic-DOM check passes nine cases: four Left/Right/Home/End page boundaries, two canonical focused-frame removals with modeled parent selection, deliberate outside/body focus choices and replacement under the production document/sprite React key. Browser errors and external requests are zero. Keyboard navigation preserves canonical bytes. The initial driver timed out because it expected a removed frame's old display ordinal; the retained frame keeps its name while its ordinal changes. Addressing the current-frame control corrects the fixture. No product source change or prior unit campaign was needed. This checks the strip with modeled parent publication, not full PixelCanvas/native reply timing or assistive acceptance.
+
+The fresh harness and `sprite-frame-strip-focus-source-checked.json` remain in `test-results/autonomous-development-20260930/`. Historical harnesses and reports remain intact. Native/pre-RC and consumer/release boundaries remain.
+
 ## Current continuation
 
 Continue focused workspace/map and animation authoring review from this checkpoint. Do not repeat the passed timing check set without a relevant source change or unresolved concern. Native and pre-RC acceptance remain deferred; no release action follows from this source checkpoint.
