@@ -693,7 +693,19 @@ const MAX_TILESET_COLLISION_OBJECTS = 100_000;
 const MAX_WANG_SETS = 1_024;
 const CANONICAL_BASE64_PATTERN = /^(?:[A-Za-z\d+/]{4})*(?:[A-Za-z\d+/]{2}==|[A-Za-z\d+/]{3}=)?$/;
 const PropertyValueInputSchema = z.union([z.string(), FiniteNumberSchema, z.boolean()]);
-const PropertiesInputSchema = z.record(z.string(), PropertyValueInputSchema);
+const PropertiesRecordInputSchema = z.record(z.string(), PropertyValueInputSchema);
+const PropertiesInputJsonSchema = z.toJSONSchema(PropertiesRecordInputSchema, { io: 'input' });
+delete PropertiesInputJsonSchema.$schema;
+// Zod records omit __proto__. Scalar metadata must retain that own key without invoking a prototype setter.
+const PropertiesInputSchema = z.unknown().superRefine((value, context) => {
+  const parsed = PropertiesRecordInputSchema.safeParse(value);
+  if (!parsed.success) { for (const issue of parsed.error.issues) context.addIssue({ code: 'custom', path: issue.path, message: issue.message }); return; }
+  const source = value as Record<string, unknown>;
+  if (Object.hasOwn(source, '__proto__')) {
+    const reserved = PropertyValueInputSchema.safeParse(source.__proto__);
+    if (!reserved.success) for (const issue of reserved.error.issues) context.addIssue({ code: 'custom', path: ['__proto__', ...issue.path], message: issue.message });
+  }
+}).transform((value) => Object.fromEntries(Object.entries(value as Record<string, string | number | boolean>))).meta(PropertiesInputJsonSchema);
 const ChunkCoordinateInputSchema = FiniteNumberSchema.int().min(-MAX_PIXEL_COORDINATE).max(MAX_PIXEL_COORDINATE).refine((value) => value % 32 === 0, 'Chunk origins must align to the 32-pixel grid');
 
 function canonicalBase64InputSchema(decodedByteLength: number): z.ZodString {

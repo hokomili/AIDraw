@@ -680,7 +680,8 @@ function tiledProperties(value: any): Record<string, string | number | boolean> 
   const result: Record<string, string | number | boolean> = {};
   for (const property of arrayify(value.property ?? value)) {
     const raw = property.value ?? property['#text'] ?? '';
-    result[String(property.name ?? '')] = property.type === 'bool' ? raw === true || raw === 'true' : property.type === 'int' || property.type === 'float' ? Number(raw) : String(raw);
+    const scalar = property.type === 'bool' ? raw === true || raw === 'true' : property.type === 'int' || property.type === 'float' ? Number(raw) : String(raw);
+    Object.defineProperty(result, String(property.name ?? ''), { value: scalar, writable: true, enumerable: true, configurable: true });
   }
   return result;
 }
@@ -791,7 +792,12 @@ function xmlLayer(source: any, type: 'tilelayer' | 'objectgroup' | 'group', dept
 
 function parseTiled(bytes: Buffer, extension: string): Record<string, any> {
   if (extension === '.tmj' || extension === '.tsj' || extension === '.json') return safeJson(bytes, 'Tiled document');
-  const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '', parseAttributeValue: true, parseTagValue: false, trimValues: true }); const parsed = parser.parse(assertSafeXml(bytes, 'Tiled XML')) as Record<string, any>;
+  const parser = new XMLParser({
+    ignoreAttributes: false, attributeNamePrefix: '', parseAttributeValue: true, parseTagValue: false, trimValues: false,
+    // The declared property type owns conversion; keys and string values retain their exact decoded text.
+    // Returning undefined bypasses automatic attribute conversion while numeric/boolean structural attributes still parse.
+    attributeValueProcessor: (name, value, path) => String(path).endsWith('.property') && (name === 'name' || name === 'value') ? undefined : value,
+  }); const parsed = parser.parse(assertSafeXml(bytes, 'Tiled XML')) as Record<string, any>;
   if (parsed.tileset) return xmlTileset(parsed.tileset);
   const map = parsed.map; if (!map) throw new Error('Tiled XML contains neither a map nor a tileset.');
   const budget = { layers: 0, cells: 0 };

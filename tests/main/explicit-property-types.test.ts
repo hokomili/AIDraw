@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { HUMAN_ACTOR, applyTransaction, createId, createPixelDocument, createPixelSprite, createPixelTilemap, createPixelTileset, nowIso, type PixelDocument, type PixelTilemap, type PixelTileset } from '@aidraw/core';
 import { describe, expect, it } from 'vitest';
-import { setCustomProperty } from '../../src/renderer/custom-properties';
+import { replaceCustomProperty, setCustomProperty } from '../../src/renderer/custom-properties';
 import { exportDocument } from '../../src/main/export-document';
 import { importDocument } from '../../src/main/import-document';
 import { readNativeDocument, writeNativeDocument } from '../../src/main/persistence';
@@ -27,6 +27,38 @@ function observed(document: PixelDocument) {
 }
 
 describe('explicit authored property persistence and interchange', () => {
+  it('imports exact XML property attributes and text bodies while preserving structural boolean and numeric fields', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-property-xml-'));
+    const block = '<properties><property name="  key  " type="string" value="00123"/><property name="key" value="alias"/><property name="true" value="false"/><property name="__proto__" value="retained"/><property name="body" type="string">  first\nsecond  </property><property name="escaped" value=" &amp; &quot; &lt; &gt; "/><property name="numeric" type="float" value="2.5"/><property name="enabled" type="bool" value="false"/></properties>';
+    const expected = { '  key  ': '00123', key: 'alias', true: 'false', ['__proto__']: 'retained', body: '  first\nsecond  ', escaped: ' & " < > ', numeric: 2.5, enabled: false };
+    try {
+      const target = join(root, 'properties.tmx');
+      await writeFile(join(root, 'properties.tsx'), `<tileset name="Exact tile" tilewidth="1" tileheight="1" tilecount="1" columns="1"><tile id="0">${block}<objectgroup><object id="1" x="0" y="0" width="1" height="1">${block}</object></objectgroup></tile></tileset>`);
+      await writeFile(target, `<map orientation="orthogonal" infinite="0" width="1" height="1" tilewidth="1" tileheight="1">${block}<tileset firstgid="1" source="properties.tsx"/><layer id="1" name="Cells" visible="0" width="1" height="1"><data encoding="csv">\n  0\n</data></layer><objectgroup id="2" name="Objects"><object id="2" x="0" y="0" width="1" height="1">${block}</object></objectgroup></map>`);
+      const imported = await importDocument(target, true); const document = imported.documents[0] as PixelDocument;
+      const map = document.pixelAssets[document.activeAssetId] as PixelTilemap;
+      expect(observed(document)).toEqual([expected, expected, { name: '', class: '', ...expected }]);
+      expect(map.infinite).toBe(false); expect(map.width).toBe(1); expect(map.layers[map.layerIds[0]].visible).toBe(false);
+      expect(map.layers[map.layerIds[1]].objects?.[0].properties).toEqual({ name: '', class: '', ...expected });
+      for (const properties of observed(document)) { expect(Object.hasOwn(properties, '__proto__')).toBe(true); expect(Object.getPrototypeOf(properties)).toBe(Object.prototype); }
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+
+  it.each(['tiled-json', 'tiled-xml'] as const)('replaces exact imported-looking whitespace keys without changing their aliases through native and %s storage', async (format) => {
+    const f = fixture(); const original = { '  imported  ': '123', imported: 'distinct alias', newer: true, '00123': '00123', true: 'false', '': '  literal text  ', '   ': '', constructor: 'retained constructor', ['__proto__']: 'retained prototype key' };
+    const properties = replaceCustomProperty(original, '  imported  ', 'true', 'string');
+    expect(properties).toEqual({ ...original, '  imported  ': 'true' }); expect(original['  imported  ']).toBe('123');
+    f.map.properties = properties; f.tileset.tiles[0].properties = properties; f.tileset.tiles[0].collisions[0].properties = { ...properties, name: '', class: '' };
+    const expected = observed(f.document); const root = await mkdtemp(join(tmpdir(), 'aidraw-exact-property-'));
+    try {
+      const native = join(root, 'exact-properties.aidraw'); await writeNativeDocument(native, f.document, 'test');
+      expect(observed((await readNativeDocument(native)).document as PixelDocument)).toEqual(expected);
+      const artifact = await exportDocument(f.document, format); expect(artifact.report.warnings).toEqual([]);
+      const target = join(root, format === 'tiled-json' ? 'exact-properties.tmj' : 'exact-properties.tmx'); await writeFile(target, artifact.data);
+      for (const companion of artifact.companions ?? []) await writeFile(join(root, companion.name), companion.data);
+      const imported = await importDocument(target, true); expect(imported.warnings).toEqual([]); expect(observed(imported.documents[0] as PixelDocument)).toEqual(expected);
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
   it.each(['tiled-json', 'tiled-xml'] as const)('preserves authored types on maps, tiles and collisions through Undo/Redo, native save and %s round trip', async (format) => {
     const f = fixture(); const nextMap = { ...f.map, properties: f.properties }; const nextTileset = structuredClone(f.tileset);
     nextTileset.tiles[0].properties = f.properties; nextTileset.tiles[0].collisions[0].properties = f.collisionProperties;

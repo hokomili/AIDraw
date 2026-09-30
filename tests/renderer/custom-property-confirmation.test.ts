@@ -30,12 +30,51 @@ function fixture() {
   const props = { title: 'Tile properties', scopeLabel: 'Tile', properties: { kept: 'original' }, nameDraft: ' speed ', valueDraft: '0.25', onNameDraftChange: vi.fn((name: string) => { props.nameDraft = name; }), onValueDraftChange: vi.fn((value: string) => { props.valueDraft = value; }), onChange };
   const render = () => {
     hooks.cursor = 0; const elements = descendants(CustomPropertyEditor(props));
-    return { name: elements.find((e) => e.props['aria-label'] === 'Tile property name')!.props, value: elements.find((e) => e.props['aria-label'] === 'Tile property value')!.props, type: elements.find((e) => e.props['aria-label'] === 'Tile property value type')!.props, set: elements.find((e) => e.props.className === 'custom-property-set')!.props, remove: elements.find((e) => e.props['aria-label'] === 'Delete tile property kept')!.props, error: elements.find((e) => e.props.role === 'alert')?.props.children };
+    return { name: elements.find((e) => e.props['aria-label'] === 'Tile property name')!.props, value: elements.find((e) => e.props['aria-label'] === 'Tile property value')!.props, type: elements.find((e) => e.props['aria-label'] === 'Tile property value type')!.props, set: elements.find((e) => e.props.className === 'custom-property-set')!.props, reset: elements.find((e) => e.props.className === 'custom-property-reset')!.props, remove: elements.find((e) => e.props['aria-label'] === 'Delete tile property 1, key "kept"')?.props, edit: (key: string) => elements.find((e) => e.props.className === 'custom-property-edit' && e.props['aria-label'].endsWith(`key ${JSON.stringify(key)}`))!.props, error: elements.find((e) => e.props.role === 'alert')?.props.children };
   };
   return { props, render, onChange, resolve: (value: boolean) => resolve(value), reject: () => reject(new Error('Reply lost')) };
 }
 
 describe('custom property confirmation', () => {
+  it.each(['  imported  ', '', '   ', '__proto__', 'constructor'])('edits the exact retained key %j with its observed type and preserves distinct aliases', async (key) => {
+    const f = fixture(); f.props.properties = { kept: 'original', [key]: '123', imported: 'distinct alias' } as any;
+    f.render().edit(key).onClick(); const view = f.render(); expect(view.type.value).toBe('string'); expect(f.props.nameDraft).toBe(key); expect(f.props.valueDraft).toBe('123'); expect(view.set.disabled).toBe(false);
+    view.value.onChange({ currentTarget: { value: 'true' } }); view.set.onClick();
+    expect(f.onChange).toHaveBeenCalledExactlyOnceWith({ kept: 'original', [key]: 'true', imported: 'distinct alias' }, 'set');
+    f.resolve(true); await flush(); expect(f.props.nameDraft).toBe(''); expect(f.props.valueDraft).toBe('');
+  });
+  it('preserves newer unrelated properties while committing an unchanged reviewed target through the latest callback', () => {
+    const f = fixture(); f.render().edit('kept').onClick(); const old = f.render(); old.value.onChange({ currentTarget: { value: 'edited' } });
+    const latestCommit = vi.fn(() => false); f.props.properties = { kept: 'original', newer: 42 } as any; f.props.onChange = latestCommit as any; f.render(); old.set.onClick();
+    expect(f.onChange).not.toHaveBeenCalled(); expect(latestCommit).toHaveBeenCalledExactlyOnceWith({ kept: 'edited', newer: 42 }, 'set');
+  });
+  it.each(['changed', 'removed'])('retains an exact-key edit draft when its target was %s', (change) => {
+    const f = fixture(); f.render().edit('kept').onClick(); f.render().value.onChange({ currentTarget: { value: 'my draft' } });
+    f.props.properties = change === 'changed' ? { kept: 'foreign edit' } : {} as any; const view = f.render(); expect(view.set['aria-label']).toBe('Overwrite tile property kept'); view.set.onClick();
+    expect(f.onChange).not.toHaveBeenCalled(); expect(f.props.valueDraft).toBe('my draft'); expect(f.render().error).toMatch(/changed or was removed/);
+  });
+  it('treats a deliberate name change as a separate ordinary property rather than renaming the retained entry', () => {
+    const f = fixture(); f.render().edit('kept').onClick(); const view = f.render(); view.name.onChange({ currentTarget: { value: ' fresh ' } }); view.value.onChange({ currentTarget: { value: '123' } }); view.set.onClick();
+    expect(f.onChange).toHaveBeenCalledExactlyOnceWith({ kept: 'original', fresh: '123' }, 'set');
+  });
+  it('resets a removed-target edit without mutating properties and permits a deliberate new entry', () => {
+    const f = fixture(); f.render().edit('kept').onClick(); f.props.properties = {} as any; const view = f.render(); view.set.onClick(); expect(f.render().error).toMatch(/removed/);
+    f.render().reset.onClick(); expect(f.props.nameDraft).toBe(''); expect(f.props.valueDraft).toBe(''); expect(f.render().error).toBeUndefined(); expect(f.onChange).not.toHaveBeenCalled();
+    const fresh = f.render(); fresh.name.onChange({ currentTarget: { value: ' new ' } }); fresh.value.onChange({ currentTarget: { value: '123' } }); fresh.set.onClick(); expect(f.onChange).toHaveBeenCalledExactlyOnceWith({ new: '123' }, 'set');
+  });
+  it('deletes only the reviewed current entry while preserving newly added unrelated properties', () => {
+    const f = fixture(); const old = f.render(); f.props.properties = { kept: 'original', newer: true } as any; f.render(); old.remove.onClick();
+    expect(f.onChange).toHaveBeenCalledExactlyOnceWith({ newer: true }, 'delete');
+  });
+  it('refuses deletion from an older displayed row after its value changed', () => {
+    const f = fixture(); const old = f.render(); f.props.properties = { kept: 'new value' }; f.render(); old.remove.onClick();
+    expect(f.onChange).not.toHaveBeenCalled(); expect(f.render().error).toMatch(/Review its current value/);
+  });
+  it('retires Edit and Delete actions during pending work and after unmount', () => {
+    const f = fixture(); const view = f.render(); view.set.onClick(); const name = f.props.nameDraft; view.edit('kept').onClick(); view.remove.onClick();
+    expect(f.props.nameDraft).toBe(name); expect(f.onChange).toHaveBeenCalledOnce();
+    hooks.cleanups.forEach((cleanup) => cleanup()); const updates = hooks.updates; view.edit('kept').onClick(); view.remove.onClick(); expect(hooks.updates).toBe(updates);
+  });
   it('submits the latest explicit String choice before repaint and retains it for the next entry', async () => {
     const f = fixture(); const view = f.render(); view.type.onChange({ currentTarget: { value: 'string' } }); view.value.onChange({ currentTarget: { value: 'true' } }); view.set.onClick();
     expect(f.onChange).toHaveBeenCalledExactlyOnceWith({ kept: 'original', speed: 'true' }, 'set');

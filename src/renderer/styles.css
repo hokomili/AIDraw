@@ -817,6 +817,9 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .custom-property-details dd { min-width: 0; margin: 3px 0 0; color: var(--ink); font-size: var(--ui-type-label); line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; }
 .custom-property-details code { font: inherit; }
 .custom-property-value { grid-column: 1 / -1; }
+.custom-property-edit { width: 100%; min-height: var(--ui-hit-secondary); padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border-radius: 7px; background: var(--teal-soft); color: #267f79; font-size: var(--ui-type-caption); cursor: pointer; }
+.custom-property-edit svg { width: var(--ui-icon-secondary); height: var(--ui-icon-secondary); flex: 0 0 auto; }
+.custom-property-reset { grid-column: 1 / -1; min-height: var(--ui-hit-secondary); padding: 0 8px; border-radius: 7px; background: #f5f1eb; color: var(--muted); font-size: var(--ui-type-caption); cursor: pointer; }
 
 /* Source-sheet re-slicing keeps every review decision legible before the existing explicit commit. */
 .tileset-slice-editor { min-width: 0; }

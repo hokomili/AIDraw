@@ -134,7 +134,7 @@ describe('legacy custom-property presentation', () => {
     const byLabel = (label: string) => buttons.find((button) => button.props['aria-label'] === label)!;
     expect(byLabel('Overwrite map property __proto__')).toBeDefined();
     await (byLabel('Overwrite map property __proto__').props.onClick as () => Promise<void>)();
-    await (byLabel('Delete map property   spaced key  ').props.onClick as () => Promise<void>)();
+    await (byLabel('Delete map property 3, key "  spaced key  "').props.onClick as () => Promise<void>)();
     expect(changes).toHaveLength(2);
     expect(changes[0].action).toBe('set');
     expect(Object.hasOwn(changes[0].properties, '__proto__')).toBe(true);

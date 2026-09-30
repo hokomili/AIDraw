@@ -35,3 +35,13 @@ export function deleteCustomProperty(
   delete next[exactKey];
   return next;
 }
+
+export function replaceCustomProperty(
+  properties: Record<string, CustomPropertyValue>,
+  exactKey: string,
+  valueDraft: string,
+  type: CustomPropertyDraftType,
+): Record<string, CustomPropertyValue> {
+  if (!Object.hasOwn(properties, exactKey)) throw new Error('That property no longer exists. Choose Edit again for a current property.');
+  return { ...properties, [exactKey]: parseCustomPropertyDraft(valueDraft, type) };
+}
