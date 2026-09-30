@@ -74,6 +74,16 @@ All 134 distinct focused checks pass across production frame creation/ownership 
 
 Controls, layouts and keyboard routes are unchanged. This is source/canonical/service/localhost and archive evidence; no package, native interaction, vendor-client, assistive, device or release acceptance is added.
 
+## Confirmed field availability
+
+Retained handlers from an enabled numeric, text or collection-ID field could still overwrite, submit or reset its draft after a committed disabled/pending transition. A retained small collection dropdown could submit after unmount, and numeric collection focus/change could update retired state. Twenty-three new lifecycle checks fail at predecessor `0cd79ac` and pass with the common field guard.
+
+The shared confirmation hook now checks the latest committed availability before changing or finishing a draft. It preserves the edit's original value, normalization and canonical callback, permits already submitted work to settle while blocked, and retires text/numeric key consumption after unmount or blocking. Collection dropdown submission and numeric focus/change use the same availability check. Re-enabling permits explicit confirmation or Escape reset without silently retargeting the old edit. Parent source/revision guards, numeric/string parsing, sparse-ID admission, draft registration, option limits and control layout remain.
+
+All 253 distinct focused checks pass across the new availability suite, existing confirmed-field/text-inspector/pointer-completion suites, collection/tile-animation/collision/Wang/map/illustration/draft callers and the independent seed-control caller; 23 checks are new. Two initial collection regressions exposed a fixture that ran every layout effect only once. Its dependency-aware replacement restores real React availability transitions without weakening the assertions. Typecheck, warning-free targeted lint, portability and diff checks pass.
+
+Fresh `field-availability-source*` and `check-field-availability-source.mjs` evidence exercises seven disabled/pending cases with isolated production field JSX and real React hooks in headless Chrome. Retained callbacks remain inert while blocked and after unmount; resumed confirmation still reaches the initiating callback and retains a refused draft, while deliberate Escape resets to the current canonical value. The report contains zero component errors and zero external renderer requests. These are synthetic callback/source lifecycle checks, not native focus/key delivery, package, assistive, device or release acceptance. No new layout or control is introduced.
+
 ## Current continuation
 
 Continue focused workspace/animation authoring review from this checkpoint. Do not repeat the passed timing check set without a relevant source change or unresolved concern. Native and pre-RC acceptance remain deferred; no release action follows from this source checkpoint.

@@ -17,20 +17,20 @@ export function CollectionTileIdInput({ value, availableTileIds, disabled = fals
     if (!/^\d+$/u.test(text) || !Number.isSafeInteger(tileId)) return { error: 'Enter a whole tile ID.' };
     if (!availableTileIds.includes(tileId)) return { error: 'That tile ID is not in this collection. Choose an existing ID.' };
     return { value: tileId };
-  }, onCommit);
+  }, onCommit, disabled || pending);
   const { hasActiveDraft } = field;
   useLayoutEffect(() => registerDraft?.(hasActiveDraft), [registerDraft, hasActiveDraft]);
   if (availableTileIds.length <= 64 && !keepNumeric && !field.hasDraft) return <select {...labels} disabled={disabled} aria-disabled={pending || disabled} aria-busy={pending} value={value}
     onPointerDown={(event) => { if (pending) event.preventDefault(); }}
     onKeyDown={(event) => { if (pending && event.key !== 'Tab') event.preventDefault(); }}
-    onChange={(event) => { if (!disabled && !pending) void onCommit(Number(event.currentTarget.value)); }}>
+    onChange={(event) => { if (field.canEdit()) void onCommit(Number(event.currentTarget.value)); }}>
     {availableTileIds.map((tileId) => <option key={tileId} value={tileId}>{tileId}</option>)}
   </select>;
   return <><input {...labels} type="text" inputMode="numeric" maxLength={20} disabled={disabled} {...field.input}
     readOnly={pending || field.input.readOnly} aria-busy={pending || field.input['aria-busy']}
-    onFocus={() => { if (!disabled && !pending) setKeepNumeric(true); }}
-    onChange={(event) => { if (!disabled && !pending) { setKeepNumeric(true); field.input.onChange(event); } }}
-    onBlur={() => { if (!disabled && !pending) field.input.onBlur(); }}
-    onKeyDown={(event) => { if (!disabled && !pending) field.input.onKeyDown(event); }}
+    onFocus={() => { if (field.canEdit()) setKeepNumeric(true); }}
+    onChange={(event) => { if (field.canEdit()) { setKeepNumeric(true); field.input.onChange(event); } }}
+    onBlur={() => field.input.onBlur()}
+    onKeyDown={field.input.onKeyDown}
   /><small>Enter an existing tile ID; gaps are unavailable.</small>{field.error && <small role="alert">{field.error}</small>}</>;
 }

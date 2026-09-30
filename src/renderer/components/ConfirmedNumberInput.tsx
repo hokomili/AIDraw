@@ -23,7 +23,7 @@ function numberDraftValue(raw: string, original: number, min: number | undefined
 }
 
 export function ConfirmedNumberInput({ value, min, max, integer = false, disabled = false, pending = false, onCommit, registerDraft, ...labels }: ConfirmedNumberInputProps) {
-  const { input, error, hasActiveDraft } = useConfirmedFieldDraft(value, (raw, original) => ({ value: numberDraftValue(raw, original, min, max, integer) }), onCommit);
+  const { input, error, hasActiveDraft } = useConfirmedFieldDraft(value, (raw, original) => ({ value: numberDraftValue(raw, original, min, max, integer) }), onCommit, disabled || pending);
   useLayoutEffect(() => registerDraft?.(hasActiveDraft), [registerDraft, hasActiveDraft]);
   return <><input {...labels} type="number" min={min} max={max} disabled={disabled} {...input}
     readOnly={pending || input.readOnly} aria-busy={pending || input['aria-busy']}
