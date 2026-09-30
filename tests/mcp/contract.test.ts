@@ -133,6 +133,46 @@ async function readSseUntil(response: Response, pattern: RegExp, timeoutMs = 4_0
 }
 
 describe('authenticated stateful MCP contract', () => {
+  it('serves compact frame palette replacement and the existing color convenience route on large artwork', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-frame-palette-')); temporaryPaths.push(root);
+    const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test'); const document = createPixelDocument('sprite');
+    const sprite = document.pixelAssets[document.activeAssetId]; if (sprite.type !== 'sprite') throw new Error('Expected sprite');
+    const first = sprite.frameIds[0]; const cel = Object.values(sprite.cels)[0]; sprite.width = 1280; sprite.height = 1280; const data = Buffer.alloc(1024, 7).toString('base64');
+    for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) cel.chunks[`${x},${y}`] = { x: x * 32, y: y * 32, width: 32, height: 32, data };
+    expect(Buffer.byteLength(JSON.stringify(sprite))).toBeGreaterThan(2 * 1024 * 1024);
+    documents.addDocument(document); const host = new McpHost(documents, 'test', join(root, 'port.json')); hosts.push(host);
+    const started = await host.start('frame-palette-test-token'); const client = await initializeClient(started.url, 'frame-palette-test-token', 'Frame palette client');
+    const observed = () => { const current = documents.getDocument(document.id)!; if (current.kind !== 'pixel') throw new Error('Expected pixel document'); const asset = current.pixelAssets[sprite.id]; if (asset.type !== 'sprite') throw new Error('Expected sprite'); return asset; };
+    try {
+      const index = await callTool(started.url, client.headers, 2, 'aidraw_help', { topic: 'operations' });
+      for (const name of ['pixel.frame.palette.replace', 'pixel.palette-override.set']) expect((index.operationKinds as string[]).filter((kind) => kind === name)).toHaveLength(1);
+      const help = await callTool(started.url, client.headers, 3, 'aidraw_help', { topic: 'operations', operation: 'pixel.frame.palette.replace' });
+      const detail = help.operation as { inputSchema: DiscoverySchema; preconditions: string[] };
+      expect(detail.inputSchema).toMatchObject({ additionalProperties: false, required: expect.arrayContaining(['kind', 'spriteId', 'frameId', 'expectedRevision']), properties: { paletteOverride: { maxItems: 256, items: { additionalProperties: false } } } });
+      expect(detail.preconditions.join(' ')).toContain('compact inverse');
+      const paletteOverride = structuredClone(document.palette); paletteOverride[1] = { ...paletteOverride[1], name: 'Exact canonical entry\n ', color: '#abcdef80' };
+      const operation = { kind: 'pixel.frame.palette.replace', spriteId: sprite.id, frameId: first, paletteOverride, expectedRevision: sprite.revision };
+      const validate = new Ajv2020({ strict: false }).compile(detail.inputSchema as object); expect(validate(operation)).toBe(true); expect(validate({ ...operation, artwork: [] })).toBe(false);
+      const request = { documentId: document.id, clientOperationId: 'compact-frame-palette', label: 'Frame palette', operations: [operation], playback: { mode: 'instant', speed: 1 } };
+      expect(Buffer.byteLength(JSON.stringify(request))).toBeLessThan(2 * 1024 * 1024); expect((await callTool(started.url, client.headers, 4, 'canvas_apply', request)).status).toBe('committed');
+      expect(observed().paletteOverrides[first]).toEqual(paletteOverride); expect(observed().cels).toEqual(sprite.cels); expect(observed().frames).toEqual(sprite.frames);
+      const changed = documents.getDocument(document.id)!; expect((await callTool(started.url, client.headers, 5, 'canvas_apply', request)).status).toBe('duplicate'); expect(documents.getDocument(document.id)).toEqual(changed);
+      const bad = await callToolMessage(started.url, client.headers, 6, 'canvas_apply', { ...request, clientOperationId: 'bad-frame-palette', operations: [{ ...operation, artwork: [] }] }); expect(bad.result?.isError).toBe(true); expect(documents.getDocument(document.id)).toEqual(changed);
+      const convenience = await callTool(started.url, client.headers, 7, 'aidraw_help', { topic: 'operations', operation: 'pixel.palette-override.set' });
+      const colors = document.palette.map((entry, index) => index === 1 ? '#fedcba80' : entry.color);
+      const semantic = { kind: 'pixel.palette-override.set', spriteId: sprite.id, frameId: first, colors, expectedRevision: observed().revision };
+      expect(new Ajv2020({ strict: false }).compile((convenience.operation as { inputSchema: object }).inputSchema)(semantic)).toBe(true);
+      const semanticRequest = { ...request, clientOperationId: 'semantic-frame-palette', operations: [semantic] };
+      expect((await callTool(started.url, client.headers, 8, 'canvas_apply', semanticRequest)).status).toBe('committed');
+      expect(observed().paletteOverrides[first]).toEqual(document.palette.map((entry, index) => ({ ...entry, color: colors[index] })));
+      const semanticChanged = documents.getDocument(document.id)!; expect((await callTool(started.url, client.headers, 81, 'canvas_apply', semanticRequest)).status).toBe('duplicate'); expect(documents.getDocument(document.id)).toEqual(semanticChanged);
+      expect((await callTool(started.url, client.headers, 9, 'history_manage', { action: 'undo', documentId: document.id })).status).toBe('committed'); expect(observed().paletteOverrides[first]).toEqual(paletteOverride);
+      expect((await callTool(started.url, client.headers, 10, 'history_manage', { action: 'redo', documentId: document.id })).status).toBe('committed');
+      expect((await callTool(started.url, client.headers, 11, 'canvas_apply', { ...request, clientOperationId: 'clear-frame-palette', operations: [{ ...semantic, colors: null, expectedRevision: observed().revision }] })).status).toBe('committed');
+      expect(observed().paletteOverrides[first]).toBeUndefined(); expect(observed().cels).toEqual(sprite.cels); expect(observed().frames).toEqual(sprite.frames);
+    } finally { await documents.flushRecovery(); }
+  });
+
   it('serves the existing frame-move shape as a compact canonical request on large artwork with exact retry', async () => {
     const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-frame-move-')); temporaryPaths.push(root);
     const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test');

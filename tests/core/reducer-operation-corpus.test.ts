@@ -305,6 +305,10 @@ const scenarios = {
     const { document, sprite } = spriteDocument(); const duplicate = installSecondFrame(sprite);
     return { document, operation: { kind: 'pixel.frame.move', spriteId: sprite.id, frameId: duplicate.frame.id, direction: 'left', expectedRevision: sprite.revision } };
   },
+  'pixel.frame.palette.replace': () => {
+    const { document, sprite } = spriteDocument(); const paletteOverride = structuredClone(document.palette); paletteOverride[1] = { ...paletteOverride[1], name: 'Frame-specific name', color: '#abcdef80' };
+    return { document, operation: { kind: 'pixel.frame.palette.replace', spriteId: sprite.id, frameId: sprite.frameIds[0], paletteOverride, expectedRevision: sprite.revision } };
+  },
   'pixel.frame.delete': () => {
     const { document, sprite } = spriteDocument(); const duplicate = installSecondFrame(sprite);
     return { document, operation: { kind: 'pixel.frame.delete', spriteId: sprite.id, frameId: duplicate.frame.id, expectedRevision: sprite.revision } };

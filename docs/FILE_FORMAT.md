@@ -35,6 +35,8 @@ Writers create an exclusive temporary file, flush and close it, reopen and valid
 
 Compact `pixel.frames.timing.replace` transactions retain only addressed frame IDs and milliseconds. Their canonical inverses restore prior durations; ordinary document frame records, schema version and chunk storage are unchanged. The additive operation kind is recognized by current trace/recovery validation without a document migration.
 
+Compact `pixel.frame.palette.replace` transactions retain the addressed frame ID and optional complete palette override, preserving exact prior entry names/colors in their inverse. Omitting the override clears it. Current trace/recovery validation recognizes this additive kind; native document schema/version, palette override records and chunk storage are unchanged.
+
 ## Reusable stamp-library JSON
 
 Reusable stamp-library transfer is not a native-container entry and grants no filesystem authority. Its strict top-level envelope is `{ "format": "aidraw-stamp-library", "version": 1, "kind": "pixel" | "tile", ... }`. Pixel bundles carry the exporting document's full palette plus canonical pixel stamps. Import considers only referenced indices: transparent index 0 stays 0, exact case-insensitive color values reuse a destination slot, and exact missing colors append with fresh palette IDs while room remains. A full 256-color palette rejects an unavailable color; no nearest-color conversion occurs.

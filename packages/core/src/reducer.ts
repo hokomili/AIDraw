@@ -19,6 +19,7 @@ import { materializePixelCelDependents, movePixelFrameTimeline, resolvePixelCel 
 import { inspectEditableSvgPathData } from './svg-path';
 import {
   assertPaletteIndicesExist,
+  assertPixelFramePaletteOverride,
   assertPixelCelsUsePalette,
   assertPixelSpriteUsesPalette,
   assertPixelStampsUsePalette,
@@ -680,6 +681,19 @@ function applyOperation(
       sprite.frameIds = timeline.frameIds; sprite.tags = timeline.tags; touch(sprite, timestamp);
       return { kind: 'pixel.frame.move', spriteId: sprite.id, frameId: operation.frameId, direction: operation.direction === 'left' ? 'right' : 'left', expectedRevision: sprite.revision };
     }
+    case 'pixel.frame.palette.replace': {
+      const pixel = requirePixel(document, operationIndex); const sprite = pixel.pixelAssets[operation.spriteId];
+      if (sprite?.type !== 'sprite') throw new Error('Frame palettes require a sprite');
+      if (!Number.isInteger(operation.expectedRevision) || operation.expectedRevision < 0) throw new Error('Frame palettes require the observed sprite revision.');
+      assertRevision(sprite, operation.expectedRevision, operationIndex);
+      if (!sprite.frameIds.includes(operation.frameId) || !Object.hasOwn(sprite.frames, operation.frameId)) throw new Error(`Frame ${operation.frameId} does not exist in the sprite timeline`);
+      if (operation.paletteOverride !== undefined) assertPixelFramePaletteOverride(operation.paletteOverride, pixel.palette);
+      const previous = Object.hasOwn(sprite.paletteOverrides, operation.frameId) ? structuredClone(sprite.paletteOverrides[operation.frameId]) : undefined;
+      if (operation.paletteOverride === undefined) delete sprite.paletteOverrides[operation.frameId];
+      else Object.defineProperty(sprite.paletteOverrides, operation.frameId, { value: structuredClone(operation.paletteOverride), enumerable: true, writable: true, configurable: true });
+      touch(sprite, timestamp);
+      return { kind: 'pixel.frame.palette.replace', spriteId: sprite.id, frameId: operation.frameId, paletteOverride: previous, expectedRevision: sprite.revision };
+    }
     case 'pixel.frames.timing.replace': {
       const pixel = requirePixel(document, operationIndex);
       const sprite = pixel.pixelAssets[operation.spriteId];
@@ -853,7 +867,7 @@ function inverseWithCurrentRevision(document: AIDrawDocument, operation: CanvasO
     return value;
   }
   if (value.kind === 'pixel.palette.reorder' || value.kind === 'pixel.links.replace') return { ...value, expectedRevision: document.revision };
-  if (value.kind === 'pixel.frame.move') {
+  if (value.kind === 'pixel.frame.move' || value.kind === 'pixel.frame.palette.replace') {
     const asset = document.pixelAssets[value.spriteId]; return asset?.type === 'sprite' ? { ...value, expectedRevision: asset.revision } : value;
   }
   if (value.kind === 'pixel.frame.add' || value.kind === 'pixel.frame.delete' || value.kind === 'pixel.frames.timing.replace') {

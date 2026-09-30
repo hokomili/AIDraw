@@ -3,6 +3,7 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { CanvasOperationSchema, HUMAN_ACTOR, applyTransaction, createId, createPixelDocument, nowIso, pixelFramePaletteOverride, setPixelFramePaletteOverride, type CanvasOperation, type PixelDocument } from '@aidraw/core';
 import { paletteColorWithRgb } from '../../src/common/palette-color';
+import { MAX_TRANSACTION_SERIALIZED_BYTES } from '../../src/common/transaction-limits';
 import { describe, expect, it, vi } from 'vitest';
 
 const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
@@ -30,6 +31,20 @@ function fixture(override = true, index = 1) {
 }
 
 describe('frame palette action admission', () => {
+  it.each(['enable', 'clear', 'color'] as const)('keeps the production %s palette request below the transaction ceiling for large artwork', async (action) => {
+    const f = fixture(action !== 'enable'); f.sprite.width = 1280; f.sprite.height = 1280;
+    const cel = Object.values(f.sprite.cels)[0]; const data = Buffer.alloc(1024, 7).toString('base64');
+    for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) cel.chunks[`${x},${y}`] = { x: x * 32, y: y * 32, width: 32, height: 32, data };
+    expect(Buffer.byteLength(JSON.stringify(f.sprite))).toBeGreaterThan(MAX_TRANSACTION_SERIALIZED_BYTES);
+    if (action === 'color') await f.change('#abcdef'); else await f.toggle();
+    const [, operations, revision] = f.apply.mock.calls[0];
+    expect(Buffer.byteLength(JSON.stringify(operations))).toBeLessThan(MAX_TRANSACTION_SERIALIZED_BYTES);
+    const applied = applyTransaction(f.document, transaction(f.document, operations, revision)).document as PixelDocument;
+    const changed = applied.pixelAssets[f.sprite.id]; if (changed.type !== 'sprite') throw new Error('Expected sprite');
+    expect(changed.cels).toEqual(f.sprite.cels); expect(changed.frames).toEqual(f.sprite.frames);
+    expect(changed.paletteOverrides[f.activeFrameId]?.[1].color).toBe(action === 'clear' ? undefined : action === 'color' ? '#abcdef' : f.document.palette[1].color);
+  });
+
   it.each(['#abcdef', '#12345680'])('shows the sampled frame override RGB %s while preserving its raw index', async (color) => {
     const f = fixture(); f.sprite.paletteOverrides[f.activeFrameId][1].color = color;
     const before = structuredClone(f.document); const setPixelIndex = vi.fn(); const setColor = vi.fn();
@@ -48,8 +63,8 @@ describe('frame palette action admission', () => {
     const f = fixture(); f.sprite.paletteOverrides[f.activeFrameId][1].color = '#112233' + alpha;
     await f.change('#112233'); expect(f.apply).not.toHaveBeenCalled();
     await f.change('#abcdef'); const operation = f.apply.mock.calls[0][1][0];
-    if (operation.kind !== 'pixel.asset.replace' || operation.asset.type !== 'sprite') throw new Error('Expected sprite');
-    expect(operation.asset.paletteOverrides[f.activeFrameId][1].color).toBe('#abcdef' + alpha);
+    if (operation.kind !== 'pixel.frame.palette.replace') throw new Error('Expected compact frame palette');
+    expect(operation.paletteOverride![1].color).toBe('#abcdef' + alpha);
     const applied = applyTransaction(f.document, transaction(f.document, [operation], 4));
     const restored = applyTransaction(applied.document, applied.inverse).document as PixelDocument;
     const original = restored.pixelAssets[f.sprite.id]; if (original.type !== 'sprite') throw new Error('Expected sprite'); expect(original.paletteOverrides).toEqual(f.sprite.paletteOverrides);

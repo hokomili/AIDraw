@@ -62,7 +62,6 @@ import {
   tilesetHasLocalId,
   tilesetTileSourceAssetId,
   setPixelCelLinked,
-  setPixelFramePaletteOverride,
   stepPaletteByLuminance,
   transformPixelStamp,
   transformTileStamp,
@@ -2231,8 +2230,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const request = beginFrameEdit();
     if (!request) return;
     try {
-      const next = setPixelFramePaletteOverride(sprite, activeFrameId, pixelFramePaletteOverride(sprite, activeFrameId) ? undefined : document.palette);
-      await apply(pixelFramePaletteOverride(next, activeFrameId) ? 'Enable frame palette' : 'Use document palette', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }], document.revision);
+      const paletteOverride = pixelFramePaletteOverride(sprite, activeFrameId) ? undefined : document.palette;
+      await apply(paletteOverride ? 'Enable frame palette' : 'Use document palette', [{ kind: 'pixel.frame.palette.replace', spriteId: sprite.id, frameId: activeFrameId, paletteOverride, expectedRevision: sprite.revision }], document.revision);
     } finally { request.complete(); }
   };
 
@@ -2247,8 +2246,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (!request) return;
     try {
       const palette = structuredClone(currentPalette); palette[pixelIndex].color = nextColor;
-      const next = setPixelFramePaletteOverride(sprite, activeFrameId, palette);
-      await apply('Edit frame palette color', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }], document.revision);
+      await apply('Edit frame palette color', [{ kind: 'pixel.frame.palette.replace', spriteId: sprite.id, frameId: activeFrameId, paletteOverride: palette, expectedRevision: sprite.revision }], document.revision);
     } finally { request.complete(); }
   };
 

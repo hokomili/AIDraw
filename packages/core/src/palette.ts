@@ -40,6 +40,17 @@ export function assertPixelStampsUsePalette(stamps: Iterable<PixelStamp>, palett
   for (const stamp of stamps) assertPaletteIndicesExist(stamp.cells.map((cell) => cell.index), paletteLength, `Pixel stamp ${stamp.id}`);
 }
 
+/** Preflight one complete frame palette without reading or copying sprite pixels. */
+export function assertPixelFramePaletteOverride(override: readonly PaletteEntry[], palette: readonly PaletteEntry[]): void {
+  if (!Array.isArray(override) || override.length < 1 || override.length > 256 || override.length !== palette.length || override.some((entry, index) => entry.id !== palette[index]?.id)) {
+    throw new Error('A frame palette override must match the current palette length and entry order.');
+  }
+  for (const entry of override) if (typeof entry.name !== 'string' || entry.name.length < 1 || entry.name.length > 200 || typeof entry.color !== 'string' || !/^#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?$/.test(entry.color)) {
+    throw new Error('Frame palette entries require a name from 1 to 200 characters and a hex RGB or RGBA color.');
+  }
+  if (override[0].color.length !== 9 || !override[0].color.toLowerCase().endsWith('00')) throw new Error('Frame palette index 0 must remain transparent RGBA.');
+}
+
 export function assertPixelSpriteUsesPalette(sprite: PixelSprite, palette: readonly PaletteEntry[]): void {
   assertPixelCelsUsePalette(Object.values(sprite.cels), palette.length, `Pixel sprite ${sprite.id}`);
   for (const [frameId, override] of Object.entries(sprite.paletteOverrides)) {

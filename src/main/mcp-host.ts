@@ -47,7 +47,6 @@ import {
   resolveTilesetForGid,
   stepPaletteByLuminance,
   setPixelFrameCelsLinked,
-  setPixelFramePaletteOverride,
   transformPixelStamp,
   transformTileStamp,
   upsertPixelAnimationTag,
@@ -1066,7 +1065,7 @@ async function expandAgentCanvasOperation(
     if (document.kind !== 'pixel') throw new Error('Frame palette overrides require a pixel document.');
     if (operation.colors && operation.colors.length !== document.palette.length) throw new Error(`Frame palette overrides require exactly ${document.palette.length} colors.`);
     const palette = operation.colors?.map((color, index) => ({ ...document.palette[index], color }));
-    return [{ kind: 'pixel.asset.replace', asset: setPixelFramePaletteOverride(target, operation.frameId, palette), expectedRevision: operation.expectedRevision }];
+    return [{ kind: 'pixel.frame.palette.replace', spriteId: target.id, frameId: operation.frameId, paletteOverride: palette, expectedRevision: operation.expectedRevision }];
   }
   if (value.kind === 'pixel.project-link.embed') {
     const operation = PixelProjectLinkEmbedSchema.parse(value);
