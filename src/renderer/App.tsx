@@ -3,6 +3,7 @@ import { createPaletteCycleDraft, reviewPaletteCycleDraft, type PaletteCycleDraf
 import { usePointerState } from "./canvas/use-pointer-state";
 import { createSelectedMapObject, type MapObjectCreationLifetime } from "./map-object-creation";
 import { useMapObjectCreationFocus } from "./use-map-object-creation-focus";
+import { usePixelLayerCreation } from "./use-pixel-layer-creation";
 import { useCheckpointActions } from "./use-checkpoint-actions";
 import { useInterchangeReports } from "./use-interchange-reports";
 import { useEngineControls } from "./use-engine-controls";
@@ -137,7 +138,6 @@ import {
   textStyleAt,
 } from "@aidraw/core";
 import { packPixelLinks, pixelLinkHealth } from "../common/pixel-links";
-import { planNativePixelLayerAddition } from "../common/pixel-layer-add";
 import { compactNativePixelLayerDeletion } from "../common/pixel-layer-delete";
 import { ForegroundColorInput } from "./components/ForegroundColorInput";
 import type { PaletteImportMode } from "../common/palette-interchange";
@@ -4126,7 +4126,7 @@ function TilemapLayerOffsetEditor({
   </div>;
 }
 
-export function PixelLayers({ document }: { document: PixelDocument }) {
+export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocument; layerButtonRefs?: React.RefObject<Map<string, HTMLButtonElement>> }) {
   const asset = document.pixelAssets[document.activeAssetId];
   const selected = useEditorStore((state) => state.selectedEntityId);
   const setSelected = useEditorStore((state) => state.setSelectedEntity);
@@ -4138,7 +4138,8 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
   const [mapPropertyValue, setMapPropertyValue] = useState("");
   const [mapObjectType, setMapObjectType] = useState<"rectangle" | "ellipse" | "polygon" | "polyline">("rectangle");
   const [collapsedLayerIds, setCollapsedLayerIds] = useState<Set<string>>(() => new Set());
-  const layerButtons = useRef(new Map<string, HTMLButtonElement>());
+  const ownLayerButtons = useRef(new Map<string, HTMLButtonElement>());
+  const layerButtons = layerButtonRefs ?? ownLayerButtons;
   const mapObjectButtons = useRef(new Map<string, HTMLButtonElement>());
   const mapObjectCreationButton = useRef<HTMLButtonElement | null>(null);
   const prepareMapObjectDeletionFocus = useMapObjectDeletionFocus(document, asset, selected, mapObjectButtons, layerButtons);
@@ -6090,9 +6091,9 @@ function ActivityPanel() {
           </span>
         </div>
       ))}
-      <CheckpointPanel key={document.id} document={document} checkpoints={snapshot?.checkpoints ?? []} />
-      <InterchangeReportsPanel key={document.id} documentId={document.id} />
-      <DocumentActivityPanel key={document.id} document={document} />
+      <CheckpointPanel key={`${document.id}:checkpoints`} document={document} checkpoints={snapshot?.checkpoints ?? []} />
+      <InterchangeReportsPanel key={`${document.id}:interchange-reports`} documentId={document.id} />
+      <DocumentActivityPanel key={`${document.id}:activity`} document={document} />
       {setupResult && (
         <AgentSetupResultDialog
           key={setupResult.clientId}
@@ -6389,12 +6390,8 @@ function RightSidebar({
         ),
       },
     ]);
-  const addPixelLayer = (kind: "pixel" | "tile" | "object" | "group") => {
-    if (document.kind !== "pixel") return;
-    const asset = document.pixelAssets[document.activeAssetId];
-    if (!asset || asset.type === "tileset") return;
-    void apply("Add pixel layer", [planNativePixelLayerAddition(asset, kind)]);
-  };
+  const pixelLayerButtons = useRef(new Map<string, HTMLButtonElement>());
+  const { addLayer: addPixelLayer, pending: pixelLayerCreationPending } = usePixelLayerCreation(document, !collapsed && visiblePanel === "layers", pixelLayerButtons);
   return (
     <aside id="inspector-sidebar" className="right-sidebar" aria-label="Inspector sidebar" hidden={collapsed}>
       <InspectorLayoutControls
@@ -6495,7 +6492,8 @@ function RightSidebar({
                     "sprite" && (
                     <button
                       title="Add pixel layer"
-                      onClick={() => addPixelLayer("pixel")}
+                      aria-disabled={pixelLayerCreationPending}
+                      onClick={(event) => { void addPixelLayer("pixel", event.currentTarget); }}
                     >
                       +P
                     </button>
@@ -6505,13 +6503,15 @@ function RightSidebar({
                     <>
                       <button
                         title="Add tile layer"
-                        onClick={() => addPixelLayer("tile")}
+                        aria-disabled={pixelLayerCreationPending}
+                        onClick={(event) => { void addPixelLayer("tile", event.currentTarget); }}
                       >
                         +T
                       </button>
                       <button
                         title="Add object layer"
-                        onClick={() => addPixelLayer("object")}
+                        aria-disabled={pixelLayerCreationPending}
+                        onClick={(event) => { void addPixelLayer("object", event.currentTarget); }}
                       >
                         +O
                       </button>
@@ -6523,7 +6523,8 @@ function RightSidebar({
                       "tileset"
                     }
                     title="Add group layer"
-                    onClick={() => addPixelLayer("group")}
+                    aria-disabled={pixelLayerCreationPending}
+                    onClick={(event) => { void addPixelLayer("group", event.currentTarget); }}
                   >
                     +G
                   </button>
@@ -6537,7 +6538,7 @@ function RightSidebar({
                 <ObjectInspector document={document} />
               </>
             ) : (
-              <PixelLayers document={document} />
+              <PixelLayers document={document} layerButtonRefs={pixelLayerButtons} />
             )}
             {document.kind === "pixel" && <PalettePanel key={document.id} document={document} />}
           </>

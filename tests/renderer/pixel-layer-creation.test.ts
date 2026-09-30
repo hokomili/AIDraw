@@ -1,25 +1,15 @@
-import { readFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { runInNewContext } from 'node:vm';
-import ts from 'typescript';
 import { HUMAN_ACTOR, createId, createPixelDocument, createPixelSprite, createPixelTileset, nowIso, type CanvasOperation, type CanvasTransaction, type PixelDocument } from '@aidraw/core';
 import type { ApplyTransactionResponse } from '../../src/common/contracts';
 import { describe, expect, it } from 'vitest';
 import { DocumentService } from '@main/document-service';
 import { RecoveryJournal } from '@main/journal';
-import { addNativePixelLayer, planNativePixelLayerAddition } from '../../src/common/pixel-layer-add';
+import { DEFAULT_WORKSPACE_LAYOUT_PREFERENCES } from '../../src/common/workspace-layout';
+import { createSelectedPixelLayer } from '../../src/renderer/pixel-layer-creation';
 import { MAX_TRANSACTION_SERIALIZED_BYTES } from '../../src/common/transaction-limits';
 
-const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
-const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-const sidebar = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'RightSidebar')!;
-function action(document: PixelDocument, apply: unknown) {
-  let expression = '';
-  const visit = (node: ts.Node) => { if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === 'addPixelLayer') expression = node.initializer!.getText(parsed); ts.forEachChild(node, visit); }; visit(sidebar);
-  return runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return action; })()`, { document, apply, addNativePixelLayer, planNativePixelLayerAddition }) as (kind: string) => void;
-}
 function fixture(kind: 'sprite' | 'tilemap', large: boolean) {
   const document = createPixelDocument(kind); const asset = document.pixelAssets[document.activeAssetId]; if (asset.type === 'tileset') throw new Error('Expected layers');
   if (asset.type === 'sprite') {
@@ -40,8 +30,12 @@ describe('production blank pixel layer creation', () => {
       try {
         service.addDocument(f.document); let pending: Promise<ApplyTransactionResponse> | undefined; let requestBytes = 0;
         const apply = (label: string, operations: CanvasOperation[]) => { const transaction: CanvasTransaction = { id: createId('tx'), clientOperationId: createId('op'), documentId: f.document.id, expectedDocumentRevision: f.document.revision, actor: HUMAN_ACTOR, label, createdAt: nowIso(), operations }; requestBytes = Buffer.byteLength(JSON.stringify(transaction)); pending = service.apply(transaction); return pending; };
-        action(f.document, apply)(layerKind); const reply = await pending; expect(reply?.status, `${requestBytes} bytes`).toBe('committed'); if (large) expect(requestBytes).toBeLessThan(2000);
+        let selected: string | undefined;
+        const host = { getState: () => ({ snapshot: { activeDocument: f.document } as any, selectedEntityIds: f.asset.layerIds.slice(0, 1), selectedTool: 'pencil' as const, canvasAnimation: undefined, rightPanel: 'layers' as const, workspaceLayoutPreferences: DEFAULT_WORKSPACE_LAYOUT_PREFERENCES, apply: async (label: string, operations: CanvasOperation[]) => (await apply(label, operations)).status === 'committed', notify: () => {}, setSelectedEntity: (id?: string) => { selected = id; } }), subscribe: () => () => {} };
+        const state = host.getState(); host.getState = () => state;
+        expect(await createSelectedPixelLayer(host, { mounted: true, pending: false }, f.document, f.asset, layerKind)).toBe(true); const reply = await pending; expect(reply?.status, `${requestBytes} bytes`).toBe('committed'); if (large) expect(requestBytes).toBeLessThan(2000);
         const changed = (service.getDocument(f.document.id) as PixelDocument).pixelAssets[f.asset.id]; if (changed.type === 'tileset') throw new Error('Expected layers'); const layerId = changed.layerIds.at(-1)!;
+        expect(selected).toBe(layerId);
         expect(changed.layers[layerId].type).toBe(layerKind); expect(changed.layerIds).toEqual([...f.asset.layerIds, layerId]);
         for (const id of f.asset.layerIds) expect(changed.layers[id]).toEqual(f.asset.layers[id]);
         if (changed.type === 'sprite' && f.asset.type === 'sprite') { expect(changed.frames).toEqual(f.asset.frames); expect(changed.frameIds).toEqual(f.asset.frameIds); for (const [id, cel] of Object.entries(f.asset.cels)) expect(changed.cels[id]).toEqual(cel); const added = Object.values(changed.cels).filter((cel) => cel.layerId === layerId); expect(added.map((cel) => cel.frameId)).toEqual(layerKind === 'pixel' ? f.asset.frameIds : []); expect(added.every((cel) => Object.keys(cel.chunks).length === 0)).toBe(true); }

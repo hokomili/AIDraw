@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HUMAN_ACTOR, applyTransaction, createId, createIllustrationDocument, createPixelDocument, createPixelSprite, createPixelTilemap, createPixelTileset, nextTilesetFirstGid, nowIso, type AIDrawDocument, type CanvasTransaction, type PixelDocument } from '@aidraw/core';
 import { useEditorStore } from '../../src/renderer/store';
 import type { AIDrawDesktopAPI, WorkspaceSnapshot } from '../../src/common/contracts';
-import { addNativePixelLayer } from '../../src/common/pixel-layer-add';
+import { createSelectedPixelLayer } from '../../src/renderer/pixel-layer-creation';
+import { DEFAULT_WORKSPACE_LAYOUT_PREFERENCES } from '../../src/common/workspace-layout';
 import { packPixelLinks } from '../../src/common/pixel-links';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
@@ -38,16 +39,21 @@ function fixture(illustration = false) {
     catch { return { status: 'conflict', message: 'Source changed' }; }
   });
   vi.stubGlobal('window', { aidraw: { applyTransaction: requests }, setTimeout: vi.fn() });
-  useEditorStore.setState({ snapshot: snapshot(live) });
-  const context: Record<string, unknown> = { document, applyTransaction: useEditorStore.getState().apply, useEditorStore: (selector: (state: unknown) => unknown) => selector(useEditorStore.getState()), structuredClone, createPixelSprite, createPixelTileset, createPixelTilemap, nextTilesetFirstGid, addNativePixelLayer, packPixelLinks, createId, nowIso, HUMAN_ACTOR, notify: vi.fn() };
+  useEditorStore.setState({ snapshot: snapshot(live), rightPanel: 'layers', workspaceLayoutPreferences: DEFAULT_WORKSPACE_LAYOUT_PREFERENCES });
+  const context: Record<string, unknown> = { document, applyTransaction: useEditorStore.getState().apply, useEditorStore: (selector: (state: unknown) => unknown) => selector(useEditorStore.getState()), structuredClone, createPixelSprite, createPixelTileset, createPixelTilemap, nextTilesetFirstGid, packPixelLinks, createId, nowIso, HUMAN_ACTOR, notify: vi.fn() };
   context.linkLifetime = { current: { pending: false } };
   if (document.kind === 'pixel') { context.assets = document.assetIds.map((id) => document.pixelAssets[id]); context.asset = document.pixelAssets[document.assetIds.at(-1)!]; }
   const layerFactory = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'newIllustrationLayer')!;
   context.newIllustrationLayer = evaluate(`${layerFactory.getText(parsed)}; const action = newIllustrationLayer`, context);
   const action = (name: string) => {
+    if (name === 'addPixelLayer') {
+      if (document.kind !== 'pixel') throw new Error('Expected pixel document');
+      const asset = document.pixelAssets[document.activeAssetId]; if (asset.type === 'tileset') throw new Error('Expected layers');
+      return createSelectedPixelLayer(useEditorStore, { mounted: true, pending: false }, document, asset, asset.type === 'sprite' ? 'pixel' : 'tile');
+    }
     const component = name === 'addPixelLayer' || name === 'addIllustrationLayer' ? 'RightSidebar' : 'AssetsPanel';
     context.apply = callback(component, 'apply', context);
-    return callback(component, name, context)(name === 'addPixelLayer' ? 'pixel' : 'vector');
+    return callback(component, name, context)(name === 'selectAsset' && document.kind === 'pixel' ? document.assetIds.at(-1)! : 'vector');
   };
   return { document, requests, action, current: () => live, inverse: () => result!.inverse, setLive(next: AIDrawDocument) { live = next; useEditorStore.setState({ snapshot: snapshot(live) }); } };
 }
