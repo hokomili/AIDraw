@@ -12,7 +12,11 @@ vi.mock('react', async (original) => ({
   useState: (initial: any) => { const index = hooks.cursor++; if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial; return [hooks.values[index], (value: any) => { hooks.writes++; hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }]; },
   useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
   useCallback: (callback: unknown) => callback,
-  useLayoutEffect: (setup: () => (() => void) | undefined) => { const index = hooks.cursor++; if (hooks.values[index]) return; hooks.values[index] = true; const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup); },
+  useLayoutEffect: (setup: () => (() => void) | undefined, deps: unknown[]) => {
+    const index = hooks.cursor++; const previous = hooks.values[index];
+    if (previous?.deps.length === deps.length && previous.deps.every((value: unknown, i: number) => value === deps[i])) return;
+    previous?.cleanup?.(); const cleanup = setup(); hooks.values[index] = { deps: [...deps], cleanup }; if (cleanup) hooks.cleanups.push(cleanup);
+  },
 }));
 afterEach(() => { hooks.cleanups.forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.cleanups = []; hooks.writes = 0; });
 function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)) return value.flatMap(descendants); return value?.props ? [value, ...descendants(value.props.children)] : []; }
@@ -25,9 +29,33 @@ function fixture(disabled = false) {
   const render = () => { hooks.cursor = 0; return descendants(TileMapObjectInspector({ object: current, identity: 'Actors · tile 0 · D+H', disabled, onReplace: currentCommit, onInvalid })); };
   const field = (label: string) => render().find((element) => element.props['aria-label'] === label)!.props;
   const button = (text: string) => render().find((element) => element.type === 'button' && element.props.children === text)!.props;
-  return { object, field, button, onReplace, onInvalid, propertyRow: (key: string) => render().find((element) => element.props.className === 'tile-object-property-main' && element.props.children[0].props.children === key)!.props, setSource: (next: TileMapObject, commit = onReplace) => { current = next; currentCommit = commit; }, resolve: (value: boolean) => resolve(value), reject: () => reject(new Error('Reply lost')) };
+  return { object, field, button, onReplace, onInvalid, setDisabled: (value: boolean) => { disabled = value; render(); }, propertyRow: (key: string) => render().find((element) => element.props.className === 'tile-object-property-main' && element.props.children[0].props.children === key)!.props, setSource: (next: TileMapObject, commit = onReplace) => { current = next; currentCommit = commit; }, resolve: (value: boolean) => resolve(value), reject: () => reject(new Error('Reply lost')) };
 }
 describe('tile-object edit confirmation', () => {
+  it.each(['X', 'Y', 'width', 'height', 'clockwise rotation', 'name', 'class', 'property name', 'property value', 'property type', 'boolean value', 'apply fields', 'reset fields', 'set property', 'reset property', 'edit property', 'delete property'])('keeps retained %s actions inert after committed protection and preserves drafts for explicit resumption', (action) => {
+    const f = fixture(); f.field('Tile object X').onChange({ target: { value: '14.25' } });
+    f.field('Tile object property name').onChange({ target: { value: 'cost' } }); f.field('Tile object property type').onChange({ target: { value: action === 'boolean value' ? 'boolean' : 'number' } });
+    f.field('Tile object property value').onChange({ target: { value: action === 'boolean value' ? 'false' : '03.5' } });
+    const labels: Record<string, string> = { 'apply fields': 'Apply tile object fields', 'reset fields': 'Reset tile object fields', 'set property': 'Set', 'reset property': 'Reset property draft' };
+    const control = action === 'edit property' ? f.propertyRow('target') : action === 'delete property' ? f.field('Delete tile object property target') : action in labels ? f.button(labels[action]) : f.field(action === 'boolean value' ? 'Tile object property value' : `Tile object ${action}`);
+    f.setDisabled(true); const writes = hooks.writes;
+    if (action in labels || action === 'edit property' || action === 'delete property') control.onClick();
+    else control.onChange({ target: { value: action === 'property type' ? 'boolean' : action === 'boolean value' ? 'true' : '99' } });
+    expect(hooks.writes).toBe(writes); expect(f.onReplace).not.toHaveBeenCalled(); expect(f.onInvalid).not.toHaveBeenCalled();
+    expect(f.field('Tile object X').value).toBe('14.25'); expect(f.field('Tile object property name').value).toBe('cost'); expect(f.field('Tile object property type').value).toBe(action === 'boolean value' ? 'boolean' : 'number'); expect(f.field('Tile object property value').value).toBe(action === 'boolean value' ? 'false' : '03.5');
+    expect(f.field('Tile object X').disabled).toBe(true); expect(f.button('Set').disabled).toBe(true);
+    f.setDisabled(false); f.button('Apply tile object fields').onClick(); expect(f.onReplace).toHaveBeenCalledExactlyOnceWith({ ...f.object, x: 14.25 }, 'Edit tile object');
+  });
+
+  it.each(['fields', 'property'])('allows already dispatched %s work to settle while protected', async (kind) => {
+    const f = fixture();
+    if (kind === 'fields') { f.field('Tile object X').onChange({ target: { value: '14.25' } }); f.button('Apply tile object fields').onClick(); }
+    else { f.field('Tile object property name').onChange({ target: { value: 'cost' } }); f.field('Tile object property value').onChange({ target: { value: 'literal' } }); f.button('Set').onClick(); }
+    f.setDisabled(true); f.resolve(true); await flush(); expect(f.onReplace).toHaveBeenCalledOnce(); expect(f.onInvalid).not.toHaveBeenCalled();
+    if (kind === 'fields') expect(f.field('Tile object X').value).toBe(String(f.object.x)); else expect(f.field('Tile object property name').value).toBe('');
+    expect(f.field('Tile object X').disabled).toBe(true); expect(f.field('Tile object X').readOnly).toBe(false);
+  });
+
   it('retains exact typed property text through pending and refusal, clearing only confirmed Set', async () => {
     const f = fixture(); f.field('Tile object property name').onChange({ target: { value: '  cost  ' } }); f.field('Tile object property type').onChange({ target: { value: 'number' } }); f.field('Tile object property value').onChange({ target: { value: '03.5' } });
     f.button('Set').onClick(); expect(f.field('Tile object property name').value).toBe('  cost  '); expect(f.field('Tile object property value').value).toBe('03.5');

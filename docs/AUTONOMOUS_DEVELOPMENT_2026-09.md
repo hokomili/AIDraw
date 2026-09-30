@@ -120,6 +120,14 @@ All 66 distinct focused checks pass across twenty-one new metadata tests, thirte
 
 This is focused canonical/native-archive/interchange source evidence, not a packaged or installed Tiled-client run, native input, vendor-client, assistive, device or release acceptance. No package was required and no layout changed.
 
+## Tile-object committed protection
+
+Seventeen retained field/property actions could still change drafts, reset them or submit through a previously enabled inspector after a committed protection transition. All seventeen regressions fail at predecessor `9b60175`; the eight existing controls and two already-dispatched settlement controls pass. The inspector now reads committed protection from its layout-updated ref, alongside the existing immediate pending lane and mounted guard. Native disabled/read-only attributes, original source callbacks, parent document/map/layer protection and field/property schemas remain.
+
+All 36 focused confirmation, inspector and source-wiring checks pass; nineteen are new. They cover seven geometry/metadata drafts, string/boolean property values, property name/type, both draft resets, field Apply and property Edit/Set/Delete. Re-enabling permits explicit application with exact retained source/content; already-dispatched field/property work settles while protected. The fixture’s layout-effect implementation now honors dependency changes so these transitions match React. Typecheck, warning-free targeted lint, portability and diff checks pass.
+
+Fresh `tile-object-protection-source*` and `check-tile-object-protection-source.mjs` exercise all nineteen cases with production inspector JSX and real React hooks in headless Chrome. Blocked retained callbacks cause no render, error or commit; source updates retain the original callback/GID/property snapshot for a deliberate resumed attempt, refusal preserves drafts, and unmounted handlers remain inert. Field/property confirmations clear only their own draft while disabled. The report has zero component errors and zero external renderer requests. The predecessor failure report remains at `tile-object-protection-before.json`. This is source/synthetic-callback lifecycle evidence, not native input, package, assistive, device or release acceptance. Layout and canonical/MCP/document contracts are unchanged; no package was required.
+
 ## Current continuation
 
 Continue focused workspace/map and animation authoring review from this checkpoint. Do not repeat the passed timing check set without a relevant source change or unresolved concern. Native and pre-RC acceptance remain deferred; no release action follows from this source checkpoint.

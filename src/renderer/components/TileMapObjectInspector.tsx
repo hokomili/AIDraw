@@ -58,10 +58,12 @@ export function TileMapObjectInspector({
   const [property, setPropertyDraft, propertyRef] = usePointerState<PropertyDraft>({ name: '', type: 'string', value: '' });
   const [pending, setPending, pendingRef] = usePointerState(false);
   const mounted = useRef(true);
+  const disabledRef = useRef(disabled);
   useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useLayoutEffect(() => { disabledRef.current = disabled; }, [disabled]);
   const { x, y, width, height, rotation, name, className } = fields;
   const { name: propertyName, type: propertyTypeChoice, value: propertyValue } = property;
-  const unavailable = () => disabled || !mounted.current || pendingRef.current;
+  const unavailable = () => disabledRef.current || !mounted.current || pendingRef.current;
   const setField = (field: keyof typeof fields, value: string) => { if (!unavailable()) setFields((current) => ({ values: { ...(current?.values ?? fieldsFor(object)), [field]: value }, source: current?.source ?? { object, commit: onReplace } })); };
   const changeProperty = (patch: Partial<typeof property>) => { if (!unavailable()) setPropertyDraft((current) => ({ ...current, ...patch, source: current.source ?? { object, commit: onReplace } })); };
   const replace = async (next: TileMapObject, label: string, source: Source, onConfirmed?: () => void) => {
