@@ -108,6 +108,30 @@ describe('focused sprite canvas frame navigation', () => {
 });
 
 describe('sprite frame creation confirmation', () => {
+  it.each((['add', 'linked'] as const).flatMap((action) => [0, 1, 2].map((sourceIndex) => ({ action, sourceIndex }))))('inserts $action after frame index $sourceIndex with exact-content Undo', async ({ action, sourceIndex }) => {
+      const f = fixture();
+      const first = f.render().run('add'); f.commit(0); await first;
+      const second = f.render().run('add'); f.commit(1); await second;
+      const before = f.state.snapshot.activeDocument;
+      const source = before.pixelAssets[before.activeAssetId] as PixelSprite;
+      const sourceId = source.frameIds[sourceIndex];
+      source.tags = [{ id: 'span', name: 'Sequence', fromFrameId: source.frameIds[0], toFrameId: source.frameIds[2], color: '#abcdef', direction: 'forward' }];
+      f.render().select(sourceId);
+      const pending = f.render().run(action); const added = f.requests[2].operations[0];
+      if (added.kind !== 'pixel.frame.add') throw new Error('Expected frame addition');
+      const result = f.commit(2)!; await pending;
+      const changed = (result.document as PixelDocument).pixelAssets[source.id] as PixelSprite;
+      const expected = [...source.frameIds]; expected.splice(sourceIndex + 1, 0, added.frame.id);
+      expect(changed.frameIds).toEqual(expected); expect(f.selection()).toBe(added.frame.id);
+      expect(changed.tags).toEqual(source.tags);
+      expect(pixelAnimationFrames(changed, 'span')).toEqual(sourceIndex === 2 ? source.frameIds : expected);
+      const cel = pixelRawCelForFrame(changed, source.layerIds[0], added.frame.id)!;
+      expect(cel.linkedToCelId).toBe(action === 'linked' ? pixelRawCelForFrame(source, source.layerIds[0], sourceId)!.id : undefined);
+      expect(cel.chunks).toEqual({});
+      const restored = (applyTransaction(result.document, result.inverse).document as PixelDocument).pixelAssets[source.id] as PixelSprite;
+      expect(restored).toEqual({ ...source, revision: restored.revision, updatedAt: restored.updatedAt });
+  });
+
   it('keeps an explicit cel exposure target independent of the selected frame', async () => {
     const f = fixture(); const original = f.selection(); const first = f.render().run('add'); f.commit(0); await first;
     const target = f.selection(); const sprite = f.state.snapshot.activeDocument.pixelAssets[f.initial.activeAssetId] as PixelSprite;

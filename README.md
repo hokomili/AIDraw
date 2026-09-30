@@ -10,6 +10,8 @@ The animation frame strip shows up to 64 frames around the current selection. Pa
 
 Timing in the sprite timeline sets one duration for an inclusive frame range. It starts with the selected tag's range, or the whole animation when no tag is selected. Review the frame count and total forward-pass duration before Apply timing; All frames restores the complete range. Names, artwork, links and palettes are preserved, and the change can be undone together. A changed frame order or timing in the chosen range requires closing and reopening the editor.
 
+Add and Alt-Add insert the new blank or linked frame immediately after the active frame, matching Duplicate. Tags keep their original endpoint IDs: an insertion inside a tag joins its range, while an insertion after its last endpoint stays outside it.
+
 The animation tag strip also shows up to 64 tags per page. Its page buttons and Left/Right or Home/End keys browse tags without changing the preview selection; Enter/Space selects the focused tag, and F2 edits that exact tag. Selecting or reselecting a tag starts its entry frame for the full duration while preserving Play/Pause.
 
 Palette-cycle range and timing fields retain incomplete text until it is corrected. Save validates whole palette indexes and milliseconds; refused saves preserve the draft for retry.

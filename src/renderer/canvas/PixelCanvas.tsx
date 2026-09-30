@@ -2158,7 +2158,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           createdBy: HUMAN_ACTOR.id, layerId, frameId: newFrameId, chunks: {}, linkedToCelId: linked ? source?.id : undefined,
         };
       });
-      if (await apply(linked ? 'Add linked frame' : 'Add frame', [{ kind: 'pixel.frame.add', spriteId: sprite.id, frame, cels, expectedRevision: sprite.revision }]) && request.acceptSelection()) setFrameId(newFrameId);
+      if (await apply(linked ? 'Add linked frame' : 'Add frame', [{ kind: 'pixel.frame.add', spriteId: sprite.id, frame, cels, index: sprite.frameIds.indexOf(activeFrameId!) + 1, expectedRevision: sprite.revision }]) && request.acceptSelection()) setFrameId(newFrameId);
     } finally { request.complete(); }
   };
 

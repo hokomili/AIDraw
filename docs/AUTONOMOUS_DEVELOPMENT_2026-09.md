@@ -16,6 +16,12 @@ All 105 distinct focused checks pass across the three new timing suites and the 
 
 Headless static source rendering contains the 300-frame/60,000-ms dialog at 1,520×940 and 980×640 with 16 px root text, and at 980×640 with a 32 px root. The enlarged view scrolls locally to expose its footer. Screenshots and geometry are retained under `test-results/autonomous-development-20260930/ui/`; the harness disables entrance animations for a settled geometry sample. This is source layout evidence, with no AIDraw launch, native input, focus, assistive or package acceptance. The existing P1 consumer app and development package slot are unchanged.
 
+## Frame insertion at the active position
+
+Add and Alt-Add now supply the existing canonical `pixel.frame.add.index` immediately after the observed active frame. The duplicate helper already supplies that index and is unchanged. Blank cels remain empty; linked cels retain the active frame's resolved source. Confirmation still selects the new frame only while the initiating action owns the follow-up. The existing pending lane and source/revision checks remain in force.
+
+Tag endpoint IDs remain unchanged. Inserting between those endpoints includes the new frame; inserting after the last endpoint excludes it. Four new first/middle insertion cases fail on `564889a`, while both end controls pass. All 116 focused checks pass across frame creation/strip, cel admission, duplicate palettes, tag deletion and animation kernels, including six new order/link/tag/Undo cases. Typecheck and warning-free targeted lint pass. This uses the existing canonical insertion/inverse contract; no persisted or public operation shape changes. Native pointer/modifier/focus acceptance remains deferred.
+
 ## Current continuation
 
 Continue focused workspace/animation authoring review from this checkpoint. Do not repeat the passed timing check set without a relevant source change or unresolved concern. Native and pre-RC acceptance remain deferred; no release action follows from this source checkpoint.
