@@ -795,6 +795,13 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 /* Map, tile, and collision custom properties share one exact, density-compliant presentation. */
 .custom-property-editor { min-width: 0; }
 .map-object-properties { padding: 0 12px 8px; }
+.map-shape-row { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 7px; }
+.map-shape-row > select { width: 100%; min-width: 0; height: var(--ui-hit-secondary); padding: 0 7px; font-size: var(--ui-type-label); }
+.map-shape-row > button[title="Delete map object"] { width: var(--ui-hit-secondary); min-height: var(--ui-hit-secondary); margin-left: auto; }
+.map-shape-row > button[title="Delete map object"] svg { width: var(--ui-icon-secondary); height: var(--ui-icon-secondary); }
+.map-object-geometry { min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr)); gap: 6px; }
+.map-object-geometry .map-object-number-field { min-width: 0; display: grid; gap: 4px; color: var(--muted); font-size: var(--ui-type-caption); font-weight: 700; }
+.map-object-geometry input { width: 100%; min-width: 0; height: var(--ui-hit-secondary); padding: 0 7px; font-size: var(--ui-type-label); font-variant-numeric: tabular-nums; }
 .custom-property-heading { padding: 7px 0; }
 .custom-property-fields { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .custom-property-field { min-width: 0; display: grid; gap: 4px; color: var(--muted); font-size: var(--ui-type-caption); font-weight: 700; }
