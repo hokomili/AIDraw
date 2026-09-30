@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Blank/linked frame insertion Undo/Redo now retains all durable traces on large sprites. Two predecessor trace omissions are corrected by exact frame-only inverses; tag/dependency-changing or legacy restoration retains the complete-sprite fallback. All 159 focused checks pass (20 new). [September checkpoints](AUTONOMOUS_DEVELOPMENT_2026-09.md) record the actual trace defect and remaining capacity limits; feature statuses and native/package acceptance remain unchanged.
+
 Map-layer drawing offsets and parallax now join compact layer metadata, fixing three further populated-map 2 MiB refusals. Existing coordinate/finite-value limits, omitted placement fields, exact tile data and paired Undo/history remain. All 138 focused checks pass (18 new); [September checkpoints](AUTONOMOUS_DEVELOPMENT_2026-09.md) retain source/fixture evidence. Feature statuses and native/package acceptance remain unchanged.
 
 Common sprite/map layer metadata now uses compact canonical deltas, fixing nine reproduced 2 MiB rename/visibility/lock/opacity/blend refusals. Named values, artwork/hierarchy and compact Undo remain exact; structural and map offset/parallax paths retain their contracts. All 191 focused checks pass (71 new), including recovery/history/locks and served discovery. [September checkpoints](AUTONOMOUS_DEVELOPMENT_2026-09.md) record the source evidence; feature statuses and native/package acceptance remain unchanged.

@@ -10,7 +10,7 @@ import type {
   PixelTilemap,
 } from './model';
 import type { CanvasOperation, CanvasTransaction, PixelLayerMetadataChanges, PixelSpriteDependencyGuard } from './operations';
-import { PixelLayerMetadataChangesInputSchema } from './schemas';
+import { CanvasOperationSchema, PixelLayerMetadataChangesInputSchema } from './schemas';
 import { TransactionConflictError } from './operations';
 import { generatedTransactionLabel } from './transaction-label';
 import { createId, nowIso } from './ids';
@@ -749,10 +749,21 @@ function applyOperation(
       if (sprite.frameIds.length <= 1) throw new Error('A sprite must retain at least one frame');
       const frame = Object.hasOwn(sprite.frames, operation.frameId) ? sprite.frames[operation.frameId] : undefined;
       if (!frame) throw new Error(`Frame ${operation.frameId} does not exist`);
-      const previousSprite = structuredClone(sprite);
       const index = sprite.frameIds.indexOf(frame.id);
       const cels = Object.values(sprite.cels).filter((cel) => cel.frameId === frame.id).map((cel) => structuredClone(cel));
       const removedCelIds = new Set(cels.map((cel) => cel.id));
+      const frameInverse: Extract<CanvasOperation, { kind: 'pixel.frame.add' }> = {
+        kind: 'pixel.frame.add', spriteId: sprite.id, frame: structuredClone(frame), cels, index,
+        paletteOverride: Object.hasOwn(sprite.paletteOverrides, frame.id) ? structuredClone(sprite.paletteOverrides[frame.id]) : undefined,
+        expectedRevision: sprite.revision + 1,
+      };
+      // A frame-only inverse is exact only when deletion cannot change surviving cels or tag endpoints.
+      const compact = index >= 0 && frame.id !== '__proto__' && cels.every((cel) => cel.id !== '__proto__' && Object.hasOwn(sprite.layers, cel.layerId))
+        && new Set(cels.map((cel) => cel.layerId)).size === cels.length
+        && !sprite.tags.some((tag) => tag.fromFrameId === frame.id || tag.toFrameId === frame.id)
+        && !Object.values(sprite.cels).some((cel) => !removedCelIds.has(cel.id) && cel.linkedToCelId !== undefined && removedCelIds.has(cel.linkedToCelId))
+        && CanvasOperationSchema.safeParse(frameInverse).success;
+      const previousSprite = compact ? undefined : structuredClone(sprite);
       materializePixelCelDependents(sprite, removedCelIds, timestamp);
       for (const cel of cels) delete sprite.cels[cel.id];
       delete sprite.frames[frame.id];
@@ -767,7 +778,8 @@ function applyOperation(
         }];
       });
       touch(sprite, timestamp);
-      return { kind: 'pixel.asset.replace', asset: previousSprite, expectedRevision: sprite.revision };
+      return previousSprite ? { kind: 'pixel.asset.replace', asset: previousSprite, expectedRevision: sprite.revision }
+        : { ...frameInverse, expectedRevision: sprite.revision };
     }
     case 'pixel.asset.add': {
       const pixel = requirePixel(document, operationIndex);

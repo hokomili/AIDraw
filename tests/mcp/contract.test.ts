@@ -133,6 +133,26 @@ async function readSseUntil(response: Response, pattern: RegExp, timeoutMs = 4_0
 }
 
 describe('authenticated stateful MCP contract', () => {
+  it('retains durable compact traces for linked frame insertion Undo/Redo on large artwork', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-frame-insert-trace-')); temporaryPaths.push(root); const traces = new TransactionTraceStore(join(root, 'traces'));
+    const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test', traces); const document = createPixelDocument('sprite'); const sprite = document.pixelAssets[document.activeAssetId]; if (sprite.type !== 'sprite') throw new Error('Expected sprite');
+    sprite.width = 1280; sprite.height = 1280; const source = Object.values(sprite.cels)[0]; const data = Buffer.alloc(1024, 7).toString('base64');
+    for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) source.chunks[`${x},${y}`] = { x: x * 32, y: y * 32, width: 32, height: 32, data };
+    expect(Buffer.byteLength(JSON.stringify(sprite))).toBeGreaterThan(2 * 1024 * 1024); documents.addDocument(document); const host = new McpHost(documents, 'test', join(root, 'port.json')); hosts.push(host);
+    const started = await host.start('frame-insert-trace-test-token'); const client = await initializeClient(started.url, 'frame-insert-trace-test-token', 'Frame insertion client');
+    const frame = { ...sprite.frames[sprite.frameIds[0]], id: 'linked-new-frame', name: 'Linked frame' }; const cel = { ...source, id: 'linked-new-cel', frameId: frame.id, chunks: {}, linkedToCelId: source.id };
+    const request = { documentId: document.id, clientOperationId: 'linked-frame-insertion', label: 'Add linked frame', operations: [{ kind: 'pixel.frame.add', spriteId: sprite.id, frame, cels: [cel], index: 1, expectedRevision: sprite.revision }], playback: { mode: 'instant', speed: 1 } };
+    const observed = () => { const current = documents.getDocument(document.id)!; if (current.kind !== 'pixel') throw new Error('Expected pixel'); const asset = current.pixelAssets[sprite.id]; if (asset.type !== 'sprite') throw new Error('Expected sprite'); return asset; };
+    try {
+      expect((await callTool(started.url, client.headers, 2, 'canvas_apply', request)).status).toBe('committed'); const added = observed(); expect(added.cels[source.id]).toEqual(source); expect(added.cels[cel.id].linkedToCelId).toBe(source.id);
+      expect((await callTool(started.url, client.headers, 3, 'canvas_apply', request)).status).toBe('duplicate');
+      expect((await callTool(started.url, client.headers, 4, 'history_manage', { action: 'undo', documentId: document.id })).status).toBe('committed'); const undone = observed(); expect(undone).toEqual({ ...sprite, revision: undone.revision, updatedAt: undone.updatedAt });
+      expect((await callTool(started.url, client.headers, 5, 'history_manage', { action: 'redo', documentId: document.id })).status).toBe('committed'); const redone = observed(); expect(redone).toEqual({ ...added, revision: redone.revision, updatedAt: redone.updatedAt });
+      const trace = await traces.list(document.id); expect(trace).toHaveLength(3); expect(trace.map((entry) => entry.outcome)).toEqual(['committed', 'undo', 'redo']);
+      expect(trace.map((entry) => entry.transaction.operations[0].kind)).toEqual(['pixel.frame.add', 'pixel.frame.delete', 'pixel.frame.add']); expect(trace.every((entry) => Buffer.byteLength(JSON.stringify(entry.transaction)) < 4096)).toBe(true);
+    } finally { await documents.flushRecovery(); }
+  });
+
   it('serves compact layer metadata on sprite/map assets with closed discovery, exact retry and history', async () => {
     const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-layer-metadata-')); temporaryPaths.push(root);
     const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test'); const spriteDocument = createPixelDocument('sprite'); const mapDocument = createPixelDocument('tilemap');
