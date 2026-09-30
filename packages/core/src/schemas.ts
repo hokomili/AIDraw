@@ -50,6 +50,7 @@ const OperationKindSchema = z.enum([
   'pixel.tilemap.objects.replace',
   'pixel.tilemap.properties.replace',
   'pixel.tilemap.geometry.replace',
+  'pixel.tilemap.mode.replace',
   'pixel.cels.content.replace',
   'pixel.frames.timing.replace',
   'pixel.frame.delete',
@@ -1081,6 +1082,7 @@ const PixelTilemapInputSchema = z.object({
 }).strict().superRefine((tilemap, context) => {
   tilemap.layerIds.forEach((id, index) => { if (!tilemap.layers[id]) context.addIssue({ code: 'custom', path: ['layerIds', index], message: `Tilemap layer ${id} is missing` }); });
 });
+export const PixelTilemapModeInputSchema = z.object({ orientation: PixelTilemapInputSchema.shape.orientation, infinite: PixelTilemapInputSchema.shape.infinite }).strict();
 export const PixelTilemapGeometryChangesInputSchema = z.object({
   width: PixelTilemapInputSchema.shape.width.optional(),
   height: PixelTilemapInputSchema.shape.height.optional(),
@@ -1225,6 +1227,7 @@ const TargetedOperationSchemas: Record<z.infer<typeof OperationKindSchema>, z.Zo
   'pixel.tilemap.objects.replace': z.object({ kind: z.literal('pixel.tilemap.objects.replace'), mapId: IdSchema, layerId: IdSchema, objects: MapObjectsInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.tilemap.properties.replace': z.object({ kind: z.literal('pixel.tilemap.properties.replace'), mapId: IdSchema, properties: PropertiesInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.tilemap.geometry.replace': z.object({ kind: z.literal('pixel.tilemap.geometry.replace'), mapId: IdSchema, changes: PixelTilemapGeometryChangesInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
+  'pixel.tilemap.mode.replace': z.object({ kind: z.literal('pixel.tilemap.mode.replace'), mapId: IdSchema, mode: PixelTilemapModeInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.cels.content.replace': z.object({ kind: z.literal('pixel.cels.content.replace'), spriteId: IdSchema, cels: PixelCelContentsInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.frames.timing.replace': z.object({
     kind: z.literal('pixel.frames.timing.replace'),

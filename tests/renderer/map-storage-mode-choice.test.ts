@@ -84,7 +84,7 @@ describe('existing map storage mode presentation', () => {
     expect(geometry).toEqual({ width: 640, height: 360, tileWidth: 32, tileHeight: 16, orientation: 'orthogonal' });
   });
 
-  it('keeps mode authority, activity labels, collection admission, disclosure, and package selectors on their predecessor routes', async () => {
+  it('keeps native mode controls, labels, collection boundaries, disclosures and package selectors with compact mode routing', async () => {
     const [app, e2e] = await Promise.all([
       readFile(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'),
       readFile(new URL('../e2e/editor.spec.ts', import.meta.url), 'utf8'),
@@ -94,9 +94,7 @@ describe('existing map storage mode presentation', () => {
     expect(app).toContain('{ ...asset, infinite }');
     expect(app).toContain('infinite ? "Enable infinite map" : "Use finite map"');
     expect(app).not.toContain('imageCollectionTilemapModeError');
-    expect(app).toContain('const updateMapMode = (next: typeof asset, label: string) => updateAsset(next, label)');
-    expect(app).toContain('kind: "pixel.asset.replace"');
-    expect(app).toContain('expectedRevision: asset.revision');
+    expect(app).toContain('mapModeReplacementOperation(asset, { orientation: next.orientation, infinite: next.infinite })');
     expect(app).toContain('updateMapMode({ ...asset, orientation: event.target.value as typeof asset.orientation }, "Change map orientation")');
     expect(app).toContain('summary={`${asset.infinite ? "Sparse infinite" : "Finite"}');
     expect(app).not.toContain('className="map-infinite-toggle"');

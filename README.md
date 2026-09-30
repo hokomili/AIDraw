@@ -1,5 +1,7 @@
 # AIDraw
 
+Map orientation and finite/infinite mode changes use compact transactions, retaining exact chunk and object coordinates through both transitions and Undo/Redo.
+
 Map width, height and tile-size controls use compact geometry transactions, preserving stored artwork through resize and Undo/Redo on large maps.
 
 Map-level custom properties use compact transactions, preserving exact keys and string/number/boolean values through Undo/Redo without resending tile artwork.

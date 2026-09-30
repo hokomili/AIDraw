@@ -268,6 +268,7 @@ import { mapObjectLayerWriteError } from "./map-object-editing";
 import { mapObjectReplacementOperation } from "../common/map-object-replacement";
 import { mapPropertyReplacementOperation } from "../common/map-property-replacement";
 import { mapGeometryReplacementOperation } from "../common/map-geometry-replacement";
+import { mapModeReplacementOperation } from "../common/map-mode-replacement";
 import { MapObjectTypeSelect } from "./components/MapObjectTypeSelect";
 import {
   MAX_INSPECTOR_EXPANDED_WIDTH,
@@ -4216,7 +4217,9 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
       if (lifetime.mounted) setDeletionPending(false);
     }
   };
-  const updateMapMode = (next: typeof asset, label: string) => updateAsset(next, label);
+  const updateMapMode = (next: typeof asset, label: string) => asset.type === "tilemap" && next.type === "tilemap"
+    ? apply(label, [mapModeReplacementOperation(asset, { orientation: next.orientation, infinite: next.infinite })], document.id, document.revision)
+    : updateAsset(next, label);
   const updateLayer = (
     layer: PixelLayer | TilemapLayer,
     patch: Partial<PixelLayer | TilemapLayer>,
