@@ -21,7 +21,7 @@ describe('foreground color follows indexed paint', () => {
     input.props.onChange({ target: { value: '#112233' } }); expect(apply).not.toHaveBeenCalled();
     input.props.onChange({ target: { value: '#abcdef' } });
     const operation = apply.mock.calls[0][1][0];
-    const color = operation.kind === 'pixel.palette.replace' ? operation.palette[1].color : operation.kind === 'pixel.asset.replace' && operation.asset.type === 'sprite' ? operation.asset.paletteOverrides[frameId][1].color : undefined;
+    const color = operation.kind === 'pixel.palette.replace' ? operation.palette[1].color : operation.kind === 'pixel.frame.palette.replace' ? operation.paletteOverride?.[1].color : undefined;
     expect(color).toBe('#abcdef80');
   });
 
@@ -91,10 +91,11 @@ describe('foreground color follows indexed paint', () => {
     expect(operations).toHaveLength(1);
     const operation = operations[0];
     if (withOverride) {
-      expect(operation.kind).toBe('pixel.asset.replace');
-      if (operation.kind !== 'pixel.asset.replace' || operation.asset.type !== 'sprite') throw new Error('Expected sprite replacement');
+      expect(operation.kind).toBe('pixel.frame.palette.replace');
+      if (operation.kind !== 'pixel.frame.palette.replace') throw new Error('Expected frame palette replacement');
       expect(operation.expectedRevision).toBe(sprite.revision);
-      expect(operation.asset.paletteOverrides[frameId][1].color).toBe('#0080ff');
+      expect(operation.frameId).toBe(frameId); expect(operation.spriteId).toBe(sprite.id);
+      expect(operation.paletteOverride?.[1].color).toBe('#0080ff');
     } else {
       expect(operation.kind).toBe('pixel.palette.replace');
       if (operation.kind !== 'pixel.palette.replace') throw new Error('Expected palette replacement');

@@ -1,5 +1,7 @@
 # AIDraw
 
+Foreground RGB edits of a frame palette override use compact transactions on sprites and atlas tilesets, preserving existing opacity and Undo/Redo without resending artwork.
+
 Linking one cel exposure or all cels in a frame uses compact content transactions, so unrelated large artwork no longer prevents the edit. Unlinking retains the resolved source pixels, and Undo/Redo preserves the addressed chunks and links.
 
 Adding blank pixel, tile, object and group layers works on large sprites and maps. Sprite pixel layers receive a blank cel in every existing frame, and creation Undo/Redo preserves the other artwork.

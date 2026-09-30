@@ -32,7 +32,7 @@ export function ForegroundColorInput({ document, primaryColor, pixelIndex, anima
     nextPalette[index] = { ...entry, color: paletteColorWithRgb(entry.color, rgb, index) };
     if (nextPalette[index].color.toLowerCase() === entry.color.toLowerCase()) return;
     const operation: CanvasOperation = asset?.type === 'sprite' && frameId && override
-      ? { kind: 'pixel.asset.replace', asset: { ...asset, paletteOverrides: { ...asset.paletteOverrides, [frameId]: nextPalette } }, expectedRevision: asset.revision }
+      ? { kind: 'pixel.frame.palette.replace', spriteId: asset.id, frameId, paletteOverride: nextPalette, expectedRevision: asset.revision }
       : { kind: 'pixel.palette.replace', palette: nextPalette };
     void apply('Update foreground palette color', [operation], document.id, document.revision);
   };

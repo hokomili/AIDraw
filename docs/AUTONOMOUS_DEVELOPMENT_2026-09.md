@@ -403,6 +403,12 @@ The existing static wiring check still expected `setPixelCelLinked` plus full-as
 
 Evidence: `cel-grid-existing-{before,checked}.json`, `cel-content-expanded-status.json` and `cel-grid-focus-source-before.json`; fresh source harness `cel-grid-focus-source.{tsx,html}` and `check-cel-grid-focus-source.mjs`. The first source run already passed; no duplicate focus run or broad test campaign was performed. These artifacts are under `test-results/autonomous-development-20260930/` and preserve their exact subjects.
 
+## Compact foreground frame-palette color editing
+
+The foreground color input still replaced a complete sprite when the displayed sprite/atlas frame used a palette override. The actual exported component callback through `DocumentService` reproduced two 2,286,438-byte request refusals with unrelated artwork; two small edit controls and two stale-document guard controls passed. `foreground-color-capacity-before.json` preserves the two failures and four controls. This native path now reuses existing `pixel.frame.palette.replace`, retaining the exact observed sprite/frame/revision and the original document revision guard. RGB changes preserve existing opacity, other override entries, other frames, base palette, artwork and atlas metadata. Illustration color choice and non-override document-palette editing retain their existing paths.
+
+All 25 focused checks pass (six new) in `foreground-color-capacity-checked.json`: six real-service callback cases, ten foreground-control checks and nine existing palette-identity checks. Large-sprite/atlas edit, Undo and Redo traces are each below 4 KB; addressed palette state restores exactly and every cel/frame/layer remains exact. The stale-document cases refuse after unrelated canonical work despite an unchanged sprite revision. Typecheck, warning-free lint across three TypeScript files, portability (1,003 tracked + one new path) and staged diff checks pass. Canonical/schema/history/MCP/file contracts and the 54-case operation corpus are unchanged. This is component-callback/service/static-source evidence, without a new browser focus run, package, native Computer Use, vendor-client, cross-platform or release acceptance.
+
 ## Current continuation
 
 Continue focused workspace/map and animation authoring review from this checkpoint. Do not repeat the passed timing check set without a relevant source change or unresolved concern. Native and pre-RC acceptance remain deferred; no release action follows from this source checkpoint.
