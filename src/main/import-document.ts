@@ -689,7 +689,12 @@ function tiledProperties(value: any): Record<string, string | number | boolean> 
 function tiledCollisionShape(source: any): CollisionShape {
   const polygon = source.polygon?.points ?? source.polygon; const polyline = source.polyline?.points ?? source.polyline;
   const ellipse = source.ellipse === '' || Boolean(source.ellipse);
-  const explicitType = ['rectangle', 'ellipse', 'polygon', 'polyline'].includes(source.type) ? source.type as CollisionShape['type'] : undefined;
+  // Predecessor canonical JSON shapes have direct scalar properties and no Tiled name/class fields.
+  // Standard Tiled type/class fields describe metadata; geometry comes from its shape markers.
+  const legacyProperties = source.properties;
+  const legacyGeometry = source.name === undefined && source.class === undefined && legacyProperties && typeof legacyProperties === 'object' && !Array.isArray(legacyProperties)
+    && Object.values(legacyProperties).every((value) => typeof value === 'string' || typeof value === 'boolean' || typeof value === 'number' && Number.isFinite(value));
+  const explicitType = legacyGeometry && ['rectangle', 'ellipse', 'polygon', 'polyline'].includes(source.type) ? source.type as CollisionShape['type'] : undefined;
   const parsePoints = (value: unknown): Array<{ x: number; y: number }> | undefined => typeof value === 'string' ? value.split(/\s+/).filter(Boolean).map((point) => { const [x, y] = point.split(',').map(Number); return { x, y }; }) : Array.isArray(value) ? value.map((point: any) => ({ x: Number(point.x), y: Number(point.y) })) : undefined;
   return { id: String(source.id ?? createId('collision')), type: explicitType ?? (polygon ? 'polygon' : polyline ? 'polyline' : ellipse ? 'ellipse' : 'rectangle'), x: Number(source.x ?? 0), y: Number(source.y ?? 0), width: Number(source.width ?? 0), height: Number(source.height ?? 0), points: parsePoints(polygon ?? polyline) ?? parsePoints(source.points), properties: { name: String(source.name ?? ''), class: String(source.class ?? (explicitType ? '' : source.type) ?? ''), ...tiledProperties(source.properties) } };
 }
@@ -795,9 +800,13 @@ function parseTiled(bytes: Buffer, extension: string): Record<string, any> {
   if (extension === '.tmj' || extension === '.tsj' || extension === '.json') return safeJson(bytes, 'Tiled document');
   const parser = new XMLParser({
     ignoreAttributes: false, attributeNamePrefix: '', parseAttributeValue: true, parseTagValue: false, trimValues: false,
-    // The declared property type owns conversion; keys and string values retain their exact decoded text.
-    // Returning undefined bypasses automatic attribute conversion while numeric/boolean structural attributes still parse.
-    attributeValueProcessor: (name, value, path) => String(path).endsWith('.property') && (name === 'name' || name === 'value') ? undefined : value,
+    // Property declarations own scalar conversion; object name/class metadata remains exact text.
+    // Returning undefined bypasses conversion while numeric/boolean structural attributes still parse.
+    attributeValueProcessor: (name, value, path) => {
+      const node = String(path);
+      if (node.endsWith('.property') && (name === 'name' || name === 'value') || node.endsWith('.object') && ['name', 'type', 'class'].includes(name)) return undefined;
+      return value;
+    },
   }); const parsed = parser.parse(assertSafeXml(bytes, 'Tiled XML')) as Record<string, any>;
   if (parsed.tileset) return xmlTileset(parsed.tileset);
   const map = parsed.map; if (!map) throw new Error('Tiled XML contains neither a map nor a tileset.');

@@ -803,9 +803,16 @@ function tiledPropertyJson(properties: Record<string, string | number | boolean>
   return Object.entries(properties).map(([name, value]) => ({ name, value, type: typeof value === 'boolean' ? 'bool' : typeof value === 'number' ? (Number.isInteger(value) ? 'int' : 'float') : 'string' }));
 }
 
+function tiledShapeMetadata(properties: Record<string, string | number | boolean>) {
+  const name = Object.hasOwn(properties, 'name') && typeof properties.name === 'string' ? properties.name : '';
+  const className = Object.hasOwn(properties, 'class') && typeof properties.class === 'string' ? properties.class : '';
+  const retained = Object.fromEntries(Object.entries(properties).filter(([key, value]) => !((key === 'name' || key === 'class') && typeof value === 'string')));
+  return { name, className, properties: retained };
+}
+
 function tiledObjectJson(shape: PixelTileset['tiles'][number]['collisions'][number], objectIds: TiledObjectIdAllocator) {
-  const { name, class: className, ...properties } = shape.properties;
-  return { id: objectIds.next(shape.id), name: typeof name === 'string' ? name : '', type: typeof className === 'string' ? className : '', x: shape.x, y: shape.y, width: shape.width ?? 0, height: shape.height ?? 0, ellipse: shape.type === 'ellipse' || undefined, polygon: shape.type === 'polygon' ? shape.points : undefined, polyline: shape.type === 'polyline' ? shape.points : undefined, properties: tiledPropertyJson(properties) };
+  const { name, className, properties } = tiledShapeMetadata(shape.properties);
+  return { id: objectIds.next(shape.id), name, type: className, x: shape.x, y: shape.y, width: shape.width ?? 0, height: shape.height ?? 0, ellipse: shape.type === 'ellipse' || undefined, polygon: shape.type === 'polygon' ? shape.points : undefined, polyline: shape.type === 'polyline' ? shape.points : undefined, properties: tiledPropertyJson(properties) };
 }
 
 function tiledMapObjectJson(object: MapObject, objectIds: TiledObjectIdAllocator) {
@@ -915,9 +922,9 @@ function tiledPropertyXml(properties: Record<string, string | number | boolean>)
 }
 
 function collisionXml(shape: PixelTileset['tiles'][number]['collisions'][number], objectIds: TiledObjectIdAllocator): string {
-  const { name, class: className, ...properties } = shape.properties;
+  const { name, className, properties } = tiledShapeMetadata(shape.properties);
   const geometry = shape.type === 'ellipse' ? '<ellipse/>' : shape.type === 'polygon' || shape.type === 'polyline' ? `<${shape.type} points="${(shape.points ?? []).map((point) => `${point.x},${point.y}`).join(' ')}"/>` : '';
-  return `<object id="${objectIds.next(shape.id)}" name="${xml(typeof name === 'string' ? name : '')}" type="${xml(typeof className === 'string' ? className : '')}" x="${shape.x}" y="${shape.y}" width="${shape.width ?? 0}" height="${shape.height ?? 0}">${geometry}${tiledPropertyXml(properties)}</object>`;
+  return `<object id="${objectIds.next(shape.id)}" name="${xml(name)}" type="${xml(className)}" x="${shape.x}" y="${shape.y}" width="${shape.width ?? 0}" height="${shape.height ?? 0}">${geometry}${tiledPropertyXml(properties)}</object>`;
 }
 
 function mapObjectXml(object: MapObject, objectIds: TiledObjectIdAllocator): string {
