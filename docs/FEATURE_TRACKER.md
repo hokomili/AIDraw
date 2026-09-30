@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Confirmed map-object deletion now restores lost focus to a selected/adjacent survivor or the empty layer, with delayed-snapshot and interruption ownership. All 123 focused checks and fourteen production-panel React Strict Mode/synthetic-DOM cases pass. [September assignment checkpoints](AUTONOMOUS_DEVELOPMENT_2026-09.md) record the four reproduced failures and the corrected removal-blur guard. Native/package/assistive acceptance and feature statuses remain unchanged.
+
 Map-object selection buttons now support Arrow Up/Down and Home/End in displayed authored order, including focus/scroll and protected-layer inspection. All 103 focused checks and fourteen real-React Strict Mode/synthetic-DOM cases pass, with exact canonical bytes and no apply calls. [September checkpoints](AUTONOMOUS_DEVELOPMENT_2026-09.md) record the new route and fixture corrections; feature statuses and native/package/assistive acceptance remain unchanged.
 
 Tile preview Pause now reads the committed displayed frame, correcting four retained-action jumps while preserving queued-frame, mixed-duration and reduced-motion scheduling. All 30 focused checks and eight real-React Strict Mode/synthetic-action cases pass; [September checkpoints](AUTONOMOUS_DEVELOPMENT_2026-09.md) preserve before/final evidence. Native/package/device acceptance and feature statuses remain unchanged.

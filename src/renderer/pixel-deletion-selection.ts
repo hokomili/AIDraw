@@ -6,6 +6,7 @@ interface DeletionHost {
   getState(): DeletionState;
   subscribe(listener: (state: DeletionState) => void): () => void;
   isCurrent(): boolean;
+  onCurrentCommit?(): void;
 }
 
 /** Move selection only after a confirmed deletion still owns the initiating UI choice. */
@@ -24,7 +25,10 @@ export async function applyPixelDeletionSelection(host: DeletionHost, document: 
   const unsubscribe = host.subscribe((state) => { if (!matches(state)) current = false; });
   try {
     const committed = await initial.apply(label, operations, document.id, document.revision);
-    if (committed && selected && removedIds.has(selected) && current && matches(host.getState())) initial.setSelectedEntity(fallback);
+    if (committed && current && matches(host.getState())) {
+      if (selected && removedIds.has(selected)) initial.setSelectedEntity(fallback);
+      host.onCurrentCommit?.();
+    }
     return committed;
   } catch {
     if (scopeMatches(host.getState())) initial.notify('The deletion could not be confirmed. Check the current layers before trying again.', 'warning');
