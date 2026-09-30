@@ -23,3 +23,4 @@ export * from './ordered-dither';
 export * from './svg-path';
 export * from './layer-tree';
 export * from './layer-lifecycle';
+export * from './map-objects';

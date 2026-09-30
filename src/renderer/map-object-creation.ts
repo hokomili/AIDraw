@@ -1,5 +1,6 @@
 import { createId, type CollisionShape, type PixelDocument, type PixelTilemap } from '@aidraw/core';
 import { mapObjectLayerWriteError } from './map-object-editing';
+import { mapObjectReplacementOperation } from '../common/map-object-replacement';
 import type { useEditorStore } from './store';
 
 type CreationState = Pick<ReturnType<typeof useEditorStore.getState>, 'snapshot' | 'selectedEntityIds' | 'selectedTool' | 'apply' | 'notify' | 'setSelectedEntity'>;
@@ -34,7 +35,7 @@ export async function createSelectedMapObject(host: CreationHost, lifetime: MapO
     ...(type === 'polygon' || type === 'polyline' ? { points: [{ x: 0, y: 0 }, { x: map.tileWidth, y: 0 }, { x: map.tileWidth, y: map.tileHeight }, { x: 0, y: map.tileHeight }] } : {}),
     properties: {},
   };
-  const next = structuredClone(map); next.layers[layerId].objects = [...(next.layers[layerId].objects ?? []), object];
+  const objects = [...(layer.objects ?? []), object];
   const selection = initial.selectedEntityIds; const tool = initial.selectedTool;
   const matches = (state: CreationState) => scopeMatches(state) && state.selectedEntityIds === selection && state.selectedTool === tool
     && (state.snapshot?.activeDocument?.revision === document.revision || state.snapshot?.activeDocument?.revision === document.revision + 1);
@@ -43,7 +44,7 @@ export async function createSelectedMapObject(host: CreationHost, lifetime: MapO
   lifetime.retire = () => { owned = false; unsubscribe(); };
   lifetime.pending = true;
   try {
-    const committed = await initial.apply('Add map object', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: map.revision }], document.id, document.revision);
+    const committed = await initial.apply('Add map object', [mapObjectReplacementOperation(map, layerId, objects)], document.id, document.revision);
     if (committed && owned && matches(host.getState())) initial.setSelectedEntity(object.id);
     return committed;
   } catch {

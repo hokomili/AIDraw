@@ -214,6 +214,9 @@ function addOperationTargets(document: AIDrawDocument, operation: CanvasOperatio
     case 'pixel.layer.delete':
       add(targets, `pixel:asset:${operation.assetId}`);
       return;
+    case 'pixel.tilemap.objects.replace':
+      add(targets, `pixel:asset:${operation.mapId}`);
+      return;
     case 'pixel.frame.move':
       add(targets, `pixel:asset:${operation.spriteId}:frame-order`);
       add(targets, `pixel:asset:${operation.spriteId}:tag-ranges`);

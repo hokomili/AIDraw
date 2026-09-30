@@ -264,6 +264,7 @@ import {
 } from "../common/shortcut-preferences";
 import { requireWritableTileObject, TILE_OBJECT_ALIGNMENT_OPTIONS } from "../common/tile-object-authoring";
 import { mapObjectLayerWriteError } from "./map-object-editing";
+import { mapObjectReplacementOperation } from "../common/map-object-replacement";
 import { MapObjectTypeSelect } from "./components/MapObjectTypeSelect";
 import {
   MAX_INSPECTOR_EXPANDED_WIDTH,
@@ -4228,6 +4229,7 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
       }
       const error = mapObjectLayerWriteError(asset, layer.id);
       if (error) { notify(error, "warning"); return; }
+      if (fields.length === 1) return apply(label, [mapObjectReplacementOperation(asset, layer.id, (patch as Partial<TilemapLayer>).objects!)], document.id, document.revision);
     }
     const next = structuredClone(asset);
     if (next.type === "sprite" && layer.id in next.layers)
@@ -4343,10 +4345,7 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
     try { current = requireWritableTileObject(asset, selectedLayer.id, object.id); }
     catch (error) { notify(error instanceof Error ? error.message : "This object layer is not writable.", "warning"); return; }
     if (object.gid !== current.gid || object.type !== current.type) { notify("Tile-object identity changed before the edit; re-select it and try again.", "warning"); return; }
-    const next = structuredClone(asset); const layer = next.layers[selectedLayer.id];
-    if (layer?.type !== "object") { notify("That tile-object layer no longer exists. Re-select it and try again.", "warning"); return; }
-    layer.objects = (layer.objects ?? []).map((entry) => entry.id === object.id ? object : entry);
-    return updateAsset(next, label);
+    return updateLayer(selectedLayer, { objects: (selectedLayer.objects ?? []).map((entry) => entry.id === object.id ? object : entry) }, label);
   };
   const deleteMapObject = (object: MapObject, button?: HTMLButtonElement) => {
     if (asset.type !== "tilemap" || selectedLayer?.type !== "object") return;
@@ -4356,10 +4355,9 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
       try { requireWritableTileObject(asset, selectedLayer.id, object.id); }
       catch (error) { notify(error instanceof Error ? error.message : "This tile object is not writable.", "warning"); return; }
     }
-    const next = structuredClone(asset);
-    next.layers[selectedLayer.id].objects = (selectedLayer.objects ?? []).filter((entry) => entry.id !== object.id);
+    const objects = (selectedLayer.objects ?? []).filter((entry) => entry.id !== object.id);
     const completion = button ? prepareMapObjectDeletionFocus(selectedLayer.id, object.id, button) : undefined;
-    return deleteAssetSelection(next, "Delete map object", new Set([object.id]), selectedLayer.id, undefined, completion).finally(() => completion?.dispose());
+    return deleteAssetSelection(asset, "Delete map object", new Set([object.id]), selectedLayer.id, [mapObjectReplacementOperation(asset, selectedLayer.id, objects)], completion).finally(() => completion?.dispose());
   };
   const selectMapObject = (objectId: string) => {
     if (!deletionLifetime.current.mounted || asset.type !== "tilemap" || selectedLayer?.type !== "object") return;

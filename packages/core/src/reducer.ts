@@ -10,7 +10,7 @@ import type {
   PixelTilemap,
 } from './model';
 import type { CanvasOperation, CanvasTransaction, PixelLayerMetadataChanges, PixelSpriteDependencyGuard } from './operations';
-import { CanvasOperationSchema, PixelLayerInputSchema, TilemapLayerInputSchema, PixelLayerMetadataChangesInputSchema } from './schemas';
+import { CanvasOperationSchema, PixelLayerInputSchema, TilemapLayerInputSchema, PixelLayerMetadataChangesInputSchema, MapObjectsInputSchema } from './schemas';
 import { TransactionConflictError } from './operations';
 import { generatedTransactionLabel } from './transaction-label';
 import { createId, nowIso } from './ids';
@@ -20,6 +20,7 @@ import { materializePixelCelDependents, movePixelFrameTimeline, planPixelAnimati
 import { inspectEditableSvgPathData } from './svg-path';
 import { applyLayerTreeMove, planLayerTreeMove } from './layer-tree';
 import { planPixelLayerDeletion } from './layer-lifecycle';
+import { requireWritableMapObjectLayer } from './map-objects';
 import {
   assertPaletteIndicesExist,
   assertPixelFramePaletteOverride,
@@ -798,6 +799,19 @@ function applyOperation(
       return previousAsset ? { kind: 'pixel.asset.replace', asset: previousAsset, expectedRevision: asset.revision }
         : { kind: 'pixel.layer.move', assetId: asset.id, layerId: operation.layerId, parentId: previousParentId, index: previousIndex, expectedRevision: asset.revision };
     }
+    case 'pixel.tilemap.objects.replace': {
+      CanvasOperationSchema.parse(operation);
+      const pixel = requirePixel(document, operationIndex);
+      if (!Object.hasOwn(pixel.pixelAssets, operation.mapId) || pixel.pixelAssets[operation.mapId].type !== 'tilemap') throw new Error('Map objects require a tilemap');
+      const map = pixel.pixelAssets[operation.mapId] as PixelTilemap;
+      assertRevision(map, operation.expectedRevision, operationIndex);
+      const layer = requireWritableMapObjectLayer(map, operation.layerId);
+      // This delta must have an exact inverse inside the same strict input envelope.
+      MapObjectsInputSchema.parse(layer.objects);
+      const previous = structuredClone(layer.objects!);
+      layer.objects = structuredClone(operation.objects); touch(map, timestamp);
+      return { kind: 'pixel.tilemap.objects.replace', mapId: map.id, layerId: operation.layerId, objects: previous, expectedRevision: map.revision };
+    }
     case 'pixel.frames.timing.replace': {
       const pixel = requirePixel(document, operationIndex);
       const sprite = pixel.pixelAssets[operation.spriteId];
@@ -997,6 +1011,9 @@ function inverseWithCurrentRevision(document: AIDrawDocument, operation: CanvasO
     const asset = document.pixelAssets[value.assetId]; return asset?.type === 'sprite' || asset?.type === 'tilemap' ? { ...value, expectedRevision: asset.revision } : value;
   }
   if (value.kind === 'pixel.asset.delete') return { ...value, expectedRevision: document.pixelAssets[value.assetId]?.revision };
+  if (value.kind === 'pixel.tilemap.objects.replace') {
+    const asset = document.pixelAssets[value.mapId]; return asset?.type === 'tilemap' ? { ...value, expectedRevision: asset.revision } : value;
+  }
   if (value.kind === 'pixel.cel.set' || value.kind === 'pixel.cel.region') {
     const asset = document.pixelAssets[value.spriteId]; return { ...value, expectedRevision: asset?.type === 'sprite' ? asset.cels[value.celId]?.revision : undefined };
   }

@@ -47,6 +47,7 @@ const OperationKindSchema = z.enum([
   'pixel.layer.move',
   'pixel.layer.add',
   'pixel.layer.delete',
+  'pixel.tilemap.objects.replace',
   'pixel.frames.timing.replace',
   'pixel.frame.delete',
   'pixel.asset.add',
@@ -906,7 +907,7 @@ const TileMapObjectInputSchema = z.object({
   className: z.string().max(200),
   properties: PropertiesInputSchema,
 }).strict();
-const MapObjectsInputSchema = z.array(z.union([CollisionShapeInputSchema, TileMapObjectInputSchema])).max(100_000)
+export const MapObjectsInputSchema = z.array(z.union([CollisionShapeInputSchema, TileMapObjectInputSchema])).max(100_000)
   .superRefine((objects, context) => validateUniqueStringIds(objects, context, 'Map object IDs must be unique'));
 const TileDefinitionInputSchema = z.object({
   id: FiniteNumberSchema.int().nonnegative(),
@@ -1207,6 +1208,7 @@ const TargetedOperationSchemas: Record<z.infer<typeof OperationKindSchema>, z.Zo
   'pixel.layer.move': z.object({ kind: z.literal('pixel.layer.move'), assetId: IdSchema, layerId: IdSchema, parentId: IdSchema.optional(), index: z.number().int().nonnegative().optional(), expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.layer.add': z.object({ kind: z.literal('pixel.layer.add'), assetId: IdSchema, layer: z.union([PixelLayerInputSchema, TilemapLayerInputSchema]), cels: z.array(CelInputSchema).max(10_000), index: z.number().int().nonnegative().optional(), expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.layer.delete': z.object({ kind: z.literal('pixel.layer.delete'), assetId: IdSchema, layerId: IdSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
+  'pixel.tilemap.objects.replace': z.object({ kind: z.literal('pixel.tilemap.objects.replace'), mapId: IdSchema, layerId: IdSchema, objects: MapObjectsInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.frames.timing.replace': z.object({
     kind: z.literal('pixel.frames.timing.replace'),
     spriteId: IdSchema,

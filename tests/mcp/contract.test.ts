@@ -260,6 +260,42 @@ describe('authenticated stateful MCP contract', () => {
     } finally { await documents.flushRecovery(); }
   });
 
+  it.each([false, true])('serves compact map object arrays in a nested layer %s with exact retry/history and admission locks', async (nested) => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-objects-')); temporaryPaths.push(root); const traces = new TransactionTraceStore(join(root, 'traces')); const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test', traces);
+    const document = createPixelDocument('tilemap'); const map = document.pixelAssets[document.activeAssetId]; if (map.type !== 'tilemap') throw new Error('Expected map'); const tile = map.layers[map.layerIds[0]];
+    const shape = { id: 'shape', type: 'rectangle' as const, x: -2, y: 4, width: 12, height: 16, properties: { exact: '入口', flag: false, n: 0 } }; const layer = { ...structuredClone(tile), id: 'objects', type: 'object' as const, objects: [shape] }; delete layer.chunks;
+    map.layers[layer.id] = layer; map.layerIds.push(layer.id);
+    if (nested) { const group = { ...structuredClone(tile), id: 'group', type: 'group' as const, childIds: [layer.id] }; delete group.chunks; map.layers[group.id] = group; layer.parentId = group.id; map.layerIds = [tile.id, group.id]; }
+    const source = createPixelSprite('Source', 16, 16); const tileset = createPixelTileset('Tiles', source.id, 16, 16, 1, 1); document.assetIds.push(source.id, tileset.id); document.pixelAssets[source.id] = source; document.pixelAssets[tileset.id] = tileset; map.tilesetIds = [tileset.id];
+    map.width = 704; map.height = 704; const bytes = Buffer.alloc(4096); for (let i = 0; i < 1024; i++) bytes.writeUInt32LE(1, i * 4); const data = bytes.toString('base64'); for (let y = 0; y < 22; y++) for (let x = 0; x < 22; x++) tile.chunks![`${x},${y}`] = { x: x * 32, y: y * 32, width: 32, height: 32, data };
+    documents.addDocument(document); const host = new McpHost(documents, 'test', join(root, 'port.json')); hosts.push(host); const started = await host.start('map-object-test-token'); const client = await initializeClient(started.url, 'map-object-test-token', 'Map object client'); let sequence = 2;
+    const observed = () => { const current = documents.getDocument(document.id)!; if (current.kind !== 'pixel') throw new Error('Expected pixel'); const asset = current.pixelAssets[map.id]; if (asset.type !== 'tilemap') throw new Error('Expected map'); return asset; };
+    try {
+      const index = await callTool(started.url, client.headers, sequence++, 'aidraw_help', { topic: 'operations' }); expect((index.operationKinds as string[]).filter((name) => name === 'pixel.tilemap.objects.replace')).toHaveLength(1);
+      const help = await callTool(started.url, client.headers, sequence++, 'aidraw_help', { topic: 'operations', operation: 'pixel.tilemap.objects.replace' }); const detail = help.operation as { inputSchema: DiscoverySchema; preconditions: string[] };
+      expect(detail.inputSchema).toMatchObject({ additionalProperties: false, required: expect.arrayContaining(['kind', 'mapId', 'layerId', 'objects', 'expectedRevision']) }); expect(detail.preconditions.join(' ')).toContain('asset-wide'); expect(detail.preconditions.join(' ')).toContain('strict object input envelope');
+      const validate = new Ajv2020({ strict: false }).compile(detail.inputSchema as object); const operation = { kind: 'pixel.tilemap.objects.replace', mapId: map.id, layerId: layer.id, objects: [{ ...shape, x: 24 }, { id: 'tile-object', type: 'tile', gid: 0xa0000017, x: 3, y: 5, width: 16, height: 16, rotation: 17, name: 'Tile', className: 'Marker', properties: { typed: true } }], expectedRevision: map.revision };
+      expect(validate(operation)).toBe(true); for (const bad of [{ ...operation, expectedRevision: undefined }, { ...operation, chunks: {} }]) expect(validate(bad)).toBe(false);
+      const request = { documentId: document.id, clientOperationId: 'map-object-delta', label: 'Edit map objects', operations: [operation], playback: { mode: 'animated', speed: 4 } };
+      expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', request)).status).toBe('committed'); const changed = observed(); expect(changed.layers).toEqual({ ...map.layers, [layer.id]: { ...layer, objects: operation.objects } });
+      expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', request)).status).toBe('duplicate'); const beforeInvalid = documents.getDocument(document.id)!;
+      expect((await callToolMessage(started.url, client.headers, sequence++, 'canvas_apply', { ...request, clientOperationId: 'invalid', operations: [{ ...operation, chunks: {} }] })).result?.isError).toBe(true); expect(documents.getDocument(document.id)).toEqual(beforeInvalid);
+      expect((await callToolMessage(started.url, client.headers, sequence++, 'canvas_apply', { ...request, clientOperationId: 'invalid-geometry', operations: [{ ...operation, objects: [{ ...shape, width: undefined }], expectedRevision: observed().revision }] })).result?.isError).toBe(true); expect(documents.getDocument(document.id)).toEqual(beforeInvalid);
+      expect((await callTool(started.url, client.headers, sequence++, 'history_manage', { action: 'undo', documentId: document.id })).status).toBe('committed'); expect(observed().layers).toEqual(map.layers);
+      expect((await callTool(started.url, client.headers, sequence++, 'history_manage', { action: 'redo', documentId: document.id })).status).toBe('committed'); expect(observed().layers).toEqual(changed.layers);
+      for (const scope of ['asset', 'layer', 'region'] as const) {
+        const lock = documents.acquireLock(scope === 'region' ? { documentId: document.id, region: { kind: 'tile', assetId: map.id, x: 0, y: 0, width: 2, height: 2 } } : { documentId: document.id, objectIds: [scope === 'asset' ? map.id : layer.id] });
+        const blocked = { ...request, clientOperationId: `locked-objects-${scope}`, operations: [{ ...operation, objects: scope === 'layer' ? [] : operation.objects, expectedRevision: observed().revision }], playback: { mode: 'instant', speed: 1 } }; const before = documents.getDocument(document.id)!;
+        expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', blocked)).status).toBe('locked'); expect(documents.getDocument(document.id)).toEqual(before); documents.releaseLock(lock.lockId!);
+        expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', blocked)).status).toBe('committed'); expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', blocked)).status).toBe('duplicate');
+      }
+      const protect = { kind: 'pixel.layer.metadata.replace' as const, assetId: map.id, layerId: nested ? 'group' : layer.id, changes: { visible: false }, expectedRevision: observed().revision };
+      expect((await documents.apply({ id: createId('tx'), clientOperationId: createId('op'), documentId: document.id, actor: HUMAN_ACTOR, label: 'Protect object ancestry', createdAt: nowIso(), operations: [protect] })).status).toBe('committed'); const protectedDocument = documents.getDocument(document.id)!;
+      expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', { ...request, clientOperationId: 'hidden-objects', operations: [{ ...operation, expectedRevision: observed().revision }], playback: { mode: 'instant', speed: 1 } })).status).toBe('conflict'); expect(documents.getDocument(document.id)).toEqual(protectedDocument);
+      const trace = await traces.list(document.id); expect(trace).toHaveLength(7); expect(trace.every((entry) => Buffer.byteLength(JSON.stringify(entry.transaction)) < 2000)).toBe(true);
+    } finally { await documents.flushRecovery(); }
+  });
+
   it('serves compact animation tag deltas and existing semantic routes on large artwork with exact retry', async () => {
     const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-tag-metadata-')); temporaryPaths.push(root);
     const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test'); const document = createPixelDocument('sprite');

@@ -36,7 +36,7 @@ describe('map object creation and selection ownership', () => {
     expect(((applyTransaction(undone.document, undone.inverse).document as PixelDocument).pixelAssets[map.id] as PixelTilemap).layers).toEqual(map.layers);
   });
   it('selects a confirmed object even when its snapshot notification follows the reply', async () => {
-    const f = fixture(); const pending = f.run(); const id = (f.apply.mock.calls[0][1][0].asset as PixelTilemap).layers[f.layer.id].objects![1].id;
+    const f = fixture(); const pending = f.run(); const id = f.apply.mock.calls[0][1][0].objects[1].id;
     f.resolve(true); await pending; expect(f.state.setSelectedEntity).toHaveBeenCalledExactlyOnceWith(id); expect(f.state.snapshot.activeDocument).toBe(f.document);
   });
   it.each(['selection', 'selection round trip', 'tool', 'document', 'asset', 'later revision', 'unmount'])('preserves newer UI intent after %s', async (condition) => {

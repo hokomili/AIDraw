@@ -10,6 +10,7 @@ import { DocumentService } from '@main/document-service';
 import { RecoveryJournal } from '@main/journal';
 import { MAX_TRANSACTION_SERIALIZED_BYTES } from '../../src/common/transaction-limits';
 import { mapObjectLayerWriteError } from '../../src/renderer/map-object-editing';
+import { mapObjectReplacementOperation } from '../../src/common/map-object-replacement';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -38,7 +39,7 @@ function fixture(kind: 'sprite' | 'tilemap', large = true) {
   return { document, asset, layer };
 }
 function actions(document: PixelDocument, apply: unknown) {
-  const asset = document.pixelAssets[document.activeAssetId]; const context: Record<string, unknown> = { document, asset, apply, structuredClone, notify: vi.fn(), useEditorStore: { getState: () => ({ snapshot: { activeDocument: document } }) }, mapObjectLayerWriteError };
+  const asset = document.pixelAssets[document.activeAssetId]; const context: Record<string, unknown> = { document, asset, apply, structuredClone, notify: vi.fn(), useEditorStore: { getState: () => ({ snapshot: { activeDocument: document } }) }, mapObjectLayerWriteError, mapObjectReplacementOperation };
   context.updateAsset = callback('updateAsset', context);
   return callback('updateLayer', context);
 }
@@ -81,7 +82,7 @@ describe('production pixel layer metadata submission', () => {
     const f = fixture('tilemap', false); const apply = vi.fn(async () => true);
     if ('objects' in patch && f.asset.type === 'tilemap') { const layer = f.asset.layers[f.layer.id]; layer.type = 'object'; delete layer.chunks; layer.objects = []; }
     await expect(actions(f.document, apply)(f.layer, patch, 'Existing layer edit')).resolves.toBe(true);
-    const operation = 'objects' in patch ? { kind: 'pixel.asset.replace', asset: { ...f.asset, layers: { ...f.asset.layers, [f.layer.id]: { ...f.layer, ...patch } } }, expectedRevision: f.asset.revision } : { kind: 'pixel.layer.metadata.replace', assetId: f.asset.id, layerId: f.layer.id, changes: patch, expectedRevision: f.asset.revision };
+    const operation = 'objects' in patch ? { kind: 'pixel.tilemap.objects.replace', mapId: f.asset.id, layerId: f.layer.id, objects: patch.objects, expectedRevision: f.asset.revision } : { kind: 'pixel.layer.metadata.replace', assetId: f.asset.id, layerId: f.layer.id, changes: patch, expectedRevision: f.asset.revision };
     expect(apply).toHaveBeenCalledExactlyOnceWith('Existing layer edit', [operation], f.document.id, f.document.revision);
   });
 });

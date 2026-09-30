@@ -1142,10 +1142,11 @@ export class DocumentService extends EventEmitter {
 
   private operationTouchesLock(operation: CanvasOperation, lock: HumanLock): boolean {
     if (operation.kind === 'pixel.layer.metadata.replace' && (lock.objectIds?.includes(operation.assetId) || lock.objectIds?.includes(operation.layerId) || lock.region?.assetId === operation.assetId)) return true;
-    if (operation.kind === 'pixel.layer.move' || operation.kind === 'pixel.layer.add' || operation.kind === 'pixel.layer.delete') {
-      if (lock.objectIds?.includes(operation.assetId) || lock.region?.assetId === operation.assetId) return true;
+    if (operation.kind === 'pixel.layer.move' || operation.kind === 'pixel.layer.add' || operation.kind === 'pixel.layer.delete' || operation.kind === 'pixel.tilemap.objects.replace') {
+      const assetId = operation.kind === 'pixel.tilemap.objects.replace' ? operation.mapId : operation.assetId;
+      if (lock.objectIds?.includes(assetId) || lock.region?.assetId === assetId) return true;
       const current = this.documents.get(lock.documentId);
-      const asset = current?.kind === 'pixel' ? current.pixelAssets[operation.assetId] : undefined;
+      const asset = current?.kind === 'pixel' ? current.pixelAssets[assetId] : undefined;
       if ((asset?.type === 'sprite' || asset?.type === 'tilemap') && lock.objectIds?.some((id) => Object.hasOwn(asset.layers, id))) return true;
     }
     // Timeline/palette edits can invalidate a held sprite gesture's document revision even

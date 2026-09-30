@@ -38,7 +38,7 @@ With a sprite or map layer name focused, Up/Down selects the adjacent displayed 
 
 With an illustration layer or object name focused, Up/Down selects the adjacent displayed row and Home/End selects the first/last. Collapsed and filtered rows are skipped. Left collapses or selects the parent; Right expands or selects the first displayed child. Filter results stay expanded. F2 still renames the focused object.
 
-Map and tileset collision controls offer only shape conversions supported by the existing geometry. Create a new shape when another outline is needed. Object editing requires visible, unlocked layers and parent groups.
+Map and tileset collision controls offer only shape conversions supported by the existing geometry. Create a new shape when another outline is needed. Object editing requires visible, unlocked layers and parent groups. Geometry, properties, shape creation and object deletion work on maps with large tile artwork without resending those tiles. Large object collections and legacy restoration retain their existing limits.
 
 From a focused map-object selection button, use Arrow Up/Down or Home/End to select and reveal another object. Enter/Space also selects the focused object, including objects on protected layers for inspection. After a confirmed Delete, keyboard focus returns to a surviving object or the empty layer while that action still owns focus.
 

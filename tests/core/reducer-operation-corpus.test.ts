@@ -335,6 +335,11 @@ const scenarios = {
     const { document, sprite } = spriteDocument(); const duplicate = installSecondFrame(sprite);
     return { document, operation: { kind: 'pixel.frame.delete', spriteId: sprite.id, frameId: duplicate.frame.id, expectedRevision: sprite.revision } };
   },
+  'pixel.tilemap.objects.replace': () => {
+    const document = createPixelDocument('tilemap'); const map = document.pixelAssets[document.activeAssetId]; if (map.type !== 'tilemap') throw new Error('Expected map');
+    const layer = { ...map.layers[map.layerIds[0]], id: 'objects', type: 'object' as const, objects: [] }; delete layer.chunks; map.layers[layer.id] = layer; map.layerIds.push(layer.id);
+    return { document, operation: { kind: 'pixel.tilemap.objects.replace', mapId: map.id, layerId: layer.id, objects: [{ id: 'rectangle', type: 'rectangle', x: 1, y: 2, width: 3, height: 4, properties: {} }], expectedRevision: map.revision } };
+  },
   'pixel.asset.add': () => ({ document: createPixelDocument('project'), operation: { kind: 'pixel.asset.add', asset: createPixelTilemap('Added map'), index: 0 } }),
   'pixel.asset.replace': () => {
     const { document, sprite } = spriteDocument();

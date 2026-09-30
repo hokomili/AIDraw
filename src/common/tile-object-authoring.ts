@@ -1,5 +1,6 @@
 import {
   encodeTiledGid,
+  requireWritableMapObjectLayer,
   isImageCollectionTileset,
   resolveTilesetForGid,
   tilesetLocalIdSpan,
@@ -9,7 +10,6 @@ import {
   type PixelTileset,
   type TileMapObject,
   type TileObjectAlignment,
-  type TilemapLayer,
 } from '@aidraw/core';
 import { MAX_TILED_OBJECTS } from './tiled-resource-policy';
 import { imageCollectionSourceDependencyGuards } from './image-collection-authoring';
@@ -102,24 +102,7 @@ function validateProperties(properties: Record<string, TileObjectPropertyValue>)
  * visible and unlocked. This prevents placement/edit controls from silently
  * redirecting to another layer when the selected destination is not writable.
  */
-export function requireWritableTileObjectLayer(map: PixelTilemap, layerId: string): TilemapLayer {
-  const layer = map.layers[layerId];
-  if (!layer) throw new Error(`Object layer ${layerId} no longer exists.`);
-  if (layer.type !== 'object') throw new Error(`Layer ${layerId} is not an object layer.`);
-  const visited = new Set<string>();
-  let current: TilemapLayer | undefined = layer;
-  while (current) {
-    if (visited.has(current.id)) throw new Error(`Layer ${layerId} has a cyclic group ancestry.`);
-    visited.add(current.id);
-    if (!current.visible) throw new Error(`Layer “${current.name}” is hidden. Show it before editing tile objects.`);
-    if (current.locked) throw new Error(`Layer “${current.name}” is locked. Unlock it before editing tile objects.`);
-    if (!current.parentId) break;
-    current = map.layers[current.parentId];
-    if (!current) throw new Error(`Layer ${layerId} references a missing parent group.`);
-    if (current.type !== 'group') throw new Error(`Layer ${layerId} has a non-group parent.`);
-  }
-  return layer;
-}
+export const requireWritableTileObjectLayer = requireWritableMapObjectLayer;
 
 export function requireWritableTileObject(map: PixelTilemap, layerId: string, objectId: string): TileMapObject {
   const layer = requireWritableTileObjectLayer(map, layerId);
