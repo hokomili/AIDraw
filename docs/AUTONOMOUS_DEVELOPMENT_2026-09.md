@@ -128,6 +128,14 @@ All 36 focused confirmation, inspector and source-wiring checks pass; nineteen a
 
 Fresh `tile-object-protection-source*` and `check-tile-object-protection-source.mjs` exercise all nineteen cases with production inspector JSX and real React hooks in headless Chrome. Blocked retained callbacks cause no render, error or commit; source updates retain the original callback/GID/property snapshot for a deliberate resumed attempt, refusal preserves drafts, and unmounted handlers remain inert. Field/property confirmations clear only their own draft while disabled. The report has zero component errors and zero external renderer requests. The predecessor failure report remains at `tile-object-protection-before.json`. This is source/synthetic-callback lifecycle evidence, not native input, package, assistive, device or release acceptance. Layout and canonical/MCP/document contracts are unchanged; no package was required.
 
+## Latest workspace preferences on inspector actions
+
+Eight retained-callback regressions fail at predecessor `6046df3`; two fresh-callback controls pass. Resize previously saved the render-captured collapse and Map setup choices along with its new width. Reset similarly restored an older Map setup choice. The App callbacks now read current workspace preferences immediately before their complete save, modifying only the intended inspector fields. Reset still restores the default expanded inspector and width; the current Map setup choice survives. The complete version-two preference, migration, serialized storage, validation, focus routes and layout remain unchanged.
+
+All 58 focused checks pass across ten new production-callback/renderer-store/preference-file cases, three inspector component/session/wiring cases, six common layout cases, four main persistence cases and thirty-five existing renderer-store cases. New comparisons cover both disclosure directions, collapse states, callbacks while earlier saves are queued, explicit save refusal, complete version-two file contents and fresh-store restart. Existing persistence coverage retains predecessor migration, invalid-file preservation, serialized failure/retry, canonical/native/archive/export invariance. Typecheck, warning-free targeted lint, portability and diff checks pass. Before/after JSON results remain at `test-results/autonomous-development-20260930/workspace-layout-actions-{before,after}.json`.
+
+This is focused source/store/local-file evidence, not native resize, physical keyboard, package, assistive, device or release acceptance. No layout changed and no package was required.
+
 ## Current continuation
 
 Continue focused workspace/map and animation authoring review from this checkpoint. Do not repeat the passed timing check set without a relevant source change or unresolved concern. Native and pre-RC acceptance remain deferred; no release action follows from this source checkpoint.

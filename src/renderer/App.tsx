@@ -6656,7 +6656,6 @@ export function App() {
   const toast = useEditorStore((state) => state.toast);
   const canvasAnimation = useEditorStore((state) => state.canvasAnimation);
   const workspaceLayoutPreferences = useEditorStore((state) => state.workspaceLayoutPreferences);
-  const setWorkspaceLayoutPreferences = useEditorStore((state) => state.setWorkspaceLayoutPreferences);
   const shortcutPreferences = useEditorStore((state) => state.shortcutPreferences);
   const setShortcutPreferences = useEditorStore((state) => state.setShortcutPreferences);
   const [shortcutReferenceOpen, setShortcutReferenceOpen] = useState(false);
@@ -6870,13 +6869,17 @@ export function App() {
         maximumEffectiveWidth={maximumShownInspectorWidth}
         onResizePreview={setInspectorResizePreview}
         onResizeCancel={cancelInspectorResize}
-        onResizeCommit={(inspectorExpandedWidth) => setWorkspaceLayoutPreferences({
-          ...workspaceLayoutPreferences,
-          inspectorExpandedWidth,
-        })}
+        onResizeCommit={(inspectorExpandedWidth) => {
+          const state = useEditorStore.getState();
+          state.setWorkspaceLayoutPreferences({
+            ...state.workspaceLayoutPreferences,
+            inspectorExpandedWidth,
+          });
+        }}
         onResetLayout={() => {
           cancelInspectorResize();
-          setWorkspaceLayoutPreferences(resetInspectorLayoutPreferences(workspaceLayoutPreferences));
+          const state = useEditorStore.getState();
+          state.setWorkspaceLayoutPreferences(resetInspectorLayoutPreferences(state.workspaceLayoutPreferences));
         }}
       />
       <StatusBar document={document} />

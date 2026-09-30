@@ -84,7 +84,7 @@ describe('customizable inspector workspace and context disclosure', () => {
     expect(app).toContain('focusInspectorToggle()');
     expect(app).toContain('effectiveInspectorWidth(requestedInspectorWidth, viewportWidth)');
     expect(app).toContain('effectiveInspectorWidth(MAX_INSPECTOR_EXPANDED_WIDTH, viewportWidth)');
-    expect(app).toContain('setWorkspaceLayoutPreferences(resetInspectorLayoutPreferences(workspaceLayoutPreferences))');
+    expect(app).toContain('state.setWorkspaceLayoutPreferences(resetInspectorLayoutPreferences(state.workspaceLayoutPreferences))');
     expect(app).toContain('expanded={mapSetupExpanded}');
     expect(app).toContain('inspectorExpandedWidth,');
     expect(app).toContain('savedWidth={workspaceLayoutPreferences.inspectorExpandedWidth}');
