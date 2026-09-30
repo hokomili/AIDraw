@@ -266,6 +266,7 @@ import {
 import { requireWritableTileObject, TILE_OBJECT_ALIGNMENT_OPTIONS } from "../common/tile-object-authoring";
 import { mapObjectLayerWriteError } from "./map-object-editing";
 import { mapObjectReplacementOperation } from "../common/map-object-replacement";
+import { mapPropertyReplacementOperation } from "../common/map-property-replacement";
 import { MapObjectTypeSelect } from "./components/MapObjectTypeSelect";
 import {
   MAX_INSPECTOR_EXPANDED_WIDTH,
@@ -4448,7 +4449,7 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
           valueDraft={mapPropertyValue}
           onNameDraftChange={setMapPropertyName}
           onValueDraftChange={setMapPropertyValue}
-          onChange={(properties, action) => updateAsset({ ...asset, properties }, action === "set" ? "Set map property" : "Delete map property")}
+          onChange={(properties, action) => apply(action === "set" ? "Set map property" : "Delete map property", [mapPropertyReplacementOperation(asset, properties)], document.id, document.revision)}
         />
       </div></MapSetupDisclosure>}
       <div className="panel-list layer-list">

@@ -31,7 +31,7 @@ const CANONICAL_PIXEL_OPERATION_KINDS = new Set([
   'pixel.palette.replace', 'pixel.palette.reorder', 'pixel.palette-cycles.replace', 'pixel.stamps.replace',
   'pixel.tile-stamps.replace', 'pixel.bitmap-fonts.replace', 'pixel.conversion.replace', 'pixel.links.replace',
   'pixel.active-asset.set', 'pixel.frame.add', 'pixel.frame.replace', 'pixel.frame.move', 'pixel.frame.palette.replace', 'pixel.animation.tag.replace', 'pixel.layer.metadata.replace', 'pixel.layer.move', 'pixel.layer.add', 'pixel.layer.delete', 'pixel.tilemap.objects.replace', 'pixel.frames.timing.replace', 'pixel.frame.delete', 'pixel.asset.add',
-  'pixel.asset.replace', 'pixel.asset.delete', 'pixel.cel.set', 'pixel.cel.region', 'pixel.cels.content.replace', 'pixel.tilemap.set', 'pixel.tilemap.region',
+  'pixel.asset.replace', 'pixel.asset.delete', 'pixel.cel.set', 'pixel.cel.region', 'pixel.cels.content.replace', 'pixel.tilemap.properties.replace', 'pixel.tilemap.set', 'pixel.tilemap.region',
 ]);
 
 function requiresExclusiveSemanticAdmission(kind: unknown): boolean {

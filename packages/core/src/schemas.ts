@@ -48,6 +48,7 @@ const OperationKindSchema = z.enum([
   'pixel.layer.add',
   'pixel.layer.delete',
   'pixel.tilemap.objects.replace',
+  'pixel.tilemap.properties.replace',
   'pixel.cels.content.replace',
   'pixel.frames.timing.replace',
   'pixel.frame.delete',
@@ -706,7 +707,7 @@ const PropertiesRecordInputSchema = z.record(z.string(), PropertyValueInputSchem
 const PropertiesInputJsonSchema = z.toJSONSchema(PropertiesRecordInputSchema, { io: 'input' });
 delete PropertiesInputJsonSchema.$schema;
 // Zod records omit __proto__. Scalar metadata must retain that own key without invoking a prototype setter.
-const PropertiesInputSchema = z.unknown().superRefine((value, context) => {
+export const PropertiesInputSchema = z.unknown().superRefine((value, context) => {
   const parsed = PropertiesRecordInputSchema.safeParse(value);
   if (!parsed.success) { for (const issue of parsed.error.issues) context.addIssue({ code: 'custom', path: issue.path, message: issue.message }); return; }
   const source = value as Record<string, unknown>;
@@ -1214,6 +1215,7 @@ const TargetedOperationSchemas: Record<z.infer<typeof OperationKindSchema>, z.Zo
   'pixel.layer.add': z.object({ kind: z.literal('pixel.layer.add'), assetId: IdSchema, layer: z.union([PixelLayerInputSchema, TilemapLayerInputSchema]), cels: z.array(CelInputSchema).max(10_000), index: z.number().int().nonnegative().optional(), expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.layer.delete': z.object({ kind: z.literal('pixel.layer.delete'), assetId: IdSchema, layerId: IdSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.tilemap.objects.replace': z.object({ kind: z.literal('pixel.tilemap.objects.replace'), mapId: IdSchema, layerId: IdSchema, objects: MapObjectsInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
+  'pixel.tilemap.properties.replace': z.object({ kind: z.literal('pixel.tilemap.properties.replace'), mapId: IdSchema, properties: PropertiesInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.cels.content.replace': z.object({ kind: z.literal('pixel.cels.content.replace'), spriteId: IdSchema, cels: PixelCelContentsInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.frames.timing.replace': z.object({
     kind: z.literal('pixel.frames.timing.replace'),

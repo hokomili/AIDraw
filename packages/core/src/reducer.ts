@@ -10,7 +10,7 @@ import type {
   PixelTilemap,
 } from './model';
 import type { CanvasOperation, CanvasTransaction, PixelLayerMetadataChanges, PixelSpriteDependencyGuard } from './operations';
-import { CanvasOperationSchema, PixelLayerInputSchema, TilemapLayerInputSchema, PixelLayerMetadataChangesInputSchema, MapObjectsInputSchema } from './schemas';
+import { CanvasOperationSchema, PixelLayerInputSchema, TilemapLayerInputSchema, PixelLayerMetadataChangesInputSchema, MapObjectsInputSchema, PropertiesInputSchema } from './schemas';
 import { TransactionConflictError } from './operations';
 import { generatedTransactionLabel } from './transaction-label';
 import { createId, nowIso } from './ids';
@@ -800,6 +800,17 @@ function applyOperation(
       return previousAsset ? { kind: 'pixel.asset.replace', asset: previousAsset, expectedRevision: asset.revision }
         : { kind: 'pixel.layer.move', assetId: asset.id, layerId: operation.layerId, parentId: previousParentId, index: previousIndex, expectedRevision: asset.revision };
     }
+    case 'pixel.tilemap.properties.replace': {
+      CanvasOperationSchema.parse(operation);
+      const pixel = requirePixel(document, operationIndex);
+      const map = Object.hasOwn(pixel.pixelAssets, operation.mapId) ? pixel.pixelAssets[operation.mapId] : undefined;
+      if (map?.type !== 'tilemap' || map.id !== operation.mapId) throw new Error('Map properties require an owned tilemap.');
+      assertRevision(map, operation.expectedRevision, operationIndex);
+      const properties = PropertiesInputSchema.parse(operation.properties);
+      const previous = PropertiesInputSchema.parse(map.properties);
+      map.properties = structuredClone(properties); touch(map, timestamp);
+      return { kind: 'pixel.tilemap.properties.replace', mapId: map.id, properties: previous, expectedRevision: map.revision };
+    }
     case 'pixel.tilemap.objects.replace': {
       CanvasOperationSchema.parse(operation);
       const pixel = requirePixel(document, operationIndex);
@@ -1023,7 +1034,7 @@ function inverseWithCurrentRevision(document: AIDrawDocument, operation: CanvasO
     const asset = document.pixelAssets[value.assetId]; return asset?.type === 'sprite' || asset?.type === 'tilemap' ? { ...value, expectedRevision: asset.revision } : value;
   }
   if (value.kind === 'pixel.asset.delete') return { ...value, expectedRevision: document.pixelAssets[value.assetId]?.revision };
-  if (value.kind === 'pixel.tilemap.objects.replace') {
+  if (value.kind === 'pixel.tilemap.objects.replace' || value.kind === 'pixel.tilemap.properties.replace') {
     const asset = document.pixelAssets[value.mapId]; return asset?.type === 'tilemap' ? { ...value, expectedRevision: asset.revision } : value;
   }
   if (value.kind === 'pixel.cel.set' || value.kind === 'pixel.cel.region') {

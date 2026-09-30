@@ -98,6 +98,7 @@ export type CanvasOperation =
   | { kind: 'pixel.layer.add'; assetId: Id; layer: PixelLayer | TilemapLayer; cels: PixelCel[]; index?: number; expectedRevision: number }
   | { kind: 'pixel.layer.delete'; assetId: Id; layerId: Id; expectedRevision: number }
   | { kind: 'pixel.tilemap.objects.replace'; mapId: Id; layerId: Id; objects: MapObject[]; expectedRevision: number }
+  | { kind: 'pixel.tilemap.properties.replace'; mapId: Id; properties: Record<string, string | number | boolean>; expectedRevision: number }
   | { kind: 'pixel.cels.content.replace'; spriteId: Id; cels: PixelCelContentChange[]; expectedRevision: number }
   | { kind: 'pixel.frames.timing.replace'; spriteId: Id; frames: Array<{ frameId: Id; durationMs: number }>; expectedRevision?: number }
   | { kind: 'pixel.frame.delete'; spriteId: Id; frameId: Id; expectedRevision?: number }

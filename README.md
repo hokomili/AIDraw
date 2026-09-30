@@ -1,5 +1,7 @@
 # AIDraw
 
+Map-level custom properties use compact transactions, preserving exact keys and string/number/boolean values through Undo/Redo without resending tile artwork.
+
 Foreground RGB edits of a frame palette override use compact transactions on sprites and atlas tilesets, preserving existing opacity and Undo/Redo without resending artwork.
 
 Linking one cel exposure or all cels in a frame uses compact content transactions, so unrelated large artwork no longer prevents the edit. Unlinking retains the resolved source pixels, and Undo/Redo preserves the addressed chunks and links.
