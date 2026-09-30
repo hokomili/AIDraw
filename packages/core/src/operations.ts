@@ -87,6 +87,7 @@ export type CanvasOperation =
   | { kind: 'pixel.frame.palette.replace'; spriteId: Id; frameId: Id; paletteOverride?: PaletteEntry[]; expectedRevision: number }
   | { kind: 'pixel.animation.tag.replace'; spriteId: Id; tagId: Id; tag?: AnimationTag; index?: number; expectedRevision: number }
   | { kind: 'pixel.layer.metadata.replace'; assetId: Id; layerId: Id; changes: PixelLayerMetadataChanges; expectedRevision: number }
+  | { kind: 'pixel.layer.move'; assetId: Id; layerId: Id; parentId?: Id; index?: number; expectedRevision: number }
   | { kind: 'pixel.frames.timing.replace'; spriteId: Id; frames: Array<{ frameId: Id; durationMs: number }>; expectedRevision?: number }
   | { kind: 'pixel.frame.delete'; spriteId: Id; frameId: Id; expectedRevision?: number }
   | { kind: 'pixel.asset.add'; asset: PixelAsset; index?: number }

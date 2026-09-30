@@ -21,3 +21,4 @@ export * from './text';
 export * from './bitmap-font';
 export * from './ordered-dither';
 export * from './svg-path';
+export * from './layer-tree';

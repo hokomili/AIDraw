@@ -7,7 +7,8 @@ import { useEditorStore } from '../../src/renderer/store';
 import type { AIDrawDesktopAPI, WorkspaceSnapshot } from '../../src/common/contracts';
 import { mapObjectLayerWriteError } from '../../src/renderer/map-object-editing';
 import { requireWritableTileObject } from '../../src/common/tile-object-authoring';
-import { layerSiblingMoveIndex, moveLayerTreeEntry } from '../../src/common/layer-tree';
+import { layerSiblingMoveIndex } from '../../src/common/layer-tree';
+import { planLayerTreeMove } from '@aidraw/core';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -84,7 +85,7 @@ describe('pixel layer move feedback', () => {
     const group = { ...layer, id: 'group', name: 'Group', type: 'group' as const, childIds: ['nested'] };
     const nested = { ...layer, id: 'nested', name: 'Nested', type: 'group' as const, parentId: 'group', childIds: [] };
     f.asset.layers.group = group; f.asset.layers.nested = nested; f.asset.layerIds.push('group'); f.setLive(structuredClone(f.document));
-    Object.assign(f.context, { moveLayerTreeEntry, Error });
+    Object.assign(f.context, { planLayerTreeMove, Error });
     return { ...f, layer, group, move: callback('moveLayer', f.context) };
   }
 
@@ -115,7 +116,7 @@ describe('pixel layer order controls', () => {
     const upper = { ...structuredClone(original), id: 'upper', name: 'Upper' };
     f.asset.layers.upper = upper as never; f.asset.layerIds.push('upper'); f.setLive(structuredClone(f.document));
     const deletionLifetime = { current: { mounted: true, pending: false } };
-    Object.assign(f.context, { moveLayerTreeEntry, layerSiblingMoveIndex, layerTable: f.asset.layers, selectedLayer: original, deletionLifetime, Error });
+    Object.assign(f.context, { planLayerTreeMove, layerSiblingMoveIndex, layerTable: f.asset.layers, selectedLayer: original, deletionLifetime, Error });
     f.context.moveLayer = callback('moveLayer', f.context);
     return { ...f, original, deletionLifetime, move: callback('moveSelectedLayerBy', f.context) };
   }

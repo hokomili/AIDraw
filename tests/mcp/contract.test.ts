@@ -206,6 +206,36 @@ describe('authenticated stateful MCP contract', () => {
     } finally { await documents.flushRecovery(); }
   });
 
+  it.each(['sprite', 'tilemap'] as const)('serves compact %s layer movement with closed discovery, exact history and human locks', async (kind) => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-layer-move-')); temporaryPaths.push(root);
+    const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test'); const document = createPixelDocument(kind); const asset = document.pixelAssets[document.activeAssetId]; if (asset.type === 'tileset') throw new Error('Expected layers');
+    const layer = asset.layers[asset.layerIds[0]]; const group = { ...structuredClone(layer), id: 'move-group', type: 'group' as const, childIds: [] };
+    if ('chunks' in group) delete group.chunks;
+    asset.layers[group.id] = group; asset.layerIds.push(group.id);
+    documents.addDocument(document); const host = new McpHost(documents, 'test', join(root, 'port.json')); hosts.push(host);
+    const started = await host.start('layer-move-test-token'); const client = await initializeClient(started.url, 'layer-move-test-token', 'Layer move client'); let sequence = 2;
+    const observed = () => { const current = documents.getDocument(document.id)!; if (current.kind !== 'pixel') throw new Error('Expected pixel'); const currentAsset = current.pixelAssets[asset.id]; if (currentAsset.type === 'tileset') throw new Error('Expected layers'); return currentAsset; };
+    try {
+      const index = await callTool(started.url, client.headers, sequence++, 'aidraw_help', { topic: 'operations' }); expect((index.operationKinds as string[]).filter((name) => name === 'pixel.layer.move')).toHaveLength(1);
+      const help = await callTool(started.url, client.headers, sequence++, 'aidraw_help', { topic: 'operations', operation: 'pixel.layer.move' }); const detail = help.operation as { inputSchema: DiscoverySchema; preconditions: string[] };
+      expect(detail.inputSchema).toMatchObject({ additionalProperties: false, required: expect.arrayContaining(['kind', 'assetId', 'layerId', 'expectedRevision']) }); expect(detail.preconditions.join(' ')).toContain('Structural actor history remains asset-wide');
+      const validate = new Ajv2020({ strict: false }).compile(detail.inputSchema as object); const operation = { kind: 'pixel.layer.move', assetId: asset.id, layerId: layer.id, parentId: group.id, index: 0, expectedRevision: asset.revision };
+      expect(validate(operation)).toBe(true); for (const bad of [{ ...operation, expectedRevision: undefined }, { ...operation, index: -1 }, { ...operation, index: 0.5 }, { ...operation, chunks: {} }]) expect(validate(bad)).toBe(false);
+      const request = { documentId: document.id, clientOperationId: 'compact-layer-move', label: 'Move layer', operations: [operation], playback: { mode: 'animated', speed: 4 } };
+      expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', request)).status).toBe('committed'); const changed = observed(); expect(changed.layers[group.id].childIds).toEqual([layer.id]); expect(changed.layerIds).toEqual([group.id]);
+      expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', request)).status).toBe('duplicate');
+      expect((await callToolMessage(started.url, client.headers, sequence++, 'canvas_apply', { ...request, operations: [{ ...operation, chunks: {} }] })).result?.isError).toBe(true);
+      expect((await callTool(started.url, client.headers, sequence++, 'history_manage', { action: 'undo', documentId: document.id })).status).toBe('committed'); expect(observed().layers).toEqual(asset.layers);
+      expect((await callTool(started.url, client.headers, sequence++, 'history_manage', { action: 'redo', documentId: document.id })).status).toBe('committed'); expect(observed().layers).toEqual(changed.layers);
+      for (const scope of ['asset', 'layer', 'region'] as const) {
+        const lock = documents.acquireLock(scope === 'region' ? { documentId: document.id, region: { kind: kind === 'sprite' ? 'pixel' : 'tile', assetId: asset.id, x: 0, y: 0, width: 2, height: 2 } } : { documentId: document.id, objectIds: [scope === 'asset' ? asset.id : group.id] });
+        const blocked = { ...request, clientOperationId: `locked-move-${scope}`, operations: [{ ...operation, parentId: undefined, index: 0, expectedRevision: observed().revision }], playback: { mode: 'instant', speed: 1 } }; const before = documents.getDocument(document.id)!;
+        expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', blocked)).status).toBe('locked'); expect(documents.getDocument(document.id)).toEqual(before); documents.releaseLock(lock.lockId!);
+        expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', blocked)).status).toBe('committed'); expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', blocked)).status).toBe('duplicate');
+      }
+    } finally { await documents.flushRecovery(); }
+  });
+
   it('serves compact animation tag deltas and existing semantic routes on large artwork with exact retry', async () => {
     const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-tag-metadata-')); temporaryPaths.push(root);
     const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test'); const document = createPixelDocument('sprite');

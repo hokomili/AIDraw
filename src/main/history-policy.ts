@@ -209,6 +209,9 @@ function addOperationTargets(document: AIDrawDocument, operation: CanvasOperatio
     case 'pixel.layer.metadata.replace':
       for (const field of Object.keys(operation.changes)) add(targets, `pixel:asset:${operation.assetId}:layer-metadata:${operation.layerId}:${field}`);
       return;
+    case 'pixel.layer.move':
+      add(targets, `pixel:asset:${operation.assetId}`);
+      return;
     case 'pixel.frame.move':
       add(targets, `pixel:asset:${operation.spriteId}:frame-order`);
       add(targets, `pixel:asset:${operation.spriteId}:tag-ranges`);

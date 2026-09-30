@@ -18,6 +18,7 @@ import { remapPixelCelIndices, writePixelRuns, writePixels, writeTileRuns, write
 import { findDocumentAssetReferences, missingImageCollectionSources } from './references';
 import { materializePixelCelDependents, movePixelFrameTimeline, planPixelAnimationTagReplacement, resolvePixelCel } from './animation';
 import { inspectEditableSvgPathData } from './svg-path';
+import { applyLayerTreeMove, planLayerTreeMove } from './layer-tree';
 import {
   assertPaletteIndicesExist,
   assertPixelFramePaletteOverride,
@@ -719,6 +720,32 @@ function applyOperation(
       Object.assign(layer, changes); touch(asset, timestamp);
       return { kind: 'pixel.layer.metadata.replace', assetId: asset.id, layerId: layer.id, changes: previous, expectedRevision: asset.revision };
     }
+    case 'pixel.layer.move': {
+      CanvasOperationSchema.parse(operation);
+      const pixel = requirePixel(document, operationIndex); const asset = pixel.pixelAssets[operation.assetId];
+      if (asset?.type !== 'sprite' && asset?.type !== 'tilemap') throw new Error('Layer movement requires a sprite or tilemap');
+      assertRevision(asset, operation.expectedRevision, operationIndex);
+      const plan = planLayerTreeMove(asset.layers, asset.layerIds, operation.layerId, operation.parentId, operation.index);
+      const layer = asset.layers[operation.layerId]; const previousParentId = layer.parentId;
+      const previousSiblings = previousParentId && Object.hasOwn(asset.layers, previousParentId) ? asset.layers[previousParentId].childIds ?? [] : asset.layerIds;
+      const previousIndex = previousSiblings.indexOf(operation.layerId);
+      // Check the complete authored membership before selecting a compact inverse. Legacy
+      // duplicate/orphan references and absent child lists still require exact restoration.
+      const previous = { rootIds: asset.layerIds, entries: Object.fromEntries(Object.entries(asset.layers).map(([id, entry]) => [id, { id: entry.id, type: entry.type, parentId: entry.parentId, childIds: entry.childIds?.slice() }])) };
+      const reversedEntries = structuredClone(previous.entries); applyLayerTreeMove(reversedEntries, plan);
+      let compactInverse = false;
+      if (previousIndex >= 0) {
+        try {
+          const reverse = planLayerTreeMove(reversedEntries, plan.rootIds, operation.layerId, previousParentId, previousIndex);
+          applyLayerTreeMove(reversedEntries, reverse);
+          compactInverse = JSON.stringify({ rootIds: reverse.rootIds, entries: reversedEntries }) === JSON.stringify(previous);
+        } catch { /* Preserve the complete previous asset for non-restorable legacy membership. */ }
+      }
+      const previousAsset = compactInverse ? undefined : structuredClone(asset);
+      applyLayerTreeMove(asset.layers, plan); asset.layerIds = plan.rootIds; touch(asset, timestamp);
+      return previousAsset ? { kind: 'pixel.asset.replace', asset: previousAsset, expectedRevision: asset.revision }
+        : { kind: 'pixel.layer.move', assetId: asset.id, layerId: operation.layerId, parentId: previousParentId, index: previousIndex, expectedRevision: asset.revision };
+    }
     case 'pixel.frames.timing.replace': {
       const pixel = requirePixel(document, operationIndex);
       const sprite = pixel.pixelAssets[operation.spriteId];
@@ -914,7 +941,7 @@ function inverseWithCurrentRevision(document: AIDrawDocument, operation: CanvasO
     const asset = document.pixelAssets[value.spriteId]; return { ...value, expectedRevision: asset?.type === 'sprite' ? asset.frames[value.frame.id]?.revision : undefined };
   }
   if (value.kind === 'pixel.asset.replace') return { ...value, expectedRevision: document.pixelAssets[value.asset.id]?.revision };
-  if (value.kind === 'pixel.layer.metadata.replace') {
+  if (value.kind === 'pixel.layer.metadata.replace' || value.kind === 'pixel.layer.move') {
     const asset = document.pixelAssets[value.assetId]; return asset?.type === 'sprite' || asset?.type === 'tilemap' ? { ...value, expectedRevision: asset.revision } : value;
   }
   if (value.kind === 'pixel.asset.delete') return { ...value, expectedRevision: document.pixelAssets[value.assetId]?.revision };

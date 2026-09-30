@@ -1,9 +1,5 @@
-export interface LayerTreeEntry {
-  id: string;
-  type: string;
-  parentId?: string;
-  childIds?: string[];
-}
+import { applyLayerTreeMove, planLayerTreeMove, type LayerTreeEntry } from '@aidraw/core';
+export { layerTreeDescendants, type LayerTreeEntry } from '@aidraw/core';
 
 export function flattenLayerTree<T extends LayerTreeEntry>(entries: Record<string, T>, rootIds: string[], collapsed = new Set<string>()): Array<{ entry: T; depth: number }> {
   const result: Array<{ entry: T; depth: number }> = []; const visited = new Set<string>();
@@ -12,10 +8,6 @@ export function flattenLayerTree<T extends LayerTreeEntry>(entries: Record<strin
   for (const id of [...rootIds].reverse()) visit(id, 0);
   for (const entry of Object.values(entries)) if (!visited.has(entry.id)) visit(entry.id, 0);
   return result;
-}
-
-export function layerTreeDescendants<T extends LayerTreeEntry>(entries: Record<string, T>, id: string): Set<string> {
-  const result = new Set<string>(); const visit = (currentId: string) => { if (result.has(currentId)) return; result.add(currentId); for (const childId of entries[currentId]?.childIds ?? []) visit(childId); }; for (const childId of entries[id]?.childIds ?? []) visit(childId); return result;
 }
 
 /** Storage runs bottom-to-top, so a visual upward step has direction +1. */
@@ -31,11 +23,7 @@ export function layerSiblingMoveIndex<T extends LayerTreeEntry>(entries: Record<
 }
 
 export function moveLayerTreeEntry<T extends LayerTreeEntry>(entries: Record<string, T>, rootIds: string[], id: string, parentId?: string, index?: number): { entries: Record<string, T>; rootIds: string[] } {
-  if (!entries[id]) throw new Error(`Layer ${id} does not exist.`);
-  if (parentId) { const parent = entries[parentId]; if (!parent || parent.type !== 'group') throw new Error(`Layer ${parentId} is not a group.`); if (parentId === id || layerTreeDescendants(entries, id).has(parentId)) throw new Error('A layer cannot move into itself or one of its descendants.'); }
-  const next = structuredClone(entries); const roots = rootIds.filter((entryId) => entryId !== id);
-  for (const entry of Object.values(next)) if (entry.childIds) entry.childIds = entry.childIds.filter((entryId) => entryId !== id);
-  next[id].parentId = parentId;
-  const siblings = parentId ? next[parentId].childIds ?? (next[parentId].childIds = []) : roots; const insertion = Math.max(0, Math.min(index ?? siblings.length, siblings.length)); siblings.splice(insertion, 0, id);
-  return { entries: next, rootIds: roots };
+  const plan = planLayerTreeMove(entries, rootIds, id, parentId, index);
+  const next = structuredClone(entries); applyLayerTreeMove(next, plan);
+  return { entries: next, rootIds: plan.rootIds };
 }

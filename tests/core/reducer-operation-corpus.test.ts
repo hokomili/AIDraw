@@ -318,6 +318,11 @@ const scenarios = {
     const document = createPixelDocument('sprite'); const sprite = document.pixelAssets[document.activeAssetId] as PixelSprite;
     return { document, operation: { kind: 'pixel.layer.metadata.replace', assetId: sprite.id, layerId: sprite.layerIds[0], changes: { name: 'Renamed layer', visible: false, opacity: 0.375 }, expectedRevision: sprite.revision } };
   },
+  'pixel.layer.move': () => {
+    const document = createPixelDocument('sprite'); const sprite = document.pixelAssets[document.activeAssetId] as PixelSprite; const layer = sprite.layers[sprite.layerIds[0]];
+    const group = { ...layer, id: 'corpus-group', type: 'group' as const, childIds: [] }; sprite.layers[group.id] = group; sprite.layerIds.push(group.id);
+    return { document, operation: { kind: 'pixel.layer.move', assetId: sprite.id, layerId: layer.id, parentId: group.id, index: 0, expectedRevision: sprite.revision } };
+  },
   'pixel.frame.delete': () => {
     const { document, sprite } = spriteDocument(); const duplicate = installSecondFrame(sprite);
     return { document, operation: { kind: 'pixel.frame.delete', spriteId: sprite.id, frameId: duplicate.frame.id, expectedRevision: sprite.revision } };

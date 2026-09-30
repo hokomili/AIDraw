@@ -126,6 +126,7 @@ import {
   nowIso,
   materializePixelCelDependents,
   pixelAnimationTagSpans,
+  planLayerTreeMove,
   resolveTilesetForGid,
   resizePixelSpriteCanvas,
   replaceStyledText,
@@ -177,7 +178,7 @@ import {
 } from "./components/PixelProjectSizing";
 import { pixelCanvasSizeEditorKey, pixelDimension } from "./pixel-project-sizing";
 import { useDialogFocusReturn } from "./use-dialog-focus-return";
-import { flattenLayerTree, layerSiblingMoveIndex, layerTreeDescendants, moveLayerTreeEntry } from "../common/layer-tree";
+import { flattenLayerTree, layerSiblingMoveIndex, layerTreeDescendants } from "../common/layer-tree";
 import { assignWangTile, deleteWangColor, deleteWangSet, upsertWangColor, upsertWangSet } from "../common/wang-authoring";
 import { planImageCollectionWangMutation } from "../common/wang-terrain-authoring";
 import { TILE_VARIANT_GROUP_PROPERTY, tileVariantCandidates, tileVariantGroup } from "../common/tile-variants";
@@ -4286,12 +4287,10 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
     return deleteAssetSelection(next, `Delete ${layer.name}`, removedSelectionIds);
   };
   const moveLayer = (layer: PixelLayer | TilemapLayer, parentId?: string, index?: number) => {
-    const next = structuredClone(asset);
-    if (next.type !== "sprite" && next.type !== "tilemap") return;
+    if (asset.type !== "sprite" && asset.type !== "tilemap") return;
     try {
-      const moved = moveLayerTreeEntry(next.layers as Record<string, PixelLayer | TilemapLayer>, next.layerIds, layer.id, parentId, index);
-      next.layers = moved.entries as typeof next.layers; next.layerIds = moved.rootIds;
-      return updateAsset(next, "Move layer");
+      planLayerTreeMove(asset.layers, asset.layerIds, layer.id, parentId, index);
+      return apply("Move layer", [{ kind: "pixel.layer.move", assetId: asset.id, layerId: layer.id, parentId, index, expectedRevision: asset.revision }], document.id, document.revision);
     } catch (error) {
       notify(error instanceof Error ? error.message : "This layer could not be moved.", "warning");
       return false;

@@ -1142,6 +1142,12 @@ export class DocumentService extends EventEmitter {
 
   private operationTouchesLock(operation: CanvasOperation, lock: HumanLock): boolean {
     if (operation.kind === 'pixel.layer.metadata.replace' && (lock.objectIds?.includes(operation.assetId) || lock.objectIds?.includes(operation.layerId) || lock.region?.assetId === operation.assetId)) return true;
+    if (operation.kind === 'pixel.layer.move') {
+      if (lock.objectIds?.includes(operation.assetId) || lock.region?.assetId === operation.assetId) return true;
+      const current = this.documents.get(lock.documentId);
+      const asset = current?.kind === 'pixel' ? current.pixelAssets[operation.assetId] : undefined;
+      if ((asset?.type === 'sprite' || asset?.type === 'tilemap') && lock.objectIds?.some((id) => Object.hasOwn(asset.layers, id))) return true;
+    }
     // Timeline/palette edits can invalidate a held sprite gesture's document revision even
     // though its compact payload carries no pixels or spatial bounds.
     if ((operation.kind === 'pixel.frame.add' || operation.kind === 'pixel.frame.replace' || operation.kind === 'pixel.frame.delete' || operation.kind === 'pixel.frames.timing.replace' || operation.kind === 'pixel.frame.move' || operation.kind === 'pixel.frame.palette.replace' || operation.kind === 'pixel.animation.tag.replace') && (lock.objectIds?.includes(operation.spriteId) || lock.region?.assetId === operation.spriteId)) return true;

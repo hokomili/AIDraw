@@ -44,6 +44,7 @@ const OperationKindSchema = z.enum([
   'pixel.frame.palette.replace',
   'pixel.animation.tag.replace',
   'pixel.layer.metadata.replace',
+  'pixel.layer.move',
   'pixel.frames.timing.replace',
   'pixel.frame.delete',
   'pixel.asset.add',
@@ -1201,6 +1202,7 @@ const TargetedOperationSchemas: Record<z.infer<typeof OperationKindSchema>, z.Zo
   'pixel.frame.palette.replace': z.object({ kind: z.literal('pixel.frame.palette.replace'), spriteId: IdSchema, frameId: IdSchema, paletteOverride: PaletteInputSchema.optional(), expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.animation.tag.replace': z.object({ kind: z.literal('pixel.animation.tag.replace'), spriteId: IdSchema, tagId: IdSchema, tag: AnimationTagInputSchema.optional(), index: z.number().int().min(0).max(9_999).optional(), expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.layer.metadata.replace': z.object({ kind: z.literal('pixel.layer.metadata.replace'), assetId: IdSchema, layerId: IdSchema, changes: PixelLayerMetadataChangesInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
+  'pixel.layer.move': z.object({ kind: z.literal('pixel.layer.move'), assetId: IdSchema, layerId: IdSchema, parentId: IdSchema.optional(), index: z.number().int().nonnegative().optional(), expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.frames.timing.replace': z.object({
     kind: z.literal('pixel.frames.timing.replace'),
     spriteId: IdSchema,
