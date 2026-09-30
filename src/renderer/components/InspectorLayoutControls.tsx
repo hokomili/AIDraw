@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Repeat2 } from 'lucide-react';
 import {
   DEFAULT_WORKSPACE_LAYOUT_PREFERENCES,
@@ -29,29 +29,63 @@ export function InspectorLayoutControls({
   onReset,
 }: InspectorLayoutControlsProps) {
   const [resizeSession] = useState(() => new InspectorPointerResizeSession());
+  const mountedRef = useRef(false);
+  // Consecutive key events can arrive before the controlled width is painted.
+  const acceptedWidthRef = useRef(effectiveWidth);
+  const controlsRef = useRef<InspectorLayoutControlsProps>({
+    collapsed, savedWidth, effectiveWidth, maximumEffectiveWidth, onResizePreview, onResizeCommit, onResizeCancel, onReset,
+  });
+
+  useLayoutEffect(() => {
+    controlsRef.current = { collapsed, savedWidth, effectiveWidth, maximumEffectiveWidth, onResizePreview, onResizeCommit, onResizeCancel, onReset };
+  }, [collapsed, savedWidth, effectiveWidth, maximumEffectiveWidth, onResizePreview, onResizeCommit, onResizeCancel, onReset]);
+
+  useLayoutEffect(() => {
+    acceptedWidthRef.current = effectiveWidth;
+  }, [collapsed, savedWidth, effectiveWidth, maximumEffectiveWidth]);
+
+  useLayoutEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (resizeSession.cancel()) controlsRef.current.onResizeCancel();
+    };
+  }, [resizeSession]);
 
   useLayoutEffect(() => {
     if (cancelInspectorResizeIfCollapsed(collapsed, resizeSession)) onResizeCancel();
   }, [collapsed, onResizeCancel, resizeSession]);
 
-  useLayoutEffect(() => () => { resizeSession.cancel(); }, [resizeSession]);
-
   const finishPointerResize = useCallback((event: { pointerId: number; clientX: number }) => {
-    const finished = resizeSession.finish(event.pointerId, event.clientX, maximumEffectiveWidth);
+    const current = controlsRef.current;
+    if (!mountedRef.current || current.collapsed) return;
+    const finished = resizeSession.finish(event.pointerId, event.clientX, current.maximumEffectiveWidth);
     if (!finished) return;
-    if (finished.width !== finished.startWidth) onResizeCommit(finished.width);
-    onResizeCancel();
-  }, [maximumEffectiveWidth, onResizeCancel, onResizeCommit, resizeSession]);
+    acceptedWidthRef.current = finished.width;
+    if (finished.width !== finished.startWidth) current.onResizeCommit(finished.width);
+    current.onResizeCancel();
+  }, [resizeSession]);
 
-  const cancelPointerResize = (event: PointerEvent<HTMLDivElement>) => {
-    if (resizeSession.cancel(event.pointerId)) onResizeCancel();
-  };
+  const cancelPointerResize = useCallback((event: { pointerId: number }) => {
+    const current = controlsRef.current;
+    if (!mountedRef.current || current.collapsed) return;
+    if (resizeSession.cancel(event.pointerId)) {
+      acceptedWidthRef.current = Math.min(current.savedWidth, current.maximumEffectiveWidth);
+      current.onResizeCancel();
+    }
+  }, [resizeSession]);
 
   useLayoutEffect(() => {
     const cancel = (event: globalThis.PointerEvent) => {
-      if (resizeSession.cancel(event.pointerId)) onResizeCancel();
+      cancelPointerResize(event);
     };
-    const blur = () => { if (resizeSession.cancel()) onResizeCancel(); };
+    const blur = () => {
+      const current = controlsRef.current;
+      if (mountedRef.current && resizeSession.cancel()) {
+        acceptedWidthRef.current = Math.min(current.savedWidth, current.maximumEffectiveWidth);
+        current.onResizeCancel();
+      }
+    };
     // The handle moves during preview; complete at the window boundary as well.
     window.addEventListener('pointerup', finishPointerResize, true);
     window.addEventListener('pointercancel', cancel, true);
@@ -61,16 +95,20 @@ export function InspectorLayoutControls({
       window.removeEventListener('pointercancel', cancel, true);
       window.removeEventListener('blur', blur);
     };
-  }, [finishPointerResize, onResizeCancel, resizeSession]);
+  }, [cancelPointerResize, finishPointerResize, resizeSession]);
 
   const handleKeyboardResize = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.defaultPrevented || event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
-    const width = inspectorWidthAfterKeyboardMove(effectiveWidth, event.key, event.shiftKey, maximumEffectiveWidth);
+    const current = controlsRef.current;
+    if (!mountedRef.current || current.collapsed || event.defaultPrevented || event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+    const previousWidth = acceptedWidthRef.current;
+    const width = inspectorWidthAfterKeyboardMove(previousWidth, event.key, event.shiftKey, current.maximumEffectiveWidth);
     if (width === undefined) return;
     event.preventDefault();
     event.stopPropagation();
-    if (resizeSession.cancel()) onResizeCancel();
-    if (width !== effectiveWidth) onResizeCommit(width);
+    const cancelledPreview = resizeSession.cancel();
+    if (cancelledPreview) current.onResizeCancel();
+    acceptedWidthRef.current = width;
+    if (width !== previousWidth || (cancelledPreview && width !== Math.min(current.savedWidth, current.maximumEffectiveWidth))) current.onResizeCommit(width);
   };
 
   const clamped = effectiveWidth !== savedWidth;
@@ -91,21 +129,26 @@ export function InspectorLayoutControls({
         tabIndex={0}
         onKeyDown={handleKeyboardResize}
         onPointerDown={(event) => {
-          if (event.button === 0 && resizeSession.begin(event.pointerId, event.clientX, effectiveWidth, event.currentTarget)) {
+          const current = controlsRef.current;
+          if (!mountedRef.current || current.collapsed) return;
+          if (event.button === 0 && resizeSession.begin(event.pointerId, event.clientX, acceptedWidthRef.current, event.currentTarget)) {
             event.preventDefault();
             event.currentTarget.focus({ preventScroll: true });
-            onResizePreview(effectiveWidth);
+            current.onResizePreview(acceptedWidthRef.current);
           }
         }}
         onPointerMove={(event) => {
-          const width = resizeSession.width(event.pointerId, event.clientX, maximumEffectiveWidth);
-          if (width !== undefined) onResizePreview(width);
+          const current = controlsRef.current;
+          if (!mountedRef.current || current.collapsed) return;
+          const width = resizeSession.width(event.pointerId, event.clientX, current.maximumEffectiveWidth);
+          if (width !== undefined) {
+            acceptedWidthRef.current = width;
+            current.onResizePreview(width);
+          }
         }}
         onPointerUp={finishPointerResize}
         onPointerCancel={cancelPointerResize}
-        onLostPointerCapture={(event) => {
-          if (resizeSession.cancel(event.pointerId)) onResizeCancel();
-        }}
+        onLostPointerCapture={cancelPointerResize}
       >
         <span aria-hidden="true" />
       </div>
@@ -124,8 +167,11 @@ export function InspectorLayoutControls({
         title="Reset inspector layout to default"
         disabled={atDefault}
         onClick={() => {
-          if (resizeSession.cancel()) onResizeCancel();
-          onReset();
+          const current = controlsRef.current;
+          if (!mountedRef.current || current.collapsed || current.savedWidth === DEFAULT_WORKSPACE_LAYOUT_PREFERENCES.inspectorExpandedWidth) return;
+          if (resizeSession.cancel()) current.onResizeCancel();
+          acceptedWidthRef.current = Math.min(DEFAULT_WORKSPACE_LAYOUT_PREFERENCES.inspectorExpandedWidth, current.maximumEffectiveWidth);
+          current.onReset();
         }}
       >
         <Repeat2 size={16} />

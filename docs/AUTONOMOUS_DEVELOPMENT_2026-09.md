@@ -136,6 +136,16 @@ All 58 focused checks pass across ten new production-callback/renderer-store/pre
 
 This is focused source/store/local-file evidence, not native resize, physical keyboard, package, assistive, device or release acceptance. No layout changed and no package was required.
 
+## Inspector resize event ownership
+
+Ten new retained/burst regressions fail at predecessor `12bf450`, with seven controls passing; two further preview-cancellation cases also fail there. Keyboard resize previously reused render-captured width, losing consecutive steps or stepping from an older reset/pointer result. Retained callbacks also used old viewport bounds/callbacks, remained active after collapse/unmount, and an unmounted active gesture left its parent preview uncleared. A mounted guard and layout-committed control ref now govern every resize/reset route. Immediate accepted width supports consecutive keyboard commands and pointer completion/reset before paint; controlled source/bounds updates reconcile that width. Collapse retires the gesture, and unmount releases capture and clears only its active preview.
+
+Candidate review caught one further arrow-step regression after a pending pointer preview, which the initial absolute-Home control did not discriminate. Pointer moves now publish their accepted preview width before invoking the parent callback. Keyboard takeover uses that newest width and preserves a same-width Home preview when it differs from saved layout; blur/cancel restore the displayed saved-width basis before another key. Modified, composing, already-handled and unrelated keys remain untouched.
+
+All 39 focused cases pass: twenty new control lifecycle/keyboard/pointer cases, ten App preference-save cases, three existing inspector component/session/wiring cases and six common layout cases. Typecheck, warning-free targeted lint, portability and diff checks pass. Isolated production JSX with real React hooks passes nineteen headless cases, including a synthetic DOM key burst, explicit controlled paints, window pointer completion, latest callback/bounds, preview takeover/cancellation and retained controls after collapse/unmount. The final report has zero component errors and zero external renderer requests. One browser-harness iteration captured a host-only loop variable; it was passed explicitly without changing assertions or production code.
+
+Before/candidate/final reports and the `inspector-resize-source*` harness plus `check-inspector-resize-source.mjs` remain under `test-results/autonomous-development-20260930/`. This is source/controlled-component/synthetic-DOM evidence, not physical pointer/keyboard, native, package, assistive, device or release acceptance. Durable preference and document/canonical/MCP schemas, layout and focus routes remain unchanged; no package was required.
+
 ## Current continuation
 
 Continue focused workspace/map and animation authoring review from this checkpoint. Do not repeat the passed timing check set without a relevant source change or unresolved concern. Native and pre-RC acceptance remain deferred; no release action follows from this source checkpoint.

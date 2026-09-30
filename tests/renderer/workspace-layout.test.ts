@@ -91,9 +91,9 @@ describe('customizable inspector workspace and context disclosure', () => {
     expect(app).toContain('maximumEffectiveWidth={maximumShownInspectorWidth}');
     expect(app).toContain('effectiveWidth={shownInspectorWidth}');
     const controls = await readFile(new URL('../../src/renderer/components/InspectorLayoutControls.tsx', import.meta.url), 'utf8');
-    expect(controls).toContain('resizeSession.begin(event.pointerId, event.clientX, effectiveWidth, event.currentTarget)');
-    expect(controls).toContain('inspectorWidthAfterKeyboardMove(effectiveWidth, event.key, event.shiftKey, maximumEffectiveWidth)');
-    expect(controls).toContain('if (width !== effectiveWidth) onResizeCommit(width)');
+    expect(controls).toContain('resizeSession.begin(event.pointerId, event.clientX, acceptedWidthRef.current, event.currentTarget)');
+    expect(controls).toContain('inspectorWidthAfterKeyboardMove(previousWidth, event.key, event.shiftKey, current.maximumEffectiveWidth)');
+    expect(controls).toContain('acceptedWidthRef.current = width;');
     expect(preferences).not.toContain('@aidraw/core');
     expect(shortcutPreferences).toContain("label: 'Open or collapse the inspector sidebar'");
     expect(shortcuts).toContain('preferences.bindings[action.id]');
