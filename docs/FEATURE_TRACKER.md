@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Canonical frame Add/Replace/Delete now respects human sprite object/region locks, correcting six confirmed collisions. Human and unrelated-sprite edits remain available; atomic refusal, delayed-preparation rechecks and public Duplicate/retry behavior pass 47 focused checks (28 new). [September checkpoints](AUTONOMOUS_DEVELOPMENT_2026-09.md) retain the proof and evidence limits. Feature statuses and native/package acceptance remain unchanged.
+
 Blank/linked frame insertion Undo/Redo now retains all durable traces on large sprites. Two predecessor trace omissions are corrected by exact frame-only inverses; tag/dependency-changing or legacy restoration retains the complete-sprite fallback. All 159 focused checks pass (20 new). [September checkpoints](AUTONOMOUS_DEVELOPMENT_2026-09.md) record the actual trace defect and remaining capacity limits; feature statuses and native/package acceptance remain unchanged.
 
 Map-layer drawing offsets and parallax now join compact layer metadata, fixing three further populated-map 2 MiB refusals. Existing coordinate/finite-value limits, omitted placement fields, exact tile data and paired Undo/history remain. All 138 focused checks pass (18 new); [September checkpoints](AUTONOMOUS_DEVELOPMENT_2026-09.md) retain source/fixture evidence. Feature statuses and native/package acceptance remain unchanged.

@@ -1144,7 +1144,7 @@ export class DocumentService extends EventEmitter {
     if (operation.kind === 'pixel.layer.metadata.replace' && (lock.objectIds?.includes(operation.assetId) || lock.objectIds?.includes(operation.layerId) || lock.region?.assetId === operation.assetId)) return true;
     // Timeline/palette edits can invalidate a held sprite gesture's document revision even
     // though its compact payload carries no pixels or spatial bounds.
-    if ((operation.kind === 'pixel.frames.timing.replace' || operation.kind === 'pixel.frame.move' || operation.kind === 'pixel.frame.palette.replace' || operation.kind === 'pixel.animation.tag.replace') && (lock.objectIds?.includes(operation.spriteId) || lock.region?.assetId === operation.spriteId)) return true;
+    if ((operation.kind === 'pixel.frame.add' || operation.kind === 'pixel.frame.replace' || operation.kind === 'pixel.frame.delete' || operation.kind === 'pixel.frames.timing.replace' || operation.kind === 'pixel.frame.move' || operation.kind === 'pixel.frame.palette.replace' || operation.kind === 'pixel.animation.tag.replace') && (lock.objectIds?.includes(operation.spriteId) || lock.region?.assetId === operation.spriteId)) return true;
     const objectId = operation.kind === 'illustration.object.delete'
       ? operation.objectId
       : operation.kind === 'illustration.object.replace' || operation.kind === 'illustration.object.add'

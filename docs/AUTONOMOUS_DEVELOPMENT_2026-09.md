@@ -196,6 +196,14 @@ All 159 distinct focused checks pass (20 new): fifteen new compact/fallback kern
 
 Early fixtures assumed caller creation stamps rather than the shared service admission stamp. A constructor-ID expectation accidentally read an inherited palette property; the expected optional override now uses own membership, matching the correct production lookup. Initial probe/kernel failures and final reports remain at `test-results/autonomous-development-20260930/frame-insert-*` and `frame-restoration-*`. Typecheck, warning-free targeted lint, portability (968 tracked plus two new paths) and diff checks pass. This is source/canonical/service/archive/localhost-HTTP evidence, not native/package/vendor-client/assistive/device/release acceptance. No UI layout or consumer/package change was required.
 
+## Human gesture priority for canonical frame edits
+
+Six predecessor regressions at `7989bc6` confirm that canonical Add/Replace/Delete commits under an active human sprite object or same-sprite region lock. Twelve human-edit and unrelated-sprite controls pass. These operations change the sprite/document revision and can invalidate a held gesture, but were absent from the existing timeline lock check.
+
+The service now routes the three existing kinds through that check. A collision refuses the whole transaction before mutation and is rechecked after asynchronous preparation. State, actor history, traces and committed operation IDs remain untouched; the exact uncommitted request can commit after release and subsequently deduplicates. Human edits and other sprites remain available. Semantic Duplicate inherits the canonical Add protection. No new lock model, operation shape, revision requirement, history execution policy, native schema or tool/discovery branch is introduced.
+
+All 47 distinct focused checks pass (28 new): twenty new service cases, nineteen existing lock/gesture controls and eight new localhost MCP cases for canonical Add/Replace/Delete plus semantic Duplicate under both lock forms. Mixed transactions remain atomic and a region lock acquired during real asynchronous inline-image preparation blocks final commit. Retry after release, committed duplicate handling and served lock guidance pass. Typecheck, warning-free targeted lint, portability (970 tracked plus one new path) and diff checks pass. Reports remain at `test-results/autonomous-development-20260930/frame-human-lock-*`. This is focused source/service/localhost evidence; native/package/vendor-client/assistive/device/release acceptance remains deferred. No UI or package change was needed.
+
 ## Current continuation
 
 Continue focused workspace/map and animation authoring review from this checkpoint. Do not repeat the passed timing check set without a relevant source change or unresolved concern. Native and pre-RC acceptance remain deferred; no release action follows from this source checkpoint.

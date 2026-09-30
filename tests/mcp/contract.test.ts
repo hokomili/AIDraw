@@ -133,6 +133,25 @@ async function readSseUntil(response: Response, pattern: RegExp, timeoutMs = 4_0
 }
 
 describe('authenticated stateful MCP contract', () => {
+  it.each((['add', 'replace', 'delete', 'duplicate'] as const).flatMap((action) => (['asset', 'region'] as const).map((scope) => ({ action, scope }))))('serves locked frame $action under a human $scope lock with exact retry after release', async ({ action, scope }) => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-frame-human-lock-')); temporaryPaths.push(root); const traces = new TransactionTraceStore(join(root, 'traces'));
+    const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test', traces); const document = createPixelDocument('sprite'); const sprite = document.pixelAssets[document.activeAssetId]; if (sprite.type !== 'sprite') throw new Error('Expected sprite');
+    const first = sprite.frames[sprite.frameIds[0]]; const source = Object.values(sprite.cels)[0]; const frame = { ...first, id: 'second-frame', name: 'Second frame' }; sprite.frames[frame.id] = frame; sprite.frameIds.push(frame.id); sprite.cels['second-cel'] = { ...source, id: 'second-cel', frameId: frame.id, chunks: {} };
+    documents.addDocument(document); const host = new McpHost(documents, 'test', join(root, 'port.json')); hosts.push(host); const started = await host.start('frame-human-lock-test-token'); const client = await initializeClient(started.url, 'frame-human-lock-test-token', 'Frame lock client');
+    const operation = action === 'add' ? { kind: 'pixel.frame.add', spriteId: sprite.id, frame: { ...frame, id: 'added-frame' }, cels: [{ ...source, id: 'added-cel', frameId: 'added-frame', chunks: {} }], index: 1, expectedRevision: sprite.revision }
+      : action === 'replace' ? { kind: 'pixel.frame.replace', spriteId: sprite.id, frame: { ...frame, durationMs: 333 }, expectedRevision: frame.revision }
+        : action === 'delete' ? { kind: 'pixel.frame.delete', spriteId: sprite.id, frameId: frame.id, expectedRevision: sprite.revision }
+          : { kind: 'pixel.frame.duplicate', spriteId: sprite.id, frameId: first.id, expectedRevision: sprite.revision };
+    const request = { documentId: document.id, clientOperationId: `held-frame-${action}`, label: 'Frame edit during gesture', operations: [operation], playback: { mode: 'instant', speed: 1 } };
+    try {
+      const help = await callTool(started.url, client.headers, 2, 'aidraw_help', { topic: 'operations', operation: operation.kind }); const detail = help.operation as { preconditions: string[] }; expect(detail.preconditions.join(' ')).toContain('human sprite object/region locks');
+      const lock = documents.acquireLock(scope === 'asset' ? { documentId: document.id, objectIds: [sprite.id] } : { documentId: document.id, region: { kind: 'pixel', assetId: sprite.id, x: 8, y: 8, width: 2, height: 2 } }); expect(lock.acquired).toBe(true); const before = documents.getDocument(document.id)!;
+      const blocked = await callTool(started.url, client.headers, 3, 'canvas_apply', request); expect(blocked).toMatchObject({ status: 'locked', conflict: { retryable: true } }); expect(documents.getDocument(document.id)).toEqual(before); expect(await traces.list(document.id)).toEqual([]);
+      documents.releaseLock(lock.lockId!); expect((await callTool(started.url, client.headers, 4, 'canvas_apply', request)).status).toBe('committed'); const committed = documents.getDocument(document.id)!;
+      expect((await callTool(started.url, client.headers, 5, 'canvas_apply', request)).status).toBe('duplicate'); expect(documents.getDocument(document.id)).toEqual(committed); expect(await traces.list(document.id)).toHaveLength(1);
+    } finally { await documents.flushRecovery(); }
+  });
+
   it('retains durable compact traces for linked frame insertion Undo/Redo on large artwork', async () => {
     const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-frame-insert-trace-')); temporaryPaths.push(root); const traces = new TransactionTraceStore(join(root, 'traces'));
     const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test', traces); const document = createPixelDocument('sprite'); const sprite = document.pixelAssets[document.activeAssetId]; if (sprite.type !== 'sprite') throw new Error('Expected sprite');
