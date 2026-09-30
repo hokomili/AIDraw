@@ -16,6 +16,8 @@ import { pixelLibraryEditDocumentRevision } from '../../common/pixel-library-edi
 import { planSpriteFrameCelLink, spriteFrameCelLinkBlockReason } from '../../common/sprite-frame-cel-link';
 import { planSpriteFrameProperties, type SpriteFrameProperties } from '../../common/sprite-frame-properties';
 import { SpriteFramePropertiesDialog } from '../components/SpriteFramePropertiesDialog';
+import { captureSpriteFrameRangeTiming, planSpriteFrameRangeTiming, type SpriteFrameRangeTiming, type SpriteFrameRangeTimingDraft } from '../../common/sprite-frame-range-timing';
+import { SpriteFrameRangeTimingDialog } from '../components/SpriteFrameRangeTimingDialog';
 import { animationTagDraftConflict, planAnimationTagDelete, planAnimationTagEdit } from '../../common/animation-tag-edit';
 import {
   pixelFramePaletteOverride,
@@ -435,6 +437,11 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   }), [document.id, document.activeAssetId, sprite?.id]);
   const [frameEdit, setFrameEdit, frameEditRef] = usePointerState<{ owner: typeof frameActions } | undefined>(undefined);
   const frameEditPending = frameEdit?.owner === frameActions;
+  const [frameTimingOpening, setFrameTimingOpening, frameTimingOpeningRef] = usePointerState<{
+    id: string; owner: typeof frameActions; draft: SpriteFrameRangeTimingDraft; initial: SpriteFrameRangeTiming; pending: boolean;
+  } | undefined>(undefined);
+  const frameTimingOpen = frameTimingOpening?.owner === frameActions ? frameTimingOpening : undefined;
+  const frameTimingButtonRef = useRef<HTMLButtonElement>(null);
   const publishedAnimation = useRef<Parameters<typeof setCanvasAnimation>[0]>(undefined);
   const publishedViewport = useRef<Parameters<typeof setCanvasViewport>[0]>(undefined);
   useLayoutEffect(() => {
@@ -2328,6 +2335,37 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     return applied;
   };
 
+  const openFrameRangeTiming = () => {
+    if (!sprite || currentTimelineSprite() !== sprite || readPlaying() === undefined || frameEditRef.current?.owner === frameActions || frameTimingOpeningRef.current?.owner === frameActions) return;
+    void cancelGesture(); pauseFramePlayback(); frameActions.supersede();
+    const tag = sprite.tags.find((entry) => entry.id === selectedTagId);
+    const fromIndex = tag ? sprite.frameIds.indexOf(tag.fromFrameId) : 0;
+    const toIndex = tag ? sprite.frameIds.indexOf(tag.toFrameId) : sprite.frameIds.length - 1;
+    setFrameTimingOpening({ id: createId('frame-timing'), owner: frameActions, draft: captureSpriteFrameRangeTiming(sprite),
+      initial: { fromIndex, toIndex, durationMs: sprite.frames[activeFrameId ?? sprite.frameIds[0]].durationMs }, pending: false });
+  };
+  const closeFrameRangeTiming = () => {
+    if (frameTimingOpen && frameTimingOpeningRef.current === frameTimingOpen && frameActions.isCurrent()) setFrameTimingOpening(undefined);
+  };
+  const changeFrameRangeTiming = async (values: SpriteFrameRangeTiming): Promise<boolean> => {
+    const opening = frameTimingOpen;
+    if (!opening || frameTimingOpeningRef.current !== opening || opening.pending || !frameActions.isCurrent()) return false;
+    const current = useEditorStore.getState().snapshot?.activeDocument;
+    if (current?.kind !== 'pixel' || current.id !== document.id) return false;
+    let plan: ReturnType<typeof planSpriteFrameRangeTiming>;
+    try { plan = planSpriteFrameRangeTiming(current, opening.draft, values); }
+    catch (error) { notify(error instanceof Error ? error.message : 'The range changed. Reopen Timing.', 'warning'); return false; }
+    if (!plan.operation) { closeFrameRangeTiming(); return true; }
+    const request = beginFrameEdit();
+    if (!request) return false;
+    opening.pending = true;
+    try {
+      const applied = await apply('Change frame range timing', [plan.operation], plan.expectedDocumentRevision);
+      if (applied && frameTimingOpeningRef.current === opening && frameActions.isCurrent()) setFrameTimingOpening(undefined);
+      return applied;
+    } finally { opening.pending = false; request.complete(); }
+  };
+
   const openTagDialog = (tagId?: string) => {
     if (!sprite || currentTimelineSprite() !== sprite || readPlaying() === undefined) return;
     const tag = tagId ? sprite.tags.find((entry) => entry.id === tagId) : undefined;
@@ -2569,6 +2607,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
             <button aria-label="Next frame" onClick={() => selectFrame(sprite.frameIds[Math.min(sprite.frameIds.length - 1, sprite.frameIds.indexOf(activeFrameId ?? '') + 1)])}><ChevronRight size={15} /></button>
             <button aria-label="Toggle ping-pong playback" aria-pressed={pingPong} className={pingPong ? 'is-active' : ''} title="Ping-pong playback" onClick={togglePingPongPlayback}><Repeat2 size={14} /></button>
           </div>
+          <button ref={frameTimingButtonRef} className="timeline-range-timing" aria-label="Set frame range timing" aria-disabled={frameEditPending || undefined} title="Set a duration for a frame range or the whole animation" onClick={openFrameRangeTiming}>Timing</button>
           <div className="timeline-label"><strong>Animation</strong><small>{sprite.frameIds.length} frames · {sprite.tags.length} tags</small><button ref={addAnimationTagRef} onClick={() => openTagDialog()}>+ Tag</button></div>
           <div className="timeline-frame-actions" aria-busy={frameEditPending || undefined}>
             <button aria-label="Move active frame left" aria-disabled={frameEditPending || sprite.frameIds.indexOf(activeFrameId ?? '') <= 0} onClick={() => void moveFrame(-1)} title="Move active frame left"><ArrowLeft size={12} /></button>
@@ -2709,6 +2748,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         frameNumber={propertiesFrameNumber!}
         onSubmit={changeFrameProperties}
         onClose={() => updateTimeline({ propertiesDraft: undefined })}
+      />}
+      {frameTimingOpen && sprite && <SpriteFrameRangeTimingDialog key={frameTimingOpen.id}
+        sprite={sprite} draft={frameTimingOpen.draft} initial={frameTimingOpen.initial} returnFocusRef={frameTimingButtonRef}
+        onSubmit={changeFrameRangeTiming} onClose={closeFrameRangeTiming}
       />}
       {tagDraft && sprite && <EditorDialog returnFocusRef={addAnimationTagRef} title={tagDraft.id && tagDraftOrder >= 0 ? `Edit animation tag ${tagDraftOrder + 1} of ${sprite.tags.length}` : 'Add animation tag'} description={tagDraft.id ? 'Edit this exact independent tag; overlapping ranges and duplicate names remain separate.' : 'Name one independent exact frame range and choose how tagged playback traverses it.'} onClose={closeTagDialog} className="animation-tag-dialog">
         <form onSubmit={(event) => { event.preventDefault(); void submitTag(); }}>

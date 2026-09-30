@@ -540,6 +540,13 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .timeline { height: var(--timeline-height); grid-template-columns: 70px max(82px, 3.5rem) 144px minmax(180px, 1fr); grid-template-rows: 82px 32px; gap: 4px 10px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
 .timeline-playback { grid-template-columns: repeat(2, var(--ui-hit-secondary)); gap: 4px; }
 .timeline-playback button { width: var(--ui-hit-secondary); height: var(--ui-hit-secondary); }
+.timeline-range-timing { grid-column: 1; grid-row: 2; min-height: var(--ui-hit-secondary); padding: 0 4px; border-radius: 6px; background: var(--teal-soft); color: var(--teal); font-size: var(--ui-type-caption); cursor: pointer; }
+.timeline-range-timing[aria-disabled="true"] { opacity: .4; cursor: default; }
+.frame-range-timing-dialog .dialog-field > span, .frame-range-timing-dialog .entry-dialog-preview strong { font-size: var(--ui-type-label); line-height: 1.3; text-transform: none; letter-spacing: normal; }
+.frame-range-timing-dialog .dialog-field > input { min-height: var(--ui-hit-primary); font-size: var(--ui-type-body); }
+.frame-range-timing-dialog .entry-dialog-preview { flex-direction: column; align-items: stretch; gap: 6px; }
+.frame-range-timing-dialog .entry-dialog-preview span, .frame-range-timing-dialog .entry-dialog-error, .frame-range-timing-dialog .modal-header p { font-size: var(--ui-type-body); line-height: 1.4; }
+.frame-range-timing-dialog .tag-range-reset, .frame-range-timing-dialog .modal-footer button { min-height: var(--ui-hit-primary); font-size: var(--ui-type-body); }
 .timeline-label { width: max(80px, 3.5rem); display: grid; align-content: center; gap: 2px; }
 .timeline-label strong { font-size: var(--ui-type-label); line-height: 1; }
 .timeline-label small, .frame-strip em { font-size: var(--ui-type-caption); line-height: 1; }
