@@ -4,7 +4,7 @@ import ts from 'typescript';
 import { createIllustrationDocument, createPixelDocument, type PixelSprite } from '@aidraw/core';
 import { describe, expect, it, vi } from 'vitest';
 import { animationAdvisoryDirection } from '../../src/renderer/animation-tag-timeline';
-import { createSpriteFrameActionGuard } from '../../src/renderer/sprite-frame-action';
+import { createSpriteFrameActionGuard, observeSpriteFrameActionChoices } from '../../src/renderer/sprite-frame-action';
 
 function canvasExpressions(file: string) {
   const source = readFileSync(new URL(`../../src/renderer/canvas/${file}.tsx`, import.meta.url), 'utf8');
@@ -66,12 +66,13 @@ describe('illustration viewport advisory ownership', () => {
 function fixture() {
   const document = createPixelDocument('sprite'); const sprite = document.pixelAssets[document.activeAssetId] as PixelSprite;
   const state = { snapshot: { activeDocument: document }, canvasAnimation: undefined as any, canvasViewport: undefined as any };
+  const listeners = new Set<() => void>();
   const setCanvasAnimation = vi.fn((value: unknown) => { state.canvasAnimation = value; });
   const setCanvasViewport = vi.fn((value: unknown) => { state.canvasViewport = value; });
   const context: Record<string, any> = { document, sprite, activeFrameId: sprite.frameIds[0], selectedTagId: undefined, playing: false, onionSkin: true, pingPong: false,
     mountedRef: { current: true }, publishedAnimation: { current: undefined }, publishedViewport: { current: undefined }, framePlaybackTimer: { current: undefined },
     view: { scale: 2, offsetX: 4, offsetY: 6 }, size: { width: 200, height: 120 },
-    setCanvasAnimation, setCanvasViewport, useEditorStore: { getState: () => state }, useMemo: (create: () => unknown) => create(), createSpriteFrameActionGuard,
+    setCanvasAnimation, setCanvasViewport, useEditorStore: { getState: () => state, subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; } }, useMemo: (create: () => unknown) => create(), createSpriteFrameActionGuard, observeSpriteFrameActionChoices,
     animationAdvisoryDirection, window: { clearTimeout: vi.fn() },
   };
   context.frameActions = evaluate('guard', context);

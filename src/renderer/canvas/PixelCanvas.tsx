@@ -3,7 +3,7 @@ import { usePointerState } from './use-pointer-state';
 import { useCanvasWheel } from './use-canvas-wheel';
 import { paletteSelectionIndex } from '../../common/palette-selection-index';
 import { colorWithRgb, paletteColorWithRgb } from '../../common/palette-color';
-import { createSpriteFrameActionGuard } from '../sprite-frame-action';
+import { createSpriteFrameActionGuard, observeSpriteFrameActionChoices } from '../sprite-frame-action';
 import { useSpriteTimeline } from '../use-sprite-timeline';
 import { resolveReusableStamp, reusableStampChoiceFromValue, reusableStampOptionValue, type ReusableStampChoice } from '../stamp-selection';
 import { resolveWritableMapTileLayer } from './map-layer-target';
@@ -434,7 +434,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const asset = current.pixelAssets[current.activeAssetId];
     const currentSpriteId = asset?.type === 'sprite' ? asset.id : asset?.type === 'tileset' ? asset.spriteAssetId : undefined;
     return currentSpriteId === sprite?.id;
-  }), [document.id, document.activeAssetId, sprite?.id]);
+  }, (retire) => observeSpriteFrameActionChoices(useEditorStore, retire)), [document.id, document.activeAssetId, sprite?.id]);
   const [frameEdit, setFrameEdit, frameEditRef] = usePointerState<{ owner: typeof frameActions } | undefined>(undefined);
   const frameEditPending = frameEdit?.owner === frameActions;
   const [frameTimingOpening, setFrameTimingOpening, frameTimingOpeningRef] = usePointerState<{

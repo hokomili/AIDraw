@@ -8,7 +8,7 @@ import { animationAdvisoryDirection } from '../../src/renderer/animation-tag-tim
 import { isWritableSpriteLayer } from '../../src/common/sprite-layer-access';
 import { planSpriteFrameCelLink } from '../../src/common/sprite-frame-cel-link';
 import { paletteColorWithRgb } from '../../src/common/palette-color';
-import { createSpriteFrameActionGuard } from '../../src/renderer/sprite-frame-action';
+import { createSpriteFrameActionGuard, observeSpriteFrameActionChoices } from '../../src/renderer/sprite-frame-action';
 import { MAX_TRANSACTION_SERIALIZED_BYTES } from '../../src/common/transaction-limits';
 
 const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
@@ -27,7 +27,9 @@ function evaluate(name: string, context: Record<string, any>): any {
 type Action = 'add' | 'linked' | 'duplicate';
 function fixture() {
   const initial = createPixelDocument('sprite');
-  const state = { snapshot: { activeDocument: initial }, selectedEntityId: (initial.pixelAssets[initial.activeAssetId] as PixelSprite).layerIds[0] };
+  const layerId = (initial.pixelAssets[initial.activeAssetId] as PixelSprite).layerIds[0];
+  const state = { snapshot: { activeDocument: initial }, selectedEntityId: layerId, selectedEntityIds: [layerId], selectedTool: 'pencil' };
+  const listeners = new Set<() => void>(); const emit = () => { for (const listener of listeners) listener(); };
   let selection = (initial.pixelAssets[initial.activeAssetId] as PixelSprite).frameIds[0];
   const mountedRef = { current: true }; const frameEditRef = { current: undefined as any };
   const requests: Array<{ operations: CanvasOperation[]; resolve(value: boolean): void; reject(error: Error): void }> = [];
@@ -38,7 +40,7 @@ function fixture() {
     const document = state.snapshot.activeDocument; const sprite = document.pixelAssets[document.activeAssetId] as PixelSprite;
     const context: Record<string, any> = { document, sprite, activeFrameId: selection, mountedRef, frameEditRef, hasTimeline, pixelSelectionNudgeOffset, selectionRef: { current: [] },
       setFrameEdit: (value: unknown) => { frameEditRef.current = value; }, frameEdit: frameEditRef.current,
-      useEditorStore: { getState: () => state }, useMemo: (callback: () => unknown) => callback(), createSpriteFrameActionGuard,
+      useEditorStore: { getState: () => state, subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; } }, useMemo: (callback: () => unknown) => callback(), createSpriteFrameActionGuard, observeSpriteFrameActionChoices,
       apply, notify, cancelGesture, pauseFramePlayback, setFrameId: (id: string) => { selection = id; },
       nowIso, createId, HUMAN_ACTOR, pixelCelName, celFor: pixelRawCelForFrame, duplicatePixelFrame, reorderPixelFrame,
       readFrameId: () => selection, readPlaying: () => mountedRef.current ? false : undefined, selectedTagId: undefined, pingPong: false, pixelAnimationFrames, animationAdvisoryDirection,
@@ -62,10 +64,10 @@ function fixture() {
     try {
       const applied = applyTransaction(state.snapshot.activeDocument, CanvasTransactionSchema.parse({ id: createId('tx'), clientOperationId: createId('op'),
         documentId: state.snapshot.activeDocument.id, actor: HUMAN_ACTOR, createdAt: nowIso(), label: 'Create frame', operations: request.operations }));
-      state.snapshot.activeDocument = applied.document as PixelDocument; request.resolve(true); return applied;
+      state.snapshot.activeDocument = applied.document as PixelDocument; emit(); request.resolve(true); return applied;
     } catch { request.resolve(false); return undefined; }
   };
-  return { state, initial, requests, apply, notify, cancelGesture, pauseFramePlayback, render, commit, selection: () => selection,
+  return { state, initial, requests, apply, notify, cancelGesture, pauseFramePlayback, render, commit, emit, listeners, selection: () => selection,
     unmount: () => { mountedRef.current = false; frameActions?.detach(); },
   };
 }
@@ -109,6 +111,17 @@ describe('focused sprite canvas frame navigation', () => {
 });
 
 describe('sprite frame creation confirmation', () => {
+  it.each((['add', 'linked', 'duplicate'] as const).flatMap(action => ['layer round trip', 'tool', 'tool round trip', 'document round trip', 'asset round trip'].map(change => ({ action, change }))))('keeps the current frame after pending $action and a later $change', async ({ action, change }) => {
+    const f = fixture(); const originalFrame = f.selection(); const originalLayer = f.state.selectedEntityId; const originalIds = f.state.selectedEntityIds; const originalTool = f.state.selectedTool; const originalDocument = f.state.snapshot.activeDocument;
+    const pending = f.render().run(action);
+    if (change === 'layer round trip') { f.state.selectedEntityId = 'later-layer'; f.state.selectedEntityIds = ['later-layer']; f.emit(); f.state.selectedEntityId = originalLayer; f.state.selectedEntityIds = originalIds; }
+    if (change.startsWith('tool')) { f.state.selectedTool = 'fill'; f.emit(); if (change.endsWith('round trip')) f.state.selectedTool = originalTool; }
+    if (change === 'document round trip') { f.state.snapshot.activeDocument = { ...originalDocument, id: 'later-document' }; f.emit(); f.state.snapshot.activeDocument = originalDocument; }
+    if (change === 'asset round trip') { f.state.snapshot.activeDocument = { ...originalDocument, activeAssetId: 'later-asset' }; f.emit(); f.state.snapshot.activeDocument = originalDocument; }
+    f.emit(); expect(f.commit(0)).toBeDefined(); await pending;
+    expect(f.selection()).toBe(originalFrame); expect(f.apply).toHaveBeenCalledOnce(); expect(f.render().pending).toBe(false);
+    f.unmount(); expect(f.listeners.size).toBe(0);
+  });
   it('moves frames without resending sprite artwork above the request limit', async () => {
     const f = fixture(); const pending = f.render().run('add'); f.commit(0); await pending;
     const sprite = f.state.snapshot.activeDocument.pixelAssets[f.initial.activeAssetId] as PixelSprite; sprite.width = 1280; sprite.height = 1280;
