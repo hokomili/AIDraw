@@ -245,10 +245,10 @@ export function TileAnimationFrameManager({
       {error && <p className="entry-dialog-error" role="alert">{error}</p>}
       {animation.length > MAX_VISIBLE_TILE_ANIMATION_FRAMES && <div className="tile-animation-pages" role="group" aria-label="Tile animation pages">
         <small>Frames {pageStart + 1}–{pageStart + visibleFrames.length} of {animation.length}</small>
-        <span><button type="button" aria-label="First tile animation page" disabled={pending || pageStart === 0} onClick={() => changePage(0)}>First</button>
-        <button type="button" aria-label="Previous tile animation page" disabled={pending || pageStart === 0} onClick={() => changePage(pageStart - MAX_VISIBLE_TILE_ANIMATION_FRAMES)}>Previous</button>
-        <button type="button" aria-label="Next tile animation page" disabled={pending || pageStart === lastPageStart} onClick={() => changePage(pageStart + MAX_VISIBLE_TILE_ANIMATION_FRAMES)}>Next</button>
-        <button type="button" aria-label="Last tile animation page" disabled={pending || pageStart === lastPageStart} onClick={() => changePage(lastPageStart)}>Last</button></span>
+        <span><button type="button" aria-label="First tile animation page" aria-disabled={pending || pageStart === 0} onClick={() => changePage(0)}>First</button>
+        <button type="button" aria-label="Previous tile animation page" aria-disabled={pending || pageStart === 0} onClick={() => changePage(pageStart - MAX_VISIBLE_TILE_ANIMATION_FRAMES)}>Previous</button>
+        <button type="button" aria-label="Next tile animation page" aria-disabled={pending || pageStart === lastPageStart} onClick={() => changePage(pageStart + MAX_VISIBLE_TILE_ANIMATION_FRAMES)}>Next</button>
+        <button type="button" aria-label="Last tile animation page" aria-disabled={pending || pageStart === lastPageStart} onClick={() => changePage(lastPageStart)}>Last</button></span>
       </div>}
       {pageWarning && <p className="entry-dialog-error" role="alert">{pageWarning}</p>}
       <div ref={frameList} className="tile-animation-frame-list" role="list" aria-label={`Animation frames for tile ${tileId}`}>

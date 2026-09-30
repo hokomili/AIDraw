@@ -771,7 +771,7 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .tile-animation-pages small, .illustration-keyframe-pages small { font-size: var(--ui-type-caption); color: var(--muted); }
 .tile-animation-pages > span, .illustration-keyframe-pages > span { display: flex; flex-wrap: wrap; gap: 5px; }
 .tile-animation-pages button, .illustration-keyframe-pages button { min-height: var(--ui-hit-secondary); padding: 0 8px; border-radius: 6px; background: var(--teal-soft); color: var(--teal); font-size: var(--ui-type-caption); }
-.tile-animation-pages button:disabled, .illustration-keyframe-pages button[aria-disabled="true"] { opacity: .4; cursor: default; }
+.tile-animation-pages button[aria-disabled="true"], .illustration-keyframe-pages button[aria-disabled="true"] { opacity: .4; cursor: default; }
 .illustration-keyframe-pages button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .tile-animation-empty { margin: 0; padding: 9px; border: 1px dashed var(--border); border-radius: 8px; color: var(--muted); font-size: var(--ui-type-caption); line-height: 1.4; }
 .tile-animation-frame-card { min-width: 0; padding: 7px; display: grid; gap: 7px; border: 1px solid var(--border-soft); border-radius: 8px; background: #fff; }

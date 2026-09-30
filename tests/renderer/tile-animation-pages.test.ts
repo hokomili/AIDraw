@@ -236,11 +236,25 @@ describe('tile-animation frame pages', () => {
     expect(vi.mocked(f.props.onDraggedFrameIndexChange).mock.calls.every(([value]) => value === undefined)).toBe(true);
   });
 
+  it.each(['First', 'Previous', 'Next', 'Last'] as const)('keeps the %s page button focusable and inert at its reached boundary', (action) => {
+    const f = fixture(); let view = f.view(); const before = structuredClone(f.props.animation);
+    if (action !== 'Last') { view.button('Next tile animation page').onClick(); view = f.view(); }
+    view.button(`${action} tile animation page`).onClick(); view = f.view();
+    const control = view.button(`${action} tile animation page`); const first = action === 'First' || action === 'Previous' ? '0' : '128';
+    expect(view.cards[0].key).toBe(first); expect(control.disabled).not.toBe(true); expect(control['aria-disabled']).toBe(true);
+    control.onClick(); expect(f.view().cards[0].key).toBe(first); expect(f.props.animation).toEqual(before); expect(f.onChange).not.toHaveBeenCalled();
+  });
+
+  it.each(['First', 'Previous', 'Next', 'Last'] as const)('keeps the pending %s page button focusable while refusing activation', (action) => {
+    const f = fixture(); const before = structuredClone(f.props.animation); f.props.pending = true; const control = f.view().button(`${action} tile animation page`);
+    expect(control.disabled).not.toBe(true); expect(control['aria-disabled']).toBe(true); control.onClick(); expect(f.view().cards[0].key).toBe('0'); expect(f.props.animation).toEqual(before); expect(f.onChange).not.toHaveBeenCalled();
+  });
+
   it('visits every bounded page with global labels and exact edit/delete targets', () => {
-    const f = fixture(); let view = f.view(); expect(view.cards).toHaveLength(64); expect(view.button('First tile animation page').disabled).toBe(true);
+    const f = fixture(); let view = f.view(); expect(view.cards).toHaveLength(64); expect(view.button('First tile animation page')['aria-disabled']).toBe(true);
     view.button('Next tile animation page').onClick(); view = f.view(); expect(view.cards[0].props['aria-label']).toContain('frame 65, tile 64, 164');
     view.field(64, 'Duration (ms)').props.onCommit(250); expect(f.props.animation[64].durationMs).toBe(250); expect(f.props.animation[63].durationMs).toBe(163);
-    view = f.view(); view.button('Last tile animation page').onClick(); view = f.view(); expect(view.cards).toHaveLength(2); expect(view.button('Next tile animation page').disabled).toBe(true);
+    view = f.view(); view.button('Last tile animation page').onClick(); view = f.view(); expect(view.cards).toHaveLength(2); expect(view.button('Next tile animation page')['aria-disabled']).toBe(true);
     view.button('Delete animation frame 130, tile 129').onClick({ currentTarget: f.node(129).delete }); expect(f.props.animation).toHaveLength(129);
     view = f.view(); view.button('Previous tile animation page').onClick(); view = f.view(); expect(view.cards[0].key).toBe('64');
     view.button('First tile animation page').onClick(); expect(f.view().cards[0].key).toBe('0');
