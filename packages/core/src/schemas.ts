@@ -48,6 +48,7 @@ const OperationKindSchema = z.enum([
   'pixel.layer.add',
   'pixel.layer.delete',
   'pixel.tilemap.objects.replace',
+  'pixel.cels.content.replace',
   'pixel.frames.timing.replace',
   'pixel.frame.delete',
   'pixel.asset.add',
@@ -755,13 +756,17 @@ const TilemapChunkInputSchema = z.object({
   data: canonicalBase64InputSchema(32 * 32 * 4),
 }).strict();
 const TilemapChunksInputSchema = z.record(z.string(), TilemapChunkInputSchema).superRefine(validateChunkKeys);
-const CelInputSchema = z.object({
+export const CelInputSchema = z.object({
   ...EntityBaseInputShape,
   layerId: IdSchema,
   frameId: IdSchema,
   chunks: PixelChunksInputSchema,
   linkedToCelId: IdSchema.optional(),
 }).strict();
+export const PixelCelContentsInputSchema = z.array(z.object({ celId: IdSchema, chunks: PixelChunksInputSchema, linkedToCelId: IdSchema.optional() }).strict()).min(1).max(10_000).superRefine((cels, context) => {
+  const ids = new Set<string>();
+  cels.forEach((cel, index) => { if (ids.has(cel.celId)) context.addIssue({ code: 'custom', path: [index, 'celId'], message: 'Cel content IDs must be unique.' }); ids.add(cel.celId); });
+});
 const PaletteEntryInputSchema = z.object({
   id: IdSchema,
   name: z.string().min(1).max(200),
@@ -1209,6 +1214,7 @@ const TargetedOperationSchemas: Record<z.infer<typeof OperationKindSchema>, z.Zo
   'pixel.layer.add': z.object({ kind: z.literal('pixel.layer.add'), assetId: IdSchema, layer: z.union([PixelLayerInputSchema, TilemapLayerInputSchema]), cels: z.array(CelInputSchema).max(10_000), index: z.number().int().nonnegative().optional(), expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.layer.delete': z.object({ kind: z.literal('pixel.layer.delete'), assetId: IdSchema, layerId: IdSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.tilemap.objects.replace': z.object({ kind: z.literal('pixel.tilemap.objects.replace'), mapId: IdSchema, layerId: IdSchema, objects: MapObjectsInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
+  'pixel.cels.content.replace': z.object({ kind: z.literal('pixel.cels.content.replace'), spriteId: IdSchema, cels: PixelCelContentsInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.frames.timing.replace': z.object({
     kind: z.literal('pixel.frames.timing.replace'),
     spriteId: IdSchema,

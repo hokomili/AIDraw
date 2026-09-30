@@ -309,6 +309,10 @@ const scenarios = {
     const { document, sprite } = spriteDocument(); const paletteOverride = structuredClone(document.palette); paletteOverride[1] = { ...paletteOverride[1], name: 'Frame-specific name', color: '#abcdef80' };
     return { document, operation: { kind: 'pixel.frame.palette.replace', spriteId: sprite.id, frameId: sprite.frameIds[0], paletteOverride, expectedRevision: sprite.revision } };
   },
+  'pixel.cels.content.replace': () => {
+    const { document, sprite } = spriteDocument(); const duplicate = installSecondFrame(sprite); const source = Object.values(sprite.cels).find(cel => cel.frameId === sprite.frameIds[0])!;
+    return { document, operation: { kind: 'pixel.cels.content.replace', spriteId: sprite.id, cels: duplicate.cels.map(cel => ({ celId: cel.id, chunks: {}, linkedToCelId: source.id })), expectedRevision: sprite.revision } };
+  },
   'pixel.animation.tag.replace': () => {
     const { document, sprite } = spriteDocument();
     const tag = { id: 'corpus-tag', name: 'Animation', fromFrameId: sprite.frameIds[0], toFrameId: sprite.frameIds[0], direction: 'forward' as const, color: '#123456' };

@@ -1,5 +1,7 @@
 # AIDraw
 
+Linking one cel exposure or all cels in a frame uses compact content transactions, so unrelated large artwork no longer prevents the edit. Unlinking retains the resolved source pixels, and Undo/Redo preserves the addressed chunks and links.
+
 Adding blank pixel, tile, object and group layers works on large sprites and maps. Sprite pixel layers receive a blank cel in every existing frame, and creation Undo/Redo preserves the other artwork.
 
 Sprite and map layer moves use compact transactions, so changing stacking order or moving into and out of groups works without resending large artwork. Up/Down controls, dragging and the parent selector keep their existing ordering rules and Undo behavior.

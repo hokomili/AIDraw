@@ -75,4 +75,23 @@ describe('sprite cel edit admission', () => {
     group.locked = true;
     expect(spriteCelEditDocumentRevision(document, [{ kind: 'pixel.asset.replace', asset: sprite, expectedRevision: sprite.revision }])).toBeUndefined();
   });
+
+  it('carries a document guard for compact cel content and checks every addressed layer', () => {
+    const f = fixture(); const operation: CanvasOperation = { kind: 'pixel.cels.content.replace', spriteId: f.sprite.id, cels: [{ celId: f.cel.id, chunks: {} }], expectedRevision: f.sprite.revision };
+    expect(spriteCelEditDocumentRevision(f.document, [operation])).toBe(f.document.revision);
+    const other = { ...f.layer, id: 'protected-layer', parentId: undefined, locked: true }; f.sprite.layers[other.id] = other; f.sprite.layerIds.push(other.id); f.sprite.cels.other = { ...f.cel, id: 'other', layerId: other.id };
+    expect(() => spriteCelEditDocumentRevision(f.document, [{ ...operation, cels: [...operation.cels, { celId: 'other', chunks: {} }] }])).toThrow(/parent groups/);
+  });
+
+  it.each(['sprite', 'cel', 'layer', 'parent'] as const)('refuses an aliased %s before dispatching compact content', target => {
+    const f = fixture(); const operation: CanvasOperation = { kind: 'pixel.cels.content.replace', spriteId: f.sprite.id, cels: [{ celId: f.cel.id, chunks: {} }], expectedRevision: f.sprite.revision };
+    if (target === 'sprite') f.sprite.id = 'alias'; if (target === 'cel') f.cel.id = 'alias'; if (target === 'layer') f.layer.id = 'alias'; if (target === 'parent') f.group.id = 'alias';
+    expect(() => spriteCelEditDocumentRevision(f.document, [operation])).toThrow(/parent groups/);
+  });
+
+  it.each(['lock', 'hide'] as const)('refuses queued compact content after a parent %s', change => {
+    const f = fixture(); const operation: CanvasOperation = { kind: 'pixel.cels.content.replace', spriteId: f.sprite.id, cels: [{ celId: f.cel.id, chunks: {} }], expectedRevision: f.sprite.revision }; const guard = spriteCelEditDocumentRevision(f.document, [operation]);
+    const changed = applyTransaction(f.document, { ...f.transaction, operations: [{ kind: 'pixel.layer.metadata.replace', assetId: f.sprite.id, layerId: f.group.id, changes: change === 'lock' ? { locked: true } : { visible: false }, expectedRevision: f.sprite.revision }] }).document;
+    const before = structuredClone(changed); expect(() => applyTransaction(changed, { ...f.transaction, operations: [operation], expectedDocumentRevision: guard })).toThrow(/Document revision changed/); expect(changed).toEqual(before);
+  });
 });

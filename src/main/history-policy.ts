@@ -242,6 +242,10 @@ function addOperationTargets(document: AIDrawDocument, operation: CanvasOperatio
       add(targets, 'pixel:asset-order');
       add(targets, 'pixel:active-asset');
       return;
+    case 'pixel.cels.content.replace':
+      // Link topology reads other exposures; preserve conservative structural history.
+      add(targets, `pixel:asset:${operation.spriteId}`);
+      return;
     case 'pixel.cel.set':
     case 'pixel.cel.region':
       add(targets, `pixel:asset:${operation.spriteId}:cel:${operation.celId}`);

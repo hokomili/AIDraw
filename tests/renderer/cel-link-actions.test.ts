@@ -4,7 +4,7 @@ import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { CanvasTransactionSchema, HUMAN_ACTOR, applyTransaction, createId, createPixelDocument, duplicatePixelFrame, migrateDocument, nowIso, pixelRawCelForFrame, readPixel, reorderPixelFrame, resolvePixelCel, setPixelCelLinked, setPixelFrameCelsLinked, writePixels, type CanvasOperation, type PixelSprite } from '@aidraw/core';
 import { isWritableSpriteLayer } from '../../src/common/sprite-layer-access';
-import { planSpriteFrameCelLink } from '../../src/common/sprite-frame-cel-link';
+import { planSpriteCelExposureLink, planSpriteFrameCelLink } from '../../src/common/sprite-frame-cel-link';
 
 const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('PixelCanvas.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -23,7 +23,7 @@ function fixture() {
   for (const cel of duplicate.cels) sprite.cels[cel.id] = cel;
   const apply = vi.fn<(label: string, operations: CanvasOperation[]) => Promise<boolean>>(async () => true);
   const notify = vi.fn(); const beginFrameAction = vi.fn();
-  const context = { sprite, activeFrameId: duplicate.frame.id, apply, notify, beginFrameAction, currentTimelineSprite: (): PixelSprite => context.sprite, isCurrentFrameSource: () => true, beginFrameEdit: () => { beginFrameAction(); return { complete: () => undefined }; }, pixelRawCelForFrame, isWritableSpriteLayer, setPixelCelLinked, planSpriteFrameCelLink, Error };
+  const context = { sprite, activeFrameId: duplicate.frame.id, apply, notify, beginFrameAction, currentTimelineSprite: (): PixelSprite => context.sprite, isCurrentFrameSource: () => true, beginFrameEdit: () => { beginFrameAction(); return { complete: () => undefined }; }, pixelRawCelForFrame, isWritableSpriteLayer, planSpriteCelExposureLink, planSpriteFrameCelLink, Error };
   return { document, sprite, frameId, layerId, first, secondFrameId: duplicate.frame.id, context };
 }
 
@@ -54,7 +54,8 @@ describe('native cel linking actions', () => {
     migrateDocument(applied.document);
     const restored = applyTransaction(applied.document, CanvasTransactionSchema.parse(applied.inverse));
     if (restored.document.kind !== 'pixel') throw new Error('Expected pixel document');
-    expect((restored.document.pixelAssets[f.sprite.id] as PixelSprite).cels).toEqual(before.cels);
+    const restoredSprite = restored.document.pixelAssets[f.sprite.id] as PixelSprite;
+    for (const [id, original] of Object.entries(before.cels)) expect(restoredSprite.cels[id]).toEqual(id === cel.id ? { ...original, revision: original.revision + 2, updatedAt: restoredSprite.cels[id].updatedAt } : original);
     expect(f.context.sprite).toEqual(before);
   });
 });

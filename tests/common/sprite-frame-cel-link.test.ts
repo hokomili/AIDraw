@@ -1,9 +1,9 @@
 import {
   HUMAN_ACTOR, applyTransaction, createId, createPixelDocument, duplicatePixelFrame, nowIso, pixelCelForFrame,
-  readPixel, setPixelFrameCelsLinked, writePixels, type CanvasOperation, type PixelDocument, type PixelLayer,
+  readPixel, setPixelFrameCelsLinked, writePixels, type CanvasOperation, type PixelDocument, type PixelLayer, type PixelSprite,
 } from '@aidraw/core';
 import { describe, expect, it } from 'vitest';
-import { planSpriteFrameCelLink, spriteFrameCelLinkBlockReason } from '../../src/common/sprite-frame-cel-link';
+import { planSpriteCelExposureLink, planSpriteFrameCelLink, spriteFrameCelLinkBlockReason } from '../../src/common/sprite-frame-cel-link';
 
 function fixture() {
   const document = createPixelDocument('sprite');
@@ -59,15 +59,18 @@ describe('whole-frame human cel linking', () => {
     const f = fixture();
     expect(spriteFrameCelLinkBlockReason(f.sprite, f.frameId, true)).toBeUndefined();
     const operation = planSpriteFrameCelLink(f.sprite, f.frameId, true);
+    expect(operation.kind).toBe('pixel.cels.content.replace');
     const result = apply(f.document, [operation]);
     const document = result.document as PixelDocument;
     const sprite = document.pixelAssets[f.sprite.id]; if (sprite.type !== 'sprite') throw new Error('Expected sprite');
     expect(readPixel(pixelCelForFrame(sprite, f.layer.id, f.frameId)!, 2, 3)).toBe(5);
     expect(readPixel(pixelCelForFrame(sprite, f.otherLayer.id, f.frameId)!, 2, 3)).toBe(7);
     const undone = applyTransaction(result.document, result.inverse);
-    expect((undone.document as PixelDocument).pixelAssets[f.sprite.id]).toMatchObject({ cels: f.sprite.cels });
+    const undoneSprite = (undone.document as PixelDocument).pixelAssets[f.sprite.id] as PixelSprite;
+    for (const [id, cel] of Object.entries(f.sprite.cels)) expect(undoneSprite.cels[id]).toEqual(cel.frameId === f.frameId ? { ...cel, revision: cel.revision + 2, updatedAt: undoneSprite.cels[id].updatedAt } : cel);
     const redone = applyTransaction(undone.document, undone.inverse);
-    expect((redone.document as PixelDocument).pixelAssets[f.sprite.id]).toMatchObject({ cels: sprite.cels });
+    const redoneSprite = (redone.document as PixelDocument).pixelAssets[f.sprite.id] as PixelSprite;
+    for (const [id, cel] of Object.entries(sprite.cels)) expect(redoneSprite.cels[id]).toEqual(cel.frameId === f.frameId ? { ...cel, revision: cel.revision + 2, updatedAt: redoneSprite.cels[id].updatedAt } : cel);
     const unlinked = apply(document, [planSpriteFrameCelLink(sprite, f.frameId, false)]).document as PixelDocument;
     const unlinkedSprite = unlinked.pixelAssets[f.sprite.id]; if (unlinkedSprite.type !== 'sprite') throw new Error('Expected sprite');
     for (const [layerId, index] of [[f.layer.id, 5], [f.otherLayer.id, 7]] as const) {
@@ -92,5 +95,12 @@ describe('whole-frame human cel linking', () => {
     expect(() => planSpriteFrameCelLink(f.sprite, f.sprite.frameIds[0], true)).toThrow(/first frame/);
     f.sprite.cels = {};
     expect(() => planSpriteFrameCelLink(f.sprite, f.frameId, false)).toThrow(/no cel exposures/);
+  });
+
+  it.each(['frame', 'exposure'] as const)('retains the existing complete-asset %s path for non-restorable prior records', mode => {
+    const f = fixture(); const cel = pixelCelForFrame(f.sprite, f.layer.id, f.frameId)!; Object.assign(cel, { legacyNote: 'preserved' }); const before = structuredClone(f.sprite);
+    const operation = mode === 'frame' ? planSpriteFrameCelLink(f.sprite, f.frameId, true) : planSpriteCelExposureLink(f.sprite, f.layer.id, f.frameId, true);
+    expect(operation.kind).toBe('pixel.asset.replace'); if (operation.kind !== 'pixel.asset.replace' || operation.asset.type !== 'sprite') throw new Error('Expected fallback sprite');
+    expect(operation.expectedRevision).toBe(f.sprite.revision); expect(operation.asset.cels[cel.id]).toMatchObject({ legacyNote: 'preserved', chunks: {}, linkedToCelId: pixelCelForFrame(f.sprite, f.layer.id, f.sprite.frameIds[0])!.id }); expect(f.sprite).toEqual(before);
   });
 });

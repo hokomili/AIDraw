@@ -1,4 +1,5 @@
-import { setPixelFrameCelsLinked, type CanvasOperation, type PixelSprite } from '@aidraw/core';
+import { pixelRawCelForFrame, setPixelCelLinked, setPixelFrameCelsLinked, type CanvasOperation, type PixelSprite } from '@aidraw/core';
+import { celContentReplacementOperation } from './cel-content-replacement';
 import { isWritableSpriteLayer } from './sprite-layer-access';
 
 export function spriteFrameCelLinkBlockReason(sprite: PixelSprite, frameId: string, linked: boolean): string | undefined {
@@ -14,8 +15,16 @@ export function spriteFrameCelLinkBlockReason(sprite: PixelSprite, frameId: stri
 }
 
 /** Whole-frame human linking is atomic: never silently skip a protected layer. */
-export function planSpriteFrameCelLink(sprite: PixelSprite, frameId: string, linked: boolean): CanvasOperation {
+export function planSpriteFrameCelLink(sprite: PixelSprite, frameId: string, linked: boolean): Extract<CanvasOperation, { kind: 'pixel.cels.content.replace' | 'pixel.asset.replace' }> {
   const blocked = spriteFrameCelLinkBlockReason(sprite, frameId, linked);
   if (blocked) throw new Error(blocked);
-  return { kind: 'pixel.asset.replace', asset: setPixelFrameCelsLinked(sprite, frameId, linked), expectedRevision: sprite.revision };
+  const planned = setPixelFrameCelsLinked(sprite, frameId, linked);
+  return celContentReplacementOperation(sprite, planned, Object.values(sprite.cels).filter(cel => cel.frameId === frameId).map(cel => cel.id));
+}
+
+export function planSpriteCelExposureLink(sprite: PixelSprite, layerId: string, frameId: string, linked: boolean) {
+  if (!isWritableSpriteLayer(sprite, layerId)) throw new Error('Show and unlock the pixel layer and its parent groups before changing its cel exposure.');
+  const planned = setPixelCelLinked(sprite, layerId, frameId, linked);
+  const cel = pixelRawCelForFrame(sprite, layerId, frameId)!;
+  return celContentReplacementOperation(sprite, planned, [cel.id]);
 }

@@ -46,7 +46,6 @@ import {
   resolvePixelCel,
   resolveTilesetForGid,
   stepPaletteByLuminance,
-  setPixelFrameCelsLinked,
   transformPixelStamp,
   transformTileStamp,
   validatePaletteCycle,
@@ -81,6 +80,7 @@ import { appendImageCollectionSource, createImageCollectionTileset, removeUnused
 import { planImageCollectionTileIdMove } from '../common/image-collection-tile-move';
 import { planTileObjectCreation, requireWritableTileObjectLayer } from '../common/tile-object-authoring';
 import { mapObjectReplacementOperation } from '../common/map-object-replacement';
+import { planSpriteFrameCelLink } from '../common/sprite-frame-cel-link';
 import { DocumentService } from './document-service';
 import { BatchManager, batchTransactionFingerprint } from './batch-manager';
 import { PlaybackScheduler, PublicMutationDocumentChangedError } from './playback-scheduler';
@@ -1045,7 +1045,7 @@ async function expandAgentCanvasOperation(
   }
   if (value.kind === 'pixel.frame.cels.link') {
     const operation = PixelFrameCelsLinkSchema.parse(value); const target = pixelSpriteTarget(document, operation.spriteId);
-    return [{ kind: 'pixel.asset.replace', asset: setPixelFrameCelsLinked(target, operation.frameId, operation.linked), expectedRevision: operation.expectedRevision }];
+    return [{ ...planSpriteFrameCelLink(target, operation.frameId, operation.linked), expectedRevision: operation.expectedRevision }];
   }
   if (value.kind === 'pixel.frame.duration.set') {
     const operation = PixelFrameDurationSchema.parse(value); const target = pixelSpriteTarget(document, operation.spriteId); const frame = target.frames[operation.frameId];

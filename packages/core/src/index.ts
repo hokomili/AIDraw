@@ -24,3 +24,4 @@ export * from './svg-path';
 export * from './layer-tree';
 export * from './layer-lifecycle';
 export * from './map-objects';
+export * from './cel-content';

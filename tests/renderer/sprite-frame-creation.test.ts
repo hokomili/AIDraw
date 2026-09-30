@@ -6,7 +6,7 @@ import { CanvasTransactionSchema, HUMAN_ACTOR, applyTransaction, createId, creat
 import { pixelSelectionNudgeOffset, shortcutSections } from '../../src/renderer/shortcuts';
 import { animationAdvisoryDirection } from '../../src/renderer/animation-tag-timeline';
 import { isWritableSpriteLayer } from '../../src/common/sprite-layer-access';
-import { planSpriteFrameCelLink } from '../../src/common/sprite-frame-cel-link';
+import { planSpriteCelExposureLink, planSpriteFrameCelLink } from '../../src/common/sprite-frame-cel-link';
 import { paletteColorWithRgb } from '../../src/common/palette-color';
 import { createSpriteFrameActionGuard, observeSpriteFrameActionChoices } from '../../src/renderer/sprite-frame-action';
 import { MAX_TRANSACTION_SERIALIZED_BYTES } from '../../src/common/transaction-limits';
@@ -44,7 +44,7 @@ function fixture() {
       apply, notify, cancelGesture, pauseFramePlayback, setFrameId: (id: string) => { selection = id; },
       nowIso, createId, HUMAN_ACTOR, pixelCelName, celFor: pixelRawCelForFrame, duplicatePixelFrame, reorderPixelFrame,
       readFrameId: () => selection, readPlaying: () => mountedRef.current ? false : undefined, selectedTagId: undefined, pingPong: false, pixelAnimationFrames, animationAdvisoryDirection,
-      setPlaying: vi.fn(), setPlayDirection: vi.fn(), setSelectedTagSelection: vi.fn(), setTagDraftState: vi.fn(), pixelIndex: 1, structuredClone, pixelFramePaletteOverride, setPixelFramePaletteOverride, paletteColorWithRgb, planSpriteFrameCelLink, setPixelCelLinked, pixelRawCelForFrame, isWritableSpriteLayer,
+      setPlaying: vi.fn(), setPlayDirection: vi.fn(), setSelectedTagSelection: vi.fn(), setTagDraftState: vi.fn(), pixelIndex: 1, structuredClone, pixelFramePaletteOverride, setPixelFramePaletteOverride, paletteColorWithRgb, planSpriteFrameCelLink, planSpriteCelExposureLink, setPixelCelLinked, pixelRawCelForFrame, isWritableSpriteLayer,
     };
     const nextScope = JSON.stringify([document.id, document.activeAssetId, sprite.id]);
     if (scope !== nextScope) { frameActions?.detach(); scope = nextScope; frameActions = evaluate('frameActions', context); frameActions!.attach(); }

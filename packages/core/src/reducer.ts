@@ -21,6 +21,7 @@ import { inspectEditableSvgPathData } from './svg-path';
 import { applyLayerTreeMove, planLayerTreeMove } from './layer-tree';
 import { planPixelLayerDeletion } from './layer-lifecycle';
 import { requireWritableMapObjectLayer } from './map-objects';
+import { preparePixelCelContents } from './cel-content';
 import {
   assertPaletteIndicesExist,
   assertPixelFramePaletteOverride,
@@ -913,6 +914,17 @@ function applyOperation(
       const restore: CanvasOperation = { kind: 'pixel.asset.add', asset: structuredClone(asset), index };
       return wasActive ? [restore, { kind: 'pixel.active-asset.set', assetId: asset.id }] : restore;
     }
+    case 'pixel.cels.content.replace': {
+      CanvasOperationSchema.parse(operation);
+      const pixel = requirePixel(document, operationIndex);
+      const sprite = Object.hasOwn(pixel.pixelAssets, operation.spriteId) ? pixel.pixelAssets[operation.spriteId] : undefined;
+      if (sprite?.type !== 'sprite' || sprite.id !== operation.spriteId) throw new Error('Cel content replacement requires an owned sprite.');
+      assertRevision(sprite, operation.expectedRevision, operationIndex);
+      const plan = preparePixelCelContents(sprite, operation.cels, pixel.palette.length);
+      for (const cel of plan.replacements) { touch(cel, timestamp); Object.defineProperty(sprite.cels, cel.id, { value: cel, enumerable: true, writable: true, configurable: true }); }
+      touch(sprite, timestamp);
+      return { kind: 'pixel.cels.content.replace', spriteId: sprite.id, cels: plan.previous, expectedRevision: sprite.revision };
+    }
     case 'pixel.cel.set': {
       const pixel = requirePixel(document, operationIndex);
       const sprite = pixel.pixelAssets[operation.spriteId] as PixelSprite | undefined;
@@ -997,7 +1009,7 @@ function inverseWithCurrentRevision(document: AIDrawDocument, operation: CanvasO
     return value;
   }
   if (value.kind === 'pixel.palette.reorder' || value.kind === 'pixel.links.replace') return { ...value, expectedRevision: document.revision };
-  if (value.kind === 'pixel.frame.move' || value.kind === 'pixel.frame.palette.replace' || value.kind === 'pixel.animation.tag.replace') {
+  if (value.kind === 'pixel.frame.move' || value.kind === 'pixel.frame.palette.replace' || value.kind === 'pixel.animation.tag.replace' || value.kind === 'pixel.cels.content.replace') {
     const asset = document.pixelAssets[value.spriteId]; return asset?.type === 'sprite' ? { ...value, expectedRevision: asset.revision } : value;
   }
   if (value.kind === 'pixel.frame.add' || value.kind === 'pixel.frame.delete' || value.kind === 'pixel.frames.timing.replace') {

@@ -31,7 +31,7 @@ const CANONICAL_PIXEL_OPERATION_KINDS = new Set([
   'pixel.palette.replace', 'pixel.palette.reorder', 'pixel.palette-cycles.replace', 'pixel.stamps.replace',
   'pixel.tile-stamps.replace', 'pixel.bitmap-fonts.replace', 'pixel.conversion.replace', 'pixel.links.replace',
   'pixel.active-asset.set', 'pixel.frame.add', 'pixel.frame.replace', 'pixel.frame.move', 'pixel.frame.palette.replace', 'pixel.animation.tag.replace', 'pixel.layer.metadata.replace', 'pixel.layer.move', 'pixel.layer.add', 'pixel.layer.delete', 'pixel.tilemap.objects.replace', 'pixel.frames.timing.replace', 'pixel.frame.delete', 'pixel.asset.add',
-  'pixel.asset.replace', 'pixel.asset.delete', 'pixel.cel.set', 'pixel.cel.region', 'pixel.tilemap.set', 'pixel.tilemap.region',
+  'pixel.asset.replace', 'pixel.asset.delete', 'pixel.cel.set', 'pixel.cel.region', 'pixel.cels.content.replace', 'pixel.tilemap.set', 'pixel.tilemap.region',
 ]);
 
 function requiresExclusiveSemanticAdmission(kind: unknown): boolean {
@@ -85,6 +85,8 @@ function boundedProduct(left: unknown, right: unknown): number {
 }
 
 function semanticPixelSamples(operation: Record<string, unknown>): number | undefined {
+  // Complete cel-link graph validation reads the sprite beyond the addressed payload.
+  if (operation.kind === 'pixel.cels.content.replace') return MAX_GLOBAL_SAMPLES;
   const kind = operation.kind;
   if (kind === 'pixel.image.quantize') {
     return operation.width === undefined || operation.height === undefined
