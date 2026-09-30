@@ -1147,12 +1147,7 @@ async function expandAgentCanvasOperation(
       point: { x: operation.x, y: operation.y },
       objectId: operation.objectId,
     });
-    return [{
-      kind: 'pixel.asset.replace',
-      asset: plan.asset,
-      expectedRevision: operation.expectedMapRevision,
-      ...(plan.expectedSpriteDependencies ? { expectedSpriteDependencies: plan.expectedSpriteDependencies } : {}),
-    }];
+    return [{ ...plan.operation, expectedRevision: operation.expectedMapRevision }];
   }
   if (value.kind === 'pixel.stamp.place') {
     const operation = PixelStampPlaceSchema.parse(value); const target = pixelSemanticTarget(document, operation.spriteId, operation.celId);

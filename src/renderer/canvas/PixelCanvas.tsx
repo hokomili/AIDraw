@@ -1528,12 +1528,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         if (plan.expectedDocumentRevision !== undefined && lockedDocument.revision !== plan.expectedDocumentRevision) { notify('The image-collection project changed while tile-object placement waited for its lock. Re-observe it and try again.', 'warning'); return; }
         try { requireTileObjectPlacementTileset(lockedDocument, lockedMap, liveTileset.id, liveTileset.revision); }
         catch (error) { notify(`${error instanceof Error ? error.message : 'The selected tileset changed while placement waited for its lock.'} Re-observe it and try again.`, 'warning'); return; }
-        const operations: CanvasOperation[] = [{
-          kind: 'pixel.asset.replace',
-          asset: plan.asset,
-          expectedRevision: plan.expectedRevision,
-          ...(plan.expectedSpriteDependencies ? { expectedSpriteDependencies: plan.expectedSpriteDependencies } : {}),
-        }];
+        const operations: CanvasOperation[] = [plan.operation];
         const committed = await applyGuarded('Place tile object', operations, plan.expectedDocumentRevision ?? action.context.documentRevision);
         if (committed && selectionActionCurrent(action, true)) {
           setSelectedEntity(plan.object.id); setRightPanel('layers'); setTool('select');

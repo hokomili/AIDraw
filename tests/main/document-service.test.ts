@@ -887,7 +887,7 @@ describe('document service collaboration semantics', () => {
     });
     const stalePlacement = service.apply({
       id: createId('tx'), clientOperationId: createId('human-op'), documentId: document.id, actor: HUMAN_ACTOR,
-      label: 'Place stale collection object', createdAt: nowIso(), operations: [{ kind: 'pixel.asset.replace', asset: plan.asset, expectedRevision: plan.expectedRevision, expectedSpriteDependencies: plan.expectedSpriteDependencies }],
+      label: 'Place stale collection object', createdAt: nowIso(), operations: [plan.operation],
     });
     const [sourceResponse, placementResponse] = await Promise.all([sourceWrite, stalePlacement]);
 
@@ -936,7 +936,7 @@ describe('document service collaboration semantics', () => {
     });
     const stalePlacement = service.apply({
       id: createId('tx'), clientOperationId: createId('human-op'), documentId: document.id, expectedDocumentRevision: placement.expectedDocumentRevision, actor: HUMAN_ACTOR,
-      label: 'Place stale collection object', createdAt: nowIso(), operations: [{ kind: 'pixel.asset.replace', asset: placement.asset, expectedRevision: placement.expectedRevision, expectedSpriteDependencies: placement.expectedSpriteDependencies }],
+      label: 'Place stale collection object', createdAt: nowIso(), operations: [placement.operation],
     });
     const [removalResponse, placementResponse] = await Promise.all([removeFirst, stalePlacement]);
 

@@ -1,4 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,6 +10,9 @@ import { planTileObjectCreation, requireTileObjectPlacementTileset } from '../..
 import { composedVisibleTilemapLayers, tilemapLayerScreenTranslation } from '../../src/common/tilemap-layer-composition';
 import { clientPointToTilemapObjectAnchor } from '../../src/renderer/canvas/pixel-coordinates';
 import { pixelSelectionActionMatches, type PixelSelectionAction } from '../../src/common/pixel-selection-action';
+import { DocumentService } from '../../src/main/document-service';
+import { RecoveryJournal } from '../../src/main/journal';
+import { TransactionTraceStore } from '../../src/main/trace-store';
 
 const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('PixelCanvas.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -20,11 +26,14 @@ if (!expression) throw new Error('Missing production tile placement handler');
 const code = ts.transpileModule(`const handler = (${expression});`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 function deferred<T>() { let resolve!: (value: T) => void; let reject!: (error: Error) => void; const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; }
 
-function fixture() {
+function fixture(large = false, nested = false) {
   const document = createPixelDocument('project');
   const tileset = createPixelTileset('Actors', document.activeAssetId, 16, 16, 2, 2);
   const tilemap = createPixelTilemap('Map'); tilemap.tilesetIds = [tileset.id];
   const layer = tilemap.layers[tilemap.layerIds[0]]; layer.type = 'object'; delete layer.chunks; layer.objects = [];
+  const tileLayer = { ...structuredClone(layer), id: 'tiles', type: 'tile' as const, chunks: {} as typeof tilemap.layers[string]['chunks'] }; delete tileLayer.objects; tilemap.layers[tileLayer.id] = tileLayer; tilemap.layerIds.push(tileLayer.id);
+  if (nested) { const group = { ...structuredClone(layer), id: 'group', type: 'group' as const, childIds: [layer.id] }; delete group.objects; layer.parentId = group.id; tilemap.layers[group.id] = group; tilemap.layerIds = [group.id, tileLayer.id]; }
+  if (large) { tilemap.width = 704; tilemap.height = 704; const bytes = Buffer.alloc(4096); for (let i = 0; i < 1024; i++) bytes.writeUInt32LE(1, i * 4); const data = bytes.toString('base64'); for (let y = 0; y < 22; y++) for (let x = 0; x < 22; x++) tileLayer.chunks![`${x},${y}`] = { x: x * 32, y: y * 32, width: 32, height: 32, data }; }
   document.pixelAssets[tileset.id] = tileset; document.pixelAssets[tilemap.id] = tilemap; document.assetIds.push(tileset.id, tilemap.id); document.activeAssetId = tilemap.id;
   let live: PixelDocument = document;
   const current = { context: { documentId: document.id, documentRevision: document.revision, activeAssetId: tilemap.id, assetId: tilemap.id, entityId: layer.id, tool: 'tile-object' }, selection: [] as { x: number; y: number }[], epoch: 1 };
@@ -48,6 +57,26 @@ function fixture() {
 }
 
 describe('production tile placement callback ownership (source, not native dispatch)', () => {
+  it.each(['tileset revision', 'map revision', 'document identity', 'detached tileset'])('refuses a changed %s after its lock wait without dispatching', async (condition) => {
+    const f = fixture(); f.completion.resolve(true); const pending = f.start(); const live = structuredClone(f.document);
+    if (condition === 'tileset revision') live.pixelAssets[f.tilemap.tilesetIds[0]].revision++;
+    if (condition === 'map revision') live.pixelAssets[f.tilemap.id].revision++;
+    if (condition === 'document identity') live.id = 'other';
+    if (condition === 'detached tileset') { const map = live.pixelAssets[f.tilemap.id]; if (map.type !== 'tilemap') throw new Error('Expected map'); map.tilesetIds = []; }
+    f.setLive(live); f.lock.resolve({ acquired: true, lockId: 'owned' }); await pending; expect(f.apply).not.toHaveBeenCalled(); expect(f.setSelectedEntity).not.toHaveBeenCalled(); expect(f.releaseHumanLock).toHaveBeenCalledExactlyOnceWith('owned');
+  });
+  for (const large of [true, false]) it.each([false, true])(`atlas tile-object ${large ? 'large capacity' : 'small control'} on grouped=%s keeps exact service history without surviving artwork`, async (nested) => {
+    const f = fixture(large, nested); const pending = f.start(); f.lock.resolve({ acquired: true, lockId: 'owned' }); await f.dispatched.promise;
+    const [label, operations, expectedDocumentRevision] = f.apply.mock.calls[0]; const root = await mkdtemp(join(tmpdir(), 'aidraw-native-atlas-object-')); const traces = new TransactionTraceStore(join(root, 'traces')); const service = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test', traces); service.addDocument(f.document);
+    try {
+      const request = { id: createId('tx'), clientOperationId: createId('op'), documentId: f.document.id, actor: HUMAN_ACTOR, label, operations, expectedDocumentRevision, createdAt: nowIso() };
+      const reply = await service.apply(request); f.completion.resolve(reply.status === 'committed'); await pending; expect(reply, JSON.stringify({ reply, bytes: Buffer.byteLength(JSON.stringify(operations)) })).toMatchObject({ status: 'committed' });
+      const observed = () => { const document = service.getDocument(f.document.id)!; if (document.kind !== 'pixel') throw new Error('Expected pixel'); const map = document.pixelAssets[f.tilemap.id]; if (map.type !== 'tilemap') throw new Error('Expected map'); return map; }; const changed = observed(); const object = changed.layers[f.layer.id].objects![0];
+      expect(changed.layers).toEqual({ ...f.tilemap.layers, [f.layer.id]: { ...f.layer, objects: [object] } }); expect(f.setSelectedEntity).toHaveBeenCalledExactlyOnceWith(object.id); expect(f.releaseHumanLock).toHaveBeenCalledExactlyOnceWith('owned');
+      expect((await service.undo(f.document.id)).status).toBe('committed'); expect(observed().layers).toEqual(f.tilemap.layers); expect((await service.redo(f.document.id)).status).toBe('committed'); expect(observed().layers).toEqual(changed.layers);
+      const trace = await traces.list(f.document.id); expect(trace).toHaveLength(3); if (large) expect(trace.every((entry) => Buffer.byteLength(JSON.stringify(entry.transaction)) < 2000)).toBe(true);
+    } finally { f.completion.resolve(false); await pending; await service.flushRecovery(); await rm(root, { recursive: true, force: true }); }
+  });
   it.each(['entity', 'tool', 'epoch'] as const)('retires a waiting placement after a newer %s choice', async (change) => {
     const f = fixture(); f.completion.resolve(true); const result = f.start();
     if (change === 'entity') f.current.context.entityId = 'another-layer';

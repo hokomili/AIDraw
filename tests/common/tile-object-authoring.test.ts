@@ -35,6 +35,12 @@ function tileObject(): TileMapObject {
 }
 
 describe('tile-object human authoring', () => {
+  it.each(['absent prior array', 'legacy prior fields'])('retains the complete-map atlas request for %s', (condition) => {
+    const source = fixture(); const map = source.document.pixelAssets[source.mapId]; if (map.type !== 'tilemap') throw new Error('Expected map');
+    if (condition === 'absent prior array') delete map.layers[source.layerId].objects; else map.layers[source.layerId].objects = [{ id: 'legacy', type: 'rectangle', x: 0, y: 0, width: 4, height: 4, properties: {}, legacy: true } as any];
+    const before = structuredClone(map); const plan = planTileObjectCreation(source.document, { mapId: source.mapId, layerId: source.layerId, tilesetId: source.tilesetId, tileId: 2, transforms: { hFlip: true, vFlip: false, diagonal: true }, point: { x: 0, y: 0 }, objectId: 'new' });
+    expect(plan.operation).toEqual({ kind: 'pixel.asset.replace', asset: plan.asset, expectedRevision: map.revision }); expect(map).toEqual(before); expect(plan.asset.layers[source.layerId].objects!.at(-1)).toEqual(plan.object);
+  });
   it('creates one exact transformed tile object with native size on the admitted object layer', () => {
     const source = fixture();
     const plan = planTileObjectCreation(source.document, {
@@ -46,6 +52,7 @@ describe('tile-object human authoring', () => {
     expect(plan.expectedRevision).toBe(0);
     expect(plan.expectedDocumentRevision).toBeUndefined();
     expect(plan.expectedSpriteDependencies).toBeUndefined();
+    expect(plan.operation).toEqual({ kind: 'pixel.tilemap.objects.replace', mapId: source.mapId, layerId: source.layerId, objects: [plan.object], expectedRevision: plan.expectedRevision });
     expect(plan.asset.layers[source.layerId].objects).toEqual([plan.object]);
     expect((source.document.pixelAssets[source.mapId] as typeof plan.asset).layers[source.layerId].objects).toEqual([]);
   });
@@ -74,6 +81,7 @@ describe('tile-object human authoring', () => {
       { spriteId: narrow.id, expectedRevision: narrow.revision, width: 7, height: 13 },
       { spriteId: wide.id, expectedRevision: wide.revision, width: 19, height: 5 },
     ]);
+    expect(plan.operation).toEqual({ kind: 'pixel.asset.replace', asset: plan.asset, expectedRevision: plan.expectedRevision, expectedSpriteDependencies: plan.expectedSpriteDependencies });
     const request = { mapId: map.id, layerId: source.layerId, tilesetId: collection.id, transforms: { hFlip: false, vFlip: false, diagonal: false }, point: { x: 0, y: 0 } };
     const shortShadow = createPixelTileset('Short later shadow', narrow.id, 7, 13, 1, 1); shortShadow.firstGid = 43; source.document.pixelAssets[shortShadow.id] = shortShadow; map.tilesetIds.push(shortShadow.id);
     expect(() => planTileObjectCreation(source.document, { ...request, tileId: 3, objectId: 'shadowed' })).toThrow('does not resolve exactly');

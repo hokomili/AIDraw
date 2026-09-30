@@ -37,7 +37,7 @@ describe('image-collection metadata transaction', () => {
     const plan = planTileObjectCreation(document, { mapId: map.id, layerId: layer.id, tilesetId: tileset.id, tileId: 3, transforms: { hFlip: true, vFlip: false, diagonal: true }, point: { x: 9, y: 12 }, objectId: 'exact-collection-object' });
     const transaction: CanvasTransaction = {
       id: createId('tx'), clientOperationId: createId('human-op'), documentId: document.id, actor: HUMAN_ACTOR,
-      label: 'Place collection tile object', createdAt: nowIso(), operations: [{ kind: 'pixel.asset.replace', asset: plan.asset, expectedRevision: plan.expectedRevision, expectedSpriteDependencies: plan.expectedSpriteDependencies }],
+      label: 'Place collection tile object', createdAt: nowIso(), operations: [plan.operation],
     };
     const applied = applyTransaction(document, transaction); const appliedDocument = applied.document; if (appliedDocument.kind !== 'pixel') throw new Error('Expected pixel document');
     const changedMap = appliedDocument.pixelAssets[map.id]; if (changedMap.type !== 'tilemap') throw new Error('Expected tilemap');

@@ -5,6 +5,7 @@ import {
   resolveTilesetForGid,
   tilesetLocalIdSpan,
   type PixelDocument,
+  type CanvasOperation,
   type PixelSpriteDependencyGuard,
   type PixelTilemap,
   type PixelTileset,
@@ -15,6 +16,7 @@ import { MAX_TILED_OBJECTS } from './tiled-resource-policy';
 import { imageCollectionSourceDependencyGuards } from './image-collection-authoring';
 import { resolveTilesetTileSource } from './tile-animation';
 import { tileTransformFlagsAllowed, type TileTransformFlags } from './tile-transform-options';
+import { mapObjectReplacementOperation } from './map-object-replacement';
 
 export const MAX_TILE_OBJECT_COORDINATE = 16_777_216;
 export const MAX_TILE_OBJECT_TEXT_LENGTH = 200;
@@ -52,6 +54,7 @@ export interface TileObjectCreationRequest {
 export interface TileObjectCreationPlan {
   asset: PixelTilemap;
   object: TileMapObject;
+  operation: Extract<CanvasOperation, { kind: 'pixel.tilemap.objects.replace' | 'pixel.asset.replace' }>;
   expectedRevision: number;
   expectedDocumentRevision?: number;
   expectedSpriteDependencies?: PixelSpriteDependencyGuard[];
@@ -175,13 +178,18 @@ export function planTileObjectCreation(document: PixelDocument, request: TileObj
   const nextLayer = next.layers[layer.id];
   if (nextLayer?.type !== 'object') throw new Error(`Object layer ${request.layerId} changed before placement.`);
   nextLayer.objects = [...(nextLayer.objects ?? []), object];
+  const expectedSpriteDependencies = imageCollection ? imageCollectionSourceDependencyGuards(document, tileset) : undefined;
   return {
     asset: next,
     object,
+    // Collections keep their existing canonical dependency proof. Atlas
+    // placement retains the caller's exact document/tileset guards separately.
+    operation: imageCollection ? { kind: 'pixel.asset.replace', asset: next, expectedRevision: asset.revision, expectedSpriteDependencies }
+      : mapObjectReplacementOperation(asset, layer.id, nextLayer.objects),
     expectedRevision: asset.revision,
     ...(imageCollection ? {
       expectedDocumentRevision: document.revision,
-      expectedSpriteDependencies: imageCollectionSourceDependencyGuards(document, tileset),
+      expectedSpriteDependencies,
     } : {}),
   };
 }

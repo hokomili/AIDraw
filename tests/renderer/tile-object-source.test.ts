@@ -53,7 +53,7 @@ describe('tile-object production source wiring', () => {
     expect(canvas).toContain('transforms: activeTileTransforms');
     expect(canvas).toContain('clientPointToTilemapObjectAnchor');
     expect(canvas).toContain("await applyGuarded('Place tile object', operations, plan.expectedDocumentRevision ?? action.context.documentRevision)");
-    expect(canvas).toContain('expectedSpriteDependencies: plan.expectedSpriteDependencies');
+    expect(canvas).toContain('const operations: CanvasOperation[] = [plan.operation]');
     expect(canvas).toContain('authorableTileObjectTilesets');
     expect(canvas).toContain('<CollectionTileChoice key={JSON.stringify([document.id, tilemap.id, tileObjectTileset.id])}');
     expect(canvas).toContain('availableTileIds={tileObjectCollectionIds}');
