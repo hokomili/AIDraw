@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { focusDisclosureTriggerBeforeCollapse } from '../disclosure-focus';
 
@@ -15,18 +15,27 @@ export function MapSetupDisclosure({
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const committed = useRef<{ expanded: boolean; onExpandedChange: (expanded: boolean) => void } | undefined>(undefined);
+  useLayoutEffect(() => {
+    committed.current = { expanded, onExpandedChange };
+    return () => { committed.current = undefined; };
+  }, [expanded, onExpandedChange]);
   const contentId = 'tilemap-map-setup-controls';
   const summaryId = 'tilemap-map-setup-summary';
 
   const toggle = () => {
-    if (expanded) {
+    const current = committed.current;
+    if (!current) return;
+    if (current.expanded) {
       focusDisclosureTriggerBeforeCollapse(
-        expanded,
+        current.expanded,
         Boolean(contentRef.current?.contains(globalThis.document.activeElement)),
         () => triggerRef.current?.focus(),
       );
     }
-    onExpandedChange(!expanded);
+    // Preserve successive activation intent before the controlled repaint.
+    current.expanded = !current.expanded;
+    current.onExpandedChange(current.expanded);
   };
 
   return (

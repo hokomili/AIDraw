@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Map setup disclosure now preserves successive toggles before repaint and follows committed state/callbacks, with retired actions inert. Six predecessor regressions are corrected; all 33 focused checks (ten new) and twelve real-React/synthetic-DOM checks pass. Newer inspector preferences and content-owned collapse focus remain. [September checkpoints](AUTONOMOUS_DEVELOPMENT_2026-09.md) retain evidence; statuses and native/package acceptance remain unchanged.
+
 Retained live timeline readers now follow committed frame membership after insertion, deletion and reordering. Four source regressions and five real-React predecessor cases reproduce stale choices; all 102 focused renderer checks (five new) plus ten real-React checks pass. [September checkpoints](AUTONOMOUS_DEVELOPMENT_2026-09.md) retain source evidence. Feature statuses and native/package acceptance remain unchanged.
 
 Canonical frame Add/Replace/Delete now respects human sprite object/region locks, correcting six confirmed collisions. Human and unrelated-sprite edits remain available; atomic refusal, delayed-preparation rechecks and public Duplicate/retry behavior pass 47 focused checks (28 new). [September checkpoints](AUTONOMOUS_DEVELOPMENT_2026-09.md) retain the proof and evidence limits. Feature statuses and native/package acceptance remain unchanged.
