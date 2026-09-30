@@ -110,11 +110,11 @@ describe('cel exposure grid', () => {
     const source = await readFile(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
     expect(source).toContain('editableSpriteLayer(sprite, selectedEntityId)');
     expect(source).not.toContain('editableSpriteLayer(sprite)?.id');
-    expect(source).toContain('setPixelCelLinked(sprite, layerId, targetFrameId, !linked)');
+    expect(source).toContain('planSpriteCelExposureLink(sprite, layerId, targetFrameId, !linked)');
     expect(source).toContain('<CelExposureGrid');
     expect(source).toContain('<CelExposureGrid key={`${document.id}:${sprite.id}`}');
     expect(source).toContain('setSelectedEntity(layerId)');
-    expect(source).toContain("kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision");
+    expect(source).toContain('return apply(linked ? `Unlink ${layer.name} cel` : `Link ${layer.name} cel`, [operation])');
     expect(source).toContain('Open layer-by-frame cel exposure grid');
   });
 });
