@@ -31,6 +31,8 @@ Weighted non-Wang variants use ordinary typed properties: `aidraw:variantGroup` 
 
 Writers create an exclusive temporary file, flush and close it, reopen and validate the archive and document migration, then atomically rename it over the destination. Frame duplication retains the existing per-frame palette override in the document. Its durable transaction may include the additive optional `paletteOverride` field on `pixel.frame.add`; this does not change the native document schema. Detailed undo stacks are session-only; activity, provenance, and transaction traces persist. A separate per-user trace store continues recording while a document is dirty or the editor window is closed, and is merged when the native document is saved or opened.
 
+Compact `pixel.frames.timing.replace` transactions retain only addressed frame IDs and milliseconds. Their canonical inverses restore prior durations; ordinary document frame records, schema version and chunk storage are unchanged. The additive operation kind is recognized by current trace/recovery validation without a document migration.
+
 ## Reusable stamp-library JSON
 
 Reusable stamp-library transfer is not a native-container entry and grants no filesystem authority. Its strict top-level envelope is `{ "format": "aidraw-stamp-library", "version": 1, "kind": "pixel" | "tile", ... }`. Pixel bundles carry the exporting document's full palette plus canonical pixel stamps. Import considers only referenced indices: transparent index 0 stays 0, exact case-insensitive color values reuse a destination slot, and exact missing colors append with fresh palette IDs while room remains. A full 256-color palette rejects an unavailable color; no nearest-color conversion occurs.

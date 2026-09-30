@@ -20,6 +20,11 @@ function fixture(count = 4) {
 function apply(document: PixelDocument, operation: CanvasOperation, expectedDocumentRevision?: number) {
   return applyTransaction(document, { id: createId('tx'), clientOperationId: createId('op'), documentId: document.id, actor: HUMAN_ACTOR, label: 'Range timing', createdAt: nowIso(), operations: [operation], expectedDocumentRevision });
 }
+function content(value: any): any {
+  if (Array.isArray(value)) return value.map(content);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'revision' && key !== 'updatedAt').map(([key, entry]) => [key, content(entry)]));
+}
 
 describe('sprite frame range timing', () => {
   it.each([1, 60_000])('retimes only the inclusive range to %i ms with one exact-content Undo and Redo', (durationMs) => {
@@ -34,9 +39,9 @@ describe('sprite frame range timing', () => {
     expect(changed.frameIds.map((id) => changed.frames[id].name)).toEqual(f.sprite.frameIds.map((id) => f.sprite.frames[id].name));
     const undone = applyTransaction(result.document, result.inverse);
     const restored = (undone.document as PixelDocument).pixelAssets[f.sprite.id] as PixelSprite;
-    expect(restored).toEqual({ ...f.sprite, revision: restored.revision, updatedAt: restored.updatedAt });
+    expect(content(restored)).toEqual(content(f.sprite));
     const redone = (applyTransaction(undone.document, undone.inverse).document as PixelDocument).pixelAssets[f.sprite.id] as PixelSprite;
-    expect(redone).toEqual({ ...changed, revision: redone.revision, updatedAt: redone.updatedAt });
+    expect(content(redone)).toEqual(content(changed));
     expect(f.document).toEqual(before);
   });
 

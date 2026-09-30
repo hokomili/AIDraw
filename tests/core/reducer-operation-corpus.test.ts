@@ -297,6 +297,10 @@ const scenarios = {
     const { document, sprite } = spriteDocument(); const frame = sprite.frames[sprite.frameIds[0]];
     return { document, operation: { kind: 'pixel.frame.replace', spriteId: sprite.id, frame: { ...frame, name: 'Renamed frame', durationMs: 240 }, expectedRevision: frame.revision } };
   },
+  'pixel.frames.timing.replace': () => {
+    const { document, sprite } = spriteDocument(); const duplicate = installSecondFrame(sprite);
+    return { document, operation: { kind: 'pixel.frames.timing.replace', spriteId: sprite.id, frames: [{ frameId: sprite.frameIds[0], durationMs: 80 }, { frameId: duplicate.frame.id, durationMs: 160 }], expectedRevision: sprite.revision } };
+  },
   'pixel.frame.delete': () => {
     const { document, sprite } = spriteDocument(); const duplicate = installSecondFrame(sprite);
     return { document, operation: { kind: 'pixel.frame.delete', spriteId: sprite.id, frameId: duplicate.frame.id, expectedRevision: sprite.revision } };

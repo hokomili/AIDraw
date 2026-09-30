@@ -40,6 +40,7 @@ const OperationKindSchema = z.enum([
   'pixel.active-asset.set',
   'pixel.frame.add',
   'pixel.frame.replace',
+  'pixel.frames.timing.replace',
   'pixel.frame.delete',
   'pixel.asset.add',
   'pixel.asset.replace',
@@ -1161,6 +1162,14 @@ const TargetedOperationSchemas: Record<z.infer<typeof OperationKindSchema>, z.Zo
     expectedRevision: ExpectedRevisionSchema,
   }).loose(),
   'pixel.frame.replace': z.object({ spriteId: IdSchema, frame: FrameInputSchema, expectedRevision: ExpectedRevisionSchema }).loose(),
+  'pixel.frames.timing.replace': z.object({
+    kind: z.literal('pixel.frames.timing.replace'),
+    spriteId: IdSchema,
+    frames: z.array(z.object({ frameId: IdSchema, durationMs: FiniteNumberSchema.int().min(1).max(60_000) }).strict()).min(1).max(10_000),
+    expectedRevision: ExpectedRevisionSchema,
+  }).strict().superRefine(({ frames }, context) => {
+    if (new Set(frames.map((frame) => frame.frameId)).size !== frames.length) context.addIssue({ code: 'custom', path: ['frames'], message: 'Frame timing IDs must be unique' });
+  }),
   'pixel.frame.delete': z.object({ spriteId: IdSchema, frameId: IdSchema, expectedRevision: ExpectedRevisionSchema }).loose(),
   'pixel.asset.add': z.object({ asset: PixelAssetInputSchema, index: z.number().int().nonnegative().optional() }).loose(),
   'pixel.asset.replace': z.object({

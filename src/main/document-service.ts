@@ -1141,6 +1141,9 @@ export class DocumentService extends EventEmitter {
   }
 
   private operationTouchesLock(operation: CanvasOperation, lock: HumanLock): boolean {
+    // Timing can invalidate a held sprite gesture's document revision even
+    // though its compact payload carries no pixels or spatial bounds.
+    if (operation.kind === 'pixel.frames.timing.replace' && (lock.objectIds?.includes(operation.spriteId) || lock.region?.assetId === operation.spriteId)) return true;
     const objectId = operation.kind === 'illustration.object.delete'
       ? operation.objectId
       : operation.kind === 'illustration.object.replace' || operation.kind === 'illustration.object.add'

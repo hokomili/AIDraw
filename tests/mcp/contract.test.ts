@@ -133,6 +133,33 @@ async function readSseUntil(response: Response, pattern: RegExp, timeoutMs = 4_0
 }
 
 describe('authenticated stateful MCP contract', () => {
+  it('serves the compact frame timing schema and commits exact retryable timing without changing artwork', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-frame-timing-')); temporaryPaths.push(root);
+    const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test');
+    const document = createPixelDocument('sprite'); const sprite = document.pixelAssets[document.activeAssetId];
+    if (sprite.type !== 'sprite') throw new Error('Expected sprite');
+    documents.addDocument(document);
+    const host = new McpHost(documents, 'test', join(root, 'port.json')); hosts.push(host);
+    const started = await host.start('frame-timing-test-token'); const client = await initializeClient(started.url, 'frame-timing-test-token', 'Frame timing client');
+    const index = await callTool(started.url, client.headers, 2, 'aidraw_help', { topic: 'operations' });
+    expect(index.operationKinds).toContain('pixel.frames.timing.replace');
+    const help = await callTool(started.url, client.headers, 3, 'aidraw_help', { topic: 'operations', operation: 'pixel.frames.timing.replace' });
+    const detail = help.operation as { inputSchema: DiscoverySchema; preconditions: string[] };
+    expect(detail.inputSchema).toMatchObject({ additionalProperties: false, required: expect.arrayContaining(['kind', 'spriteId', 'frames']), properties: { frames: { minItems: 1, maxItems: 10_000, items: { additionalProperties: false, required: expect.arrayContaining(['frameId', 'durationMs']) } } } });
+    const operation = { kind: 'pixel.frames.timing.replace', spriteId: sprite.id, frames: [{ frameId: sprite.frameIds[0], durationMs: 175 }], expectedRevision: sprite.revision };
+    const validate = new Ajv2020({ strict: false }).compile(detail.inputSchema as object); expect(validate(operation)).toBe(true); expect(validate({ ...operation, artwork: [] })).toBe(false);
+    expect(detail.preconditions.join(' ')).toContain('sprite revision');
+    const request = { documentId: document.id, clientOperationId: 'compact-frame-timing', label: 'Set frame timing', operations: [operation], playback: { mode: 'instant', speed: 1 } };
+    const result = await callTool(started.url, client.headers, 4, 'canvas_apply', request); expect(result.status).toBe('committed');
+    const changed = documents.getDocument(document.id)!; if (changed.kind !== 'pixel') throw new Error('Expected pixel document');
+    const asset = changed.pixelAssets[sprite.id]; if (asset.type !== 'sprite') throw new Error('Expected sprite');
+    expect(asset.frames[sprite.frameIds[0]].durationMs).toBe(175); expect(asset.cels).toEqual(sprite.cels); expect(asset.frameIds).toEqual(sprite.frameIds);
+    const repeated = await callTool(started.url, client.headers, 5, 'canvas_apply', request); expect(repeated.status).toBe('duplicate'); expect(documents.getDocument(document.id)).toEqual(changed);
+    const bad = await callToolMessage(started.url, client.headers, 6, 'canvas_apply', { ...request, clientOperationId: 'bad-timing', operations: [{ ...operation, frames: [operation.frames[0], operation.frames[0]] }] });
+    expect(bad.result?.isError).toBe(true); expect(documents.getDocument(document.id)).toEqual(changed);
+    await documents.flushRecovery();
+  });
+
   it('atomically rejects a duplicate provisional correlation while its owner is still initializing', async () => {
     const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-provisional-admission-'));
     temporaryPaths.push(root);

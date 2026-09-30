@@ -194,6 +194,9 @@ function addOperationTargets(document: AIDrawDocument, operation: CanvasOperatio
     case 'pixel.frame.replace':
       add(targets, `pixel:asset:${operation.spriteId}:frame:${operation.frame.id}`);
       return;
+    case 'pixel.frames.timing.replace':
+      for (const frame of operation.frames) add(targets, `pixel:asset:${operation.spriteId}:frame:${frame.frameId}`);
+      return;
     case 'pixel.frame.delete': {
       add(targets, `pixel:asset:${operation.spriteId}`);
       add(targets, `pixel:asset:${operation.spriteId}:frame-order`);

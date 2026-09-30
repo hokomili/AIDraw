@@ -50,17 +50,14 @@ export function planSpriteFrameRangeTiming(document: PixelDocument, draft: Sprit
   if (document.activeAssetId !== draft.spriteId || sprite?.type !== 'sprite') throw new Error('The active sprite changed. Reopen Timing for the current sprite.');
   const error = spriteFrameRangeTimingDraftError(sprite, draft, values);
   if (error) throw new Error(error);
-  const frames = { ...sprite.frames };
-  let changedFrameCount = 0;
+  const frames: Array<{ frameId: string; durationMs: number }> = [];
   for (let index = values.fromIndex; index <= values.toIndex; index += 1) {
     const id = draft.frameIds[index];
-    if (frames[id].durationMs === values.durationMs) continue;
-    frames[id] = { ...frames[id], durationMs: values.durationMs };
-    changedFrameCount += 1;
+    if (sprite.frames[id].durationMs !== values.durationMs) frames.push({ frameId: id, durationMs: values.durationMs });
   }
   return {
-    operation: changedFrameCount ? { kind: 'pixel.asset.replace', asset: { ...sprite, frames }, expectedRevision: sprite.revision } : undefined,
-    changedFrameCount,
+    operation: frames.length ? { kind: 'pixel.frames.timing.replace', spriteId: sprite.id, frames, expectedRevision: sprite.revision } : undefined,
+    changedFrameCount: frames.length,
     expectedDocumentRevision: document.revision,
   };
 }

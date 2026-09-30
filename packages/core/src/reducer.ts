@@ -669,6 +669,28 @@ function applyOperation(
       touch(sprite, timestamp);
       return { kind: 'pixel.frame.replace', spriteId: sprite.id, frame: previous, expectedRevision: sprite.frames[current.id].revision };
     }
+    case 'pixel.frames.timing.replace': {
+      const pixel = requirePixel(document, operationIndex);
+      const sprite = pixel.pixelAssets[operation.spriteId];
+      if (sprite?.type !== 'sprite') throw new Error('Frame timing requires a sprite');
+      assertRevision(sprite, operation.expectedRevision, operationIndex);
+      if (operation.frames.length < 1 || operation.frames.length > 10_000) throw new Error('Frame timing requires 1–10,000 entries');
+      const ordered = new Set(sprite.frameIds);
+      const addressed = new Set<string>();
+      for (const entry of operation.frames) {
+        if (!ordered.has(entry.frameId) || !Object.hasOwn(sprite.frames, entry.frameId)) throw new Error(`Frame ${entry.frameId} does not exist in the sprite timeline`);
+        if (addressed.has(entry.frameId)) throw new Error('Frame timing IDs must be unique');
+        if (!Number.isInteger(entry.durationMs) || entry.durationMs < 1 || entry.durationMs > 60_000) throw new Error('Frame duration must be 1–60,000 whole milliseconds');
+        addressed.add(entry.frameId);
+      }
+      const frames = operation.frames.map(({ frameId }) => ({ frameId, durationMs: sprite.frames[frameId].durationMs }));
+      for (const entry of operation.frames) {
+        sprite.frames[entry.frameId].durationMs = entry.durationMs;
+        touch(sprite.frames[entry.frameId], timestamp);
+      }
+      touch(sprite, timestamp);
+      return { kind: 'pixel.frames.timing.replace', spriteId: sprite.id, frames, expectedRevision: sprite.revision };
+    }
     case 'pixel.frame.delete': {
       const pixel = requirePixel(document, operationIndex);
       const sprite = pixel.pixelAssets[operation.spriteId] as PixelSprite | undefined;
@@ -820,7 +842,7 @@ function inverseWithCurrentRevision(document: AIDrawDocument, operation: CanvasO
     return value;
   }
   if (value.kind === 'pixel.palette.reorder' || value.kind === 'pixel.links.replace') return { ...value, expectedRevision: document.revision };
-  if (value.kind === 'pixel.frame.add' || value.kind === 'pixel.frame.delete') {
+  if (value.kind === 'pixel.frame.add' || value.kind === 'pixel.frame.delete' || value.kind === 'pixel.frames.timing.replace') {
     const asset = document.pixelAssets[value.spriteId]; return { ...value, expectedRevision: asset?.type === 'sprite' ? asset.revision : undefined };
   }
   if (value.kind === 'pixel.frame.replace') {
