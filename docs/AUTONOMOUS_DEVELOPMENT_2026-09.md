@@ -260,6 +260,14 @@ All 151 distinct focused checks pass (38 new): kernel/schema 56, production nati
 
 Before/initial/final `leaf-deletion-*` reports remain in the ignored checkpoint directory. One test-fixture callback annotation and an unused mock parameter were repaired during typecheck/lint without relaxing production admission. Typecheck, warning-free targeted lint, portability (979 tracked plus three new paths) and diff checks pass. This is focused source/callback/service/archive evidence, not native input, exact-package, vendor-client, assistive/device or release acceptance. Deleted artwork or very long animations may still exceed inverse/trace limits; subtree/dependency/legacy whole-asset requests retain the existing capacity limit. No package/profile/consumer/shared-manager or external Git action occurred.
 
+## Committed displayed-frame ownership for tile preview Pause
+
+Four retained-action regressions at `4241e1a` reproduce Pause jumping to an earlier captured frame after one/two commits, animation shrink/clamping, or a later queued advance; fourteen existing scheduling controls pass. A separate maintainer harness using actual production preview JSX/hooks in React Strict Mode reproduces the same four failures with four controls, zero page/console errors and zero external requests. Its controlled source timers and synthetic retained actions do not establish device/native timing.
+
+Pause now reads the existing layout-committed displayed-frame ref at activation. This preserves the current visible frame while still overriding an unpainted queued advance. Immediate transport intent, authored mixed durations, equal-duration loops, reduced-motion handling, unchanged-metadata deadline retention, timer cleanup and unmount retirement remain.
+
+All 30 focused checks pass (four new): eighteen preview scheduling cases, seven editor presentation controls and five wiring controls. All eight real-React Strict Mode/synthetic-action cases pass, including immediate Pause/Play deadline restart and unmount cleanup, with zero page/console errors or external requests. Before/final reports and the isolated harness remain at `test-results/autonomous-development-20260930/tile-preview-pause-*` and `check-tile-preview-pause-source.mjs`. Typecheck, warning-free targeted lint, portability (982 tracked paths) and diff checks pass. This is source/synthetic-browser evidence; native/package/vendor-client/assistive/device/release acceptance remains deferred. Canonical data, transactions, persistence, layout and exports do not change, and no package/profile/consumer or external action occurred.
+
 ## Current continuation
 
 Continue focused workspace/map and animation authoring review from this checkpoint. Do not repeat the passed timing check set without a relevant source change or unresolved concern. Native and pre-RC acceptance remain deferred; no release action follows from this source checkpoint.

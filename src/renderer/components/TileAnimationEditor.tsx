@@ -93,7 +93,7 @@ function TileAnimationPreview({ document, tileset, tile }: Pick<TileAnimationEdi
     setTransportUsed(true);
     stopTimer();
     // Pause freezes what the user saw, including over a queued timer update.
-    if (transportRef.current.playing) setFrameIndex(activeIndex);
+    if (transportRef.current.playing) setFrameIndex(displayedFrame.current);
     const next = { playing: !transportRef.current.playing };
     transportRef.current = next; setTransport(next);
   };

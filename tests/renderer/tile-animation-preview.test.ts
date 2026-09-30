@@ -105,6 +105,24 @@ describe('tile-animation preview scheduling', () => {
     expect(f.render().label).toContain('frame 1, tile 0'); expect(f.render().toggle['aria-label']).toBe('Play animation preview');
     expect(vi.getTimerCount()).toBe(0);
   });
+  it.each([1, 2])('freezes the current displayed frame when an earlier Pause action survives %s committed advances', (advances) => {
+    const f = fixture([100, 110, 120]); const held = f.render().toggle.onClick;
+    for (const duration of [100, 110].slice(0, advances)) f.advance(duration);
+    held(); expect(f.render().label).toContain(`frame ${advances + 1}, tile ${advances}`);
+    expect(f.render().toggle['aria-label']).toBe('Play animation preview'); expect(vi.getTimerCount()).toBe(0);
+    expect(f.advance(1000).label).toContain(`frame ${advances + 1}, tile ${advances}`);
+  });
+  it('pauses at the committed clamped frame when an earlier action survives animation shrink', () => {
+    const f = fixture([100, 110, 120, 130]); const held = f.render().toggle.onClick;
+    for (const duration of [100, 110, 120]) f.advance(duration);
+    f.tile.animation = f.tile.animation.slice(0, 2); expect(f.render().label).toContain('frame 2, tile 1');
+    held(); expect(f.render().label).toContain('frame 2, tile 1'); expect(vi.getTimerCount()).toBe(0);
+  });
+  it('pauses at the latest displayed frame when a subsequent advance is queued before repaint', () => {
+    const f = fixture([100, 110, 120]); const held = f.render().toggle.onClick;
+    expect(f.advance(100).label).toContain('frame 2, tile 1'); vi.advanceTimersByTime(110); held();
+    expect(f.render().label).toContain('frame 2, tile 1'); expect(vi.getTimerCount()).toBe(0);
+  });
 
   it('retires a replaced callback without losing ownership of the successor timer', () => {
     const timers = vi.spyOn(window, 'setTimeout'); const f = fixture([100, 100]); f.render(); const previous = timers.mock.calls[0][0] as () => void;
