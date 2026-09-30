@@ -15,7 +15,7 @@ import { generatedTransactionLabel } from './transaction-label';
 import { createId, nowIso } from './ids';
 import { remapPixelCelIndices, writePixelRuns, writePixels, writeTileRuns, writeTiles } from './pixel';
 import { findDocumentAssetReferences, missingImageCollectionSources } from './references';
-import { materializePixelCelDependents, resolvePixelCel } from './animation';
+import { materializePixelCelDependents, movePixelFrameTimeline, resolvePixelCel } from './animation';
 import { inspectEditableSvgPathData } from './svg-path';
 import {
   assertPaletteIndicesExist,
@@ -669,6 +669,17 @@ function applyOperation(
       touch(sprite, timestamp);
       return { kind: 'pixel.frame.replace', spriteId: sprite.id, frame: previous, expectedRevision: sprite.frames[current.id].revision };
     }
+    case 'pixel.frame.move': {
+      const pixel = requirePixel(document, operationIndex); const sprite = pixel.pixelAssets[operation.spriteId];
+      if (sprite?.type !== 'sprite') throw new Error('Frame movement requires a sprite');
+      if (!Number.isInteger(operation.expectedRevision) || operation.expectedRevision < 0) throw new Error('Frame movement requires the observed sprite revision.');
+      assertRevision(sprite, operation.expectedRevision, operationIndex);
+      if (operation.direction !== 'left' && operation.direction !== 'right') throw new Error('A frame move must be left or right.');
+      if (!Object.hasOwn(sprite.frames, operation.frameId)) throw new Error(`Frame ${operation.frameId} does not exist`);
+      const timeline = movePixelFrameTimeline(sprite, operation.frameId, operation.direction === 'left' ? -1 : 1);
+      sprite.frameIds = timeline.frameIds; sprite.tags = timeline.tags; touch(sprite, timestamp);
+      return { kind: 'pixel.frame.move', spriteId: sprite.id, frameId: operation.frameId, direction: operation.direction === 'left' ? 'right' : 'left', expectedRevision: sprite.revision };
+    }
     case 'pixel.frames.timing.replace': {
       const pixel = requirePixel(document, operationIndex);
       const sprite = pixel.pixelAssets[operation.spriteId];
@@ -842,6 +853,9 @@ function inverseWithCurrentRevision(document: AIDrawDocument, operation: CanvasO
     return value;
   }
   if (value.kind === 'pixel.palette.reorder' || value.kind === 'pixel.links.replace') return { ...value, expectedRevision: document.revision };
+  if (value.kind === 'pixel.frame.move') {
+    const asset = document.pixelAssets[value.spriteId]; return asset?.type === 'sprite' ? { ...value, expectedRevision: asset.revision } : value;
+  }
   if (value.kind === 'pixel.frame.add' || value.kind === 'pixel.frame.delete' || value.kind === 'pixel.frames.timing.replace') {
     const asset = document.pixelAssets[value.spriteId]; return { ...value, expectedRevision: asset?.type === 'sprite' ? asset.revision : undefined };
   }

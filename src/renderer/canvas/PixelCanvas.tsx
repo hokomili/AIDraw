@@ -57,7 +57,6 @@ import {
   readTileAt,
   replacePixelRegion,
   resolveBitmapFontId,
-  reorderPixelFrame,
   renameBitmapFont,
   resolveTilesetForGid,
   tilesetHasLocalId,
@@ -2198,8 +2197,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const request = beginFrameEdit();
     if (!request) return;
     try {
-      const next = reorderPixelFrame(sprite, activeFrameId, direction);
-      await apply(direction < 0 ? 'Move frame left' : 'Move frame right', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision }]);
+      await apply(direction < 0 ? 'Move frame left' : 'Move frame right', [{ kind: 'pixel.frame.move', spriteId: sprite.id, frameId: activeFrameId, direction: direction < 0 ? 'left' : 'right', expectedRevision: sprite.revision }]);
     } finally { request.complete(); }
   };
 

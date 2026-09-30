@@ -9,6 +9,7 @@ import { isWritableSpriteLayer } from '../../src/common/sprite-layer-access';
 import { planSpriteFrameCelLink } from '../../src/common/sprite-frame-cel-link';
 import { paletteColorWithRgb } from '../../src/common/palette-color';
 import { createSpriteFrameActionGuard } from '../../src/renderer/sprite-frame-action';
+import { MAX_TRANSACTION_SERIALIZED_BYTES } from '../../src/common/transaction-limits';
 
 const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('PixelCanvas.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -108,6 +109,19 @@ describe('focused sprite canvas frame navigation', () => {
 });
 
 describe('sprite frame creation confirmation', () => {
+  it('moves frames without resending sprite artwork above the request limit', async () => {
+    const f = fixture(); const pending = f.render().run('add'); f.commit(0); await pending;
+    const sprite = f.state.snapshot.activeDocument.pixelAssets[f.initial.activeAssetId] as PixelSprite; sprite.width = 1280; sprite.height = 1280;
+    const cel = Object.values(sprite.cels)[0]; const data = Buffer.alloc(1024, 7).toString('base64');
+    for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) cel.chunks[`${x},${y}`] = { x: x * 32, y: y * 32, width: 32, height: 32, data };
+    expect(Buffer.byteLength(JSON.stringify(sprite))).toBeGreaterThan(MAX_TRANSACTION_SERIALIZED_BYTES);
+    const move = f.render().action('moveFrame', -1);
+    try {
+      expect(Buffer.byteLength(JSON.stringify(f.requests[1].operations))).toBeLessThan(MAX_TRANSACTION_SERIALIZED_BYTES);
+      expect(f.requests[1].operations).toEqual([{ kind: 'pixel.frame.move', spriteId: sprite.id, frameId: f.selection(), direction: 'left', expectedRevision: sprite.revision }]);
+    } finally { f.requests[1].resolve(false); await move; }
+  });
+
   it.each((['add', 'linked'] as const).flatMap((action) => [0, 1, 2].map((sourceIndex) => ({ action, sourceIndex }))))('inserts $action after frame index $sourceIndex with exact-content Undo', async ({ action, sourceIndex }) => {
       const f = fixture();
       const first = f.render().run('add'); f.commit(0); await first;

@@ -43,7 +43,6 @@ import {
   replacePixelRegion,
   replaceAndDeletePaletteIndexOperations,
   replaceStyledText,
-  reorderPixelFrame,
   resolvePixelCel,
   resolveTilesetForGid,
   stepPaletteByLuminance,
@@ -260,7 +259,6 @@ const PixelSelectionTransformSchema = z.object({
   expectedRevision: z.number().int().nonnegative(),
 }).strict();
 const PixelFrameDuplicateSchema = z.object({ kind: z.literal('pixel.frame.duplicate'), spriteId: z.string().min(1), frameId: z.string().min(1), expectedRevision: z.number().int().nonnegative() }).strict();
-const PixelFrameMoveSchema = z.object({ kind: z.literal('pixel.frame.move'), spriteId: z.string().min(1), frameId: z.string().min(1), direction: z.enum(['left', 'right']), expectedRevision: z.number().int().nonnegative() }).strict();
 const PixelFrameCelsLinkSchema = z.object({ kind: z.literal('pixel.frame.cels.link'), spriteId: z.string().min(1), frameId: z.string().min(1), linked: z.boolean(), expectedRevision: z.number().int().nonnegative() }).strict();
 const PixelFrameDurationSchema = z.object({ kind: z.literal('pixel.frame.duration.set'), spriteId: z.string().min(1), frameId: z.string().min(1), durationMs: z.number().int().min(1).max(60_000), expectedRevision: z.number().int().nonnegative() }).strict();
 const AnimationTagInputSchema = z.object({ id: z.string().min(1), name: z.string().trim().min(1).max(200), fromFrameId: z.string().min(1), toFrameId: z.string().min(1), direction: z.enum(['forward', 'reverse', 'ping-pong']), color: z.string().regex(/^#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?$/) }).strict();
@@ -544,7 +542,6 @@ const SemanticOperationSchemas: Record<string, z.ZodType> = {
   'pixel.bitmap-text.paint': PixelBitmapTextSchema,
   'pixel.selection.transform': PixelSelectionTransformSchema,
   'pixel.frame.duplicate': PixelFrameDuplicateSchema,
-  'pixel.frame.move': PixelFrameMoveSchema,
   'pixel.frame.cels.link': PixelFrameCelsLinkSchema,
   'pixel.frame.duration.set': PixelFrameDurationSchema,
   'pixel.animation.tag.upsert': PixelAnimationTagUpsertSchema,
@@ -1046,10 +1043,6 @@ async function expandAgentCanvasOperation(
     const operation = PixelFrameDuplicateSchema.parse(value); const target = pixelSpriteTarget(document, operation.spriteId);
     const duplicate = duplicatePixelFrame(target, operation.frameId, { actorId: actor.id, timestamp: nowIso() });
     return [{ kind: 'pixel.frame.add', spriteId: target.id, ...duplicate, expectedRevision: operation.expectedRevision }];
-  }
-  if (value.kind === 'pixel.frame.move') {
-    const operation = PixelFrameMoveSchema.parse(value); const target = pixelSpriteTarget(document, operation.spriteId);
-    return [{ kind: 'pixel.asset.replace', asset: reorderPixelFrame(target, operation.frameId, operation.direction === 'left' ? -1 : 1), expectedRevision: operation.expectedRevision }];
   }
   if (value.kind === 'pixel.frame.cels.link') {
     const operation = PixelFrameCelsLinkSchema.parse(value); const target = pixelSpriteTarget(document, operation.spriteId);

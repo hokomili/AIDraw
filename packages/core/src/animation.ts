@@ -208,16 +208,25 @@ export function duplicatePixelFrame(sprite: PixelSprite, frameId: Id, context: P
   return { frame, cels, index: sourceIndex + 1, ...(paletteOverride ? { paletteOverride: structuredClone(paletteOverride) } : {}) };
 }
 
-export function reorderPixelFrame(sprite: PixelSprite, frameId: Id, direction: -1 | 1): PixelSprite {
+export function movePixelFrameTimeline(sprite: Pick<PixelSprite, 'frameIds' | 'tags'>, frameId: Id, direction: -1 | 1): Pick<PixelSprite, 'frameIds' | 'tags'> {
+  if (direction !== -1 && direction !== 1) throw new Error('A frame move must be one step left or right.');
   const index = sprite.frameIds.indexOf(frameId);
   const target = index + direction;
   if (index < 0) throw new Error(`Frame ${frameId} does not exist.`);
   if (target < 0 || target >= sprite.frameIds.length) throw new Error('The frame is already at that edge of the timeline.');
-  const next = structuredClone(sprite);
-  [next.frameIds[index], next.frameIds[target]] = [next.frameIds[target], next.frameIds[index]];
-  next.tags = next.tags.map((tag) => next.frameIds.indexOf(tag.fromFrameId) <= next.frameIds.indexOf(tag.toFrameId)
+  const frameIds = [...sprite.frameIds];
+  [frameIds[index], frameIds[target]] = [frameIds[target], frameIds[index]];
+  const positions = new Map(frameIds.map((id, position) => [id, position]));
+  const tags = sprite.tags.map((tag) => (positions.get(tag.fromFrameId) ?? -1) <= (positions.get(tag.toFrameId) ?? -1)
     ? tag
     : { ...tag, fromFrameId: tag.toFrameId, toFrameId: tag.fromFrameId });
+  return { frameIds, tags };
+}
+
+export function reorderPixelFrame(sprite: PixelSprite, frameId: Id, direction: -1 | 1): PixelSprite {
+  const timeline = movePixelFrameTimeline(sprite, frameId, direction);
+  const next = structuredClone(sprite);
+  next.frameIds = timeline.frameIds; next.tags = structuredClone(timeline.tags);
   return next;
 }
 

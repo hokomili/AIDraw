@@ -133,6 +133,36 @@ async function readSseUntil(response: Response, pattern: RegExp, timeoutMs = 4_0
 }
 
 describe('authenticated stateful MCP contract', () => {
+  it('serves the existing frame-move shape as a compact canonical request on large artwork with exact retry', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-frame-move-')); temporaryPaths.push(root);
+    const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test');
+    const document = createPixelDocument('sprite'); const sprite = document.pixelAssets[document.activeAssetId];
+    if (sprite.type !== 'sprite') throw new Error('Expected sprite');
+    const first = sprite.frameIds[0]; const second = 'compact-second'; const cel = Object.values(sprite.cels)[0];
+    sprite.frameIds.push(second); sprite.frames[second] = { ...sprite.frames[first], id: second, name: 'Second frame' };
+    sprite.cels['compact-second-cel'] = { ...cel, id: 'compact-second-cel', frameId: second, chunks: {} };
+    sprite.width = 1280; sprite.height = 1280; const data = Buffer.alloc(1024, 7).toString('base64');
+    for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) cel.chunks[`${x},${y}`] = { x: x * 32, y: y * 32, width: 32, height: 32, data };
+    expect(Buffer.byteLength(JSON.stringify(sprite))).toBeGreaterThan(2 * 1024 * 1024);
+    documents.addDocument(document); const host = new McpHost(documents, 'test', join(root, 'port.json')); hosts.push(host);
+    const started = await host.start('frame-move-test-token'); const client = await initializeClient(started.url, 'frame-move-test-token', 'Frame move client');
+    const index = await callTool(started.url, client.headers, 2, 'aidraw_help', { topic: 'operations' }); expect((index.operationKinds as string[]).filter((kind: string) => kind === 'pixel.frame.move')).toHaveLength(1);
+    const help = await callTool(started.url, client.headers, 3, 'aidraw_help', { topic: 'operations', operation: 'pixel.frame.move' });
+    const detail = help.operation as { inputSchema: DiscoverySchema; preconditions: string[] };
+    expect(detail.inputSchema).toMatchObject({ additionalProperties: false, required: expect.arrayContaining(['kind', 'spriteId', 'frameId', 'direction', 'expectedRevision']) });
+    const operation = { kind: 'pixel.frame.move', spriteId: sprite.id, frameId: first, direction: 'right', expectedRevision: sprite.revision };
+    const validate = new Ajv2020({ strict: false }).compile(detail.inputSchema as object); expect(validate(operation)).toBe(true); expect(validate({ ...operation, artwork: [] })).toBe(false);
+    expect(detail.preconditions.join(' ')).toContain('compact canonical');
+    const request = { documentId: document.id, clientOperationId: 'compact-frame-move', label: 'Move frame', operations: [operation], playback: { mode: 'instant', speed: 1 } };
+    expect((await callTool(started.url, client.headers, 4, 'canvas_apply', request)).status).toBe('committed');
+    const changed = documents.getDocument(document.id)!; if (changed.kind !== 'pixel') throw new Error('Expected pixel document');
+    const asset = changed.pixelAssets[sprite.id]; if (asset.type !== 'sprite') throw new Error('Expected sprite');
+    expect(asset.frameIds).toEqual([second, first]); expect(asset.cels).toEqual(sprite.cels); expect(asset.frames).toEqual(sprite.frames); expect(asset.paletteOverrides).toEqual(sprite.paletteOverrides);
+    expect((await callTool(started.url, client.headers, 5, 'canvas_apply', request)).status).toBe('duplicate'); expect(documents.getDocument(document.id)).toEqual(changed);
+    const bad = await callToolMessage(started.url, client.headers, 6, 'canvas_apply', { ...request, operations: [{ ...operation, artwork: [] }] });
+    expect(bad.result?.isError).toBe(true); expect(documents.getDocument(document.id)).toEqual(changed); await documents.flushRecovery();
+  });
+
   it('serves the compact frame timing schema and commits exact retryable timing without changing artwork', async () => {
     const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-frame-timing-')); temporaryPaths.push(root);
     const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test');

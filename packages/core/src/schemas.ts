@@ -40,6 +40,7 @@ const OperationKindSchema = z.enum([
   'pixel.active-asset.set',
   'pixel.frame.add',
   'pixel.frame.replace',
+  'pixel.frame.move',
   'pixel.frames.timing.replace',
   'pixel.frame.delete',
   'pixel.asset.add',
@@ -1174,6 +1175,7 @@ const TargetedOperationSchemas: Record<z.infer<typeof OperationKindSchema>, z.Zo
     expectedRevision: ExpectedRevisionSchema,
   }).loose(),
   'pixel.frame.replace': z.object({ spriteId: IdSchema, frame: FrameInputSchema, expectedRevision: ExpectedRevisionSchema }).loose(),
+  'pixel.frame.move': z.object({ kind: z.literal('pixel.frame.move'), spriteId: IdSchema, frameId: IdSchema, direction: z.enum(['left', 'right']), expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.frames.timing.replace': z.object({
     kind: z.literal('pixel.frames.timing.replace'),
     spriteId: IdSchema,
