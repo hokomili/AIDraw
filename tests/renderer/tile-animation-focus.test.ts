@@ -43,6 +43,12 @@ function fixture() {
 }
 
 describe('confirmed tile-frame reorder focus', () => {
+  for (const direction of ['up', 'down'] as const) it.each(['render first', 'reply first'] as const)(`retires pending ${direction} focus after a deliberate blur round trip with %s`, async order => {
+    const f = fixture(); const index = direction === 'up' ? 2 : 1; const targetIndex = direction === 'up' ? 1 : 2; const before = [...f.props.animation]; const after = [before[0], before[2], before[1], before[3]]; let resolve!: (applied: boolean) => void; f.onChange.mockImplementation(() => new Promise<boolean>(done => { resolve = done; }));
+    await f.click(index, direction); f.props.pending = true; const pending = f.render(); const source = f.cards[index][direction]; f.dom.activeElement = {}; pending[index][direction].onBlur({ currentTarget: source }); f.dom.activeElement = source;
+    if (order === 'render first') { f.props.animation = after; f.render(); } resolve(true); await settle(); f.props.animation = after; f.props.pending = false; f.render(); expect(f.onChange).toHaveBeenCalledExactlyOnceWith(after, 'Reorder animated tile frames'); expect(f.cards[targetIndex][direction].focus).not.toHaveBeenCalled(); expect(f.dom.activeElement).toBe(source);
+  });
+
   it.each(['up', 'down'] as const)('follows a moved frame through its %s action', async (direction) => {
     const f = fixture(); await f.click(direction === 'up' ? 2 : 1, direction); const target = f.cards[direction === 'up' ? 1 : 2][direction];
     expect(target.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true }); expect(target.scrollIntoView).toHaveBeenCalledOnce(); expect(f.dom.activeElement).toBe(target);

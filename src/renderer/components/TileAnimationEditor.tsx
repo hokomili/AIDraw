@@ -196,17 +196,8 @@ export function TileAnimationFrameManager({
   };
   const moveFrame = async (fromIndex: number, toIndex: number, button: HTMLButtonElement) => {
     if (!isCurrent() || pending || !canNavigate() || fromIndex === toIndex || !fieldsAreClear()) return;
-    moveFocus.current = undefined;
     const after = moveTileAnimationFrame(animation, fromIndex, toIndex);
-    const list = button.closest('.tile-animation-frame-list');
-    const ownsFocus = button.ownerDocument.activeElement === button;
-    const applied = await onChange(after, 'Reorder animated tile frames');
-    if (applied && mounted.current && ownsFocus && list?.isConnected && button.ownerDocument.activeElement === button
-      && (sameAnimation(currentAnimation.current, animation) || sameAnimation(currentAnimation.current, after))) {
-      moveFocus.current = { button, list, toIndex, direction: toIndex < fromIndex ? 'up' : 'down', before: animation, after };
-      setPageStart(Math.floor(toIndex / MAX_VISIBLE_TILE_ANIMATION_FRAMES) * MAX_VISIBLE_TILE_ANIMATION_FRAMES);
-      setFocusVersion((version) => version + 1);
-    }
+    return confirmStructuralEdit(after, 'Reorder animated tile frames', toIndex, button, button.closest('.tile-animation-frame-list'), toIndex < fromIndex ? 'up' : 'down');
   };
   const endDrag = () => {
     onDraggedFrameIndexChange(undefined);
@@ -224,9 +215,9 @@ export function TileAnimationFrameManager({
     onDropFrame(toIndex);
     endDrag();
   };
-  const confirmStructuralEdit = async (after: TileAnimationFrame[], label: string, toIndex: number, button: HTMLButtonElement | null, list: Element | null) => {
+  const confirmStructuralEdit = async (after: TileAnimationFrame[], label: string, toIndex: number, button: HTMLButtonElement | null, list: Element | null, direction: 'up' | 'down' | 'card' = 'card') => {
     const request = button && button.ownerDocument.activeElement === button && list?.isConnected
-      ? { button, list, toIndex, direction: 'card' as const, confirmed: false, before: animation, after }
+      ? { button, list, toIndex, direction, confirmed: false, before: animation, after }
       : undefined;
     moveFocus.current = request;
     const applied = await onChange(after, label);
