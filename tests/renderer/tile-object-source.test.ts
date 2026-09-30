@@ -33,7 +33,7 @@ describe('tile-object production source wiring', () => {
     // The actual mixed shape/tile inspector is rendered in map-object-editing.test.ts.
     expect(app).toContain('<TileMapObjectInspector');
     expect(app).toContain('Change tileset object alignment');
-    expect(canvas).toContain("kind: 'pixel.asset.replace', asset: next, expectedRevision: tilemap.revision");
+    expect(canvas).toContain('mapObjectReplacementOperation(sourceMap, gesture.layerId, objects)');
     expect(canvas).toContain('objectIds: [tilemap.id]');
   });
 

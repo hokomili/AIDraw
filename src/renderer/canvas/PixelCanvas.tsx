@@ -143,6 +143,7 @@ import { drawPixelSpriteRegion, drawPixelSpriteSampledRegion, pixelSpriteRegionP
 import { constrainTileTransformFlags, tileTransformFlagsAllowed } from '../../common/tile-transform-options';
 import { EDITOR_DENSITY } from '../../common/editor-layout';
 import { planTileObjectCreation, requireTileObjectPlacementTileset, requireWritableTileObject } from '../../common/tile-object-authoring';
+import { mapObjectReplacementOperation } from '../../common/map-object-replacement';
 import {
   attachedMapTileAuthoringTilesets,
   imageCollectionAuthoringTileIds,
@@ -1639,14 +1640,15 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (!tilemap || object.type === 'tile') return;
     const action = beginSelectionAction();
     if (!selectionActionCurrent(action)) return;
-    const next = structuredClone(tilemap); const layer = next.layers[layerId];
+    const layer = tilemap.layers[layerId];
     if (layer?.type !== 'object' || !layer.objects?.some((entry) => entry.id === object.id)) return;
-    layer.objects = layer.objects.map((entry) => entry.id === object.id ? object : entry);
+    const objects = layer.objects.map((entry) => entry.id === object.id ? object : entry);
     try {
+      const operation = mapObjectReplacementOperation(tilemap, layerId, objects);
       await runCurrentPixelLockAction(
         window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [tilemap.id] }),
         () => selectionActionCurrent(action),
-        () => applyGuarded(label, [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: tilemap.revision }], action.context.documentRevision),
+        () => applyGuarded(label, [operation], action.context.documentRevision),
         (lockId) => window.aidraw.releaseHumanLock(lockId),
       );
     } catch { notify('Could not confirm the map-point update. Check the object before trying again.', 'warning'); }
@@ -1884,8 +1886,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           try { requireWritableTileObject(liveMap, gesture.layerId, gesture.objectId); }
           catch (error) { notify(`${error instanceof Error ? error.message : 'This tile object is not writable.'} Nothing was moved or resized.`, 'warning'); return; }
         }
-        const next = structuredClone(sourceMap); const layer = next.layers[gesture.layerId]; if (layer?.type !== 'object') return; const object = previewMapObject(gesture); layer.objects = (layer.objects ?? []).map((entry) => entry.id === object.id ? object : entry);
-        await applyGuarded(gesture.mode === 'point' ? 'Move map object point' : gesture.mode === 'move' ? 'Move map object' : 'Resize map object', [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: sourceMap.revision }], gestureContext.documentRevision);
+        const layer = sourceMap.layers[gesture.layerId]; if (layer?.type !== 'object') return; const object = previewMapObject(gesture); const objects = (layer.objects ?? []).map((entry) => entry.id === object.id ? object : entry);
+        await applyGuarded(gesture.mode === 'point' ? 'Move map object point' : gesture.mode === 'move' ? 'Move map object' : 'Resize map object', [mapObjectReplacementOperation(sourceMap, gesture.layerId, objects)], gestureContext.documentRevision);
       }
       finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
       return;
