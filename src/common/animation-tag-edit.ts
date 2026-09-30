@@ -1,4 +1,4 @@
-import { deletePixelAnimationTag, upsertPixelAnimationTag, type AnimationTag, type CanvasOperation, type PixelSprite } from '@aidraw/core';
+import { planPixelAnimationTagReplacement, type AnimationTag, type CanvasOperation, type PixelSprite } from '@aidraw/core';
 
 function sameTag(left: AnimationTag, right: AnimationTag): boolean {
   return left.id === right.id && left.name === right.name && left.fromFrameId === right.fromFrameId && left.toFrameId === right.toFrameId && left.direction === right.direction && left.color === right.color;
@@ -16,13 +16,14 @@ export function planAnimationTagEdit(sprite: PixelSprite, tag: AnimationTag, obs
   const conflict = animationTagDraftConflict(sprite, observed, observed?.id);
   if (conflict) throw new Error(conflict);
   if (!observed && sprite.tags.some((entry) => entry.id === tag.id)) throw new Error('That animation tag ID is already in use. Reopen the new-tag editor.');
-  const next = upsertPixelAnimationTag(sprite, tag);
-  if (observed && sameTag(observed, next.tags.find((entry) => entry.id === tag.id)!)) return undefined;
-  return { kind: 'pixel.asset.replace', asset: next, expectedRevision: sprite.revision };
+  const next = planPixelAnimationTagReplacement(sprite, tag.id, tag).tags.find((entry) => entry.id === tag.id)!;
+  if (observed && sameTag(observed, next)) return undefined;
+  return { kind: 'pixel.animation.tag.replace', spriteId: sprite.id, tagId: tag.id, tag: next, expectedRevision: sprite.revision };
 }
 
 export function planAnimationTagDelete(sprite: PixelSprite, observed: AnimationTag): CanvasOperation {
   const conflict = animationTagDraftConflict(sprite, observed, observed.id);
   if (conflict) throw new Error(conflict);
-  return { kind: 'pixel.asset.replace', asset: deletePixelAnimationTag(sprite, observed.id), expectedRevision: sprite.revision };
+  planPixelAnimationTagReplacement(sprite, observed.id);
+  return { kind: 'pixel.animation.tag.replace', spriteId: sprite.id, tagId: observed.id, expectedRevision: sprite.revision };
 }

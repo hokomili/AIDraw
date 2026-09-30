@@ -133,6 +133,50 @@ async function readSseUntil(response: Response, pattern: RegExp, timeoutMs = 4_0
 }
 
 describe('authenticated stateful MCP contract', () => {
+  it('serves compact animation tag deltas and existing semantic routes on large artwork with exact retry', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-tag-metadata-')); temporaryPaths.push(root);
+    const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test'); const document = createPixelDocument('sprite');
+    const sprite = document.pixelAssets[document.activeAssetId]; if (sprite.type !== 'sprite') throw new Error('Expected sprite');
+    const frameId = sprite.frameIds[0]; const cel = Object.values(sprite.cels)[0]; sprite.width = 1280; sprite.height = 1280; const data = Buffer.alloc(1024, 7).toString('base64');
+    for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) cel.chunks[`${x},${y}`] = { x: x * 32, y: y * 32, width: 32, height: 32, data };
+    const tag = { id: 'middle', name: 'Duplicate name', fromFrameId: frameId, toFrameId: frameId, direction: 'forward' as const, color: '#12345680' };
+    sprite.tags = [{ ...tag, id: 'first' }, tag, { ...tag, id: 'last' }];
+    expect(Buffer.byteLength(JSON.stringify(sprite))).toBeGreaterThan(2 * 1024 * 1024);
+    documents.addDocument(document); const host = new McpHost(documents, 'test', join(root, 'port.json')); hosts.push(host);
+    const started = await host.start('tag-metadata-test-token'); const client = await initializeClient(started.url, 'tag-metadata-test-token', 'Tag metadata client');
+    const observed = () => { const current = documents.getDocument(document.id)!; if (current.kind !== 'pixel') throw new Error('Expected pixel document'); const asset = current.pixelAssets[sprite.id]; if (asset.type !== 'sprite') throw new Error('Expected sprite'); return asset; };
+    try {
+      const index = await callTool(started.url, client.headers, 2, 'aidraw_help', { topic: 'operations' });
+      for (const name of ['pixel.animation.tag.replace', 'pixel.animation.tag.upsert', 'pixel.animation.tag.delete']) expect((index.operationKinds as string[]).filter((kind) => kind === name)).toHaveLength(1);
+      const help = await callTool(started.url, client.headers, 3, 'aidraw_help', { topic: 'operations', operation: 'pixel.animation.tag.replace' }); const detail = help.operation as { inputSchema: DiscoverySchema; preconditions: string[] };
+      expect(detail.inputSchema).toMatchObject({ additionalProperties: false, required: expect.arrayContaining(['kind', 'spriteId', 'tagId', 'expectedRevision']), properties: { tag: { additionalProperties: false }, index: { minimum: 0, maximum: 9999 } } });
+      expect(detail.preconditions.join(' ')).toContain('compact inverse');
+      const operation = { kind: 'pixel.animation.tag.replace', spriteId: sprite.id, tagId: tag.id, tag: { ...tag, name: 'Edited tag' }, expectedRevision: sprite.revision };
+      const validate = new Ajv2020({ strict: false }).compile(detail.inputSchema as object); expect(validate(operation)).toBe(true); expect(validate({ ...operation, artwork: [] })).toBe(false);
+      const request = { documentId: document.id, clientOperationId: 'compact-tag-edit', label: 'Edit tag', operations: [operation], playback: { mode: 'instant', speed: 1 } };
+      expect((await callTool(started.url, client.headers, 4, 'canvas_apply', request)).status).toBe('committed');
+      expect(observed().tags).toEqual([sprite.tags[0], operation.tag, sprite.tags[2]]); expect(observed().cels).toEqual(sprite.cels); expect(observed().frames).toEqual(sprite.frames);
+      const changed = documents.getDocument(document.id)!; expect((await callTool(started.url, client.headers, 5, 'canvas_apply', request)).status).toBe('duplicate'); expect(documents.getDocument(document.id)).toEqual(changed);
+      expect((await callToolMessage(started.url, client.headers, 6, 'canvas_apply', { ...request, operations: [{ ...operation, artwork: [] }] })).result?.isError).toBe(true); expect(documents.getDocument(document.id)).toEqual(changed);
+      expect((await callTool(started.url, client.headers, 7, 'history_manage', { action: 'undo', documentId: document.id })).status).toBe('committed'); expect(observed().tags).toEqual(sprite.tags);
+      expect((await callTool(started.url, client.headers, 8, 'history_manage', { action: 'redo', documentId: document.id })).status).toBe('committed');
+      const added = { ...tag, id: 'added', name: 'Added tag' }; const upsert = { ...request, clientOperationId: 'semantic-tag-add', operations: [{ kind: 'pixel.animation.tag.upsert', spriteId: sprite.id, tag: added, expectedRevision: observed().revision }] };
+      expect((await callTool(started.url, client.headers, 9, 'canvas_apply', upsert)).status).toBe('committed'); expect(observed().tags).toEqual([sprite.tags[0], operation.tag, sprite.tags[2], added]);
+      expect((await callTool(started.url, client.headers, 10, 'canvas_apply', upsert)).status).toBe('duplicate');
+      const deletion = { ...request, clientOperationId: 'semantic-tag-delete', operations: [{ kind: 'pixel.animation.tag.delete', spriteId: sprite.id, tagId: tag.id, expectedRevision: observed().revision }] };
+      expect((await callTool(started.url, client.headers, 11, 'canvas_apply', deletion)).status).toBe('committed'); expect(observed().tags).toEqual([sprite.tags[0], sprite.tags[2], added]);
+      const deleted = documents.getDocument(document.id)!; expect((await callTool(started.url, client.headers, 12, 'canvas_apply', deletion)).status).toBe('duplicate'); expect(documents.getDocument(document.id)).toEqual(deleted);
+      expect((await callTool(started.url, client.headers, 13, 'history_manage', { action: 'undo', documentId: document.id })).status).toBe('committed'); expect(observed().tags).toEqual([sprite.tags[0], operation.tag, sprite.tags[2], added]);
+      for (const [i, kind] of ['asset', 'region'].entries()) {
+        const lock = documents.acquireLock(kind === 'asset' ? { documentId: document.id, objectIds: [sprite.id] } : { documentId: document.id, region: { kind: 'pixel', assetId: sprite.id, x: 0, y: 0, width: 2, height: 2 } });
+        const blocked = { ...request, clientOperationId: `blocked-tag-${kind}`, operations: [{ kind: 'pixel.animation.tag.upsert', spriteId: sprite.id, tag: { ...tag, name: 'Blocked tag' }, expectedRevision: observed().revision }] };
+        const before = documents.getDocument(document.id)!; expect((await callTool(started.url, client.headers, 20 + i * 2, 'canvas_apply', blocked)).status).toBe('locked'); expect(documents.getDocument(document.id)).toEqual(before);
+        documents.releaseLock(lock.lockId!); expect((await callTool(started.url, client.headers, 21 + i * 2, 'canvas_apply', blocked)).status).toBe('committed');
+      }
+      expect(observed().cels).toEqual(sprite.cels); expect(observed().frames).toEqual(sprite.frames);
+    } finally { await documents.flushRecovery(); }
+  });
+
   it('serves compact frame palette replacement and the existing color convenience route on large artwork', async () => {
     const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-frame-palette-')); temporaryPaths.push(root);
     const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test'); const document = createPixelDocument('sprite');

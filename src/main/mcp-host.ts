@@ -25,7 +25,7 @@ import {
   createPixelCelReader,
   createWangTerrainStrokeRandom,
   decodeTiledGid,
-  deletePixelAnimationTag,
+  planPixelAnimationTagReplacement,
   duplicatePixelFrame,
   encodeTiledGid,
   floodPixelRegion,
@@ -49,7 +49,6 @@ import {
   setPixelFrameCelsLinked,
   transformPixelStamp,
   transformTileStamp,
-  upsertPixelAnimationTag,
   validatePaletteCycle,
   type AIDrawDocument,
   type Actor,
@@ -1054,11 +1053,13 @@ async function expandAgentCanvasOperation(
   }
   if (value.kind === 'pixel.animation.tag.upsert') {
     const operation = PixelAnimationTagUpsertSchema.parse(value); const target = pixelSpriteTarget(document, operation.spriteId);
-    return [{ kind: 'pixel.asset.replace', asset: upsertPixelAnimationTag(target, operation.tag), expectedRevision: operation.expectedRevision }];
+    const tag = planPixelAnimationTagReplacement(target, operation.tag.id, operation.tag).tags.find((entry) => entry.id === operation.tag.id)!;
+    return [{ kind: 'pixel.animation.tag.replace', spriteId: target.id, tagId: tag.id, tag, expectedRevision: operation.expectedRevision }];
   }
   if (value.kind === 'pixel.animation.tag.delete') {
     const operation = PixelAnimationTagDeleteSchema.parse(value); const target = pixelSpriteTarget(document, operation.spriteId);
-    return [{ kind: 'pixel.asset.replace', asset: deletePixelAnimationTag(target, operation.tagId), expectedRevision: operation.expectedRevision }];
+    planPixelAnimationTagReplacement(target, operation.tagId);
+    return [{ kind: 'pixel.animation.tag.replace', spriteId: target.id, tagId: operation.tagId, expectedRevision: operation.expectedRevision }];
   }
   if (value.kind === 'pixel.palette-override.set') {
     const operation = PixelPaletteOverrideSchema.parse(value); const target = pixelSpriteTarget(document, operation.spriteId);

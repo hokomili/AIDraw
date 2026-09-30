@@ -199,6 +199,10 @@ function addOperationTargets(document: AIDrawDocument, operation: CanvasOperatio
       // Base palette reorder/resize changes the IDs needed by an exact inverse.
       add(targets, 'pixel:palette');
       return;
+    case 'pixel.animation.tag.replace':
+      add(targets, `pixel:asset:${operation.spriteId}:tag-ranges`);
+      add(targets, `pixel:asset:${operation.spriteId}:frame-order`);
+      return;
     case 'pixel.frames.timing.replace':
       for (const frame of operation.frames) add(targets, `pixel:asset:${operation.spriteId}:frame:${frame.frameId}`);
       return;

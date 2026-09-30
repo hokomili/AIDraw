@@ -55,8 +55,8 @@ function newTagFixture() {
 }
 function addedTagId(f: ReturnType<typeof newTagFixture>, call: number) {
   const operation = f.apply.mock.calls[call][1][0];
-  if (operation.kind !== 'pixel.asset.replace' || operation.asset.type !== 'sprite') throw new Error('Expected sprite replacement');
-  return operation.asset.tags.find((tag) => tag.id !== f.sprite.tags[0].id)!.id;
+  if (operation.kind !== 'pixel.animation.tag.replace' || !operation.tag) throw new Error('Expected compact tag metadata');
+  return operation.tag.id;
 }
 
 describe('animation tag draft submission', () => {
@@ -83,8 +83,8 @@ describe('animation tag draft submission', () => {
     await f.submit(); expect(f.apply).not.toHaveBeenCalled(); expect(f.draftRef.current.range.to).toBe('2');
     callback('resetTagRange', f.context)(); expect(f.draftRef.current).toMatchObject({ range: undefined, draft: { name: 'Keep metadata' } });
     f.resolve(true); await f.submit(); const operation = f.apply.mock.calls[0][1][0];
-    if (operation.kind !== 'pixel.asset.replace' || operation.asset.type !== 'sprite') throw new Error('Expected sprite replacement');
-    expect(operation.asset.tags[0]).toMatchObject({ name: 'Keep metadata', fromFrameId: f.opening.original.fromFrameId, toFrameId: f.opening.original.toFrameId });
+    if (operation.kind !== 'pixel.animation.tag.replace') throw new Error('Expected compact tag metadata');
+    expect(operation.tag).toMatchObject({ name: 'Keep metadata', fromFrameId: f.opening.original.fromFrameId, toFrameId: f.opening.original.toFrameId });
   });
 
   it('rejects retired, busy and superseded range controls without changing the owned draft', () => {
@@ -99,7 +99,7 @@ describe('animation tag draft submission', () => {
   it('keeps deletion independent of an unfinished numeric range', async () => {
     const f = fixture(); callback('changeTagRange', f.context)('from', ''); f.resolve(true); await f.submit(true);
     expect(f.apply).toHaveBeenCalledOnce(); const operation = f.apply.mock.calls[0][1][0];
-    if (operation.kind !== 'pixel.asset.replace' || operation.asset.type !== 'sprite') throw new Error('Expected sprite replacement'); expect(operation.asset.tags).toEqual([]);
+    if (operation.kind !== 'pixel.animation.tag.replace') throw new Error('Expected compact tag deletion'); expect(operation.tag).toBeUndefined(); expect(operation.tagId).toBe(f.opening.original.id);
   });
 
   it('submits the latest combined fields before repaint and restores authored sprite content on Undo', async () => {
@@ -191,8 +191,8 @@ describe('animation tag draft submission', () => {
     const f = newTagFixture(); const pending = f.submit(); const createdId = addedTagId(f, 0); f.resolve(false); await pending;
     f.change({ name: 'Corrected new tag' }); f.apply.mockResolvedValue(true); await f.submit();
     expect(f.apply).toHaveBeenCalledTimes(2); expect(addedTagId(f, 1)).toBe(createdId);
-    const operation = f.apply.mock.calls[1][1][0]; if (operation.kind !== 'pixel.asset.replace' || operation.asset.type !== 'sprite') throw new Error('Expected sprite replacement');
-    expect(operation.asset.tags.find((tag) => tag.id === createdId)?.name).toBe('Corrected new tag');
+    const operation = f.apply.mock.calls[1][1][0]; if (operation.kind !== 'pixel.animation.tag.replace') throw new Error('Expected compact tag metadata');
+    expect(operation.tag).toMatchObject({ id: createdId, name: 'Corrected new tag' });
   });
 
   it('retains creation identity through validation before the first dispatched attempt', async () => {

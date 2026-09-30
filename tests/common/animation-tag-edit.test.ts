@@ -1,6 +1,7 @@
 import { HUMAN_ACTOR, applyTransaction, createId, createPixelDocument, nowIso, type AnimationTag, type CanvasOperation, type PixelDocument } from '@aidraw/core';
 import { describe, expect, it } from 'vitest';
 import { animationTagDraftConflict, planAnimationTagDelete, planAnimationTagEdit } from '../../src/common/animation-tag-edit';
+import { MAX_TRANSACTION_SERIALIZED_BYTES } from '../../src/common/transaction-limits';
 
 function fixture() {
   const document = createPixelDocument('sprite');
@@ -16,6 +17,23 @@ function apply(document: PixelDocument, operation: CanvasOperation) {
 }
 
 describe('animation tag draft admission', () => {
+  it.each(['add', 'edit', 'delete'] as const)('keeps large-artwork %s metadata below canonical transaction capacity', (action) => {
+    const f = fixture(); f.sprite.width = 1280; f.sprite.height = 1280;
+    const cel = Object.values(f.sprite.cels)[0]; const data = Buffer.alloc(1024, 7).toString('base64');
+    for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) cel.chunks[`${x},${y}`] = { x: x * 32, y: y * 32, width: 32, height: 32, data };
+    expect(Buffer.byteLength(JSON.stringify(f.sprite))).toBeGreaterThan(MAX_TRANSACTION_SERIALIZED_BYTES);
+    const before = structuredClone(f.document);
+    const operation = action === 'delete' ? planAnimationTagDelete(f.sprite, f.tag)
+      : planAnimationTagEdit(f.sprite, { ...f.tag, id: action === 'add' ? 'new-tag' : f.tag.id, name: 'Animation edit' }, action === 'edit' ? f.tag : undefined)!;
+    const transaction = { id: createId('tx'), clientOperationId: createId('op'), documentId: f.document.id, actor: HUMAN_ACTOR, label: 'Animation tag', createdAt: nowIso(), operations: [operation] };
+    expect(Buffer.byteLength(JSON.stringify(transaction))).toBeLessThan(MAX_TRANSACTION_SERIALIZED_BYTES);
+    const result = applyTransaction(f.document, transaction);
+    const changed = (result.document as PixelDocument).pixelAssets[f.sprite.id]; if (changed.type !== 'sprite') throw new Error('Expected sprite');
+    expect(changed.cels).toEqual(f.sprite.cels); expect(changed.frames).toEqual(f.sprite.frames); expect(changed.frameIds).toEqual(f.sprite.frameIds);
+    const undone = applyTransaction(result.document, result.inverse); expect((undone.document as PixelDocument).pixelAssets[f.sprite.id]).toMatchObject({ tags: f.sprite.tags, cels: f.sprite.cels });
+    expect(Buffer.byteLength(JSON.stringify(result.inverse))).toBeLessThan(MAX_TRANSACTION_SERIALIZED_BYTES); expect(f.document).toEqual(before);
+  });
+
   it.each(['name', 'fromFrameId', 'toFrameId', 'direction', 'color', 'removed'] as const)('refuses saving or deleting an observed tag after its %s changes', (field) => {
     const f = fixture(); const current = f.sprite.tags[0];
     if (field === 'removed') f.sprite.tags.shift();

@@ -1,5 +1,6 @@
 import type {
   Actor,
+  AnimationTag,
   DocumentAsset,
   Id,
   IllustrationDocument,
@@ -80,6 +81,7 @@ export type CanvasOperation =
   | { kind: 'pixel.frame.replace'; spriteId: Id; frame: PixelFrame; expectedRevision?: number }
   | { kind: 'pixel.frame.move'; spriteId: Id; frameId: Id; direction: 'left' | 'right'; expectedRevision: number }
   | { kind: 'pixel.frame.palette.replace'; spriteId: Id; frameId: Id; paletteOverride?: PaletteEntry[]; expectedRevision: number }
+  | { kind: 'pixel.animation.tag.replace'; spriteId: Id; tagId: Id; tag?: AnimationTag; index?: number; expectedRevision: number }
   | { kind: 'pixel.frames.timing.replace'; spriteId: Id; frames: Array<{ frameId: Id; durationMs: number }>; expectedRevision?: number }
   | { kind: 'pixel.frame.delete'; spriteId: Id; frameId: Id; expectedRevision?: number }
   | { kind: 'pixel.asset.add'; asset: PixelAsset; index?: number }

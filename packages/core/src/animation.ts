@@ -301,6 +301,36 @@ export function deletePixelAnimationTag(sprite: PixelSprite, tagId: Id): PixelSp
   return next;
 }
 
+/** Validate one tag delta and plan its metadata without copying sprite artwork. */
+export function planPixelAnimationTagReplacement(sprite: PixelSprite, tagId: Id, tag?: AnimationTag, index?: number): {
+  tags: AnimationTag[];
+  previous?: AnimationTag;
+  previousIndex?: number;
+} {
+  if (typeof tagId !== 'string' || !tagId) throw new Error('Animation tags require an id.');
+  const currentIndex = sprite.tags.findIndex((entry) => entry.id === tagId);
+  const previous = currentIndex < 0 ? undefined : structuredClone(sprite.tags[currentIndex]);
+  if (tag === undefined) {
+    if (index !== undefined) throw new Error('A tag insertion index requires tag metadata.');
+    if (!previous) throw new Error(`Animation tag ${tagId} does not exist.`);
+    return { tags: sprite.tags.filter((entry) => entry.id !== tagId).map((entry) => structuredClone(entry)), previous, previousIndex: currentIndex };
+  }
+  const keys = ['id', 'name', 'fromFrameId', 'toFrameId', 'direction', 'color'];
+  if (!tag || typeof tag !== 'object' || Array.isArray(tag) || Object.keys(tag).length !== keys.length || Object.keys(tag).some((key) => !keys.includes(key))) throw new Error('Invalid animation tag metadata.');
+  if (tag.id !== tagId || typeof tag.name !== 'string' || !tag.name.trim() || tag.name.trim().length > 200) throw new Error('Animation tags require a matching id and a name from 1 through 200 characters.');
+  if (!['forward', 'reverse', 'ping-pong'].includes(tag.direction)) throw new Error('Invalid animation tag direction.');
+  if (typeof tag.color !== 'string' || !/^#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?$/.test(tag.color)) throw new Error('Animation tag colors must be hex RGB or RGBA values.');
+  const fromIndex = sprite.frameIds.indexOf(tag.fromFrameId); const toIndex = sprite.frameIds.indexOf(tag.toFrameId);
+  if (fromIndex < 0 || toIndex < fromIndex || !Object.hasOwn(sprite.frames, tag.fromFrameId) || !Object.hasOwn(sprite.frames, tag.toFrameId)) throw new Error('The animation tag range is invalid.');
+  if (index !== undefined && (!Number.isInteger(index) || index < 0 || index >= 10_000 || index > sprite.tags.length)) throw new Error('Invalid animation tag insertion index.');
+  if (currentIndex >= 0 && index !== undefined && index !== currentIndex) throw new Error('An existing tag retains its authored position.');
+  if (currentIndex < 0 && sprite.tags.length >= 10_000) throw new Error('Sprites support at most 10,000 animation tags.');
+  const tags = structuredClone(sprite.tags); const normalized = { ...structuredClone(tag), name: tag.name.trim() };
+  if (currentIndex >= 0) tags[currentIndex] = normalized;
+  else tags.splice(index ?? tags.length, 0, normalized);
+  return { tags, previous, previousIndex: currentIndex < 0 ? undefined : currentIndex };
+}
+
 export interface PixelAnimationTagSpan {
   tag: AnimationTag;
   /** Stable zero-based position in the sprite's authored tag order. */

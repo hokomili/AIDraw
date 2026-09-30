@@ -15,7 +15,7 @@ import { generatedTransactionLabel } from './transaction-label';
 import { createId, nowIso } from './ids';
 import { remapPixelCelIndices, writePixelRuns, writePixels, writeTileRuns, writeTiles } from './pixel';
 import { findDocumentAssetReferences, missingImageCollectionSources } from './references';
-import { materializePixelCelDependents, movePixelFrameTimeline, resolvePixelCel } from './animation';
+import { materializePixelCelDependents, movePixelFrameTimeline, planPixelAnimationTagReplacement, resolvePixelCel } from './animation';
 import { inspectEditableSvgPathData } from './svg-path';
 import {
   assertPaletteIndicesExist,
@@ -694,6 +694,15 @@ function applyOperation(
       touch(sprite, timestamp);
       return { kind: 'pixel.frame.palette.replace', spriteId: sprite.id, frameId: operation.frameId, paletteOverride: previous, expectedRevision: sprite.revision };
     }
+    case 'pixel.animation.tag.replace': {
+      const pixel = requirePixel(document, operationIndex); const sprite = pixel.pixelAssets[operation.spriteId];
+      if (sprite?.type !== 'sprite') throw new Error('Animation tags require a sprite');
+      if (!Number.isInteger(operation.expectedRevision) || operation.expectedRevision < 0) throw new Error('Animation tags require the observed sprite revision.');
+      assertRevision(sprite, operation.expectedRevision, operationIndex);
+      const plan = planPixelAnimationTagReplacement(sprite, operation.tagId, operation.tag, operation.index);
+      sprite.tags = plan.tags; touch(sprite, timestamp);
+      return { kind: 'pixel.animation.tag.replace', spriteId: sprite.id, tagId: operation.tagId, tag: plan.previous, index: plan.previousIndex, expectedRevision: sprite.revision };
+    }
     case 'pixel.frames.timing.replace': {
       const pixel = requirePixel(document, operationIndex);
       const sprite = pixel.pixelAssets[operation.spriteId];
@@ -867,7 +876,7 @@ function inverseWithCurrentRevision(document: AIDrawDocument, operation: CanvasO
     return value;
   }
   if (value.kind === 'pixel.palette.reorder' || value.kind === 'pixel.links.replace') return { ...value, expectedRevision: document.revision };
-  if (value.kind === 'pixel.frame.move' || value.kind === 'pixel.frame.palette.replace') {
+  if (value.kind === 'pixel.frame.move' || value.kind === 'pixel.frame.palette.replace' || value.kind === 'pixel.animation.tag.replace') {
     const asset = document.pixelAssets[value.spriteId]; return asset?.type === 'sprite' ? { ...value, expectedRevision: asset.revision } : value;
   }
   if (value.kind === 'pixel.frame.add' || value.kind === 'pixel.frame.delete' || value.kind === 'pixel.frames.timing.replace') {
