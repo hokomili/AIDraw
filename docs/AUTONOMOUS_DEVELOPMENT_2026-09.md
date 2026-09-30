@@ -42,6 +42,16 @@ All 115 distinct focused checks pass across wheel navigation/listener, sprite sa
 
 Initial source harness attempts lacked ordinary MCP sessions for illustration and used an unadmitted map factory spelling; those fixture values were corrected. This evidence does not establish physical wheel/touchpad delta behavior, tablet latency, native input, package or assistive acceptance. UX-10 stays Missing and PIX-10 stays Working.
 
+## Explicit property value types
+
+Map, selected-tile and selected-collision editors previously inferred all submitted scalar types, so humans could not author a literal numeric or boolean-looking string through those controls. Automatic keeps that exact predecessor parser. A new explicit String/Number/Boolean choice preserves exact strings (including empty/whitespace values), requires finite nonempty numbers or exact lowercase booleans, and refuses invalid typed drafts locally before dispatch. Names retain the existing trimming policy.
+
+Type and value drafts update immediately before repaint. Pending and retired controls are inert, refused or uncertain completion retains intent, and a confirmed entry clears only its own unchanged fields while retaining the chosen type. All three parent callbacks still use their existing complete, document/entity/source-guarded asset replacements; no native document, canonical operation or MCP schema changes.
+
+All 37 focused checks pass, including 25 new checks. Twelve predecessor type cases fail at `d1177c4`, while six scalar controls pass. The new production round trips bind explicit literal strings, numbers and booleans on maps, tiles and collisions to exact-content Undo/Redo, native archive save/reopen and Tiled JSON/XML export/re-import. Typecheck, warning-free targeted lint, portability and diff checks pass. Initial integration fixtures omitted selected-tile metadata and Tiled's existing empty collision name/class fields; complete fixtures retain exact assertions without changing production normalization.
+
+Isolated production property components author literal string `123` for all three scopes at 1,520×940/16 px, 980×640/16 px and 980×640/32 px roots. The new named select retains its 32 px target and fits the 256/224 px component widths without root or panel horizontal overflow. Confirmed fields clear and String remains selected. Source screenshots were visually inspected; long metadata remains reachable through ordinary local scrolling. The final headless report has zero component errors and zero external renderer requests. Harnesses and `property-ui/` evidence live under `test-results/autonomous-development-20260930/`. This is component/CSS/synthetic-DOM evidence, not package, native focus, keyboard, assistive or device acceptance. Existing tracker statuses are retained.
+
 ## Current continuation
 
 Continue focused workspace/animation authoring review from this checkpoint. Do not repeat the passed timing check set without a relevant source change or unresolved concern. Native and pre-RC acceptance remain deferred; no release action follows from this source checkpoint.

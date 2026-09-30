@@ -5,6 +5,7 @@ import {
   deleteCustomProperty,
   setCustomProperty,
   type CustomPropertyAction,
+  type CustomPropertyDraftType,
   type CustomPropertyValue,
 } from '../custom-properties';
 
@@ -45,8 +46,9 @@ export function CustomPropertyEditor({
 }) {
   const [pending, setPending, pendingRef] = usePointerState(false);
   const [error, setError] = useState<string>();
+  const [valueType, setValueType] = useState<CustomPropertyDraftType>('auto');
   const mounted = useRef(true);
-  const draftRef = useRef({ name: nameDraft, value: valueDraft, version: 0 });
+  const draftRef = useRef({ name: nameDraft, value: valueDraft, type: 'auto' as CustomPropertyDraftType, version: 0 });
   useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useLayoutEffect(() => {
     const draft = draftRef.current;
@@ -66,7 +68,7 @@ export function CustomPropertyEditor({
       if (!mounted.current) return;
       if (!confirmed) { setError('The property edit was not applied. Your fields are retained.'); return; }
       if (action === 'set' && draftRef.current.version === version) {
-        draftRef.current = { name: '', value: '', version: version + 1 };
+        draftRef.current = { name: '', value: '', type: draftRef.current.type, version: version + 1 };
         onNameDraftChange(''); onValueDraftChange('');
       }
     } catch {
@@ -75,8 +77,13 @@ export function CustomPropertyEditor({
   };
   const setProperty = () => {
     const draft = draftRef.current;
-    if (!draft.name.trim()) return;
-    return submit(setCustomProperty(properties, draft.name, draft.value), 'set');
+    if (!draft.name.trim() || pendingRef.current || !mounted.current) return;
+    try { return submit(setCustomProperty(properties, draft.name, draft.value, draft.type), 'set'); }
+    catch (error) { setError(error instanceof Error ? error.message : 'The property value is invalid.'); }
+  };
+  const changeType = (type: CustomPropertyDraftType) => {
+    if (pendingRef.current || !mounted.current) return;
+    draftRef.current.type = type; draftRef.current.version++; setValueType(type); setError(undefined);
   };
   const changeDraft = (field: 'name' | 'value', value: string) => {
     if (pendingRef.current || !mounted.current) return;
@@ -96,10 +103,11 @@ export function CustomPropertyEditor({
           <span>Value</span>
           <input aria-label={`${scopeLabel} property value`} placeholder="Property value" value={valueDraft} readOnly={pending} onChange={(event) => changeDraft('value', event.currentTarget.value)} />
         </label>
+        <label className="custom-property-field custom-property-type-choice"><span>Value type</span><select aria-label={`${scopeLabel} property value type`} value={valueType} disabled={pending} onChange={(event) => changeType(event.currentTarget.value as CustomPropertyDraftType)}><option value="auto">Automatic</option><option value="string">String</option><option value="number">Number</option><option value="boolean">Boolean</option></select></label>
         <button type="button" className="custom-property-set" disabled={!submittedKey} aria-disabled={pending} aria-label={`${overwriting ? 'Overwrite' : 'Add'} ${scope} property${submittedKey ? ` ${submittedKey}` : ''}`} onClick={setProperty}><Plus aria-hidden="true" /><span>{pending ? 'Applying…' : overwriting ? 'Overwrite property' : 'Add property'}</span></button>
       </div>
       {error && <small role="alert">{error}</small>}
-      <p className="custom-property-inference">Names trim on submit. Only lowercase true/false become boolean; other nonempty finite numbers become number; everything else remains exact text.</p>
+      <p className="custom-property-inference">Names trim on submit. {valueType === 'string' ? 'String preserves exact text, including digits, true/false and spaces.' : valueType === 'number' ? 'Number requires a nonempty finite number.' : valueType === 'boolean' ? 'Boolean requires lowercase true or false.' : 'Automatic: only lowercase true/false become boolean; other nonempty finite numbers become number; everything else remains exact text.'}</p>
       <div className="custom-property-list" role="list" aria-label={`${scopeLabel} retained custom properties`}>
         {Object.entries(properties).map(([key, value], index) => {
           const type = propertyType(value);

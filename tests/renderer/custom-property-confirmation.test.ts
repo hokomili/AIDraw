@@ -30,12 +30,39 @@ function fixture() {
   const props = { title: 'Tile properties', scopeLabel: 'Tile', properties: { kept: 'original' }, nameDraft: ' speed ', valueDraft: '0.25', onNameDraftChange: vi.fn((name: string) => { props.nameDraft = name; }), onValueDraftChange: vi.fn((value: string) => { props.valueDraft = value; }), onChange };
   const render = () => {
     hooks.cursor = 0; const elements = descendants(CustomPropertyEditor(props));
-    return { name: elements.find((e) => e.props['aria-label'] === 'Tile property name')!.props, value: elements.find((e) => e.props['aria-label'] === 'Tile property value')!.props, set: elements.find((e) => e.props.className === 'custom-property-set')!.props, remove: elements.find((e) => e.props['aria-label'] === 'Delete tile property kept')!.props, error: elements.find((e) => e.props.role === 'alert')?.props.children };
+    return { name: elements.find((e) => e.props['aria-label'] === 'Tile property name')!.props, value: elements.find((e) => e.props['aria-label'] === 'Tile property value')!.props, type: elements.find((e) => e.props['aria-label'] === 'Tile property value type')!.props, set: elements.find((e) => e.props.className === 'custom-property-set')!.props, remove: elements.find((e) => e.props['aria-label'] === 'Delete tile property kept')!.props, error: elements.find((e) => e.props.role === 'alert')?.props.children };
   };
   return { props, render, onChange, resolve: (value: boolean) => resolve(value), reject: () => reject(new Error('Reply lost')) };
 }
 
 describe('custom property confirmation', () => {
+  it('submits the latest explicit String choice before repaint and retains it for the next entry', async () => {
+    const f = fixture(); const view = f.render(); view.type.onChange({ currentTarget: { value: 'string' } }); view.value.onChange({ currentTarget: { value: 'true' } }); view.set.onClick();
+    expect(f.onChange).toHaveBeenCalledExactlyOnceWith({ kept: 'original', speed: 'true' }, 'set');
+    f.resolve(true); await flush(); expect(f.render().type.value).toBe('string'); expect(f.props.nameDraft).toBe(''); expect(f.props.valueDraft).toBe('');
+  });
+  it('refuses invalid explicit Number without dispatch and permits a deliberate String correction', () => {
+    const f = fixture(); const view = f.render(); view.type.onChange({ currentTarget: { value: 'number' } }); view.value.onChange({ currentTarget: { value: 'Infinity' } }); view.set.onClick();
+    expect(f.onChange).not.toHaveBeenCalled(); expect(f.render().error).toMatch(/finite number/); expect(f.props.valueDraft).toBe('Infinity');
+    const latest = f.render(); latest.type.onChange({ currentTarget: { value: 'string' } }); latest.set.onClick();
+    expect(f.onChange).toHaveBeenCalledExactlyOnceWith({ kept: 'original', speed: 'Infinity' }, 'set');
+  });
+  it('validates explicit Boolean without silently inferring another type', () => {
+    const f = fixture(); const view = f.render(); view.type.onChange({ currentTarget: { value: 'boolean' } }); view.value.onChange({ currentTarget: { value: 'True' } }); view.set.onClick();
+    expect(f.onChange).not.toHaveBeenCalled(); expect(f.render().error).toMatch(/lowercase true or false/);
+    const latest = f.render(); latest.value.onChange({ currentTarget: { value: 'false' } }); latest.set.onClick();
+    expect(f.onChange).toHaveBeenCalledExactlyOnceWith({ kept: 'original', speed: false }, 'set');
+  });
+  it('keeps type and exact text through pending, refusal and explicit retry', async () => {
+    const f = fixture(); const view = f.render(); view.type.onChange({ currentTarget: { value: 'string' } }); view.set.onClick();
+    view.type.onChange({ currentTarget: { value: 'number' } }); expect(f.render().type.value).toBe('string'); expect(f.render().type.disabled).toBe(true);
+    f.resolve(false); await flush(); expect(f.render().type.value).toBe('string'); expect(f.props.valueDraft).toBe('0.25');
+    f.render().set.onClick(); expect(f.onChange).toHaveBeenCalledTimes(2); expect(f.onChange).toHaveBeenLastCalledWith({ kept: 'original', speed: '0.25' }, 'set');
+  });
+  it('retires type choices and submission on unmount', () => {
+    const f = fixture(); const view = f.render(); hooks.cleanups.forEach((cleanup) => cleanup()); const updates = hooks.updates;
+    view.type.onChange({ currentTarget: { value: 'string' } }); view.set.onClick(); expect(hooks.updates).toBe(updates); expect(f.onChange).not.toHaveBeenCalled();
+  });
   it('retains submitted name/value through pending and refusal, then clears on confirmed success', async () => {
     const f = fixture(); const view = f.render(); view.set.onClick();
     expect(f.props.nameDraft).toBe(' speed '); expect(f.props.valueDraft).toBe('0.25');
