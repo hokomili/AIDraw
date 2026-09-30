@@ -34,7 +34,7 @@ interface EditorState {
   symmetryPreferences: SpriteSymmetryPreferences;
   workspaceLayoutPreferences: WorkspaceLayoutPreferences;
   shortcutPreferences: ShortcutPreferences;
-  rightPanel: 'layers' | 'assets' | 'animation' | 'activity';
+  rightPanel: WorkspaceLayoutPreferences['inspectorPanel'];
   selectedEntityId?: Id;
   selectedEntityIds: Id[];
   canvasViewport?: { x: number; y: number; width: number; height: number };
@@ -178,6 +178,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         orderedDitherPreferences: structuredClone(snapshot.orderedDitherPreferences),
         symmetryPreferences: structuredClone(snapshot.symmetryPreferences),
         workspaceLayoutPreferences: structuredClone(snapshot.workspaceLayoutPreferences),
+        rightPanel: snapshot.workspaceLayoutPreferences.inspectorPanel,
         shortcutPreferences: structuredClone(snapshot.shortcutPreferences),
         loading: false,
       }));
@@ -219,7 +220,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
   setWorkspaceLayoutPreferences: (value) => {
     const workspaceLayoutPreferences = parseWorkspaceLayoutPreferences(value);
-    set({ workspaceLayoutPreferences });
+    set({ workspaceLayoutPreferences, rightPanel: workspaceLayoutPreferences.inspectorPanel });
     void window.aidraw.setWorkspaceLayoutPreferences(workspaceLayoutPreferences)
       .then((result) => { if (!result.saved) get().notify(result.message, 'warning'); })
       .catch(() => get().notify('Workspace layout changed in this editor, but AIDraw could not save it. The previous saved layout remains.', 'warning'));
@@ -231,7 +232,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       .then((result) => { if (!result.saved) get().notify(result.message, 'warning'); })
       .catch(() => get().notify('Keyboard shortcuts changed in this editor, but AIDraw could not save them. The previous saved mapping remains.', 'warning'));
   },
-  setRightPanel: (rightPanel) => set({ rightPanel }),
+  setRightPanel: (inspectorPanel) => get().setWorkspaceLayoutPreferences({ ...get().workspaceLayoutPreferences, inspectorPanel }),
   setSelectedEntity: (selectedEntityId) => set({ selectedEntityId, selectedEntityIds: selectedEntityId ? [selectedEntityId] : [] }),
   setSelectedEntities: (selectedEntityIds) => set({ selectedEntityIds, selectedEntityId: selectedEntityIds.at(-1) }),
   toggleSelectedEntity: (id) => set((state) => { const selectedEntityIds = state.selectedEntityIds.includes(id) ? state.selectedEntityIds.filter((entry) => entry !== id) : [...state.selectedEntityIds, id]; return { selectedEntityIds, selectedEntityId: selectedEntityIds.at(-1) }; }),

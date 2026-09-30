@@ -328,8 +328,8 @@ describe('renderer workspace ordering and document isolation', () => {
 
   it('hydrates workspace layout before the canvas, keeps it across shell replacement, and retries failed persistence without touching artwork', async () => {
     const document = createPixelDocument('sprite', 'Persistent workspace layout');
-    const durable: WorkspaceLayoutPreferences = { inspectorCollapsed: true, inspectorExpandedWidth: 472, mapSetupExpanded: true };
-    const recovered: WorkspaceLayoutPreferences = { inspectorCollapsed: false, inspectorExpandedWidth: 448, mapSetupExpanded: false };
+    const durable: WorkspaceLayoutPreferences = { inspectorCollapsed: true, inspectorExpandedWidth: 472, mapSetupExpanded: true, inspectorPanel: 'animation' };
+    const recovered: WorkspaceLayoutPreferences = { inspectorCollapsed: false, inspectorExpandedWidth: 448, mapSetupExpanded: false, inspectorPanel: 'activity' };
     let bootstrapCalls = 0;
     const setTimeout = vi.fn();
     const applyTransaction = vi.fn();
@@ -361,12 +361,14 @@ describe('renderer workspace ordering and document isolation', () => {
     const canonicalSnapshot = structuredClone(useEditorStore.getState().snapshot);
     expect(useEditorStore.getState().loading).toBe(false);
     expect(useEditorStore.getState().workspaceLayoutPreferences).toEqual(durable);
+    expect(useEditorStore.getState().rightPanel).toBe('animation');
     expect(setWorkspaceLayoutPreferences).not.toHaveBeenCalled();
 
     useEditorStore.getState().setWorkspaceLayoutPreferences(recovered);
     await vi.waitFor(() => expect(setWorkspaceLayoutPreferences).toHaveBeenCalledTimes(1));
     await vi.waitFor(() => expect(useEditorStore.getState().toast).toMatchObject({ tone: 'warning', message: expect.stringContaining('could not save') }));
     expect(useEditorStore.getState().workspaceLayoutPreferences).toEqual(recovered);
+    expect(useEditorStore.getState().rightPanel).toBe('activity');
     expect(useEditorStore.getState().snapshot).toEqual(canonicalSnapshot);
     expect(applyTransaction).not.toHaveBeenCalled();
 
@@ -383,6 +385,7 @@ describe('renderer workspace ordering and document isolation', () => {
     });
     await useEditorStore.getState().initialize();
     expect(useEditorStore.getState().workspaceLayoutPreferences).toEqual(durable);
+    expect(useEditorStore.getState().rightPanel).toBe('animation');
     expect(setWorkspaceLayoutPreferences).toHaveBeenCalledTimes(2);
   });
 

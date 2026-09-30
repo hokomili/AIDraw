@@ -86,7 +86,7 @@ async function fixture(initial: WorkspaceLayoutPreferences, failFirstSave = fals
     expect(useEditorStore.getState().workspaceLayoutPreferences).toEqual(expected);
     expect(useEditorStore.getState().snapshot).toBe(canonicalSnapshot);
     await persistence.flush();
-    expect(JSON.parse(await readFile(path, 'utf8'))).toEqual({ version: 2, preferences: expected });
+    expect(JSON.parse(await readFile(path, 'utf8'))).toEqual({ version: 3, preferences: expected });
     await expect(new WorkspaceLayoutPreferenceStore(path).bootstrap()).resolves.toEqual({ preferences: expected });
   };
   return { render, save, cancelInspectorResize, assertSaved };
@@ -102,7 +102,7 @@ describe('inspector layout callbacks and newer human preferences', () => {
     const initial = { ...DEFAULT_WORKSPACE_LAYOUT_PREFERENCES, inspectorCollapsed: !choices.inspectorCollapsed, mapSetupExpanded: !choices.mapSetupExpanded };
     const f = await fixture(initial);
     const retained = f.render();
-    const newer = { ...choices, inspectorExpandedWidth: 480 };
+    const newer = { ...choices, inspectorExpandedWidth: 480, inspectorPanel: 'activity' as const };
     useEditorStore.getState().setWorkspaceLayoutPreferences(newer);
     retained.resize(424);
     const expected = { ...newer, inspectorExpandedWidth: 424 };
@@ -114,10 +114,10 @@ describe('inspector layout callbacks and newer human preferences', () => {
   it.each([false, true])('resets inspector fields while preserving newer Map setup %s', async (mapSetupExpanded) => {
     const f = await fixture({ ...DEFAULT_WORKSPACE_LAYOUT_PREFERENCES, inspectorExpandedWidth: 472, mapSetupExpanded: !mapSetupExpanded });
     const retained = f.render();
-    const newer = { inspectorCollapsed: true, inspectorExpandedWidth: 504, mapSetupExpanded };
+    const newer = { inspectorCollapsed: true, inspectorExpandedWidth: 504, mapSetupExpanded, inspectorPanel: 'assets' as const };
     useEditorStore.getState().setWorkspaceLayoutPreferences(newer);
     retained.reset();
-    const expected = { ...DEFAULT_WORKSPACE_LAYOUT_PREFERENCES, mapSetupExpanded };
+    const expected = { ...DEFAULT_WORKSPACE_LAYOUT_PREFERENCES, mapSetupExpanded, inspectorPanel: newer.inspectorPanel };
     expect(f.save.mock.calls.map(([value]) => value)).toEqual([newer, expected]);
     await f.assertSaved(expected);
     expect(f.cancelInspectorResize).toHaveBeenCalledOnce();
@@ -126,16 +126,16 @@ describe('inspector layout callbacks and newer human preferences', () => {
   it.each(['resize', 'reset'] as const)('preserves a newer disclosure choice after a refused save when %s is retained', async (action) => {
     const f = await fixture({ ...DEFAULT_WORKSPACE_LAYOUT_PREFERENCES, inspectorExpandedWidth: 472 }, true);
     const retained = f.render();
-    const newer = { inspectorCollapsed: true, inspectorExpandedWidth: 504, mapSetupExpanded: true };
+    const newer = { inspectorCollapsed: true, inspectorExpandedWidth: 504, mapSetupExpanded: true, inspectorPanel: 'animation' as const };
     useEditorStore.getState().setWorkspaceLayoutPreferences(newer);
     await vi.waitFor(() => expect(useEditorStore.getState().toast?.message).toBe('Injected layout save refusal.'));
     if (action === 'resize') retained.resize(424);
     else retained.reset();
-    await f.assertSaved(action === 'resize' ? { ...newer, inspectorExpandedWidth: 424 } : { ...DEFAULT_WORKSPACE_LAYOUT_PREFERENCES, mapSetupExpanded: true });
+    await f.assertSaved(action === 'resize' ? { ...newer, inspectorExpandedWidth: 424 } : { ...DEFAULT_WORKSPACE_LAYOUT_PREFERENCES, mapSetupExpanded: true, inspectorPanel: newer.inspectorPanel });
   });
 
-  it.each(['resize', 'reset'] as const)('retains fresh %s behavior and the strict version-two file', async (action) => {
-    const initial = { inspectorCollapsed: true, inspectorExpandedWidth: 472, mapSetupExpanded: true };
+  it.each(['resize', 'reset'] as const)('retains fresh %s behavior and the strict version-three file', async (action) => {
+    const initial = { inspectorCollapsed: true, inspectorExpandedWidth: 472, mapSetupExpanded: true, inspectorPanel: 'assets' as const };
     const f = await fixture(initial);
     const view = f.render();
     if (action === 'resize') view.resize(424);

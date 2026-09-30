@@ -5,23 +5,28 @@ export const MAX_INSPECTOR_EXPANDED_WIDTH = 520;
 export const INSPECTOR_RESIZE_KEYBOARD_STEP = 8;
 export const INSPECTOR_RESIZE_KEYBOARD_LARGE_STEP = 32;
 
+export type InspectorPanel = 'layers' | 'assets' | 'animation' | 'activity';
+
 export interface WorkspaceLayoutPreferences {
   inspectorCollapsed: boolean;
   inspectorExpandedWidth: number;
   mapSetupExpanded: boolean;
+  inspectorPanel: InspectorPanel;
 }
 
 export const DEFAULT_WORKSPACE_LAYOUT_PREFERENCES: Readonly<WorkspaceLayoutPreferences> = Object.freeze({
   inspectorCollapsed: false,
   inspectorExpandedWidth: EDITOR_DENSITY.sidebarWidth,
   mapSetupExpanded: false,
+  inspectorPanel: 'layers',
 });
 
 export const MINIMUM_EDITOR_CANVAS_WIDTH = EDITOR_CONTENT_VIEWPORT.minimumWidth
   - EDITOR_DENSITY.toolRailWidth
   - EDITOR_DENSITY.compactSidebarWidth;
 
-const WORKSPACE_LAYOUT_PREFERENCE_KEYS = new Set(['inspectorCollapsed', 'inspectorExpandedWidth', 'mapSetupExpanded']);
+const WORKSPACE_LAYOUT_PREFERENCE_KEYS = new Set(['inspectorCollapsed', 'inspectorExpandedWidth', 'mapSetupExpanded', 'inspectorPanel']);
+const INSPECTOR_PANELS = new Set<string>(['layers', 'assets', 'animation', 'activity']);
 
 /** Strictly admit one complete renderer-independent human workspace layout value. */
 export function parseWorkspaceLayoutPreferences(value: unknown): WorkspaceLayoutPreferences {
@@ -32,6 +37,7 @@ export function parseWorkspaceLayoutPreferences(value: unknown): WorkspaceLayout
     || keys.some((key) => !WORKSPACE_LAYOUT_PREFERENCE_KEYS.has(key))
     || typeof source.inspectorCollapsed !== 'boolean'
     || typeof source.mapSetupExpanded !== 'boolean'
+    || typeof source.inspectorPanel !== 'string' || !INSPECTOR_PANELS.has(source.inspectorPanel)
     || !Number.isInteger(source.inspectorExpandedWidth)
     || (source.inspectorExpandedWidth as number) < MIN_INSPECTOR_EXPANDED_WIDTH
     || (source.inspectorExpandedWidth as number) > MAX_INSPECTOR_EXPANDED_WIDTH) {
@@ -41,6 +47,7 @@ export function parseWorkspaceLayoutPreferences(value: unknown): WorkspaceLayout
     inspectorCollapsed: source.inspectorCollapsed,
     inspectorExpandedWidth: source.inspectorExpandedWidth as number,
     mapSetupExpanded: source.mapSetupExpanded,
+    inspectorPanel: source.inspectorPanel as InspectorPanel,
   };
 }
 

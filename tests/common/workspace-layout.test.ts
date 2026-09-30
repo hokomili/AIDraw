@@ -21,11 +21,13 @@ describe('workspace layout preference contract', () => {
       inspectorCollapsed: false,
       inspectorExpandedWidth: EDITOR_DENSITY.sidebarWidth,
       mapSetupExpanded: false,
+      inspectorPanel: 'layers',
     });
-    expect(parseWorkspaceLayoutPreferences({ inspectorCollapsed: true, inspectorExpandedWidth: 472, mapSetupExpanded: true })).toEqual({
+    expect(parseWorkspaceLayoutPreferences({ inspectorCollapsed: true, inspectorExpandedWidth: 472, mapSetupExpanded: true, inspectorPanel: 'assets' })).toEqual({
       inspectorCollapsed: true,
       inspectorExpandedWidth: 472,
       mapSetupExpanded: true,
+      inspectorPanel: 'assets',
     });
     for (const value of [
       null,
@@ -33,12 +35,13 @@ describe('workspace layout preference contract', () => {
       {},
       { inspectorCollapsed: false },
       { inspectorCollapsed: true, inspectorExpandedWidth: 472 },
-      { inspectorCollapsed: 'false', inspectorExpandedWidth: 318, mapSetupExpanded: false },
-      { inspectorCollapsed: false, inspectorExpandedWidth: 318.5, mapSetupExpanded: false },
-      { inspectorCollapsed: false, inspectorExpandedWidth: MIN_INSPECTOR_EXPANDED_WIDTH - 1, mapSetupExpanded: false },
-      { inspectorCollapsed: false, inspectorExpandedWidth: MAX_INSPECTOR_EXPANDED_WIDTH + 1, mapSetupExpanded: false },
-      { inspectorCollapsed: false, inspectorExpandedWidth: 318, mapSetupExpanded: 'false' },
-      { inspectorCollapsed: false, inspectorExpandedWidth: 318, mapSetupExpanded: false, extra: true },
+      { ...DEFAULT_WORKSPACE_LAYOUT_PREFERENCES, inspectorCollapsed: 'false' },
+      { ...DEFAULT_WORKSPACE_LAYOUT_PREFERENCES, inspectorExpandedWidth: 318.5 },
+      { ...DEFAULT_WORKSPACE_LAYOUT_PREFERENCES, inspectorExpandedWidth: MIN_INSPECTOR_EXPANDED_WIDTH - 1 },
+      { ...DEFAULT_WORKSPACE_LAYOUT_PREFERENCES, inspectorExpandedWidth: MAX_INSPECTOR_EXPANDED_WIDTH + 1 },
+      { ...DEFAULT_WORKSPACE_LAYOUT_PREFERENCES, mapSetupExpanded: 'false' },
+      { ...DEFAULT_WORKSPACE_LAYOUT_PREFERENCES, extra: true },
+      ...[null, 5, '', 'unknown', 'Layers', '__proto__'].map((inspectorPanel) => ({ ...DEFAULT_WORKSPACE_LAYOUT_PREFERENCES, inspectorPanel })),
     ]) expect(() => parseWorkspaceLayoutPreferences(value)).toThrow('Invalid workspace layout preferences.');
   });
 
@@ -57,10 +60,12 @@ describe('workspace layout preference contract', () => {
       inspectorCollapsed: true,
       inspectorExpandedWidth: 472,
       mapSetupExpanded: true,
+      inspectorPanel: 'animation',
     })).toEqual({
       inspectorCollapsed: false,
       inspectorExpandedWidth: EDITOR_DENSITY.sidebarWidth,
       mapSetupExpanded: true,
+      inspectorPanel: 'animation',
     });
   });
 

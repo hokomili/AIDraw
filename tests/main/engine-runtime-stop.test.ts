@@ -104,7 +104,7 @@ describe('EngineRuntime stop', () => {
   it('hydrates and bounds complete workspace layout preference saves without exposing document authority', async () => {
     const runtime = new EngineRuntime({ userDataPath: '/private/aidraw-engine-workspace-layout-test', appVersion: 'test' });
     runtime.service.initialize();
-    const durable = { inspectorCollapsed: true, inspectorExpandedWidth: 472, mapSetupExpanded: true };
+    const durable = { inspectorCollapsed: true, inspectorExpandedWidth: 472, mapSetupExpanded: true, inspectorPanel: 'assets' as const };
     vi.spyOn(runtime.onionSkinPreferences, 'bootstrap').mockResolvedValue({ preferences: { ...DEFAULT_ONION_SKIN_PREFERENCES } });
     vi.spyOn(runtime.orderedDitherPreferences, 'bootstrap').mockResolvedValue({ preferences: { current: { ...DEFAULT_ORDERED_DITHER_PREFERENCES.current }, presets: [], activePresetId: null } });
     vi.spyOn(runtime.spriteSymmetryPreferences, 'bootstrap').mockResolvedValue({ preferences: { mode: 'none', bindings: [] } });

@@ -9,8 +9,8 @@ import { replacePrivateJsonFile, type PrivateJsonFileReplacer } from './private-
 export const MAX_WORKSPACE_LAYOUT_PREFERENCE_FILE_BYTES = 2_048;
 export const INVALID_WORKSPACE_LAYOUT_PREFERENCE_WARNING = 'Workspace layout preferences were invalid and were ignored; the default workspace layout is active. Change the workspace layout to replace the invalid local file.';
 
-interface PersistedWorkspaceLayoutPreferencesV2 {
-  version: 2;
+interface PersistedWorkspaceLayoutPreferencesV3 {
+  version: 3;
   preferences: WorkspaceLayoutPreferences;
 }
 
@@ -45,7 +45,15 @@ function parseVersionOnePreferences(value: unknown): WorkspaceLayoutPreferences 
     inspectorCollapsed: source.inspectorCollapsed,
     inspectorExpandedWidth: source.inspectorExpandedWidth,
     mapSetupExpanded: DEFAULT_WORKSPACE_LAYOUT_PREFERENCES.mapSetupExpanded,
+    inspectorPanel: DEFAULT_WORKSPACE_LAYOUT_PREFERENCES.inspectorPanel,
   });
+}
+
+function parseVersionTwoPreferences(value: unknown): WorkspaceLayoutPreferences {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid workspace layout preference file.');
+  const source = value as Record<string, unknown>; const keys = Object.keys(source);
+  if (keys.length !== 3 || keys.some((key) => !['inspectorCollapsed', 'inspectorExpandedWidth', 'mapSetupExpanded'].includes(key))) throw new Error('Invalid workspace layout preference file.');
+  return parseWorkspaceLayoutPreferences({ ...source, inspectorPanel: DEFAULT_WORKSPACE_LAYOUT_PREFERENCES.inspectorPanel });
 }
 
 function parsePersisted(value: unknown): WorkspaceLayoutPreferences {
@@ -57,7 +65,8 @@ function parsePersisted(value: unknown): WorkspaceLayoutPreferences {
     throw new Error('Invalid workspace layout preference file.');
   }
   if (source.version === 1) return parseVersionOnePreferences(source.preferences);
-  if (source.version === 2) return parseWorkspaceLayoutPreferences(source.preferences);
+  if (source.version === 2) return parseVersionTwoPreferences(source.preferences);
+  if (source.version === 3) return parseWorkspaceLayoutPreferences(source.preferences);
   throw new Error('Invalid workspace layout preference file.');
 }
 
@@ -93,7 +102,7 @@ export class WorkspaceLayoutPreferenceStore {
     return this.exclusive(async () => {
       await this.loadOnce();
       const preferences = parseWorkspaceLayoutPreferences(value);
-      const persisted: PersistedWorkspaceLayoutPreferencesV2 = { version: 2, preferences };
+      const persisted: PersistedWorkspaceLayoutPreferencesV3 = { version: 3, preferences };
       await replacePrivateJsonFile(this.filePath, persisted, this.options.replaceFile);
       this.preferences = preferences;
       return structuredClone(preferences);

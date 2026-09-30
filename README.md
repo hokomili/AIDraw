@@ -1,5 +1,7 @@
 # AIDraw
 
+The inspector remembers its last selected Layers, Assets, Animate or Activity tab across editor starts. Pixel documents display Layers when Animate is preferred, and illustration restores Animate on return. Inspector resize, collapse and Map setup changes retain that tab choice; Reset inspector layout retains it too. This workspace preference stays local to the editor and does not change saved artwork.
+
 Large sprites can fit the workspace and zoom below one screen pixel per source pixel. Reduced views use nearest-neighbor sampling of the physical viewport; brush/replay previews follow the same sampling, while integer magnification and map zoom retain their existing behavior.
 
 Canvas wheel navigation preserves successive zoom steps before repaint. Control-wheel zoom requires vertical movement; ordinary wheel input pans both axes. Accepted canvas input cancels browser zoom/scroll defaults, and navigation never changes the artwork.
