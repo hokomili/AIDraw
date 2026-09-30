@@ -9,6 +9,7 @@ vi.mock('react', async (original) => ({
   ...await original<typeof import('react')>(),
   useState: (initial: any) => { const scope = hooks.current!; const index = scope.cursor++; if (!(index in scope.values)) scope.values[index] = typeof initial === 'function' ? initial() : initial; return [scope.values[index], (next: any) => { scope.values[index] = typeof next === 'function' ? next(scope.values[index]) : next; }]; },
   useRef: (initial: unknown) => { const scope = hooks.current!; const index = scope.cursor++; return scope.values[index] ?? (scope.values[index] = { current: initial }); },
+  useMemo: (create: () => unknown, deps: unknown[]) => { const scope = hooks.current!; const index = scope.cursor++; const previous = scope.values[index]; if (previous?.deps.length === deps.length && previous.deps.every((value: unknown, i: number) => Object.is(value, deps[i]))) return previous.value; const value = create(); scope.values[index] = { deps: [...deps], value }; return value; },
   useCallback: (callback: unknown) => callback,
   useLayoutEffect: (setup: () => (() => void) | undefined, deps: unknown[]) => {
     const scope = hooks.current!; const index = scope.cursor++; const previous = scope.values[index];

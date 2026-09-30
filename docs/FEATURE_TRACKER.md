@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Collection tile-ID activation now follows committed pending state, preserves Tab, and retires replaced dropdown/numeric handlers even when their mode returns. Active/refused numeric drafts retain their source across collection shrink. All 148 focused checks and thirty-seven real-React source cases pass; [September checkpoints](AUTONOMOUS_DEVELOPMENT_2026-09.md) retain the predecessor and fixture evidence. Feature statuses and native/package acceptance remain unchanged.
+
 The sprite eyedropper now displays the active frame override’s RGB while retaining its sampled palette index. Two predecessor source failures and 30 focused passing checks retain the document-palette fallback and canonical state. Native/compositor acceptance and feature statuses remain unchanged.
 
 GIF pixel import now reports repeat-policy loss and its existing 100 ms missing/zero-delay fallback, with explicit refusal above the canonical frame-duration ceiling. Five predecessor import regressions and 86 focused passing checks cover exact controls, retained bytes/pixels and Buffer/Uint8Array inspection. Feature statuses and broader acceptance remain unchanged.

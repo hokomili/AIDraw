@@ -158,6 +158,14 @@ Initial migration-equality fixtures omitted cels for two added frames; complete 
 
 Evidence lives in `test-results/autonomous-development-20260930/animation-tag-*`. This is focused source/canonical/service/archive/localhost-HTTP evidence, not package, native input, vendor-client, assistive, device or release acceptance. UI layout, the nine tools/eight structured branches, native schema/version and other document modes remain; no package was required.
 
+## Collection selector activation and control ownership
+
+Twenty-eight retained-handler regressions fail at predecessor `9ff41ae`, with fourteen controls passing. Collection dropdown activation now reads committed pending state while keeping Tab available and the control focusable. Switching between dropdown and numeric modes retires the replaced control's handlers permanently, including when that mode later returns. Current-control callbacks still preserve the initiating source; active/refused numeric drafts stay mounted across collection shrink and explicit reset.
+
+All 148 distinct focused checks pass, including twenty-nine new selector cases, confirmed-field availability/numeric/text controls, tile-animation pages/editor/wiring and collection authoring. The animation-page mock now implements dependency-aware `useMemo`; one pre-existing source assertion was updated from disabled to the already-established pending wiring. Its initial six failures and the predecessor report are preserved separately. Typecheck, warning-free targeted lint, portability (965 tracked paths) and diff checks pass.
+
+The fresh `collection-selector-source*` harness and `check-collection-selector-source.mjs` exercise thirty-seven cases with production JSX, real React Strict Mode hooks, retained callbacks, controlled paints and synthetic DOM pointer/key events. Pending defaults cancel, cleared/retired handlers leave defaults alone, replaced controls stay inactive, and original callback/normalization plus refused drafts survive protection and option changes. There are zero component errors and external renderer requests. Reports remain under `test-results/autonomous-development-20260930/collection-selector-*`. This is focused source/synthetic-input lifecycle evidence; native/package/assistive/device/release acceptance remains deferred. Layout, canonical/MCP/document contracts and the immutable consumer app remain; no package was needed.
+
 ## Current continuation
 
 Continue focused workspace/map and animation authoring review from this checkpoint. Do not repeat the passed timing check set without a relevant source change or unresolved concern. Native and pre-RC acceptance remain deferred; no release action follows from this source checkpoint.

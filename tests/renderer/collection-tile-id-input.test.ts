@@ -2,15 +2,16 @@ import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CollectionTileIdInput } from '../../src/renderer/components/CollectionTileIdInput';
 
-const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[] }));
+const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[], updates: 0 }));
 vi.mock('react', async (original) => ({
   ...await original<typeof import('react')>(),
-  useState: (initial: any) => { const index = hooks.cursor++; if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial; return [hooks.values[index], (next: any) => { hooks.values[index] = typeof next === 'function' ? next(hooks.values[index]) : next; }]; },
+  useState: (initial: any) => { const index = hooks.cursor++; if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial; return [hooks.values[index], (next: any) => { hooks.updates++; hooks.values[index] = typeof next === 'function' ? next(hooks.values[index]) : next; }]; },
   useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
+  useMemo: (create: () => unknown, deps: unknown[]) => { const index = hooks.cursor++; const previous = hooks.values[index]; if (previous?.deps.length === deps.length && previous.deps.every((value: unknown, i: number) => Object.is(value, deps[i]))) return previous.value; const value = create(); hooks.values[index] = { deps: [...deps], value }; return value; },
   useCallback: (callback: unknown) => callback,
   useLayoutEffect: (setup: () => (() => void) | undefined, deps: unknown[]) => { const index = hooks.cursor++; const previous = hooks.values[index]; if (previous?.deps.length === deps.length && previous.deps.every((value: unknown, i: number) => Object.is(value, deps[i]))) return; previous?.cleanup?.(); const cleanup = setup(); hooks.values[index] = { deps: [...deps], cleanup }; if (cleanup) hooks.cleanups.push(cleanup); },
 }));
-afterEach(() => { hooks.cleanups.forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.cleanups = []; });
+afterEach(() => { hooks.cleanups.forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.cleanups = []; hooks.updates = 0; });
 function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)) return value.flatMap(descendants); return value?.props ? [value, ...descendants(value.props.children)] : []; }
 function key(name: string, flags = {}) { return { key: name, defaultPrevented: false, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...flags }; }
 async function settle() { for (let i = 0; i < 6; i++) await Promise.resolve(); }
@@ -23,6 +24,74 @@ function fixture() {
 }
 
 describe('bounded collection tile ID field', () => {
+  const activation = ['pointer', 'ArrowDown', 'Home', 'End', 'Enter', ' ', '3'] as const;
+  const activate = (control: any, name: typeof activation[number]) => {
+    const event = key(name);
+    if (name === 'pointer') control.onPointerDown(event); else control.onKeyDown(event);
+    return event;
+  };
+
+  it.each(activation)('blocks retained %j dropdown activation after a committed pending transition', (name) => {
+    const f = fixture(); f.props.availableTileIds = [0, 3]; const old = f.render().control.props;
+    f.props.pending = true; f.render();
+    const event = activate(old, name); expect(event.preventDefault).toHaveBeenCalledOnce();
+    expect(event.stopPropagation).not.toHaveBeenCalled(); expect(f.props.onCommit).not.toHaveBeenCalled();
+  });
+
+  it.each(activation)('allows retained %j dropdown activation after pending clears', (name) => {
+    const f = fixture(); f.props.availableTileIds = [0, 3]; f.props.pending = true; const old = f.render().control.props;
+    f.props.pending = false; f.render();
+    const event = activate(old, name); expect(event.preventDefault).not.toHaveBeenCalled();
+    expect(event.stopPropagation).not.toHaveBeenCalled(); expect(f.props.onCommit).not.toHaveBeenCalled();
+  });
+
+  it.each(activation)('leaves retained %j pending dropdown activation inert after unmount', (name) => {
+    const f = fixture(); f.props.availableTileIds = [0, 3]; f.props.pending = true; const old = f.render().control.props;
+    hooks.cleanups.forEach((cleanup) => cleanup()); const updates = hooks.updates;
+    const event = activate(old, name); expect(event.preventDefault).not.toHaveBeenCalled();
+    expect(event.stopPropagation).not.toHaveBeenCalled(); expect(hooks.updates).toBe(updates);
+  });
+
+  it('keeps Tab available through pending transitions and retirement', () => {
+    const f = fixture(); f.props.availableTileIds = [0, 3]; const enabled = f.render().control.props;
+    f.props.pending = true; const busy = f.render().control.props;
+    for (const control of [enabled, busy]) { const event = key('Tab'); control.onKeyDown(event); expect(event.preventDefault).not.toHaveBeenCalled(); }
+    f.props.pending = false; f.render(); const resumed = key('Tab'); busy.onKeyDown(resumed); expect(resumed.preventDefault).not.toHaveBeenCalled();
+    hooks.cleanups.forEach((cleanup) => cleanup()); const retired = key('Tab'); busy.onKeyDown(retired); expect(retired.preventDefault).not.toHaveBeenCalled();
+  });
+
+  it('retires a replaced dropdown submission even when a later dropdown returns', () => {
+    const f = fixture(); f.props.availableTileIds = [0, 3]; const old = f.render().control.props;
+    f.props.availableTileIds = Array.from({ length: 70 }, (_, index) => index * 3); expect(f.render().control.type).toBe('input');
+    old.onChange({ currentTarget: { value: '3' } }); expect(f.props.onCommit).not.toHaveBeenCalled();
+    f.props.availableTileIds = [0, 3]; const current = f.render().control.props;
+    old.onChange({ currentTarget: { value: '3' } }); expect(f.props.onCommit).not.toHaveBeenCalled();
+    current.onChange({ currentTarget: { value: '3' } }); expect(f.props.onCommit).toHaveBeenCalledExactlyOnceWith(3);
+  });
+
+  it.each(['pointer', 'ArrowDown'] as const)('retires replaced pending dropdown %s even when a later dropdown returns', (name) => {
+    const f = fixture(); f.props.availableTileIds = [0, 3]; f.props.pending = true; const old = f.render().control.props;
+    f.props.availableTileIds = Array.from({ length: 70 }, (_, index) => index * 3); f.render();
+    expect(activate(old, name).preventDefault).not.toHaveBeenCalled();
+    f.props.availableTileIds = [0, 3]; const current = f.render().control.props;
+    expect(activate(old, name).preventDefault).not.toHaveBeenCalled();
+    expect(activate(current, name).preventDefault).toHaveBeenCalledOnce();
+  });
+
+  it.each(['focus', 'change', 'Enter', 'Escape'] as const)('retires replaced numeric %s even when a later numeric control returns', (action) => {
+    const f = fixture(); const old = f.render().control.props;
+    const invoke = () => {
+      const event = key(action);
+      if (action === 'focus') old.onFocus(); else if (action === 'change') old.onChange({ currentTarget: { value: '3' } }); else old.onKeyDown(event);
+      expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled();
+    };
+    f.props.availableTileIds = [0, 3]; expect(f.render().control.type).toBe('select'); const updates = hooks.updates;
+    invoke(); expect(hooks.updates).toBe(updates); expect(f.render().control.type).toBe('select'); expect(f.props.onCommit).not.toHaveBeenCalled();
+    f.props.availableTileIds = Array.from({ length: 70 }, (_, index) => index * 3); expect(f.render().control.type).toBe('input');
+    invoke(); expect(hooks.updates).toBe(updates); expect(f.render().control.props.value).toBe(0); expect(f.props.onCommit).not.toHaveBeenCalled();
+    f.render().control.props.onChange({ currentTarget: { value: '3' } }); f.render().control.props.onBlur(); expect(f.props.onCommit).toHaveBeenCalledExactlyOnceWith(3);
+  });
+
   it('keeps a pending dropdown focusable and guards activation while allowing Tab', () => {
     const f = fixture(); f.props.availableTileIds = [0, 3]; f.props.pending = true;
     const busy = f.render().control.props;
