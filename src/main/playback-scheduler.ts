@@ -30,7 +30,7 @@ const PUBLIC_OPERATION_BASELINE_SAMPLES = 256;
 const CANONICAL_PIXEL_OPERATION_KINDS = new Set([
   'pixel.palette.replace', 'pixel.palette.reorder', 'pixel.palette-cycles.replace', 'pixel.stamps.replace',
   'pixel.tile-stamps.replace', 'pixel.bitmap-fonts.replace', 'pixel.conversion.replace', 'pixel.links.replace',
-  'pixel.active-asset.set', 'pixel.frame.add', 'pixel.frame.replace', 'pixel.frame.move', 'pixel.frame.palette.replace', 'pixel.animation.tag.replace', 'pixel.frames.timing.replace', 'pixel.frame.delete', 'pixel.asset.add',
+  'pixel.active-asset.set', 'pixel.frame.add', 'pixel.frame.replace', 'pixel.frame.move', 'pixel.frame.palette.replace', 'pixel.animation.tag.replace', 'pixel.layer.metadata.replace', 'pixel.frames.timing.replace', 'pixel.frame.delete', 'pixel.asset.add',
   'pixel.asset.replace', 'pixel.asset.delete', 'pixel.cel.set', 'pixel.cel.region', 'pixel.tilemap.set', 'pixel.tilemap.region',
 ]);
 

@@ -314,6 +314,10 @@ const scenarios = {
     const tag = { id: 'corpus-tag', name: 'Animation', fromFrameId: sprite.frameIds[0], toFrameId: sprite.frameIds[0], direction: 'forward' as const, color: '#123456' };
     return { document, operation: { kind: 'pixel.animation.tag.replace', spriteId: sprite.id, tagId: tag.id, tag, expectedRevision: sprite.revision } };
   },
+  'pixel.layer.metadata.replace': () => {
+    const document = createPixelDocument('sprite'); const sprite = document.pixelAssets[document.activeAssetId] as PixelSprite;
+    return { document, operation: { kind: 'pixel.layer.metadata.replace', assetId: sprite.id, layerId: sprite.layerIds[0], changes: { name: 'Renamed layer', visible: false, opacity: 0.375 }, expectedRevision: sprite.revision } };
+  },
   'pixel.frame.delete': () => {
     const { document, sprite } = spriteDocument(); const duplicate = installSecondFrame(sprite);
     return { document, operation: { kind: 'pixel.frame.delete', spriteId: sprite.id, frameId: duplicate.frame.id, expectedRevision: sprite.revision } };

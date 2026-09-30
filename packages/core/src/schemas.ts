@@ -43,6 +43,7 @@ const OperationKindSchema = z.enum([
   'pixel.frame.move',
   'pixel.frame.palette.replace',
   'pixel.animation.tag.replace',
+  'pixel.layer.metadata.replace',
   'pixel.frames.timing.replace',
   'pixel.frame.delete',
   'pixel.asset.add',
@@ -834,6 +835,18 @@ const PixelLayerBaseInputShape = {
   blendMode: BlendModeInputSchema,
   parentId: IdSchema.optional(),
 };
+const PixelLayerMetadataChangesShape = {
+  name: EntityBaseInputShape.name.optional(), visible: z.boolean().optional(), locked: z.boolean().optional(),
+  opacity: FiniteNumberSchema.min(0).max(1).optional(), blendMode: BlendModeInputSchema.optional(),
+};
+// At least one named field is required in both Zod admission and the served JSON schema.
+export const PixelLayerMetadataChangesInputSchema = z.union([
+  z.object({ ...PixelLayerMetadataChangesShape, name: EntityBaseInputShape.name }).strict(),
+  z.object({ ...PixelLayerMetadataChangesShape, visible: z.boolean() }).strict(),
+  z.object({ ...PixelLayerMetadataChangesShape, locked: z.boolean() }).strict(),
+  z.object({ ...PixelLayerMetadataChangesShape, opacity: FiniteNumberSchema.min(0).max(1) }).strict(),
+  z.object({ ...PixelLayerMetadataChangesShape, blendMode: BlendModeInputSchema }).strict(),
+]);
 const PixelLayerInputSchema = z.discriminatedUnion('type', [
   z.object({ ...PixelLayerBaseInputShape, type: z.literal('pixel') }).strict(),
   z.object({ ...PixelLayerBaseInputShape, type: z.literal('group'), childIds: OrderedEntityIdsInputSchema }).strict(),
@@ -1180,6 +1193,7 @@ const TargetedOperationSchemas: Record<z.infer<typeof OperationKindSchema>, z.Zo
   'pixel.frame.move': z.object({ kind: z.literal('pixel.frame.move'), spriteId: IdSchema, frameId: IdSchema, direction: z.enum(['left', 'right']), expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.frame.palette.replace': z.object({ kind: z.literal('pixel.frame.palette.replace'), spriteId: IdSchema, frameId: IdSchema, paletteOverride: PaletteInputSchema.optional(), expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.animation.tag.replace': z.object({ kind: z.literal('pixel.animation.tag.replace'), spriteId: IdSchema, tagId: IdSchema, tag: AnimationTagInputSchema.optional(), index: z.number().int().min(0).max(9_999).optional(), expectedRevision: z.number().int().nonnegative() }).strict(),
+  'pixel.layer.metadata.replace': z.object({ kind: z.literal('pixel.layer.metadata.replace'), assetId: IdSchema, layerId: IdSchema, changes: PixelLayerMetadataChangesInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.frames.timing.replace': z.object({
     kind: z.literal('pixel.frames.timing.replace'),
     spriteId: IdSchema,

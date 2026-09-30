@@ -133,6 +133,39 @@ async function readSseUntil(response: Response, pattern: RegExp, timeoutMs = 4_0
 }
 
 describe('authenticated stateful MCP contract', () => {
+  it('serves compact layer metadata on sprite/map assets with closed discovery, exact retry and history', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-layer-metadata-')); temporaryPaths.push(root);
+    const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test'); const spriteDocument = createPixelDocument('sprite'); const mapDocument = createPixelDocument('tilemap');
+    const sprite = spriteDocument.pixelAssets[spriteDocument.activeAssetId]; if (sprite.type !== 'sprite') throw new Error('Expected sprite');
+    sprite.width = 1280; sprite.height = 1280; const cel = Object.values(sprite.cels)[0]; const data = Buffer.alloc(1024, 7).toString('base64');
+    for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) cel.chunks[`${x},${y}`] = { x: x * 32, y: y * 32, width: 32, height: 32, data };
+    expect(Buffer.byteLength(JSON.stringify(sprite))).toBeGreaterThan(2 * 1024 * 1024);
+    documents.addDocuments([spriteDocument, mapDocument]); const host = new McpHost(documents, 'test', join(root, 'port.json')); hosts.push(host);
+    const started = await host.start('layer-metadata-test-token'); const client = await initializeClient(started.url, 'layer-metadata-test-token', 'Layer metadata client'); let sequence = 2;
+    const observed = (documentId: string) => { const document = documents.getDocument(documentId)!; if (document.kind !== 'pixel') throw new Error('Expected pixel'); const asset = document.pixelAssets[document.activeAssetId]; if (asset.type !== 'sprite' && asset.type !== 'tilemap') throw new Error('Expected layers'); return asset; };
+    try {
+      const index = await callTool(started.url, client.headers, sequence++, 'aidraw_help', { topic: 'operations' }); expect((index.operationKinds as string[]).filter((kind) => kind === 'pixel.layer.metadata.replace')).toHaveLength(1);
+      const help = await callTool(started.url, client.headers, sequence++, 'aidraw_help', { topic: 'operations', operation: 'pixel.layer.metadata.replace' }); const detail = help.operation as { inputSchema: DiscoverySchema; preconditions: string[] };
+      expect(detail.inputSchema).toMatchObject({ additionalProperties: false, required: expect.arrayContaining(['kind', 'assetId', 'layerId', 'changes', 'expectedRevision']) }); expect(detail.preconditions.join(' ')).toContain('Only named metadata fields change');
+      const validate = new Ajv2020({ strict: false }).compile(detail.inputSchema as object);
+      for (const document of [spriteDocument, mapDocument]) {
+        const asset = observed(document.id); const layer = asset.layers[asset.layerIds[0]]; const operation = { kind: 'pixel.layer.metadata.replace', assetId: asset.id, layerId: layer.id, changes: { name: '  Authored layer  ', opacity: 0.375 }, expectedRevision: asset.revision };
+        expect(validate(operation)).toBe(true); for (const changes of [{}, { opacity: 2 }, { name: 'Valid', chunks: {} }]) expect(validate({ ...operation, changes })).toBe(false);
+        const request = { documentId: document.id, clientOperationId: `compact-layer-${asset.id}`, label: 'Edit layer', operations: [operation], playback: { mode: 'instant', speed: 1 } }; expect(Buffer.byteLength(JSON.stringify(request))).toBeLessThan(2000);
+        expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', request)).status).toBe('committed'); const changed = observed(document.id);
+        expect(changed).toEqual({ ...asset, layers: { ...asset.layers, [layer.id]: { ...layer, ...operation.changes } }, revision: changed.revision, updatedAt: changed.updatedAt });
+        const committed = documents.getDocument(document.id)!; expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', request)).status).toBe('duplicate'); expect(documents.getDocument(document.id)).toEqual(committed);
+        expect((await callToolMessage(started.url, client.headers, sequence++, 'canvas_apply', { ...request, operations: [{ ...operation, changes: { ...operation.changes, chunks: {} } }] })).result?.isError).toBe(true); expect(documents.getDocument(document.id)).toEqual(committed);
+        expect((await callTool(started.url, client.headers, sequence++, 'history_manage', { action: 'undo', documentId: document.id })).status).toBe('committed'); expect(observed(document.id).layers).toEqual(asset.layers);
+        expect((await callTool(started.url, client.headers, sequence++, 'history_manage', { action: 'redo', documentId: document.id })).status).toBe('committed'); expect(observed(document.id).layers).toEqual(changed.layers);
+        if (asset.type === 'tilemap') { const before = documents.getDocument(document.id)!; expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', { ...request, clientOperationId: 'map-blend-refused', operations: [{ ...operation, changes: { blendMode: 'normal' }, expectedRevision: observed(document.id).revision }] })).status).toBe('conflict'); expect(documents.getDocument(document.id)).toEqual(before); }
+        const lock = documents.acquireLock({ documentId: document.id, objectIds: [layer.id] }); const blocked = { ...request, clientOperationId: `locked-layer-${asset.id}`, operations: [{ ...operation, expectedRevision: observed(document.id).revision }] }; const before = documents.getDocument(document.id)!;
+        expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', blocked)).status).toBe('locked'); expect(documents.getDocument(document.id)).toEqual(before); documents.releaseLock(lock.lockId!);
+        expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', blocked)).status).toBe('committed');
+      }
+    } finally { await documents.flushRecovery(); }
+  });
+
   it('serves compact animation tag deltas and existing semantic routes on large artwork with exact retry', async () => {
     const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-tag-metadata-')); temporaryPaths.push(root);
     const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test'); const document = createPixelDocument('sprite');

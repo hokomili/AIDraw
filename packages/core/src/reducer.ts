@@ -9,7 +9,8 @@ import type {
   PixelSprite,
   PixelTilemap,
 } from './model';
-import type { CanvasOperation, CanvasTransaction, PixelSpriteDependencyGuard } from './operations';
+import type { CanvasOperation, CanvasTransaction, PixelLayerMetadataChanges, PixelSpriteDependencyGuard } from './operations';
+import { PixelLayerMetadataChangesInputSchema } from './schemas';
 import { TransactionConflictError } from './operations';
 import { generatedTransactionLabel } from './transaction-label';
 import { createId, nowIso } from './ids';
@@ -703,6 +704,20 @@ function applyOperation(
       sprite.tags = plan.tags; touch(sprite, timestamp);
       return { kind: 'pixel.animation.tag.replace', spriteId: sprite.id, tagId: operation.tagId, tag: plan.previous, index: plan.previousIndex, expectedRevision: sprite.revision };
     }
+    case 'pixel.layer.metadata.replace': {
+      const pixel = requirePixel(document, operationIndex); const asset = pixel.pixelAssets[operation.assetId];
+      if (asset?.type !== 'sprite' && asset?.type !== 'tilemap') throw new Error('Layer metadata requires a sprite or tilemap');
+      if (!Number.isInteger(operation.expectedRevision) || operation.expectedRevision < 0) throw new Error('Layer metadata requires the observed asset revision.');
+      assertRevision(asset, operation.expectedRevision, operationIndex);
+      if (!Object.hasOwn(asset.layers, operation.layerId)) throw new Error(`Layer ${operation.layerId} does not exist in the asset`);
+      if (!operation.changes || Object.values(operation.changes).some((value) => value === undefined)) throw new Error('Layer metadata changes must contain defined field values.');
+      const changes = PixelLayerMetadataChangesInputSchema.parse(operation.changes);
+      if (asset.type !== 'sprite' && Object.hasOwn(changes, 'blendMode')) throw new Error('Blend mode requires a sprite layer');
+      const layer = asset.layers[operation.layerId]; const metadata: PixelLayerMetadataChanges = layer;
+      const previous = Object.fromEntries(Object.keys(changes).map((key) => [key, metadata[key as keyof PixelLayerMetadataChanges]]));
+      Object.assign(layer, changes); touch(asset, timestamp);
+      return { kind: 'pixel.layer.metadata.replace', assetId: asset.id, layerId: layer.id, changes: previous, expectedRevision: asset.revision };
+    }
     case 'pixel.frames.timing.replace': {
       const pixel = requirePixel(document, operationIndex);
       const sprite = pixel.pixelAssets[operation.spriteId];
@@ -886,6 +901,9 @@ function inverseWithCurrentRevision(document: AIDrawDocument, operation: CanvasO
     const asset = document.pixelAssets[value.spriteId]; return { ...value, expectedRevision: asset?.type === 'sprite' ? asset.frames[value.frame.id]?.revision : undefined };
   }
   if (value.kind === 'pixel.asset.replace') return { ...value, expectedRevision: document.pixelAssets[value.asset.id]?.revision };
+  if (value.kind === 'pixel.layer.metadata.replace') {
+    const asset = document.pixelAssets[value.assetId]; return asset?.type === 'sprite' || asset?.type === 'tilemap' ? { ...value, expectedRevision: asset.revision } : value;
+  }
   if (value.kind === 'pixel.asset.delete') return { ...value, expectedRevision: document.pixelAssets[value.assetId]?.revision };
   if (value.kind === 'pixel.cel.set' || value.kind === 'pixel.cel.region') {
     const asset = document.pixelAssets[value.spriteId]; return { ...value, expectedRevision: asset?.type === 'sprite' ? asset.cels[value.celId]?.revision : undefined };

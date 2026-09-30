@@ -39,6 +39,8 @@ Compact `pixel.frame.palette.replace` transactions retain the addressed frame ID
 
 Compact `pixel.animation.tag.replace` transactions retain only the exact tag ID, optional complete tag metadata and optional insertion/restoration position. Omitting metadata deletes the existing tag; the inverse restores its exact record and authored position without artwork. Current trace/recovery validation recognizes this additive kind. Native document schema/version, the ordered tag list, frame records and chunk storage are unchanged.
 
+Compact `pixel.layer.metadata.replace` transactions carry an asset/layer identity, observed owner revision and only named common metadata values. Their inverses retain only those old scalar values, preserving layer data, hierarchy and revisions. Current trace/recovery validation recognizes the additive kind; native document schema/version, layer records, sprite cels and tile chunks remain unchanged.
+
 ## Reusable stamp-library JSON
 
 Reusable stamp-library transfer is not a native-container entry and grants no filesystem authority. Its strict top-level envelope is `{ "format": "aidraw-stamp-library", "version": 1, "kind": "pixel" | "tile", ... }`. Pixel bundles carry the exporting document's full palette plus canonical pixel stamps. Import considers only referenced indices: transparent index 0 stays 0, exact case-insensitive color values reuse a destination slot, and exact missing colors append with fresh palette IDs while room remains. A full 256-color palette rejects an unavailable color; no nearest-color conversion occurs.

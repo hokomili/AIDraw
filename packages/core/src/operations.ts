@@ -10,6 +10,7 @@ import type {
   PaletteEntry,
   PixelCel,
   PixelFrame,
+  PixelLayer,
   PixelAsset,
   PixelDocument,
   PaletteCycle,
@@ -30,6 +31,8 @@ export interface PixelIndexRun {
   length: number;
   index: number;
 }
+
+export type PixelLayerMetadataChanges = Partial<Pick<PixelLayer, 'name' | 'visible' | 'locked' | 'opacity' | 'blendMode'>>;
 
 export interface TileGidRun {
   x: number;
@@ -82,6 +85,7 @@ export type CanvasOperation =
   | { kind: 'pixel.frame.move'; spriteId: Id; frameId: Id; direction: 'left' | 'right'; expectedRevision: number }
   | { kind: 'pixel.frame.palette.replace'; spriteId: Id; frameId: Id; paletteOverride?: PaletteEntry[]; expectedRevision: number }
   | { kind: 'pixel.animation.tag.replace'; spriteId: Id; tagId: Id; tag?: AnimationTag; index?: number; expectedRevision: number }
+  | { kind: 'pixel.layer.metadata.replace'; assetId: Id; layerId: Id; changes: PixelLayerMetadataChanges; expectedRevision: number }
   | { kind: 'pixel.frames.timing.replace'; spriteId: Id; frames: Array<{ frameId: Id; durationMs: number }>; expectedRevision?: number }
   | { kind: 'pixel.frame.delete'; spriteId: Id; frameId: Id; expectedRevision?: number }
   | { kind: 'pixel.asset.add'; asset: PixelAsset; index?: number }

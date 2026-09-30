@@ -206,6 +206,9 @@ function addOperationTargets(document: AIDrawDocument, operation: CanvasOperatio
     case 'pixel.frames.timing.replace':
       for (const frame of operation.frames) add(targets, `pixel:asset:${operation.spriteId}:frame:${frame.frameId}`);
       return;
+    case 'pixel.layer.metadata.replace':
+      for (const field of Object.keys(operation.changes)) add(targets, `pixel:asset:${operation.assetId}:layer-metadata:${operation.layerId}:${field}`);
+      return;
     case 'pixel.frame.move':
       add(targets, `pixel:asset:${operation.spriteId}:frame-order`);
       add(targets, `pixel:asset:${operation.spriteId}:tag-ranges`);
