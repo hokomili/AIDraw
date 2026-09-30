@@ -26,8 +26,8 @@ function fixture(route: typeof routes[number]) {
   if (route === 'tool') { name = 'onKey'; marker = 'enabledTools.find'; key = 'b'; Object.assign(context, { enabledTools: [{ id: 'brush' }], shortcutPreferences: {}, mode: 'illustration', shortcutActionForEvent: () => ({ kind: 'tool', toolId: 'brush' }), setFocusedToolId: vi.fn(), setTool: action }); }
   if (route === 'help') { name = 'onShortcutHelp'; marker = 'setShortcutReferenceOpen'; key = 'F1'; Object.assign(context, { shortcutHelpRequested, setShortcutReferenceOpen: action }); }
   if (route === 'new') { marker = 'setCreating'; key = 'n'; Object.assign(context, { setShowAll: vi.fn(), setCreating: action }); }
-  if (route === 'documents') { marker = 'allTabsButtonRef'; Object.assign(context, { setShowAll: action, allTabsButtonRef: { current: { focus: vi.fn() } } }); }
-  if (route === 'export') { marker = 'exportButtonRef'; Object.assign(context, { setExporting: action, exportButtonRef: { current: { focus: vi.fn() } } }); }
+  if (route === 'documents') { marker = 'allTabsButtonRef'; Object.assign(context, { setShowAll: action, allTabsMenuRef: { current: { contains: () => true } }, allTabsButtonRef: { current: { focus: vi.fn() } } }); }
+  if (route === 'export') { marker = 'exportButtonRef'; const exportOpening = {}; Object.assign(context, { exportOpening, exportOpeningRef: { current: exportOpening }, exportWrapRef: { current: { contains: () => true } }, setExportOpening: action, exportButtonRef: { current: { focus: vi.fn() } } }); }
   if (route === 'new-dialog') { marker = 'onClose'; Object.assign(context, { surfaceRef: { current: {} }, onClose: action }); }
   if (route === 'editor-dialog') { path = 'components/EditorDialog.tsx'; marker = 'onClose'; Object.assign(context, { onClose: action }); }
   if (route === 'pixel-canvas') { path = 'canvas/PixelCanvas.tsx'; name = 'onCanvasKeyDown'; marker = 'cancelGesture'; Object.assign(context, { startRef: { current: {} }, cancelGesture: action }); }

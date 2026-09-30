@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Map-object selection buttons now support Arrow Up/Down and Home/End in displayed authored order, including focus/scroll and protected-layer inspection. All 103 focused checks and fourteen real-React Strict Mode/synthetic-DOM cases pass, with exact canonical bytes and no apply calls. [September checkpoints](AUTONOMOUS_DEVELOPMENT_2026-09.md) record the new route and fixture corrections; feature statuses and native/package/assistive acceptance remain unchanged.
+
 Tile preview Pause now reads the committed displayed frame, correcting four retained-action jumps while preserving queued-frame, mixed-duration and reduced-motion scheduling. All 30 focused checks and eight real-React Strict Mode/synthetic-action cases pass; [September checkpoints](AUTONOMOUS_DEVELOPMENT_2026-09.md) preserve before/final evidence. Native/package/device acceptance and feature statuses remain unchanged.
 
 Native leaf/empty-group deletion now uses compact transactions when exact record restoration is available, correcting five reproduced large-artwork refusals. All 151 distinct focused checks pass (38 new), including twenty root/nested capacity cases and preserved linked, legacy, selection, history and lock boundaries. Subtree/dependency/legacy deletion retains its existing path and limits. [September checkpoints](AUTONOMOUS_DEVELOPMENT_2026-09.md) preserve the corrected baseline and final evidence; feature statuses and native/package acceptance remain unchanged.

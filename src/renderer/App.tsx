@@ -4136,6 +4136,7 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
   const [mapObjectType, setMapObjectType] = useState<"rectangle" | "ellipse" | "polygon" | "polyline">("rectangle");
   const [collapsedLayerIds, setCollapsedLayerIds] = useState<Set<string>>(() => new Set());
   const layerButtons = useRef(new Map<string, HTMLButtonElement>());
+  const mapObjectButtons = useRef(new Map<string, HTMLButtonElement>());
   const [, setDraggedLayerId, currentDraggedLayerId] = useSourceDrag<string>(JSON.stringify([document.id, document.revision, asset?.id, asset?.revision]));
   const deletionLifetime = useRef({ mounted: true, pending: false });
   const [deletionPending, setDeletionPending] = useState(false);
@@ -4363,6 +4364,20 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
     if (live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || live.activeAssetId !== asset.id) return;
     if (!selectedLayer.objects?.some((object) => object.id === objectId)) return;
     setSelected(objectId);
+  };
+  const navigateMapObject = (event: React.KeyboardEvent<HTMLButtonElement>, objectId: string) => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target !== event.currentTarget) return;
+    if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key) || !deletionLifetime.current.mounted || asset.type !== "tilemap" || selectedLayer?.type !== "object") return;
+    const live = useEditorStore.getState().snapshot?.activeDocument;
+    if (live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || live.activeAssetId !== asset.id || live.pixelAssets[asset.id]?.revision !== asset.revision) return;
+    if (!event.currentTarget.isConnected || mapObjectButtons.current.get(objectId) !== event.currentTarget) return;
+    const objects = selectedLayer.objects ?? []; const index = objects.findIndex((object) => object.id === objectId);
+    if (index < 0) return;
+    const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? objects.length - 1 : Math.max(0, Math.min(objects.length - 1, index + (event.key === "ArrowDown" ? 1 : -1)));
+    const nextId = objects[nextIndex].id; const button = mapObjectButtons.current.get(nextId);
+    if (!button?.isConnected) return;
+    event.preventDefault(); event.stopPropagation();
+    setSelected(nextId); button.focus({ preventScroll: true }); button.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
   if (asset.type === "tileset")
     return <TilesetPanel key={JSON.stringify([document.id, asset.id])} document={document} tileset={asset} />;
@@ -4592,7 +4607,10 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
             <div className="tileset-actions"><select aria-label="New map object type" disabled={Boolean(tileObjectLayerError) || objectCreationPending} value={mapObjectType} onChange={(event) => setMapObjectType(event.target.value as typeof mapObjectType)}><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="polygon">Polygon</option><option value="polyline">Polyline</option></select><button disabled={Boolean(tileObjectLayerError)} aria-disabled={objectCreationPending} onClick={() => void addMapObject()}>+ Object</button></div>
             <small className="collision-selection-note">Changing type uses existing geometry. Use + Object to create a new shape when a conversion is unavailable.</small>
             <div className="collision-list">{(selectedLayer.objects ?? []).map((object, objectIndex) => <div className={"collision-row map-object-row " + (object.type !== "tile" ? "map-shape-row " : "") + (selected === object.id ? "is-selected" : "")} key={object.id} onClick={() => selectMapObject(object.id)}>
-              <button type="button" className="map-object-select" aria-label={`Select map object ${objectIndex + 1}, ${object.type}, ID ${object.id}`} aria-pressed={selected === object.id} onClick={(event) => { event.stopPropagation(); selectMapObject(object.id); }}>
+              <button type="button" className="map-object-select" aria-label={`Select map object ${objectIndex + 1}, ${object.type}, ID ${object.id}`} aria-pressed={selected === object.id}
+                aria-keyshortcuts="ArrowUp ArrowDown Home End"
+                ref={(button) => { if (button) mapObjectButtons.current.set(object.id, button); else mapObjectButtons.current.delete(object.id); }}
+                onKeyDown={(event) => navigateMapObject(event, object.id)} onClick={(event) => { event.stopPropagation(); selectMapObject(object.id); }}>
                 <span>Object {objectIndex + 1} · {object.type === "tile" && object.name ? object.name : object.type}</span>
               </button>
               {object.type === "tile" ? <><span className="tile-object-row-kind" title={`Fixed tile object GID ${object.gid}`}>Tile</span><span className="tile-object-row-summary">{object.name || `GID ${object.gid}`}</span></> : <><MapObjectTypeSelect object={object} label={"Object type " + (objectIndex + 1)} disabled={Boolean(tileObjectLayerError)} onChange={(replacement) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === object.id ? replacement : entry) }, "Change map object type")} onInvalid={(message) => notify(message, "warning")} /><div className="map-object-geometry"><label className="map-object-number-field"><span>X</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, selectedLayer.id, object.id, "x"])} disabled={Boolean(tileObjectLayerError)} aria-label={"Object x " + (objectIndex + 1)} step="any" value={object.x} onCommit={(value) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === object.id ? { ...entry, x: value } : entry) }, "Move map object")} /></label><label className="map-object-number-field"><span>Y</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, selectedLayer.id, object.id, "y"])} disabled={Boolean(tileObjectLayerError)} aria-label={"Object y " + (objectIndex + 1)} step="any" value={object.y} onCommit={(value) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === object.id ? { ...entry, y: value } : entry) }, "Move map object")} /></label><label className="map-object-number-field"><span>Width</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, selectedLayer.id, object.id, "width"])} disabled={Boolean(tileObjectLayerError)} aria-label={"Object width " + (objectIndex + 1)} step="any" min={1} value={object.width ?? 0} onCommit={(value) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === object.id ? { ...entry, width: value } : entry) }, "Resize map object")} /></label><label className="map-object-number-field"><span>Height</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, selectedLayer.id, object.id, "height"])} disabled={Boolean(tileObjectLayerError)} aria-label={"Object height " + (objectIndex + 1)} step="any" min={1} value={object.height ?? 0} onCommit={(value) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === object.id ? { ...entry, height: value } : entry) }, "Resize map object")} /></label></div></>}<button title="Delete map object" aria-label={`Delete map object ${objectIndex + 1}, ${object.type}, ID ${object.id}`} aria-disabled={deletionPending} disabled={Boolean(tileObjectLayerError)} onClick={(event) => { event.stopPropagation(); void deleteMapObject(object); }}><Trash2 size={11} /></button></div>)}</div>

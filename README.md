@@ -40,6 +40,8 @@ With an illustration layer or object name focused, Up/Down selects the adjacent 
 
 Map and tileset collision controls offer only shape conversions supported by the existing geometry. Create a new shape when another outline is needed. Object editing requires visible, unlocked layers and parent groups.
 
+From a focused map-object selection button, use Arrow Up/Down or Home/End to select and reveal another object. Enter/Space also selects the focused object, including objects on protected layers for inspection.
+
 For a selected polygon or polyline collision or map object, choose a point by number or Previous/Next, edit its local X/Y coordinates, then Apply or press Enter. Escape resets the draft. Insert point after adds the next edge's rounded midpoint; Delete point preserves the minimum outline. Changed source geometry requires Reset before further edits. Points on protected map layers remain available for inspection.
 
 Tileset metadata browsing shows up to 256 tiles on the selected tile's page. Previous/Next tiles moves between pages; Exact tile ID plus Choose tile or Enter jumps directly to any atlas tile or authored sparse collection ID. Sparse gaps are refused, and Escape resets an unfinished ID.
