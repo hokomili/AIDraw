@@ -19,6 +19,18 @@ afterEach(() => { hooks.layout?.cleanup(); hooks.stored = undefined; hooks.playb
 const draft = (frameId: string) => ({ frameId, frameRevision: 0, durationMs: 100, name: `Frame ${frameId}` });
 
 describe('sprite timeline visit state', () => {
+  it.each([
+    { label: 'selected frame deletion', before: ['a', 'b'], selected: 'b', after: ['a'], next: undefined, expected: 'a' },
+    { label: 'new frame selection', before: ['a', 'b'], selected: 'b', after: ['a', 'b', 'c'], next: 'c', expected: 'c' },
+    { label: 'replacement fallback', before: ['a', 'b'], selected: 'b', after: ['c', 'a'], next: undefined, expected: 'c' },
+    { label: 'reordered empty choice', before: ['a', 'b'], selected: undefined, after: ['b', 'a'], next: undefined, expected: 'b' },
+    { label: 'timeline becomes empty', before: ['a', 'b'], selected: 'b', after: [], next: undefined, expected: undefined },
+  ])('keeps a retained live frame reader current after $label', ({ before, selected, after, next, expected }) => {
+    const retained = useSpriteTimeline('sprite', before); retained.update({ frameId: selected });
+    const revised = useSpriteTimeline('sprite', after); if (next !== undefined) revised.update({ frameId: next });
+    expect(revised.readFrameId()).toBe(expected); expect(retained.readFrameId()).toBe(expected);
+  });
+
   it('exposes immediate frame choices and the rendered fallback after deletion', () => {
     const timeline = useSpriteTimeline('sprite', ['a', 'b']);
     expect(timeline.readFrameId()).toBe('a'); timeline.update({ frameId: 'b' }); expect(timeline.readFrameId()).toBe('b');

@@ -204,6 +204,14 @@ The service now routes the three existing kinds through that check. A collision 
 
 All 47 distinct focused checks pass (28 new): twenty new service cases, nineteen existing lock/gesture controls and eight new localhost MCP cases for canonical Add/Replace/Delete plus semantic Duplicate under both lock forms. Mixed transactions remain atomic and a region lock acquired during real asynchronous inline-image preparation blocks final commit. Retry after release, committed duplicate handling and served lock guidance pass. Typecheck, warning-free targeted lint, portability (970 tracked plus one new path) and diff checks pass. Reports remain at `test-results/autonomous-development-20260930/frame-human-lock-*`. This is focused source/service/localhost evidence; native/package/vendor-client/assistive/device/release acceptance remains deferred. No UI or package change was needed.
 
+## Committed frame membership for live timeline readers
+
+Four source regressions at `51ddf76` reproduce retained `readFrameId` callbacks consulting an old frame array after a same-visit commit; eight existing source controls pass. A real-React Strict Mode check additionally reproduces an empty-timeline stale read: five cases fail and five controls pass, with zero page/console errors or external requests. Newly selected inserted frames, deleted targets and changed first-frame fallbacks can disagree with the displayed timeline even though the reader belongs to the current visit.
+
+The existing committed playback ref now snapshots ordered frame membership in the layout phase. Readers use that current membership with immediate selection intent, while document/asset visit identity and unmount retirement remain. No canonical edit, raw stored choice, playback intent, draft ownership, layout or persistence shape changes.
+
+All 102 distinct focused renderer checks pass (five new): timeline state 13, playback transport 14, creation confirmation 61, frame-action ownership 6 and timeline keyboard ownership 8. All ten real-React Strict Mode cases pass, including immediate selection, same-visit membership changes, scope return and unmount; no errors or external requests occur. Before/final reports and the isolated hook harness remain at `test-results/autonomous-development-20260930/timeline-frame-reader-*` and `check-timeline-frame-reader-source.mjs`. Typecheck, warning-free targeted lint, portability (971 tracked paths) and diff checks pass. This is source/retained-callback/synthetic-browser evidence; native/package/vendor-client/assistive/device/release acceptance remains deferred. No package was needed.
+
 ## Current continuation
 
 Continue focused workspace/map and animation authoring review from this checkpoint. Do not repeat the passed timing check set without a relevant source change or unresolved concern. Native and pre-RC acceptance remain deferred; no release action follows from this source checkpoint.

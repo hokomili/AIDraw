@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Retained live timeline readers now follow committed frame membership after insertion, deletion and reordering. Four source regressions and five real-React predecessor cases reproduce stale choices; all 102 focused renderer checks (five new) plus ten real-React checks pass. [September checkpoints](AUTONOMOUS_DEVELOPMENT_2026-09.md) retain source evidence. Feature statuses and native/package acceptance remain unchanged.
+
 Canonical frame Add/Replace/Delete now respects human sprite object/region locks, correcting six confirmed collisions. Human and unrelated-sprite edits remain available; atomic refusal, delayed-preparation rechecks and public Duplicate/retry behavior pass 47 focused checks (28 new). [September checkpoints](AUTONOMOUS_DEVELOPMENT_2026-09.md) retain the proof and evidence limits. Feature statuses and native/package acceptance remain unchanged.
 
 Blank/linked frame insertion Undo/Redo now retains all durable traces on large sprites. Two predecessor trace omissions are corrected by exact frame-only inverses; tag/dependency-changing or legacy restoration retains the complete-sprite fallback. All 159 focused checks pass (20 new). [September checkpoints](AUTONOMOUS_DEVELOPMENT_2026-09.md) record the actual trace defect and remaining capacity limits; feature statuses and native/package acceptance remain unchanged.
