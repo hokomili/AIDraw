@@ -2,6 +2,7 @@ import { planPaletteCycleEdit, type PaletteCycleEditSource } from "../common/pal
 import { createPaletteCycleDraft, reviewPaletteCycleDraft, type PaletteCycleDraft } from "./palette-cycle-draft";
 import { usePointerState } from "./canvas/use-pointer-state";
 import { createSelectedMapObject, type MapObjectCreationLifetime } from "./map-object-creation";
+import { useMapObjectCreationFocus } from "./use-map-object-creation-focus";
 import { useCheckpointActions } from "./use-checkpoint-actions";
 import { useInterchangeReports } from "./use-interchange-reports";
 import { useEngineControls } from "./use-engine-controls";
@@ -4139,7 +4140,9 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
   const [collapsedLayerIds, setCollapsedLayerIds] = useState<Set<string>>(() => new Set());
   const layerButtons = useRef(new Map<string, HTMLButtonElement>());
   const mapObjectButtons = useRef(new Map<string, HTMLButtonElement>());
+  const mapObjectCreationButton = useRef<HTMLButtonElement | null>(null);
   const prepareMapObjectDeletionFocus = useMapObjectDeletionFocus(document, asset, selected, mapObjectButtons, layerButtons);
+  const prepareMapObjectCreationFocus = useMapObjectCreationFocus(document, asset, selected, mapObjectButtons, mapObjectCreationButton);
   const [, setDraggedLayerId, currentDraggedLayerId] = useSourceDrag<string>(JSON.stringify([document.id, document.revision, asset?.id, asset?.revision]));
   const deletionLifetime = useRef({ mounted: true, pending: false });
   const [deletionPending, setDeletionPending] = useState(false);
@@ -4320,12 +4323,13 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
   const selectedTileObject = asset.type === "tilemap" && selectedLayer?.type === "object"
     ? selectedLayer.objects?.find((object): object is TileMapObject => object.id === selected && object.type === "tile")
     : undefined;
-  const addMapObject = async () => {
+  const addMapObject = async (button: HTMLButtonElement) => {
     const lifetime = objectCreationLifetime.current;
     if (asset.type !== "tilemap" || selectedLayer?.type !== "object" || !lifetime.mounted || lifetime.pending) return;
+    const completion = prepareMapObjectCreationFocus(selectedLayer.id, button);
     setObjectCreationPending(true);
-    try { await createSelectedMapObject(useEditorStore, lifetime, document, asset, selectedLayer.id, mapObjectType); }
-    finally { if (lifetime.mounted) setObjectCreationPending(false); }
+    try { await createSelectedMapObject(useEditorStore, lifetime, document, asset, selectedLayer.id, mapObjectType, completion); }
+    finally { completion?.dispose(); if (lifetime.mounted) setObjectCreationPending(false); }
   };
   const selectedMapShape = asset.type === "tilemap" && selectedLayer?.type === "object"
     ? selectedLayer.objects?.find((object) => object.id === selected)
@@ -4605,7 +4609,7 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
           {"parallaxX" in selectedLayer && <div className="two-fields"><label className="field"><span>Parallax X</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, selectedLayer.id, "parallaxX"])} aria-label="Layer parallax X" step={0.1} value={selectedLayer.parallaxX} onCommit={(parallaxX) => updateLayer(selectedLayer, { parallaxX }, "Change layer parallax")} /></label><label className="field"><span>Parallax Y</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, selectedLayer.id, "parallaxY"])} aria-label="Layer parallax Y" step={0.1} value={selectedLayer.parallaxY} onCommit={(parallaxY) => updateLayer(selectedLayer, { parallaxY }, "Change layer parallax")} /></label></div>}
           {selectedLayer.type === "object" && asset.type === "tilemap" && <div className="map-object-editor">
             <div className="section-heading"><span>Map objects</span><small>{selectedLayer.objects?.length ?? 0}</small></div>
-            <div className="tileset-actions"><select aria-label="New map object type" disabled={Boolean(tileObjectLayerError) || objectCreationPending} value={mapObjectType} onChange={(event) => setMapObjectType(event.target.value as typeof mapObjectType)}><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="polygon">Polygon</option><option value="polyline">Polyline</option></select><button disabled={Boolean(tileObjectLayerError)} aria-disabled={objectCreationPending} onClick={() => void addMapObject()}>+ Object</button></div>
+            <div className="tileset-actions"><select aria-label="New map object type" disabled={Boolean(tileObjectLayerError) || objectCreationPending} value={mapObjectType} onChange={(event) => setMapObjectType(event.target.value as typeof mapObjectType)}><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="polygon">Polygon</option><option value="polyline">Polyline</option></select><button ref={mapObjectCreationButton} disabled={Boolean(tileObjectLayerError)} aria-disabled={objectCreationPending} onClick={(event) => void addMapObject(event.currentTarget)}>+ Object</button></div>
             <small className="collision-selection-note">Changing type uses existing geometry. Use + Object to create a new shape when a conversion is unavailable.</small>
             <div className="collision-list">{(selectedLayer.objects ?? []).map((object, objectIndex) => <div className={"collision-row map-object-row " + (object.type !== "tile" ? "map-shape-row " : "") + (selected === object.id ? "is-selected" : "")} key={object.id} onClick={() => selectMapObject(object.id)}>
               <button type="button" className="map-object-select" aria-label={`Select map object ${objectIndex + 1}, ${object.type}, ID ${object.id}`} aria-pressed={selected === object.id}

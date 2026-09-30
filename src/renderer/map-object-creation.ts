@@ -3,7 +3,7 @@ import { mapObjectLayerWriteError } from './map-object-editing';
 import { mapObjectReplacementOperation } from '../common/map-object-replacement';
 import type { useEditorStore } from './store';
 
-type CreationState = Pick<ReturnType<typeof useEditorStore.getState>, 'snapshot' | 'selectedEntityIds' | 'selectedTool' | 'apply' | 'notify' | 'setSelectedEntity'>;
+type CreationState = Pick<ReturnType<typeof useEditorStore.getState>, 'snapshot' | 'selectedEntityIds' | 'selectedTool' | 'canvasAnimation' | 'apply' | 'notify' | 'setSelectedEntity'>;
 interface CreationHost {
   getState(): CreationState;
   subscribe(listener: (state: CreationState) => void): () => void;
@@ -15,7 +15,7 @@ export interface MapObjectCreationLifetime {
 }
 
 /** Create on the observed map, then follow the new object only while its initiating choice remains current. */
-export async function createSelectedMapObject(host: CreationHost, lifetime: MapObjectCreationLifetime, document: PixelDocument, map: PixelTilemap, layerId: string, type: CollisionShape['type']): Promise<boolean> {
+export async function createSelectedMapObject(host: CreationHost, lifetime: MapObjectCreationLifetime, document: PixelDocument, map: PixelTilemap, layerId: string, type: CollisionShape['type'], onCurrentCommit?: (objectId: string) => void): Promise<boolean> {
   const initial = host.getState();
   const scopeMatches = (state: CreationState) => {
     const live = state.snapshot?.activeDocument;
@@ -36,8 +36,8 @@ export async function createSelectedMapObject(host: CreationHost, lifetime: MapO
     properties: {},
   };
   const objects = [...(layer.objects ?? []), object];
-  const selection = initial.selectedEntityIds; const tool = initial.selectedTool;
-  const matches = (state: CreationState) => scopeMatches(state) && state.selectedEntityIds === selection && state.selectedTool === tool
+  const selection = initial.selectedEntityIds; const tool = initial.selectedTool; const frame = initial.canvasAnimation?.activeFrameId;
+  const matches = (state: CreationState) => scopeMatches(state) && state.selectedEntityIds === selection && state.selectedTool === tool && state.canvasAnimation?.activeFrameId === frame
     && (state.snapshot?.activeDocument?.revision === document.revision || state.snapshot?.activeDocument?.revision === document.revision + 1);
   let owned = true;
   const unsubscribe = host.subscribe((state) => { if (!matches(state)) owned = false; });
@@ -45,7 +45,7 @@ export async function createSelectedMapObject(host: CreationHost, lifetime: MapO
   lifetime.pending = true;
   try {
     const committed = await initial.apply('Add map object', [mapObjectReplacementOperation(map, layerId, objects)], document.id, document.revision);
-    if (committed && owned && matches(host.getState())) initial.setSelectedEntity(object.id);
+    if (committed && owned && matches(host.getState())) { initial.setSelectedEntity(object.id); onCurrentCommit?.(object.id); }
     return committed;
   } catch {
     if (scopeMatches(host.getState())) initial.notify('The new map object could not be confirmed. Check the map before adding it again.', 'warning');

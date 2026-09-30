@@ -17,7 +17,7 @@ function fixture() {
   const listeners = new Set<(value: typeof state) => void>(); const unsubscribe = vi.fn();
   const host = { getState: () => state, subscribe: (listener: (value: any) => void) => { listeners.add(listener); return () => { listeners.delete(listener); unsubscribe(); }; } };
   const emit = () => { for (const listener of listeners) listener(state); };
-  const run = (type: CollisionShape['type'] = 'polygon') => createSelectedMapObject(host as any, lifetime, document, map, layer.id, type);
+  const run = (type: CollisionShape['type'] = 'polygon', completion?: (id: string) => void) => createSelectedMapObject(host as any, lifetime, document, map, layer.id, type, completion);
   return { document, map, layer, group, existing, lifetime, state, host, listeners, unsubscribe, apply, emit, run, resolve: (value: boolean) => resolve(value), reject: () => reject(new Error('Reply lost')) };
 }
 
@@ -39,15 +39,16 @@ describe('map object creation and selection ownership', () => {
     const f = fixture(); const pending = f.run(); const id = f.apply.mock.calls[0][1][0].objects[1].id;
     f.resolve(true); await pending; expect(f.state.setSelectedEntity).toHaveBeenCalledExactlyOnceWith(id); expect(f.state.snapshot.activeDocument).toBe(f.document);
   });
-  it.each(['selection', 'selection round trip', 'tool', 'document', 'asset', 'later revision', 'unmount'])('preserves newer UI intent after %s', async (condition) => {
-    const f = fixture(); const pending = f.run(); const selection = f.state.selectedEntityIds;
+  it.each(['selection', 'selection round trip', 'tool', 'frame', 'frame round trip', 'document', 'asset', 'later revision', 'unmount'])('preserves newer UI intent after %s', async (condition) => {
+    const f = fixture(); const completion = vi.fn(); const pending = f.run('polygon', completion); const selection = f.state.selectedEntityIds;
     if (condition.startsWith('selection')) { f.state.selectedEntityIds = [f.existing.id]; f.emit(); if (condition.endsWith('round trip')) f.state.selectedEntityIds = selection; }
     if (condition === 'tool') Object.assign(f.state, { selectedTool: 'pencil' });
+    if (condition.startsWith('frame')) { Object.assign(f.state, { canvasAnimation: { activeFrameId: 'other' } }); f.emit(); if (condition.endsWith('round trip')) Object.assign(f.state, { canvasAnimation: undefined }); }
     if (condition === 'document') f.state.snapshot = { activeDocument: { ...f.document, id: 'another' }, activeDocumentId: 'another' };
     if (condition === 'asset') f.state.snapshot.activeDocument = { ...f.document, activeAssetId: 'another' };
     if (condition === 'later revision') f.state.snapshot.activeDocument = { ...f.document, revision: f.document.revision + 2 };
     if (condition === 'unmount') { f.lifetime.mounted = false; f.lifetime.retire?.(); expect(f.listeners.size).toBe(0); }
-    f.emit(); f.resolve(true); await expect(pending).resolves.toBe(true); expect(f.state.setSelectedEntity).not.toHaveBeenCalled(); expect(f.listeners.size).toBe(0); expect(f.lifetime.pending).toBe(false);
+    f.emit(); f.resolve(true); await expect(pending).resolves.toBe(true); expect(f.state.setSelectedEntity).not.toHaveBeenCalled(); expect(completion).not.toHaveBeenCalled(); expect(f.listeners.size).toBe(0); expect(f.lifetime.pending).toBe(false);
   });
   it.each(['refusal', 'exception'])('retains selection after %s and does not replay', async (condition) => {
     const f = fixture(); const pending = f.run(); if (condition === 'refusal') f.resolve(false); else f.reject();
@@ -76,6 +77,13 @@ describe('map object creation and selection ownership', () => {
   it('allows creation from a selected existing object in the same layer', async () => {
     const f = fixture(); f.state.selectedEntityIds = [f.existing.id]; const pending = f.run(); expect(f.apply).toHaveBeenCalledOnce(); f.resolve(true); await pending; expect(f.state.setSelectedEntity).toHaveBeenCalledOnce();
   });
+  it('notifies current confirmation after its own selection transition exactly once', async () => {
+    const f = fixture(); const completion = vi.fn((id: string) => expect(f.state.setSelectedEntity).toHaveBeenCalledExactlyOnceWith(id)); const pending = f.run('rectangle', completion); const id = f.apply.mock.calls[0][1][0].objects[1].id;
+    f.resolve(true); await pending; expect(completion).toHaveBeenCalledExactlyOnceWith(id); expect(f.listeners.size).toBe(0);
+  });
+  it.each(['refusal', 'exception'])('does not invoke current confirmation after %s', async (condition) => {
+    const f = fixture(); const completion = vi.fn(); const pending = f.run('rectangle', completion); if (condition === 'refusal') f.resolve(false); else f.reject(); await pending; expect(completion).not.toHaveBeenCalled();
+  });
 });
 
 const app = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
@@ -92,15 +100,17 @@ const visit = (node: ts.Node) => {
 }; visit(panel);
 function renderer(f: ReturnType<typeof fixture>) {
   expect(creation).not.toBe(''); expect(click).not.toBe(''); const setPending = vi.fn();
-  const context = { objectCreationLifetime: { current: f.lifetime }, asset: f.map, selectedLayer: f.layer, document: f.document, mapObjectType: 'polygon', setObjectCreationPending: setPending, createSelectedMapObject, useEditorStore: f.host };
+  const completion = Object.assign(vi.fn(), { dispose: vi.fn() }); const prepare = vi.fn(() => completion); const button = {};
+  const context = { objectCreationLifetime: { current: f.lifetime }, asset: f.map, selectedLayer: f.layer, document: f.document, mapObjectType: 'polygon', setObjectCreationPending: setPending, createSelectedMapObject, useEditorStore: f.host, prepareMapObjectCreationFocus: prepare };
   const addMapObject = runInNewContext(ts.transpileModule(`(${creation})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, context);
-  return { run: addMapObject, click: runInNewContext(ts.transpileModule(`(${click})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, { addMapObject }), setPending };
+  const activate = runInNewContext(ts.transpileModule(`(${click})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, { addMapObject });
+  return { run: () => addMapObject(button), click: () => activate({ currentTarget: button }), setPending, completion, prepare, button };
 }
 const settle = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
 describe('map object Add renderer callback', () => {
   it('wires Add through the serialized creation action and keeps pending presentation until completion', async () => {
     const f = fixture(); const view = renderer(f); view.click(); view.click(); expect(f.apply).toHaveBeenCalledOnce(); expect(view.setPending.mock.calls).toEqual([[true]]);
-    f.resolve(true); await settle(); expect(view.setPending.mock.calls).toEqual([[true], [false]]); expect(f.state.setSelectedEntity).toHaveBeenCalledOnce();
+    f.resolve(true); await settle(); expect(view.setPending.mock.calls).toEqual([[true], [false]]); expect(f.state.setSelectedEntity).toHaveBeenCalledOnce(); expect(view.prepare).toHaveBeenCalledExactlyOnceWith(f.layer.id, view.button); expect(view.completion).toHaveBeenCalledOnce(); expect(view.completion.dispose).toHaveBeenCalledOnce();
   });
   it('clears busy presentation after a refused source and retains selection', async () => {
     const f = fixture(); f.state.selectedEntityIds = ['another-layer']; const view = renderer(f); await view.run(); expect(f.apply).not.toHaveBeenCalled(); expect(view.setPending.mock.calls).toEqual([[true], [false]]);
