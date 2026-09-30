@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
-import { CanvasTransactionSchema, HUMAN_ACTOR, applyTransaction, createId, nowIso, createPixelDocument, materializePixelCelDependents, migrateDocument, readPixel, resolvePixelCel, writePixels, type PixelLayer, type PixelSprite } from '@aidraw/core';
+import { CanvasTransactionSchema, HUMAN_ACTOR, applyTransaction, createId, nowIso, createPixelDocument, materializePixelCelDependents, migrateDocument, readPixel, resolvePixelCel, writePixels, type CanvasOperation, type PixelLayer, type PixelSprite } from '@aidraw/core';
 import { mapObjectLayerWriteError } from '../../src/renderer/map-object-editing';
+import { compactNativePixelLayerDeletion } from '../../src/common/pixel-layer-delete';
 import { describe, expect, it, vi } from 'vitest';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
@@ -16,8 +17,8 @@ function fixture() {
   const document = createPixelDocument('sprite'); const asset = document.pixelAssets[document.activeAssetId] as PixelSprite; const layer = asset.layers[asset.layerIds[0]];
   const survivor = { ...layer, id: 'survivor', name: 'Survivor' }; asset.layers.survivor = survivor; asset.layerIds.push(survivor.id);
   let settle!: (value: boolean) => void; const promise = new Promise<boolean>((resolve) => { settle = resolve; });
-  const updateAsset = vi.fn(() => promise); const setSelected = vi.fn(); const deleteAssetSelection = vi.fn((next: unknown, label: string, removed: Set<string>, fallback?: string) => promise.then((committed) => { if (committed && removed.has(context.selected as string)) setSelected(fallback); return committed; }));
-  const context: Record<string, unknown> = { document, asset, layers: Object.values(asset.layers), selected: layer.id, updateAsset, setSelected, notify: vi.fn(), structuredClone, nowIso, materializePixelCelDependents, deleteAssetSelection };
+  const updateAsset = vi.fn(() => promise); const setSelected = vi.fn(); const deleteAssetSelection = vi.fn<(next: unknown, label: string, removed: Set<string>, fallback?: string, operations?: CanvasOperation[]) => Promise<boolean>>((next, label, removed, fallback) => promise.then((committed) => { if (committed && removed.has(context.selected as string)) setSelected(fallback); return committed; }));
+  const context: Record<string, unknown> = { document, asset, layers: Object.values(asset.layers), selected: layer.id, updateAsset, setSelected, notify: vi.fn(), structuredClone, nowIso, materializePixelCelDependents, compactNativePixelLayerDeletion, deleteAssetSelection };
   return { document, asset, layer, context, updateAsset, setSelected, deleteAssetSelection, settle, remove: callback('removeLayer', context) };
 }
 
@@ -95,6 +96,66 @@ describe('pixel layer deletion callbacks', () => {
     expect(() => materializePixelCelDependents(f.asset, new Set([original.id]), nowIso())).toThrow(/cyclic or missing link/);
     expect(f.asset).toEqual(before); f.settle(false);
   });
+  it.each(['missing-cel', 'constructor', 'cycle', 'aliased-missing', 'aliased-cycle'] as const)('preserves the native refusal for unrelated %s surviving links', async (target) => {
+    const f = fixture(); const original = Object.values(f.asset.cels)[0];
+    const bad = { ...structuredClone(original), id: 'bad-cel', layerId: 'survivor', chunks: {}, linkedToCelId: target === 'cycle' ? 'bad-cel' : target.startsWith('aliased') ? 'missing' : target };
+    if (target.startsWith('aliased')) {
+      bad.id = 'valid'; f.asset.cels.valid = { ...structuredClone(original), id: 'valid', layerId: 'survivor', chunks: {} };
+      if (target === 'aliased-cycle') {
+        const bridge = { ...structuredClone(original), id: 'valid', layerId: 'survivor', chunks: {}, linkedToCelId: 'terminal' };
+        bad.linkedToCelId = 'bridge'; f.asset.cels.bridge = bridge;
+        f.asset.cels.terminal = { ...structuredClone(original), id: 'terminal', layerId: 'survivor', chunks: {} };
+      }
+    }
+    f.asset.cels['bad-cel'] = bad; const before = structuredClone(f.asset);
+    expect(compactNativePixelLayerDeletion(f.asset, f.layer.id)).toBeUndefined();
+    await f.remove(f.layer); expect(f.context.notify).toHaveBeenCalledWith(expect.any(String), 'warning');
+    expect(f.deleteAssetSelection).not.toHaveBeenCalled(); expect(f.asset).toEqual(before); f.settle(false);
+  });
+  it.each(['missing-cel', 'constructor'])('keeps exact legacy restoration when the removed layer links to %s', async (target) => {
+    const f = fixture(); const original = Object.values(f.asset.cels)[0]; original.linkedToCelId = target; original.chunks = {};
+    const before = structuredClone(f.asset); expect(compactNativePixelLayerDeletion(f.asset, f.layer.id)).toBeUndefined();
+    const pending = f.remove(f.layer); const [next, , , , operations] = f.deleteAssetSelection.mock.calls[0]; expect(operations).toBeUndefined();
+    const applied = applyTransaction(f.document, { id: createId('tx'), clientOperationId: createId('op'), documentId: f.document.id, actor: HUMAN_ACTOR, createdAt: nowIso(), label: 'Delete legacy layer', operations: [{ kind: 'pixel.asset.replace', asset: next as PixelSprite, expectedRevision: f.asset.revision }] });
+    const restored = applyTransaction(applied.document, applied.inverse).document as typeof f.document;
+    const sprite = restored.pixelAssets[f.asset.id] as PixelSprite; expect(sprite.layers).toEqual(before.layers); expect(sprite.cels).toEqual(before.cels); expect(f.asset).toEqual(before);
+    f.settle(true); await pending;
+  });
+  it.each(['duplicate-root', 'stray-child', 'orphan-source', 'group-cels', 'proto-layer'] as const)('retains the complete native restoration path for %s', async (legacy) => {
+    const f = fixture();
+    if (legacy === 'duplicate-root') f.asset.layerIds.push(f.layer.id);
+    if (legacy === 'stray-child') { f.asset.layers.group = { ...f.layer, id: 'group', type: 'group', childIds: [f.layer.id] }; f.asset.layerIds.push('group'); }
+    if (legacy === 'orphan-source') f.asset.layerIds = ['survivor'];
+    if (legacy === 'group-cels') { f.layer.type = 'group'; f.layer.childIds = []; }
+    if (legacy === 'proto-layer') {
+      const previousId = f.layer.id; delete f.asset.layers[previousId]; f.layer.id = '__proto__';
+      Object.defineProperty(f.asset.layers, f.layer.id, { value: f.layer, enumerable: true, configurable: true, writable: true });
+      f.asset.layerIds = f.asset.layerIds.map((id) => id === previousId ? f.layer.id : id); for (const cel of Object.values(f.asset.cels)) if (cel.layerId === previousId) cel.layerId = f.layer.id;
+    }
+    f.context.layers = Object.values(f.asset.layers); const before = structuredClone(f.asset);
+    expect(compactNativePixelLayerDeletion(f.asset, f.layer.id)).toBeUndefined(); const pending = f.remove(f.layer);
+    const [next, , , , operations] = f.deleteAssetSelection.mock.calls[0]; expect(operations).toBeUndefined();
+    const applied = applyTransaction(f.document, { id: createId('tx'), clientOperationId: createId('op'), documentId: f.document.id, actor: HUMAN_ACTOR, createdAt: nowIso(), label: 'Delete legacy layer', operations: [{ kind: 'pixel.asset.replace', asset: next as PixelSprite, expectedRevision: f.asset.revision }] });
+    const sprite = (applyTransaction(applied.document, applied.inverse).document as typeof f.document).pixelAssets[f.asset.id] as PixelSprite;
+    expect(sprite.layers).toEqual(before.layers); expect(sprite.cels).toEqual(before.cels); expect(sprite.layerIds).toEqual(before.layerIds); expect(f.asset).toEqual(before); f.settle(true); await pending;
+  });
+  it.each(['offsetX', 'offsetY'] as const)('preserves an omitted legacy map %s through the existing request and Undo', async (field) => {
+    const f = fixture(); const document = createPixelDocument('tilemap'); const asset = document.pixelAssets[document.activeAssetId]; if (asset.type !== 'tilemap') throw new Error('Expected map');
+    const layer = { ...asset.layers[asset.layerIds[0]], id: 'object-layer', type: 'object' as const, objects: [] }; delete layer.chunks; delete (layer as Partial<typeof layer>)[field];
+    asset.layers[layer.id] = layer; asset.layerIds.push(layer.id); Object.assign(f.context, { document, asset, layers: Object.values(asset.layers) });
+    const before = structuredClone(asset); expect(compactNativePixelLayerDeletion(asset, layer.id)).toBeUndefined(); const pending = callback('removeLayer', f.context)(layer);
+    const [next, , , , operations] = f.deleteAssetSelection.mock.calls[0]; expect(operations).toBeUndefined();
+    const applied = applyTransaction(document, { id: createId('tx'), clientOperationId: createId('op'), documentId: document.id, actor: HUMAN_ACTOR, createdAt: nowIso(), label: 'Delete legacy map layer', operations: [{ kind: 'pixel.asset.replace', asset: next as typeof asset, expectedRevision: asset.revision }] });
+    const restored = (applyTransaction(applied.document, applied.inverse).document as typeof document).pixelAssets[asset.id]; if (restored.type !== 'tilemap') throw new Error('Expected map');
+    expect(restored.layers).toEqual(before.layers); expect(Object.hasOwn(restored.layers[layer.id], field)).toBe(false); f.settle(true); await pending;
+  });
+  it.each(['last-editable', 'subtree', 'object-only-map'] as const)('retains the native %s editable-layer refusal before dispatch', async (kind) => {
+    const f = fixture(); let layer: unknown = f.layer;
+    if (kind === 'last-editable') { delete f.asset.layers.survivor; f.asset.layerIds = [f.layer.id]; f.context.layers = Object.values(f.asset.layers); }
+    if (kind === 'subtree') { const group = { ...f.layer, id: 'all', type: 'group', childIds: [f.layer.id, 'survivor'] }; f.asset.layers.all = group as PixelLayer; f.asset.layerIds = ['all']; layer = group; f.context.layers = Object.values(f.asset.layers); }
+    if (kind === 'object-only-map') { const document = createPixelDocument('tilemap'); const asset = document.pixelAssets[document.activeAssetId]; if (asset.type !== 'tilemap') throw new Error('Expected map'); layer = asset.layers[asset.layerIds[0]]; Object.assign(layer!, { type: 'object', objects: [] }); Object.assign(f.context, { document, asset, layers: Object.values(asset.layers) }); }
+    await callback('removeLayer', f.context)(layer); expect(f.deleteAssetSelection).not.toHaveBeenCalled(); expect(f.context.notify).toHaveBeenCalledWith('This asset must keep at least one editable pixel or tile layer.', 'warning'); f.settle(false);
+  });
   it('permits only one pending deletion per mounted panel and retires pending presentation on close', async () => {
     const f = fixture(); const lifetime = { mounted: true, pending: false }; const setDeletionPending = vi.fn();
     const applyPixelDeletionSelection = vi.fn(() => new Promise<boolean>((resolve) => { f.settle = resolve; }));
@@ -104,12 +165,22 @@ describe('pixel layer deletion callbacks', () => {
     lifetime.mounted = false; f.settle(true); await first; expect(setDeletionPending.mock.calls).toEqual([[true]]); expect(lifetime.pending).toBe(false);
   });
   it('keeps the planned layer deletion and canonical inverse exact', async () => {
-    const f = fixture(); const before = structuredClone(f.asset); const pending = f.remove(f.layer); const next = f.deleteAssetSelection.mock.calls[0][0] as PixelSprite;
-    const applied = applyTransaction(f.document, { id: createId('tx'), clientOperationId: createId('op'), documentId: f.document.id, actor: HUMAN_ACTOR, createdAt: nowIso(), label: 'Delete layer', operations: [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: f.asset.revision }] });
+    const f = fixture(); const before = structuredClone(f.asset); const pending = f.remove(f.layer); const operations = f.deleteAssetSelection.mock.calls[0][4]!;
+    expect(operations).toEqual([{ kind: 'pixel.layer.delete', assetId: f.asset.id, layerId: f.layer.id, expectedRevision: f.asset.revision }]);
+    const applied = applyTransaction(f.document, { id: createId('tx'), clientOperationId: createId('op'), documentId: f.document.id, actor: HUMAN_ACTOR, createdAt: nowIso(), label: 'Delete layer', operations });
     const restored = applyTransaction(applied.document, applied.inverse).document;
     if (restored.kind !== 'pixel') throw new Error('Expected pixel document'); const sprite = restored.pixelAssets[f.asset.id]; if (sprite.type !== 'sprite') throw new Error('Expected sprite');
     expect(sprite.layers).toEqual(before.layers); expect(sprite.cels).toEqual(before.cels); expect(sprite.layerIds).toEqual(before.layerIds);
     f.settle(true); await pending;
+  });
+  it('uses compact deletion for a linked exposure whose source survives without rewriting that source', async () => {
+    const f = fixture(); const original = Object.values(f.asset.cels)[0]; writePixels(original, [{ x: 2, y: 3, index: 4 }]);
+    const source = { ...structuredClone(original), id: 'source', layerId: 'survivor' }; f.asset.cels.source = source; original.chunks = {}; original.linkedToCelId = source.id;
+    const before = structuredClone(f.asset); const pending = f.remove(f.layer); const operations = f.deleteAssetSelection.mock.calls[0][4]!; expect(operations[0].kind).toBe('pixel.layer.delete');
+    const applied = applyTransaction(f.document, { id: createId('tx'), clientOperationId: createId('op'), documentId: f.document.id, actor: HUMAN_ACTOR, createdAt: nowIso(), label: 'Delete linked layer', operations });
+    const sprite = (applied.document as typeof f.document).pixelAssets[f.asset.id] as PixelSprite; expect(sprite.cels).toEqual({ source });
+    const restored = (applyTransaction(applied.document, applied.inverse).document as typeof f.document).pixelAssets[f.asset.id] as PixelSprite;
+    expect(restored.cels).toEqual(before.cels); expect(readPixel(resolvePixelCel(restored, original.id)!, 2, 3)).toBe(4); expect(f.asset).toEqual(before); f.settle(true); await pending;
   });
   it('uses exact map-object identity and leaves selection pending until confirmation', async () => {
     const f = fixture(); const document = createPixelDocument('tilemap'); const asset = document.pixelAssets[document.activeAssetId]; if (asset.type !== 'tilemap') throw new Error('Expected map');

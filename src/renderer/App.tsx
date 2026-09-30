@@ -136,6 +136,7 @@ import {
 } from "@aidraw/core";
 import { packPixelLinks, pixelLinkHealth } from "../common/pixel-links";
 import { planNativePixelLayerAddition } from "../common/pixel-layer-add";
+import { compactNativePixelLayerDeletion } from "../common/pixel-layer-delete";
 import { ForegroundColorInput } from "./components/ForegroundColorInput";
 import type { PaletteImportMode } from "../common/palette-interchange";
 import {
@@ -4193,13 +4194,13 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
         expectedRevision: asset.revision,
       },
     ], document.id, document.revision);
-  const deleteAssetSelection = async (next: typeof asset, label: string, removedIds: ReadonlySet<string>, fallback?: string) => {
+  const deleteAssetSelection = async (next: typeof asset, label: string, removedIds: ReadonlySet<string>, fallback?: string, operations?: CanvasOperation[]) => {
     const lifetime = deletionLifetime.current;
     if (!lifetime.mounted || lifetime.pending) return false;
     lifetime.pending = true; setDeletionPending(true);
     try {
       return await applyPixelDeletionSelection({ getState: useEditorStore.getState, subscribe: useEditorStore.subscribe, isCurrent: () => lifetime.mounted }, document, label,
-        [{ kind: "pixel.asset.replace", asset: next, expectedRevision: asset.revision }], removedIds, fallback);
+        operations ?? [{ kind: "pixel.asset.replace", asset: next, expectedRevision: asset.revision }], removedIds, fallback);
     } finally {
       lifetime.pending = false;
       if (lifetime.mounted) setDeletionPending(false);
@@ -4260,6 +4261,10 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
       );
       return;
     }
+    const removedSelectionIds = new Set(removing);
+    if (asset.type === "tilemap") for (const id of removing) for (const object of asset.layers[id]?.objects ?? []) removedSelectionIds.add(object.id);
+    const compact = asset.type === "sprite" || asset.type === "tilemap" ? compactNativePixelLayerDeletion(asset, layer.id) : undefined;
+    if (compact) return deleteAssetSelection(asset, `Delete ${layer.name}`, removedSelectionIds, undefined, [compact]);
     const next = structuredClone(asset);
     if (next.type === "sprite") {
       const removedCelIds = new Set(Object.values(next.cels).filter((cel) => removing.has(cel.layerId)).map((cel) => cel.id));
@@ -4282,8 +4287,6 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
         if (current.childIds)
           current.childIds = current.childIds.filter((id) => !removing.has(id));
     }
-    const removedSelectionIds = new Set(removing);
-    if (asset.type === "tilemap") for (const id of removing) for (const object of asset.layers[id]?.objects ?? []) removedSelectionIds.add(object.id);
     return deleteAssetSelection(next, `Delete ${layer.name}`, removedSelectionIds);
   };
   const moveLayer = (layer: PixelLayer | TilemapLayer, parentId?: string, index?: number) => {

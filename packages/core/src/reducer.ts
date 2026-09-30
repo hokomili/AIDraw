@@ -19,6 +19,7 @@ import { findDocumentAssetReferences, missingImageCollectionSources } from './re
 import { materializePixelCelDependents, movePixelFrameTimeline, planPixelAnimationTagReplacement, resolvePixelCel } from './animation';
 import { inspectEditableSvgPathData } from './svg-path';
 import { applyLayerTreeMove, planLayerTreeMove } from './layer-tree';
+import { planPixelLayerDeletion } from './layer-lifecycle';
 import {
   assertPaletteIndicesExist,
   assertPixelFramePaletteOverride,
@@ -763,30 +764,13 @@ function applyOperation(
       const pixel = requirePixel(document, operationIndex); const asset = pixel.pixelAssets[operation.assetId];
       if (asset?.type !== 'sprite' && asset?.type !== 'tilemap') throw new Error('Layer deletion requires a sprite or tilemap');
       assertRevision(asset, operation.expectedRevision, operationIndex);
-      if (!Object.hasOwn(asset.layers, operation.layerId)) throw new Error(`Layer ${operation.layerId} does not exist.`);
-      const layer = asset.layers[operation.layerId];
-      if (layer.childIds?.length) throw new Error('Delete only a leaf or empty group; remove its children first.');
-      if ((layer.type === 'pixel' || layer.type === 'tile') && !Object.entries(asset.layers).some(([id, entry]) => id !== operation.layerId && (entry.type === 'pixel' || entry.type === 'tile'))) throw new Error('This asset must keep at least one editable pixel or tile layer.');
-      const roots = asset.layerIds.filter((id) => id !== operation.layerId); if (!roots.length) throw new Error('This asset must keep at least one root layer.');
-      const parent = layer.parentId && Object.hasOwn(asset.layers, layer.parentId) ? asset.layers[layer.parentId] : undefined;
-      const siblings = layer.parentId ? parent?.childIds ?? [] : asset.layerIds; const index = siblings.indexOf(operation.layerId);
-      const removed = asset.type === 'sprite' ? Object.entries(asset.cels).filter(([, cel]) => cel.layerId === operation.layerId) : [];
-      const removedIds = new Set(removed.map(([id]) => id));
-      if (asset.type === 'sprite' && Object.entries(asset.cels).some(([id, cel]) => !removedIds.has(id) && cel.linkedToCelId && removedIds.has(cel.linkedToCelId))) throw new Error('Surviving cels link to this layer; resolve those links before deleting it.');
-      const inverse = { kind: 'pixel.layer.add' as const, assetId: asset.id, layer: structuredClone(layer), cels: removed.map(([, cel]) => structuredClone(cel)), index, expectedRevision: asset.revision + 1 };
-      const rootCount = asset.layerIds.filter((id) => id === operation.layerId).length;
-      const childReferences = Object.entries(asset.layers).flatMap(([id, entry]) => (entry.childIds ?? []).filter((childId: string) => childId === operation.layerId).map(() => id));
-      const restorableCels = asset.type !== 'sprite' || (removed.length === 0 || layer.type === 'pixel') && new Set(removed.map(([, cel]) => cel.frameId)).size === removed.length
-        && removed.every(([, cel]) => asset.frameIds.includes(cel.frameId) && Object.hasOwn(asset.frames, cel.frameId));
-      const exactPlacement = asset.type !== 'tilemap' || asset.layers[operation.layerId].offsetX !== undefined && asset.layers[operation.layerId].offsetY !== undefined;
-      const compact = layer.id === operation.layerId && index >= 0 && (layer.parentId ? parent?.type === 'group' && rootCount === 0 && childReferences.length === 1 && childReferences[0] === layer.parentId : rootCount === 1 && childReferences.length === 0)
-        && restorableCels && exactPlacement && removed.every(([id, cel]) => id === cel.id && id !== '__proto__') && CanvasOperationSchema.safeParse(inverse).success;
-      const previous = compact ? undefined : structuredClone(asset);
-      delete asset.layers[operation.layerId]; asset.layerIds = roots;
+      const plan = planPixelLayerDeletion(asset, operation.layerId);
+      const previous = plan.compactInverse ? undefined : structuredClone(asset);
+      delete asset.layers[operation.layerId]; asset.layerIds = plan.rootIds;
       for (const entry of Object.values(asset.layers)) if (entry.childIds) entry.childIds = entry.childIds.filter((id: string) => id !== operation.layerId);
-      if (asset.type === 'sprite') for (const [id] of removed) delete asset.cels[id];
+      if (asset.type === 'sprite') for (const id of plan.removedCelIds) delete asset.cels[id];
       touch(asset, timestamp);
-      return previous ? { kind: 'pixel.asset.replace', asset: previous, expectedRevision: asset.revision } : inverse;
+      return previous ? { kind: 'pixel.asset.replace', asset: previous, expectedRevision: asset.revision } : plan.inverse;
     }
     case 'pixel.layer.move': {
       CanvasOperationSchema.parse(operation);
