@@ -32,6 +32,16 @@ Eighty-nine distinct relevant checks pass across the range planner/dialog/openin
 
 Initial incomplete fixture cels were normalized on recovery; the fixture now includes every exposure and retains the exact recovery assertion. Initial lock routing was absent for the new operation and was fixed before acceptance. The MCP fixture's initial helper name was corrected to the repository's existing initializeClient function; its served-contract and retry assertions remain intact.
 
+## Canvas wheel navigation and timeline component ownership
+
+Both pixel and illustration canvases previously read render-captured zoom for each wheel event. Two zoom-out events before repaint applied one step, and horizontal-only Control-wheel movement incorrectly zoomed in. Eighteen new behavioral cases fail at `f6a79a1`, while the two pan controls pass. The handlers now read current zoom on every accepted event, retain the established multipliers/limits and both pan axes, and refuse already-handled, zero/invalid or retired-scope input.
+
+One shared canvas-owned nonpassive listener applies only the latest committed handler, cancels accepted browser zoom/scroll defaults and retires retained callbacks on cleanup/effect replay. A headless assembly check also found that sibling tag and frame strips shared the same React key. Distinct component prefixes preserve each exact document/sprite visit and eliminate that warning without changing their navigation or remount scope.
+
+All 115 distinct focused checks pass across wheel navigation/listener, sprite sampling/zoom, gesture failure, workspace navigation ownership, tag timeline and frame strip suites; 26 are new. Typecheck, warning-free targeted lint, portability and diff checks pass. Isolated production sprite, tilemap and illustration components receive synthetic DOM wheel bursts in headless Chrome: both zoom events apply, accepted zoom/pan defaults cancel, horizontal-only Control-wheel leaves zoom unchanged, retained unmounted canvases are inert, and canonical source remains exact. The final check reports zero component/passive-listener errors and zero external renderer requests. Its source harness and results live in `test-results/autonomous-development-20260930/wheel-source*` and `check-wheel-source.mjs`.
+
+Initial source harness attempts lacked ordinary MCP sessions for illustration and used an unadmitted map factory spelling; those fixture values were corrected. This evidence does not establish physical wheel/touchpad delta behavior, tablet latency, native input, package or assistive acceptance. UX-10 stays Missing and PIX-10 stays Working.
+
 ## Current continuation
 
 Continue focused workspace/animation authoring review from this checkpoint. Do not repeat the passed timing check set without a relevant source change or unresolved concern. Native and pre-RC acceptance remain deferred; no release action follows from this source checkpoint.

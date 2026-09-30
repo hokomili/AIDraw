@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { usePointerState } from './use-pointer-state';
+import { useCanvasWheel } from './use-canvas-wheel';
 import { paletteSelectionIndex } from '../../common/palette-selection-index';
 import { colorWithRgb, paletteColorWithRgb } from '../../common/palette-color';
 import { createSpriteFrameActionGuard } from '../sprite-frame-action';
@@ -2015,10 +2016,19 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     } } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
   };
 
-  const onWheel = (event: ReactWheelEvent<HTMLCanvasElement>) => {
-    if (event.ctrlKey) setZoom(zoom * (event.deltaY > 0 ? 0.5 : 2));
-    else setPan((current) => ({ x: current.x - event.deltaX, y: current.y - event.deltaY }));
+  const onWheel = (event: WheelEvent) => {
+    if (event.defaultPrevented || event.target !== canvasRef.current || !mountedRef.current || !frameActions.isCurrent()) return false;
+    if (!Number.isFinite(event.deltaX) || !Number.isFinite(event.deltaY)) return false;
+    if (event.ctrlKey) {
+      if (event.deltaY === 0) return false;
+      setZoom(useEditorStore.getState().zoom * (event.deltaY > 0 ? 0.5 : 2));
+    } else {
+      if (event.deltaX === 0 && event.deltaY === 0) return false;
+      setPan((current) => ({ x: current.x - event.deltaX, y: current.y - event.deltaY }));
+    }
+    return true;
   };
+  useCanvasWheel(canvasRef, onWheel);
 
   const onCanvasKeyDown = (event: ReactKeyboardEvent<HTMLCanvasElement>) => {
     if (event.defaultPrevented || event.nativeEvent.isComposing || event.target !== event.currentTarget) return;
@@ -2502,7 +2512,6 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         onPointerCancel={() => void cancelGesture()}
         onPointerLeave={() => !start && setCursor(undefined)}
         onKeyDown={onCanvasKeyDown}
-        onWheel={onWheel}
       />
       <PlaybackLanes playbacks={playbacks} />
       {tileset && <div className="tileset-canvas-label"><Grid3X3 size={14} /><span><strong>Tileset source</strong><small>{tileset.tileWidth} × {tileset.tileHeight}px cells · metadata in Layers</small></span></div>}
@@ -2619,9 +2628,9 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
             {activePaletteOverride?.[pixelIndex] && <input aria-label="Active frame palette color" aria-disabled={frameEditPending || undefined} title="Change RGB; existing opacity is preserved" type="color" value={activePaletteOverride[pixelIndex].color.slice(0, 7)} onChange={(event) => void changeOverrideColor(event.target.value)} />}
             <button aria-label="Delete active frame" aria-disabled={frameEditPending || sprite.frameIds.length <= 1} onClick={() => void deleteFrame()} title="Delete active frame"><Trash2 size={12} /></button>
           </div>
-          <AnimationTagStrip key={JSON.stringify([document.id, sprite.id])} spans={animationTagSpans} activeFrameIndex={activeFrameIndex} selectedTagId={selectedTagId} onSelect={selectAnimationTag} onEdit={openTagDialog} emptyFocusRef={addAnimationTagRef} />
+          <AnimationTagStrip key={JSON.stringify(['tags', document.id, sprite.id])} spans={animationTagSpans} activeFrameIndex={activeFrameIndex} selectedTagId={selectedTagId} onSelect={selectAnimationTag} onEdit={openTagDialog} emptyFocusRef={addAnimationTagRef} />
           <SpriteFrameStrip
-            key={JSON.stringify([document.id, sprite.id])}
+            key={JSON.stringify(['frames', document.id, sprite.id])}
             addButtonRef={addFrameRef}
             editPending={frameEditPending}
             sprite={sprite}

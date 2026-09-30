@@ -1,5 +1,5 @@
 import { animationTimeLabel } from '../../common/animation-time-label';
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   HUMAN_ACTOR,
   IDENTITY_TRANSFORM,
@@ -51,6 +51,7 @@ import { outlinePath, pressureOutline } from './geometry';
 import { hitTestAll, localObjectPath, objectMatrix, worldToLocal } from './illustration-hit-test';
 import { illustrationTextEditorStyle, illustrationTextObjectIsEditable } from './illustration-text-editor';
 import { usePointerState } from './use-pointer-state';
+import { useCanvasWheel } from './use-canvas-wheel';
 import { resolveIllustrationPaintLayer } from './illustration-paint-target';
 
 interface ViewTransform {
@@ -954,10 +955,20 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     }
   };
 
-  const onWheel = (event: ReactWheelEvent<HTMLCanvasElement>) => {
-    if (event.ctrlKey) setZoom(zoom * (event.deltaY > 0 ? 0.9 : 1.1));
-    else setPan((current) => ({ x: current.x - event.deltaX, y: current.y - event.deltaY }));
+  const onWheel = (event: WheelEvent) => {
+    const current = useEditorStore.getState();
+    if (event.defaultPrevented || event.target !== canvasRef.current || !mountedRef.current || current.snapshot?.activeDocument?.id !== document.id) return false;
+    if (!Number.isFinite(event.deltaX) || !Number.isFinite(event.deltaY)) return false;
+    if (event.ctrlKey) {
+      if (event.deltaY === 0) return false;
+      setZoom(current.zoom * (event.deltaY > 0 ? 0.9 : 1.1));
+    } else {
+      if (event.deltaX === 0 && event.deltaY === 0) return false;
+      setPan((current) => ({ x: current.x - event.deltaX, y: current.y - event.deltaY }));
+    }
+    return true;
   };
+  useCanvasWheel(canvasRef, onWheel);
 
   const addTextAtPoint = async (text: string) => {
     const point = textDialogPoint;
@@ -996,7 +1007,6 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         onPointerUp={(event) => { pointerFinishRef.current = Promise.all([pointerFinishRef.current, finishGesture(event)]).then(() => undefined); }}
         onDoubleClick={(event) => void onDoubleClick(event)}
         onPointerCancel={() => void cancelGesture()}
-        onWheel={onWheel}
         onKeyDown={onCanvasKeyDown}
       />
       {textEdit && <textarea

@@ -232,7 +232,7 @@ describe('frame duration deletion focus fallback', () => {
     const addButtonRef = { current: null }; const view = render({ ...fixture(), addButtonRef });
     expect(view.add.ref).toBe(addButtonRef);
     const canvas = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
-    expect(canvas.includes('key={JSON.stringify([document.id, sprite.id])}')).toBe(true);
+    expect(canvas.includes('key={JSON.stringify([\'frames\', document.id, sprite.id])}')).toBe(true);
     expect(canvas.includes('addButtonRef={addFrameRef}')).toBe(true);
     const duration = canvas.slice(canvas.indexOf('{propertiesFrame && propertiesDraft && <SpriteFramePropertiesDialog'), canvas.indexOf('{tagDraft && sprite && <EditorDialog'));
     expect(duration.includes('returnFocusRef={addFrameRef}')).toBe(true);
