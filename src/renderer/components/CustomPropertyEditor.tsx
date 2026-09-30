@@ -28,6 +28,7 @@ export function CustomPropertyEditor({
   title,
   scopeLabel,
   className,
+  disabled = false,
   properties,
   nameDraft,
   valueDraft,
@@ -38,6 +39,7 @@ export function CustomPropertyEditor({
   title: string;
   scopeLabel: string;
   className?: string;
+  disabled?: boolean;
   properties: Record<string, CustomPropertyValue>;
   nameDraft: string;
   valueDraft: string;
@@ -49,11 +51,13 @@ export function CustomPropertyEditor({
   const [error, setError] = useState<string>();
   const [valueType, setValueType] = useState<CustomPropertyDraftType>('auto');
   const mounted = useRef(true);
+  const disabledRef = useRef(disabled);
   const nameInput = useRef<HTMLInputElement>(null);
   const currentSource = useRef({ properties, onChange });
   const draftRef = useRef({ name: nameDraft, value: valueDraft, type: 'auto' as CustomPropertyDraftType, version: 0 });
   const [, setEditing, editing] = usePointerState<{ key: string; originalValue: CustomPropertyValue } | undefined>(undefined);
   useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useLayoutEffect(() => { disabledRef.current = disabled; }, [disabled]);
   useLayoutEffect(() => { currentSource.current = { properties, onChange }; }, [properties, onChange]);
   useLayoutEffect(() => {
     const draft = draftRef.current;
@@ -65,8 +69,9 @@ export function CustomPropertyEditor({
   const submittedKey = editing.current?.key === nameDraft ? nameDraft : nameDraft.trim();
   const overwriting = Boolean(editing.current) || Boolean(submittedKey) && Object.hasOwn(properties, submittedKey);
   const scope = scopeLabel.toLowerCase();
+  const unavailable = () => disabledRef.current || pendingRef.current || !mounted.current;
   const submit = async (next: Record<string, CustomPropertyValue>, action: CustomPropertyAction) => {
-    if (pendingRef.current || !mounted.current) return;
+    if (unavailable()) return;
     const version = draftRef.current.version;
     setPending(true); setError(undefined);
     try {
@@ -84,7 +89,7 @@ export function CustomPropertyEditor({
   };
   const setProperty = () => {
     const draft = draftRef.current;
-    if (pendingRef.current || !mounted.current) return;
+    if (unavailable()) return;
     const selected = editing.current; const current = currentSource.current.properties;
     if (!selected && !draft.name.trim()) return;
     try {
@@ -100,7 +105,7 @@ export function CustomPropertyEditor({
   };
   const editProperty = (key: string) => {
     const current = currentSource.current.properties;
-    if (pendingRef.current || !mounted.current || !Object.hasOwn(current, key)) return;
+    if (unavailable() || !Object.hasOwn(current, key)) return;
     const value = current[key]; const type = propertyType(value);
     setEditing({ key, originalValue: value });
     draftRef.current = { name: key, value: String(value), type, version: draftRef.current.version + 1 };
@@ -108,22 +113,22 @@ export function CustomPropertyEditor({
     nameInput.current?.focus();
   };
   const removeProperty = (key: string, reviewedValue: CustomPropertyValue) => {
-    if (pendingRef.current || !mounted.current) return;
+    if (unavailable()) return;
     const current = currentSource.current.properties;
     if (!Object.hasOwn(current, key) || !Object.is(current[key], reviewedValue)) { setError('That property changed or was removed. Review its current value before deleting it.'); return; }
     return submit(deleteCustomProperty(current, key), 'delete');
   };
   const resetDraft = () => {
-    if (pendingRef.current || !mounted.current) return;
+    if (unavailable()) return;
     draftRef.current = { name: '', value: '', type: draftRef.current.type, version: draftRef.current.version + 1 };
     setEditing(undefined); setError(undefined); onNameDraftChange(''); onValueDraftChange('');
   };
   const changeType = (type: CustomPropertyDraftType) => {
-    if (pendingRef.current || !mounted.current) return;
+    if (unavailable()) return;
     draftRef.current.type = type; draftRef.current.version++; setValueType(type); setError(undefined);
   };
   const changeDraft = (field: 'name' | 'value', value: string) => {
-    if (pendingRef.current || !mounted.current) return;
+    if (unavailable()) return;
     draftRef.current[field] = value; draftRef.current.version++; setError(undefined);
     if (field === 'name' && editing.current && editing.current.key !== value) setEditing(undefined);
     if (field === 'name') onNameDraftChange(value); else onValueDraftChange(value);
@@ -135,15 +140,15 @@ export function CustomPropertyEditor({
       <div className="custom-property-fields">
         <label className="custom-property-field">
           <span>Name</span>
-          <input ref={nameInput} aria-label={`${scopeLabel} property name`} placeholder="Property name" value={nameDraft} readOnly={pending} onChange={(event) => changeDraft('name', event.currentTarget.value)} />
+          <input ref={nameInput} aria-label={`${scopeLabel} property name`} placeholder="Property name" value={nameDraft} disabled={disabled} readOnly={pending} onChange={(event) => changeDraft('name', event.currentTarget.value)} />
         </label>
         <label className="custom-property-field">
           <span>Value</span>
-          <input aria-label={`${scopeLabel} property value`} placeholder="Property value" value={valueDraft} readOnly={pending} onChange={(event) => changeDraft('value', event.currentTarget.value)} />
+          <input aria-label={`${scopeLabel} property value`} placeholder="Property value" value={valueDraft} disabled={disabled} readOnly={pending} onChange={(event) => changeDraft('value', event.currentTarget.value)} />
         </label>
-        <label className="custom-property-field custom-property-type-choice"><span>Value type</span><select aria-label={`${scopeLabel} property value type`} value={valueType} disabled={pending} onChange={(event) => changeType(event.currentTarget.value as CustomPropertyDraftType)}><option value="auto">Automatic</option><option value="string">String</option><option value="number">Number</option><option value="boolean">Boolean</option></select></label>
-        <button type="button" className="custom-property-set" disabled={!submittedKey && !editing.current} aria-disabled={pending} aria-label={`${overwriting ? 'Overwrite' : 'Add'} ${scope} property${submittedKey ? ` ${submittedKey}` : ''}`} onClick={setProperty}><Plus aria-hidden="true" /><span>{pending ? 'Applying…' : overwriting ? 'Overwrite property' : 'Add property'}</span></button>
-        <button type="button" className="custom-property-reset" aria-disabled={pending || (!editing.current && !nameDraft && !valueDraft)} onClick={resetDraft}>Reset property draft</button>
+        <label className="custom-property-field custom-property-type-choice"><span>Value type</span><select aria-label={`${scopeLabel} property value type`} value={valueType} disabled={disabled || pending} onChange={(event) => changeType(event.currentTarget.value as CustomPropertyDraftType)}><option value="auto">Automatic</option><option value="string">String</option><option value="number">Number</option><option value="boolean">Boolean</option></select></label>
+        <button type="button" className="custom-property-set" disabled={disabled || (!submittedKey && !editing.current)} aria-disabled={disabled || pending} aria-label={`${overwriting ? 'Overwrite' : 'Add'} ${scope} property${submittedKey ? ` ${submittedKey}` : ''}`} onClick={setProperty}><Plus aria-hidden="true" /><span>{pending ? 'Applying…' : overwriting ? 'Overwrite property' : 'Add property'}</span></button>
+        <button type="button" className="custom-property-reset" disabled={disabled} aria-disabled={disabled || pending || (!editing.current && !nameDraft && !valueDraft)} onClick={resetDraft}>Reset property draft</button>
       </div>
       {error && <small role="alert">{error}</small>}
       <p className="custom-property-inference">{editing.current ? 'Editing the exact retained key. Changing its name adds or overwrites a separate property.' : 'New names trim on submit.'} {valueType === 'string' ? 'String preserves exact text, including digits, true/false and spaces.' : valueType === 'number' ? 'Number requires a nonempty finite number.' : valueType === 'boolean' ? 'Boolean requires lowercase true or false.' : 'Automatic: only lowercase true/false become boolean; other nonempty finite numbers become number; everything else remains exact text.'}</p>
@@ -151,13 +156,13 @@ export function CustomPropertyEditor({
         {Object.entries(properties).map(([key, value], index) => {
           const type = propertyType(value);
           return <article className="custom-property-entry" role="listitem" key={key} aria-label={`${scopeLabel} property ${index + 1}, key ${exactText(key)}, type ${type}, value ${valueText(value)}`}>
-            <div className="custom-property-entry-heading"><strong>Property {index + 1}</strong><button type="button" aria-disabled={pending} aria-label={`Delete ${scope} property ${index + 1}, key ${exactText(key)}`} onClick={() => removeProperty(key, value)}><Trash2 aria-hidden="true" /><span>Delete property</span></button></div>
+            <div className="custom-property-entry-heading"><strong>Property {index + 1}</strong><button type="button" disabled={disabled} aria-disabled={disabled || pending} aria-label={`Delete ${scope} property ${index + 1}, key ${exactText(key)}`} onClick={() => removeProperty(key, value)}><Trash2 aria-hidden="true" /><span>Delete property</span></button></div>
             <dl className="custom-property-details">
               <div className="custom-property-key"><dt>Key</dt><dd><code>{exactText(key)}</code></dd></div>
               <div className="custom-property-type"><dt>Type</dt><dd>{type}</dd></div>
               <div className="custom-property-value"><dt>Value</dt><dd><code>{valueText(value)}</code></dd></div>
             </dl>
-            <button type="button" className="custom-property-edit" aria-disabled={pending} aria-label={`Edit ${scope} property ${index + 1}, key ${exactText(key)}`} onClick={() => editProperty(key)}><Pencil aria-hidden="true" /><span>Edit property</span></button>
+            <button type="button" className="custom-property-edit" disabled={disabled} aria-disabled={disabled || pending} aria-label={`Edit ${scope} property ${index + 1}, key ${exactText(key)}`} onClick={() => editProperty(key)}><Pencil aria-hidden="true" /><span>Edit property</span></button>
           </article>;
         })}
         {Object.keys(properties).length === 0 && <p className="custom-property-empty" role="status">No {scope} custom properties.</p>}

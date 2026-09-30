@@ -162,6 +162,7 @@ import { AGENT_CLIENTS, type AgentClientSetupResult } from "../common/agent-clie
 import { cropImageToAspect, resetImageCrop } from "../common/image-crop";
 import { BrushLibraryDialog } from "./components/BrushLibraryDialog";
 import { CustomPropertyEditor } from "./components/CustomPropertyEditor";
+import { MapObjectPropertyEditor } from "./components/MapObjectPropertyEditor";
 import { ConfirmedNumberInput } from "./components/ConfirmedNumberInput";
 import { ConfirmedTextInput } from "./components/ConfirmedTextInput";
 import { DitherPresetDialog, OrderedDitherPhaseInput } from "./components/DitherPresetDialog";
@@ -4596,6 +4597,12 @@ export function PixelLayers({ document }: { document: PixelDocument }) {
               shape={selectedMapShape}
               disabled={Boolean(tileObjectLayerError)}
               onChange={(shape, label) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === shape.id ? shape : entry) }, label)}
+            />}
+            {selectedMapShape && selectedMapShape.type !== "tile" && <MapObjectPropertyEditor
+              key={JSON.stringify([document.id, asset.id, selectedLayer.id, selectedMapShape.id, "properties"])}
+              shape={selectedMapShape}
+              disabled={Boolean(tileObjectLayerError)}
+              onChange={(properties, action) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === selectedMapShape.id ? { ...entry, properties } : entry) }, action === "set" ? "Set map object property" : "Delete map object property")}
             />}
             {selectedTileObject && <TileMapObjectInspector
               key={JSON.stringify([document.id, asset.id, selectedLayer.id, selectedTileObject.id])}

@@ -794,6 +794,7 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 
 /* Map, tile, and collision custom properties share one exact, density-compliant presentation. */
 .custom-property-editor { min-width: 0; }
+.map-object-properties { padding: 0 12px 8px; }
 .custom-property-heading { padding: 7px 0; }
 .custom-property-fields { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .custom-property-field { min-width: 0; display: grid; gap: 4px; color: var(--muted); font-size: var(--ui-type-caption); font-weight: 700; }

@@ -27,7 +27,7 @@ const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve();
 function fixture() {
   let resolve!: (value: boolean) => void; let reject!: (error: Error) => void;
   const onChange = vi.fn(() => new Promise<boolean>((yes, no) => { resolve = yes; reject = no; }));
-  const props = { title: 'Tile properties', scopeLabel: 'Tile', properties: { kept: 'original' }, nameDraft: ' speed ', valueDraft: '0.25', onNameDraftChange: vi.fn((name: string) => { props.nameDraft = name; }), onValueDraftChange: vi.fn((value: string) => { props.valueDraft = value; }), onChange };
+  const props = { title: 'Tile properties', scopeLabel: 'Tile', properties: { kept: 'original' }, disabled: false, nameDraft: ' speed ', valueDraft: '0.25', onNameDraftChange: vi.fn((name: string) => { props.nameDraft = name; }), onValueDraftChange: vi.fn((value: string) => { props.valueDraft = value; }), onChange };
   const render = () => {
     hooks.cursor = 0; const elements = descendants(CustomPropertyEditor(props));
     return { name: elements.find((e) => e.props['aria-label'] === 'Tile property name')!.props, value: elements.find((e) => e.props['aria-label'] === 'Tile property value')!.props, type: elements.find((e) => e.props['aria-label'] === 'Tile property value type')!.props, set: elements.find((e) => e.props.className === 'custom-property-set')!.props, reset: elements.find((e) => e.props.className === 'custom-property-reset')!.props, remove: elements.find((e) => e.props['aria-label'] === 'Delete tile property 1, key "kept"')?.props, edit: (key: string) => elements.find((e) => e.props.className === 'custom-property-edit' && e.props['aria-label'].endsWith(`key ${JSON.stringify(key)}`))!.props, error: elements.find((e) => e.props.role === 'alert')?.props.children };
@@ -36,6 +36,24 @@ function fixture() {
 }
 
 describe('custom property confirmation', () => {
+  it.each(['name', 'value', 'type', 'set', 'reset', 'edit', 'remove'] as const)('keeps retained %s handlers inert after committed protection without losing the draft', (action) => {
+    const f = fixture(); const old = f.render(); f.props.disabled = true; const protectedView = f.render(); const updates = hooks.updates;
+    if (action === 'name' || action === 'value') old[action].onChange({ currentTarget: { value: 'ignored' } });
+    else if (action === 'type') old.type.onChange({ currentTarget: { value: 'number' } });
+    else if (action === 'edit') old.edit('kept').onClick();
+    else old[action]!.onClick();
+    expect(f.onChange).not.toHaveBeenCalled(); expect(hooks.updates).toBe(updates); expect(f.props.nameDraft).toBe(' speed '); expect(f.props.valueDraft).toBe('0.25'); expect(f.render().type.value).toBe('auto');
+    expect(protectedView.name.disabled).toBe(true); expect(protectedView.set.disabled).toBe(true);
+    f.props.disabled = false; f.render().set.onClick(); expect(f.onChange).toHaveBeenCalledExactlyOnceWith({ kept: 'original', speed: 0.25 }, 'set');
+  });
+
+  it('allows its already dispatched edit to settle while the layer becomes protected', async () => {
+    const f = fixture(); f.render().set.onClick(); f.props.disabled = true; f.render();
+    f.resolve(true); await flush();
+    expect(f.onChange).toHaveBeenCalledOnce(); expect(f.props.nameDraft).toBe(''); expect(f.props.valueDraft).toBe('');
+    expect(f.render().name.disabled).toBe(true); expect(f.render().set['aria-disabled']).toBe(true); expect(f.render().error).toBeUndefined();
+  });
+
   it.each(['  imported  ', '', '   ', '__proto__', 'constructor'])('edits the exact retained key %j with its observed type and preserves distinct aliases', async (key) => {
     const f = fixture(); f.props.properties = { kept: 'original', [key]: '123', imported: 'distinct alias' } as any;
     f.render().edit(key).onClick(); const view = f.render(); expect(view.type.value).toBe('string'); expect(f.props.nameDraft).toBe(key); expect(f.props.valueDraft).toBe('123'); expect(view.set.disabled).toBe(false);

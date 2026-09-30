@@ -688,9 +688,10 @@ function tiledProperties(value: any): Record<string, string | number | boolean> 
 
 function tiledCollisionShape(source: any): CollisionShape {
   const polygon = source.polygon?.points ?? source.polygon; const polyline = source.polyline?.points ?? source.polyline;
+  const ellipse = source.ellipse === '' || Boolean(source.ellipse);
   const explicitType = ['rectangle', 'ellipse', 'polygon', 'polyline'].includes(source.type) ? source.type as CollisionShape['type'] : undefined;
   const parsePoints = (value: unknown): Array<{ x: number; y: number }> | undefined => typeof value === 'string' ? value.split(/\s+/).filter(Boolean).map((point) => { const [x, y] = point.split(',').map(Number); return { x, y }; }) : Array.isArray(value) ? value.map((point: any) => ({ x: Number(point.x), y: Number(point.y) })) : undefined;
-  return { id: String(source.id ?? createId('collision')), type: explicitType ?? (polygon ? 'polygon' : polyline ? 'polyline' : source.ellipse ? 'ellipse' : 'rectangle'), x: Number(source.x ?? 0), y: Number(source.y ?? 0), width: Number(source.width ?? 0), height: Number(source.height ?? 0), points: parsePoints(polygon ?? polyline) ?? parsePoints(source.points), properties: { name: String(source.name ?? ''), class: String(source.class ?? (explicitType ? '' : source.type) ?? ''), ...tiledProperties(source.properties) } };
+  return { id: String(source.id ?? createId('collision')), type: explicitType ?? (polygon ? 'polygon' : polyline ? 'polyline' : ellipse ? 'ellipse' : 'rectangle'), x: Number(source.x ?? 0), y: Number(source.y ?? 0), width: Number(source.width ?? 0), height: Number(source.height ?? 0), points: parsePoints(polygon ?? polyline) ?? parsePoints(source.points), properties: { name: String(source.name ?? ''), class: String(source.class ?? (explicitType ? '' : source.type) ?? ''), ...tiledProperties(source.properties) } };
 }
 
 function tiledMapObject(source: any, document: ReturnType<typeof createPixelDocument>, map: PixelTilemap): MapObject {
