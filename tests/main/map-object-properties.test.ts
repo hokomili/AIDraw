@@ -7,6 +7,7 @@ import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { CanvasOperationSchema, HUMAN_ACTOR, applyTransaction, createId, createPixelDocument, nowIso, rebaseTransactionExpectedRevisions, type CanvasOperation, type CanvasTransaction, type CollisionShape, type PixelDocument, type PixelTilemap, type TilemapLayer } from '@aidraw/core';
 import { mapObjectLayerWriteError } from '../../src/renderer/map-object-editing';
+import { mapObjectReplacementOperation } from '../../src/common/map-object-replacement';
 import { deleteCustomProperty, replaceCustomProperty, setCustomProperty } from '../../src/renderer/custom-properties';
 import { exportDocument } from '../../src/main/export-document';
 import { importDocument } from '../../src/main/import-document';
@@ -45,7 +46,7 @@ function fixture(type: CollisionShape['type'] = 'rectangle') {
   });
   const callback = (current = live) => {
     const asset = current.pixelAssets[current.activeAssetId] as PixelTilemap; const selectedLayer = asset.layers[layer.id]; const selectedMapShape = selectedLayer.objects!.find((entry) => entry.id === shape.id)!;
-    const context = { document: current, asset, selectedLayer, selectedMapShape, apply, notify, structuredClone, mapObjectLayerWriteError, useEditorStore: { getState: () => ({ snapshot: { activeDocument: live } }) } };
+    const context = { document: current, asset, selectedLayer, selectedMapShape, apply, notify, structuredClone, mapObjectLayerWriteError, mapObjectReplacementOperation, useEditorStore: { getState: () => ({ snapshot: { activeDocument: live } }) } };
     const updateAsset = evaluate('updateAsset', context); const updateLayer = evaluate('updateLayer', { ...context, updateAsset }); return evaluate('onChange', { ...context, updateLayer });
   };
   return { document, map, layer, shape, sibling, callback, apply, notify, inverses, get live() { return live; }, setLive: (next: PixelDocument) => { live = next; } };

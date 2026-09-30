@@ -84,6 +84,17 @@ interface DiscoverySchema {
   type?: string | string[];
 }
 
+function mapObjectCommandFixture(large = false, nested = false) {
+  const document = createPixelDocument('tilemap'); const map = document.pixelAssets[document.activeAssetId]; if (map.type !== 'tilemap') throw new Error('Expected map'); const tileLayer = map.layers[map.layerIds[0]];
+  const shape = { id: 'shape', type: 'rectangle' as const, x: -2, y: 4, width: 12, height: 16, properties: { exact: '入口', flag: false, n: 0 } };
+  const tileObject = { id: 'tile-object', type: 'tile' as const, gid: 0x80000001, x: 3, y: 5, width: 16, height: 16, rotation: 17, name: 'Tile', className: 'Marker', properties: { typed: true } };
+  const layer = { ...structuredClone(tileLayer), id: 'objects', type: 'object' as const, objects: [shape, tileObject] }; delete layer.chunks; map.layers[layer.id] = layer;
+  const group = { ...structuredClone(tileLayer), id: 'group', type: 'group' as const, childIds: nested ? [layer.id] : [] }; delete group.chunks; map.layers[group.id] = group; if (nested) layer.parentId = group.id; map.layerIds.push(...(nested ? [group.id] : [layer.id, group.id]));
+  const source = createPixelSprite('Source', 16, 16); const tileset = createPixelTileset('Tiles', source.id, 16, 16, 1, 1); document.assetIds.push(source.id, tileset.id); document.pixelAssets[source.id] = source; document.pixelAssets[tileset.id] = tileset; map.tilesetIds = [tileset.id];
+  if (large) { map.width = 704; map.height = 704; const bytes = Buffer.alloc(4096); for (let i = 0; i < 1024; i++) bytes.writeUInt32LE(1, i * 4); const data = bytes.toString('base64'); for (let y = 0; y < 22; y++) for (let x = 0; x < 22; x++) tileLayer.chunks![`${x},${y}`] = { x: x * 32, y: y * 32, width: 32, height: 32, data }; }
+  return { document, map, tileLayer, shape, tileObject, layer, group, source };
+}
+
 function findDiscoverySchema(schema: DiscoverySchema | undefined, predicate: (candidate: DiscoverySchema) => boolean): DiscoverySchema | undefined {
   if (!schema) return undefined;
   if (predicate(schema)) return schema;
@@ -293,6 +304,55 @@ describe('authenticated stateful MCP contract', () => {
       expect((await documents.apply({ id: createId('tx'), clientOperationId: createId('op'), documentId: document.id, actor: HUMAN_ACTOR, label: 'Protect object ancestry', createdAt: nowIso(), operations: [protect] })).status).toBe('committed'); const protectedDocument = documents.getDocument(document.id)!;
       expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', { ...request, clientOperationId: 'hidden-objects', operations: [{ ...operation, expectedRevision: observed().revision }], playback: { mode: 'instant', speed: 1 } })).status).toBe('conflict'); expect(documents.getDocument(document.id)).toEqual(protectedDocument);
       const trace = await traces.list(document.id); expect(trace).toHaveLength(7); expect(trace.every((entry) => Buffer.byteLength(JSON.stringify(entry.transaction)) < 2000)).toBe(true);
+    } finally { await documents.flushRecovery(); }
+  });
+
+  for (const large of [true, false]) for (const nested of [false, true]) it.each(['create', 'edit', 'delete'] as const)(`semantic map-object ${large ? 'large capacity' : 'small control'} / ${nested ? 'group' : 'root'} / %s preserves exact authoring and history`, async (action) => {
+    const f = mapObjectCommandFixture(large, nested); const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-object-command-')); temporaryPaths.push(root); const traces = new TransactionTraceStore(join(root, 'traces')); const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test', traces); documents.addDocument(f.document);
+    const host = new McpHost(documents, 'test', join(root, 'port.json')); hosts.push(host); const started = await host.start('map-object-command-token'); const client = await initializeClient(started.url, 'map-object-command-token', 'Map command client'); let sequence = 2;
+    const observed = () => { const document = documents.getDocument(f.document.id)!; if (document.kind !== 'pixel') throw new Error('Expected pixel'); const map = document.pixelAssets[f.map.id]; if (map.type !== 'tilemap') throw new Error('Expected map'); return map; };
+    try {
+      const object = { ...f.shape, id: action === 'create' ? 'new-shape' : f.shape.id, x: 24, properties: { exact: 'changed', flag: true, n: 2 } };
+      const operation = action === 'delete' ? { kind: 'pixel.map-object.delete', mapId: f.map.id, layerId: f.layer.id, objectId: f.shape.id, expectedRevision: f.map.revision } : { kind: 'pixel.map-object.upsert', mapId: f.map.id, layerId: f.layer.id, object, expectedRevision: f.map.revision };
+      const request = { documentId: f.document.id, clientOperationId: 'semantic-object', label: 'Edit shape object', operations: [operation], playback: { mode: 'animated', speed: 4 } };
+      const reply = await callTool(started.url, client.headers, sequence++, 'canvas_apply', request); expect(reply, JSON.stringify(reply)).toMatchObject({ status: 'committed' }); const changed = observed();
+      const objects = action === 'create' ? [...f.layer.objects, object] : action === 'edit' ? [object, f.tileObject] : [f.tileObject]; expect(changed.layers).toEqual({ ...f.map.layers, [f.layer.id]: { ...f.layer, objects } });
+      expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', request)).status).toBe('duplicate');
+      expect((await callTool(started.url, client.headers, sequence++, 'history_manage', { action: 'undo', documentId: f.document.id })).status).toBe('committed'); expect(observed().layers).toEqual(f.map.layers);
+      expect((await callTool(started.url, client.headers, sequence++, 'history_manage', { action: 'redo', documentId: f.document.id })).status).toBe('committed'); expect(observed().layers).toEqual(changed.layers);
+      const trace = await traces.list(f.document.id); expect(trace).toHaveLength(3); if (large) expect(trace.every((entry) => Buffer.byteLength(JSON.stringify(entry.transaction)) < 2000)).toBe(true);
+    } finally { await documents.flushRecovery(); }
+  });
+
+  for (const action of ['upsert', 'delete'] as const) it.each(['hidden layer', 'locked layer', 'hidden group', 'locked group', 'missing parent', 'parent cycle'] as const)(`semantic map-object ${action} refuses %s before canonical mutation`, async (condition) => {
+    const f = mapObjectCommandFixture(false, true); if (condition === 'hidden layer') f.layer.visible = false; if (condition === 'locked layer') f.layer.locked = true; if (condition === 'hidden group') f.group.visible = false; if (condition === 'locked group') f.group.locked = true; if (condition === 'missing parent') f.layer.parentId = 'missing'; if (condition === 'parent cycle') f.group.parentId = f.group.id;
+    const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-object-protection-')); temporaryPaths.push(root); const documents = new DocumentService(new RecoveryJournal(root), 'test'); documents.addDocument(f.document); const host = new McpHost(documents, 'test', join(root, 'port.json')); hosts.push(host); const started = await host.start('object-protection-token'); const client = await initializeClient(started.url, 'object-protection-token', 'Protected object client');
+    const operation = action === 'delete' ? { kind: 'pixel.map-object.delete', mapId: f.map.id, layerId: f.layer.id, objectId: f.shape.id, expectedRevision: f.map.revision } : { kind: 'pixel.map-object.upsert', mapId: f.map.id, layerId: f.layer.id, object: { ...f.shape, x: 24 }, expectedRevision: f.map.revision };
+    const before = documents.getDocument(f.document.id); const reply = await callToolMessage(started.url, client.headers, 2, 'canvas_apply', { documentId: f.document.id, clientOperationId: 'protected-object', label: 'Must remain protected', operations: [operation], playback: { mode: 'instant', speed: 1 } });
+    const after = documents.getDocument(f.document.id);
+    expect(reply.result?.isError, JSON.stringify({ reply: reply.result, beforeRevision: before!.revision, afterRevision: after!.revision })).toBe(true); expect(after).toEqual(before); expect(documents.getCommittedOperationResult(f.document.id, 'protected-object')).toBeUndefined(); await documents.flushRecovery();
+  });
+
+  it.each(['upsert', 'delete'] as const)('semantic map-object %s preserves discovery/revisions and exact retries under human locks', async (action) => {
+    const f = mapObjectCommandFixture(false, true); const root = await mkdtemp(join(tmpdir(), 'aidraw-mcp-object-guards-')); temporaryPaths.push(root); const traces = new TransactionTraceStore(join(root, 'traces')); const documents = new DocumentService(new RecoveryJournal(join(root, 'journal')), 'test', traces); documents.addDocument(f.document);
+    const host = new McpHost(documents, 'test', join(root, 'port.json')); hosts.push(host); const started = await host.start('object-guards-token'); const client = await initializeClient(started.url, 'object-guards-token', 'Object guards client'); let sequence = 2;
+    const observed = () => { const document = documents.getDocument(f.document.id)!; if (document.kind !== 'pixel') throw new Error('Expected pixel'); const map = document.pixelAssets[f.map.id]; if (map.type !== 'tilemap') throw new Error('Expected map'); return map; };
+    const operation = () => action === 'delete' ? { kind: 'pixel.map-object.delete', mapId: f.map.id, layerId: f.layer.id, objectId: f.shape.id, expectedRevision: observed().revision } : { kind: 'pixel.map-object.upsert', mapId: f.map.id, layerId: f.layer.id, object: { ...f.shape, x: 24 }, expectedRevision: observed().revision };
+    try {
+      const help = await callTool(started.url, client.headers, sequence++, 'aidraw_help', { topic: 'operations', operation: `pixel.map-object.${action}` }); const detail = help.operation as { inputSchema: DiscoverySchema; preconditions: string[] }; expect(detail.inputSchema).toMatchObject({ additionalProperties: false, required: expect.arrayContaining(['kind', 'mapId', 'layerId', 'expectedRevision', action === 'upsert' ? 'object' : 'objectId']) }); expect(detail.preconditions.join(' ')).toContain('pixel.tilemap.objects.replace'); expect(detail.preconditions.join(' ')).toContain('acyclic');
+      for (const scope of ['map', 'object layer', 'group', 'tile layer', 'region', 'unrelated asset'] as const) {
+        const id = scope === 'map' ? f.map.id : scope === 'object layer' ? f.layer.id : scope === 'group' ? f.group.id : scope === 'tile layer' ? f.tileLayer.id : f.source.id;
+        const lock = documents.acquireLock(scope === 'region' ? { documentId: f.document.id, region: { kind: 'tile', assetId: f.map.id, x: 0, y: 0, width: 2, height: 2 } } : { documentId: f.document.id, objectIds: [id] }); const before = documents.getDocument(f.document.id); const traceBefore = await traces.list(f.document.id);
+        const request = { documentId: f.document.id, clientOperationId: `${action}:${scope}`, label: 'Guard semantic object edit', operations: [operation()], playback: { mode: 'instant', speed: 1 } };
+        if (scope !== 'unrelated asset') { expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', request)).status).toBe('locked'); expect(documents.getDocument(f.document.id)).toEqual(before); expect(await traces.list(f.document.id)).toEqual(traceBefore); expect(documents.getCommittedOperationResult(f.document.id, request.clientOperationId)).toBeUndefined(); documents.releaseLock(lock.lockId!); }
+        expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', request)).status).toBe('committed'); expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', request)).status).toBe('duplicate');
+        expect((await callTool(started.url, client.headers, sequence++, 'history_manage', { action: 'undo', documentId: f.document.id })).status).toBe('committed'); expect(observed().layers).toEqual(f.map.layers); if (scope === 'unrelated asset') documents.releaseLock(lock.lockId!);
+      }
+      const before = documents.getDocument(f.document.id); const traceBefore = await traces.list(f.document.id);
+      const mixed = await callTool(started.url, client.headers, sequence++, 'canvas_apply', { documentId: f.document.id, clientOperationId: 'mixed-object-budget', label: 'Keep preparation budget', operations: [{ kind: 'document.rename', name: 'Must remain unchanged' }, operation()], playback: { mode: 'instant', speed: 1 } }); expect(mixed).toMatchObject({ status: 'conflict', message: expect.stringContaining('preparation limit') }); expect(documents.getDocument(f.document.id)).toEqual(before);
+      expect((await callTool(started.url, client.headers, sequence++, 'canvas_apply', { documentId: f.document.id, clientOperationId: 'stale-map-object', label: 'Keep stale guard', operations: [{ ...operation(), expectedRevision: observed().revision - 1 }], playback: { mode: 'instant', speed: 1 } })).status).toBe('conflict'); expect(documents.getDocument(f.document.id)).toEqual(before);
+      expect((await callToolMessage(started.url, client.headers, sequence++, 'canvas_apply', { documentId: f.document.id, clientOperationId: 'unsupported-document-field', expectedDocumentRevision: f.document.revision, label: 'Keep tool schema', operations: [operation()], playback: { mode: 'instant', speed: 1 } })).result?.isError).toBe(true); expect(documents.getDocument(f.document.id)).toEqual(before);
+      const invalid = action === 'delete' ? { ...operation(), objectId: 'missing' } : { ...operation(), object: { ...f.shape, type: 'tile' } }; expect((await callToolMessage(started.url, client.headers, sequence++, 'canvas_apply', { documentId: f.document.id, clientOperationId: 'invalid-object', label: 'No invalid edit', operations: [invalid], playback: { mode: 'instant', speed: 1 } })).result?.isError).toBe(true); expect(documents.getDocument(f.document.id)).toEqual(before); expect(await traces.list(f.document.id)).toEqual(traceBefore);
     } finally { await documents.flushRecovery(); }
   });
 

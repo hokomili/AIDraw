@@ -79,7 +79,8 @@ import { TILE_VARIANT_SEED_PROPERTY, chooseTileVariant } from '../common/tile-va
 import { embedPixelLink, packPixelLinks } from '../common/pixel-links';
 import { appendImageCollectionSource, createImageCollectionTileset, removeUnusedImageCollectionSource, replaceImageCollectionSource } from '../common/image-collection-authoring';
 import { planImageCollectionTileIdMove } from '../common/image-collection-tile-move';
-import { planTileObjectCreation } from '../common/tile-object-authoring';
+import { planTileObjectCreation, requireWritableTileObjectLayer } from '../common/tile-object-authoring';
+import { mapObjectReplacementOperation } from '../common/map-object-replacement';
 import { DocumentService } from './document-service';
 import { BatchManager, batchTransactionFingerprint } from './batch-manager';
 import { PlaybackScheduler, PublicMutationDocumentChangedError } from './playback-scheduler';
@@ -1230,10 +1231,20 @@ async function expandAgentCanvasOperation(
     }];
   }
   if (value.kind === 'pixel.map-object.upsert' || value.kind === 'pixel.map-object.delete') {
-    const operation = value.kind === 'pixel.map-object.upsert' ? PixelMapObjectUpsertSchema.parse(value) : PixelMapObjectDeleteSchema.parse(value); if (document.kind !== 'pixel') throw new Error('Map objects require a pixel project.'); const source = document.pixelAssets[operation.mapId]; if (!source || source.type !== 'tilemap') throw new Error(`Tilemap ${operation.mapId} does not exist.`); const layer = source.layers[operation.layerId]; if (!layer || layer.type !== 'object') throw new Error('Map objects require an existing object layer.'); const map = structuredClone(source); const nextLayer = map.layers[operation.layerId]; if (nextLayer.type !== 'object') throw new Error('Map object layer changed unexpectedly.');
-    if (operation.kind === 'pixel.map-object.upsert') { const index = (nextLayer.objects ?? []).findIndex((object) => object.id === operation.object.id); if (index < 0) nextLayer.objects = [...(nextLayer.objects ?? []), operation.object]; else nextLayer.objects = (nextLayer.objects ?? []).map((object, position) => position === index ? operation.object : object); }
-    else { if (!(nextLayer.objects ?? []).some((object) => object.id === operation.objectId)) throw new Error(`Map object ${operation.objectId} does not exist.`); nextLayer.objects = (nextLayer.objects ?? []).filter((object) => object.id !== operation.objectId); }
-    return [{ kind: 'pixel.asset.replace', asset: map, expectedRevision: operation.expectedRevision }];
+    const operation = value.kind === 'pixel.map-object.upsert' ? PixelMapObjectUpsertSchema.parse(value) : PixelMapObjectDeleteSchema.parse(value);
+    if (document.kind !== 'pixel') throw new Error('Map objects require a pixel project.');
+    const map = document.pixelAssets[operation.mapId];
+    if (!Object.hasOwn(document.pixelAssets, operation.mapId) || map.type !== 'tilemap') throw new Error(`Tilemap ${operation.mapId} does not exist.`);
+    const layer = requireWritableTileObjectLayer(map, operation.layerId); let objects;
+    if (operation.kind === 'pixel.map-object.upsert') {
+      const index = (layer.objects ?? []).findIndex((object) => object.id === operation.object.id);
+      objects = index < 0 ? [...(layer.objects ?? []), operation.object] : (layer.objects ?? []).map((object, position) => position === index ? operation.object : object);
+    } else {
+      if (!(layer.objects ?? []).some((object) => object.id === operation.objectId)) throw new Error(`Map object ${operation.objectId} does not exist.`);
+      objects = (layer.objects ?? []).filter((object) => object.id !== operation.objectId);
+    }
+    // Keep the caller's guard; planning against the current map must not rebase a stale intent.
+    return [{ ...mapObjectReplacementOperation(map, operation.layerId, objects), expectedRevision: operation.expectedRevision }];
   }
   if (value.kind === 'pixel.tileset-collision.upsert' || value.kind === 'pixel.tileset-collision.delete') {
     const operation = value.kind === 'pixel.tileset-collision.upsert' ? PixelTilesetCollisionUpsertSchema.parse(value) : PixelTilesetCollisionDeleteSchema.parse(value); if (document.kind !== 'pixel') throw new Error('Tileset collisions require a pixel project.'); const source = document.pixelAssets[operation.tilesetId]; if (!source || source.type !== 'tileset') throw new Error(`Tileset ${operation.tilesetId} does not exist.`); if (operation.tileId >= source.columns * source.rows) throw new Error(`Tile ${operation.tileId} falls outside the tileset slice.`); const tileset = structuredClone(source); const tile = tileset.tiles[operation.tileId] ?? { id: operation.tileId, sourceX: tileset.margin + operation.tileId % tileset.columns * (tileset.tileWidth + tileset.spacing), sourceY: tileset.margin + Math.floor(operation.tileId / tileset.columns) * (tileset.tileHeight + tileset.spacing), probability: 1, animation: [], collisions: [], properties: {} };
