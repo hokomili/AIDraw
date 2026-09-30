@@ -1147,8 +1147,8 @@ export class DocumentService extends EventEmitter {
       if (sprite?.type === 'sprite' && lock.objectIds?.some(id => Object.hasOwn(sprite.layers, id) || Object.hasOwn(sprite.frames, id) || Object.hasOwn(sprite.cels, id))) return true;
     }
     if (operation.kind === 'pixel.layer.metadata.replace' && (lock.objectIds?.includes(operation.assetId) || lock.objectIds?.includes(operation.layerId) || lock.region?.assetId === operation.assetId)) return true;
-    if (operation.kind === 'pixel.layer.move' || operation.kind === 'pixel.layer.add' || operation.kind === 'pixel.layer.delete' || operation.kind === 'pixel.tilemap.objects.replace' || operation.kind === 'pixel.tilemap.properties.replace') {
-      const assetId = operation.kind === 'pixel.tilemap.objects.replace' || operation.kind === 'pixel.tilemap.properties.replace' ? operation.mapId : operation.assetId;
+    if (operation.kind === 'pixel.layer.move' || operation.kind === 'pixel.layer.add' || operation.kind === 'pixel.layer.delete' || operation.kind === 'pixel.tilemap.objects.replace' || operation.kind === 'pixel.tilemap.properties.replace' || operation.kind === 'pixel.tilemap.geometry.replace') {
+      const assetId = operation.kind === 'pixel.tilemap.objects.replace' || operation.kind === 'pixel.tilemap.properties.replace' || operation.kind === 'pixel.tilemap.geometry.replace' ? operation.mapId : operation.assetId;
       if (lock.objectIds?.includes(assetId) || lock.region?.assetId === assetId) return true;
       const current = this.documents.get(lock.documentId);
       const asset = current?.kind === 'pixel' ? current.pixelAssets[assetId] : undefined;

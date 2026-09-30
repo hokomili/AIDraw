@@ -348,6 +348,10 @@ const scenarios = {
     const document = createPixelDocument('tilemap'); const map = document.pixelAssets[document.activeAssetId]; if (map.type !== 'tilemap') throw new Error('Expected map');
     return { document, operation: { kind: 'pixel.tilemap.properties.replace', mapId: map.id, properties: { numericText: '00123', speed: 2.5, enabled: false }, expectedRevision: map.revision } };
   },
+  'pixel.tilemap.geometry.replace': () => {
+    const document = createPixelDocument('tilemap'); const map = document.pixelAssets[document.activeAssetId]; if (map.type !== 'tilemap') throw new Error('Expected map');
+    return { document, operation: { kind: 'pixel.tilemap.geometry.replace', mapId: map.id, changes: { width: 13, tileHeight: 24 }, expectedRevision: map.revision } };
+  },
   'pixel.asset.add': () => ({ document: createPixelDocument('project'), operation: { kind: 'pixel.asset.add', asset: createPixelTilemap('Added map'), index: 0 } }),
   'pixel.asset.replace': () => {
     const { document, sprite } = spriteDocument();

@@ -1,5 +1,7 @@
 # AIDraw
 
+Map width, height and tile-size controls use compact geometry transactions, preserving stored artwork through resize and Undo/Redo on large maps.
+
 Map-level custom properties use compact transactions, preserving exact keys and string/number/boolean values through Undo/Redo without resending tile artwork.
 
 Foreground RGB edits of a frame palette override use compact transactions on sprites and atlas tilesets, preserving existing opacity and Undo/Redo without resending artwork.

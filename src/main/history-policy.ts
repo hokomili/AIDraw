@@ -216,6 +216,7 @@ function addOperationTargets(document: AIDrawDocument, operation: CanvasOperatio
       return;
     case 'pixel.tilemap.objects.replace':
     case 'pixel.tilemap.properties.replace':
+    case 'pixel.tilemap.geometry.replace':
       add(targets, `pixel:asset:${operation.mapId}`);
       return;
     case 'pixel.frame.move':

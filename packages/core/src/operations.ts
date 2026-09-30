@@ -12,6 +12,7 @@ import type {
   PixelCel,
   PixelFrame,
   PixelLayer,
+  PixelTilemap,
   TilemapLayer,
   PixelAsset,
   PixelDocument,
@@ -56,6 +57,8 @@ export interface PixelSpriteDependencyGuard {
   height: number;
 }
 
+export type PixelTilemapGeometryChanges = Partial<Pick<PixelTilemap, 'width' | 'height' | 'tileWidth' | 'tileHeight'>>;
+
 export type CanvasOperation =
   | { kind: 'document.rename'; name: string }
   | { kind: 'illustration.artboard.replace'; artboard: IllustrationDocument['artboard']; expectedRevision?: number }
@@ -99,6 +102,7 @@ export type CanvasOperation =
   | { kind: 'pixel.layer.delete'; assetId: Id; layerId: Id; expectedRevision: number }
   | { kind: 'pixel.tilemap.objects.replace'; mapId: Id; layerId: Id; objects: MapObject[]; expectedRevision: number }
   | { kind: 'pixel.tilemap.properties.replace'; mapId: Id; properties: Record<string, string | number | boolean>; expectedRevision: number }
+  | { kind: 'pixel.tilemap.geometry.replace'; mapId: Id; changes: PixelTilemapGeometryChanges; expectedRevision: number }
   | { kind: 'pixel.cels.content.replace'; spriteId: Id; cels: PixelCelContentChange[]; expectedRevision: number }
   | { kind: 'pixel.frames.timing.replace'; spriteId: Id; frames: Array<{ frameId: Id; durationMs: number }>; expectedRevision?: number }
   | { kind: 'pixel.frame.delete'; spriteId: Id; frameId: Id; expectedRevision?: number }

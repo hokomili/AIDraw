@@ -267,6 +267,7 @@ import { requireWritableTileObject, TILE_OBJECT_ALIGNMENT_OPTIONS } from "../com
 import { mapObjectLayerWriteError } from "./map-object-editing";
 import { mapObjectReplacementOperation } from "../common/map-object-replacement";
 import { mapPropertyReplacementOperation } from "../common/map-property-replacement";
+import { mapGeometryReplacementOperation } from "../common/map-geometry-replacement";
 import { MapObjectTypeSelect } from "./components/MapObjectTypeSelect";
 import {
   MAX_INSPECTOR_EXPANDED_WIDTH,
@@ -4421,10 +4422,10 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
       ><div className="tilemap-settings">
         <div className="section-heading"><span>Map geometry</span><small>{asset.infinite ? "Sparse infinite chunks" : "Finite bounds"}</small></div>
         <div className="tilemap-setting-grid">
-          <label className="field"><span>Width</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "width"])} aria-label="Map width" min={1} max={1048576} integer value={asset.width} onCommit={(width) => updateAsset({ ...asset, width }, "Resize tilemap width")} /></label>
-          <label className="field"><span>Height</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "height"])} aria-label="Map height" min={1} max={1048576} integer value={asset.height} onCommit={(height) => updateAsset({ ...asset, height }, "Resize tilemap height")} /></label>
-          <label className="field"><span>Tile width</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "tileWidth"])} aria-label="Map tile width" min={1} max={1024} integer value={asset.tileWidth} onCommit={(tileWidth) => updateAsset({ ...asset, tileWidth }, "Change map tile width")} /></label>
-          <label className="field"><span>Tile height</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "tileHeight"])} aria-label="Map tile height" min={1} max={1024} integer value={asset.tileHeight} onCommit={(tileHeight) => updateAsset({ ...asset, tileHeight }, "Change map tile height")} /></label>
+          <label className="field"><span>Width</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "width"])} aria-label="Map width" min={1} max={1048576} integer value={asset.width} onCommit={(width) => apply("Resize tilemap width", [mapGeometryReplacementOperation(asset, { width })], document.id, document.revision)} /></label>
+          <label className="field"><span>Height</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "height"])} aria-label="Map height" min={1} max={1048576} integer value={asset.height} onCommit={(height) => apply("Resize tilemap height", [mapGeometryReplacementOperation(asset, { height })], document.id, document.revision)} /></label>
+          <label className="field"><span>Tile width</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "tileWidth"])} aria-label="Map tile width" min={1} max={1024} integer value={asset.tileWidth} onCommit={(tileWidth) => apply("Change map tile width", [mapGeometryReplacementOperation(asset, { tileWidth })], document.id, document.revision)} /></label>
+          <label className="field"><span>Tile height</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "tileHeight"])} aria-label="Map tile height" min={1} max={1024} integer value={asset.tileHeight} onCommit={(tileHeight) => apply("Change map tile height", [mapGeometryReplacementOperation(asset, { tileHeight })], document.id, document.revision)} /></label>
           <label className="field"><span>Orientation</span><select value={asset.orientation} onChange={(event) => updateMapMode({ ...asset, orientation: event.target.value as typeof asset.orientation }, "Change map orientation")}><option value="orthogonal">Orthogonal</option><option value="isometric">Isometric</option></select></label>
           <TilemapStorageChoice
             context="existing"

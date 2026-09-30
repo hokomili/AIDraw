@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ConfirmedNumberInput } from '../../src/renderer/components/ConfirmedNumberInput';
 import { ConfirmedTextInput } from '../../src/renderer/components/ConfirmedTextInput';
 import { TILE_VARIANT_GROUP_PROPERTY } from '../../src/common/tile-variants';
+import { mapGeometryReplacementOperation } from '../../src/common/map-geometry-replacement';
 
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[] }));
 vi.mock('react', async (original) => ({
@@ -30,9 +31,10 @@ const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.ur
 const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 function field(label: string, context: Record<string, unknown>, component?: string) {
   let expression = '';
+  const mapGeometryLabel = component === 'PixelLayers' ? ({ Width: 'Map width', Height: 'Map height', 'Tile width': 'Map tile width', 'Tile height': 'Map tile height' } as Record<string, string>)[label] : undefined;
   const visit = (node: ts.Node) => {
     if (ts.isJsxElement(node) && node.openingElement.tagName.getText(parsed) === 'label' && node.getText(parsed).includes(`<span>${label}</span>`)) {
-      const input = node.children.find(ts.isJsxSelfClosingElement); if (input) expression = input.getText(parsed);
+      const input = node.children.find(ts.isJsxSelfClosingElement); if (input && (!mapGeometryLabel || input.getText(parsed).includes(`aria-label="${mapGeometryLabel}"`))) expression = input.getText(parsed);
     }
     ts.forEachChild(node, visit);
   }; visit(component ? parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === component)! : parsed); expect(expression).not.toBe('');
@@ -75,15 +77,15 @@ describe('pixel map setup and layer metadata drafts', () => {
   function mapFixture(label: string) {
     let resolve!: (value: boolean) => void;
     const commit = vi.fn(() => new Promise<boolean>((done) => { resolve = done; }));
-    const context = { document: { id: 'doc' }, asset: { id: 'map', width: 32, height: 16, tileWidth: 16, tileHeight: 16, name: 'Map' }, selectedLayer: { id: 'layer', name: 'Layer', parallaxX: 1, parallaxY: 1 }, updateAsset: commit, updateLayer: commit };
+    const context = { document: { id: 'doc', revision: 3 }, asset: { id: 'map', revision: 2, width: 32, height: 16, tileWidth: 16, tileHeight: 16, name: 'Map' }, selectedLayer: { id: 'layer', name: 'Layer', parallaxX: 1, parallaxY: 1 }, updateAsset: commit, updateLayer: commit, apply: commit, mapGeometryReplacementOperation };
     const render = () => { hooks.cursor = 0; const control = field(label, context, 'PixelLayers'); const tree = typeof control.type === 'function' ? (control.type as (props: any) => ReactElement<any>)(control.props) : control; const elements = descendants(tree); return { control, input: elements.find((element) => element.type === 'input')!.props, error: elements.find((element) => element.props.role === 'alert')?.props.children }; };
     return { context, commit, render, resolve: (value: boolean) => resolve(value) };
   }
 
-  it.each([['Width', 'width', 'Resize tilemap width'], ['Height', 'height', 'Resize tilemap height'], ['Tile width', 'tileWidth', 'Change map tile width'], ['Tile height', 'tileHeight', 'Change map tile height']])('keeps an empty %s local and binds a complete resize to its original map', async (label, property, action) => {
+  it.each([['Width', 'width', 'Resize tilemap width'], ['Height', 'height', 'Resize tilemap height'], ['Tile width', 'tileWidth', 'Change map tile width'], ['Tile height', 'tileHeight', 'Change map tile height']])('keeps an empty %s local and binds compact geometry to its original map', async (label, property, action) => {
     const f = mapFixture(label); f.render().input.onChange?.({ currentTarget: { value: '' } }); f.render().input.onBlur({ target: { value: '' } }); expect(f.commit).not.toHaveBeenCalled();
     const original = f.context.asset; f.render().input.onChange({ currentTarget: { value: '127.8' } }); f.context.asset = { ...original, name: 'Newer' }; f.render().input.onBlur();
-    expect(f.commit).toHaveBeenCalledExactlyOnceWith({ ...original, [property]: 128 }, action); f.resolve(false); await flush(); expect(f.render().input.value).toBe('127.8'); expect(f.render().error).toMatch(/retained/i);
+    expect(f.commit).toHaveBeenCalledExactlyOnceWith(action, [{ kind: 'pixel.tilemap.geometry.replace', mapId: original.id, changes: { [property]: 128 }, expectedRevision: original.revision }], f.context.document.id, f.context.document.revision); f.resolve(false); await flush(); expect(f.render().input.value).toBe('127.8'); expect(f.render().error).toMatch(/retained/i);
   });
 
   it.each([['Parallax X', 'parallaxX'], ['Parallax Y', 'parallaxY']])('submits a complete signed %s fraction after typing finishes', async (label, property) => {

@@ -49,6 +49,7 @@ const OperationKindSchema = z.enum([
   'pixel.layer.delete',
   'pixel.tilemap.objects.replace',
   'pixel.tilemap.properties.replace',
+  'pixel.tilemap.geometry.replace',
   'pixel.cels.content.replace',
   'pixel.frames.timing.replace',
   'pixel.frame.delete',
@@ -1080,6 +1081,13 @@ const PixelTilemapInputSchema = z.object({
 }).strict().superRefine((tilemap, context) => {
   tilemap.layerIds.forEach((id, index) => { if (!tilemap.layers[id]) context.addIssue({ code: 'custom', path: ['layerIds', index], message: `Tilemap layer ${id} is missing` }); });
 });
+export const PixelTilemapGeometryChangesInputSchema = z.object({
+  width: PixelTilemapInputSchema.shape.width.optional(),
+  height: PixelTilemapInputSchema.shape.height.optional(),
+  tileWidth: PixelTilemapInputSchema.shape.tileWidth.optional(),
+  tileHeight: PixelTilemapInputSchema.shape.tileHeight.optional(),
+}).strict().refine((changes) => Object.keys(changes).length > 0 && Object.values(changes).every(value => value !== undefined), 'Supply one or more defined map geometry fields').meta({ minProperties: 1 });
+
 const CanonicalPixelAssetInputSchema = z.discriminatedUnion('type', [PixelSpriteInputSchema, PixelTilesetInputSchema, PixelTilemapInputSchema]);
 const PixelAssetInputSchema = CanonicalPixelAssetInputSchema.superRefine((asset, context) => {
   if (asset.type === 'sprite' || asset.type === 'tilemap') {
@@ -1216,6 +1224,7 @@ const TargetedOperationSchemas: Record<z.infer<typeof OperationKindSchema>, z.Zo
   'pixel.layer.delete': z.object({ kind: z.literal('pixel.layer.delete'), assetId: IdSchema, layerId: IdSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.tilemap.objects.replace': z.object({ kind: z.literal('pixel.tilemap.objects.replace'), mapId: IdSchema, layerId: IdSchema, objects: MapObjectsInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.tilemap.properties.replace': z.object({ kind: z.literal('pixel.tilemap.properties.replace'), mapId: IdSchema, properties: PropertiesInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
+  'pixel.tilemap.geometry.replace': z.object({ kind: z.literal('pixel.tilemap.geometry.replace'), mapId: IdSchema, changes: PixelTilemapGeometryChangesInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.cels.content.replace': z.object({ kind: z.literal('pixel.cels.content.replace'), spriteId: IdSchema, cels: PixelCelContentsInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.frames.timing.replace': z.object({
     kind: z.literal('pixel.frames.timing.replace'),
