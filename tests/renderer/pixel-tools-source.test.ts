@@ -10,7 +10,8 @@ describe('pixel tool renderer wiring', () => {
     expect(edit).toContain('const action = beginSelectionAction()');
     expect(edit).toContain('runCurrentPixelLockAction(');
     expect(edit).toContain('() => selectionActionCurrent(action)');
-    expect(edit).toContain('expectedRevision: tilemap.revision }], action.context.documentRevision)');
+    expect(edit).toContain('const operation = mapObjectReplacementOperation(tilemap, layerId, objects)');
+    expect(edit).toContain('applyGuarded(label, [operation], action.context.documentRevision)');
     expect(edit).toContain('window.aidraw.releaseHumanLock(lockId)');
     expect(source.includes("editMapPoint(hit.layer.id, deleteMapObjectPoint(hit.object, pointIndex), 'Delete map object point')")).toBe(true);
     expect(source.includes("editMapPoint(hit.layer.id, insertMapObjectPoint(hit.object, nearest.segmentIndex, nearest.point), 'Insert map object point')")).toBe(true);
@@ -137,7 +138,7 @@ describe('pixel tool renderer wiring', () => {
   it('manages one observed document font and glyph through current-state library transactions', async () => {
     const source = await readFile(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
     const start = source.indexOf('const createBitmapFont = async');
-    const end = source.indexOf('const changeFrameDuration = async', start);
+    const end = source.indexOf('const changeFrameProperties = async', start);
     const lifecycle = source.slice(start, end);
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);
@@ -148,7 +149,9 @@ describe('pixel tool renderer wiring', () => {
     expect(source).toContain('onManageFonts');
     const textDialog = await readFile(new URL('../../src/renderer/components/BitmapTextDialog.tsx', import.meta.url), 'utf8');
     expect(textDialog).toContain('The selected font has no mapped ink for this text. Use Glyph or Glyph sheet to add characters.');
-    expect(source).toContain('resolveBitmapFontId(document.bitmapFonts, bitmapFontId)');
+    const choice = await readFile(new URL('../../src/renderer/use-bitmap-font-choice.ts', import.meta.url), 'utf8');
+    expect(source).toContain('useBitmapFontChoice(document.id, document.bitmapFonts, fontLibraryOpeningRef)');
+    expect(choice).toContain('resolveBitmapFontId(fonts, fontId)');
     expect(source).toContain('useEditorStore.getState().snapshot?.activeDocument');
     expect(lifecycle).toContain("createEmptyBitmapFont(current.bitmapFonts, { id: createId('bitmap-font'), ...request })");
     expect(lifecycle).toContain('deleteBitmapFont(current.bitmapFonts, request.expectedFont)');
@@ -158,7 +161,9 @@ describe('pixel tool renderer wiring', () => {
     expect(lifecycle.match(/const current = currentBitmapDocument\(\);/gu)).toHaveLength(5);
     expect(lifecycle.match(/\], current\.revision\)/gu)).toHaveLength(5);
     expect(source).toContain('key={fontLibraryOpen}');
-    expect(lifecycle.match(/fontLibraryOpeningRef\.current === fontLibraryOpen/gu)).toHaveLength(2);
+    expect(lifecycle).toContain('beginBitmapFontCreation(fontLibraryOpen)');
+    expect(lifecycle).toContain('selectCreatedFont(creation.font.id)');
+    expect(lifecycle.match(/fontLibraryOpeningRef\.current === fontLibraryOpen/gu)).toHaveLength(1);
     expect(lifecycle).not.toContain('setBitmapFontId(renamed.font.id)');
     expect(source).toContain('pixelLibraryEditDocumentRevision(document, operations)');
     expect(lifecycle).toContain("apply('Create bitmap font', [{ kind: 'pixel.bitmap-fonts.replace'");
@@ -187,10 +192,10 @@ describe('pixel tool renderer wiring', () => {
 
   it('publishes private plus standard-PNG sprite selections while retaining the project-local tile clipboard fail closed', async () => {
     const source = await readFile(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
-    expect(source).toContain("type LocalSelectionClipboard = { kind: 'tile'");
+    expect(source).toContain('let localSelectionClipboard: TileSelectionClipboard | undefined');
     expect(source.match(/localSelectionClipboard\s*=/gu)).toHaveLength(1); // the tile-only copy assignment
     expect(source).toContain('await window.aidraw.writePixelSelectionClipboard(fragment)');
-    expect(source).toContain('const activePalette = sprite.paletteOverrides[activeFrameId] ?? document.palette');
+    expect(source).toContain('const activePalette = pixelFramePaletteOverride(sprite, activeFrameId) ?? document.palette');
     expect(source).toContain('palette: activePalette.map((entry) => entry.color)');
     expect(source).toContain("if (await copyLocalSelection() && selectionActionCurrent(action)) await deleteSelection(action)");
     expect(source).toContain("window.addEventListener('focus', refreshClipboardAvailability)");

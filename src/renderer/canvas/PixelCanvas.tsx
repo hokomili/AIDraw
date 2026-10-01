@@ -56,7 +56,6 @@ import {
   readPixel,
   readTileAt,
   replacePixelRegion,
-  resolveBitmapFontId,
   renameBitmapFont,
   resolveTilesetForGid,
   tilesetHasLocalId,
@@ -113,6 +112,7 @@ import { TileVariantSeedControl } from '../components/TileVariantSeedControl';
 import { collectReplayMasks, replayPointKey, replayTileLayerKey } from '../replay';
 import { EditorDialog, EntryDialog } from '../components/EditorDialog';
 import { BitmapTextDialog, type BitmapTextRequest } from '../components/BitmapTextDialog';
+import { useBitmapFontChoice } from '../use-bitmap-font-choice';
 import { bresenham } from './geometry';
 import { clientPointToIsometricTile, clientPointToOrthogonalTile, clientPointToPixel, clientPointToTilemapObjectAnchor } from './pixel-coordinates';
 import { pixelSelectionBounds, transformPixelSelection, type PixelSelectionTransform } from '../../common/pixel-selection';
@@ -306,8 +306,11 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const [selectionScaleOpen, setSelectionScaleOpen, selectionScaleOpeningRef] = usePointerState<SelectionScaleOpening | undefined>(undefined);
   const [glyphMapperOpen, setGlyphMapperOpen] = useState<string>();
   const [glyphSheetMapperOpen, setGlyphSheetMapperOpen] = useState<string>();
-  const [fontLibraryOpen, setFontLibraryOpen, fontLibraryOpeningRef] = usePointerState<string | undefined>(undefined);
-  const [bitmapFontId, setBitmapFontId] = useState(document.bitmapFonts[0]?.id ?? '');
+  const [fontLibraryOpen, updateFontLibraryOpen, fontLibraryOpeningRef] = usePointerState<string | undefined>(undefined);
+  const { selectedFontId: selectedBitmapFontId, selectFont: setBitmapFontId, openingChanged: fontLibraryOpeningChanged, beginCreation: beginBitmapFontCreation } = useBitmapFontChoice(document.id, document.bitmapFonts, fontLibraryOpeningRef);
+  const setFontLibraryOpen = useCallback((opening: string | undefined) => {
+    fontLibraryOpeningChanged(opening); updateFontLibraryOpen(opening);
+  }, [fontLibraryOpeningChanged, updateFontLibraryOpen]);
   const [clipboardAvailable, setClipboardAvailable] = useState(Boolean(localSelectionClipboard));
   const [mapObjectGesture, setMapObjectGesture, mapObjectGestureRef] = usePointerState<MapObjectGesture | undefined>(undefined);
   const [stampPreview, setStampPreview, stampPreviewRef] = usePointerState<Array<PixelPoint & { index: number }>>([]);
@@ -462,7 +465,6 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const tagDraft = tagDraftScopeCurrent && tagDraftTargetExists ? tagDraftState?.draft : undefined;
   const activeFrameIndex = sprite?.frameIds.indexOf(activeFrameId ?? '') ?? -1;
   const animationTagMemberships = useMemo(() => animationTagMembershipsForFrames(animationTagSpans, sprite?.frameIds.length ?? 0), [animationTagSpans, sprite?.frameIds.length]);
-  const selectedBitmapFontId = resolveBitmapFontId(document.bitmapFonts, bitmapFontId);
   const selectedGlyphCapture = useMemo<{ capture?: BitmapGlyphCapture; error?: string }>(() => {
     if (!glyphMapperOpen || !sprite || !activeFrameId || !selection.length) return {};
     try { return { capture: captureBitmapGlyph(selection, compositePixelReader(sprite, activeFrameId)) }; }
@@ -558,10 +560,6 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       void releasePendingPixelLocks(pendingLocks, (lockId) => window.aidraw.releaseHumanLock(lockId));
     };
   }, [lockPromiseRef, mapObjectGestureRef]);
-
-  useEffect(() => {
-    if (selectedBitmapFontId && selectedBitmapFontId !== bitmapFontId) setBitmapFontId(selectedBitmapFontId);
-  }, [bitmapFontId, selectedBitmapFontId]);
 
   useEffect(() => {
     if (tilemap) { setClipboardAvailable(Boolean(localSelectionClipboard)); return; }
@@ -2278,9 +2276,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const createBitmapFont = async (request: { name: string; lineHeight: number }): Promise<boolean> => {
     const current = currentBitmapDocument();
     const creation = createEmptyBitmapFont(current.bitmapFonts, { id: createId('bitmap-font'), ...request });
+    const selectCreatedFont = beginBitmapFontCreation(fontLibraryOpen);
     const applied = await apply('Create bitmap font', [{ kind: 'pixel.bitmap-fonts.replace', fonts: creation.fonts }], current.revision);
     if (applied) {
-      if (fontLibraryOpen && fontLibraryOpeningRef.current === fontLibraryOpen) setBitmapFontId(creation.font.id);
+      selectCreatedFont(creation.font.id);
       notify(`Created empty bitmap font ${creation.font.name}. Map characters with Glyph or Glyph sheet before painting text.`, 'success');
     }
     return applied;
