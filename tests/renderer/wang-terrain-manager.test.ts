@@ -114,7 +114,7 @@ describe('Wang terrain set and color manager', () => {
       onRename: (name) => { events.push(['rename', name]); return true; },
       onChangeType: (type) => events.push(['type', type]),
       onChangeColor: (index, patch, label) => { events.push(['color', index, patch, label]); return true; },
-      onDeleteColor: (id) => events.push(['delete', id]),
+      onDeleteColor: (id, button) => events.push(['delete', id, button]),
     });
     const controls = descendantElements(editor).filter((element) => element.type === 'input' || element.type === 'select' || element.type === 'button' || typeof (element.props as Record<string, unknown>).onCommit === 'function') as Array<ReactElement<Record<string, unknown>>>;
     expect(controls).toHaveLength(10);
@@ -126,14 +126,15 @@ describe('Wang terrain set and color manager', () => {
     (byLabel('Wang color 7 value').props.onChange as (event: { currentTarget: { value: string } }) => void)({ currentTarget: { value: '#abcdef' } });
     (byLabel('Wang color 7 name').props.onCommit as (value: string) => void)('New color name');
     (byLabel('Wang color 7 probability').props.onCommit as (value: number) => void)(0);
-    (byLabel(`Delete Wang color ${longColorName}, ID 7`).props.onClick as () => void)();
+    const deleteButton = {} as HTMLButtonElement;
+    (byLabel(`Delete Wang color ${longColorName}, ID 7`).props.onClick as (event: { currentTarget: HTMLButtonElement }) => void)({ currentTarget: deleteButton });
     expect(events).toEqual([
       ['rename', 'Renamed set'],
       ['type', 'corner'],
       ['color', 0, { color: '#abcdefff' }, 'Change Wang color'],
       ['color', 0, { name: 'New color name' }, 'Rename Wang color'],
       ['color', 0, { probability: 0 }, 'Change Wang probability'],
-      ['delete', 7],
+      ['delete', 7, deleteButton],
     ]);
     expect(sets).toEqual(canonicalBefore);
   });
@@ -167,7 +168,8 @@ describe('Wang terrain set and color manager', () => {
     expect(app.includes('Add Wang color to set ${activeWangSet.name}, ID ${activeWangSet.id}')).toBe(true);
     expect(app).toContain('`Delete Wang terrain set ${activeWangSet.name}, ID ${activeWangSet.id}`');
     expect(app).toContain('replaceWang(upsertWangSet(tileset, nextSet), label)');
-    expect(app).toContain('replaceWang(deleteWangColor(tileset, activeWangSet.id, colorId), "Delete Wang color")');
+    expect(app).toContain('onDeleteColor={deleteWangColorAction}');
+    expect(app).toContain('replaceWang(deleteWangColor(tileset, activeWangSet.id, colorId), "Delete Wang color", focus ?? (() => {}))');
     expect(app).toContain('tilesetWangReplacementOperation(tileset, next.wangSets)');
     expect(app).toContain('return onConfirmed ? runTilesetAction(commit, onConfirmed) : commit();');
     expect(app).toContain('planImageCollectionWangMutation(active, tileset, next)');

@@ -12,6 +12,7 @@ import { useJobApproval } from "./use-job-approval";
 import { useSourceDrag } from "./use-source-drag";
 import { useLayerListFocus, useRowListFocus } from "./use-layer-list-focus";
 import { useMapObjectDeletionFocus } from "./use-map-object-deletion-focus";
+import { useWangColorDeletionFocus } from "./use-wang-color-deletion-focus";
 import { applyPaletteSelectionEdit } from "./palette-selection-action";
 import { paletteSelectionIndex } from "../common/palette-selection-index";
 import { colorWithRgb, paletteColorWithRgb } from "../common/palette-color";
@@ -4717,6 +4718,9 @@ function TilesetPanel({
     } finally { unsubscribe(); lifetime.retire = undefined; lifetime.pending = false; if (lifetime.mounted) setTilesetActionPending(false); }
   };
   const imageCollection = !tileset.spriteAssetId;
+  const activeWangSet = tileset.wangSets.find((set) => set.id === selectedWangSetId) ?? tileset.wangSets[0];
+  const addWangColorButton = useRef<HTMLButtonElement>(null);
+  const prepareWangColorDeletionFocus = useWangColorDeletionFocus(document, tileset, activeWangSet, addWangColorButton, tilesetActionLifetime);
   const collectionTileIds = imageCollection ? imageCollectionTileIds(tileset) : undefined;
   const tileCount = imageCollection ? collectionTileIds?.length ?? 0 : tileset.columns * tileset.rows;
   const effectiveSelectedTileId = collectionTileIds
@@ -5095,7 +5099,6 @@ function TilesetPanel({
     } as (typeof selectedTile)["collisions"][number];
     void updateTile({ collisions: [...selectedTile.collisions, shape] }, "Add tile collision", () => setSelectedCollisionIds([shape.id]));
   };
-  const activeWangSet = tileset.wangSets.find((set) => set.id === selectedWangSetId) ?? tileset.wangSets[0];
   const activeTileWangId: WangSet["tiles"][number]["wangId"] = activeWangSet?.tiles.find((tile) => tile.tileId === effectiveSelectedTileId)?.wangId
     ?? [0, 0, 0, 0, 0, 0, 0, 0];
   const updateWangSet = (nextSet: WangSet, label: string) => {
@@ -5119,6 +5122,12 @@ function TilesetPanel({
       ...activeWangSet,
       colors: activeWangSet.colors.map((entry, index) => index === colorIndex ? { ...entry, ...patch } : entry),
     }, label);
+  };
+  const deleteWangColorAction = async (colorId: number, button: HTMLButtonElement) => {
+    if (!activeWangSet || tilesetActionLifetime.current.pending) return false;
+    const focus = prepareWangColorDeletionFocus(colorId, button);
+    try { return await replaceWang(deleteWangColor(tileset, activeWangSet.id, colorId), "Delete Wang color", focus ?? (() => {})); }
+    finally { focus?.dispose(); }
   };
   const assignWangSlot = (slot: WangSignatureSlotIndex, colorId: number) => {
     if (!activeWangSet) return;
@@ -5187,7 +5196,7 @@ function TilesetPanel({
       <WangTerrainSetList sets={tileset.wangSets} activeSetId={activeWangSet?.id} onSelect={setSelectedWangSetId} />
       <div className="tileset-actions">
         <button aria-disabled={tilesetActionPending} onClick={addTerrain}>+ Terrain</button>
-        <button aria-label={activeWangSet ? `Add Wang color to set ${activeWangSet.name}, ID ${activeWangSet.id}${activeWangSet.colors.length >= 255 ? "; 255-color limit reached" : ""}` : "Add Wang color; no terrain set selected"} aria-disabled={!activeWangSet || activeWangSet.colors.length >= 255} onClick={() => { if (!activeWangSet || activeWangSet.colors.length >= 255) return; addWangColor(); }}>+ Color</button>
+        <button ref={addWangColorButton} aria-label={activeWangSet ? `Add Wang color to set ${activeWangSet.name}, ID ${activeWangSet.id}${activeWangSet.colors.length >= 255 ? "; 255-color limit reached" : ""}` : "Add Wang color; no terrain set selected"} aria-disabled={!activeWangSet || activeWangSet.colors.length >= 255} onClick={() => { if (!activeWangSet || activeWangSet.colors.length >= 255) return; addWangColor(); }}>+ Color</button>
         <button aria-label={activeWangSet ? `Delete Wang terrain set ${activeWangSet.name}, ID ${activeWangSet.id}` : "Delete Wang terrain; no set selected"} aria-disabled={!activeWangSet || tilesetActionPending} onClick={() => { if (!activeWangSet || tilesetActionLifetime.current.pending) return; void replaceWang(deleteWangSet(tileset, activeWangSet.id), "Delete Wang terrain", () => setSelectedWangSetId(undefined)); }}>Delete terrain</button>
       </div>
       {activeWangSet && <WangTerrainSetEditor
@@ -5196,7 +5205,8 @@ function TilesetPanel({
         onRename={(name) => updateWangSet({ ...activeWangSet, name }, "Rename Wang set")}
         onChangeType={(type) => updateWangSet({ ...activeWangSet, type }, "Change Wang set mode")}
         onChangeColor={updateWangColor}
-        onDeleteColor={(colorId) => replaceWang(deleteWangColor(tileset, activeWangSet.id, colorId), "Delete Wang color")}
+        onDeleteColor={deleteWangColorAction}
+        pending={tilesetActionPending}
       >
         <WangSignatureEditor
           tileId={effectiveSelectedTileId}

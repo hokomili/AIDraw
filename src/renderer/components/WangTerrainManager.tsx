@@ -21,7 +21,8 @@ interface WangTerrainSetEditorProps {
     patch: Partial<Pick<WangSet["colors"][number], "color" | "name" | "probability">>,
     label: string,
   ) => Promise<boolean> | boolean | undefined;
-  onDeleteColor: (colorId: number) => void;
+  onDeleteColor: (colorId: number, button: HTMLButtonElement) => void;
+  pending?: boolean;
 }
 
 function wangSetTypeLabel(type: WangSet["type"]): string {
@@ -67,6 +68,7 @@ export function WangTerrainSetEditor({
   onChangeType,
   onChangeColor,
   onDeleteColor,
+  pending = false,
 }: WangTerrainSetEditorProps) {
   const typeLabel = wangSetTypeLabel(set.type);
   return (
@@ -146,7 +148,8 @@ export function WangTerrainSetEditor({
                 className="wang-color-delete"
                 aria-label={`Delete Wang color ${color.name}, ID ${color.id}`}
                 title={`Delete Wang color ${color.name}, ID ${color.id}`}
-                onClick={() => onDeleteColor(color.id)}
+                aria-disabled={pending}
+                onClick={(event) => onDeleteColor(color.id, event.currentTarget)}
               >
                 <Trash2 aria-hidden="true" />
                 <span>Delete color {color.id}</span>
