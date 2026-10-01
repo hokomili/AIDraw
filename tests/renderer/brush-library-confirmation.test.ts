@@ -64,11 +64,20 @@ describe('brush library dialog operation ownership', () => {
     const f = fixture(); f.prepare(); f.switchDocument(); expect(f.render().apply['aria-disabled']).toBe(true); f.render().apply.onClick(); expect(f.onApply).not.toHaveBeenCalled();
     const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'); const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX); let expression = '';
     const visit = (node: ts.Node) => { if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(parsed) === 'BrushLibraryDialog') expression = node.getText(parsed); ts.forEachChild(node, visit); }; visit(parsed);
-    const key = (id: string) => (runInNewContext(ts.transpileModule(`(${expression})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { React: { createElement }, BrushLibraryDialog, document: { id } }) as ReactElement).key;
+    const key = (id: string) => (runInNewContext(ts.transpileModule(`(${expression})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { React: { createElement }, BrushLibraryDialog, document: { id }, brushLibraryOpen: { openingId: 'visit' } }) as ReactElement).key;
     expect(key('first')).not.toBe(key('second'));
   });
 });
 
+
+describe('brush library parent opening identity', () => {
+  it('gives repeated openings of the same document distinct native keys', () => {
+    const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'); const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX); let expression = '';
+    const visit = (node: ts.Node) => { if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(parsed) === 'BrushLibraryDialog') expression = node.getText(parsed); ts.forEachChild(node, visit); }; visit(parsed);
+    const key = (openingId: string) => (runInNewContext(ts.transpileModule(`(${expression})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { React: { createElement }, BrushLibraryDialog, document: { id: 'same' }, brushLibraryOpen: { openingId } }) as ReactElement).key;
+    expect(key('first')).not.toBe(key('second'));
+  });
+});
 
 describe('brush library keyboard action availability', () => {
   const reachable = (button: any, unavailable: boolean) => {

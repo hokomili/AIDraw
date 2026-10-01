@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+- Brush-library imports guard the originating document/revision and opening. Late confirmation preserves newer brush/tool choices and cannot select a removed or edited recipe, clear a successor opening, or carry the library dialog into another document.
+
 - Custom brush-library Preview and Apply retain keyboard focus during file reads, pending imports and unavailable reviews. Blank Preview input stays silent; the existing exact-plan, busy and lifetime guards remain.
 
 - Keep image-collection tile-move Review and Apply controls keyboard reachable. Read the latest destination/review/confirmation before repaint, require new confirmation for a new review, preserve pending numeric focus and retire closed move-dialog callbacks.

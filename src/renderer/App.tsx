@@ -2027,11 +2027,14 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
     preset: RasterBrushPreset; existing: boolean; openingId: string;
     sourceDocumentId: string; sourceRevision: number; sourcePresets: RasterBrushPreset[];
   } | undefined>(undefined);
+  const [brushLibraryOpen, setBrushLibraryOpen, brushLibraryOpenRef] = usePointerState<{
+    openingId: string; documentId: string; pending: boolean;
+  } | undefined>(undefined);
   useLayoutEffect(() => {
     setBrushEditor(undefined);
-    return () => { brushEditorRef.current = undefined; };
-  }, [document.id, document.kind, brushEditorRef, setBrushEditor]);
-  const [brushLibraryOpen, setBrushLibraryOpen] = useState(false);
+    setBrushLibraryOpen(undefined);
+    return () => { brushEditorRef.current = undefined; brushLibraryOpenRef.current = undefined; };
+  }, [document.id, document.kind, brushEditorRef, setBrushEditor, brushLibraryOpenRef, setBrushLibraryOpen]);
   const [ditherPresetsOpen, setDitherPresetsOpen] = useState(false);
   const isBrush = [
     "pen",
@@ -2177,7 +2180,11 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
                 </select>
               </label>
             )}
-          {document.kind === "illustration" && tool === "brush" && <><button type="button" className="context-action-button" onClick={openBrushEditor}>{activeCustomBrush ? "Edit preset" : "Customize"}</button><button type="button" className="context-action-button" onClick={() => setBrushLibraryOpen(true)}>Brush library</button></>}
+          {document.kind === "illustration" && tool === "brush" && <><button type="button" className="context-action-button" onClick={openBrushEditor}>{activeCustomBrush ? "Edit preset" : "Customize"}</button><button type="button" className="context-action-button" onClick={() => {
+            const state = useEditorStore.getState(), active = state.snapshot?.activeDocument;
+            if (active?.kind !== "illustration" || active.id !== document.id || state.selectedTool !== "brush") return;
+            setBrushLibraryOpen({ openingId: createId("brush-library-dialog"), documentId: document.id, pending: false });
+          }}>Brush library</button></>}
           {document.kind === "illustration" && (
             <label className="range-field">
               <span>Opacity</span>
@@ -2251,16 +2258,34 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
         return applied;
       }}
     />}
-    {brushLibraryOpen && document.kind === "illustration" && <BrushLibraryDialog
-      key={`${document.id}:brush-library`}
+    {brushLibraryOpen && brushLibraryOpen.documentId === document.id && document.kind === "illustration" && <BrushLibraryDialog
+      key={`${document.id}:brush-library:${brushLibraryOpen.openingId}`}
       document={document}
-      onClose={() => setBrushLibraryOpen(false)}
+      onClose={() => setBrushLibraryOpen((current) => current === brushLibraryOpen ? undefined : current)}
       onApply={async (plan) => {
-        const applied = await apply(plan.mode === "replace" ? "Replace custom brush library" : "Add custom brush copies", plan.operations);
-        const operation = plan.operations[0];
-        const imported = operation?.kind === "illustration.brush-presets.replace" ? operation.presets.find((preset) => preset.id === plan.importedIds[0]) : undefined;
-        if (applied && imported) { setBrushPreset(imported.id); setSize(imported.size); setOpacity(imported.opacity); }
-        return applied;
+        const state = useEditorStore.getState(), source = state.snapshot?.activeDocument;
+        if (brushLibraryOpenRef.current !== brushLibraryOpen || brushLibraryOpen.pending || source?.kind !== "illustration"
+          || source.id !== document.id || source.id !== brushLibraryOpen.documentId || source.revision !== document.revision) return false;
+        const choice = { tool: state.selectedTool, preset: state.brushPreset, size: state.brushSize, opacity: state.opacity };
+        brushLibraryOpen.pending = true;
+        let ownsChoice = true;
+        const unsubscribe = useEditorStore.subscribe(() => {
+          const next = useEditorStore.getState(), active = next.snapshot?.activeDocument;
+          if (active?.kind !== "illustration" || active.id !== source.id || next.selectedTool !== choice.tool
+            || next.brushPreset !== choice.preset || next.brushSize !== choice.size || next.opacity !== choice.opacity) ownsChoice = false;
+        });
+        try {
+          const applied = await apply(plan.mode === "replace" ? "Replace custom brush library" : "Add custom brush copies", plan.operations, source.id, source.revision);
+          const operation = plan.operations[0];
+          const imported = operation?.kind === "illustration.brush-presets.replace" ? operation.presets.find((preset) => preset.id === plan.importedIds[0]) : undefined;
+          const active = useEditorStore.getState().snapshot?.activeDocument;
+          const recipeCurrent = active?.kind === "illustration" && active.id === source.id
+            && (active.revision === source.revision || active.brushPresets.some((preset) => JSON.stringify(preset) === JSON.stringify(imported)));
+          if (applied && imported && ownsChoice && recipeCurrent && brushLibraryOpenRef.current === brushLibraryOpen) {
+            setBrushPreset(imported.id); setSize(imported.size); setOpacity(imported.opacity);
+          }
+          return applied;
+        } finally { unsubscribe(); brushLibraryOpen.pending = false; }
       }}
     />}
     </>
