@@ -271,6 +271,7 @@ import { mapGeometryReplacementOperation } from "../common/map-geometry-replacem
 import { mapModeReplacementOperation } from "../common/map-mode-replacement";
 import { tilesetAnimationReplacementOperation } from "../common/tileset-animation-replacement";
 import { tilesetTileMetadataReplacementOperation } from "../common/tileset-tile-metadata-replacement";
+import { tilesetWangReplacementOperation } from "../common/tileset-wang-replacement";
 import { MapObjectTypeSelect } from "./components/MapObjectTypeSelect";
 import {
   MAX_INSPECTOR_EXPANDED_WIDTH,
@@ -4752,7 +4753,8 @@ function TilesetPanel({
   };
   const replaceWang = (next: PixelTileset, label: string, onConfirmed?: () => void) => {
     if (!imageCollection) {
-      return onConfirmed ? runTilesetAction(() => replace(next, label), onConfirmed) : replace(next, label);
+      const commit = () => apply(label, [tilesetWangReplacementOperation(tileset, next.wangSets)], document.id, document.revision);
+      return onConfirmed ? runTilesetAction(commit, onConfirmed) : commit();
     }
     const active = useEditorStore.getState().snapshot?.activeDocument;
     if (active?.kind !== "pixel" || active.id !== document.id) {

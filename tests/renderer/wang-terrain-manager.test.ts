@@ -168,7 +168,8 @@ describe('Wang terrain set and color manager', () => {
     expect(app).toContain('`Delete Wang terrain set ${activeWangSet.name}, ID ${activeWangSet.id}`');
     expect(app).toContain('replaceWang(upsertWangSet(tileset, nextSet), label)');
     expect(app).toContain('replaceWang(deleteWangColor(tileset, activeWangSet.id, colorId), "Delete Wang color")');
-    expect(app.includes('return onConfirmed ? runTilesetAction(() => replace(next, label), onConfirmed) : replace(next, label);')).toBe(true);
+    expect(app).toContain('tilesetWangReplacementOperation(tileset, next.wangSets)');
+    expect(app).toContain('return onConfirmed ? runTilesetAction(commit, onConfirmed) : commit();');
     expect(app).toContain('planImageCollectionWangMutation(active, tileset, next)');
     expect(app).toContain('expectedSpriteDependencies: plan.expectedSpriteDependencies');
   });

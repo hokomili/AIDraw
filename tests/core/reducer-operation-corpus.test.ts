@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { atlasAnimationFixture } from '../support/atlas-animation-fixture';
+import { atlasWangFixture } from '../support/atlas-wang-fixture';
 import {
   BUILT_IN_RASTER_BRUSH_PRESETS,
   CanvasOperationSchema,
@@ -364,6 +365,10 @@ const scenarios = {
   'pixel.tileset.tile.metadata.replace': () => {
     const { document, tileset } = atlasAnimationFixture();
     return { document, operation: { kind: 'pixel.tileset.tile.metadata.replace', tilesetId: tileset.id, tileId: 0, changes: { probability: 0.25, properties: { enabled: false, numericText: '00123' } }, expectedRevision: tileset.revision } };
+  },
+  'pixel.tileset.wang.replace': () => {
+    const { document, tileset } = atlasWangFixture();
+    return { document, operation: { kind: 'pixel.tileset.wang.replace', tilesetId: tileset.id, wangSets: [], expectedRevision: tileset.revision } };
   },
   'pixel.asset.add': () => ({ document: createPixelDocument('project'), operation: { kind: 'pixel.asset.add', asset: createPixelTilemap('Added map'), index: 0 } }),
   'pixel.asset.replace': () => {

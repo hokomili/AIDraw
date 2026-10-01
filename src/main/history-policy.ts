@@ -222,6 +222,7 @@ function addOperationTargets(document: AIDrawDocument, operation: CanvasOperatio
       return;
     case 'pixel.tileset.animation.replace':
     case 'pixel.tileset.tile.metadata.replace':
+    case 'pixel.tileset.wang.replace':
       add(targets, `pixel:asset:${operation.tilesetId}`);
       return;
     case 'pixel.frame.move':

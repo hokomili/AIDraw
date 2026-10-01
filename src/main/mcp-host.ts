@@ -1,4 +1,5 @@
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import { tilesetWangReplacementOperation } from '../common/tileset-wang-replacement';
 import { CANVAS_OPERATION_KINDS, canvasOperationInputJsonSchema } from '@aidraw/core';
 import { operationPreconditions } from './mcp-operation-guide';
 import { createServer, type IncomingMessage, type Server as HttpServer, type ServerResponse } from 'node:http';
@@ -1266,7 +1267,7 @@ async function expandAgentCanvasOperation(
       const plan = planImageCollectionWangMutation(document, source, asset);
       return [{ kind: 'pixel.asset.replace', asset, expectedRevision: parsed.expectedRevision, expectedSpriteDependencies: plan.expectedSpriteDependencies }];
     }
-    return [{ kind: 'pixel.asset.replace', asset, expectedRevision: parsed.expectedRevision }];
+    return [{ ...tilesetWangReplacementOperation(source, asset.wangSets), expectedRevision: parsed.expectedRevision }];
   }
   if (value.kind === 'illustration.objects.align') {
     const operation = IllustrationAlignSchema.parse(value); const target = semanticObjects(document, operation.objectIds, operation.expectedRevisions);

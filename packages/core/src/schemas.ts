@@ -53,6 +53,7 @@ const OperationKindSchema = z.enum([
   'pixel.tilemap.mode.replace',
   'pixel.tileset.animation.replace',
   'pixel.tileset.tile.metadata.replace',
+  'pixel.tileset.wang.replace',
   'pixel.cels.content.replace',
   'pixel.frames.timing.replace',
   'pixel.frame.delete',
@@ -964,6 +965,8 @@ const WangSetInputSchema = z.object({
   });
 });
 
+export const AtlasWangSetsInputSchema = z.array(WangSetInputSchema).max(MAX_WANG_SETS);
+
 const TilemapLayerBaseInputShape = {
   ...EntityBaseInputShape,
   visible: z.boolean(),
@@ -1028,7 +1031,7 @@ export const PixelTilesetInputSchema = z.object({
   rows: FiniteNumberSchema.int().min(0).max(MAX_TILESET_TILES),
   spriteAssetId: IdSchema.optional(),
   tiles: z.record(z.string(), TileDefinitionInputSchema),
-  wangSets: z.array(WangSetInputSchema).max(MAX_WANG_SETS),
+  wangSets: AtlasWangSetsInputSchema,
   transformations: z.object({ hFlip: z.boolean(), vFlip: z.boolean(), rotate: z.boolean() }).strict(),
 }).strict().superRefine((tileset, context) => {
   const tileDefinitions = Object.entries(tileset.tiles);
@@ -1236,6 +1239,7 @@ const TargetedOperationSchemas: Record<z.infer<typeof OperationKindSchema>, z.Zo
   'pixel.tilemap.mode.replace': z.object({ kind: z.literal('pixel.tilemap.mode.replace'), mapId: IdSchema, mode: PixelTilemapModeInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.tileset.animation.replace': z.object({ kind: z.literal('pixel.tileset.animation.replace'), tilesetId: IdSchema, tileId: FiniteNumberSchema.int().nonnegative(), animation: AtlasTileAnimationInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.tileset.tile.metadata.replace': z.object({ kind: z.literal('pixel.tileset.tile.metadata.replace'), tilesetId: IdSchema, tileId: FiniteNumberSchema.int().nonnegative(), changes: PixelTilesetTileMetadataChangesInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
+  'pixel.tileset.wang.replace': z.object({ kind: z.literal('pixel.tileset.wang.replace'), tilesetId: IdSchema, wangSets: AtlasWangSetsInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.cels.content.replace': z.object({ kind: z.literal('pixel.cels.content.replace'), spriteId: IdSchema, cels: PixelCelContentsInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.frames.timing.replace': z.object({
     kind: z.literal('pixel.frames.timing.replace'),

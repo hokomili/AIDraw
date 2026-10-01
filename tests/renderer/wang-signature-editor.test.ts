@@ -107,7 +107,7 @@ describe('Wang signature editor', () => {
     expect(app).toContain('onChange={assignWangSlot}');
     expect(app).toContain('withWangSignatureSlot(activeTileWangId, slot, colorId)');
     expect(app).toContain('replaceWang(assignWangTile(tileset, activeWangSet.id');
-    expect(app).toContain('if (!imageCollection) {\n      replace(next, label);');
+    expect(app).toContain('tilesetWangReplacementOperation(tileset, next.wangSets)');
     expect(app).toContain('planImageCollectionWangMutation(active, tileset, next)');
   });
 

@@ -14,6 +14,7 @@ import type {
   PixelLayer,
   PixelTilemap,
   TileDefinition,
+  WangSet,
   TilemapLayer,
   PixelAsset,
   PixelDocument,
@@ -109,6 +110,7 @@ export type CanvasOperation =
   | { kind: 'pixel.tilemap.mode.replace'; mapId: Id; mode: PixelTilemapMode; expectedRevision: number }
   | { kind: 'pixel.tileset.animation.replace'; tilesetId: Id; tileId: number; animation: TileDefinition['animation']; expectedRevision: number }
   | { kind: 'pixel.tileset.tile.metadata.replace'; tilesetId: Id; tileId: number; changes: PixelTilesetTileMetadataChanges; expectedRevision: number }
+  | { kind: 'pixel.tileset.wang.replace'; tilesetId: Id; wangSets: WangSet[]; expectedRevision: number }
   | { kind: 'pixel.cels.content.replace'; spriteId: Id; cels: PixelCelContentChange[]; expectedRevision: number }
   | { kind: 'pixel.frames.timing.replace'; spriteId: Id; frames: Array<{ frameId: Id; durationMs: number }>; expectedRevision?: number }
   | { kind: 'pixel.frame.delete'; spriteId: Id; frameId: Id; expectedRevision?: number }
