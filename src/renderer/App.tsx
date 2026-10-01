@@ -5186,7 +5186,7 @@ function TilesetPanel({
       <div className="tileset-actions">
         <button aria-disabled={tilesetActionPending} onClick={addTerrain}>+ Terrain</button>
         <button aria-label={activeWangSet ? `Add Wang color to set ${activeWangSet.name}, ID ${activeWangSet.id}${activeWangSet.colors.length >= 255 ? "; 255-color limit reached" : ""}` : "Add Wang color; no terrain set selected"} aria-disabled={!activeWangSet || activeWangSet.colors.length >= 255} onClick={() => { if (!activeWangSet || activeWangSet.colors.length >= 255) return; addWangColor(); }}>+ Color</button>
-        <button aria-label={activeWangSet ? `Delete Wang terrain set ${activeWangSet.name}, ID ${activeWangSet.id}` : "Delete Wang terrain; no set selected"} disabled={!activeWangSet} aria-disabled={tilesetActionPending} onClick={() => { if (!activeWangSet) return; void replaceWang(deleteWangSet(tileset, activeWangSet.id), "Delete Wang terrain", () => setSelectedWangSetId(undefined)); }}>Delete terrain</button>
+        <button aria-label={activeWangSet ? `Delete Wang terrain set ${activeWangSet.name}, ID ${activeWangSet.id}` : "Delete Wang terrain; no set selected"} aria-disabled={!activeWangSet || tilesetActionPending} onClick={() => { if (!activeWangSet || tilesetActionLifetime.current.pending) return; void replaceWang(deleteWangSet(tileset, activeWangSet.id), "Delete Wang terrain", () => setSelectedWangSetId(undefined)); }}>Delete terrain</button>
       </div>
       {activeWangSet && <WangTerrainSetEditor
         key={JSON.stringify([document.id, tileset.id, activeWangSet.id])}

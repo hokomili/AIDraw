@@ -1,5 +1,7 @@
 # AIDraw
 
+Delete Wang terrain keeps its keyboard stop after the last set is removed and when no set is selected; pending or unavailable activation leaves the terrain unchanged.
+
 Add Wang Color keeps its keyboard stop when a set reaches 255 colors or no terrain set is selected; unavailable activation leaves the terrain unchanged.
 
 Painting probability, tile properties, variant groups and collision edits on existing atlas tiles use compact metadata transactions, preserving animation, source artwork and sibling tiles through Undo/Redo.
