@@ -58,6 +58,30 @@ function chooseFile(view: ReturnType<typeof render>, content: Promise<string>) {
 }
 const importedFont = () => JSON.stringify({ version: 1, font: { ...createDefaultBitmapFont(), id: 'imported-font', name: 'Imported' } });
 
+describe('bitmap text imported font publication', () => {
+  const fixture = () => {
+    const p = props(), apply = deferred<boolean>(); p.fonts.push({ ...createDefaultBitmapFont(), id: 'second', name: 'Second' }); p.onFontsReplace.mockImplementation(() => apply.promise); p.onSelectedFontChange.mockImplementation((id: string) => { p.selectedFontId = id; });
+    chooseFile(render(p), Promise.resolve(importedFont())); return { p, apply };
+  };
+  it.each(['publication-first', 'reply-first'])('selects the imported font exactly once after %s admission', async (order) => {
+    const { p, apply } = fixture(); await flush(); const fonts = p.onFontsReplace.mock.calls[0][0], imported = fonts.at(-1)!;
+    if (order === 'publication-first') { p.fonts = fonts; render(p); expect(p.onSelectedFontChange).not.toHaveBeenCalled(); }
+    apply.resolve(true); await flush(); render(p);
+    if (order === 'reply-first') { expect(p.onSelectedFontChange).not.toHaveBeenCalled(); p.fonts = fonts; render(p); }
+    render(p); expect(p.selectedFontId).toBe(imported.id); expect(p.onSelectedFontChange).toHaveBeenCalledExactlyOnceWith(imported.id); expect(p.onSubmit).not.toHaveBeenCalled();
+  });
+  it('preserves a later explicit font selection before the imported font appears', async () => {
+    const { p, apply } = fixture(); await flush(); const fonts = p.onFontsReplace.mock.calls[0][0]; apply.resolve(true); await flush();
+    const view = render(p); expect(p.onSelectedFontChange).not.toHaveBeenCalled(); view.font.onChange({ target: { value: 'second' } }); p.fonts = fonts; render(p); render(p);
+    expect(p.selectedFontId).toBe('second'); expect(p.onSelectedFontChange).toHaveBeenCalledExactlyOnceWith('second'); expect(p.onSubmit).not.toHaveBeenCalled();
+  });
+  it.each(['cancel', 'unmount'])('retires confirmed selection awaiting publication after %s', async (retirement) => {
+    const { p, apply } = fixture(); await flush(); const fonts = p.onFontsReplace.mock.calls[0][0]; apply.resolve(true); await flush(); const view = render(p);
+    expect(p.onSelectedFontChange).not.toHaveBeenCalled(); if (retirement === 'cancel') view.cancel.onClick(); else hooks.cleanups.splice(0).forEach(cleanup => cleanup());
+    p.fonts = fonts; render(p); expect(p.onSelectedFontChange).not.toHaveBeenCalled(); expect(p.onSubmit).not.toHaveBeenCalled();
+  });
+});
+
 describe('bitmap text source callbacks', () => {
   it('keeps oversized text editable with a visible budget error and recovers at a smaller scale', async () => {
     const p = props(); p.fonts[0] = { ...p.fonts[0], lineHeight: 64, glyphs: { X: { width: 64, advance: 64, rows: Array.from({ length: 64 }, () => '#'.repeat(64)) } } };
@@ -85,7 +109,7 @@ describe('bitmap text source callbacks', () => {
     expect(p.onSubmit).not.toHaveBeenCalled(); expect(p.onFontsReplace).not.toHaveBeenCalled();
     read.resolve(importedFont()); await flush(); expect(p.onFontsReplace).toHaveBeenCalledOnce(); expect(p.onSelectedFontChange).not.toHaveBeenCalled();
     const imported = p.onFontsReplace.mock.calls[0][0].at(-1)!;
-    apply.resolve(true); await flush(); expect(p.onSelectedFontChange).toHaveBeenCalledExactlyOnceWith(imported.id);
+    apply.resolve(true); await flush(); expect(p.onSelectedFontChange).not.toHaveBeenCalled(); p.fonts = p.onFontsReplace.mock.calls[0][0]; render(p); expect(p.onSelectedFontChange).toHaveBeenCalledExactlyOnceWith(imported.id);
     expect(render(p).paint.disabled).toBe(false);
   });
 

@@ -52,8 +52,14 @@ export function BitmapTextDialog({ fonts, selectedFontId, origin, spriteSize, pa
   const resolvedFontId = resolveBitmapFontId(fonts, selectedFontId);
   const font = fonts.find((entry) => entry.id === resolvedFontId);
   const fontChoice = useRef(resolvedFontId);
+  const [importedFontId, setImportedFontId, importedFontRef] = usePointerState<string | undefined>(undefined);
   useLayoutEffect(() => { fontChoice.current = resolvedFontId; }, [resolvedFontId]);
   useEffect(() => { if (active.current && resolvedFontId && resolvedFontId !== selectedFontId) onSelectedFontChange(resolvedFontId); }, [onSelectedFontChange, resolvedFontId, selectedFontId]);
+  useEffect(() => {
+    const id = importedFontRef.current;
+    if (!active.current || !id || !fonts.some((entry) => entry.id === id)) return;
+    setImportedFontId(undefined); fontChoice.current = id; onSelectedFontChange(id);
+  }, [fonts, importedFontId, importedFontRef, onSelectedFontChange, setImportedFontId]);
   const preview = useMemo(() => preparePreview(font, draft, { x: origin.x, y: origin.y }, { width: spriteSize.width, height: spriteSize.height }, wrap), [font, draft, origin.x, origin.y, spriteSize.width, spriteSize.height, wrap]);
   const { points, footprint, hasInk, visible } = preview;
   const local = points.reduce((bounds, point) => ({ minX: Math.min(bounds.minX, point.x), minY: Math.min(bounds.minY, point.y), maxX: Math.max(bounds.maxX, point.x), maxY: Math.max(bounds.maxY, point.y) }), points.length ? { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity } : { minX: 0, minY: 0, maxX: 1, maxY: 1 });
@@ -70,7 +76,7 @@ export function BitmapTextDialog({ fonts, selectedFontId, origin, spriteSize, pa
     if (!active.current) return;
     const next = parseBitmapFontJson(content, fonts.map((entry) => entry.id));
     if (!(await onFontsReplace([...fonts, next]))) throw new Error('The bitmap font could not be added to this document.');
-    if (active.current) onSelectedFontChange(next.id);
+    if (active.current) setImportedFontId(next.id);
   });
   const paint = () => {
     if (!active.current || pending.current) return;
@@ -89,7 +95,7 @@ export function BitmapTextDialog({ fonts, selectedFontId, origin, spriteSize, pa
     <div className="bitmap-text-body" aria-busy={busy}>
       <label className="dialog-field"><span>Text</span><textarea autoFocus rows={3} maxLength={2_000} value={text} readOnly={busy} onChange={(event) => change(() => setDraft((current) => ({ ...current, text: event.target.value })))} /></label>
       <div className="bitmap-font-row">
-        <label className="dialog-field"><span>Bitmap font asset</span><select value={font?.id ?? ''} disabled={busy} onChange={(event) => change(() => { fontChoice.current = event.target.value; onSelectedFontChange(event.target.value); })}>{fonts.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
+        <label className="dialog-field"><span>Bitmap font asset</span><select value={font?.id ?? ''} disabled={busy} onChange={(event) => change(() => { setImportedFontId(undefined); fontChoice.current = event.target.value; onSelectedFontChange(event.target.value); })}>{fonts.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
         <button type="button" onClick={() => close(onManageFonts)}>Manage fonts</button>
         <CopyTextButton text={JSON.stringify({ version: 1, font }, null, 2)} label="Copy font JSON" disabled={!font} />
         <label className="bitmap-font-import">Import JSON<input type="file" disabled={busy} accept="application/json,.json" onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ''; if (file) void importFont(file); }} /></label>

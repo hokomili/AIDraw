@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+- Preserve the imported bitmap-font choice when confirmation arrives before its document snapshot. Bitmap text now queues that choice until the font appears, selects once, and respects a later manual font choice or a closed dialog. Import validation/canonical data and painting behavior remain. Focused source/synthetic-DOM evidence only; native and release acceptance remain deferred.
+
 - Keep glyph-sheet Map keyboard reachable through pending or invalid work. Existing latest-order/grid/metric validation, blank glyph semantics, opening ownership and canonical font replacement remain. The inherited scoped unavailable style preserves prior appearance. Focused source/synthetic-DOM evidence only; native and release acceptance remain deferred.
 
 - Keep bitmap-glyph Map/Replace and Reset metrics keyboard reachable through pending or invalid work. Reset independently checks the live metrics draft. Shared dialogs now perform opening focus once while keeping Escape/Tab callbacks current, preserving later focus choices across updates. Source glyph/font/artwork semantics and original appearance remain. Focused source/synthetic-DOM evidence only; native and release acceptance remain deferred.
