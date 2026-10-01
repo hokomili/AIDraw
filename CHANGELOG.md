@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+- New document shows Close and an explicit operation-specific notice while creation or preset work is pending; idle and invalid drafts keep Cancel. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-pending-dismissal).
+
 - New document Create retains its keyboard focus while creation, a preset request, or invalid dimensions make it unavailable. Existing current-draft guards refuse repeat activation; native field protection remains. [Bounded source evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-create-keyboard-ownership).
 
 Clicking outside New document or sprite-sheet slicing now closes the dialog without dropping its restored keyboard focus. The shared creation/slicing wrapper prevents only its own backdrop mouse default; later workspace focus and native field labels/editing remain. All 15 focused tests (two new) and 58 actual source-DOM cases pass.

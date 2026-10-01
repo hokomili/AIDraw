@@ -1,5 +1,7 @@
 # Architecture
 
+NewDocumentDialog distinguishes idle cancellation from closing a sent operation. A pending status names creation, preset saving or preset deletion; Close retires only the opening through the existing ownership callback. Admission, completion guards and canonical contracts remain. [Source evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-pending-dismissal).
+
 NewDocumentDialog keeps its footer Create button focusable with aria-disabled while the existing current-draft validation and shared pending lane own admission. Native fieldset protection still guards draft controls. A scoped style preserves unavailable opacity/cursor. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-create-keyboard-ownership).
 
 ModalShell prevents the default mouse action before invoking Close only when the event targets its own backdrop. NewDocumentDialog and SpriteSheetImportDialog retain their existing opening/current-request guards and useDialogFocusReturn ownership, so native backdrop closure preserves an initiating control or a newer connected focus choice. Inner labels/fields, keyboard listeners/Tab containment and cleanup remain. The separate EditorDialog follows the same rule from the preceding checkpoint. No canonical operation, creation/import contract or stylesheet changes occur.

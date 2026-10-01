@@ -919,13 +919,14 @@ function NewDocumentDialog({
         </div>
         </fieldset>
         {creation.error && <p className="entry-dialog-error" role="alert">{creation.error}</p>}
+        {busy && <p className="new-document-pending-note" role="status">Closing this dialog does not stop {creating ? "document creation" : savingPreset ? "preset saving" : "preset deletion"}.</p>}
         <footer className="modal-footer">
           <button
             type="button"
             className="secondary-modal-button"
             onClick={close}
           >
-            Cancel
+            {busy ? "Close" : "Cancel"}
           </button>
           <button
             type="submit"
