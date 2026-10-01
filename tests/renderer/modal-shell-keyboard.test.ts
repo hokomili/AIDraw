@@ -39,3 +39,20 @@ describe('creation and sprite-sheet modal keyboard ownership', () => {
     const f = fixture(); f.cleanup(); f.key(event('Escape')); expect(f.onClose).not.toHaveBeenCalled(); expect(f.cancelAnimationFrame).toHaveBeenCalledExactlyOnceWith(1);
   });
 });
+
+describe('creation and sprite-sheet backdrop focus ownership', () => {
+  function handler(onClose: () => void) {
+    let expression = '';
+    const visit = (node: ts.Node) => { if (ts.isJsxAttribute(node) && node.name.getText(parsed) === 'onMouseDown' && node.initializer && ts.isJsxExpression(node.initializer)) expression = node.initializer.expression!.getText(parsed); ts.forEachChild(node, visit); }; visit(modal);
+    if (!expression) throw Error('Missing ModalShell backdrop handler');
+    return runInNewContext(ts.transpileModule(`(${expression})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, { onClose });
+  }
+  it('prevents default backdrop focus processing before retiring the modal', () => {
+    const backdrop = {}, event = { target: backdrop, currentTarget: backdrop, preventDefault: vi.fn() };
+    const onClose = vi.fn(() => { expect(event.preventDefault).toHaveBeenCalledOnce(); }); handler(onClose)(event); expect(onClose).toHaveBeenCalledOnce();
+  });
+  it('preserves native inner control and label mouse actions without closing', () => {
+    const onClose = vi.fn(), event = { target: {}, currentTarget: {}, preventDefault: vi.fn() }; handler(onClose)(event);
+    expect(event.preventDefault).not.toHaveBeenCalled(); expect(onClose).not.toHaveBeenCalled();
+  });
+});
