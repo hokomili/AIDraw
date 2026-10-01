@@ -16,7 +16,7 @@ function eventHub() {
   const listeners = new Map<string, Set<(event: any) => void>>();
   return { addEventListener: (name: string, listen: (event: any) => void) => { if (!listeners.has(name)) listeners.set(name, new Set()); listeners.get(name)!.add(listen); }, removeEventListener: (name: string, listen: (event: any) => void) => listeners.get(name)?.delete(listen), emit: (name: string, event = {}) => { for (const listen of [...listeners.get(name) ?? []]) listen(event); }, count: () => [...listeners.values()].reduce((sum, set) => sum + set.size, 0) };
 }
-function fixture(position: 'first' | 'middle' | 'last' | 'single' = 'middle') {
+function fixture(position: 'first' | 'middle' | 'last' | 'single' = 'middle', selectors?: { list: string; deleteButton: string }) {
   const document = createPixelDocument('project'); const tileset = createPixelTileset('Atlas', document.activeAssetId, 16, 16, 4, 4);
   const properties = Object.fromEntries(position === 'single' ? [['__proto__', '00123']] : [['first', -0], ['__proto__', '00123'], ['  spaced  ', false]]) as Record<string, string | number | boolean>;
   const keys = Object.keys(properties); const index = position === 'middle' ? 1 : position === 'last' ? 2 : 0; const deleted = keys[index];
@@ -25,12 +25,12 @@ function fixture(position: 'first' | 'middle' | 'last' | 'single' = 'middle') {
   const view = eventHub(); const dom = { ...eventHub(), body: {}, activeElement: undefined as unknown, defaultView: view };
   const node = () => ({ isConnected: true, disabled: false, ownerDocument: dom, focus: vi.fn(function (this: unknown) { dom.activeElement = this; dom.emit('focusin', { target: this }); }), scrollIntoView: vi.fn() });
   const targets = new Map([...keys, 'name'].map(key => [key, node()]));
-  const props = { properties, scope: 'Tile', disabled: false }; const list = { isConnected: true, querySelectorAll: () => Object.keys(props.properties).map(key => targets.get(key)) };
-  const button = { ...targets.get(deleted)!, ...eventHub(), closest: () => list }; targets.set(deleted, button); dom.activeElement = button;
+  const props = { properties, scope: 'Tile', disabled: false }; const list = { isConnected: true, querySelectorAll: (selector: string) => selector === (selectors?.deleteButton ?? '.custom-property-delete') ? Object.keys(props.properties).map(key => targets.get(key)) : [] };
+  const button = { ...targets.get(deleted)!, ...eventHub(), closest: (selector: string) => selector === (selectors?.list ?? '.custom-property-list') ? list : undefined }; targets.set(deleted, button); dom.activeElement = button;
   const nameInput = { current: targets.get('name')! as unknown as HTMLInputElement }; const disabledRef = { current: false }; const draft = { current: { version: 0 } };
   editor.state = { snapshot: { activeDocument: document }, selectedTool: 'select' };
   const emitStore = () => { for (const listen of [...editor.listeners]) listen(); };
-  function Harness() { return usePropertyDeletionFocus(props.properties, props.scope, nameInput, props.disabled, disabledRef, draft); }
+  function Harness() { return usePropertyDeletionFocus(props.properties, props.scope, nameInput, props.disabled, disabledRef, draft, selectors); }
   const render = () => { hooks.cursor = 0; disabledRef.current = props.disabled; const prepare = Harness(); for (const effect of hooks.effects.splice(0)) effect(); return prepare; };
   const prepare = render(); const after = Object.fromEntries(Object.entries(properties).filter(([key]) => key !== deleted)); const completion = prepare(deleted, after, button as unknown as HTMLButtonElement)!;
   const publishLiveOnly = () => {
@@ -47,6 +47,12 @@ function fixture(position: 'first' | 'middle' | 'last' | 'single' = 'middle') {
 }
 
 describe('confirmed property deletion focus', () => {
+  for (const position of ['middle', 'single'] as const) it.each(['publish-first', 'reply-first'])(`tile selectors ${position} ${'%s'} recover only within their own property list`, order => {
+    const f = fixture(position, { list: '.tile-object-property-list', deleteButton: '.tile-object-property-delete' }); expect(f.completion).toBeDefined();
+    if (order === 'publish-first') { f.adopt(); f.render(); f.completion(); } else { f.completion(); f.completion.dispose(); f.render(); f.adopt(); }
+    f.render(); expect(f.focused()).toEqual([position === 'single' ? 'name' : '  spaced  ']); f.clean();
+  });
+
   for (const position of ['first', 'middle', 'last', 'single'] as const) it.each(['publish-first', 'reply-first'])(`${position} %s recovers once to the surviving position or Name`, order => {
     const f = fixture(position); const expected = position === 'first' ? '__proto__' : position === 'middle' ? '  spaced  ' : position === 'last' ? '__proto__' : 'name';
     if (order === 'publish-first') { f.adopt(); f.render(); expect(f.focused()).toEqual([]); f.completion(); } else { f.completion(); f.completion.dispose(); f.render(); expect(f.focused()).toEqual([]); f.adopt(); }

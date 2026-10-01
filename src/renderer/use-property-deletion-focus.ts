@@ -22,7 +22,9 @@ function sameProperties(first: Properties, second: Properties): boolean {
 }
 
 /** Restore only the keyboard stop removed by this editor's confirmed property deletion. */
-export function usePropertyDeletionFocus(properties: Properties, scope: string, nameInput: RefObject<HTMLInputElement | null>, disabled: boolean, disabledRef: RefObject<boolean>, draft: RefObject<{ version: number }>) {
+export function usePropertyDeletionFocus(properties: Properties, scope: string, nameInput: RefObject<HTMLInputElement | null>, disabled: boolean, disabledRef: RefObject<boolean>, draft: RefObject<{ version: number }>, selectors?: { list: string; deleteButton: string }) {
+  const listSelector = selectors?.list ?? '.custom-property-list';
+  const deleteButtonSelector = selectors?.deleteButton ?? '.custom-property-delete';
   const lifetime = useRef<FocusRequest['owner'] | undefined>(undefined);
   const currentProperties = useRef(properties);
   const request = useRef<FocusRequest | undefined>(undefined);
@@ -31,7 +33,7 @@ export function usePropertyDeletionFocus(properties: Properties, scope: string, 
   useLayoutEffect(() => {
     const owner = { active: true }; lifetime.current = owner; const pendingCleanups = cleanups.current;
     return () => { owner.active = false; if (lifetime.current === owner) lifetime.current = undefined; for (const cleanup of pendingCleanups) cleanup(); };
-  }, [scope]);
+  }, [scope, listSelector, deleteButtonSelector]);
   useLayoutEffect(() => { currentProperties.current = properties; }, [properties]);
   useLayoutEffect(() => {
     const pending = request.current;
@@ -45,15 +47,15 @@ export function usePropertyDeletionFocus(properties: Properties, scope: string, 
     if (!pending.confirmed && phase === 'after' && !pending.button.isConnected && dom.activeElement === dom.body) return;
     pending.retire();
     if (!pending.confirmed || phase !== 'after' || pending.button.isConnected || dom.activeElement !== dom.body) return;
-    const buttons = pending.list.querySelectorAll<HTMLButtonElement>('.custom-property-delete');
+    const buttons = pending.list.querySelectorAll<HTMLButtonElement>(deleteButtonSelector);
     if (buttons.length !== Object.keys(pending.after).length) return;
     const target = buttons.length ? buttons[Math.min(pending.index, buttons.length - 1)] : nameInput.current;
     if (!target?.isConnected || target.disabled) return;
     target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [properties, scope, disabled, nameInput, draft.current.version, version]);
+  }, [properties, scope, disabled, nameInput, draft.current.version, version, listSelector, deleteButtonSelector]);
   return (key: string, after: Properties, button: HTMLButtonElement | undefined): PropertyDeletionFocusCompletion | undefined => {
     const owner = lifetime.current; const before = Object.fromEntries(Object.entries(currentProperties.current)); const index = Object.keys(before).indexOf(key);
-    const list = button?.closest('.custom-property-list');
+    const list = button?.closest(listSelector);
     const state = useEditorStore.getState(); const document = state.snapshot?.activeDocument;
     const asset = document?.kind === 'pixel' && Object.hasOwn(document.pixelAssets, document.activeAssetId) ? document.pixelAssets[document.activeAssetId] : undefined;
     if (!owner?.active || !button?.isConnected || !list?.isConnected || index < 0 || button.ownerDocument.activeElement !== button || document?.kind !== 'pixel' || !asset) return;

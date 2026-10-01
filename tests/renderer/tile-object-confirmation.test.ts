@@ -6,6 +6,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TileMapObject } from '@aidraw/core';
 import { TileMapObjectInspector } from '../../src/renderer/components/TileMapObjectInspector';
 
+const deletionFocus = vi.hoisted(() => ({ inputs: undefined as any, prepared: [] as any[] }));
+vi.mock('../../src/renderer/use-property-deletion-focus', () => ({ usePropertyDeletionFocus: (...inputs: any[]) => {
+  deletionFocus.inputs = inputs;
+  return (key: string, properties: TileMapObject['properties'], button?: HTMLButtonElement) => { if (!button) return; const completion = Object.assign(vi.fn(), { dispose: vi.fn() }); deletionFocus.prepared.push({ key, properties, button, completion }); return completion; };
+} }));
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[], writes: 0 }));
 vi.mock('react', async (original) => ({
   ...await original<typeof import('react')>(),
@@ -18,7 +23,7 @@ vi.mock('react', async (original) => ({
     previous?.cleanup?.(); const cleanup = setup(); hooks.values[index] = { deps: [...deps], cleanup }; if (cleanup) hooks.cleanups.push(cleanup);
   },
 }));
-afterEach(() => { hooks.cleanups.forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.cleanups = []; hooks.writes = 0; });
+afterEach(() => { hooks.cleanups.forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.cleanups = []; hooks.writes = 0; deletionFocus.inputs = undefined; deletionFocus.prepared = []; });
 function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)) return value.flatMap(descendants); return value?.props ? [value, ...descendants(value.props.children)] : []; }
 const flush = async () => { for (let index = 0; index < 6; index++) await Promise.resolve(); };
 function fixture(disabled = false) {
@@ -32,6 +37,29 @@ function fixture(disabled = false) {
   return { object, field, button, onReplace, onInvalid, setDisabled: (value: boolean) => { disabled = value; render(); }, propertyRow: (key: string) => render().find((element) => element.props.className === 'tile-object-property-main' && element.props.children[0].props.children === key)!.props, setSource: (next: TileMapObject, commit = onReplace) => { current = next; currentCommit = commit; }, resolve: (value: boolean) => resolve(value), reject: () => reject(new Error('Reply lost')) };
 }
 describe('tile-object edit confirmation', () => {
+  it.each(['confirmed', 'refused', 'uncertain'])('binds property deletion focus to the native source and %s settlement', async (outcome) => {
+    const f = fixture(); const button = {} as HTMLButtonElement; f.field('Delete tile object property target').onClick({ currentTarget: button }); expect(deletionFocus.prepared).toHaveLength(1);
+    const prepared = deletionFocus.prepared[0]; expect(prepared.key).toBe('target'); expect(prepared.properties).toEqual({}); expect(prepared.button).toBe(button);
+    if (outcome === 'uncertain') f.reject(); else f.resolve(outcome === 'confirmed'); await flush(); expect(prepared.completion).toHaveBeenCalledTimes(outcome === 'confirmed' ? 1 : 0); expect(prepared.completion.dispose).toHaveBeenCalledOnce(); expect(f.onReplace).toHaveBeenCalledOnce();
+  });
+
+  it('retains pending property rows and keeps saved Edit and Delete callbacks inert', async () => {
+    const f = fixture(); const edit = f.propertyRow('target'), remove = f.field('Delete tile object property target'); f.field('Tile object property name').onChange({ target: { value: 'later' } }); remove.onClick({ currentTarget: {} });
+    for (const row of [f.propertyRow('target'), f.field('Delete tile object property target')]) { expect(row.disabled).toBe(false); expect(row['aria-disabled']).toBe(true); }
+    const writes = hooks.writes; edit.onClick(); remove.onClick({ currentTarget: {} }); expect(hooks.writes).toBe(writes); expect(f.onReplace).toHaveBeenCalledOnce(); expect(f.field('Tile object property name').value).toBe('later'); f.resolve(false); await flush();
+  });
+
+  it('disposes native deletion focus after unmount without confirming it', async () => {
+    const f = fixture(); f.field('Delete tile object property target').onClick({ currentTarget: {} }); expect(deletionFocus.prepared).toHaveLength(1); const focus = deletionFocus.prepared[0].completion;
+    hooks.cleanups.forEach(cleanup => cleanup()); const writes = hooks.writes; f.resolve(true); await flush(); expect(focus).not.toHaveBeenCalled(); expect(focus.dispose).toHaveBeenCalledOnce(); expect(hooks.writes).toBe(writes);
+  });
+
+  it('invalidates deletion ownership when local field or property drafts change and reset', () => {
+    const f = fixture(); f.button('Set'); expect(deletionFocus.inputs).toBeDefined(); const draft = deletionFocus.inputs[5]; expect(draft.current.version).toBe(0);
+    f.field('Tile object X').onChange({ target: { value: '20' } }); f.button('Reset tile object fields').onClick(); expect(draft.current.version).toBe(2);
+    f.field('Tile object property name').onChange({ target: { value: 'later' } }); f.field('Tile object property type').onChange({ target: { value: 'number' } }); f.field('Tile object property value').onChange({ target: { value: '03.5' } }); f.button('Reset property draft').onClick(); expect(draft.current.version).toBe(6); expect(f.field('Tile object property type').value).toBe('number');
+  });
+
   it.each(['refused', 'uncertain'])('retains pending property Set and Reset keyboard stops through %s settlement', async (outcome) => {
     const f = fixture(); f.field('Tile object property name').onChange({ target: { value: '  cost  ' } }); f.field('Tile object property type').onChange({ target: { value: 'number' } }); f.field('Tile object property value').onChange({ target: { value: '03.5' } });
     const set = f.button('Set'), reset = f.button('Reset property draft'); set.onClick(); const writes = hooks.writes; set.onClick(); reset.onClick(); expect(hooks.writes).toBe(writes); expect(f.onReplace).toHaveBeenCalledOnce();
@@ -130,7 +158,7 @@ describe('tile-object edit confirmation', () => {
 
   it('preserves unrelated drafts on property deletion and contains uncertain completion', async () => {
     const f = fixture(); f.field('Tile object property name').onChange({ target: { value: 'later' } }); f.field('Tile object property value').onChange({ target: { value: 'unfinished' } });
-    f.field('Delete tile object property target').onClick(); f.resolve(true); await flush();
+    f.field('Delete tile object property target').onClick({ currentTarget: undefined }); f.resolve(true); await flush();
     expect(f.field('Tile object property name').value).toBe('later'); expect(f.field('Tile object property value').value).toBe('unfinished');
     f.button('Set').onClick(); f.reject(); await flush(); expect(f.onInvalid).toHaveBeenCalledWith(expect.stringMatching(/could not be confirmed/i)); expect(f.onReplace).toHaveBeenCalledTimes(2);
   });
@@ -167,7 +195,7 @@ describe('tile-object edit confirmation', () => {
   });
 
   it('guards disabled handlers as well as their native controls', () => {
-    const f = fixture(true); f.field('Tile object name').onChange({ target: { value: 'Changed' } }); f.button('Apply tile object fields').onClick(); f.field('Delete tile object property target').onClick();
+    const f = fixture(true); f.field('Tile object name').onChange({ target: { value: 'Changed' } }); f.button('Apply tile object fields').onClick(); f.field('Delete tile object property target').onClick({ currentTarget: undefined });
     expect(f.onReplace).not.toHaveBeenCalled(); expect(f.field('Tile object name').value).toBe('Door');
   });
 });

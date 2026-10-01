@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+- Preserve tile-object property-row focus during pending edits and restore confirmed deletion to a surviving Delete action or the property-name field. Reuse the shared deletion focus hook with scoped tile selectors, retaining revision, selection, draft, protection and later-focus ownership. Native protection and prior appearance remain. Focused source/synthetic-DOM evidence only; native and release acceptance remain deferred.
+
 - Keep tile-object property Set and Reset keyboard reachable while pending or after a draft clears. Native protection remains; live blank-key and Reset guards make inactive callbacks inert, and Reset preserves the latest chosen type. Scoped unavailable styling retains prior appearance. Focused full-panel source/synthetic-DOM evidence only; native and release acceptance remain deferred.
 
 - Keep tile-object field Apply and Reset keyboard reachable while pending or after Reset clears the draft. Native layer protection remains; Reset checks its live draft before clearing, and existing source/validation/lifetime guards preserve field edits and separate property drafts. Scoped unavailable styling matches prior appearance. Focused full-panel source/synthetic-DOM evidence only; native and release acceptance remain deferred.
