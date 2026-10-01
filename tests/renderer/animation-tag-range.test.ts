@@ -72,6 +72,6 @@ describe('animation-tag frame-range fields', () => {
     expect(onChange.mock.calls).toEqual([['from', '1'], ['to', '2']]); expect(inputs.every((input) => !input.props.onKeyDown && input.props['aria-invalid'])).toBe(true);
     const reset = elements.find((entry) => entry.type === 'button')!; expect(reset.props.type).toBe('button'); reset.props.onClick(); expect(onReset).toHaveBeenCalledOnce();
     const disabled = descendants(AnimationTagRangeFields({ value, count: 2, busy: true, canReset: true, onChange, onReset })).filter((entry) => ['input', 'button'].includes(entry.type as string));
-    expect(disabled.filter((entry) => entry.type === 'input').every((entry) => entry.props.readOnly && !entry.props.disabled)).toBe(true); expect(disabled.find((entry) => entry.type === 'button')!.props.disabled).toBe(true);
+    expect(disabled.filter((entry) => entry.type === 'input').every((entry) => entry.props.readOnly && !entry.props.disabled)).toBe(true); const pendingReset = disabled.find((entry) => entry.type === 'button')!; expect(pendingReset.props.disabled).not.toBe(true); expect(pendingReset.props['aria-disabled']).toBe(true); pendingReset.props.onClick(); expect(onReset).toHaveBeenCalledOnce();
   });
 });

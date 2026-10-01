@@ -168,7 +168,7 @@ import { animationTagRangeView, createAnimationTagRangeDraft, resolveAnimationTa
 interface PixelPoint { x: number; y: number }
 interface PixelView { scale: number; offsetX: number; offsetY: number; logicalWidth: number; logicalHeight: number }
 interface TagDraft { id?: string; name: string; fromFrameId: string; toFrameId: string; direction: 'forward' | 'reverse' | 'ping-pong'; color: string }
-interface ScopedTagDraft { documentId: string; activeAssetId: string; spriteId: string; session: object; busy?: boolean; creationId?: string; original?: AnimationTag; draft: TagDraft; range?: AnimationTagRangeDraft }
+interface ScopedTagDraft { documentId: string; activeAssetId: string; spriteId: string; session: object; busy?: boolean; creationId?: string; original?: AnimationTag; draft: TagDraft; range?: AnimationTagRangeDraft; rangeResetUsed?: boolean }
 interface MapObjectGesture { layerId: string; objectId: string; mode: 'move' | 'resize' | 'point'; pointIndex?: number; start: PixelPoint; current: PixelPoint; original: MapObject; lockPromise: Promise<{ acquired: boolean; lockId?: string }> }
 interface SelectionScaleOpening { id: string; action: PixelSelectionAction; pending?: boolean }
 type SelectionCombination = 'replace' | 'add' | 'subtract' | 'intersect';
@@ -2392,7 +2392,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
   const resetTagRange = () => {
     if (readPlaying() === undefined) return;
-    setTagDraftState((current) => current && current.session === tagDraftState?.session && !current.busy ? { ...current, range: undefined } : current);
+    setTagDraftState((current) => current && current.session === tagDraftState?.session && !current.busy && current.range ? { ...current, range: undefined, rangeResetUsed: true } : current);
   };
 
   const selectAnimationTag = (tagId?: string) => {
@@ -2758,7 +2758,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         <form aria-busy={Boolean(tagDraftState?.busy)} onSubmit={(event) => { event.preventDefault(); void submitTag(); }}>
           <div className="entry-dialog-body tag-dialog-grid">
             <label className="dialog-field tag-name-field"><span>Name</span><input autoFocus readOnly={tagDraftState?.busy} maxLength={120} value={tagDraft.name} onChange={(event) => changeTagDraft({ name: event.target.value })} aria-invalid={!tagDraft.name.trim()} /></label>
-            <AnimationTagRangeFields value={tagRange!} count={sprite.frameIds.length} busy={tagDraftState?.busy} canReset={Boolean(tagDraftState?.range)} onChange={changeTagRange} onReset={resetTagRange} />
+            <AnimationTagRangeFields value={tagRange!} count={sprite.frameIds.length} busy={tagDraftState?.busy} canReset={Boolean(tagDraftState?.range)} retainReset={Boolean(tagDraftState?.rangeResetUsed)} onChange={changeTagRange} onReset={resetTagRange} />
             <label className="dialog-field"><span>Direction</span><select disabled={tagDraftState?.busy} value={tagDraft.direction} onChange={(event) => changeTagDraft({ direction: event.target.value as TagDraft['direction'] })}><option value="forward">Forward</option><option value="reverse">Reverse</option><option value="ping-pong">Ping-pong</option></select></label>
             <label className="dialog-field"><span>Label color</span><input disabled={tagDraftState?.busy} type="color" value={tagDraft.color.slice(0, 7)} onChange={(event) => changeTagDraft({ color: colorWithRgb(tagDraft.color, event.target.value) })} /></label>
             <div className="entry-dialog-preview tag-range-preview"><strong>Tagged range</strong><span>{tagError ?? `${tagRange!.toIndex - tagRange!.fromIndex + 1} frames · ${tagDraft.direction}`}</span></div>

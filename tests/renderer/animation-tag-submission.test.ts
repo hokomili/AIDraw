@@ -60,6 +60,16 @@ function addedTagId(f: ReturnType<typeof newTagFixture>, call: number) {
 }
 
 describe('animation tag draft submission', () => {
+  it('keeps a retained range Reset stop on its owned opening and makes repeated reset inert', () => {
+    const f = fixture(); callback('changeTagRange', f.context)('from', '2'); const reset = callback('resetTagRange', f.context); reset();
+    expect(f.draftRef.current.rangeResetUsed).toBe(true); expect(f.draftRef.current.range).toBeUndefined(); expect(f.draftRef.current.draft).toEqual(f.opening.draft);
+    const retained = f.draftRef.current; reset(); expect(f.draftRef.current).toBe(retained); expect(f.apply).not.toHaveBeenCalled();
+  });
+  it('does not carry range Reset retention into a replacement opening or let an old reset change it', () => {
+    const f = fixture(); const reset = callback('resetTagRange', f.context); callback('changeTagRange', f.context)('from', '2'); reset();
+    const replacement = { ...f.opening, session: {}, range: undefined }; f.draftRef.current = replacement; reset();
+    expect(f.draftRef.current).toBe(replacement); expect(f.draftRef.current.rangeResetUsed).toBeUndefined(); expect(f.apply).not.toHaveBeenCalled();
+  });
   it('submits the latest numeric range with metadata and restores the original authored sprite on Undo', async () => {
     const f = fixture(); const changeRange = callback('changeTagRange', f.context);
     changeRange('from', '2'); changeRange('to', '2'); f.change({ name: 'Latest range', direction: 'reverse' });
