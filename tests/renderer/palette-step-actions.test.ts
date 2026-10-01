@@ -11,11 +11,11 @@ vi.mock('react', async (original) => ({
 afterEach(() => { hooks.cleanups.splice(0).forEach(cleanup => cleanup()); hooks.values = []; hooks.cursor = 0; });
 function fixture() {
   const noop = () => undefined;
-  const props: PaletteControlsProps = { palette: Array.from({ length: 4 }, (_, index) => ({ id: 'entry-' + index, name: index ? 'Color ' + index : 'Transparent', color: index ? '#123456' : '#00000000' })), selectedIndex: 2, importMode: 'replace-slots', replacementIndex: 0, selectedUsage: 0, hasCustomOverride: false, onPrevious: vi.fn(), onNext: vi.fn(), onSelect: noop, onImportModeChange: noop, onImport: noop, onExportJson: noop, onExportGpl: noop, onColorChange: noop, onMoveEarlier: vi.fn(), onMoveLater: vi.fn(), onAdd: vi.fn(), onDeleteUnused: noop, onReplacementChange: noop, onReplaceAndDelete: noop };
+  const props: PaletteControlsProps = { palette: Array.from({ length: 4 }, (_, index) => ({ id: 'entry-' + index, name: index ? 'Color ' + index : 'Transparent', color: index ? '#123456' : '#00000000' })), selectedIndex: 2, importMode: 'replace-slots', replacementIndex: 0, selectedUsage: 0, hasCustomOverride: false, onPrevious: vi.fn(), onNext: vi.fn(), onSelect: noop, onImportModeChange: noop, onImport: noop, onExportJson: noop, onExportGpl: noop, onColorChange: noop, onMoveEarlier: vi.fn(), onMoveLater: vi.fn(), onAdd: vi.fn(), onDeleteUnused: vi.fn(), onReplacementChange: noop, onReplaceAndDelete: noop };
   const render = () => {
     hooks.cursor = 0; const elements: ReactElement<any>[] = [];
     const visit = (value: any) => { if (Array.isArray(value)) value.forEach(visit); else if (value?.props) { elements.push(value); visit(value.props.children); } }; visit(PaletteControls(props));
-    return { add: elements.find(e => e.props['aria-label']?.startsWith('Add palette color'))?.props, previous: elements.find(e => e.props['aria-label'] === 'Select previous palette color')?.props, next: elements.find(e => e.props['aria-label'] === 'Select next palette color')?.props, earlier: elements.find(e => e.props['aria-label'] === 'Move selected palette color one slot earlier')?.props, later: elements.find(e => e.props['aria-label'] === 'Move selected palette color one slot later')?.props };
+    return { deleteUnused: elements.find(e => e.type === 'button' && Array.isArray(e.props.children) && e.props.children.some((child: any) => child?.props?.children === 'Delete'))?.props, add: elements.find(e => e.props['aria-label']?.startsWith('Add palette color'))?.props, previous: elements.find(e => e.props['aria-label'] === 'Select previous palette color')?.props, next: elements.find(e => e.props['aria-label'] === 'Select next palette color')?.props, earlier: elements.find(e => e.props['aria-label'] === 'Move selected palette color one slot earlier')?.props, later: elements.find(e => e.props['aria-label'] === 'Move selected palette color one slot later')?.props };
   };
   return { props, render };
 }
@@ -68,5 +68,21 @@ describe('palette Add action availability', () => {
   });
   it('retires retained Add after control cleanup', () => {
     const f = fixture(); const old = f.render(); hooks.cleanups.splice(0).forEach(cleanup => cleanup()); old.add.onClick(); expect(f.props.onAdd).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('unused palette Delete action availability', () => {
+  it.each([{ selectedIndex: 0 }, { selectedUsage: 1 }, { hasCustomOverride: true }, { palette: [{ id: 'zero', name: 'Transparent', color: '#00000000' }] }, { palette: [] }])('refuses retained Delete after current availability changes (%j)', changes => {
+    const f = fixture(); const old = f.render(); Object.assign(f.props, changes); f.render(); old.deleteUnused.onClick(); expect(f.props.onDeleteUnused).not.toHaveBeenCalled();
+  });
+  it('refuses retained Delete while another palette action is pending', () => {
+    const f = fixture(); const old = f.render(); f.props.actionPending = true; const current = f.render(); old.deleteUnused.onClick(); expect(f.props.onDeleteUnused).not.toHaveBeenCalled(); expect(current.deleteUnused.disabled).toBeUndefined(); expect(current.deleteUnused['aria-disabled']).toBe(true);
+  });
+  it('uses the current eligible Delete callback for a retained action', () => {
+    const f = fixture(); const old = f.render(), original = f.props.onDeleteUnused; f.props.onDeleteUnused = vi.fn(); f.render(); old.deleteUnused.onClick(); expect(original).not.toHaveBeenCalled(); expect(f.props.onDeleteUnused).toHaveBeenCalledOnce();
+  });
+  it('retires retained Delete after control cleanup', () => {
+    const f = fixture(); const old = f.render(); hooks.cleanups.splice(0).forEach(cleanup => cleanup()); old.deleteUnused.onClick(); expect(f.props.onDeleteUnused).not.toHaveBeenCalled();
   });
 });

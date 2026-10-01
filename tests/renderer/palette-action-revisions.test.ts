@@ -85,6 +85,11 @@ describe('palette action source revisions', () => {
 });
 
 
+function commitPaletteSource(context: Record<string, unknown>) {
+  let expression = ''; const visit = (node: ts.Node) => { if (ts.isCallExpression(node) && node.expression.getText(parsed) === 'useLayoutEffect' && node.arguments[0]?.getText(parsed).includes('paletteDocumentRef.current = document')) expression = node.arguments[0].getText(parsed); ts.forEachChild(node, visit); }; visit(panel);
+  if (expression) runInNewContext(ts.transpileModule('(' + expression + ')()', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, context);
+}
+
 const moveCleanups: (() => void)[] = [];
 afterEach(() => { moveCleanups.splice(0).forEach(cleanup => cleanup()); });
 function moveFixture() {
@@ -95,10 +100,11 @@ function moveFixture() {
   const state: State = { snapshot: snapshot(document), pixelIndex: 2, primaryColor: '#123456', selectedTool: 'pencil', apply, notify: vi.fn() };
   const emit = () => listeners.forEach(listener => listener(state));
   const setPending = vi.fn((value: boolean) => { busy.current = value; }), setIndex = vi.fn((index: number) => { state.pixelIndex = index; emit(); });
-  const context: Record<string, any> = { document, index: 2, storedIndex: 2, applyPaletteSelectionEdit, paletteMountedRef: { current: true }, paletteSelectionScopeRef: { current: scope }, paletteActionPendingRef: busy, setPaletteActionPending: setPending, setIndex, useEditorStore: { getState: () => state, subscribe: (listener: (state: State) => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; } } };
+  const context: Record<string, any> = { document, index: 2, storedIndex: 2, applyPaletteSelectionEdit, paletteMountedRef: { current: true }, paletteSelectionScopeRef: { current: scope }, paletteActionPendingRef: busy, setPaletteActionPending: setPending, paletteDocumentRef: { current: document }, paletteAwaitingRevisionRef: { current: undefined }, setIndex, useEditorStore: { getState: () => state, subscribe: (listener: (state: State) => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; } } };
+  context.paletteAppendRevisionRef = context.paletteAwaitingRevisionRef; // Baseline layout used the earlier private ref name.
   context.applyPaletteSelection = callback('applyPaletteSelection', context); const move = callback('movePaletteEntry', context);
   const retire = () => { context.paletteMountedRef.current = false; scope.abort(); }; moveCleanups.push(() => { retire(); releases.forEach(release => release(false)); });
-  return { document, state, apply, move, busy, setPending, setIndex, retire, reply: (value: boolean) => releases.at(-1)!(value), publish: () => { const adopted = structuredClone(document); adopted.revision += 1; state.snapshot = snapshot(adopted); emit(); } };
+  return { context, document, state, apply, move, busy, setPending, setIndex, retire, reply: (value: boolean) => releases.at(-1)!(value), publish: () => { const adopted = structuredClone(document); adopted.revision += 1; state.snapshot = snapshot(adopted); commitPaletteSource({ ...context, document: adopted }); emit(); } };
 }
 const moveFlush = async () => { for (let index = 0; index < 6; index++) await Promise.resolve(); };
 describe('palette reorder request lane', () => {
@@ -113,5 +119,28 @@ describe('palette reorder request lane', () => {
   });
   it('permits only a deliberate retry after a refused move', async () => {
     const f = moveFixture(); const first = f.move(-1); expect(f.busy.current).toBe(true); f.reply(false); await first; expect(f.busy.current).toBe(false); const retry = f.move(1); expect(f.apply).toHaveBeenCalledTimes(2); f.reply(false); await retry; expect(f.busy.current).toBe(false); expect(f.setIndex).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('unused palette Delete request lane', () => {
+  const deletion = () => { const f = moveFixture(); Object.assign(f.context, { selectedUsage: 0, customOverride: false }); return { ...f, remove: callback('deletePaletteEntry', f.context) }; };
+  it('admits one Delete while repeated removal and a move wait', async () => {
+    const f = deletion(); const first = f.remove(); f.remove(); f.move(1); expect(f.apply).toHaveBeenCalledOnce(); expect(f.busy.current).toBe(true); f.reply(false); await first; expect(f.busy.current).toBe(false);
+  });
+  it('holds Delete after an early reply until the source-adopted selection settles', async () => {
+    const f = deletion(); const first = f.remove(); f.reply(true); await moveFlush(); expect(f.busy.current).toBe(true); f.remove(); expect(f.apply).toHaveBeenCalledOnce(); f.publish(); await first; expect(f.busy.current).toBe(false); expect(f.setIndex).toHaveBeenCalledExactlyOnceWith(2);
+  });
+  it('clears retired waiting Delete without following selection or writing panel state', async () => {
+    const f = deletion(); const first = f.remove(); f.reply(true); await moveFlush(); expect(f.busy.current).toBe(true); f.retire(); await first; expect(f.busy.current).toBe(false); expect(f.setPending).toHaveBeenCalledExactlyOnceWith(true); expect(f.setIndex).not.toHaveBeenCalled(); f.remove(); expect(f.apply).toHaveBeenCalledOnce();
+  });
+  it('keeps a confirmed Delete pending after a later choice retires its UI follow-up', async () => {
+    const f = deletion(); const first = f.remove(); f.setIndex(1); f.setIndex.mockClear(); f.reply(true); await first; expect(f.busy.current).toBe(true); f.remove(); expect(f.apply).toHaveBeenCalledOnce(); f.publish(); expect(f.busy.current).toBe(false); expect(f.state.pixelIndex).toBe(1); expect(f.setIndex).not.toHaveBeenCalled();
+  });
+  it('refuses an old Delete callback after a newer source is committed', () => {
+    const f = deletion(); f.publish(); f.remove(); expect(f.apply).not.toHaveBeenCalled();
+  });
+  it('retains the exact atomic unused-removal plan and deliberate refused retry', async () => {
+    const f = deletion(); const ids = f.document.palette.map(row => row.id); ids.push(ids.splice(2, 1)[0]); const first = f.remove(); expect(f.apply).toHaveBeenCalledExactlyOnceWith('Delete unused palette color', [{ kind: 'pixel.palette.reorder', entryIds: ids, expectedRevision: 4 }, { kind: 'pixel.palette-cycles.replace', cycles: [] }, { kind: 'pixel.palette.replace', palette: f.document.palette.filter((_row, index) => index !== 2) }], f.document.id, 4); f.reply(false); await first; expect(f.apply).toHaveBeenCalledOnce(); const retry = f.remove(); expect(f.apply).toHaveBeenCalledTimes(2); f.reply(false); await retry; expect(f.setIndex).not.toHaveBeenCalled();
   });
 });

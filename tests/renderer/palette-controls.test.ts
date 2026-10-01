@@ -167,7 +167,7 @@ describe("indexed palette controls", () => {
     const earlier = transparentControls.find((control) => control.props["aria-label"] === "Move selected palette color one slot earlier")!;
     const later = transparentControls.find((control) => control.props["aria-label"] === "Move selected palette color one slot later")!;
     expect(transparentSwatches).toHaveLength(256);
-    expect(transparentDelete.props.disabled).toBe(true);
+    expect(transparentDelete.props['aria-disabled']).toBe(true);
     expect(transparentDelete.props.title).toBe("Transparent index 0 cannot be deleted");
     expect(previous.props["aria-disabled"]).toBe(true);
     expect(next.props["aria-disabled"]).toBe(false);
@@ -203,12 +203,12 @@ describe("indexed palette controls", () => {
 
     const usedTree = PaletteControls(props({ selectedUsage: 17, hasCustomOverride: false }));
     const usedDelete = nativeControls(usedTree).find((control) => control.props["aria-label"] === "Replace this color first; it is used 17 times")!;
-    expect(usedDelete.props.disabled).toBe(true);
+    expect(usedDelete.props['aria-disabled']).toBe(true);
     expect(usedDelete.props.title).toBe("Replace this color first; it is used 17 times");
 
     const overrideTree = PaletteControls(props({ selectedUsage: 0, hasCustomOverride: true }));
     const overrideDelete = nativeControls(overrideTree).find((control) => control.props["aria-label"] === "Clear this color's frame-specific overrides before deleting it")!;
-    expect(overrideDelete.props.disabled).toBe(true);
+    expect(overrideDelete.props['aria-disabled']).toBe(true);
     expect(overrideDelete.props.title).toBe("Clear this color's frame-specific overrides before deleting it");
 
     const unusedMarkup = renderToStaticMarkup(createElement(PaletteControls, props()));

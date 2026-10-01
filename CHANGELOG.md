@@ -1,5 +1,7 @@
 # Changelog
 
+Delete unused palette color now shares the Add/Earlier/Later pending lane and retains keyboard focus when deletion selects transparency or a used color. A newer paint choice retires the old selection follow-up while confirmed removal still waits for source adoption. All 88 focused source checks (14 new) and 60 qualified actual palette-panel/renderer browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#unused-palette-delete-pending-and-keyboard-focus).
+
 Palette Add now shares the Earlier/Later pending lane and retains keyboard focus at the 256-entry limit. Confirmed appends wait for source adoption before another action; retained callbacks use current capacity and ownership. All 74 focused source checks (12 new) and 44 actual palette-panel/renderer browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-add-capacity-pending-and-keyboard-focus).
 
 Corrected 33 relative source-checkpoint links in the project documentation. Their journal targets and heading anchors are verified. [Documentation checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#checkpoint-documentation-links).

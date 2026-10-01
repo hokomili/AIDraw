@@ -35,7 +35,7 @@ function fixture(length = 254) {
   const replies: ((value: boolean) => void)[] = [];
   const applyTransaction = vi.fn(() => new Promise<boolean>(resolve => replies.push(resolve)));
   const setPending = vi.fn((value: boolean) => { busy.current = value; });
-  const context: Record<string, unknown> = { document, paletteMountedRef: mounted, paletteSelectionScopeRef: { current: scope }, paletteDocumentRef: adopted, paletteAppendRevisionRef: waiting, paletteActionPendingRef: busy, setPaletteActionPending: setPending, applyTransaction, createId: () => 'color-new', useEditorStore: { getState: () => ({ snapshot: { activeDocument: live } }) } };
+  const context: Record<string, unknown> = { document, paletteMountedRef: mounted, paletteSelectionScopeRef: { current: scope }, paletteDocumentRef: adopted, paletteAwaitingRevisionRef: waiting, paletteActionPendingRef: busy, setPaletteActionPending: setPending, applyTransaction, createId: () => 'color-new', useEditorStore: { getState: () => ({ snapshot: { activeDocument: live } }) } };
   context.apply = expression('apply', context);
   const add = expression('addPaletteEntry', context);
   return { document, busy, waiting, mounted, scope, applyTransaction, setPending, add, reply: (value: boolean) => replies.at(-1)!(value), adopt: (next: PixelDocument) => { live = next; adopted.current = next; commitSource({ ...context, document: next }); const current: Record<string, unknown> = { ...context, document: next }; current.apply = expression('apply', current); return expression('addPaletteEntry', current); } };

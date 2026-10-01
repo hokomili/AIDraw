@@ -5455,7 +5455,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
   useEffect(() => {
     paletteMountedRef.current = true;
     if (paletteSelectionScopeRef.current.signal.aborted) paletteSelectionScopeRef.current = new AbortController();
-    return () => { paletteMountedRef.current = false; paletteSelectionScopeRef.current.abort(); cycleSourceRef.current = undefined; paletteAppendRevisionRef.current = undefined; paletteActionPendingRef.current = false; };
+    return () => { paletteMountedRef.current = false; paletteSelectionScopeRef.current.abort(); cycleSourceRef.current = undefined; paletteAwaitingRevisionRef.current = undefined; paletteActionPendingRef.current = false; };
   }, [paletteActionPendingRef]);
   const openCycle = (draft: PaletteCycle, original?: PaletteCycle) => {
     if (!paletteMountedRef.current || cycleSourceRef.current) return;
@@ -5499,11 +5499,11 @@ function PalettePanel({ document }: { document: PixelDocument }) {
   };
   const [replacementIndex, setReplacementIndex] = useState(0);
   const paletteDocumentRef = useRef(document);
-  const paletteAppendRevisionRef = useRef<number | undefined>(undefined);
+  const paletteAwaitingRevisionRef = useRef<number | undefined>(undefined);
   useLayoutEffect(() => {
     paletteDocumentRef.current = document;
-    if (paletteAppendRevisionRef.current !== undefined && document.revision !== paletteAppendRevisionRef.current) {
-      paletteAppendRevisionRef.current = undefined;
+    if (paletteAwaitingRevisionRef.current !== undefined && document.revision !== paletteAwaitingRevisionRef.current) {
+      paletteAwaitingRevisionRef.current = undefined;
       setPaletteActionPending(false);
     }
   }, [document, setPaletteActionPending]);
@@ -5561,7 +5561,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
         palette: [...document.palette, { id: createId("color"), name: `Color ${document.palette.length}`, color: "#ff6b7a" }],
       }]);
       if (committed && paletteMountedRef.current && !signal.aborted && paletteDocumentRef.current.revision === document.revision) {
-        paletteAppendRevisionRef.current = document.revision;
+        paletteAwaitingRevisionRef.current = document.revision;
         awaitingSource = true;
       }
     } catch {
@@ -5582,11 +5582,26 @@ function PalettePanel({ document }: { document: PixelDocument }) {
     finally { paletteActionPendingRef.current = false; if (paletteMountedRef.current) setPaletteActionPending(false); }
   };
   const deletePaletteEntry = async () => {
-    if (index <= 0 || selectedUsage || customOverride) return;
+    const live = useEditorStore.getState().snapshot?.activeDocument;
+    if (!paletteMountedRef.current || paletteActionPendingRef.current || paletteDocumentRef.current !== document || live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || index <= 0 || selectedUsage || customOverride) return;
     const entryIds = document.palette.map((entry) => entry.id); const [removedId] = entryIds.splice(index, 1); entryIds.push(removedId);
     const reordered = entryIds.map((id) => document.palette.find((entry) => entry.id === id)!); const oldToNew = new Map(document.palette.map((entry, oldIndex) => [oldIndex, entryIds.indexOf(entry.id)]));
     const cycles = document.paletteCycles.flatMap((cycle) => { const members = Array.from({ length: cycle.toIndex - cycle.fromIndex + 1 }, (_, offset) => cycle.fromIndex + offset).filter((member) => member !== index).map((member) => oldToNew.get(member)!).filter((member) => member < reordered.length - 1); return members.length ? [{ ...cycle, fromIndex: Math.min(...members), toIndex: Math.max(...members) }] : []; });
-    await applyPaletteSelection("Delete unused palette color", [{ kind: "pixel.palette.reorder", entryIds, expectedRevision: document.revision }, { kind: "pixel.palette-cycles.replace", cycles }, { kind: "pixel.palette.replace", palette: reordered.slice(0, -1) }], () => setIndex(Math.min(index, reordered.length - 2)));
+    const signal = paletteSelectionScopeRef.current.signal;
+    let awaitingSource = false;
+    setPaletteActionPending(true);
+    try {
+      const committed = await applyPaletteSelection("Delete unused palette color", [{ kind: "pixel.palette.reorder", entryIds, expectedRevision: document.revision }, { kind: "pixel.palette-cycles.replace", cycles }, { kind: "pixel.palette.replace", palette: reordered.slice(0, -1) }], () => setIndex(Math.min(index, reordered.length - 2)));
+      if (committed && paletteMountedRef.current && !signal.aborted && paletteDocumentRef.current.revision === document.revision) {
+        paletteAwaitingRevisionRef.current = document.revision;
+        awaitingSource = true;
+      }
+    } finally {
+      if (!awaitingSource) {
+        paletteActionPendingRef.current = false;
+        if (paletteMountedRef.current && !signal.aborted) setPaletteActionPending(false);
+      }
+    }
   };
   const replaceAndDeletePaletteEntry = async () => {
     if (index <= 0) return;
