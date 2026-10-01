@@ -35,6 +35,8 @@ export function StampLibraryDialog({ document, map, onApply, onClose }: StampLib
   const [busy, setBusy] = useState<'copy' | 'file' | 'apply'>();
   const pending = useRef(false);
   const active = useRef(true);
+  const copySource = useRef({ document, map });
+  useLayoutEffect(() => { copySource.current = { document, map }; }, [document, map]);
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const close = () => { if (!active.current) return; active.current = false; onClose(); };
   const run = async (kind: 'copy' | 'file' | 'apply', action: () => Promise<void>) => {
@@ -71,13 +73,19 @@ export function StampLibraryDialog({ document, map, onApply, onClose }: StampLib
     setNotice(undefined);
     try { setPlan(buildPlan()); } catch (caught) { setPlan(undefined); setError(errorMessage(caught)); }
   };
-  const copyCurrent = (portable = false) => run('copy', async () => {
-    const serialized = map
-      ? portable ? serializePortableTileStampKit(document, map) : serializeTileStampLibrary(document, map)
-      : serializePixelStampLibrary(document);
-    await window.aidraw.writeClipboardText(serialized);
-    if (active.current) setNotice(`Copied ${currentCount} ${kind} stamp${currentCount === 1 ? '' : 's'} as ${portable ? 'a portable AIDraw kit' : 'AIDraw exact-reference JSON'}.`);
-  });
+  const copyCurrent = (portable = false) => {
+    const { document, map } = copySource.current;
+    const kind = map ? 'tile' : 'pixel';
+    const currentCount = kind === 'tile' ? document.tileStamps.length : document.stamps.length;
+    if (currentCount === 0) return;
+    return run('copy', async () => {
+      const serialized = map
+        ? portable ? serializePortableTileStampKit(document, map) : serializeTileStampLibrary(document, map)
+        : serializePixelStampLibrary(document);
+      await window.aidraw.writeClipboardText(serialized);
+      if (active.current) setNotice(`Copied ${currentCount} ${kind} stamp${currentCount === 1 ? '' : 's'} as ${portable ? 'a portable AIDraw kit' : 'AIDraw exact-reference JSON'}.`);
+    });
+  };
   const loadFile = (file: File) => run('file', async () => {
     if (file.size > MAX_STAMP_LIBRARY_BYTES) throw new Error('Stamp library JSON is limited to 16 MiB.');
     const content = await file.text();
@@ -115,8 +123,8 @@ export function StampLibraryDialog({ document, map, onApply, onClose }: StampLib
       <section className="library-interchange-current">
         <span><strong>Current library</strong><small>{currentCount} reusable {kind} stamp{currentCount === 1 ? '' : 's'}</small></span>
         <span className="library-interchange-copy-actions">
-          {map && <button type="button" disabled={currentCount === 0 || Boolean(busy)} onClick={() => void copyCurrent(true)}>Copy portable kit</button>}
-          <button type="button" disabled={currentCount === 0 || Boolean(busy)} onClick={() => void copyCurrent(false)}>{map ? 'Copy exact-reference JSON' : 'Copy current JSON'}</button>
+          {map && <button type="button" aria-disabled={currentCount === 0 || Boolean(busy)} onClick={() => void copyCurrent(true)}>Copy portable kit</button>}
+          <button type="button" aria-disabled={currentCount === 0 || Boolean(busy)} onClick={() => void copyCurrent(false)}>{map ? 'Copy exact-reference JSON' : 'Copy current JSON'}</button>
         </span>
       </section>
       <div className="library-interchange-boundary">

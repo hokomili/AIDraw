@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
-import { createPixelDocument } from '@aidraw/core';
+import { createPixelDocument, createPixelTilemap, createPixelTileset } from '@aidraw/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { serializePixelStampLibrary, type StampLibraryImportPlan } from '../../src/common/stamp-library-interchange';
+import { serializePixelStampLibrary, serializeTileStampLibrary, serializePortableTileStampKit, type StampLibraryImportPlan } from '../../src/common/stamp-library-interchange';
 import { StampLibraryDialog } from '../../src/renderer/components/StampLibraryDialog';
 
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[] }));
@@ -27,7 +27,7 @@ function render(props: Parameters<typeof StampLibraryDialog>[0]) {
     json: elements.find((entry) => entry.type === 'textarea')!.props,
     file: elements.find((entry) => entry.type === 'input' && entry.props.type === 'file')!.props,
     replace: elements.filter((entry) => entry.type === 'input' && entry.props.type === 'radio')[1].props,
-    preview: button('Preview import'), copy: button('Copy current JSON'), cancel: button('Cancel'),
+    preview: button('Preview import'), copy: button(props.map ? 'Copy exact-reference JSON' : 'Copy current JSON'), portable: props.map ? button('Copy portable kit') : undefined, cancel: button('Cancel'),
     apply: elements.find((entry) => entry.type === 'button' && entry.props.className === 'primary-modal-button')!.props,
     notices: elements.filter((entry) => entry.props.role === 'status').map((entry) => entry.props.children),
     error: elements.find((entry) => entry.props.role === 'alert')?.props.children,
@@ -35,12 +35,18 @@ function render(props: Parameters<typeof StampLibraryDialog>[0]) {
 }
 function deferred<T = void>() { let resolve!: (value: T) => void; let reject!: (value: unknown) => void; const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; }
 const flush = async () => { for (let i = 0; i < 6; i += 1) await Promise.resolve(); };
-function fixture() {
+function fixture(kind: 'pixel' | 'tile' = 'pixel') {
   const document = createPixelDocument('sprite'); document.stamps = [{ id: 'dot', name: 'Dot', width: 1, height: 1, anchorX: 0, anchorY: 0, cells: [{ x: 0, y: 0, index: 1 }] }];
-  return { document, onApply: vi.fn<(plan: StampLibraryImportPlan) => Promise<boolean>>(async () => true), onClose: vi.fn() };
+  const map = kind === 'tile' ? createPixelTilemap('Copy map') : undefined;
+  if (map) {
+    const tileset = createPixelTileset('Copy atlas', document.activeAssetId, 8, 8, 1, 1); map.tilesetIds = [tileset.id];
+    for (const asset of [tileset, map]) { document.assetIds.push(asset.id); document.pixelAssets[asset.id] = asset; }
+    document.tileStamps = [{ id: 'tile-dot', name: 'Tile dot', width: 1, height: 1, anchorX: 0, anchorY: 0, cells: [{ x: 0, y: 0, gid: tileset.firstGid }] }];
+  }
+  return { document, map, onApply: vi.fn<(plan: StampLibraryImportPlan) => Promise<boolean>>(async () => true), onClose: vi.fn() };
 }
 function prepare(p: ReturnType<typeof fixture>) {
-  render(p).json.onChange({ target: { value: serializePixelStampLibrary(p.document) } });
+  render(p).json.onChange({ target: { value: p.map ? serializeTileStampLibrary(p.document, p.map) : serializePixelStampLibrary(p.document) } });
   render(p).preview.onClick(); return render(p);
 }
 function fileEvent(text: () => Promise<string>) { return { target: { files: [{ size: 100, name: 'stamps.json', text }] }, currentTarget: { value: 'stamps.json' } }; }
@@ -93,6 +99,54 @@ describe('stamp library asynchronous callbacks', () => {
     const p = fixture(); prepare(p); const newer = { ...p, document: { ...p.document, revision: p.document.revision + 1 } };
     const view = render(newer); view.apply.onClick(); expect(p.onApply).not.toHaveBeenCalled(); expect(view.apply['aria-disabled']).toBe(true);
     expect(view.notices).toContain('The document changed after preview. Preview again before applying.');
+  });
+});
+
+describe('stamp library keyboard copy availability', () => {
+  const kinds = ['pixel JSON', 'tile exact-reference', 'portable kit'] as const;
+  const create = (kind: typeof kinds[number]) => fixture(kind === 'pixel JSON' ? 'pixel' : 'tile');
+  const button = (view: ReturnType<typeof render>, kind: typeof kinds[number]) => kind === 'portable kit' ? view.portable! : view.copy;
+  const reachable = (value: any, unavailable: boolean) => { expect(value.disabled).toBeUndefined(); expect(value['aria-disabled']).toBe(unavailable); };
+  const text = (p: ReturnType<typeof fixture>, kind: typeof kinds[number]) => p.map ? kind === 'portable kit' ? serializePortableTileStampKit(p.document, p.map) : serializeTileStampLibrary(p.document, p.map) : serializePixelStampLibrary(p.document);
+  const clipboard = (wait?: ReturnType<typeof deferred<void>>) => { const copy = vi.fn<(text: string) => Promise<void>>(() => wait?.promise ?? Promise.resolve()); vi.stubGlobal('window', { aidraw: { writeClipboardText: copy } }); return copy; };
+  const empty = (p: ReturnType<typeof fixture>) => { if (p.map) p.document.tileStamps = []; else p.document.stamps = []; };
+  it.each(kinds)('keeps empty %s reachable and silent', async kind => {
+    const p = create(kind); empty(p); const copy = clipboard(); const view = render(p); reachable(button(view, kind), true); button(view, kind).onClick(); await flush();
+    expect(copy).not.toHaveBeenCalled(); expect(render(p).error).toBeUndefined(); expect(p.onApply).not.toHaveBeenCalled();
+  });
+  it.each(kinds)('keeps ready %s reachable and copies the exact payload', async kind => {
+    const p = create(kind), copy = clipboard(), view = render(p); reachable(button(view, kind), false); button(view, kind).onClick(); await flush();
+    expect(copy).toHaveBeenCalledExactlyOnceWith(text(p, kind)); expect(render(p).notices).toEqual([expect.stringContaining('Copied 1')]); expect(p.onApply).not.toHaveBeenCalled();
+  });
+  it.each(kinds)('keeps pending %s reachable while blocking repeated callbacks and competing imports', async kind => {
+    const p = create(kind), wait = deferred<void>(), copy = clipboard(wait), view = prepare(p); button(view, kind).onClick(); reachable(button(render(p), kind), true);
+    button(view, kind).onClick(); view.copy.onClick(); view.portable?.onClick(); view.apply.onClick(); expect(copy).toHaveBeenCalledOnce(); expect(p.onApply).not.toHaveBeenCalled();
+    wait.resolve(); await flush(); reachable(button(render(p), kind), false); expect(render(p).apply['aria-disabled']).toBe(false);
+  });
+  it.each(kinds)('keeps failed %s reachable for a deliberate exact-payload retry', async kind => {
+    const p = create(kind), copy = clipboard(); copy.mockRejectedValueOnce(new Error('Copy refused')); const view = prepare(p); button(view, kind).onClick(); await flush(); reachable(button(render(p), kind), false);
+    expect(render(p).error).toBe('Copy refused'); button(render(p), kind).onClick(); await flush(); expect(copy.mock.calls.map(call => call[0])).toEqual([text(p, kind), text(p, kind)]); expect(render(p).error).toBeUndefined();
+  });
+  it.each(kinds)('keeps %s reachable during file loading and guards clipboard delivery', async kind => {
+    const p = create(kind), read = deferred<string>(), copy = clipboard(), view = prepare(p); view.file.onChange(fileEvent(() => read.promise)); reachable(button(render(p), kind), true); button(view, kind).onClick(); expect(copy).not.toHaveBeenCalled();
+    read.reject(new Error('Read failed')); await flush(); reachable(button(render(p), kind), false);
+  });
+  it.each(kinds)('retires %s callbacks and late feedback after Cancel', async kind => {
+    const p = create(kind), wait = deferred<void>(), copy = clipboard(wait), view = render(p); button(view, kind).onClick(); view.cancel.onClick(); wait.reject(new Error('Retired copy')); await flush(); button(view, kind).onClick();
+    expect(copy).toHaveBeenCalledOnce(); expect(p.onClose).toHaveBeenCalledOnce(); expect(render(p).error).toBeUndefined(); expect(render(p).notices).not.toEqual(expect.arrayContaining([expect.stringMatching(/^Copied /)]));
+  });
+  it.each(kinds)('retires %s callbacks and late feedback at layout cleanup', async kind => {
+    const p = create(kind), wait = deferred<void>(), copy = clipboard(wait), view = render(p); button(view, kind).onClick(); hooks.cleanups.splice(0).forEach(cleanup => cleanup()); wait.resolve(); await flush(); button(view, kind).onClick();
+    expect(copy).toHaveBeenCalledOnce(); expect(p.onClose).not.toHaveBeenCalled(); expect(render(p).error).toBeUndefined(); expect(render(p).notices).not.toEqual(expect.arrayContaining([expect.stringMatching(/^Copied /)]));
+  });
+  it.each(kinds)('uses the latest displayed library from retained %s callbacks', async kind => {
+    const p = create(kind), copy = clipboard(), view = render(p); p.document = structuredClone(p.document); p.document.revision++;
+    if (p.map) p.document.tileStamps[0].name = 'Latest tile'; else p.document.stamps[0].name = 'Latest pixel'; render(p); button(view, kind).onClick(); await flush();
+    expect(copy).toHaveBeenCalledExactlyOnceWith(text(p, kind));
+  });
+  it.each(kinds)('guards retained %s callbacks after the displayed library becomes empty', async kind => {
+    const p = create(kind), copy = clipboard(), view = render(p); p.document = structuredClone(p.document); empty(p); render(p); button(view, kind).onClick(); await flush();
+    expect(copy).not.toHaveBeenCalled(); expect(render(p).error).toBeUndefined();
   });
 });
 
