@@ -66,7 +66,7 @@ export function StampLibraryDialog({ document, map, onApply, onClose }: StampLib
     return prepareStampLibraryImport(document, bundle, mode, { map });
   };
   const preview = () => {
-    if (pending.current || !active.current) return;
+    if (pending.current || !active.current || !jsonRef.current.trim()) return;
     setError(undefined);
     setNotice(undefined);
     try { setPlan(buildPlan()); } catch (caught) { setPlan(undefined); setError(errorMessage(caught)); }
@@ -146,6 +146,6 @@ export function StampLibraryDialog({ document, map, onApply, onClose }: StampLib
       {notice && <p className="library-interchange-notice" role="status">{notice}</p>}
       {error && <p className="entry-dialog-error" role="alert">{error}</p>}
     </div>
-    <footer className="modal-footer library-interchange-footer"><button type="button" className="secondary-modal-button" onClick={close}>Cancel</button><button type="button" disabled={Boolean(busy) || !json.trim()} onClick={preview}>Preview import</button><button type="button" className="primary-modal-button" disabled={Boolean(busy) || !previewIsCurrent} onClick={() => void applyPreview()}>{busy === 'apply' ? 'Applying…' : mode === 'replace' ? 'Replace library' : 'Add copies'}</button></footer>
+    <footer className="modal-footer library-interchange-footer"><button type="button" className="secondary-modal-button" onClick={close}>Cancel</button><button type="button" aria-disabled={Boolean(busy) || !json.trim()} onClick={preview}>Preview import</button><button type="button" className="primary-modal-button" aria-disabled={Boolean(busy) || !previewIsCurrent} onClick={() => void applyPreview()}>{busy === 'apply' ? 'Applying…' : mode === 'replace' ? 'Replace library' : 'Add copies'}</button></footer>
   </EditorDialog>;
 }
