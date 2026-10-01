@@ -1,5 +1,7 @@
 # Architecture
 
+DitherPresetDialog expresses Save/Current-row availability with aria-disabled. A layout-committed preference ref checks current capacity, membership and active ID before callbacks; the immediate name/lifetime guards remain. Existing renderer preference parsing/persistence and document-independent configuration contracts are unchanged. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#dither-save-and-apply-keyboard-ownership).
+
 SpriteSymmetrySettingsPanel expresses Apply/Reset availability with aria-disabled while its current draft/source validation and retired-panel guard own admission. Reset requires an actual current draft, preserving unrelated centering errors. Native keyboard focus survives draft retirement; preference/canonical contracts remain. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#symmetry-draft-action-keyboard-focus).
 
 NewDocumentDialog distinguishes idle cancellation from closing a sent operation. A pending status names creation, preset saving or preset deletion; Close retires only the opening through the existing ownership callback. Admission, completion guards and canonical contracts remain. [Source evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-pending-dismissal).

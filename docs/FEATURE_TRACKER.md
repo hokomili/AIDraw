@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+October 2 source checkpoint: dither Save/Apply retain keyboard focus across unavailable/current states. All 21 qualified source checks and 36 actual toolbar/dialog/store cases pass, preserving complete preferences, artwork and palette choices. Four paired settled layouts retain button size/style at 16/32 px root; native acceptance and feature statuses remain deferred. [Evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#dither-save-and-apply-keyboard-ownership).
+
 October 2 source checkpoint: symmetry Apply/Reset retain keyboard focus on draft retirement/invalidity without extra preference writes. All 25 qualified focused checks and 38 actual-panel browser cases pass; 100 button comparisons preserve unavailable styling and size. PIX/UX statuses and native acceptance remain unchanged. [Evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#symmetry-draft-action-keyboard-focus).
 
 October 2 source UX checkpoint: New document pending Close/status now describes continuing creation/preset work. All 57 existing focused checks and 20 distinct controlled dialog cases pass, including successor drafts and explicit catalog reopening; three source layout samples retain a reachable notice/footer. Native acceptance and row statuses remain deferred. [Evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-pending-dismissal).
