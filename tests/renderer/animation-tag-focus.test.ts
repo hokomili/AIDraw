@@ -25,7 +25,7 @@ function fixture() {
   const props = { spans, activeFrameIndex: 0, selectedTagId: 'b', onSelect: vi.fn(), onEdit: vi.fn(), emptyFocusRef: { current: add as unknown as HTMLButtonElement } };
   const render = () => {
     hooks.cursor = 0; hooks.effects = []; const root = AnimationTagStrip(props); const elements = descendants(root);
-    return { root, buttons: elements.filter((entry) => entry.type === 'button' && entry.props.onKeyDown).map((entry) => entry.props),
+    return { root, pages: elements.find((entry) => entry.props['aria-label'] === 'Animation tag pages'), buttons: elements.filter((entry) => entry.type === 'button' && entry.props.onKeyDown).map((entry) => entry.props),
       previous: elements.find((entry) => entry.props['aria-label'] === 'Previous animation tags')?.props,
       next: elements.find((entry) => entry.props['aria-label'] === 'Next animation tags')?.props };
   };
@@ -80,8 +80,27 @@ describe('bounded animation-tag pages', () => {
   function key(name: string, currentTarget: unknown) { return { key: name, currentTarget, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn() }; }
   function node() { return { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; }
 
+  it.each(['Previous', 'Next'] as const)('keeps the %s tag page button focusable and inert at its reached boundary', (action) => {
+    const f = longFixture(64); const first = f.render(); (action === 'Previous' ? first.previous : first.next).onClick(); const view = f.render(); f.flush(); const control = action === 'Previous' ? view.previous : view.next;
+    expect(control.disabled).not.toBe(true); expect(control['aria-disabled']).toBe(true); const labels = view.buttons.map((button) => button['aria-label']); control.onClick(); expect(f.render().buttons.map((button) => button['aria-label'])).toEqual(labels); f.flush(); expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.onEdit).not.toHaveBeenCalled();
+  });
+
+  it.each(['focus', 'navigation'])('retains used tag page controls after %s and source shrink', (use) => {
+    const f = longFixture(); f.first.buttons[0].onBlur({ currentTarget: f.source }); f.dom.activeElement = {}; if (use === 'focus') f.first.pages?.props.onFocus?.(); else f.first.next.onClick();
+    f.props.spans = f.props.spans.slice(0, 64); let view = f.render(); f.flush(); expect(view.pages).toBeDefined(); expect(view.buttons).toHaveLength(64); expect(view.previous['aria-disabled']).toBe(true); expect(view.next['aria-disabled']).toBe(true);
+    f.props.spans = []; view = f.render(); f.flush(); expect(view.pages).toBeDefined(); expect(view.buttons).toHaveLength(0); expect(descendants(view.pages).find((entry) => entry.type === 'small')!.props.children.join('')).toBe('0–0 / 0'); expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.onEdit).not.toHaveBeenCalled();
+  });
+
+  it.each([0, 64])('omits unused tag page controls for %s tags', (count) => {
+    const f = fixture(); f.first.buttons[1].onBlur({ currentTarget: f.removed }); f.remove(); const span = f.props.spans[0]; f.props.spans = Array.from({ length: count }, (_, order) => ({ ...span, order, tag: { ...span.tag, id: `tag-${order}` } })); const view = f.render(); f.flush(); expect(view.pages).toBeUndefined(); if (count === 0) expect(view.root).toBeNull(); expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.onEdit).not.toHaveBeenCalled();
+  });
+
+  it.each(['source refresh', 'unmount'])('ignores retired tag page focus after %s', (change) => {
+    const f = longFixture(); f.first.buttons[0].onBlur({ currentTarget: f.source }); if (change === 'source refresh') { f.props.spans = structuredClone(f.props.spans); f.render(); f.flush(); } else hooks.cleanups.forEach((cleanup) => cleanup()); f.first.pages?.props.onFocus?.(); f.props.spans = f.props.spans.slice(0, 64); const view = f.render(); f.flush(); expect(view.pages).toBeUndefined(); expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.onEdit).not.toHaveBeenCalled();
+  });
+
   it('browses every page without selecting, preserving exact global labels and edit targets', () => {
-    const f = longFixture(); let view = f.first; expect(view.previous.disabled).toBe(true);
+    const f = longFixture(); let view = f.first; expect(view.previous['aria-disabled']).toBe(true);
     view.previous.onClick(); expect(f.render().buttons[0]['aria-label']).toContain('tag 1 of 130'); f.flush();
     view.buttons[0].onBlur({ currentTarget: f.source }); f.dom.activeElement = {};
     view.next.onClick(); view = f.render(); f.flush();
@@ -89,7 +108,7 @@ describe('bounded animation-tag pages', () => {
     expect(view.buttons.filter((button) => button.tabIndex === 0)).toHaveLength(1);
     expect(view.buttons.every((button) => button['aria-pressed'] === false)).toBe(true);
     view.buttons[0].onDoubleClick(); expect(f.props.onEdit).toHaveBeenLastCalledWith('tag-64');
-    view.next.onClick(); view = f.render(); f.flush(); expect(view.buttons).toHaveLength(2); expect(view.next.disabled).toBe(true);
+    view.next.onClick(); view = f.render(); f.flush(); expect(view.buttons).toHaveLength(2); expect(view.next['aria-disabled']).toBe(true);
     view.buttons[1].onKeyDown(key('F2', node())); expect(f.props.onEdit).toHaveBeenLastCalledWith('tag-129');
     view.next.onClick(); expect(f.render().buttons).toHaveLength(2); f.flush();
     view.previous.onClick(); view = f.render(); f.flush(); expect(view.buttons[0]['aria-label']).toContain('tag 65 of 130');

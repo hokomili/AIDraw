@@ -32,7 +32,7 @@ Add and Alt-Add insert the new blank or linked frame immediately after the activ
 
 After confirmation, frame creation follows its new frame only while the initiating editor choice remains current. Choosing another layer or tool, or leaving the document/asset, retires that follow-up even if the choice returns before repaint. The committed frame remains available in the timeline.
 
-The animation tag strip also shows up to 64 tags per page. Its page buttons and Left/Right or Home/End keys browse tags without changing the preview selection; Enter/Space selects the focused tag, and F2 edits that exact tag. Selecting or reselecting a tag starts its entry frame for the full duration while preserving Play/Pause.
+The animation tag strip also shows up to 64 tags per page. Its page buttons and Left/Right or Home/End keys browse tags without changing the preview selection; Enter/Space selects the focused tag, and F2 edits that exact tag. Page buttons retain focus at boundaries and remain available after use if the tag list shrinks. Selecting or reselecting a tag starts its entry frame for the full duration while preserving Play/Pause.
 
 Palette-cycle range and timing fields retain incomplete text until it is corrected. Save validates whole palette indexes and milliseconds; refused saves preserve the draft for retry.
 

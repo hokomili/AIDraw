@@ -34,6 +34,7 @@ export function AnimationTagStrip({
   const active = useRef(true);
   const currentSpans = useRef(spans);
   const [rovingTagId, setRovingTagId] = useState(() => spans.some((span) => span.tag.id === selectedTagId) ? selectedTagId : spans[0]?.tag.id);
+  const [pagesUsed, setPagesUsed] = useState(false);
 
   const resolvedRovingTagId = spans.some((span) => span.tag.id === rovingTagId)
     ? rovingTagId
@@ -70,7 +71,7 @@ export function AnimationTagStrip({
   const edit = (tagId: string) => { if (isCurrent()) { pendingFocus.current = undefined; onEdit(tagId); } };
   const page = (start: number) => {
     if (!isCurrent() || start < 0 || start >= spans.length) return;
-    pendingFocus.current = undefined; setRovingTagId(spans[start].tag.id);
+    pendingFocus.current = undefined; setPagesUsed(true); setRovingTagId(spans[start].tag.id);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, tagId: string) => {
@@ -93,13 +94,13 @@ export function AnimationTagStrip({
     }
   };
 
-  if (!spans.length) return null;
+  if (!spans.length && !pagesUsed) return null;
   return <div className="timeline-tags-workspace" role="toolbar" aria-label="Independent animation tags" aria-describedby={helpId}>
     <span id={helpId} className="timeline-tags-help">Each tag is an independent inclusive frame range. Arrow keys move between tags across pages, Home and End move to the first or last tag, Enter or Space selects only that tag for preview, and F2 edits that exact tag. Page controls browse tags without changing preview selection.</span>
-    {spans.length > MAX_VISIBLE_ANIMATION_TAGS && <div className="timeline-tag-pages" role="group" aria-label="Animation tag pages">
-      <button type="button" aria-label="Previous animation tags" disabled={pageStart === 0} onClick={() => page(pageStart - MAX_VISIBLE_ANIMATION_TAGS)}>‹</button>
-      <small>{pageStart + 1}–{pageStart + visibleSpans.length} / {spans.length}</small>
-      <button type="button" aria-label="Next animation tags" disabled={pageStart + MAX_VISIBLE_ANIMATION_TAGS >= spans.length} onClick={() => page(pageStart + MAX_VISIBLE_ANIMATION_TAGS)}>›</button>
+    {(spans.length > MAX_VISIBLE_ANIMATION_TAGS || pagesUsed) && <div className="timeline-tag-pages" role="group" aria-label="Animation tag pages" onFocus={() => { if (isCurrent()) setPagesUsed(true); }}>
+      <button type="button" aria-label="Previous animation tags" aria-disabled={pageStart === 0} onClick={() => page(pageStart - MAX_VISIBLE_ANIMATION_TAGS)}>‹</button>
+      <small>{visibleSpans.length ? pageStart + 1 : 0}–{pageStart + visibleSpans.length} / {spans.length}</small>
+      <button type="button" aria-label="Next animation tags" aria-disabled={pageStart + MAX_VISIBLE_ANIMATION_TAGS >= spans.length} onClick={() => page(pageStart + MAX_VISIBLE_ANIMATION_TAGS)}>›</button>
     </div>}
     <div className="timeline-tags">
     {visibleSpans.map((span) => {
