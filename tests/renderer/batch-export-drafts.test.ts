@@ -7,7 +7,11 @@ import { usePointerState } from '../../src/renderer/canvas/use-pointer-state';
 
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[], writes: 0 }));
 vi.mock('react', async (original) => {
-  const effect = (setup: () => (() => void) | undefined) => { const index = hooks.cursor++; if (hooks.values[index]) return; hooks.values[index] = true; const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup); };
+  const effect = (setup: () => (() => void) | undefined, deps?: unknown[]) => {
+    const index = hooks.cursor++, previous = hooks.values[index];
+    if (previous && deps && previous.deps?.length === deps.length && deps.every((value, position) => Object.is(value, previous.deps[position]))) return;
+    previous?.cleanup?.(); const cleanup = setup(); hooks.values[index] = { deps, cleanup }; if (cleanup) hooks.cleanups.push(cleanup);
+  };
   return { ...await original<typeof import('react')>(), useCallback: (callback: unknown) => callback, useEffect: effect, useLayoutEffect: effect,
     useState: (initial: any) => { const index = hooks.cursor++; if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial; return [hooks.values[index], (value: any) => { hooks.writes++; hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }]; },
     useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
@@ -22,12 +26,13 @@ const flush = async () => { for (let i = 0; i < 8; i++) await Promise.resolve();
 const change = (value: string) => ({ target: { value } });
 function fixture() {
   let resolve!: (value: { cancelled?: boolean; items: [] }) => void; const batchExportDocuments = vi.fn(() => new Promise<{ cancelled?: boolean; items: [] }>((done) => { resolve = done; })); const onClose = vi.fn();
+  const props = { documentCount: 2, onClose };
   const panel = runInNewContext(ts.transpileModule(`(${component.getText(parsed)})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { React: { createElement }, useState, useRef, useEffect, useLayoutEffect, usePointerState, EditorDialog: 'dialog', BatchResultDialog: 'result', Download: 'icon', window: { aidraw: { batchExportDocuments } } });
-  const render = () => { hooks.cursor = 0; const elements = descendants(panel({ documentCount: 2, onClose }));
+  const render = () => { hooks.cursor = 0; const elements = descendants(panel(props));
     const input = (label: string) => descendants(elements.find((element) => element.type === 'label' && descendants(element).some((child) => child.type === 'span' && child.props.children === label))).find((element) => element.type === 'input' || element.type === 'select')!.props;
     return { input, submit: elements.find((entry) => entry.type === 'button' && entry.props.className === 'primary-modal-button')!.props, close: elements.find((entry) => entry.type === 'button' && entry.props.className === 'secondary-modal-button')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
   };
-  return { render, batchExportDocuments, onClose, resolve: (value: { cancelled?: boolean; items: [] }) => resolve(value) };
+  return { props, render, batchExportDocuments, onClose, resolve: (value: { cancelled?: boolean; items: [] }) => resolve(value) };
 }
 
 describe('batch export current settings', () => {
@@ -57,5 +62,31 @@ describe('batch export current settings', () => {
   });
   it('retires fields and late replies on cleanup', async () => {
     const f = fixture(); const view = f.render(); view.submit.onClick(); hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); const writes = hooks.writes; view.input('Format').onChange(change('gif')); f.resolve({ items: [] }); await flush(); expect(hooks.writes).toBe(writes); expect(f.onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe('batch export guarded keyboard availability and current view', () => {
+  it('keeps ready export as a guarded keyboard stop', () => {
+    const f = fixture(), view = f.render(); expect(view.submit.disabled).not.toBe(true); expect(view.submit['aria-disabled']).toBe(false);
+  });
+  it('keeps pending export reachable while refusing repetition', () => {
+    const f = fixture(), view = f.render(); view.submit.onClick(); const pending = f.render();
+    expect(pending.submit.disabled).not.toBe(true); expect(pending.submit['aria-disabled']).toBe(true);
+    pending.submit.onClick(); expect(f.batchExportDocuments).toHaveBeenCalledOnce();
+  });
+  it('keeps empty-workspace export reachable without dispatching', () => {
+    const f = fixture(); f.props.documentCount = 0; const view = f.render(); expect(view.submit.disabled).not.toBe(true); expect(view.submit['aria-disabled']).toBe(true);
+    view.submit.onClick(); expect(f.batchExportDocuments).not.toHaveBeenCalled();
+  });
+  it('refuses a retained export after the committed document count becomes zero', () => {
+    const f = fixture(), old = f.render(); f.props.documentCount = 0; f.render(); old.submit.onClick(); expect(f.batchExportDocuments).not.toHaveBeenCalled();
+  });
+  it('admits a retained export after the committed document count becomes available', () => {
+    const f = fixture(); f.props.documentCount = 0; const old = f.render(); f.props.documentCount = 2; f.render(); old.submit.onClick();
+    expect(f.batchExportDocuments).toHaveBeenCalledExactlyOnceWith('png', { scale: 1, animationTagName: undefined });
+  });
+  it('retires form submission and settings after results arrive', async () => {
+    const f = fixture(), old = f.render(); old.submit.onClick(); f.resolve({ items: [] }); await flush(); const writes = hooks.writes;
+    old.submit.onClick(); old.input('Format').onChange(change('gif')); expect(f.batchExportDocuments).toHaveBeenCalledOnce(); expect(hooks.writes).toBe(writes);
   });
 });

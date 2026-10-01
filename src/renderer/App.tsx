@@ -958,8 +958,10 @@ function BatchExportDialog({ documentCount, onClose }: { documentCount: number; 
   const [scale, setScale, scaleRef] = usePointerState(1);
   const [animationTagName, setAnimationTagName, animationTagNameRef] = usePointerState("");
   const [running, setRunning] = useState(false);
-  const [result, setResult] = useState<BatchDocumentResult>();
+  const [result, setResult, resultRef] = usePointerState<BatchDocumentResult | undefined>(undefined);
   const [error, setError] = useState<string>();
+  const documentCountRef = useRef(documentCount);
+  useLayoutEffect(() => { documentCountRef.current = documentCount; }, [documentCount]);
   const exportSession = useRef({ open: true, pending: false });
   useLayoutEffect(() => {
     const session = exportSession.current;
@@ -972,13 +974,13 @@ function BatchExportDialog({ documentCount, onClose }: { documentCount: number; 
     onClose();
   };
   const holdPendingFields = (event: React.SyntheticEvent) => {
-    if (exportSession.current.open && !exportSession.current.pending) return;
+    if (exportSession.current.open && !exportSession.current.pending && !resultRef.current) return;
     event.preventDefault();
     event.stopPropagation();
   };
-  const canChangeSettings = () => exportSession.current.open && !exportSession.current.pending;
+  const canChangeSettings = () => exportSession.current.open && !exportSession.current.pending && !resultRef.current;
   const run = async () => {
-    if (!exportSession.current.open || exportSession.current.pending || documentCount === 0) return;
+    if (!exportSession.current.open || exportSession.current.pending || resultRef.current || documentCountRef.current === 0) return;
     const format = formatRef.current; const scale = scaleRef.current; const animationTagName = animationTagNameRef.current;
     exportSession.current.pending = true;
     setRunning(true);
@@ -997,7 +999,7 @@ function BatchExportDialog({ documentCount, onClose }: { documentCount: number; 
     }
   };
   if (result) return <BatchResultDialog title="Batch export complete" result={result} onClose={close} />;
-  return <EditorDialog title="Batch export" description={`Export all ${documentCount} open documents into one folder with collision-safe filenames.`} className="batch-export-dialog" onClose={close}><fieldset className="batch-export-fields" disabled={running} aria-busy={running} onChangeCapture={holdPendingFields} onClickCapture={holdPendingFields}><div className="entry-dialog-body"><label className="dialog-field"><span>Format</span><select autoFocus value={format} onChange={(event) => { if (canChangeSettings()) setFormat(event.target.value as typeof format); }}><option value="png">PNG · all documents</option><option value="jpeg">JPEG · all documents</option><option value="webp">WebP · all documents</option><option value="gif">GIF · sprites and keyframed illustrations</option><option value="apng">APNG · sprites and keyframed illustrations</option><option value="sprite-sheet">Sprite sheet + JSON · pixel sprites only</option></select></label><label className="dialog-field"><span>Pixel presentation scale</span><select value={scale} onChange={(event) => { if (canChangeSettings()) setScale(Number(event.target.value)); }}><option value={1}>1× native</option><option value={2}>2×</option><option value={4}>4×</option><option value={8}>8× presentation</option><option value={12}>12× presentation</option><option value={16}>16×</option></select></label>{["gif", "apng", "sprite-sheet"].includes(format) && <label className="dialog-field"><span>Shared pixel-animation tag (optional)</span><input maxLength={120} value={animationTagName} onChange={(event) => { if (canChangeSettings()) setAnimationTagName(event.target.value); }} placeholder="exact ID or unique name" /><small>Each pixel sprite resolves one exact ID or unambiguous case-insensitive name independently; duplicate names are refused. Leave blank to also export complete illustration timelines.</small></label>}<p className="batch-export-note">Illustrations remain at native size. Unsupported documents are reported as skipped rather than silently converted.</p></div></fieldset>{error && <p className="batch-export-feedback" role="alert">{error}</p>}{running && <p className="batch-export-feedback" role="status">Closing this dialog does not stop the export.</p>}<footer className="modal-footer"><button type="button" className="secondary-modal-button" onClick={close}>{running ? "Close" : "Cancel"}</button><button type="button" className="primary-modal-button" disabled={running || documentCount === 0} onClick={() => void run()}><Download size={15} />{running ? "Exporting…" : "Choose folder and export"}</button></footer></EditorDialog>;
+  return <EditorDialog title="Batch export" description={`Export all ${documentCount} open documents into one folder with collision-safe filenames.`} className="batch-export-dialog" onClose={close}><fieldset className="batch-export-fields" disabled={running} aria-busy={running} onChangeCapture={holdPendingFields} onClickCapture={holdPendingFields}><div className="entry-dialog-body"><label className="dialog-field"><span>Format</span><select autoFocus value={format} onChange={(event) => { if (canChangeSettings()) setFormat(event.target.value as typeof format); }}><option value="png">PNG · all documents</option><option value="jpeg">JPEG · all documents</option><option value="webp">WebP · all documents</option><option value="gif">GIF · sprites and keyframed illustrations</option><option value="apng">APNG · sprites and keyframed illustrations</option><option value="sprite-sheet">Sprite sheet + JSON · pixel sprites only</option></select></label><label className="dialog-field"><span>Pixel presentation scale</span><select value={scale} onChange={(event) => { if (canChangeSettings()) setScale(Number(event.target.value)); }}><option value={1}>1× native</option><option value={2}>2×</option><option value={4}>4×</option><option value={8}>8× presentation</option><option value={12}>12× presentation</option><option value={16}>16×</option></select></label>{["gif", "apng", "sprite-sheet"].includes(format) && <label className="dialog-field"><span>Shared pixel-animation tag (optional)</span><input maxLength={120} value={animationTagName} onChange={(event) => { if (canChangeSettings()) setAnimationTagName(event.target.value); }} placeholder="exact ID or unique name" /><small>Each pixel sprite resolves one exact ID or unambiguous case-insensitive name independently; duplicate names are refused. Leave blank to also export complete illustration timelines.</small></label>}<p className="batch-export-note">Illustrations remain at native size. Unsupported documents are reported as skipped rather than silently converted.</p></div></fieldset>{error && <p className="batch-export-feedback" role="alert">{error}</p>}{running && <p className="batch-export-feedback" role="status">Closing this dialog does not stop the export.</p>}<footer className="modal-footer"><button type="button" className="secondary-modal-button" onClick={close}>{running ? "Close" : "Cancel"}</button><button type="button" className="primary-modal-button" aria-disabled={running || documentCount === 0} onClick={() => void run()}><Download size={15} />{running ? "Exporting…" : "Choose folder and export"}</button></footer></EditorDialog>;
 }
 
 function DocumentActivityBadge({ document }: { document: DocumentTab }) {
