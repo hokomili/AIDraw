@@ -68,6 +68,7 @@ export function CustomPropertyEditor({
   }, [nameDraft, valueDraft, setEditing, editing]);
   const submittedKey = editing.current?.key === nameDraft ? nameDraft : nameDraft.trim();
   const overwriting = Boolean(editing.current) || Boolean(submittedKey) && Object.hasOwn(properties, submittedKey);
+  const draftUnavailable = !submittedKey && !editing.current;
   const scope = scopeLabel.toLowerCase();
   const unavailable = () => disabledRef.current || pendingRef.current || !mounted.current;
   const submit = async (next: Record<string, CustomPropertyValue>, action: CustomPropertyAction) => {
@@ -147,7 +148,7 @@ export function CustomPropertyEditor({
           <input aria-label={`${scopeLabel} property value`} placeholder="Property value" value={valueDraft} disabled={disabled} readOnly={pending} onChange={(event) => changeDraft('value', event.currentTarget.value)} />
         </label>
         <label className="custom-property-field custom-property-type-choice"><span>Value type</span><select aria-label={`${scopeLabel} property value type`} value={valueType} disabled={disabled || pending} onChange={(event) => changeType(event.currentTarget.value as CustomPropertyDraftType)}><option value="auto">Automatic</option><option value="string">String</option><option value="number">Number</option><option value="boolean">Boolean</option></select></label>
-        <button type="button" className="custom-property-set" disabled={disabled || (!submittedKey && !editing.current)} aria-disabled={disabled || pending} aria-label={`${overwriting ? 'Overwrite' : 'Add'} ${scope} property${submittedKey ? ` ${submittedKey}` : ''}`} onClick={setProperty}><Plus aria-hidden="true" /><span>{pending ? 'Applying…' : overwriting ? 'Overwrite property' : 'Add property'}</span></button>
+        <button type="button" className="custom-property-set" disabled={disabled} aria-disabled={disabled || pending || draftUnavailable} data-draft-unavailable={draftUnavailable} aria-label={`${overwriting ? 'Overwrite' : 'Add'} ${scope} property${submittedKey ? ` ${submittedKey}` : ''}`} onClick={setProperty}><Plus aria-hidden="true" /><span>{pending ? 'Applying…' : overwriting ? 'Overwrite property' : 'Add property'}</span></button>
         <button type="button" className="custom-property-reset" disabled={disabled} aria-disabled={disabled || pending || (!editing.current && !nameDraft && !valueDraft)} onClick={resetDraft}>Reset property draft</button>
       </div>
       {error && <small role="alert">{error}</small>}

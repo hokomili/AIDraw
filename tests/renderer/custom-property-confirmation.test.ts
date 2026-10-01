@@ -36,6 +36,26 @@ function fixture() {
 }
 
 describe('custom property confirmation', () => {
+  it.each(['', '   '])('keeps an empty name %j keyboard reachable without submitting', name => {
+    const f = fixture(); f.props.nameDraft = name; f.props.valueDraft = ''; const view = f.render(); const updates = hooks.updates;
+    expect(view.set.disabled).not.toBe(true); expect(view.set['aria-disabled']).toBe(true); view.set.onClick();
+    expect(f.onChange).not.toHaveBeenCalled(); expect(hooks.updates).toBe(updates); expect(f.props.nameDraft).toBe(name);
+  });
+  it('keeps the same property action reachable after a confirmed set clears its draft', async () => {
+    const f = fixture(); f.render().set.onClick(); expect(f.onChange).toHaveBeenCalledExactlyOnceWith({ kept: 'original', speed: 0.25 }, 'set');
+    f.props.properties = Object.assign({}, f.props.properties, { speed: 0.25 }); f.resolve(true); await flush(); const view = f.render();
+    expect(f.props.nameDraft).toBe(''); expect(f.props.valueDraft).toBe(''); expect(view.set.disabled).not.toBe(true); expect(view.set['aria-disabled']).toBe(true); view.set.onClick(); expect(f.onChange).toHaveBeenCalledOnce();
+  });
+  it('keeps an exact retained empty-key edit available, then preserves its stop after confirmation', async () => {
+    const f = fixture(); f.props.properties = Object.assign({ '': 'old' }, f.props.properties); f.render().edit('').onClick(); const edit = f.render();
+    expect(edit.set.disabled).not.toBe(true); expect(edit.set['aria-disabled']).not.toBe(true); edit.value.onChange({ currentTarget: { value: '00123' } }); edit.set.onClick();
+    expect(f.onChange).toHaveBeenCalledExactlyOnceWith({ '': '00123', kept: 'original' }, 'set'); f.props.properties = Object.assign({ '': '00123' }, { kept: 'original' }); f.resolve(true); await flush(); const view = f.render();
+    expect(view.set.disabled).not.toBe(true); expect(view.set['aria-disabled']).toBe(true); expect(f.props.nameDraft).toBe(''); expect(f.props.valueDraft).toBe('');
+  });
+  it('retains a pending/refused property stop and exact draft without forwarding another activation', async () => {
+    const f = fixture(); f.render().set.onClick(); const pending = f.render(); expect(pending.set.disabled).not.toBe(true); expect(pending.set['aria-disabled']).toBe(true); pending.set.onClick(); expect(f.onChange).toHaveBeenCalledOnce();
+    f.resolve(false); await flush(); const refused = f.render(); expect(refused.set.disabled).not.toBe(true); expect(refused.set['aria-disabled']).not.toBe(true); expect(f.props.nameDraft).toBe(' speed '); expect(f.props.valueDraft).toBe('0.25'); expect(refused.error).toMatch(/not applied/);
+  });
   it.each(['name', 'value', 'type', 'set', 'reset', 'edit', 'remove'] as const)('keeps retained %s handlers inert after committed protection without losing the draft', (action) => {
     const f = fixture(); const old = f.render(); f.props.disabled = true; const protectedView = f.render(); const updates = hooks.updates;
     if (action === 'name' || action === 'value') old[action].onChange({ currentTarget: { value: 'ignored' } });
