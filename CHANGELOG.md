@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+- Symmetry Apply axes/Reset draft retain keyboard focus after application/reset and remain reachable for unavailable drafts. Current validation/refusal guards prevent extra preference writes; scoped inactive styling remains. [Source evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#symmetry-draft-action-keyboard-focus).
+
 - New document shows Close and an explicit operation-specific notice while creation or preset work is pending; idle and invalid drafts keep Cancel. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-pending-dismissal).
 
 - New document Create retains its keyboard focus while creation, a preset request, or invalid dimensions make it unavailable. Existing current-draft guards refuse repeat activation; native field protection remains. [Bounded source evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-create-keyboard-ownership).

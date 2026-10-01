@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+October 2 source checkpoint: symmetry Apply/Reset retain keyboard focus on draft retirement/invalidity without extra preference writes. All 25 qualified focused checks and 38 actual-panel browser cases pass; 100 button comparisons preserve unavailable styling and size. PIX/UX statuses and native acceptance remain unchanged. [Evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#symmetry-draft-action-keyboard-focus).
+
 October 2 source UX checkpoint: New document pending Close/status now describes continuing creation/preset work. All 57 existing focused checks and 20 distinct controlled dialog cases pass, including successor drafts and explicit catalog reopening; three source layout samples retain a reachable notice/footer. Native acceptance and row statuses remain deferred. [Evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-pending-dismissal).
 
 October 2 source checkpoint: New document Create retains keyboard focus across pending creation/preset requests and invalid dimensions; repeat activation preserves the open draft and admits no extra request. All 57 focused checks and 98 distinct controlled actual-dialog browser cases pass; feature status and native/pre-RC acceptance remain deferred. [Evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-create-keyboard-ownership).

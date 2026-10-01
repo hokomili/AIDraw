@@ -43,7 +43,7 @@ export function SpriteSymmetrySettingsPanel({
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   useLayoutEffect(() => { currentSource.current = { horizontalAxis, verticalAxis, width, height }; }, [horizontalAxis, verticalAxis, width, height]);
   const close = () => { if (active.current) { active.current = false; onClose(); } };
-  const reset = () => { if (active.current) { setDraft(undefined); setError(undefined); } };
+  const reset = () => { if (active.current && draftRef.current) { setDraft(undefined); setError(undefined); } };
   const updateAxis = (axis: 'horizontal' | 'vertical', value: string) => {
     if (!active.current) return;
     setDraft((current) => ({ ...(current ?? { horizontalAxis, verticalAxis, width, height, horizontal: String(horizontalAxis), vertical: String(verticalAxis), commit: onAxesChange }), [axis]: value }));
@@ -84,7 +84,7 @@ export function SpriteSymmetrySettingsPanel({
       <label><span>Mode</span><select autoFocus aria-label="Sprite symmetry mode" value={mode} onChange={(event) => { if (active.current) onModeChange(event.target.value as SpriteSymmetryMode); }}><option value="none">None</option><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option><option value="both">Both</option></select></label>
       <label><span>Horizontal axis X</span><input aria-label="Horizontal symmetry axis X" type="number" min={0} max={width - 1} step={0.5} value={draft?.horizontal ?? horizontalAxis} aria-invalid={Boolean(validationError)} onChange={(event) => updateAxis('horizontal', event.currentTarget.value)} onKeyDown={handleDraftKey} /></label>
       <label><span>Vertical axis Y</span><input aria-label="Vertical symmetry axis Y" type="number" min={0} max={height - 1} step={0.5} value={draft?.vertical ?? verticalAxis} aria-invalid={Boolean(validationError)} onChange={(event) => updateAxis('vertical', event.currentTarget.value)} onKeyDown={handleDraftKey} /></label>
-      <div className="symmetry-axis-actions"><button type="button" onClick={apply} disabled={!draft || Boolean(validationError)}>Apply axes</button><button type="button" onClick={reset} disabled={!draft}>Reset draft</button></div>
+      <div className="symmetry-axis-actions"><button type="button" onClick={apply} aria-disabled={!draft || Boolean(validationError)}>Apply axes</button><button type="button" onClick={reset} aria-disabled={!draft}>Reset draft</button></div>
       {(validationError || error || draft) && <p role={validationError || error ? 'alert' : 'status'}>{validationError ?? error ?? 'Apply axes or press Enter to confirm both values. Escape resets the draft.'}</p>}
       <button type="button" onClick={center} disabled={Boolean(draft) || (horizontalAxis === centeredHorizontal && verticalAxis === centeredVertical)}>Center both axes</button>
       <p>{source === 'saved' ? `Custom axes for this ${width} × ${height} sprite.` : `Centered defaults for this ${width} × ${height} sprite.`} Axes use pixel-center coordinates and do not change artwork; a warning reports any save failure.</p>

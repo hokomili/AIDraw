@@ -32,7 +32,7 @@ describe('sprite symmetry axis drafts', () => {
   });
   it('refuses invalid half-pixel or out-of-bounds drafts and leaves them editable', () => {
     const f = fixture(); const view = f.render(); view.input('X').onChange(inputEvent('1.25'));
-    const invalid = f.render(); expect(invalid.input('X').value).toBe('1.25'); expect(invalid.button('Apply axes')!.disabled).toBe(true); invalid.button('Apply axes')!.onClick(); expect(f.props.onAxesChange).not.toHaveBeenCalled(); expect(f.render().error).toBeTruthy();
+    const invalid = f.render(); expect(invalid.input('X').value).toBe('1.25'); expect(invalid.button('Apply axes')!['aria-disabled']).toBe(true); invalid.button('Apply axes')!.onClick(); expect(f.props.onAxesChange).not.toHaveBeenCalled(); expect(f.render().error).toBeTruthy();
     view.input('X').onChange(inputEvent('8')); f.render().button('Apply axes')!.onClick(); expect(f.props.onAxesChange).not.toHaveBeenCalled();
   });
   it('preserves original drafts through a source refresh until explicitly reset', () => {
@@ -57,12 +57,34 @@ describe('sprite symmetry axis drafts', () => {
   });
   it('clears a no-op draft and retains an uncertain change without replay', () => {
     const f = fixture(); f.render().input('X').onChange(inputEvent('3.50')); f.render().button('Apply axes')!.onClick();
-    expect(f.props.onAxesChange).not.toHaveBeenCalled(); expect(f.render().button('Apply axes')!.disabled).toBe(true);
+    expect(f.props.onAxesChange).not.toHaveBeenCalled(); expect(f.render().button('Apply axes')!['aria-disabled']).toBe(true);
     f.props.onAxesChange.mockImplementation(() => { throw new Error('Reply unavailable'); }); f.render().input('X').onChange(inputEvent('1.5')); f.render().button('Apply axes')!.onClick();
     expect(f.render().error).toMatch(/could not be confirmed/); expect(f.render().input('X').value).toBe('1.5'); expect(f.props.onAxesChange).toHaveBeenCalledOnce();
   });
   it('retires inputs and confirmation after layout cleanup', () => {
     const f = fixture(); f.render().input('X').onChange(inputEvent('1.5')); const view = f.render(); hooks.cleanups.splice(0).forEach((cleanup) => cleanup());
     view.button('Apply axes')!.onClick(); view.input('Y').onChange(inputEvent('4')); view.button('Center both axes')!.onClick(); expect(f.props.onAxesChange).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('symmetry draft action availability', () => {
+  it('keeps idle actions focusable while refusing an axis write', () => {
+    const f=fixture();const idle=f.render();for(const name of ['Apply axes','Reset draft']){expect(idle.button(name)!.disabled).toBeUndefined();expect(idle.button(name)!['aria-disabled']).toBe(true);idle.button(name)!.onClick();}expect(f.props.onAxesChange).not.toHaveBeenCalled();
+  });
+  it('retires a successfully applied draft immediately and refuses repeat activation', () => {
+    const f=fixture();const old=f.render();old.input('X').onChange(inputEvent('1.5'));old.input('Y').onChange(inputEvent('4.5'));const ready=f.render().button('Apply axes')!;expect(ready.disabled).toBeUndefined();expect(ready['aria-disabled']).toBe(false);ready.onClick();ready.onClick();expect(f.props.onAxesChange).toHaveBeenCalledExactlyOnceWith(1.5,4.5);expect(f.render().button('Apply axes')!['aria-disabled']).toBe(true);
+  });
+  it.each(['','1.25','8'])('keeps unavailable Apply focusable for invalid axis %s without saving', value => {
+    const f=fixture();f.render().input('X').onChange(inputEvent(value));const action=f.render().button('Apply axes')!;expect(action.disabled).toBeUndefined();expect(action['aria-disabled']).toBe(true);action.onClick();expect(f.props.onAxesChange).not.toHaveBeenCalled();expect(f.render().input('X').value).toBe(value);
+  });
+  it('retires a reset invalid draft and refuses a retained Apply callback', () => {
+    const f=fixture();f.render().input('X').onChange(inputEvent('1.25'));const view=f.render();expect(view.button('Reset draft')!.disabled).toBeUndefined();expect(view.button('Reset draft')!['aria-disabled']).toBe(false);view.button('Reset draft')!.onClick();view.button('Apply axes')!.onClick();expect(f.props.onAxesChange).not.toHaveBeenCalled();expect(f.render().input('X').value).toBe(3.5);expect(f.render().button('Reset draft')!['aria-disabled']).toBe(true);
+  });
+  it('does not let unavailable Reset clear a refused centering notice', () => {
+    const f=fixture();f.props.onAxesChange.mockReturnValue(false);f.render().button('Center both axes')!.onClick();const before=f.render();expect(before.button('Reset draft')!['aria-disabled']).toBe(true);before.button('Reset draft')!.onClick();expect(f.render().error).toBe(before.error);expect(f.props.onAxesChange).toHaveBeenCalledOnce();
+  });
+  it('retains action guards after the panel has retired', () => {
+    const f=fixture();f.render().input('X').onChange(inputEvent('1.5'));const old=f.render();expect(old.button('Apply axes')!.disabled).toBeUndefined();expect(old.button('Apply axes')!['aria-disabled']).toBe(false);hooks.cleanups.splice(0).forEach(cleanup=>cleanup());old.button('Apply axes')!.onClick();old.button('Reset draft')!.onClick();expect(f.props.onAxesChange).not.toHaveBeenCalled();expect(f.render().input('X').value).toBe('1.5');
   });
 });
