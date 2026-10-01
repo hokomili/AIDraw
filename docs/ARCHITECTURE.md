@@ -1,5 +1,7 @@
 # Architecture
 
+applyPaletteSelectionEdit waits for source revision +1 after canonical confirmation before its owned UI follow-up. Its existing document/asset/index/color/tool/frame ownership checks retire newer choices; a required AbortSignal removes observers and resolves a waiting follow-up on panel retirement. PalettePanel renews that scope after StrictMode cleanup. Canonical request/revision and false/uncertain response behavior remain. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-edit-source-adopted-follow-up).
+
 TileVariantSeedControl captures the committed seed/map-revision pair for its shared request lane. A confirmed reply keeps the lane busy while that pair is unchanged; layout-committed source adoption releases it. Publication before the reply still waits for the reply, and false/uncertain replies release normally. PixelCanvas passes its map revision; existing document/map revision admission and source-key retirement remain. No timeout or automatic retry is added. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#weighted-tile-seed-source-adoption).
 
 TileVariantSeedControl keeps New Stroke focusable through aria-disabled while its existing synchronous pending, active-draft and lifetime guards own admission. A scoped rule preserves native-disabled opacity/cursor. PixelCanvas source keys, complete map replacement, document/map revision admission and deterministic seed parsing remain. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#weighted-tile-new-stroke-pending-focus).

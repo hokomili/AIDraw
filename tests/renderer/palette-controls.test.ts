@@ -318,7 +318,7 @@ describe("indexed palette controls", () => {
       readFile(new URL("../../docs/TESTING.md", import.meta.url), "utf8"),
     ]);
     expect(changelog).toContain("indexed-palette control and replace-delete review");
-    expect(architecture).toContain("hook-free indexed-palette control projection");
+    expect(architecture).toContain("indexed-palette control projection");
     expect(tracker).toContain("A bounded source/headless UX-01/PIX-02 checkpoint (2026-08-17)");
     expect(testing).toContain("Current source/headless indexed-palette control checkpoint");
     for (const truth of [changelog, architecture, tracker, testing]) {

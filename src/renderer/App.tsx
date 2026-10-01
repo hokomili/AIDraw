@@ -5445,14 +5445,16 @@ function PalettePanel({ document }: { document: PixelDocument }) {
   const cycleSourceRef = useRef<(PaletteCycleEditSource & { id: string; pending: boolean }) | undefined>(undefined);
   const cycleOpeningId = cycleSourceRef.current?.id;
   const paletteMountedRef = useRef(true);
+  const paletteSelectionScopeRef = useRef(new AbortController());
   const cycleEditorIsCurrent = () => paletteMountedRef.current && Boolean(cycleOpeningId) && cycleSourceRef.current?.id === cycleOpeningId
     && useEditorStore.getState().snapshot?.activeDocument?.id === document.id;
-  const applyPaletteSelection = (label: string, operations: CanvasOperation[], onConfirmed: () => void) => applyPaletteSelectionEdit({ getState: useEditorStore.getState, subscribe: useEditorStore.subscribe, isCurrent: () => paletteMountedRef.current }, document, storedIndex, label, operations, onConfirmed);
+  const applyPaletteSelection = (label: string, operations: CanvasOperation[], onConfirmed: () => void) => applyPaletteSelectionEdit({ getState: useEditorStore.getState, subscribe: useEditorStore.subscribe, isCurrent: () => paletteMountedRef.current, signal: paletteSelectionScopeRef.current.signal }, document, storedIndex, label, operations, onConfirmed);
   const [cyclePending, setCyclePending] = useState(false);
   const [cycleActionError, setCycleActionError] = useState<string>();
   useEffect(() => {
     paletteMountedRef.current = true;
-    return () => { paletteMountedRef.current = false; cycleSourceRef.current = undefined; };
+    if (paletteSelectionScopeRef.current.signal.aborted) paletteSelectionScopeRef.current = new AbortController();
+    return () => { paletteMountedRef.current = false; paletteSelectionScopeRef.current.abort(); cycleSourceRef.current = undefined; };
   }, []);
   const openCycle = (draft: PaletteCycle, original?: PaletteCycle) => {
     if (!paletteMountedRef.current || cycleSourceRef.current) return;

@@ -17,10 +17,11 @@ function callback(name: string, context: Record<string, unknown>) {
 }
 function fixture(committed = true) {
   const document = createPixelDocument('sprite', 'Palette source'); document.revision = 4;
-  const applyTransaction = vi.fn(async () => committed); const setColor = vi.fn();
+  let published = document;
+  const applyTransaction = vi.fn(async () => { if (committed) { published = structuredClone(document); published.revision += 1; } return committed; }); const setColor = vi.fn();
   const context: Record<string, unknown> = { document, applyTransaction, index: 2, storedIndex: 2, structuredClone, paletteColorWithRgb, setColor, useEditorStore: (selector: (state: unknown) => unknown) => selector({ apply: applyTransaction }) };
-  Object.assign(context.useEditorStore as object, { getState: () => ({ snapshot: snapshot(document), pixelIndex: context.index, primaryColor: '#654321', selectedTool: 'pencil', apply: context.applyTransaction, notify: vi.fn() }), subscribe: () => () => undefined });
-  context.paletteMountedRef = { current: true }; context.applyPaletteSelectionEdit = applyPaletteSelectionEdit;
+  Object.assign(context.useEditorStore as object, { getState: () => ({ snapshot: snapshot(published), pixelIndex: context.index, primaryColor: '#654321', selectedTool: 'pencil', apply: context.applyTransaction, notify: vi.fn() }), subscribe: () => () => undefined });
+  context.paletteMountedRef = { current: true }; context.paletteSelectionScopeRef = { current: new AbortController() }; context.applyPaletteSelectionEdit = applyPaletteSelectionEdit;
   context.applyPaletteSelection = callback('applyPaletteSelection', context);
   context.apply = callback('apply', context);
   return { context, document, applyTransaction, setColor, update: callback('updateSelectedColor', context) };
@@ -41,7 +42,7 @@ describe('palette action source revisions', () => {
 
   it.each([300, Number.NaN])('edits the resolved paint color without replacing a retained atlas choice (%s)', async (storedIndex) => {
     const f = fixture(); f.context.index = 1; f.context.storedIndex = storedIndex;
-    const host = f.context.useEditorStore as { getState(): Record<string, unknown> }; const state = host.getState(); host.getState = () => ({ ...state, pixelIndex: storedIndex });
+    const host = f.context.useEditorStore as { getState(): Record<string, unknown> }; const getState = host.getState; host.getState = () => ({ ...getState(), pixelIndex: storedIndex });
     await f.update('#abcdef'); expect(f.applyTransaction).toHaveBeenCalledOnce(); expect(f.setColor).toHaveBeenCalledWith('#abcdef'); expect(f.context.storedIndex).toBe(storedIndex);
     expect(f.applyTransaction.mock.calls[0]).toEqual(['Update palette color', [{ kind: 'pixel.palette.replace', palette: f.document.palette.map((entry, index) => index === 1 ? { ...entry, color: '#abcdef' } : entry) }], f.document.id, 4]);
   });
