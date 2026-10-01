@@ -32,6 +32,35 @@ function fixture(disabled = false) {
   return { object, field, button, onReplace, onInvalid, setDisabled: (value: boolean) => { disabled = value; render(); }, propertyRow: (key: string) => render().find((element) => element.props.className === 'tile-object-property-main' && element.props.children[0].props.children === key)!.props, setSource: (next: TileMapObject, commit = onReplace) => { current = next; currentCommit = commit; }, resolve: (value: boolean) => resolve(value), reject: () => reject(new Error('Reply lost')) };
 }
 describe('tile-object edit confirmation', () => {
+  it.each(['refused', 'uncertain'])('retains pending property Set and Reset keyboard stops through %s settlement', async (outcome) => {
+    const f = fixture(); f.field('Tile object property name').onChange({ target: { value: '  cost  ' } }); f.field('Tile object property type').onChange({ target: { value: 'number' } }); f.field('Tile object property value').onChange({ target: { value: '03.5' } });
+    const set = f.button('Set'), reset = f.button('Reset property draft'); set.onClick(); const writes = hooks.writes; set.onClick(); reset.onClick(); expect(hooks.writes).toBe(writes); expect(f.onReplace).toHaveBeenCalledOnce();
+    for (const label of ['Set', 'Reset property draft']) { const pending = f.button(label); expect(pending.disabled).toBe(false); expect(pending['aria-disabled']).toBe(true); }
+    if (outcome === 'uncertain') f.reject(); else f.resolve(false); await flush(); expect(f.field('Tile object property name').value).toBe('  cost  '); expect(f.field('Tile object property value').value).toBe('03.5'); expect(f.button('Set')['aria-disabled']).toBe(false); expect(f.onReplace).toHaveBeenCalledOnce();
+  });
+
+  it('retains confirmed blank Set and Reset stops and makes saved actions inert', async () => {
+    const f = fixture(); const set = f.button('Set'); f.field('Tile object property name').onChange({ target: { value: 'cost' } }); f.field('Tile object property value').onChange({ target: { value: '3' } }); set.onClick();
+    const reset = f.button('Reset property draft'); f.resolve(true); await flush(); const writes = hooks.writes; set.onClick(); reset.onClick(); f.button('Set').onClick(); f.button('Reset property draft').onClick(); expect(hooks.writes).toBe(writes); expect(f.onReplace).toHaveBeenCalledOnce(); expect(f.onInvalid).not.toHaveBeenCalled();
+    for (const label of ['Set', 'Reset property draft']) { expect(f.button(label).disabled).toBe(false); expect(f.button(label)['aria-disabled']).toBe(true); }
+  });
+
+  it('retains cleared property Reset and preserves the latest type without repeated writes', () => {
+    const f = fixture(); f.field('Tile object property name').onChange({ target: { value: 'cost' } }); const reset = f.button('Reset property draft'); f.field('Tile object property type').onChange({ target: { value: 'number' } }); reset.onClick();
+    expect(f.field('Tile object property type').value).toBe('number'); expect(f.field('Tile object property name').value).toBe(''); expect(f.button('Reset property draft').disabled).toBe(false); expect(f.button('Reset property draft')['aria-disabled']).toBe(true);
+    const writes = hooks.writes; reset.onClick(); f.button('Reset property draft').onClick(); expect(hooks.writes).toBe(writes); expect(f.onReplace).not.toHaveBeenCalled();
+  });
+
+  it('keeps initially blank property actions reachable and inert', () => {
+    const f = fixture(); const writes = hooks.writes; for (const label of ['Set', 'Reset property draft']) { const button = f.button(label); expect(button.disabled).toBe(false); expect(button['aria-disabled']).toBe(true); button.onClick(); }
+    expect(hooks.writes).toBe(writes); expect(f.onInvalid).not.toHaveBeenCalled(); expect(f.onReplace).not.toHaveBeenCalled();
+  });
+
+  it('guards a blank key against the latest committed property source while retaining the old draft', () => {
+    const f = fixture(); f.setSource({ ...f.object, properties: { '': 'old', target: 'north' } }); f.propertyRow('').onClick(); const set = f.button('Set'); f.field('Tile object property value').onChange({ target: { value: 'new' } });
+    f.setSource({ ...f.object, properties: { target: 'south' } }); expect(f.button('Set')['aria-disabled']).toBe(true); set.onClick(); expect(f.onReplace).not.toHaveBeenCalled(); expect(f.onInvalid).not.toHaveBeenCalled(); expect(f.field('Tile object property value').value).toBe('new');
+  });
+
   it.each(['refused', 'uncertain'])('retains pending field action keyboard stops through %s settlement', async (outcome) => {
     const f = fixture(); f.field('Tile object X').onChange({ target: { value: '14.25' } });
     const apply = f.button('Apply tile object fields'); const reset = f.button('Reset tile object fields'); apply.onClick();

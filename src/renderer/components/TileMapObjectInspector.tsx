@@ -59,8 +59,9 @@ export function TileMapObjectInspector({
   const [pending, setPending, pendingRef] = usePointerState(false);
   const mounted = useRef(true);
   const disabledRef = useRef(disabled);
+  const objectRef = useRef(object);
   useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  useLayoutEffect(() => { disabledRef.current = disabled; }, [disabled]);
+  useLayoutEffect(() => { disabledRef.current = disabled; objectRef.current = object; }, [disabled, object]);
   const { x, y, width, height, rotation, name, className } = fields;
   const { name: propertyName, type: propertyTypeChoice, value: propertyValue } = property;
   const unavailable = () => disabledRef.current || !mounted.current || pendingRef.current;
@@ -95,7 +96,9 @@ export function TileMapObjectInspector({
   };
   const setProperty = () => {
     if (unavailable()) return;
-    const draft = propertyRef.current; const source = draft.source ?? { object, commit: onReplace };
+    const draft = propertyRef.current;
+    if (!Object.hasOwn(objectRef.current.properties, draft.name) && !draft.name.trim()) return;
+    const source = draft.source ?? { object, commit: onReplace };
     try {
       const exactExistingKey = Object.hasOwn(source.object.properties, draft.name);
       const effectiveKey = exactExistingKey ? draft.name : draft.name.trim();
@@ -126,8 +129,8 @@ export function TileMapObjectInspector({
       {propertyTypeChoice === 'boolean'
         ? <select aria-label="Tile object property value" value={propertyValue} disabled={disabled || pending} onChange={(event) => changeProperty({ value: event.target.value })}><option value="false">false</option><option value="true">true</option></select>
         : <input aria-label="Tile object property value" value={propertyValue} disabled={disabled} readOnly={pending} onChange={(event) => changeProperty({ value: event.target.value })} />}
-      <button type="button" className="tile-object-property-reset" disabled={disabled || pending || !property.source} onClick={() => { if (!unavailable()) setPropertyDraft({ name: '', type: property.type, value: '' }); }}>Reset property draft</button>
-      <button type="button" disabled={disabled || pending || (!Object.hasOwn(object.properties, propertyName) && !propertyName.trim())} onClick={setProperty}>Set</button>
+      <button type="button" className="tile-object-property-reset" disabled={disabled} aria-disabled={disabled || pending || !property.source} onClick={() => { const draft = propertyRef.current; if (!unavailable() && draft.source) setPropertyDraft({ name: '', type: draft.type, value: '' }); }}>Reset property draft</button>
+      <button type="button" disabled={disabled} aria-disabled={disabled || pending || (!Object.hasOwn(object.properties, propertyName) && !propertyName.trim())} onClick={setProperty}>Set</button>
     </div>
     <div className="tile-object-property-list">{Object.entries(object.properties).map(([key, value]) => <div key={key}>
       <button type="button" className="tile-object-property-main" disabled={disabled || pending} onClick={() => { if (!unavailable()) setPropertyDraft({ name: key, type: propertyType(value), value: String(value), source: { object, commit: onReplace } }); }}><strong>{key}</strong><span>{propertyType(value)} · {String(value)}</span></button>
