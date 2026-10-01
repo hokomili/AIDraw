@@ -13,6 +13,7 @@ import { useSourceDrag } from "./use-source-drag";
 import { useLayerListFocus, useRowListFocus } from "./use-layer-list-focus";
 import { useMapObjectDeletionFocus } from "./use-map-object-deletion-focus";
 import { useWangColorDeletionFocus } from "./use-wang-color-deletion-focus";
+import { useCollisionDeletionFocus } from "./use-collision-deletion-focus";
 import { applyPaletteSelectionEdit } from "./palette-selection-action";
 import { paletteSelectionIndex } from "../common/palette-selection-index";
 import { colorWithRgb, paletteColorWithRgb } from "../common/palette-color";
@@ -4793,6 +4794,8 @@ function TilesetPanel({
     collisions: [],
     properties: {},
   } : undefined);
+  const addCollisionButton = useRef<HTMLButtonElement>(null);
+  const prepareCollisionDeletionFocus = useCollisionDeletionFocus(document, tileset, selectedTile, addCollisionButton, tilesetActionLifetime);
   if (!selectedTile) return <div className="tileset-panel"><div className="asset-heading"><span className="asset-kind tileset"><Grid3X3 size={15} /></span><span><strong>{tileset.name}</strong><small>Image collection unavailable</small></span></div><p className="tileset-slice-summary" role="status">This image collection has no selectable sprite-backed tile. Re-import or repair the source before editing metadata.</p></div>;
   let selectedSource: ReturnType<typeof resolveTilesetTileSource> | undefined;
   try { selectedSource = resolveTilesetTileSource(document, tileset, effectiveSelectedTileId); }
@@ -5099,6 +5102,14 @@ function TilesetPanel({
     } as (typeof selectedTile)["collisions"][number];
     void updateTile({ collisions: [...selectedTile.collisions, shape] }, "Add tile collision", () => setSelectedCollisionIds([shape.id]));
   };
+  const deleteCollisionAction = async (shapeId: string, button: HTMLButtonElement) => {
+    if (tilesetActionLifetime.current.pending || !selectedTile.collisions.some(shape => shape.id === shapeId)) return false;
+    const focus = prepareCollisionDeletionFocus(shapeId, button);
+    try { return await updateTile({ collisions: selectedTile.collisions.filter((shape) => shape.id !== shapeId) }, "Delete collision", () => {
+      setSelectedCollisionIds(selectedCollisionIds.filter((id) => id !== shapeId));
+      focus?.(tilesetActionLifetime.current.choice);
+    }); } finally { focus?.dispose(); }
+  };
   const activeTileWangId: WangSet["tiles"][number]["wangId"] = activeWangSet?.tiles.find((tile) => tile.tileId === effectiveSelectedTileId)?.wangId
     ?? [0, 0, 0, 0, 0, 0, 0, 0];
   const updateWangSet = (nextSet: WangSet, label: string) => {
@@ -5217,7 +5228,7 @@ function TilesetPanel({
       </WangTerrainSetEditor>}
       </>
       <div className="section-heading"><span>Tile {effectiveSelectedTileId} collisions</span><small>{selectedTile.collisions.length}</small></div>
-      <div className="tileset-actions"><select aria-label="Collision shape type" value={collisionType} onChange={(event) => setCollisionType(event.target.value as typeof collisionType)}><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="polygon">Polygon</option><option value="polyline">Polyline</option></select><button aria-disabled={tilesetActionPending} onClick={addCollision}>+ Shape</button></div>
+      <div className="tileset-actions"><select aria-label="Collision shape type" value={collisionType} onChange={(event) => setCollisionType(event.target.value as typeof collisionType)}><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="polygon">Polygon</option><option value="polyline">Polyline</option></select><button ref={addCollisionButton} aria-disabled={tilesetActionPending} onClick={addCollision}>+ Shape</button></div>
       <CollisionShapeManager
         key={JSON.stringify([document.id, tileset.id, selectedTile.id])}
         tileId={effectiveSelectedTileId}
@@ -5229,7 +5240,7 @@ function TilesetPanel({
         onSelect={setSelectedCollisionIds}
         onChange={(shapeId, patch, label) => updateTile({ collisions: selectedTile.collisions.map((entry) => entry.id === shapeId ? { ...entry, ...patch } : entry) }, label)}
         onInvalid={(message) => notify(message, "warning")}
-        onDelete={(shapeId) => { void updateTile({ collisions: selectedTile.collisions.filter((shape) => shape.id !== shapeId) }, "Delete collision", () => setSelectedCollisionIds(selectedCollisionIds.filter((id) => id !== shapeId))); }}
+        onDelete={deleteCollisionAction}
         onDeleteSelected={(shapeIds) => { const deleted = new Set(shapeIds); void updateTile({ collisions: selectedTile.collisions.filter((shape) => !deleted.has(shape.id)) }, shapeIds.length === 1 ? "Delete collision" : `Delete ${shapeIds.length} collisions`, () => setSelectedCollisionIds(selectedCollisionIds.filter((id) => !deleted.has(id)))); }}
       >
         <CollisionShapeEditor key={JSON.stringify([document.id, tileset.id, effectiveSelectedTileId])} sourceKey={JSON.stringify([document.id, document.revision, tileset.id, tileset.revision, effectiveSelectedTileId])} documentId={document.id} tilesetId={tileset.id} sprite={selectedSource?.sprite ?? (sourceSprite?.type === "sprite" ? sourceSprite : undefined)} palette={document.palette} sourceX={selectedSource?.rect.x ?? selectedTile.sourceX} sourceY={selectedSource?.rect.y ?? selectedTile.sourceY} width={selectedSource?.rect.width ?? tileset.tileWidth} height={selectedSource?.rect.height ?? tileset.tileHeight} shapes={selectedTile.collisions} selectedIds={selectedCollisionIds} onSelect={setSelectedCollisionIds} onError={(message) => notify(message, "warning")} onCommit={(shapes, label) => { const changed = new Map(shapes.map((shape) => [shape.id, shape])); return updateTile({ collisions: selectedTile.collisions.map((entry) => changed.get(entry.id) ?? entry) }, label); }} />

@@ -19,7 +19,7 @@ interface CollisionShapeManagerProps {
   onSelect: (ids: string[]) => void;
   onChange: (shapeId: string, patch: CollisionShapePatch, label: string) => Promise<boolean> | boolean | undefined;
   onInvalid: (message: string) => void;
-  onDelete: (shapeId: string) => void;
+  onDelete: (shapeId: string, button: HTMLButtonElement) => void;
   onDeleteSelected: (shapeIds: string[]) => void;
 }
 
@@ -161,7 +161,7 @@ export function CollisionShapeManager({
                   aria-label={`Delete collision shape ${shapeNumber}, ID ${shape.id}`}
                   title={`Delete collision shape ${shapeNumber}, ID ${shape.id}`}
                   aria-disabled={pending}
-                  onClick={() => onDelete(shape.id)}
+                  onClick={(event) => onDelete(shape.id, event.currentTarget)}
                 >
                   <Trash2 aria-hidden="true" />
                   <span>Delete shape {shapeNumber}</span>

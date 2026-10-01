@@ -104,6 +104,7 @@ describe("tile collision shape manager", () => {
     const selections: string[][] = [];
     const changes: unknown[] = [];
     const deletions: string[] = [];
+    const deletionButtons: HTMLButtonElement[] = [];
     const bulkDeletions: string[][] = [];
     const tree = CollisionShapeManager({
       tileId: 300,
@@ -115,7 +116,7 @@ describe("tile collision shape manager", () => {
       onSelect: (ids) => selections.push(ids),
       onChange: (shapeId, patch, label) => { changes.push([shapeId, patch, label]); return true; },
       onInvalid: () => undefined,
-      onDelete: (shapeId) => deletions.push(shapeId),
+      onDelete: (shapeId, button) => { deletions.push(shapeId); deletionButtons.push(button); },
       onDeleteSelected: (shapeIds) => bulkDeletions.push(shapeIds),
     });
     const elements = descendantElements(tree);
@@ -156,7 +157,8 @@ describe("tile collision shape manager", () => {
     change(`Collision shape 1, ID ${longShapeId}, Y`, "123");
     change(`Collision shape 1, ID ${longShapeId}, width`, "1");
     change(`Collision shape 1, ID ${longShapeId}, height`, "64");
-    (byLabel(`Delete collision shape 1, ID ${longShapeId}`).props.onClick as () => void)();
+    const deleteButton = {} as HTMLButtonElement;
+    (byLabel(`Delete collision shape 1, ID ${longShapeId}`).props.onClick as (event: { currentTarget: HTMLButtonElement }) => void)({ currentTarget: deleteButton });
     (byLabel("Delete 1 selected collision shape from tile 300").props.onClick as () => void)();
     expect(changes).toEqual([
       [longShapeId, { type: "ellipse" }, "Change collision type"],
@@ -166,6 +168,7 @@ describe("tile collision shape manager", () => {
       [longShapeId, { height: 64 }, "Resize collision"],
     ]);
     expect(deletions).toEqual([longShapeId]);
+    expect(deletionButtons).toEqual([deleteButton]);
     expect(bulkDeletions).toEqual([[longShapeId]]);
     expect(shapes).toEqual(canonicalBefore);
   });

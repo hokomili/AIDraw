@@ -44,10 +44,11 @@ function fixture(imageCollection: boolean, route: typeof routes[number]) {
     selectedCollisionIds: ['a', 'b'], activeWangSet: tileset.wangSets[0], tilesetActionLifetime: { current: lifetime }, notify: vi.fn(), setTilesetActionPending: vi.fn(),
     updateSelectedCollisionIds: vi.fn(), updateSelectedWangSetId: vi.fn(),
     prepareWangColorDeletionFocus: vi.fn(() => focus),
+    prepareCollisionDeletionFocus: vi.fn(() => focus),
     useEditorStore: { getState: () => ({ snapshot: { activeDocument: active }, selectedTool: 'select' }), subscribe: (listen: () => void) => { listeners.add(listen); return () => listeners.delete(listen); } },
   };
   const apply = vi.fn<(label: string, operations: CanvasOperation[], id: string, revision?: number) => Promise<boolean>>(() => new Promise<boolean>((yes) => { resolve = yes; })); context.apply = apply;
-  for (const name of ['runTilesetAction', 'replace', 'replaceWang', 'updateTile', 'setSelectedCollisionIds', 'setSelectedWangSetId']) context[name] = callback(name, context);
+  for (const name of ['runTilesetAction', 'replace', 'replaceWang', 'updateTile', 'setSelectedCollisionIds', 'setSelectedWangSetId', 'deleteCollisionAction']) context[name] = callback(name, context);
   const run = () => callback(route, context)(route === 'onDeleteSelected' ? ['a'] : route === 'deleteWangColorAction' ? 1 : 'a');
   const settle = (committed: boolean) => {
     if (committed) {
@@ -74,6 +75,7 @@ describe('collision and Wang selection completion', () => {
     else if (route === 'onDelete' || route === 'onDeleteSelected') expect(f.context.updateSelectedCollisionIds).toHaveBeenCalledExactlyOnceWith(['b']);
     else if (route === 'deleteWangColorAction') { expect(f.focus).toHaveBeenCalledOnce(); expect(f.focus.dispose).toHaveBeenCalledTimes(2); expect(f.context.prepareWangColorDeletionFocus).toHaveBeenCalledTimes(2); }
     else expect(f.context.updateSelectedWangSetId).toHaveBeenCalledExactlyOnceWith(route === 'deleteTerrain' ? undefined : current.wangSets.at(-1)!.id);
+    if (route === 'onDelete') { expect(f.focus).toHaveBeenCalledExactlyOnceWith(1); expect(f.focus.dispose).toHaveBeenCalledTimes(2); expect(f.context.prepareCollisionDeletionFocus).toHaveBeenCalledTimes(2); }
     const restored = applyTransaction(f.active(), f.inverse()).document as PixelDocument; const asset = restored.pixelAssets[f.tileset.id];
     expect(asset).toEqual({ ...f.tileset, revision: asset.revision, updatedAt: asset.updatedAt });
     expect(f.context.setTilesetActionPending.mock.calls.map(([pending]: [boolean]) => pending)).toEqual([true, false, true, false]);
