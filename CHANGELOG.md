@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+Sprite-sheet Create retains keyboard focus while pending or slicing settings are invalid. Existing live settings, pending and selection-lifetime guards still control the exact import request. All 14 focused tests (four new) and 44 actual dialog source-DOM cases pass; 71 comparable action opacity/cursor samples match, with one predecessor closed-dialog state excluded. Native file/import/package acceptance remains deferred.
+
 Custom-brush Save and Delete retain keyboard focus while pending, and invalid Save remains reachable without submitting. Existing current-draft, pending and lifetime guards still admit every change. All 50 focused tests (six new) and 48 actual editor source-DOM cases pass; 120 comparable action opacity/cursor samples match. Native/package acceptance remains deferred.
 
 Deleting a custom brush now preserves newer brush settings and document visits, including a return before repaint. Delete checks the exact opening and source before dispatch and selects Hard round only for its owned, still-current deletion; later canonical restoration suppresses that fallback. All 44 focused tests (11 new) and 19 actual editor source-DOM cases pass with exact libraries and embedded strokes. Native/package acceptance remains deferred.

@@ -1500,7 +1500,7 @@ function SpriteSheetImportDialog({ selection, onClose }: { selection: SpriteShee
         {(submitError || layoutState.error) && <p className="entry-dialog-error" role="alert">{submitError ?? layoutState.error}</p>}
       </div>
       {busy && <p className="entry-dialog-error" role="status">Closing this dialog does not stop the import.</p>}
-      <footer className="modal-footer"><button type="button" className="secondary-modal-button" onClick={close}>Cancel</button><button type="submit" className="primary-modal-button" disabled={busy || !layoutState.layout}>{busy ? "Importing…" : "Create animated sprite"}</button></footer>
+      <footer className="modal-footer"><button type="button" className="secondary-modal-button" onClick={close}>Cancel</button><button type="submit" className="primary-modal-button" aria-disabled={busy || !layoutState.layout}>{busy ? "Importing…" : "Create animated sprite"}</button></footer>
     </form>
   </ModalShell>;
 }

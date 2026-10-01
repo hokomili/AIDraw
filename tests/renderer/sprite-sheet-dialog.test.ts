@@ -40,7 +40,7 @@ describe('sprite-sheet slicing draft and submission ownership', () => {
     expect(f.importSpriteSheet).toHaveBeenCalledExactlyOnceWith('sheet-one', { frameWidth: 8, frameHeight: 16, durationMs: 125, marginX: 0, marginY: 0, spacingX: 0, spacingY: 0, order: 'columns', trimTransparent: true, skipEmpty: true, frameCount: undefined });
   });
   it('retains empty required input and refuses invalid current settings', () => {
-    const f = fixture(); const view = f.render(); view.input('Margin X').onChange(inputEvent('')); view.form.onSubmit(submitEvent()); expect(f.importSpriteSheet).not.toHaveBeenCalled(); expect(f.render().input('Margin X').value).toBe(''); expect(f.render().submit.disabled).toBe(true); expect(f.render().error).toMatch(/margin/i);
+    const f = fixture(); const view = f.render(); view.input('Margin X').onChange(inputEvent('')); view.form.onSubmit(submitEvent()); expect(f.importSpriteSheet).not.toHaveBeenCalled(); expect(f.render().input('Margin X').value).toBe(''); expect(f.render().submit['aria-disabled']).toBe(true); expect(f.render().error).toMatch(/margin/i);
   });
   it('serializes submissions and holds every setting until confirmation', async () => {
     const f = fixture(); const view = f.render(); view.form.onSubmit(submitEvent()); view.form.onSubmit(submitEvent()); view.input('Frame width').onChange(inputEvent('8')); view.input('Read order').onChange(inputEvent('columns')); view.input('Skip empty cells').onChange({ target: { checked: true } }); expect(f.importSpriteSheet).toHaveBeenCalledOnce(); expect(f.render().input('Frame width').readOnly).toBe(true); expect(f.render().input('Read order').disabled).toBe(true); expect(f.render().input('Skip empty cells').disabled).toBe(true);
@@ -72,4 +72,20 @@ describe('sprite-sheet slicing draft and submission ownership', () => {
     const f = fixture(); const view = f.render(); view.input('Frame count').onChange(inputEvent('3')); view.form.onSubmit(submitEvent()); f.resolve({ imported: true, warnings: ['Quantized source'] }); await flush(); expect(f.notify).toHaveBeenCalledExactlyOnceWith('Imported 3 sprite-sheet cells. Quantized source', 'warning'); expect(f.onClose).toHaveBeenCalledOnce(); view.form.onSubmit(submitEvent()); view.close.onClick(); expect(f.importSpriteSheet).toHaveBeenCalledOnce(); expect(f.onClose).toHaveBeenCalledOnce();
   });
 
+});
+
+describe('sprite-sheet guarded import keyboard availability', () => {
+  it('keeps a valid import as a guarded keyboard stop', () => {
+    const f = fixture(), view = f.render(); expect(view.submit.disabled).not.toBe(true); expect(view.submit['aria-disabled']).toBe(false);
+  });
+  it('keeps pending import reachable while refusing repeat submission', () => {
+    const f = fixture(), view = f.render(); view.form.onSubmit(submitEvent()); const pending = f.render();
+    expect(pending.submit.disabled).not.toBe(true); expect(pending.submit['aria-disabled']).toBe(true);
+    pending.form.onSubmit(submitEvent()); expect(f.importSpriteSheet).toHaveBeenCalledOnce();
+  });
+  it.each([['Frame width', ''], ['Frame duration', '2.5']])('keeps invalid %s reachable without importing', (field, value) => {
+    const f = fixture(), view = f.render(); view.input(field).onChange(inputEvent(value)); const invalid = f.render();
+    expect(invalid.submit.disabled).not.toBe(true); expect(invalid.submit['aria-disabled']).toBe(true);
+    invalid.form.onSubmit(submitEvent()); expect(f.importSpriteSheet).not.toHaveBeenCalled();
+  });
 });
