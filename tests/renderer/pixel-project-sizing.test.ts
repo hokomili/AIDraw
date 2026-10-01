@@ -59,7 +59,7 @@ describe('pixel project creation and sprite sizing presentation', () => {
     expect(unchanged).toContain('aria-label="Current and drafted sprite dimensions"');
     expect(unchanged).toContain('<small>Current canvas</small><strong>64 × 48 px</strong>');
     expect(unchanged).toContain('<small>Draft canvas</small><strong>64 × 48 px</strong><span>Unchanged</span>');
-    expect(unchanged).toContain('<button type="button" disabled=""');
+    expect(unchanged).toContain('aria-disabled="true"');
     expect(unchanged).toContain('The draft matches the committed canvas, so Resize is unavailable.');
 
     const shrink = renderToStaticMarkup(createElement(PixelCanvasSizeControls, { ...props, width: '32', height: '24' }));
@@ -96,10 +96,10 @@ describe('pixel project creation and sprite sizing presentation', () => {
     const resize = controls.find((element) => element.type === 'button')!;
     expect(width?.props).toMatchObject({ 'aria-label': 'Sprite canvas width', min: 1, max: 8192, value: '32' });
     expect(height?.props).toMatchObject({ 'aria-label': 'Sprite canvas height', min: 1, max: 8192, value: '95.7' });
-    expect(resize.props.disabled).toBe(false);
+    expect(resize.props.disabled).toBeUndefined(); expect(resize.props['aria-disabled']).toBe(false);
     (width?.props.onChange as (event: { target: { value: string } }) => void)({ target: { value: '00017' } });
     (height?.props.onChange as (event: { target: { value: string } }) => void)({ target: { value: '819200000000000000' } });
-    (resize.props.onClick as () => void)();
+    (resize.props.onClick as (event: { currentTarget?: HTMLButtonElement }) => void)({});
     expect(events).toEqual([['width', '00017'], ['height', '819200000000000000'], ['resize', 32, 96]]);
     expect(sprite).toEqual({ id: 'sprite-route', width: 64, height: 48 });
   });

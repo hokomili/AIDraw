@@ -12,6 +12,7 @@ import { useJobApproval } from "./use-job-approval";
 import { useSourceDrag } from "./use-source-drag";
 import { useLayerListFocus, useRowListFocus } from "./use-layer-list-focus";
 import { useMapObjectDeletionFocus } from "./use-map-object-deletion-focus";
+import { useSpriteResizeFocus } from "./use-sprite-resize-focus";
 import { useWangColorDeletionFocus } from "./use-wang-color-deletion-focus";
 import { useCollisionDeletionFocus } from "./use-collision-deletion-focus";
 import { applyPaletteSelectionEdit } from "./palette-selection-action";
@@ -4150,6 +4151,9 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
   const layerButtons = layerButtonRefs ?? ownLayerButtons;
   const mapObjectButtons = useRef(new Map<string, HTMLButtonElement>());
   const mapObjectCreationButton = useRef<HTMLButtonElement | null>(null);
+  const spriteResizeButton = useRef<HTMLButtonElement | null>(null);
+  const spriteResizeDraft = useRef({ version: 0 });
+  const prepareSpriteResizeFocus = useSpriteResizeFocus(document, asset, spriteResizeButton, spriteResizeDraft);
   const prepareMapObjectDeletionFocus = useMapObjectDeletionFocus(document, asset, selected, mapObjectButtons, layerButtons);
   const prepareMapObjectCreationFocus = useMapObjectCreationFocus(document, asset, selected, mapObjectButtons, mapObjectCreationButton);
   const [, setDraggedLayerId, currentDraggedLayerId] = useSourceDrag<string>(JSON.stringify([document.id, document.revision, asset?.id, asset?.revision]));
@@ -4412,12 +4416,16 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
         <PixelCanvasSizeEditor
           key={JSON.stringify([document.id, pixelCanvasSizeEditorKey(asset)])}
           sprite={asset}
-          onResize={(width, height) =>
-            updateAsset(
-              resizePixelSpriteCanvas(asset, width, height),
-              "Resize sprite canvas",
-            )
-          }
+          resizeButtonRef={spriteResizeButton}
+          draftVersion={spriteResizeDraft}
+          onResize={async (width, height, button) => {
+            const focus = prepareSpriteResizeFocus(width, height, button);
+            try {
+              const confirmed = await updateAsset(resizePixelSpriteCanvas(asset, width, height), "Resize sprite canvas");
+              if (confirmed) focus?.();
+              return confirmed;
+            } finally { focus?.dispose(); }
+          }}
         />
       )}
       {asset.type === "tilemap" && <MapSetupDisclosure

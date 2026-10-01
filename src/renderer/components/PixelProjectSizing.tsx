@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Check, Maximize2 } from 'lucide-react';
 import type { PixelSprite } from '@aidraw/core';
 import { usePointerState } from '../canvas/use-pointer-state';
@@ -33,13 +33,15 @@ export function PixelCanvasSizeControls({
   onHeightChange,
   onResize,
   pending = false,
+  resizeButtonRef,
 }: {
   sprite: Pick<PixelSprite, 'id' | 'width' | 'height'>;
   width: string;
   height: string;
   onWidthChange: (value: string) => void;
   onHeightChange: (value: string) => void;
-  onResize: (width: number, height: number) => void;
+  onResize: (width: number, height: number, button?: HTMLButtonElement) => void;
+  resizeButtonRef?: RefObject<HTMLButtonElement | null>;
   pending?: boolean;
 }) {
   const review = reviewPixelCanvasSize(sprite, width, height);
@@ -89,8 +91,9 @@ export function PixelCanvasSizeControls({
       </label>
       <button
         type="button"
-        disabled={pending || review.change === 'unchanged'}
-        onClick={() => { if (!pending && review.change !== 'unchanged') onResize(review.draftWidth, review.draftHeight); }}
+        ref={resizeButtonRef}
+        aria-disabled={pending || review.change === 'unchanged'}
+        onClick={(event) => { if (!pending && review.change !== 'unchanged') onResize(review.draftWidth, review.draftHeight, event.currentTarget); }}
       >
         <Maximize2 aria-hidden="true" />
         <span>{pending ? 'Resizing…' : 'Resize'}</span>
@@ -107,9 +110,13 @@ export function PixelCanvasSizeControls({
 export function PixelCanvasSizeEditor({
   sprite,
   onResize,
+  resizeButtonRef,
+  draftVersion,
 }: {
   sprite: PixelSprite;
-  onResize: (width: number, height: number) => Promise<boolean> | boolean | undefined;
+  onResize: (width: number, height: number, button?: HTMLButtonElement) => Promise<boolean> | boolean | undefined;
+  resizeButtonRef?: RefObject<HTMLButtonElement | null>;
+  draftVersion?: RefObject<{ version: number }>;
 }) {
   const [draft, setDraft, draftRef] = usePointerState({ width: String(sprite.width), height: String(sprite.height) });
   const [pending, setPending, pendingRef] = usePointerState(false);
@@ -118,30 +125,33 @@ export function PixelCanvasSizeEditor({
   useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const setField = (field: 'width' | 'height', value: string) => {
     if (!mounted.current || pendingRef.current) return;
+    if (draftVersion) draftVersion.current.version++;
     setDraft((current) => ({ ...current, [field]: value })); setError(undefined);
   };
-  const resize = async () => {
+  const resize = async (button?: HTMLButtonElement) => {
     if (!mounted.current || pendingRef.current) return;
     const review = reviewPixelCanvasSize(sprite, draftRef.current.width, draftRef.current.height);
     if (review.change === 'unchanged') return;
     setPending(true); setError(undefined);
+    let confirmed = false;
     try {
-      const confirmed = await onResize(review.draftWidth, review.draftHeight);
+      confirmed = Boolean(await (button ? onResize(review.draftWidth, review.draftHeight, button) : onResize(review.draftWidth, review.draftHeight)));
       if (!mounted.current) return;
       if (confirmed) setDraft({ width: String(review.draftWidth), height: String(review.draftHeight) });
       else setError('The resize was not applied. Your draft is retained.');
     } catch {
       if (mounted.current) setError('The resize could not be confirmed. Check the current canvas before trying again.');
-    } finally { if (mounted.current) setPending(false); }
+    } finally { if (mounted.current && !confirmed) setPending(false); }
   };
   return <><PixelCanvasSizeControls
     sprite={sprite}
     width={draft.width}
     height={draft.height}
     pending={pending}
+    resizeButtonRef={resizeButtonRef}
     onWidthChange={(value) => setField('width', value)}
     onHeightChange={(value) => setField('height', value)}
-    onResize={() => void resize()}
+    onResize={(_width, _height, button) => void resize(button)}
   />{error && <p role="alert">{error}</p>}</>;
 }
 
