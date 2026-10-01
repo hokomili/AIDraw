@@ -1,6 +1,7 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { usePointerState } from '../canvas/use-pointer-state';
+import { usePropertyDeletionFocus, type PropertyDeletionFocusCompletion } from '../use-property-deletion-focus';
 import {
   deleteCustomProperty,
   replaceCustomProperty,
@@ -66,12 +67,13 @@ export function CustomPropertyEditor({
       if (editing.current && draft.name !== editing.current.key) setEditing(undefined);
     }
   }, [nameDraft, valueDraft, setEditing, editing]);
+  const prepareDeletionFocus = usePropertyDeletionFocus(properties, scopeLabel, nameInput, disabled, disabledRef, draftRef);
   const submittedKey = editing.current?.key === nameDraft ? nameDraft : nameDraft.trim();
   const overwriting = Boolean(editing.current) || Boolean(submittedKey) && Object.hasOwn(properties, submittedKey);
   const draftUnavailable = !submittedKey && !editing.current;
   const scope = scopeLabel.toLowerCase();
   const unavailable = () => disabledRef.current || pendingRef.current || !mounted.current;
-  const submit = async (next: Record<string, CustomPropertyValue>, action: CustomPropertyAction) => {
+  const submit = async (next: Record<string, CustomPropertyValue>, action: CustomPropertyAction, focus?: PropertyDeletionFocusCompletion) => {
     if (unavailable()) return;
     const version = draftRef.current.version;
     setPending(true); setError(undefined);
@@ -79,6 +81,7 @@ export function CustomPropertyEditor({
       const confirmed = await currentSource.current.onChange(next, action);
       if (!mounted.current) return;
       if (!confirmed) { setError('The property edit was not applied. Your fields are retained.'); return; }
+      focus?.();
       if (action === 'set' && draftRef.current.version === version) {
         draftRef.current = { name: '', value: '', type: draftRef.current.type, version: version + 1 };
         setEditing(undefined);
@@ -86,7 +89,7 @@ export function CustomPropertyEditor({
       }
     } catch {
       if (mounted.current) setError('The property edit could not be confirmed. Check the current properties before trying again.');
-    } finally { if (mounted.current) setPending(false); }
+    } finally { focus?.dispose(); if (mounted.current) setPending(false); }
   };
   const setProperty = () => {
     const draft = draftRef.current;
@@ -113,11 +116,12 @@ export function CustomPropertyEditor({
     setValueType(type); setError(undefined); onNameDraftChange(key); onValueDraftChange(String(value));
     nameInput.current?.focus();
   };
-  const removeProperty = (key: string, reviewedValue: CustomPropertyValue) => {
+  const removeProperty = (key: string, reviewedValue: CustomPropertyValue, button: HTMLButtonElement) => {
     if (unavailable()) return;
     const current = currentSource.current.properties;
     if (!Object.hasOwn(current, key) || !Object.is(current[key], reviewedValue)) { setError('That property changed or was removed. Review its current value before deleting it.'); return; }
-    return submit(deleteCustomProperty(current, key), 'delete');
+    const next = deleteCustomProperty(current, key);
+    return submit(next, 'delete', prepareDeletionFocus(key, next, button));
   };
   const resetDraft = () => {
     if (unavailable()) return;
@@ -157,7 +161,7 @@ export function CustomPropertyEditor({
         {Object.entries(properties).map(([key, value], index) => {
           const type = propertyType(value);
           return <article className="custom-property-entry" role="listitem" key={key} aria-label={`${scopeLabel} property ${index + 1}, key ${exactText(key)}, type ${type}, value ${valueText(value)}`}>
-            <div className="custom-property-entry-heading"><strong>Property {index + 1}</strong><button type="button" disabled={disabled} aria-disabled={disabled || pending} aria-label={`Delete ${scope} property ${index + 1}, key ${exactText(key)}`} onClick={() => removeProperty(key, value)}><Trash2 aria-hidden="true" /><span>Delete property</span></button></div>
+            <div className="custom-property-entry-heading"><strong>Property {index + 1}</strong><button type="button" className="custom-property-delete" disabled={disabled} aria-disabled={disabled || pending} aria-label={`Delete ${scope} property ${index + 1}, key ${exactText(key)}`} onClick={(event) => removeProperty(key, value, event.currentTarget)}><Trash2 aria-hidden="true" /><span>Delete property</span></button></div>
             <dl className="custom-property-details">
               <div className="custom-property-key"><dt>Key</dt><dd><code>{exactText(key)}</code></dd></div>
               <div className="custom-property-type"><dt>Type</dt><dd>{type}</dd></div>

@@ -61,7 +61,7 @@ describe('custom property confirmation', () => {
     if (action === 'name' || action === 'value') old[action].onChange({ currentTarget: { value: 'ignored' } });
     else if (action === 'type') old.type.onChange({ currentTarget: { value: 'number' } });
     else if (action === 'edit') old.edit('kept').onClick();
-    else old[action]!.onClick();
+    else old[action]!.onClick(action === 'remove' ? { currentTarget: undefined } : undefined);
     expect(f.onChange).not.toHaveBeenCalled(); expect(hooks.updates).toBe(updates); expect(f.props.nameDraft).toBe(' speed '); expect(f.props.valueDraft).toBe('0.25'); expect(f.render().type.value).toBe('auto');
     expect(protectedView.name.disabled).toBe(true); expect(protectedView.set.disabled).toBe(true);
     f.props.disabled = false; f.render().set.onClick(); expect(f.onChange).toHaveBeenCalledExactlyOnceWith({ kept: 'original', speed: 0.25 }, 'set');
@@ -101,17 +101,17 @@ describe('custom property confirmation', () => {
     const fresh = f.render(); fresh.name.onChange({ currentTarget: { value: ' new ' } }); fresh.value.onChange({ currentTarget: { value: '123' } }); fresh.set.onClick(); expect(f.onChange).toHaveBeenCalledExactlyOnceWith({ new: '123' }, 'set');
   });
   it('deletes only the reviewed current entry while preserving newly added unrelated properties', () => {
-    const f = fixture(); const old = f.render(); f.props.properties = { kept: 'original', newer: true } as any; f.render(); old.remove.onClick();
+    const f = fixture(); const old = f.render(); f.props.properties = { kept: 'original', newer: true } as any; f.render(); old.remove.onClick({ currentTarget: undefined });
     expect(f.onChange).toHaveBeenCalledExactlyOnceWith({ newer: true }, 'delete');
   });
   it('refuses deletion from an older displayed row after its value changed', () => {
-    const f = fixture(); const old = f.render(); f.props.properties = { kept: 'new value' }; f.render(); old.remove.onClick();
+    const f = fixture(); const old = f.render(); f.props.properties = { kept: 'new value' }; f.render(); old.remove.onClick({ currentTarget: undefined });
     expect(f.onChange).not.toHaveBeenCalled(); expect(f.render().error).toMatch(/Review its current value/);
   });
   it('retires Edit and Delete actions during pending work and after unmount', () => {
-    const f = fixture(); const view = f.render(); view.set.onClick(); const name = f.props.nameDraft; view.edit('kept').onClick(); view.remove.onClick();
+    const f = fixture(); const view = f.render(); view.set.onClick(); const name = f.props.nameDraft; view.edit('kept').onClick(); view.remove.onClick({ currentTarget: undefined });
     expect(f.props.nameDraft).toBe(name); expect(f.onChange).toHaveBeenCalledOnce();
-    hooks.cleanups.forEach((cleanup) => cleanup()); const updates = hooks.updates; view.edit('kept').onClick(); view.remove.onClick(); expect(hooks.updates).toBe(updates);
+    hooks.cleanups.forEach((cleanup) => cleanup()); const updates = hooks.updates; view.edit('kept').onClick(); view.remove.onClick({ currentTarget: undefined }); expect(hooks.updates).toBe(updates);
   });
   it('submits the latest explicit String choice before repaint and retains it for the next entry', async () => {
     const f = fixture(); const view = f.render(); view.type.onChange({ currentTarget: { value: 'string' } }); view.value.onChange({ currentTarget: { value: 'true' } }); view.set.onClick();
@@ -143,7 +143,7 @@ describe('custom property confirmation', () => {
   it('retains submitted name/value through pending and refusal, then clears on confirmed success', async () => {
     const f = fixture(); const view = f.render(); view.set.onClick();
     expect(f.props.nameDraft).toBe(' speed '); expect(f.props.valueDraft).toBe('0.25');
-    view.set.onClick(); view.remove.onClick(); expect(f.onChange).toHaveBeenCalledExactlyOnceWith({ kept: 'original', speed: 0.25 }, 'set');
+    view.set.onClick(); view.remove.onClick({ currentTarget: undefined }); expect(f.onChange).toHaveBeenCalledExactlyOnceWith({ kept: 'original', speed: 0.25 }, 'set');
     expect(f.render().name.readOnly).toBe(true); view.name.onChange({ currentTarget: { value: 'ignored' } }); expect(f.props.nameDraft).toBe(' speed ');
     f.resolve(false); await flush(); expect(f.props.nameDraft).toBe(' speed '); expect(f.render().error).toMatch(/not applied/i);
     f.render().set.onClick(); f.resolve(true); await flush(); expect(f.props.nameDraft).toBe(''); expect(f.props.valueDraft).toBe(''); expect(f.render().error).toBeUndefined();
@@ -170,7 +170,7 @@ describe('custom property confirmation', () => {
   });
 
   it('holds deletion pending and preserves the unsubmitted property draft on success', async () => {
-    const f = fixture(); const view = f.render(); view.remove.onClick(); view.set.onClick();
+    const f = fixture(); const view = f.render(); view.remove.onClick({ currentTarget: undefined }); view.set.onClick();
     expect(f.onChange).toHaveBeenCalledExactlyOnceWith({}, 'delete'); expect(f.props.properties).toEqual({ kept: 'original' });
     f.resolve(true); await flush(); expect(f.props.nameDraft).toBe(' speed '); expect(f.props.valueDraft).toBe('0.25');
   });
