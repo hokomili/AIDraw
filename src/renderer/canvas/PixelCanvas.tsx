@@ -2755,16 +2755,16 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         onSubmit={changeFrameRangeTiming} onClose={closeFrameRangeTiming}
       />}
       {tagDraft && sprite && <EditorDialog returnFocusRef={addAnimationTagRef} title={tagDraft.id && tagDraftOrder >= 0 ? `Edit animation tag ${tagDraftOrder + 1} of ${sprite.tags.length}` : 'Add animation tag'} description={tagDraft.id ? 'Edit this exact independent tag; overlapping ranges and duplicate names remain separate.' : 'Name one independent exact frame range and choose how tagged playback traverses it.'} onClose={closeTagDialog} className="animation-tag-dialog">
-        <form onSubmit={(event) => { event.preventDefault(); void submitTag(); }}>
+        <form aria-busy={Boolean(tagDraftState?.busy)} onSubmit={(event) => { event.preventDefault(); void submitTag(); }}>
           <div className="entry-dialog-body tag-dialog-grid">
-            <label className="dialog-field tag-name-field"><span>Name</span><input autoFocus disabled={tagDraftState?.busy} maxLength={120} value={tagDraft.name} onChange={(event) => changeTagDraft({ name: event.target.value })} aria-invalid={!tagDraft.name.trim()} /></label>
+            <label className="dialog-field tag-name-field"><span>Name</span><input autoFocus readOnly={tagDraftState?.busy} maxLength={120} value={tagDraft.name} onChange={(event) => changeTagDraft({ name: event.target.value })} aria-invalid={!tagDraft.name.trim()} /></label>
             <AnimationTagRangeFields value={tagRange!} count={sprite.frameIds.length} busy={tagDraftState?.busy} canReset={Boolean(tagDraftState?.range)} onChange={changeTagRange} onReset={resetTagRange} />
             <label className="dialog-field"><span>Direction</span><select disabled={tagDraftState?.busy} value={tagDraft.direction} onChange={(event) => changeTagDraft({ direction: event.target.value as TagDraft['direction'] })}><option value="forward">Forward</option><option value="reverse">Reverse</option><option value="ping-pong">Ping-pong</option></select></label>
             <label className="dialog-field"><span>Label color</span><input disabled={tagDraftState?.busy} type="color" value={tagDraft.color.slice(0, 7)} onChange={(event) => changeTagDraft({ color: colorWithRgb(tagDraft.color, event.target.value) })} /></label>
             <div className="entry-dialog-preview tag-range-preview"><strong>Tagged range</strong><span>{tagError ?? `${tagRange!.toIndex - tagRange!.fromIndex + 1} frames · ${tagDraft.direction}`}</span></div>
             {tagError && <p className="entry-dialog-error" role="alert">{tagError}</p>}
           </div>
-          <footer className="modal-footer">{tagDraft.id && <button type="button" className="danger-modal-button" disabled={Boolean(tagConflict) || tagDraftState?.busy} onClick={() => void submitTag(true)}>Delete tag</button>}<button type="button" className="secondary-modal-button" onClick={closeTagDialog}>Cancel</button><button type="submit" className="primary-modal-button" disabled={Boolean(tagError) || tagDraftState?.busy}>{tagDraftState?.busy ? 'Applying…' : tagDraft.id ? 'Save tag' : 'Add tag'}</button></footer>
+          <footer className="modal-footer">{tagDraft.id && <button type="button" className="danger-modal-button" aria-disabled={Boolean(tagConflict) || tagDraftState?.busy} onClick={() => void submitTag(true)}>Delete tag</button>}<button type="button" className="secondary-modal-button" onClick={closeTagDialog}>Cancel</button><button type="submit" className="primary-modal-button" aria-disabled={Boolean(tagError) || tagDraftState?.busy}>{tagDraftState?.busy ? 'Applying…' : tagDraft.id ? 'Save tag' : 'Add tag'}</button></footer>
         </form>
       </EditorDialog>}
     </div>
