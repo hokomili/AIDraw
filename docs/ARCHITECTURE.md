@@ -1,5 +1,7 @@
 # Architecture
 
+SpriteSymmetrySettingsPanel keeps Center focusable with guarded aria-disabled. Its committed source ref includes the current preference callback; retained Center reads current dimensions/axes and refuses an existing draft or already-centered values before dispatch. Native source retirement, PixelCanvas dimension keys/source guards and preference contracts remain. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#symmetry-center-keyboard-focus).
+
 DitherPresetDialog captures focus only for its connected, focused Delete button. One layout pass requires the complete expected preference result and removed source, then chooses the next/previous Delete button or empty-list name input. Callback-returned removal blur is tolerated; later focus/pointer/window choices, close/unmount and mismatched data retire the request. The synchronous local preference callback and existing persistence/IPC contracts remain. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#dither-preset-deletion-focus-recovery).
 
 DitherPresetDialog expresses Save/Current-row availability with aria-disabled. A layout-committed preference ref checks current capacity, membership and active ID before callbacks; the immediate name/lifetime guards remain. Existing renderer preference parsing/persistence and document-independent configuration contracts are unchanged. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#dither-save-and-apply-keyboard-ownership).

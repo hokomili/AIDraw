@@ -39,9 +39,9 @@ export function SpriteSymmetrySettingsPanel({
   const [draft, setDraft, draftRef] = usePointerState<AxesDraft | undefined>(undefined);
   const [error, setError] = useState<string>();
   const active = useRef(true);
-  const currentSource = useRef<AxesSource>({ horizontalAxis, verticalAxis, width, height });
+  const currentSource = useRef<AxesSource & { commit: typeof onAxesChange }>({ horizontalAxis, verticalAxis, width, height, commit: onAxesChange });
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
-  useLayoutEffect(() => { currentSource.current = { horizontalAxis, verticalAxis, width, height }; }, [horizontalAxis, verticalAxis, width, height]);
+  useLayoutEffect(() => { currentSource.current = { horizontalAxis, verticalAxis, width, height, commit: onAxesChange }; }, [horizontalAxis, verticalAxis, width, height, onAxesChange]);
   const close = () => { if (active.current) { active.current = false; onClose(); } };
   const reset = () => { if (active.current && draftRef.current) { setDraft(undefined); setError(undefined); } };
   const updateAxis = (axis: 'horizontal' | 'vertical', value: string) => {
@@ -71,7 +71,9 @@ export function SpriteSymmetrySettingsPanel({
   };
   const center = () => {
     if (!active.current || draftRef.current) return;
-    try { if (!onAxesChange(centeredHorizontal, centeredVertical)) setError('The axes were not centered. Check the current settings before trying again.'); else setError(undefined); }
+    const current = currentSource.current, horizontal = (current.width - 1) / 2, vertical = (current.height - 1) / 2;
+    if (current.horizontalAxis === horizontal && current.verticalAxis === vertical) return;
+    try { if (!current.commit(horizontal, vertical)) setError('The axes were not centered. Check the current settings before trying again.'); else setError(undefined); }
     catch { if (active.current) setError('Centering could not be confirmed. Check the current settings before trying again.'); }
   };
   const validationError = draft ? axesDraftError(draft, { horizontalAxis, verticalAxis, width, height }) : undefined;
@@ -86,7 +88,7 @@ export function SpriteSymmetrySettingsPanel({
       <label><span>Vertical axis Y</span><input aria-label="Vertical symmetry axis Y" type="number" min={0} max={height - 1} step={0.5} value={draft?.vertical ?? verticalAxis} aria-invalid={Boolean(validationError)} onChange={(event) => updateAxis('vertical', event.currentTarget.value)} onKeyDown={handleDraftKey} /></label>
       <div className="symmetry-axis-actions"><button type="button" onClick={apply} aria-disabled={!draft || Boolean(validationError)}>Apply axes</button><button type="button" onClick={reset} aria-disabled={!draft}>Reset draft</button></div>
       {(validationError || error || draft) && <p role={validationError || error ? 'alert' : 'status'}>{validationError ?? error ?? 'Apply axes or press Enter to confirm both values. Escape resets the draft.'}</p>}
-      <button type="button" onClick={center} disabled={Boolean(draft) || (horizontalAxis === centeredHorizontal && verticalAxis === centeredVertical)}>Center both axes</button>
+      <button type="button" onClick={center} aria-disabled={Boolean(draft) || (horizontalAxis === centeredHorizontal && verticalAxis === centeredVertical)}>Center both axes</button>
       <p>{source === 'saved' ? `Custom axes for this ${width} × ${height} sprite.` : `Centered defaults for this ${width} × ${height} sprite.`} Axes use pixel-center coordinates and do not change artwork; a warning reports any save failure.</p>
     </section>
   );

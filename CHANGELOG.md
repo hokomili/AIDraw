@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+- Center both axes retains keyboard focus after centering and stays reachable during a draft. Current source guards refuse already-centered or drafted actions without extra preference writes. [Source evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#symmetry-center-keyboard-focus).
+
 - Deleting a focused dither preset restores the next Delete button, the previous one at the end, or the name field for an empty list. Later focus choices and changed preference data suppress recovery. [Source evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#dither-preset-deletion-focus-recovery).
 
 - Dither Save/Apply keep keyboard focus after a name clears or a preset becomes current. Committed catalog guards refuse full, removed and already-current choices, while current configuration and palette boundaries remain. [Qualified source evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#dither-save-and-apply-keyboard-ownership).

@@ -51,7 +51,7 @@ describe('sprite symmetry axis drafts', () => {
     expect(f.props.onAxesChange).not.toHaveBeenCalled(); const key = keyEvent('Enter'); f.render().input('X').onKeyDown(key); expect(f.props.onAxesChange).toHaveBeenCalledExactlyOnceWith(1.5, 4); expect(key.stopPropagation).toHaveBeenCalledOnce();
   });
   it('holds Center during a draft and retires controls after Close', () => {
-    const f = fixture(); const view = f.render(); view.input('X').onChange(inputEvent('1.5')); const editing = f.render(); expect(editing.button('Center both axes')!.disabled).toBe(true);
+    const f = fixture(); const view = f.render(); view.input('X').onChange(inputEvent('1.5')); const editing = f.render(); expect(editing.button('Center both axes')!['aria-disabled']).toBe(true);
     editing.button('Center both axes')!.onClick(); expect(f.props.onAxesChange).not.toHaveBeenCalled(); editing.button('Close symmetry settings')!.onClick(); editing.button('Close symmetry settings')!.onClick(); editing.button('Apply axes')!.onClick();
     expect(f.props.onClose).toHaveBeenCalledOnce(); expect(f.props.onAxesChange).not.toHaveBeenCalled();
   });
@@ -86,5 +86,34 @@ describe('symmetry draft action availability', () => {
   });
   it('retains action guards after the panel has retired', () => {
     const f=fixture();f.render().input('X').onChange(inputEvent('1.5'));const old=f.render();expect(old.button('Apply axes')!.disabled).toBeUndefined();expect(old.button('Apply axes')!['aria-disabled']).toBe(false);hooks.cleanups.splice(0).forEach(cleanup=>cleanup());old.button('Apply axes')!.onClick();old.button('Reset draft')!.onClick();expect(f.props.onAxesChange).not.toHaveBeenCalled();expect(f.render().input('X').value).toBe('1.5');
+  });
+});
+
+describe('symmetry Center availability and current source', () => {
+  it('keeps Center focusable after centering and refuses a retained repeat', () => {
+    const f = fixture(); const center = f.render().button('Center both axes')!;
+    expect(center.disabled).toBeUndefined(); expect(center['aria-disabled']).toBe(false);
+    center.onClick(); f.props.horizontalAxis = 3.5; f.props.verticalAxis = 2.5; f.render(); center.onClick();
+    expect(f.props.onAxesChange).toHaveBeenCalledExactlyOnceWith(3.5, 2.5);
+    expect(f.render().button('Center both axes')!['aria-disabled']).toBe(true);
+  });
+  it('keeps already-centered inspection focusable without a preference write', () => {
+    const f = fixture(); f.props.verticalAxis = 2.5; const center = f.render().button('Center both axes')!;
+    expect(center.disabled).toBeUndefined(); expect(center['aria-disabled']).toBe(true); center.onClick();
+    expect(f.props.onAxesChange).not.toHaveBeenCalled();
+  });
+  it('keeps drafted Center focusable without clearing or saving invalid text', () => {
+    const f = fixture(); f.render().input('X').onChange(inputEvent('1.25'));
+    const view = f.render(); expect(view.button('Center both axes')!.disabled).toBeUndefined(); expect(view.button('Center both axes')!['aria-disabled']).toBe(true);
+    view.button('Center both axes')!.onClick(); expect(f.props.onAxesChange).not.toHaveBeenCalled(); expect(f.render().input('X').value).toBe('1.25');
+  });
+  it('uses committed dimensions and callback for a retained Center', () => {
+    const f = fixture(); const oldCommit = f.props.onAxesChange, old = f.render().button('Center both axes')!;
+    f.props.width = 7; f.props.height = 5; f.props.onAxesChange = vi.fn(() => true); f.render(); old.onClick();
+    expect(oldCommit).not.toHaveBeenCalled(); expect(f.props.onAxesChange).toHaveBeenCalledExactlyOnceWith(3, 2);
+  });
+  it('refuses a retained Center after external axes become centered', () => {
+    const f = fixture(); const old = f.render().button('Center both axes')!; f.props.verticalAxis = 2.5; f.render(); old.onClick();
+    expect(f.props.onAxesChange).not.toHaveBeenCalled();
   });
 });
