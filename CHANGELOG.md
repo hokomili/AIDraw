@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+- Keep bitmap-glyph Map/Replace and Reset metrics keyboard reachable through pending or invalid work. Reset independently checks the live metrics draft. Shared dialogs now perform opening focus once while keeping Escape/Tab callbacks current, preserving later focus choices across updates. Source glyph/font/artwork semantics and original appearance remain. Focused source/synthetic-DOM evidence only; native and release acceptance remain deferred.
+
 - Keep numeric image-crop Apply and Reset keyboard reachable while busy or after a draft clears. Reset independently checks the live draft, making pristine and repeated actions inert. Fractional source coordinates, transformed display geometry, original appearance and canonical guards remain. Focused source/synthetic-DOM evidence only; native and release acceptance remain deferred.
 
 - Keep sprite Resize keyboard reachable while unchanged or busy and recover its focused control after the confirmed dimension-based remount. Accepted work stays busy until that remount, preventing a second dispatch before its snapshot; refused/uncertain drafts remain retryable. Parent focus ownership respects later choices, revisions and replacement documents. Original resize/artwork semantics and final unavailable appearance remain. Focused source/synthetic-DOM evidence only; native and release acceptance remain deferred.

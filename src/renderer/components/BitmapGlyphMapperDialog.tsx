@@ -84,6 +84,10 @@ export function BitmapGlyphMapperDialog({
     } finally { pending.current = false; if (active.current) setBusy(false); }
   };
   const change = (update: () => void) => { if (active.current && !pending.current) { update(); setSubmitError(undefined); } };
+  const resetMetrics = () => {
+    if (advanceRef.current === undefined && lineHeightRef.current === undefined) return;
+    change(() => { setAdvance(undefined); setLineHeight(undefined); });
+  };
 
   const replacing = Boolean(font?.glyphs[character]);
   return (
@@ -113,9 +117,9 @@ export function BitmapGlyphMapperDialog({
         </div>
         <footer className="modal-footer">
           {onManageFonts && <button type="button" className="secondary-modal-button" onClick={() => close(true)}>Manage fonts</button>}
-          <button type="button" className="secondary-modal-button" disabled={busy || (advanceDraft === undefined && lineHeightDraft === undefined)} onClick={() => change(() => { setAdvance(undefined); setLineHeight(undefined); })}>Reset metrics</button>
+          <button type="button" className="secondary-modal-button" aria-disabled={busy || (advanceDraft === undefined && lineHeightDraft === undefined)} onClick={resetMetrics}>Reset metrics</button>
           <button type="button" className="secondary-modal-button" onClick={() => close()}>Cancel</button>
-          <button type="submit" className="primary-modal-button" disabled={busy || Boolean(validationError)}>{busy ? 'Mapping…' : replacing ? 'Replace glyph' : 'Map glyph'}</button>
+          <button type="submit" className="primary-modal-button" aria-disabled={busy || Boolean(validationError)}>{busy ? 'Mapping…' : replacing ? 'Replace glyph' : 'Map glyph'}</button>
         </footer>
       </form>
     </EditorDialog>

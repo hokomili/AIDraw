@@ -46,7 +46,7 @@ describe('bitmap glyph mapper', () => {
     }));
     expect(markup).toContain('role="alert"');
     expect(markup).toContain('The selected sprite cells contain no nonzero palette indices.');
-    expect(markup).toMatch(/<button[^>]*type="submit"[^>]*disabled=""/);
+    expect(markup).toMatch(/<button[^>]*type="submit"[^>]*aria-disabled="true"/);
   });
 
   it('uses the established dialog and density contracts instead of a smaller private control tier', async () => {

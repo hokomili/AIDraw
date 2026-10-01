@@ -26,6 +26,10 @@ export function EditorDialog({
     const surface = surfaceRef.current;
     const initial = surface?.querySelector<HTMLElement>('[autofocus], input, select, textarea, button');
     if (!surface?.contains(document.activeElement)) initial?.focus({ preventScroll: true });
+  }, [surfaceRef]);
+
+  useEffect(() => {
+    const surface = surfaceRef.current;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.key === 'Escape' && !event.shiftKey) {

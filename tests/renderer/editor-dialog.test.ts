@@ -1,21 +1,41 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EditorDialog } from '../../src/renderer/components/EditorDialog';
 
-const state = vi.hoisted(() => ({ cleanups: [] as Array<() => void>, focusReturn: vi.fn(), surface: null as any }));
+const state = vi.hoisted(() => ({ cleanups: [] as Array<() => void>, focusReturn: vi.fn(), surface: null as any, ref: undefined as { current: any } | undefined, cursor: 0, effects: [] as Array<{ setup: () => (() => void) | undefined; dependencies: unknown[]; cleanup?: () => void }> }));
 vi.mock('react', async (importOriginal) => ({
   ...await importOriginal<typeof import('react')>(),
-  useId: () => 'dialog-title',
-  useRef: () => ({ current: state.surface }),
-  useEffect: (setup: () => (() => void) | undefined) => {
-    const cleanup = setup(); if (cleanup) state.cleanups.push(cleanup);
+  useId: () => { state.cursor = 0; return 'dialog-title'; },
+  useRef: () => { state.ref ??= { current: state.surface }; state.ref.current = state.surface; return state.ref; },
+  useEffect: (setup: () => (() => void) | undefined, dependencies: unknown[]) => {
+    const index = state.cursor++, previous = state.effects[index];
+    if (previous && dependencies.every((value, i) => value === previous.dependencies[i])) return;
+    previous?.cleanup?.();
+    const cleanup = setup(); state.effects[index] = { setup, dependencies, cleanup: cleanup ?? undefined }; if (cleanup) state.cleanups.push(cleanup);
   },
 }));
 vi.mock('../../src/renderer/use-dialog-focus-return', () => ({ useDialogFocusReturn: state.focusReturn }));
 
 afterEach(() => {
   for (const cleanup of state.cleanups.splice(0)) cleanup();
-  state.focusReturn.mockClear(); state.surface = null;
+  state.focusReturn.mockClear(); state.surface = null; state.ref = undefined; state.cursor = 0; state.effects = [];
   vi.unstubAllGlobals();
+});
+
+describe('editor dialog opening focus lifetime', () => {
+  it.each(['body', 'outside'])('preserves later %s focus when the close callback changes', (choice) => {
+    const first = { focus: vi.fn() }, outside = {}, body = {}, doc = { activeElement: body as unknown };
+    first.focus.mockImplementation(() => { doc.activeElement = first; }); state.surface = { contains: (node: unknown) => node === first, querySelector: () => first };
+    const target = new EventTarget(); vi.stubGlobal('window', target); vi.stubGlobal('document', doc);
+    const before = vi.fn(), after = vi.fn(); EditorDialog({ title: 'Draft', onClose: before, children: null }); expect(first.focus).toHaveBeenCalledOnce();
+    doc.activeElement = choice === 'outside' ? outside : body; EditorDialog({ title: 'Draft', onClose: after, children: null });
+    expect(doc.activeElement).toBe(choice === 'outside' ? outside : body); expect(first.focus).toHaveBeenCalledOnce();
+    target.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key: 'Escape' })); expect(before).not.toHaveBeenCalled(); expect(after).toHaveBeenCalledOnce();
+  });
+  it('keeps opening focus within its surface during Strict Mode effect replay', () => {
+    const first = { focus: vi.fn() }, doc = { activeElement: {} as unknown }; first.focus.mockImplementation(() => { doc.activeElement = first; }); state.surface = { contains: (node: unknown) => node === first, querySelector: () => first };
+    vi.stubGlobal('window', new EventTarget()); vi.stubGlobal('document', doc); EditorDialog({ title: 'Draft', onClose: vi.fn(), children: null });
+    for (const effect of state.effects) { effect.cleanup?.(); effect.cleanup = effect.setup() ?? undefined; if (effect.cleanup) state.cleanups.push(effect.cleanup); } expect(first.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true }); expect(doc.activeElement).toBe(first);
+  });
 });
 
 function mountListener(activeElement: any = null) {

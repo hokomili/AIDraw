@@ -5,18 +5,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BitmapGlyphMapperDialog } from '../../src/renderer/components/BitmapGlyphMapperDialog';
 import { BitmapGlyphSheetMapperDialog } from '../../src/renderer/components/BitmapGlyphSheetMapperDialog';
 
-const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[] }));
+const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, writes: 0, cleanups: [] as (() => void)[] }));
 vi.mock('react', async (original) => ({
   ...await original<typeof import('react')>(), useEffect: (setup: () => (() => void) | undefined, dependencies: unknown[]) => { const index = hooks.cursor++; const previous = hooks.values[index]; if (previous && dependencies.every((value, i) => value === previous[i])) return; hooks.values[index] = dependencies; const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup); },
   useCallback: (callback: unknown, dependencies: unknown[]) => { const index = hooks.cursor++; const previous = hooks.values[index]; if (!previous || !dependencies.every((value, i) => value === previous.dependencies[i])) hooks.values[index] = { callback, dependencies }; return hooks.values[index].callback; },
   useLayoutEffect: (setup: () => (() => void) | undefined, dependencies: unknown[]) => { const index = hooks.cursor++; const previous = hooks.values[index]; if (previous && dependencies.every((value, i) => value === previous[i])) return; hooks.values[index] = dependencies; const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup); }, useMemo: (calculate: () => unknown) => calculate(),
   useState: (initial: unknown) => {
     const index = hooks.cursor++; if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial;
-    return [hooks.values[index], (value: any) => { hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }];
+    return [hooks.values[index], (value: any) => { hooks.writes++; hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }];
   },
   useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
 }));
-afterEach(() => { hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; });
+afterEach(() => { hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.writes = 0; });
 
 function render(component: (props: any) => ReactElement, props: any) {
   hooks.cursor = 0; const elements: ReactElement<any>[] = [];
@@ -42,6 +42,36 @@ const cases = [
   { name: 'glyph sheet', component: BitmapGlyphSheetMapperDialog, initial: 'AB', next: 'YZ', extra: () => ({ points: [{ x: 0, y: 0 }, { x: 1, y: 0 }], readIndex: () => 1 }) },
 ];
 
+describe('single glyph action keyboard stops', () => {
+  const props = () => { const font = createDefaultBitmapFont(); return { fonts: [font], selectedFontId: font.id, capture: captureBitmapGlyph([{ x: 0, y: 0 }], () => 1), onSubmit: vi.fn<(value: any) => Promise<boolean>>(async () => true), onClose: vi.fn() }; };
+  it.each(['refused', 'uncertain'])('keeps pending actions reachable and guarded through %s settlement', async (outcome) => {
+    const p = props(), pending = deferred(); p.onSubmit.mockImplementation(() => pending.promise);
+    const first = render(BitmapGlyphMapperDialog, p); first.input('Bitmap glyph advance').onChange({ target: { value: '0012' } }); first.form.onSubmit(event());
+    const busy = render(BitmapGlyphMapperDialog, p); for (const action of [busy.submit, busy.reset!]) { expect(action.disabled).toBeUndefined(); expect(action['aria-disabled']).toBe(true); }
+    const writes = hooks.writes; first.form.onSubmit(event()); first.reset!.onClick(); expect(hooks.writes).toBe(writes); expect(p.onSubmit).toHaveBeenCalledOnce();
+    if (outcome === 'uncertain') pending.reject(new Error('Reply lost')); else pending.resolve(false); await flush();
+    const settled = render(BitmapGlyphMapperDialog, p); expect(settled.input('Bitmap glyph advance').value).toBe('0012'); expect(settled.submit['aria-disabled']).toBe(false); expect(settled.reset!['aria-disabled']).toBe(false);
+  });
+  it('keeps cleared Reset reachable and repeated saved callbacks inert', () => {
+    const p = props(), first = render(BitmapGlyphMapperDialog, p); first.input('Bitmap glyph advance').onChange({ target: { value: '12' } }); first.input('Bitmap font line height').onChange({ target: { value: '16' } });
+    const reset = render(BitmapGlyphMapperDialog, p).reset!; reset.onClick(); const cleared = render(BitmapGlyphMapperDialog, p); expect(cleared.reset!.disabled).toBeUndefined(); expect(cleared.reset!['aria-disabled']).toBe(true);
+    const writes = hooks.writes; reset.onClick(); cleared.reset!.onClick(); expect(hooks.writes).toBe(writes); expect(p.onSubmit).not.toHaveBeenCalled();
+  });
+  it('keeps pristine Reset inert while a saved callback still reads a later live draft', () => {
+    const p = props(), first = render(BitmapGlyphMapperDialog, p); expect(first.reset!.disabled).toBeUndefined(); expect(first.reset!['aria-disabled']).toBe(true);
+    const writes = hooks.writes; first.reset!.onClick(); expect(hooks.writes).toBe(writes); first.input('Bitmap glyph advance').onChange({ target: { value: '12' } }); first.reset!.onClick();
+    expect(render(BitmapGlyphMapperDialog, p).input('Bitmap glyph advance').value).toBe(String(p.capture.glyph.advance)); expect(p.onSubmit).not.toHaveBeenCalled();
+  });
+  it('keeps invalid character submit reachable without reusing its old valid preview', () => {
+    const p = props(), first = render(BitmapGlyphMapperDialog, p); first.field.onChange({ target: { value: '' } }); const invalid = render(BitmapGlyphMapperDialog, p);
+    expect(invalid.submit.disabled).toBeUndefined(); expect(invalid.submit['aria-disabled']).toBe(true); first.form.onSubmit(event()); expect(p.onSubmit).not.toHaveBeenCalled(); expect(render(BitmapGlyphMapperDialog, p).field.value).toBe('');
+  });
+  it.each(['capture', 'font'])('keeps unavailable %s submission reachable and inert', (missing) => {
+    const p = props(), unavailable = missing === 'capture' ? { ...p, capture: undefined, captureError: 'Capture unavailable' } : { ...p, fonts: [] }; const view = render(BitmapGlyphMapperDialog, unavailable);
+    expect(view.submit.disabled).toBeUndefined(); expect(view.submit['aria-disabled']).toBe(true); const writes = hooks.writes; view.form.onSubmit(event()); expect(hooks.writes).toBe(writes); expect(p.onSubmit).not.toHaveBeenCalled();
+  });
+});
+
 describe.each(cases)('$name pending submission', ({ component, initial, next, extra }) => {
   const props = () => { const font = createDefaultBitmapFont(); return { fonts: [font], selectedFontId: font.id, onSubmit: vi.fn<(value: any) => Promise<boolean>>(async () => true), onClose: vi.fn(), onSelectedFontChange: vi.fn(), ...extra() }; };
 
@@ -58,7 +88,7 @@ describe.each(cases)('$name pending submission', ({ component, initial, next, ex
   it('keeps input and releases the guard after rejection for an explicit retry', async () => {
     const p = props(); p.onSubmit.mockRejectedValue(new Error('Connection lost'));
     render(component, p).form.onSubmit(event()); await flush();
-    const view = render(component, p); expect(view.error).toBe('Connection lost'); expect(view.field.value).toBe(initial); expect(view.submit.disabled).toBe(false);
+    const view = render(component, p); expect(view.error).toBe('Connection lost'); expect(view.field.value).toBe(initial); expect(view.submit.disabled).toBe(component === BitmapGlyphMapperDialog ? undefined : false);
     view.field.onChange({ target: { value: next } }); p.onSubmit.mockResolvedValue(true);
     render(component, p).form.onSubmit(event()); await flush(); expect(p.onSubmit).toHaveBeenCalledTimes(2); expect(render(component, p).error).toBeUndefined();
   });
@@ -95,7 +125,7 @@ describe.each(cases)('$name pending submission', ({ component, initial, next, ex
   it('does not submit invalid character input or lose it on validation failure', () => {
     const p = props(); render(component, p).field.onChange({ target: { value: '' } });
     const view = render(component, p); view.form.onSubmit(event());
-    expect(p.onSubmit).not.toHaveBeenCalled(); expect(view.submit.disabled).toBe(true); expect(view.field.value).toBe('');
+    expect(p.onSubmit).not.toHaveBeenCalled(); expect(view.submit[component === BitmapGlyphMapperDialog ? 'aria-disabled' : 'disabled']).toBe(true); expect(view.field.value).toBe('');
   });
 });
 
@@ -125,7 +155,7 @@ describe('single glyph metric draft continuity', () => {
   it('keeps an incomplete metric editable through refresh and restores current defaults only on Reset', () => {
     const p = props(); const view = render(BitmapGlyphMapperDialog, p); view.input('Bitmap glyph advance').onChange({ target: { value: '' } });
     const refreshed = { ...p, capture: captureBitmapGlyph([{ x: 0, y: 0 }, { x: 1, y: 0 }], () => 1), fonts: [{ ...p.fonts[0], lineHeight: 12 }] }; render(BitmapGlyphMapperDialog, refreshed); let next = render(BitmapGlyphMapperDialog, refreshed); expect(next.input('Bitmap glyph advance').value).toBe(''); next.form.onSubmit(event()); expect(p.onSubmit).not.toHaveBeenCalled();
-    next.reset!.onClick(); next = render(BitmapGlyphMapperDialog, refreshed); expect(next.input('Bitmap glyph advance').value).toBe(String(refreshed.capture.glyph.advance)); expect(next.input('Bitmap font line height').value).toBe('12'); expect(next.reset!.disabled).toBe(true);
+    next.reset!.onClick(); next = render(BitmapGlyphMapperDialog, refreshed); expect(next.input('Bitmap glyph advance').value).toBe(String(refreshed.capture.glyph.advance)); expect(next.input('Bitmap font line height').value).toBe('12'); expect(next.reset!['aria-disabled']).toBe(true);
   });
 
   it('lets untouched defaults follow changed capture geometry', () => {
