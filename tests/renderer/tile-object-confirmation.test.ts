@@ -32,6 +32,33 @@ function fixture(disabled = false) {
   return { object, field, button, onReplace, onInvalid, setDisabled: (value: boolean) => { disabled = value; render(); }, propertyRow: (key: string) => render().find((element) => element.props.className === 'tile-object-property-main' && element.props.children[0].props.children === key)!.props, setSource: (next: TileMapObject, commit = onReplace) => { current = next; currentCommit = commit; }, resolve: (value: boolean) => resolve(value), reject: () => reject(new Error('Reply lost')) };
 }
 describe('tile-object edit confirmation', () => {
+  it.each(['refused', 'uncertain'])('retains pending field action keyboard stops through %s settlement', async (outcome) => {
+    const f = fixture(); f.field('Tile object X').onChange({ target: { value: '14.25' } });
+    const apply = f.button('Apply tile object fields'); const reset = f.button('Reset tile object fields'); apply.onClick();
+    const writes = hooks.writes; apply.onClick(); reset.onClick(); expect(hooks.writes).toBe(writes); expect(f.onReplace).toHaveBeenCalledOnce();
+    for (const label of ['Apply tile object fields', 'Reset tile object fields']) { const pending = f.button(label); expect(pending.disabled).toBe(false); expect(pending['aria-disabled']).toBe(true); }
+    expect(f.field('Tile object X').readOnly).toBe(true);
+    if (outcome === 'uncertain') f.reject(); else f.resolve(false); await flush();
+    expect(f.field('Tile object X').value).toBe('14.25'); expect(f.button('Apply tile object fields')['aria-disabled']).toBe(false); expect(f.onReplace).toHaveBeenCalledOnce();
+  });
+
+  it('retains the cleared Reset stop and makes repeated activation inert', () => {
+    const f = fixture(); f.field('Tile object X').onChange({ target: { value: '14.25' } }); const reset = f.button('Reset tile object fields'); reset.onClick();
+    const cleared = f.button('Reset tile object fields'); expect(cleared.disabled).toBe(false); expect(cleared['aria-disabled']).toBe(true); expect(f.field('Tile object X').value).toBe('12.5');
+    const writes = hooks.writes; reset.onClick(); cleared.onClick(); expect(hooks.writes).toBe(writes); expect(f.onReplace).not.toHaveBeenCalled();
+  });
+
+  it('keeps an initially unused Reset stop reachable without a draft or presentation writes', () => {
+    const f = fixture(); const reset = f.button('Reset tile object fields'); expect(reset.disabled).toBe(false); expect(reset['aria-disabled']).toBe(true);
+    const writes = hooks.writes; reset.onClick(); f.button('Apply tile object fields').onClick(); expect(hooks.writes).toBe(writes); expect(f.onReplace).not.toHaveBeenCalled();
+  });
+
+  it('preserves native protection on both field actions and retires old callbacks', () => {
+    const f = fixture(); f.field('Tile object X').onChange({ target: { value: '14.25' } }); const reset = f.button('Reset tile object fields'); const apply = f.button('Apply tile object fields');
+    f.setDisabled(true); for (const label of ['Apply tile object fields', 'Reset tile object fields']) expect(f.button(label).disabled).toBe(true);
+    const writes = hooks.writes; reset.onClick(); apply.onClick(); expect(hooks.writes).toBe(writes); expect(f.onReplace).not.toHaveBeenCalled();
+  });
+
   it.each(['X', 'Y', 'width', 'height', 'clockwise rotation', 'name', 'class', 'property name', 'property value', 'property type', 'boolean value', 'apply fields', 'reset fields', 'set property', 'reset property', 'edit property', 'delete property'])('keeps retained %s actions inert after committed protection and preserves drafts for explicit resumption', (action) => {
     const f = fixture(); f.field('Tile object X').onChange({ target: { value: '14.25' } });
     f.field('Tile object property name').onChange({ target: { value: 'cost' } }); f.field('Tile object property type').onChange({ target: { value: action === 'boolean value' ? 'boolean' : 'number' } });

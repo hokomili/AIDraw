@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+- Keep tile-object field Apply and Reset keyboard reachable while pending or after Reset clears the draft. Native layer protection remains; Reset checks its live draft before clearing, and existing source/validation/lifetime guards preserve field edits and separate property drafts. Scoped unavailable styling matches prior appearance. Focused full-panel source/synthetic-DOM evidence only; native and release acceptance remain deferred.
+
 - Keep source-sheet re-slice Apply and Reset keyboard reachable after confirmation/reset and during invalid, stale, unacknowledged or pending reviews. Pure action guards and existing live parent review/acknowledgment/completion ownership preserve dispatch; scoped review-unavailable styling retains prior appearance, including pending valid controls. Focused full-panel source/synthetic-DOM evidence only; native and release acceptance remain deferred.
 
 - Keep frame properties Save and frame range Apply keyboard reachable during pending, accepted and invalid/stale states. Existing live validation, pending/settled/lifetime guards, read-only fields and parent completion ownership remain; scoped primary-button styling preserves appearance. Focused full-canvas source/synthetic-DOM evidence only; native and release acceptance remain deferred.

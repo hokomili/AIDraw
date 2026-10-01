@@ -118,7 +118,7 @@ export function TileMapObjectInspector({
       <label className="field"><span>Name</span><input aria-label="Tile object name" maxLength={200} value={name} disabled={disabled} readOnly={pending} onChange={(event) => setField('name', event.target.value)} /></label>
       <label className="field"><span>Class</span><input aria-label="Tile object class" maxLength={200} value={className} disabled={disabled} readOnly={pending} onChange={(event) => setField('className', event.target.value)} /></label>
     </div>
-    <div className="tile-object-actions"><button type="button" disabled={disabled || pending || !fieldDraft} onClick={() => { if (!unavailable()) setFields(undefined); }}>Reset tile object fields</button><button type="button" disabled={disabled || pending} onClick={applyFields}>Apply tile object fields</button></div>
+    <div className="tile-object-actions"><button type="button" disabled={disabled} aria-disabled={disabled || pending || !fieldDraft} onClick={() => { if (!unavailable() && fieldsRef.current) setFields(undefined); }}>Reset tile object fields</button><button type="button" disabled={disabled} aria-disabled={disabled || pending} onClick={applyFields}>Apply tile object fields</button></div>
     <div className="section-heading"><span>Typed properties</span><small>{Object.keys(object.properties).length}</small></div>
     <div className="tile-object-property-editor">
       <input aria-label="Tile object property name" placeholder="name" maxLength={200} value={propertyName} disabled={disabled} readOnly={pending} onChange={(event) => changeProperty({ name: event.target.value })} />
