@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+Deleting a custom brush now preserves newer brush settings and document visits, including a return before repaint. Delete checks the exact opening and source before dispatch and selects Hard round only for its owned, still-current deletion; later canonical restoration suppresses that fallback. All 44 focused tests (11 new) and 19 actual editor source-DOM cases pass with exact libraries and embedded strokes. Native/package acceptance remains deferred.
+
 Creating or editing a custom brush now preserves newer brush choices and waits for canonical recipe-table adoption before selecting the saved recipe. Save captures a complete immutable recipe, refuses changed source kind/revision before dispatch and disposes completion observation on uncertainty. All 55 focused tests (15 new) and 28 actual editor source-DOM cases pass with exact recipes and embedded strokes. Native/package acceptance remains deferred.
 
 The shared CopyTextButton retains keyboard focus while pending or unavailable and reads committed availability for retained same-text callbacks. Brush-library JSON, bitmap-font JSON and agent-configuration copying preserve exact payloads, text-visit retirement and explicit retries. All 58 focused tests (seven new) and 38 source-DOM consumer cases pass; 42 comparable appearance samples match without CSS changes. Native clipboard/vendor/package acceptance remains deferred.

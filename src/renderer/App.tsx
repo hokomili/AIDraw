@@ -2269,12 +2269,27 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
         } finally { unsubscribe(); }
       }}
       onDelete={async () => {
-        if (brushEditorRef.current !== brushEditor || useEditorStore.getState().snapshot?.activeDocument?.id !== brushEditor.sourceDocumentId) return false;
-        const applied = await apply("Delete custom brush", [{ kind: "illustration.brush-presets.replace", presets: brushEditor.sourcePresets.filter((entry) => entry.id !== brushEditor.preset.id) }], brushEditor.sourceDocumentId, brushEditor.sourceRevision);
-        if (applied && brushEditorRef.current === brushEditor && useEditorStore.getState().snapshot?.activeDocument?.id === brushEditor.sourceDocumentId) {
-          chooseBrush("hard-round"); setBrushEditor((current) => current === brushEditor ? undefined : current);
-        }
-        return applied;
+        const state = useEditorStore.getState(), source = state.snapshot?.activeDocument;
+        if (brushEditorRef.current !== brushEditor || source?.kind !== "illustration"
+          || source.id !== brushEditor.sourceDocumentId || source.revision !== brushEditor.sourceRevision) return false;
+        const choice = { tool: state.selectedTool, preset: state.brushPreset, size: state.brushSize, opacity: state.opacity };
+        let ownsChoice = true;
+        const unsubscribe = useEditorStore.subscribe(() => {
+          const next = useEditorStore.getState(), active = next.snapshot?.activeDocument;
+          if (active?.kind !== "illustration" || active.id !== source.id || next.selectedTool !== choice.tool
+            || next.brushPreset !== choice.preset || next.brushSize !== choice.size || next.opacity !== choice.opacity) ownsChoice = false;
+        });
+        try {
+          const applied = await apply("Delete custom brush", [{ kind: "illustration.brush-presets.replace", presets: brushEditor.sourcePresets.filter((entry) => entry.id !== brushEditor.preset.id) }], brushEditor.sourceDocumentId, brushEditor.sourceRevision);
+          const active = useEditorStore.getState().snapshot?.activeDocument;
+          const deletionCurrent = active?.kind === "illustration" && active.id === source.id
+            && (active.revision === source.revision || (active.revision > source.revision && !active.brushPresets.some((entry) => entry.id === brushEditor.preset.id)));
+          if (applied && brushEditorRef.current === brushEditor && active?.id === source.id) {
+            if (ownsChoice && deletionCurrent) chooseBrush("hard-round");
+            setBrushEditor((current) => current === brushEditor ? undefined : current);
+          }
+          return applied;
+        } finally { unsubscribe(); }
       }}
     />}
     {brushLibraryOpen && brushLibraryOpen.documentId === document.id && document.kind === "illustration" && <BrushLibraryDialog

@@ -59,6 +59,31 @@ describe('brush preset source admission', () => {
   });
 });
 
+describe('brush preset deletion completion ownership', () => {
+  const begin = (f: ReturnType<typeof fixture>) => { let finish!: (value: boolean) => void; f.apply.mockImplementation(() => new Promise(resolve => { finish = resolve; })); const waiting = f.render().onDelete(); return { waiting, finish: (value = true) => finish(value) }; };
+  const unchanged = (f: ReturnType<typeof fixture>) => { expect(f.chooseBrush).not.toHaveBeenCalled(); expect(f.setBrushPreset).not.toHaveBeenCalled(); expect(f.setSize).not.toHaveBeenCalled(); expect(f.setOpacity).not.toHaveBeenCalled(); };
+  it.each([{ selectedTool: 'eraser' }, { brushPreset: 'pencil' }, { brushSize: 19 }, { opacity: .3 }])('preserves newer settings %j after confirmed deletion', async patch => {
+    const f = fixture(), request = begin(f); f.change(patch); request.finish(); expect(await request.waiting).toBe(true); unchanged(f); expect(f.listeners.size).toBe(0);
+  });
+  it.each(['document', 'tool', 'preset'])('remembers departure and return of %s before deletion settles', async reason => {
+    const f = fixture(), request = begin(f);
+    if (reason === 'document') { f.setActive({ ...f.document, id: 'other' }); f.setActive(f.document); }
+    else if (reason === 'tool') { f.change({ selectedTool: 'eraser' }); f.change({ selectedTool: 'brush' }); }
+    else { f.change({ brushPreset: 'pencil' }); f.change({ brushPreset: f.preset.id }); }
+    request.finish(); expect(await request.waiting).toBe(true); unchanged(f); expect(f.listeners.size).toBe(0);
+  });
+  it.each(['kind', 'revision'])('refuses live deletion source %s drift before dispatch', async reason => {
+    const f = fixture(); f.setActive({ ...f.document, ...(reason === 'kind' ? { kind: 'pixel' as never } : { revision: 1 }) });
+    expect(await f.render().onDelete()).toBe(false); expect(f.apply).not.toHaveBeenCalled(); unchanged(f);
+  });
+  it('preserves selection when the deleted ID is later canonically restored', async () => {
+    const f = fixture(), request = begin(f); f.setActive({ ...f.document, revision: 2, brushPresets: structuredClone(f.document.brushPresets) }); request.finish(); expect(await request.waiting).toBe(true); unchanged(f); expect(f.listeners.size).toBe(0);
+  });
+  it('disposes deletion observation on uncertainty and propagates the reply failure', async () => {
+    const f = fixture(); f.apply.mockRejectedValueOnce(new Error('Reply lost')); await expect(f.render().onDelete()).rejects.toThrow('Reply lost'); expect(f.listeners.size).toBe(0); unchanged(f); expect(f.brushEditorRef.current).toBe(f.original);
+  });
+});
+
 describe('brush preset saved-choice completion ownership', () => {
   const unchanged = (f: ReturnType<typeof fixture>) => { expect(f.setBrushPreset).not.toHaveBeenCalled(); expect(f.setSize).not.toHaveBeenCalled(); expect(f.setOpacity).not.toHaveBeenCalled(); expect(f.queueImportedBrushChoice).not.toHaveBeenCalled(); };
   const begin = (f: ReturnType<typeof fixture>, draft = { ...f.preset, size: 73, opacity: .67 }) => { let finish!: (value: boolean) => void; f.apply.mockImplementation(() => new Promise(resolve => { finish = resolve; })); const waiting = f.render().onSave(draft); return { waiting, finish: (value = true) => finish(value) }; };
