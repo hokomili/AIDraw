@@ -31,9 +31,9 @@ function fixture(initialKind: NewDocumentKind = 'illustration', presets: Documen
   const panel = runInNewContext(compile(component.getText(parsed)), context);
   const render = () => { hooks.cursor = 0; const elements = descendants(panel({ initialKind, onClose })); hooks.effects.splice(0).forEach((effect) => effect());
     const button = (text: string) => elements.find((entry) => entry.type === 'button' && (entry.props.children === text || entry.props['aria-label'] === text || descendants(entry).some((child) => child.type === 'strong' && child.props.children === text)))!.props;
-    return { kindGroup: elements.find((entry) => entry.props.role === 'radiogroup')!.props, kindButtons: elements.filter((entry) => entry.props.role === 'radio').map((entry) => entry.props), presetState: (name: string) => elements.find((entry) => entry.type === 'div' && entry.props.className?.startsWith('custom-document-preset ') && descendants(entry).some((child) => child.type === 'strong' && child.props.children === name))!.props, storageChoice: elements.find((entry) => entry.type === 'TilemapStorageChoice')?.props, input: (label: string) => (elements.find((entry) => (entry.type === 'input' || entry.type === 'select') && entry.props['aria-label'] === label) ?? descendants(elements.find((entry) => entry.type === 'label' && descendants(entry).some((child) => child.type === 'span' && child.props.children === label))).find((entry) => entry.type === 'input'))!.props, button, form: elements.find((entry) => entry.type === 'form')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
+    return { submit: elements.find((entry) => entry.type === 'button' && entry.props.className === 'primary-modal-button')!.props, kindGroup: elements.find((entry) => entry.props.role === 'radiogroup')!.props, kindButtons: elements.filter((entry) => entry.props.role === 'radio').map((entry) => entry.props), presetState: (name: string) => elements.find((entry) => entry.type === 'div' && entry.props.className?.startsWith('custom-document-preset ') && descendants(entry).some((child) => child.type === 'strong' && child.props.children === name))!.props, storageChoice: elements.find((entry) => entry.type === 'TilemapStorageChoice')?.props, input: (label: string) => (elements.find((entry) => (entry.type === 'input' || entry.type === 'select') && entry.props['aria-label'] === label) ?? descendants(elements.find((entry) => entry.type === 'label' && descendants(entry).some((child) => child.type === 'span' && child.props.children === label))).find((entry) => entry.type === 'input'))!.props, button, form: elements.find((entry) => entry.type === 'form')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
   };
-  return { render, newDocument, saveDocumentPreset, onClose, notify };
+  return { render, newDocument, saveDocumentPreset, deleteDocumentPreset: context.window.aidraw.deleteDocumentPreset, onClose, notify };
 }
 
 describe('new-document current configuration drafts', () => {
@@ -114,5 +114,29 @@ describe('document-type chooser keyboard route', () => {
   });
   it('retires navigation while creation is pending and after Cancel', () => {
     const f = fixture('sprite'); const view = f.render(); view.form.onSubmit(event()); const pending = kindKey(view, 'ArrowRight', 1); expect(pending.input.preventDefault).not.toHaveBeenCalled(); expect(f.render().kindButtons[1]['aria-checked']).toBe(true); view.button('Cancel').onClick(); const closed = kindKey(view, 'ArrowRight', 1); expect(closed.input.preventDefault).not.toHaveBeenCalled(); closed.controls.forEach((control) => expect(control.focus).not.toHaveBeenCalled());
+  });
+});
+
+
+describe('new-document guarded Create keyboard availability', () => {
+  it.each(['illustration', 'sprite', 'tilemap', 'project'] as const)('keeps ready %s Create as a guarded keyboard stop', (kind) => {
+    const view = fixture(kind).render(); expect(view.submit.disabled).not.toBe(true); expect(view.submit['aria-disabled']).toBe(false);
+  });
+  it('keeps pending creation reachable and refuses repeat dispatch', () => {
+    const f = fixture('sprite'), view = f.render(); view.form.onSubmit(event()); const pending = f.render(); pending.form.onSubmit(event());
+    expect(f.newDocument).toHaveBeenCalledOnce(); expect(pending.submit.disabled).not.toBe(true); expect(pending.submit['aria-disabled']).toBe(true);
+  });
+  it.each(['', '0', '8.5', '8193'])('keeps invalid width %s Create reachable without dispatch', (value) => {
+    const f = fixture('sprite'); f.render().input('Document width').onChange(change(value)); const invalid = f.render(); invalid.form.onSubmit(event());
+    expect(f.newDocument).not.toHaveBeenCalled(); expect(invalid.submit.disabled).not.toBe(true); expect(invalid.submit['aria-disabled']).toBe(true);
+  });
+  it('keeps Create reachable while a preset save owns the dialog request', () => {
+    const f = fixture('sprite'), view = f.render(); view.input('Reusable preset name').onChange(change('Layout')); view.button('Save current').onClick(); const pending = f.render(); pending.form.onSubmit(event());
+    expect(f.saveDocumentPreset).toHaveBeenCalledOnce(); expect(f.newDocument).not.toHaveBeenCalled(); expect(pending.submit.disabled).not.toBe(true); expect(pending.submit['aria-disabled']).toBe(true);
+  });
+  it('keeps Create reachable while a preset deletion owns the dialog request', async () => {
+    const preset: DocumentPreset = { id: 'layout', name: 'Layout', kind: 'sprite', options: { kind: 'sprite', width: 64, height: 64 }, createdAt: '2026-09-29T00:00:00.000Z', updatedAt: '2026-09-29T00:00:00.000Z' };
+    const f = fixture('sprite', [preset]); f.deleteDocumentPreset.mockImplementationOnce(() => new Promise<{ deleted: boolean }>(() => {})); f.render(); await flush(); f.render().button('Delete Layout preset').onClick(); const pending = f.render(); pending.form.onSubmit(event());
+    expect(f.deleteDocumentPreset).toHaveBeenCalledOnce(); expect(f.newDocument).not.toHaveBeenCalled(); expect(pending.submit.disabled).not.toBe(true); expect(pending.submit['aria-disabled']).toBe(true);
   });
 });

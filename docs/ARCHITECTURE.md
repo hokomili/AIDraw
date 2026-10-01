@@ -1,5 +1,7 @@
 # Architecture
 
+NewDocumentDialog keeps its footer Create button focusable with aria-disabled while the existing current-draft validation and shared pending lane own admission. Native fieldset protection still guards draft controls. A scoped style preserves unavailable opacity/cursor. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-create-keyboard-ownership).
+
 ModalShell prevents the default mouse action before invoking Close only when the event targets its own backdrop. NewDocumentDialog and SpriteSheetImportDialog retain their existing opening/current-request guards and useDialogFocusReturn ownership, so native backdrop closure preserves an initiating control or a newer connected focus choice. Inner labels/fields, keyboard listeners/Tab containment and cleanup remain. The separate EditorDialog follows the same rule from the preceding checkpoint. No canonical operation, creation/import contract or stylesheet changes occur.
 
 BatchExportDialog captures one stable original opener before child autofocus and passes that ref through its form and BatchResultDialog to EditorDialog’s existing focus owner. Result replacement no longer makes the removed export action the only return target. The existing helper still rejects detached targets and preserves newer connected workspace/dialog focus. EditorDialog prevents the default mouse action only when its own backdrop closes, before invoking Close; native inner field/label actions remain. IPC, canonical document and result-row contracts remain.

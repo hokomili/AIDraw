@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+- New document Create retains its keyboard focus while creation, a preset request, or invalid dimensions make it unavailable. Existing current-draft guards refuse repeat activation; native field protection remains. [Bounded source evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-create-keyboard-ownership).
+
 Clicking outside New document or sprite-sheet slicing now closes the dialog without dropping its restored keyboard focus. The shared creation/slicing wrapper prevents only its own backdrop mouse default; later workspace focus and native field labels/editing remain. All 15 focused tests (two new) and 58 actual source-DOM cases pass.
 
 Closing batch-export results now returns keyboard focus to All documents. The workflow preserves its original opener through the form-to-results transition; clicking an editor-dialog backdrop also prevents the browser from blurring restored focus. Later workspace choices and native field clicks remain owned. All 43 focused tests (four new) and 34 distinct actual dialog source-DOM cases pass. The user resumed autonomous development on October 2 from 5d2880c.

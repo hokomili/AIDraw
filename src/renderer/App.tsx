@@ -930,7 +930,7 @@ function NewDocumentDialog({
           <button
             type="submit"
             className="primary-modal-button"
-            disabled={busy || !creation.options}
+            aria-disabled={busy || !creation.options}
           >
             <FilePlus2 size={16} />
             {creating ? "Creating…" : `Create ${definition.label}`}
