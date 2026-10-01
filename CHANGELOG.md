@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+- Keep numeric image-crop Apply and Reset keyboard reachable while busy or after a draft clears. Reset independently checks the live draft, making pristine and repeated actions inert. Fractional source coordinates, transformed display geometry, original appearance and canonical guards remain. Focused source/synthetic-DOM evidence only; native and release acceptance remain deferred.
+
 - Keep sprite Resize keyboard reachable while unchanged or busy and recover its focused control after the confirmed dimension-based remount. Accepted work stays busy until that remount, preventing a second dispatch before its snapshot; refused/uncertain drafts remain retryable. Parent focus ownership respects later choices, revisions and replacement documents. Original resize/artwork semantics and final unavailable appearance remain. Focused source/synthetic-DOM evidence only; native and release acceptance remain deferred.
 
 - Preserve tile-object property-row focus during pending edits and restore confirmed deletion to a surviving Delete action or the property-name field. Reuse the shared deletion focus hook with scoped tile selectors, retaining revision, selection, draft, protection and later-focus ownership. Native protection and prior appearance remain. Focused source/synthetic-DOM evidence only; native and release acceptance remain deferred.

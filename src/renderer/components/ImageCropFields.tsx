@@ -19,7 +19,7 @@ export function ImageCropFields({ object, onApply }: { object: ImageObject; onAp
   const [pending, setPending, pendingRef] = usePointerState(false);
   const mounted = useRef(true);
   useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const reset = () => { if (!mounted.current || pendingRef.current) return; setEdit(undefined); setError(undefined); };
+  const reset = () => { if (!mounted.current || pendingRef.current || !editRef.current) return; setEdit(undefined); setError(undefined); };
   const update = (field: CropField, value: string) => {
     if (!mounted.current || pendingRef.current) return;
     setEdit((current) => ({ object: current?.object ?? object, commit: current?.commit ?? onApply, values: { ...(current?.values ?? cropDraft(object)), [field]: value } })); setError(undefined);
@@ -66,8 +66,8 @@ export function ImageCropFields({ object, onApply }: { object: ImageObject; onAp
       </div>
       <div className="crop-numeric-actions">
         <small>Full source: {bounds.width} × {bounds.height} px · fractional coordinates are preserved.</small>
-        <button type="button" disabled={pending || !edit} onClick={reset}>Reset crop draft</button>
-        <button type="submit" disabled={pending || !edit}>{pending ? 'Applying crop…' : 'Apply source crop'}</button>
+        <button type="button" aria-disabled={pending || !edit} onClick={reset}>Reset crop draft</button>
+        <button type="submit" aria-disabled={pending || !edit}>{pending ? 'Applying crop…' : 'Apply source crop'}</button>
       </div>
       {error && <small className="crop-numeric-error" role="alert">{error}</small>}
     </form>
