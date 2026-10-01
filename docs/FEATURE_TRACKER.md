@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+October 2 source checkpoint: focused dither preset deletion recovers a surviving row or the empty-list name field without overriding later choices. All 22 focused source checks and 48 actual toolbar/dialog/store cases pass; four long-list samples reveal the recovered target at 16/32 px root. Feature statuses and native acceptance remain deferred. [Evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#dither-preset-deletion-focus-recovery).
+
 October 2 source checkpoint: dither Save/Apply retain keyboard focus across unavailable/current states. All 21 qualified source checks and 36 actual toolbar/dialog/store cases pass, preserving complete preferences, artwork and palette choices. Four paired settled layouts retain button size/style at 16/32 px root; native acceptance and feature statuses remain deferred. [Evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#dither-save-and-apply-keyboard-ownership).
 
 October 2 source checkpoint: symmetry Apply/Reset retain keyboard focus on draft retirement/invalidity without extra preference writes. All 25 qualified focused checks and 38 actual-panel browser cases pass; 100 button comparisons preserve unavailable styling and size. PIX/UX statuses and native acceptance remain unchanged. [Evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#symmetry-draft-action-keyboard-focus).

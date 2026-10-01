@@ -34,6 +34,15 @@ describe('dither preset current name and lifetime', () => {
   });
 });
 
+describe('dither Delete catalog authority', () => {
+  it('refuses a retained Delete after its preset has been removed', () => {
+    const p = props(); const old = render(p);
+    p.preferences = { ...p.preferences, presets: [] }; render(p);
+    old.remove.onClick({ currentTarget: undefined });
+    expect(p.onDelete).not.toHaveBeenCalled();
+  });
+});
+
 
 describe('dither Save and Apply action availability',()=>{
   it('keeps blank Save focusable while refusing an unnamed preset',()=>{

@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { usePointerState } from '../canvas/use-pointer-state';
 import {
   MAX_ORDERED_DITHER_PRESETS,
   MAX_ORDERED_DITHER_PRESET_NAME_LENGTH,
+  orderedDitherConfigurationsEqual,
   orderedDitherPresetNameError,
   type OrderedDitherPreferences,
 } from '../../common/ordered-dither-preferences';
@@ -14,6 +15,15 @@ interface DitherPresetDialogProps {
   onApply(presetId: string): void;
   onDelete(presetId: string): void;
   onClose(): void;
+}
+
+interface DitherDeletionFocus {
+  button: HTMLButtonElement;
+  list: Element;
+  index: number;
+  after: OrderedDitherPreferences;
+  returned: boolean;
+  retire(): void;
 }
 
 interface OrderedDitherPhaseInputProps {
@@ -57,9 +67,28 @@ export function DitherPresetDialog({ preferences, onSave, onApply, onDelete, onC
   const [name, setName, nameRef] = usePointerState('');
   const alive = useRef(true);
   const currentPreferences = useRef(preferences);
-  useLayoutEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const deletionFocus = useRef<DitherDeletionFocus | undefined>(undefined);
+  const [deletionVersion, setDeletionVersion] = useState(0);
+  useLayoutEffect(() => { alive.current = true; return () => { alive.current = false; deletionFocus.current?.retire(); }; }, []);
   useLayoutEffect(() => { currentPreferences.current = preferences; }, [preferences]);
-  const close = () => { if (alive.current) { alive.current = false; onClose(); } };
+  useLayoutEffect(() => {
+    const pending = deletionFocus.current;
+    if (!pending) return;
+    pending.retire();
+    const dom = pending.button.ownerDocument, after = pending.after;
+    if (!alive.current || pending.button.isConnected || !pending.list.isConnected || dom.activeElement !== dom.body
+      || preferences.activePresetId !== after.activePresetId || !orderedDitherConfigurationsEqual(preferences.current, after.current)
+      || preferences.presets.length !== after.presets.length || !preferences.presets.every((preset, index) => {
+        const expected = after.presets[index];
+        return preset.id === expected.id && preset.name === expected.name && orderedDitherConfigurationsEqual(preset, expected);
+      })) return;
+    const buttons = pending.list.querySelectorAll<HTMLButtonElement>('.delete-dither-preset');
+    if (buttons.length !== after.presets.length) return;
+    const target = buttons.length ? buttons[Math.min(pending.index, buttons.length - 1)] : nameInput.current;
+    if (target?.isConnected && !target.disabled) { target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  }, [preferences, deletionVersion]);
+  const close = () => { if (alive.current) { alive.current = false; deletionFocus.current?.retire(); onClose(); } };
   const nameError = orderedDitherPresetNameError(name);
   const active = preferences.activePresetId === null
     ? undefined
@@ -74,6 +103,27 @@ export function DitherPresetDialog({ preferences, onSave, onApply, onDelete, onC
     const current = currentPreferences.current;
     if (!alive.current || current.activePresetId === presetId || !current.presets.some((preset) => preset.id === presetId)) return;
     onApply(presetId);
+  };
+  const remove = (presetId: string, button: HTMLButtonElement) => {
+    const current = currentPreferences.current, index = current.presets.findIndex((preset) => preset.id === presetId);
+    if (!alive.current || index < 0) return;
+    deletionFocus.current?.retire();
+    const list = button?.closest('.dither-preset-list'), dom = button?.ownerDocument;
+    if (button?.isConnected && list?.isConnected && dom?.activeElement === button) {
+      const retire = () => {
+        if (deletionFocus.current === pending) deletionFocus.current = undefined;
+        button.removeEventListener('blur', onBlur); dom.removeEventListener('focusin', onFocus); dom.removeEventListener('pointerdown', onPointer); dom.defaultView?.removeEventListener('blur', retire);
+      };
+      // React can blur a still-connected button while removing its row after the callback returns.
+      const onBlur = (event: FocusEvent) => { if (!pending.returned || event.relatedTarget) retire(); };
+      const onFocus = (event: FocusEvent) => { if (event.target !== button && event.target !== dom.body) retire(); };
+      const onPointer = (event: PointerEvent) => { if (!button.contains(event.target as Node)) retire(); };
+      const pending: DitherDeletionFocus = { button, list, index, returned: false, after: { current: current.current, presets: current.presets.filter((preset) => preset.id !== presetId), activePresetId: current.activePresetId === presetId ? null : current.activePresetId }, retire };
+      deletionFocus.current = pending;
+      button.addEventListener('blur', onBlur); dom.addEventListener('focusin', onFocus); dom.addEventListener('pointerdown', onPointer); dom.defaultView?.addEventListener('blur', retire);
+    }
+    try { onDelete(presetId); if (deletionFocus.current) deletionFocus.current.returned = true; }
+    finally { if (alive.current && deletionFocus.current) setDeletionVersion((version) => version + 1); }
   };
   return (
     <EditorDialog
@@ -98,13 +148,13 @@ export function DitherPresetDialog({ preferences, onSave, onApply, onDelete, onC
                   <strong>{preset.name}</strong>
                   <small>{preset.matrixSize}×{preset.matrixSize} · {Math.round(preset.coverage * 100)}% · phase {preset.phaseX},{preset.phaseY}</small>
                 </button>
-                <button type="button" className="delete-dither-preset" onClick={() => { if (alive.current) onDelete(preset.id); }} aria-label={`Delete dither preset ${preset.name}`}>Delete</button>
+                <button type="button" className="delete-dither-preset" onClick={(event) => { if (alive.current) remove(preset.id, event.currentTarget); }} aria-label={`Delete dither preset ${preset.name}`}>Delete</button>
               </div>
             );
           })}
         </div>
         <form className="save-dither-preset" onSubmit={save}>
-          <label className="dialog-field"><span>Preset name</span><input aria-label="New dither preset name" maxLength={MAX_ORDERED_DITHER_PRESET_NAME_LENGTH} value={name} onChange={(event) => { if (alive.current) setName(event.target.value); }} placeholder="Crosshatch 50" /></label>
+          <label className="dialog-field"><span>Preset name</span><input ref={nameInput} aria-label="New dither preset name" maxLength={MAX_ORDERED_DITHER_PRESET_NAME_LENGTH} value={name} onChange={(event) => { if (alive.current) setName(event.target.value); }} placeholder="Crosshatch 50" /></label>
           <button type="submit" aria-disabled={Boolean(nameError) || preferences.presets.length >= MAX_ORDERED_DITHER_PRESETS}>Save current settings</button>
         </form>
         {name && nameError && <p className="entry-dialog-error" role="alert">{nameError}</p>}
