@@ -26,6 +26,8 @@ Sprite drawing and individual cel exposure edits require visible, unlocked layer
 
 The animation frame strip shows up to 64 frames around the current selection. Page buttons select the first frame on the adjacent page; Left/Right and Home/End navigate the full animation and keep keyboard focus on the selected frame. F2 opens that frame's name and duration. On the focused sprite canvas, Page Up/Page Down selects the previous/next frame and pauses preview without moving keyboard focus. Add, Alt-Add (linked cels), Duplicate, Delete, Move, cel linking and frame palette controls wait for a pending frame edit to finish; you can still select another frame while waiting. Move, Delete and page controls keep keyboard focus when they reach a boundary; page controls remain available after use if the animation shrinks.
 
+The cel exposure grid shows up to six pixel layers and twelve frames at once. Browsing its layer and frame pages preserves the active cel. Previous/Next page buttons keep keyboard focus at a boundary.
+
 Timing in the sprite timeline sets one duration for an inclusive frame range. It starts with the selected tag's range, or the whole animation when no tag is selected. Review the frame count and total forward-pass duration before Apply timing; All frames restores the complete range. Names, artwork, links and palettes are preserved, and the change can be undone together. A changed frame order or timing in the chosen range requires closing and reopening the editor.
 
 Add and Alt-Add insert the new blank or linked frame immediately after the active frame, matching Duplicate. Tags keep their original endpoint IDs: an insertion inside a tag joins its range, while an insertion after its last endpoint stays outside it.

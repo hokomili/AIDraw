@@ -83,6 +83,16 @@ function harness() {
 }
 
 describe('cel grid source navigation and focus', () => {
+  it.each(['Previous layer', 'Next layer', 'Previous frame', 'Next frame'])('keeps the %s page button focusable at its boundary', (action) => {
+    const f = harness(); const axis = action.endsWith('layer') ? 'layer' : 'frame'; f.button(`Next ${axis} page`).onClick(); f.render(); if (action.startsWith('Previous')) { f.button(`${action} page`).onClick(); f.render(); }
+    const control = f.button(`${action} page`); expect(control.disabled).not.toBe(true); expect(control['aria-disabled']).toBe(true); expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.onToggleLink).not.toHaveBeenCalled(); expect(f.props.onClose).not.toHaveBeenCalled();
+  });
+
+  it.each(['Previous layer', 'Next layer', 'Previous frame', 'Next frame'])('does not update paging state for unavailable %s activation', (action) => {
+    const f = harness(); const axis = action.endsWith('layer') ? 'layer' : 'frame'; f.button(`Next ${axis} page`).onClick(); f.render(); if (action.startsWith('Previous')) { f.button(`${action} page`).onClick(); f.render(); }
+    const before = [...hooks.values]; f.button(`${action} page`).onClick(); hooks.values.forEach((value, index) => expect(value).toBe(before[index])); expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.onToggleLink).not.toHaveBeenCalled(); expect(f.props.onClose).not.toHaveBeenCalled();
+  });
+
   it('admits only one Link request until its canonical confirmation finishes', async () => {
     const f = harness(); const cel = Object.values(f.props.sprite.cels)[0];
     f.props.sprite.cels = { exposure: { ...cel, id: 'exposure', layerId: 'l0', frameId: 'f1' } }; f.props.activeFrameId = 'f1'; f.render();
