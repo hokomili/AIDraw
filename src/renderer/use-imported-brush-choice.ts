@@ -12,7 +12,7 @@ interface ImportedChoice {
 const hasRecipe = (document: AIDrawDocument, preset: RasterBrushPreset) => document.kind === 'illustration'
   && document.brushPresets.some(entry => JSON.stringify(entry) === JSON.stringify(preset));
 
-/** Select an own confirmed import only after its canonical recipe reaches React. */
+/** Select an own confirmed recipe only after its canonical table reaches React. */
 export function useImportedBrushChoice(document: AIDrawDocument) {
   const scope = useMemo(() => ({ id: document.id, kind: document.kind }), [document.id, document.kind]);
   const lifetime = useRef<ImportedChoice['owner'] | undefined>(undefined);

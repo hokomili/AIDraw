@@ -2244,15 +2244,29 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
       canDelete={brushEditor.existing}
       onClose={() => setBrushEditor((current) => current === brushEditor ? undefined : current)}
       onSave={async (preset) => {
-        if (brushEditorRef.current !== brushEditor || useEditorStore.getState().snapshot?.activeDocument?.id !== brushEditor.sourceDocumentId) return false;
-        const normalized = { ...preset, name: preset.name.trim() };
+        const state = useEditorStore.getState(), source = state.snapshot?.activeDocument;
+        if (brushEditorRef.current !== brushEditor || source?.kind !== "illustration"
+          || source.id !== brushEditor.sourceDocumentId || source.revision !== brushEditor.sourceRevision) return false;
+        const normalized = { ...structuredClone(preset), name: preset.name.trim() };
         const presets = brushEditor.existing ? brushEditor.sourcePresets.map((entry) => entry.id === normalized.id ? normalized : entry) : [...brushEditor.sourcePresets, normalized];
-        const applied = await apply(brushEditor.existing ? "Edit custom brush" : "Create custom brush", [{ kind: "illustration.brush-presets.replace", presets }], brushEditor.sourceDocumentId, brushEditor.sourceRevision);
-        if (applied && brushEditorRef.current === brushEditor && useEditorStore.getState().snapshot?.activeDocument?.id === brushEditor.sourceDocumentId) {
-          setBrushPreset(normalized.id); setSize(normalized.size); setOpacity(normalized.opacity);
-          setBrushEditor((current) => current === brushEditor ? undefined : current);
-        }
-        return applied;
+        const choice = { tool: state.selectedTool, preset: state.brushPreset, size: state.brushSize, opacity: state.opacity };
+        let ownsChoice = true;
+        const unsubscribe = useEditorStore.subscribe(() => {
+          const next = useEditorStore.getState(), active = next.snapshot?.activeDocument;
+          if (active?.kind !== "illustration" || active.id !== source.id || next.selectedTool !== choice.tool
+            || next.brushPreset !== choice.preset || next.brushSize !== choice.size || next.opacity !== choice.opacity) ownsChoice = false;
+        });
+        try {
+          const applied = await apply(brushEditor.existing ? "Edit custom brush" : "Create custom brush", [{ kind: "illustration.brush-presets.replace", presets }], brushEditor.sourceDocumentId, brushEditor.sourceRevision);
+          const active = useEditorStore.getState().snapshot?.activeDocument;
+          const recipeCurrent = active?.kind === "illustration" && active.id === source.id
+            && (active.revision === source.revision || active.brushPresets.some((entry) => JSON.stringify(entry) === JSON.stringify(normalized)));
+          if (applied && brushEditorRef.current === brushEditor && active?.id === source.id) {
+            if (ownsChoice && recipeCurrent) queueImportedBrushChoice(source.id, source.revision, normalized);
+            setBrushEditor((current) => current === brushEditor ? undefined : current);
+          }
+          return applied;
+        } finally { unsubscribe(); }
       }}
       onDelete={async () => {
         if (brushEditorRef.current !== brushEditor || useEditorStore.getState().snapshot?.activeDocument?.id !== brushEditor.sourceDocumentId) return false;

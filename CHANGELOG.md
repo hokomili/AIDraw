@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+Creating or editing a custom brush now preserves newer brush choices and waits for canonical recipe-table adoption before selecting the saved recipe. Save captures a complete immutable recipe, refuses changed source kind/revision before dispatch and disposes completion observation on uncertainty. All 55 focused tests (15 new) and 28 actual editor source-DOM cases pass with exact recipes and embedded strokes. Native/package acceptance remains deferred.
+
 The shared CopyTextButton retains keyboard focus while pending or unavailable and reads committed availability for retained same-text callbacks. Brush-library JSON, bitmap-font JSON and agent-configuration copying preserve exact payloads, text-visit retirement and explicit retries. All 58 focused tests (seven new) and 38 source-DOM consumer cases pass; 42 comparable appearance samples match without CSS changes. Native clipboard/vendor/package acceptance remains deferred.
 
 Stamp-library Copy current JSON, Copy exact-reference JSON and Copy portable kit retain keyboard stops while empty or pending. Retained callbacks copy the latest committed displayed library and silently refuse an empty one, preserving existing serialized content and pending/lifetime guards. All 94 focused tests (27 new) and 53 actual full-canvas source-DOM cases pass; 100 comparable copy-button appearance samples match. Native clipboard/package acceptance remains deferred.

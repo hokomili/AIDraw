@@ -18,19 +18,22 @@ function fixture() {
   const document = createIllustrationDocument(); const preset = { ...structuredClone(BUILT_IN_RASTER_BRUSH_PRESETS.watercolor), id: 'wash', name: 'Wash' }; document.brushPresets = [preset];
   const original = { preset, existing: true, openingId: 'first', sourceDocumentId: document.id, sourceRevision: document.revision, sourcePresets: structuredClone(document.brushPresets) };
   const brushEditorRef = { current: original as typeof original | undefined }; let active = document;
+  const state = { selectedTool: 'brush', brushPreset: preset.id, brushSize: 48, opacity: .55 };
+  const listeners = new Set<() => void>(), emit = () => { for (const listener of listeners) listener(); };
   const apply = vi.fn<(...args: any[]) => Promise<boolean>>(async () => false); const setBrushPreset = vi.fn(); const setSize = vi.fn(); const setOpacity = vi.fn(); const chooseBrush = vi.fn();
-  const context = { React: { createElement }, BrushPresetDialog: 'brush-dialog', document, customBrushes: document.brushPresets, brushEditor: original, brushEditorRef, apply, setBrushPreset, setSize, setOpacity, chooseBrush,
+  const queueImportedBrushChoice = vi.fn(), cancelImportedBrushChoice = vi.fn();
+  const context = { React: { createElement }, BrushPresetDialog: 'brush-dialog', document, customBrushes: document.brushPresets, brushEditor: original, brushEditorRef, apply, setBrushPreset, setSize, setOpacity, chooseBrush, queueImportedBrushChoice, cancelImportedBrushChoice,
     setBrushEditor: (update: any) => { brushEditorRef.current = typeof update === 'function' ? update(brushEditorRef.current) : update; },
-    useEditorStore: { getState: () => ({ snapshot: { activeDocument: active } }) }, createId: () => 'new-opening', resolveRasterBrushPreset, brushPreset: preset.id, activeCustomBrush: preset, structuredClone,
+    useEditorStore: { getState: () => ({ ...state, snapshot: { activeDocument: active } }), subscribe: (listener: () => void) => { listeners.add(listener); return () => listeners.delete(listener); } }, createId: () => 'new-opening', resolveRasterBrushPreset, brushPreset: preset.id, activeCustomBrush: preset, structuredClone,
   };
   const render = () => (runInNewContext(compile(element), context) as ReactElement<any>).props;
-  return { document, preset, original, context, brushEditorRef, apply, setBrushPreset, setSize, setOpacity, chooseBrush, render, setActive: (value: typeof document) => { active = value; }, open: () => runInNewContext(compile(open), context)() };
+  return { document, preset, original, context, brushEditorRef, apply, setBrushPreset, setSize, setOpacity, chooseBrush, queueImportedBrushChoice, state, listeners, render, change: (patch: Partial<typeof state>) => { Object.assign(state, patch); emit(); }, setActive: (value: typeof document) => { active = value; emit(); }, open: () => runInNewContext(compile(open), context)() };
 }
 
 describe('brush preset source admission', () => {
-  it('saves against the opening library and revision after a same-document refresh', async () => {
+  it('refuses a changed source before dispatch while retaining the opening draft', async () => {
     const f = fixture(); const newer = { ...f.document, revision: f.document.revision + 1, brushPresets: [...f.document.brushPresets, { ...f.preset, id: 'other', name: 'Other' }] }; f.context.document = newer; f.context.customBrushes = newer.brushPresets; f.setActive(newer); const edited = { ...f.preset, name: 'Edited' };
-    await f.render().onSave(edited); expect(f.apply).toHaveBeenCalledExactlyOnceWith('Edit custom brush', [{ kind: 'illustration.brush-presets.replace', presets: [edited] }], f.document.id, f.document.revision);
+    expect(await f.render().onSave(edited)).toBe(false); expect(f.apply).not.toHaveBeenCalled(); expect(f.brushEditorRef.current).toBe(f.original);
   });
   it('deletes against the opening library and revision', async () => {
     const f = fixture(); await f.render().onDelete(); expect(f.apply).toHaveBeenCalledExactlyOnceWith('Delete custom brush', [{ kind: 'illustration.brush-presets.replace', presets: [] }], f.document.id, f.document.revision);
@@ -45,13 +48,48 @@ describe('brush preset source admission', () => {
     const f = fixture(); f.open(); expect(f.brushEditorRef.current).toMatchObject({ sourceDocumentId: f.document.id, sourceRevision: f.document.revision, sourcePresets: f.document.brushPresets, openingId: 'new-opening' });
     const retained = structuredClone(f.brushEditorRef.current!.sourcePresets); f.document.brushPresets[0].name = 'Later mutation'; expect(f.brushEditorRef.current!.sourcePresets).toEqual(retained);
   });
-  it('updates brush selection only after the current save is confirmed', async () => {
+  it('queues an owned confirmed recipe for canonical table adoption', async () => {
     const f = fixture(); const edited = { ...f.preset, name: '  Edited  ', size: 43, opacity: 0.75 };
     expect(await f.render().onSave(edited)).toBe(false); expect(f.brushEditorRef.current).toBe(f.original); expect(f.setBrushPreset).not.toHaveBeenCalled();
-    f.apply.mockResolvedValue(true); expect(await f.render().onSave(edited)).toBe(true); expect(f.brushEditorRef.current).toBeUndefined(); expect(f.setBrushPreset).toHaveBeenCalledExactlyOnceWith(edited.id); expect(f.setSize).toHaveBeenCalledExactlyOnceWith(43); expect(f.setOpacity).toHaveBeenCalledExactlyOnceWith(0.75);
+    f.apply.mockResolvedValue(true); expect(await f.render().onSave(edited)).toBe(true); expect(f.brushEditorRef.current).toBeUndefined(); expect(f.queueImportedBrushChoice).toHaveBeenCalledExactlyOnceWith(f.document.id, f.document.revision, { ...edited, name: 'Edited' }); expect(f.setBrushPreset).not.toHaveBeenCalled(); expect(f.setSize).not.toHaveBeenCalled(); expect(f.setOpacity).not.toHaveBeenCalled();
     expect(f.apply.mock.calls[1][1][0].presets[0].name).toBe('Edited');
   });
   it('does not select a fallback when deletion finishes in another document', async () => {
     const f = fixture(); let done!: (value: boolean) => void; f.apply.mockImplementation(() => new Promise((resolve) => { done = resolve; })); const waiting = f.render().onDelete(); f.setActive({ ...f.document, id: 'other-document' }); done(true); expect(await waiting).toBe(true); expect(f.chooseBrush).not.toHaveBeenCalled();
+  });
+});
+
+describe('brush preset saved-choice completion ownership', () => {
+  const unchanged = (f: ReturnType<typeof fixture>) => { expect(f.setBrushPreset).not.toHaveBeenCalled(); expect(f.setSize).not.toHaveBeenCalled(); expect(f.setOpacity).not.toHaveBeenCalled(); expect(f.queueImportedBrushChoice).not.toHaveBeenCalled(); };
+  const begin = (f: ReturnType<typeof fixture>, draft = { ...f.preset, size: 73, opacity: .67 }) => { let finish!: (value: boolean) => void; f.apply.mockImplementation(() => new Promise(resolve => { finish = resolve; })); const waiting = f.render().onSave(draft); return { waiting, finish: (value = true) => finish(value) }; };
+  it.each([{ selectedTool: 'eraser' }, { brushPreset: 'pencil' }, { brushSize: 19 }, { opacity: .3 }])('preserves a newer brush choice %j after confirmation', async patch => {
+    const f = fixture(), request = begin(f); f.change(patch); request.finish(); expect(await request.waiting).toBe(true); unchanged(f); expect(f.listeners.size).toBe(0);
+  });
+  it.each(['document', 'tool', 'preset'])('remembers departure and return of %s before confirmation', async reason => {
+    const f = fixture(), request = begin(f);
+    if (reason === 'document') { f.setActive({ ...f.document, id: 'other' }); f.setActive(f.document); }
+    else if (reason === 'tool') { f.change({ selectedTool: 'eraser' }); f.change({ selectedTool: 'brush' }); }
+    else { f.change({ brushPreset: 'pencil' }); f.change({ brushPreset: f.preset.id }); }
+    request.finish(); expect(await request.waiting).toBe(true); unchanged(f); expect(f.listeners.size).toBe(0);
+  });
+  it.each(['kind', 'revision'])('refuses live source %s drift before dispatch', async reason => {
+    const f = fixture(); f.setActive({ ...f.document, ...(reason === 'kind' ? { kind: 'pixel' as never } : { revision: 1 }) });
+    expect(await f.render().onSave(f.preset)).toBe(false); expect(f.apply).not.toHaveBeenCalled(); unchanged(f);
+  });
+  it.each(['closed', 'unmounted'])('contains an owned save after its editor is %s', async reason => {
+    const f = fixture(), request = begin(f); f.brushEditorRef.current = reason === 'closed' ? { ...f.original, openingId: 'later' } : undefined;
+    request.finish(); expect(await request.waiting).toBe(true); unchanged(f); expect(f.listeners.size).toBe(0);
+  });
+  it.each(['removed', 'edited'])('does not select a saved recipe %s by a later canonical edit', async reason => {
+    const f = fixture(), request = begin(f); f.setActive({ ...f.document, revision: 2, brushPresets: reason === 'removed' ? [] : [{ ...f.preset, size: 99 }] });
+    request.finish(); expect(await request.waiting).toBe(true); unchanged(f); expect(f.listeners.size).toBe(0);
+  });
+  it('captures an immutable complete submitted recipe', async () => {
+    const f = fixture(), draft = structuredClone(f.preset), expected = structuredClone(draft), request = begin(f, draft); draft.dynamics.scatter = 1.5;
+    expect(f.apply.mock.calls[0][1][0].presets).toEqual([expected]); request.finish(false); expect(await request.waiting).toBe(false); expect(f.listeners.size).toBe(0);
+  });
+  it('disposes completion observation on uncertainty and propagates the reply failure', async () => {
+    const f = fixture(); f.apply.mockRejectedValueOnce(new Error('Reply lost')); await expect(f.render().onSave(f.preset)).rejects.toThrow('Reply lost');
+    expect(f.listeners.size).toBe(0); unchanged(f); expect(f.brushEditorRef.current).toBe(f.original);
   });
 });
