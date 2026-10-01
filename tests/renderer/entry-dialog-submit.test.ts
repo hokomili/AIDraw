@@ -39,17 +39,29 @@ function deferred() {
 const event = () => ({ preventDefault: vi.fn() });
 const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
 
+describe('entry dialog shared submit keyboard stop', () => {
+  it.each(['', '   '])('keeps invalid name %j reachable without forwarding submission', initialValue => {
+    const props = { title: 'Name', label: 'Item name', initialValue, validate: (value: string) => value.trim() ? undefined : 'Enter a name.', onSubmit: vi.fn(), onClose: vi.fn() };
+    const view = render(props); expect(view.submit.disabled).not.toBe(true); expect(view.submit['aria-disabled']).toBe(true); view.form.onSubmit(event()); expect(props.onSubmit).not.toHaveBeenCalled(); expect(render(props).input.value).toBe(initialValue);
+  });
+  it.each(['resolved', 'failed'])('retains its pending stop and becomes available after %s settlement', async outcome => {
+    const pending = deferred(); const props = { title: 'Name', label: 'Item name', initialValue: 'Walk', onSubmit: vi.fn(() => pending.promise), onClose: vi.fn() };
+    render(props).form.onSubmit(event()); const busy = render(props); expect(busy.submit.disabled).not.toBe(true); expect(busy.submit['aria-disabled']).toBe(true); expect(busy.input.readOnly).toBe(true); busy.form.onSubmit(event()); expect(props.onSubmit).toHaveBeenCalledOnce();
+    if (outcome === 'failed') pending.reject(new Error('Controlled failure')); else pending.resolve(); await flush(); const settled = render(props); expect(settled.submit.disabled).not.toBe(true); expect(settled.submit['aria-disabled']).toBe(false); expect(settled.input.value).toBe('Walk'); expect(props.onClose).not.toHaveBeenCalled();
+  });
+});
+
 describe('entry dialog source submission callbacks', () => {
-  it('admits only one pending submission even before React renders the disabled button', async () => {
+  it('admits only one pending submission even before React renders the unavailable button', async () => {
     const pending = deferred();
     const props = { title: 'Duration', label: 'Milliseconds', initialValue: '120', onSubmit: vi.fn(() => pending.promise), onClose: vi.fn() };
     const first = render(props);
     first.form.onSubmit(event()); first.form.onSubmit(event());
     expect(props.onSubmit).toHaveBeenCalledExactlyOnceWith('120');
     const busy = render(props);
-    expect(busy.submit.disabled).toBe(true); expect(busy.form['aria-busy']).toBe(true);
+    expect(busy.submit.disabled).not.toBe(true); expect(busy.submit['aria-disabled']).toBe(true); expect(busy.form['aria-busy']).toBe(true);
     pending.resolve(); await flush();
-    expect(render(props).submit.disabled).toBe(false);
+    expect(render(props).submit.disabled).not.toBe(true); expect(render(props).submit['aria-disabled']).toBe(false);
   });
 
   it('keeps the submitted value fixed while pending while still allowing explicit Cancel', async () => {
@@ -72,7 +84,7 @@ describe('entry dialog source submission callbacks', () => {
     view.input.onChange({ target: { value: '120' } }); view = render(props); view.form.onSubmit(event());
     pending.reject(new Error('Connection lost')); await flush();
     view = render(props);
-    expect(view.submit.disabled).toBe(false); expect(view.input.value).toBe('120');
+    expect(view.submit.disabled).not.toBe(true); expect(view.submit['aria-disabled']).toBe(false); expect(view.input.value).toBe('120');
     expect(view.error).toMatch(/Could not confirm the update/);
     props.onSubmit.mockImplementation(() => Promise.resolve());
     view.form.onSubmit(event()); await flush();

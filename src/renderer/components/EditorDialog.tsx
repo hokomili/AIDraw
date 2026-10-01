@@ -115,7 +115,7 @@ export function EntryDialog({
     finally { pendingSubmit.current = false; if (active.current) setSubmitting(false); }
   };
   return (
-    <EditorDialog title={title} description={description} onClose={close} returnFocusRef={returnFocusRef}>
+    <EditorDialog title={title} description={description} onClose={close} returnFocusRef={returnFocusRef} className="entry-dialog">
       <form aria-busy={submitting} onSubmit={(event) => void submit(event)}>
         <div className="entry-dialog-body">
           <label className="dialog-field">
@@ -127,7 +127,7 @@ export function EntryDialog({
         </div>
         <footer className="modal-footer">
           <button type="button" className="secondary-modal-button" onClick={close}>Cancel</button>
-          <button type="submit" className="primary-modal-button" disabled={Boolean(validationError) || submitting}>{submitting ? 'Applying…' : submitLabel}</button>
+          <button type="submit" className="primary-modal-button" aria-disabled={Boolean(validationError) || submitting}>{submitting ? 'Applying…' : submitLabel}</button>
         </footer>
       </form>
     </EditorDialog>
