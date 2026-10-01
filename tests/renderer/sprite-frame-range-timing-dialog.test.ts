@@ -37,8 +37,9 @@ describe('frame range timing dialog', () => {
     const view = render(p); view.from.onChange(change('1')); view.to.onChange(change('4')); view.duration.onChange(change('250'));
     view.form.onSubmit(event()); view.form.onSubmit(event()); view.duration.onChange(change('500')); view.all.onClick();
     expect(p.onSubmit).toHaveBeenCalledExactlyOnceWith({ fromIndex: 0, toIndex: 3, durationMs: 250 });
-    const busy = render(p); expect(busy.duration.value).toBe('250'); expect(busy.from.readOnly).toBe(true); expect(busy.save.disabled).toBe(true);
-    pending.resolve(true); await flush(); render(p).form.onSubmit(event()); expect(p.onSubmit).toHaveBeenCalledOnce();
+    const busy = render(p); expect(busy.duration.value).toBe('250'); expect(busy.from.readOnly).toBe(true); expect(busy.save.disabled).not.toBe(true); expect(busy.save['aria-disabled']).toBe(true);
+    pending.resolve(true); await flush(); const done = render(p); done.form.onSubmit(event()); expect(p.onSubmit).toHaveBeenCalledOnce();
+    expect(done.save.disabled).not.toBe(true); expect(done.save['aria-disabled']).toBe(true); expect(done.save.children).toBe('Applied'); expect(done.duration.readOnly).toBe(true);
   });
   it('retains incomplete text and admits corrections and All frames before repaint', async () => {
     const p = fixture(); const view = render(p);
@@ -55,7 +56,7 @@ describe('frame range timing dialog', () => {
   it.each(['refused', 'uncertain'])('retains input for an explicit retry after a %s result', async (outcome) => {
     const p = fixture(); p.onSubmit.mockImplementation(async () => { if (outcome === 'uncertain') throw new Error('Disconnected'); return false; });
     const view = render(p); view.duration.onChange(change('345')); view.form.onSubmit(event()); await flush();
-    const failed = render(p); expect(failed.duration.value).toBe('345'); expect(failed.save.disabled).toBe(false); expect(failed.error).toMatch(outcome === 'refused' ? /not updated/ : /Could not confirm/); expect(p.onSubmit).toHaveBeenCalledOnce();
+    const failed = render(p); expect(failed.duration.value).toBe('345'); expect(failed.save.disabled).not.toBe(true); expect(failed.save['aria-disabled']).toBe(false); expect(failed.error).toMatch(outcome === 'refused' ? /not updated/ : /Could not confirm/); expect(p.onSubmit).toHaveBeenCalledOnce();
   });
   it('closes once while pending and retires late results and unmounted callbacks', async () => {
     const p = fixture(); const pending = deferred(); p.onSubmit.mockImplementation(() => pending.promise);
@@ -68,5 +69,14 @@ describe('frame range timing dialog', () => {
     expect(view.preview[0].props.children).toBe('Frames 2–3 · 2 frames');
     expect(view.preview[1].props.children).toContain('350 ms → 300 ms per forward pass');
     expect(view.duration.autoFocus).toBe(true); expect(view.surface.returnFocusRef).toBe(p.returnFocusRef);
+  });
+  it.each(['invalid duration', 'changed source'])('retains the primary keyboard stop for %s without dispatch', (reason) => {
+    const p = fixture(); let view = render(p);
+    if (reason === 'invalid duration') { view.duration.onChange(change('1.5')); view = render(p); }
+    else { const sprite = structuredClone(p.sprite); sprite.frameIds.reverse(); view = render({ ...p, sprite }); }
+    expect(view.save.disabled).not.toBe(true); expect(view.save['aria-disabled']).toBe(true);
+    expect(view.surface.className).toBe('animation-tag-dialog frame-range-timing-dialog');
+    view.form.onSubmit(event()); expect(p.onSubmit).not.toHaveBeenCalled(); expect(p.onClose).not.toHaveBeenCalled();
+    expect(view.duration.readOnly).toBe(false); expect(view.cancel.disabled).not.toBe(true);
   });
 });

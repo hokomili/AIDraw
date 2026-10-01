@@ -55,9 +55,9 @@ describe('frame properties dialog source interactions', () => {
     first.name.onChange(change('Later')); first.duration.onChange(change('500'));
     expect(p.onSubmit).toHaveBeenCalledExactlyOnceWith({ name: 'Run', durationMs: 250 });
     const busy = render(p); expect(busy.name.value).toBe('Run'); expect(busy.duration.value).toBe('250');
-    expect(busy.submit.disabled).toBe(true); expect(busy.name.readOnly).toBe(true); expect(busy.form['aria-busy']).toBe(true);
+    expect(busy.submit.disabled).not.toBe(true); expect(busy.submit['aria-disabled']).toBe(true); expect(busy.name.readOnly).toBe(true); expect(busy.form['aria-busy']).toBe(true);
     pending.resolve(true); await flush(); const done = render(p); done.form.onSubmit(event());
-    expect(p.onSubmit).toHaveBeenCalledOnce(); expect(done.submit.disabled).toBe(true);
+    expect(p.onSubmit).toHaveBeenCalledOnce(); expect(done.submit.disabled).not.toBe(true); expect(done.submit['aria-disabled']).toBe(true); expect(done.submit.children).toBe('Applied'); expect(done.duration.readOnly).toBe(true);
     expect(p.onClose).not.toHaveBeenCalled(); // Parent owns source-guarded completion.
   });
   it('validates both latest raw fields and accepts corrections before repaint', async () => {
@@ -77,7 +77,7 @@ describe('frame properties dialog source interactions', () => {
   it.each(['refused', 'uncertain'])('retains input and exposes a %s result without replay', async (outcome) => {
     const p = fixture(); p.onSubmit.mockImplementation(async () => { if (outcome === 'uncertain') throw new Error('Disconnected'); return false; });
     const view = render(p); view.name.onChange(change('My name')); view.form.onSubmit(event()); await flush();
-    const failed = render(p); expect(failed.name.value).toBe('My name'); expect(failed.submit.disabled).toBe(false);
+    const failed = render(p); expect(failed.name.value).toBe('My name'); expect(failed.submit.disabled).not.toBe(true); expect(failed.submit['aria-disabled']).toBe(false);
     expect(failed.error).toMatch(outcome === 'uncertain' ? /Could not confirm/ : /not updated/); expect(p.onSubmit).toHaveBeenCalledOnce(); expect(p.onClose).not.toHaveBeenCalled();
   });
   it('lets Cancel close once while pending and retires late failure and old callbacks', async () => {
@@ -96,5 +96,14 @@ describe('frame properties dialog source interactions', () => {
     const p = fixture(); const view = render(p);
     expect(view.duration.autoFocus).toBe(true); expect(view.name.autoFocus).toBeUndefined();
     expect(view.surface.returnFocusRef).toBe(p.returnFocusRef); expect(view.surface.title).toBe('Frame 1 properties');
+  });
+  it.each(['invalid duration', 'changed source'])('retains the primary keyboard stop for %s without dispatch', (reason) => {
+    const p = fixture(); let view = render(p);
+    if (reason === 'invalid duration') { view.duration.onChange(change('1.5')); view = render(p); }
+    else view = render({ ...p, frame: { ...p.frame, revision: p.frame.revision + 1 } });
+    expect(view.submit.disabled).not.toBe(true); expect(view.submit['aria-disabled']).toBe(true);
+    expect(view.surface.className).toBe('frame-properties-dialog');
+    view.form.onSubmit(event()); expect(p.onSubmit).not.toHaveBeenCalled(); expect(p.onClose).not.toHaveBeenCalled();
+    expect(view.duration.readOnly).toBe(false); expect(view.cancel.disabled).not.toBe(true);
   });
 });

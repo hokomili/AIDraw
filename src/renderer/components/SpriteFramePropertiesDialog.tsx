@@ -45,7 +45,7 @@ export function SpriteFramePropertiesDialog({ frame, initial, frameNumber, onSub
     } finally { pending.current = false; if (active.current) setSubmitting(false); }
   };
   const duration = Number(values.duration);
-  return <EditorDialog title={`Frame ${frameNumber} properties`} description="Name this frame and set its animation timing. Names and durations are preserved in sprite-sheet metadata." onClose={close} returnFocusRef={returnFocusRef}>
+  return <EditorDialog title={`Frame ${frameNumber} properties`} description="Name this frame and set its animation timing. Names and durations are preserved in sprite-sheet metadata." className="frame-properties-dialog" onClose={close} returnFocusRef={returnFocusRef}>
     <form aria-busy={submitting} onSubmit={(event) => void submit(event)}>
       <div className="entry-dialog-body">
         <label className="dialog-field"><span>Name</span><input maxLength={200} value={values.name} readOnly={submitting || submitted} onChange={(event) => change({ name: event.target.value })} aria-invalid={Boolean(sourceError) || !values.name.trim() || values.name.trim().length > 200} /></label>
@@ -53,7 +53,7 @@ export function SpriteFramePropertiesDialog({ frame, initial, frameNumber, onSub
         <div className="entry-dialog-preview"><strong>Playback rate</strong><span>{Number.isFinite(duration) && duration > 0 ? `${(1_000 / duration).toFixed(2)} frames/second` : '—'}</span></div>
         {error && <p className="entry-dialog-error" role="alert">{error}</p>}
       </div>
-      <footer className="modal-footer"><button type="button" className="secondary-modal-button" onClick={close}>Cancel</button><button type="submit" className="primary-modal-button" disabled={Boolean(validationError) || submitting || submitted}>{submitting ? 'Applying…' : submitted ? 'Applied' : 'Save frame'}</button></footer>
+      <footer className="modal-footer"><button type="button" className="secondary-modal-button" onClick={close}>Cancel</button><button type="submit" className="primary-modal-button" aria-disabled={Boolean(validationError) || submitting || submitted}>{submitting ? 'Applying…' : submitted ? 'Applied' : 'Save frame'}</button></footer>
     </form>
   </EditorDialog>;
 }

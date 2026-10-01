@@ -57,7 +57,7 @@ export function SpriteFrameRangeTimingDialog({ sprite, draft, initial, onSubmit,
         <div className="entry-dialog-preview tag-range-preview"><strong>{validationError ? 'Choose a valid range and timing' : `Frames ${input.fromIndex + 1}–${input.toIndex + 1} · ${count} frame${count === 1 ? '' : 's'}`}</strong><span>{originalDuration === undefined ? '—' : `${originalDuration.toLocaleString()} ms → ${(count * input.durationMs).toLocaleString()} ms per forward pass · ${(1_000 / input.durationMs).toFixed(2)} frames/second`}</span></div>
         {error && <p className="entry-dialog-error tag-range-preview" role="alert">{error}</p>}
       </div>
-      <footer className="modal-footer"><button type="button" className="secondary-modal-button" onClick={close}>Cancel</button><button type="submit" className="primary-modal-button" disabled={Boolean(validationError) || submitting || submitted}>{submitting ? 'Applying…' : submitted ? 'Applied' : 'Apply timing'}</button></footer>
+      <footer className="modal-footer"><button type="button" className="secondary-modal-button" onClick={close}>Cancel</button><button type="submit" className="primary-modal-button" aria-disabled={Boolean(validationError) || submitting || submitted}>{submitting ? 'Applying…' : submitted ? 'Applied' : 'Apply timing'}</button></footer>
     </form>
   </EditorDialog>;
 }
