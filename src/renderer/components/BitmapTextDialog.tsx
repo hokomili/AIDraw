@@ -110,6 +110,6 @@ export function BitmapTextDialog({ fonts, selectedFontId, origin, spriteSize, pa
       <div className="bitmap-glyph-preview"><svg viewBox={`${local.minX} ${local.minY} ${Math.max(1, local.maxX - local.minX + 1)} ${Math.max(1, local.maxY - local.minY + 1)}`} preserveAspectRatio="xMidYMid meet" aria-label="Bitmap text glyph preview">{points.slice(0, 20_000).map((point) => <rect key={`${point.x},${point.y}`} x={point.x} y={point.y} width="1" height="1" />)}</svg><span><strong>{footprint.width} × {footprint.height}px</strong><small>palette index {paletteIndex} · anchor {origin.x}, {origin.y}</small></span></div>
       {!preview.error && (!hasInk ? <div className="entry-dialog-error">The selected font has no mapped ink for this text. Use Glyph or Glyph sheet to add characters.</div> : !visible && <div className="entry-dialog-error">The text falls completely outside the sprite.</div>)}
     </div>
-    <footer className="modal-footer"><button type="button" onClick={() => close(onClose)}>Cancel</button><button type="button" className="primary-modal-button" disabled={busy || !font || !text.trim() || !visible} onClick={() => void paint()}>{busy ? 'Applying…' : 'Paint editable pixels'}</button></footer>
+    <footer className="modal-footer"><button type="button" onClick={() => close(onClose)}>Cancel</button><button type="button" className="primary-modal-button" aria-disabled={busy || !font || !text.trim() || !visible} onClick={() => void paint()}>{busy ? 'Applying…' : 'Paint editable pixels'}</button></footer>
   </EditorDialog>;
 }

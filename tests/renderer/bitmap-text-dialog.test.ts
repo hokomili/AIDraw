@@ -58,6 +58,30 @@ function chooseFile(view: ReturnType<typeof render>, content: Promise<string>) {
 }
 const importedFont = () => JSON.stringify({ version: 1, font: { ...createDefaultBitmapFont(), id: 'imported-font', name: 'Imported' } });
 
+describe('bitmap text Paint keyboard availability', () => {
+  it('keeps the pending Paint action native enabled and prevents repeat dispatch', async () => {
+    const p = props(), work = deferred(); p.onSubmit.mockImplementation(() => work.promise);
+    const first = render(p); first.paint.onClick(); const busy = render(p);
+    expect(busy.paint.disabled).not.toBe(true); expect(busy.paint['aria-disabled']).toBe(true);
+    busy.paint.onClick(); expect(p.onSubmit).toHaveBeenCalledOnce(); work.resolve(); await flush();
+    expect(render(p).paint['aria-disabled']).toBe(false);
+  });
+  it.each(['blank', 'unmapped', 'outside', 'numeric'])('keeps an invalid %s Paint stop inert', kind => {
+    const p = props(); if (kind === 'outside') p.origin = { x: 1_000, y: 1_000 };
+    if (kind === 'unmapped') p.fonts[0] = { ...p.fonts[0], glyphs: { X: { width: 1, advance: 1, rows: ['#'] } } };
+    const first = render(p);
+    if (kind === 'blank') first.text.onChange({ target: { value: ' ' } });
+    if (kind === 'unmapped') first.text.onChange({ target: { value: '🙂' } });
+    if (kind === 'numeric') first.scale.onChange({ target: { value: '' } });
+    const invalid = render(p); expect(invalid.paint.disabled).not.toBe(true); expect(invalid.paint['aria-disabled']).toBe(true);
+    invalid.paint.onClick(); expect(p.onSubmit).not.toHaveBeenCalled();
+  });
+  it('retains the ready action and exact request', async () => {
+    const p = props(), ready = render(p); expect(ready.paint.disabled).not.toBe(true);
+    ready.paint.onClick(); await flush(); expect(p.onSubmit).toHaveBeenCalledExactlyOnceWith({ text: 'PIXEL', fontId: p.fonts[0].id, scale: 1, letterSpacing: 0, lineSpacing: 0, align: 'left' });
+  });
+});
+
 describe('bitmap text imported font publication', () => {
   const fixture = () => {
     const p = props(), apply = deferred<boolean>(); p.fonts.push({ ...createDefaultBitmapFont(), id: 'second', name: 'Second' }); p.onFontsReplace.mockImplementation(() => apply.promise); p.onSelectedFontChange.mockImplementation((id: string) => { p.selectedFontId = id; });
@@ -87,10 +111,10 @@ describe('bitmap text source callbacks', () => {
     const p = props(); p.fonts[0] = { ...p.fonts[0], lineHeight: 64, glyphs: { X: { width: 64, advance: 64, rows: Array.from({ length: 64 }, () => '#'.repeat(64)) } } };
     render(p).text.onChange({ target: { value: 'X' } });
     render(p).scale.onChange({ target: { value: '16' } });
-    const refused = render(p); expect(refused.error).toMatch(/1,000,000 scaled ink cells/); expect(refused.paint.disabled).toBe(true); expect(refused.text.value).toBe('X');
+    const refused = render(p); expect(refused.error).toMatch(/1,000,000 scaled ink cells/); expect(refused.paint['aria-disabled']).toBe(true); expect(refused.text.value).toBe('X');
     refused.paint.onClick(); expect(p.onSubmit).not.toHaveBeenCalled();
     refused.scale.onChange({ target: { value: '1' } });
-    const ready = render(p); expect(ready.error).toBeUndefined(); expect(ready.paint.disabled).toBe(false);
+    const ready = render(p); expect(ready.error).toBeUndefined(); expect(ready.paint['aria-disabled']).toBe(false);
     ready.paint.onClick(); await flush(); expect(p.onSubmit).toHaveBeenCalledOnce();
   });
 
@@ -100,7 +124,7 @@ describe('bitmap text source callbacks', () => {
     first.text.onChange({ target: { value: 'NEW' } }); first.font.onChange({ target: { value: 'other' } });
     expect(p.onSubmit).toHaveBeenCalledOnce(); expect(p.onSelectedFontChange).not.toHaveBeenCalled();
     const busy = render(p); expect(busy.text.value).toBe('PIXEL'); expect(busy.text.readOnly).toBe(true); expect(busy.file.disabled).toBe(true);
-    pending.resolve(); await flush(); expect(render(p).paint.disabled).toBe(false);
+    pending.resolve(); await flush(); expect(render(p).paint['aria-disabled']).toBe(false);
   });
 
   it('serializes import and paint and selects the imported font only after confirmed completion', async () => {
@@ -110,7 +134,7 @@ describe('bitmap text source callbacks', () => {
     read.resolve(importedFont()); await flush(); expect(p.onFontsReplace).toHaveBeenCalledOnce(); expect(p.onSelectedFontChange).not.toHaveBeenCalled();
     const imported = p.onFontsReplace.mock.calls[0][0].at(-1)!;
     apply.resolve(true); await flush(); expect(p.onSelectedFontChange).not.toHaveBeenCalled(); p.fonts = p.onFontsReplace.mock.calls[0][0]; render(p); expect(p.onSelectedFontChange).toHaveBeenCalledExactlyOnceWith(imported.id);
-    expect(render(p).paint.disabled).toBe(false);
+    expect(render(p).paint['aria-disabled']).toBe(false);
   });
 
   it('does not dispatch a font replacement after Cancel during file reading', async () => {
@@ -143,7 +167,7 @@ describe('bitmap text source callbacks', () => {
   });
 
   it.each([0, 1, 2])('keeps numeric field %i empty until a complete value is supplied', (index) => {
-    const p = props(); const view = render(p); view.numbers[index].onChange({ target: { value: '' } }); expect(render(p).numbers[index].value).toBe(''); view.paint.onClick(); expect(p.onSubmit).not.toHaveBeenCalled(); expect(render(p).error).toMatch(/Enter/); expect(render(p).paint.disabled).toBe(true);
+    const p = props(); const view = render(p); view.numbers[index].onChange({ target: { value: '' } }); expect(render(p).numbers[index].value).toBe(''); view.paint.onClick(); expect(p.onSubmit).not.toHaveBeenCalled(); expect(render(p).error).toMatch(/Enter/); expect(render(p).paint['aria-disabled']).toBe(true);
   });
 
   it('normalizes complete numeric input with the bitmap kernel truncation before painting', async () => {
@@ -157,7 +181,7 @@ describe('bitmap text source callbacks', () => {
   it('retains editable text and reports ambiguous paint failure without an unhandled rejection', async () => {
     const p = props(); p.onSubmit.mockRejectedValue(new Error('Disconnected'));
     render(p).paint.onClick(); await flush();
-    const view = render(p); expect(view.error).toMatch(/Could not confirm the update/); expect(view.text.value).toBe('PIXEL'); expect(view.paint.disabled).toBe(false);
+    const view = render(p); expect(view.error).toMatch(/Could not confirm the update/); expect(view.text.value).toBe('PIXEL'); expect(view.paint['aria-disabled']).toBe(false);
     p.onSubmit.mockResolvedValue(undefined); view.paint.onClick(); await flush(); expect(p.onSubmit).toHaveBeenCalledTimes(2); expect(render(p).error).toBeUndefined();
   });
 });
