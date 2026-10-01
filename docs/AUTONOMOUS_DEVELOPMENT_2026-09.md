@@ -1125,6 +1125,10 @@ Fifty-two distinct actual private PalettePanel/PaletteControls and real renderer
 
 CSS is unchanged; the existing selected-action ARIA rule preserves inactive styling. Across 144 paired buttons, all 288 width/height properties and 160 same-availability opacity/cursor properties match. All 128 intentional pending-state opacity/cursor changes remain separately recorded rather than hidden as tolerance/exclusions. Root-plus-both-fixture typecheck, warning-free scoped lint, portability (1065 tracked paths, zero new paths) and staged diff checks pass. Frozen before/final parent/controls/tests/styles/fixtures/drivers, original failures, appearance report and focused receipt remain under test-results/autonomous-development-20260930/. Source DOM/real renderer apply with controlled IPC remains outside main/DocumentService/native app/Computer Use/package/vendor-client/cross-platform/assistive/hardware/release acceptance. P1, out/, protected evidence/profiles, shared manager documents, feature statuses and external Git/release state remain.
 
+## Checkpoint documentation links
+
+Thirty-three source-checkpoint links in Architecture, Feature tracker and Testing incorrectly included a second docs/ path segment when resolved from those files. The links now use the journal filename relative to their containing directory. Every corrected file target exists and every referenced anchor matches one unique ASCII journal heading. This is a documentation-only correction; existing checkpoint evidence and implementation claims retain their scope. The before-link audit, final target/anchor audit and committed document hashes are retained under test-results/autonomous-development-20260930/. No product tests, package or native acceptance are claimed for this repair.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

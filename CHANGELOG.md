@@ -1,5 +1,7 @@
 # Changelog
 
+Corrected 33 relative source-checkpoint links in the project documentation. Their journal targets and heading anchors are verified. [Documentation checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#checkpoint-documentation-links).
+
 Palette Earlier/Later now share one pending lane and retain keyboard focus at boundaries. Repeated actions wait through reply and source adoption; current bounds/callbacks guard retained controls. All 62 focused source checks (seven new) and 52 actual palette-panel/renderer browser cases pass.
 
 Palette edits now apply their paint-selection follow-up after both a success reply and the corresponding source revision arrive. A closed panel or newer choice retires that follow-up. All 55 focused source checks (seven new) and 32 actual palette-panel/renderer browser cases pass, preserving canonical reorder requests and indexed artwork.
