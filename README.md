@@ -1,5 +1,7 @@
 # AIDraw
 
+Agent edits can add, replace or delete collisions on large atlas tiles while retaining other tile metadata and artwork. Collision and map-shape properties preserve exact scalar keys and values.
+
 Wang terrain, color and signature edits work on large atlases while retaining unrelated tile metadata and source artwork through Undo/Redo.
 
 Delete Wang terrain keeps its keyboard stop after the last set is removed and when no set is selected; pending or unavailable activation leaves the terrain unchanged.
