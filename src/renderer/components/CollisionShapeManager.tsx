@@ -49,6 +49,8 @@ export function CollisionShapeManager({
 }: CollisionShapeManagerProps) {
   const shapeIdSet = new Set(shapes.map((shape) => shape.id));
   const activeSelectedIds = selectedIds.filter((id) => shapeIdSet.has(id));
+  const noSelection = activeSelectedIds.length === 0;
+  const allSelected = activeSelectedIds.length === shapes.length;
   const selectedSet = new Set(activeSelectedIds);
   const selectShape = (shapeId: string, additive: boolean) => {
     if (!additive) {
@@ -71,16 +73,18 @@ export function CollisionShapeManager({
         <button
           type="button"
           aria-label={`Select all collision shapes for tile ${tileId}`}
-          disabled={shapes.length === 0 || activeSelectedIds.length === shapes.length}
-          onClick={() => onSelect(shapes.map((shape) => shape.id))}
+          aria-disabled={allSelected}
+          data-selection-unavailable={allSelected}
+          onClick={() => { if (allSelected) return; onSelect(shapes.map((shape) => shape.id)); }}
         >
           Select all
         </button>
         <button
           type="button"
           aria-label={`Clear collision selection for tile ${tileId}`}
-          disabled={activeSelectedIds.length === 0}
-          onClick={() => onSelect([])}
+          aria-disabled={noSelection}
+          data-selection-unavailable={noSelection}
+          onClick={() => { if (noSelection) return; onSelect([]); }}
         >
           Clear
         </button>
@@ -88,9 +92,9 @@ export function CollisionShapeManager({
           type="button"
           className="tile-collision-delete-selected"
           aria-label={`Delete ${activeSelectedIds.length} selected collision shape${activeSelectedIds.length === 1 ? "" : "s"} from tile ${tileId}`}
-          disabled={activeSelectedIds.length === 0}
-          aria-disabled={pending}
-          onClick={() => onDeleteSelected(activeSelectedIds)}
+          aria-disabled={noSelection || pending}
+          data-selection-unavailable={noSelection}
+          onClick={() => { if (noSelection || pending) return; onDeleteSelected(activeSelectedIds); }}
         >
           <Trash2 aria-hidden="true" />
           <span>Delete selected</span>

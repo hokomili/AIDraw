@@ -4,6 +4,7 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+- Retain keyboard focus on collision Select All, Clear and Delete Selected when their completed action makes them unavailable, including empty tiles. Unavailable actions are guarded; pending deletion does not forward another activation, while newer selection choices remain usable. Scoped selection-state styling preserves the existing dim/default-cursor cues. Exact collision deletion, atlas document guards and collection source dependencies remain unchanged. Focused source/synthetic-DOM evidence only; native and release acceptance remain deferred.
 - Recover keyboard focus after confirmed Wang color deletion to the next surviving color's Delete button, the previous final color, or Add Color when the set becomes empty. Recovery waits for both commit confirmation and its exact snapshot; later focus/window/tool/terrain/tile/document choices retire it durably. Pending activation dispatches only once and refused edits retain their original focus. Atlas compact and guarded image-collection deletion preserve exact Wang cleanup, artwork and map data. Focused source/synthetic-DOM evidence only; native and release acceptance remain deferred.
 - Keep raster paint/eraser preview and commit on the selected writable layer, with document-revision protection against queued changes.
 - Reject incomplete or corrupt PNG image streams before native decoding. Use a documented 16px SVG text default and report invalid SVG geometry instead of silently claiming faithful import.
