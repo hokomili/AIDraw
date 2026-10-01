@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+- Palette Previous/Next retain keyboard focus at the first paint color and last slot. Current selection/lifetime guards refuse unavailable actions while preserving transparent-slot rules. [Source evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-previous-and-next-keyboard-boundaries).
+
 - Center both axes retains keyboard focus after centering and stays reachable during a draft. Current source guards refuse already-centered or drafted actions without extra preference writes. [Source evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#symmetry-center-keyboard-focus).
 
 - Deleting a focused dither preset restores the next Delete button, the previous one at the end, or the name field for an empty list. Later focus choices and changed preference data suppress recovery. [Source evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#dither-preset-deletion-focus-recovery).

@@ -119,6 +119,15 @@ export function PaletteControls({
   onReplaceAndDelete,
 }: PaletteControlsProps) {
   const selectedIndex = paletteSelectionIndex(storedIndex, palette.length);
+  const active = useRef(true);
+  const navigation = useRef({ selectedIndex, length: palette.length, onPrevious, onNext });
+  useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  useLayoutEffect(() => { navigation.current = { selectedIndex, length: palette.length, onPrevious, onNext }; }, [selectedIndex, palette.length, onPrevious, onNext]);
+  const navigate = (direction: -1 | 1) => {
+    const current = navigation.current;
+    if (!active.current || (direction === -1 ? current.selectedIndex <= 1 : current.selectedIndex >= current.length - 1)) return;
+    if (direction === -1) current.onPrevious(); else current.onNext();
+  };
   const gridRef = useRef<HTMLDivElement>(null);
   const focusedSwatch = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -218,8 +227,8 @@ export function PaletteControls({
           <small>{paletteEntryIdentity(selected, selectedIndex)}</small>
         </div>
         <div className="palette-selected-actions" role="group" aria-label={`Actions for palette index ${selectedIndex}`}>
-          <button type="button" aria-label="Select previous palette color" title="Select previous palette color" disabled={selectedIndex <= 1} onClick={onPrevious}><ChevronLeft /><span>Previous</span></button>
-          <button type="button" aria-label="Select next palette color" title="Select next palette color" disabled={selectedIndex >= palette.length - 1} onClick={onNext}><ChevronRight /><span>Next</span></button>
+          <button type="button" aria-label="Select previous palette color" title="Select previous palette color" aria-disabled={selectedIndex <= 1} onClick={() => navigate(-1)}><ChevronLeft /><span>Previous</span></button>
+          <button type="button" aria-label="Select next palette color" title="Select next palette color" aria-disabled={selectedIndex >= palette.length - 1} onClick={() => navigate(1)}><ChevronRight /><span>Next</span></button>
           <button type="button" aria-label="Move selected palette color one slot earlier" title="Move selected palette color one slot earlier" disabled={selectedIndex <= 1} onClick={onMoveEarlier}><ArrowUp /><span>Earlier</span></button>
           <button type="button" aria-label="Move selected palette color one slot later" title="Move selected palette color one slot later" disabled={selectedIndex <= 0 || selectedIndex >= palette.length - 1} onClick={onMoveLater}><ArrowDown /><span>Later</span></button>
           <button type="button" aria-label={palette.length >= 256 ? "Add palette color unavailable; palette has reached the 256-entry limit" : "Add palette color"} title={palette.length >= 256 ? "Palette has reached the 256-entry limit" : "Add palette color"} disabled={palette.length >= 256} onClick={onAdd}><Plus /><span>Add</span></button>

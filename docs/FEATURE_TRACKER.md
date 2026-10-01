@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+October 2 source checkpoint: palette Previous/Next keep keyboard focus at navigation boundaries with transparent/high-index/minimum/full-palette rules preserved. All 50 focused source checks and 50 actual toolbar/store cases pass; 192 paired buttons retain size/style. Feature statuses and native acceptance remain deferred. [Evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-previous-and-next-keyboard-boundaries).
+
 October 2 source checkpoint: Center both axes keeps keyboard focus after centering and remains reachable while unavailable. All 23 focused source checks and 32 actual-panel browser cases pass; 72 button pairs preserve size/style. Feature statuses and native acceptance remain deferred. [Evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#symmetry-center-keyboard-focus).
 
 October 2 source checkpoint: focused dither preset deletion recovers a surviving row or the empty-list name field without overriding later choices. All 22 focused source checks and 48 actual toolbar/dialog/store cases pass; four long-list samples reveal the recovered target at 16/32 px root. Feature statuses and native acceptance remain deferred. [Evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#dither-preset-deletion-focus-recovery).
