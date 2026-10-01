@@ -116,7 +116,7 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .icon-button > svg { width: 19px; height: 19px; }
 .icon-button:hover:not(:disabled) { background: #f0ebf2; color: #382f49; }
 .icon-button:active:not(:disabled) { transform: translateY(1px); }
-.icon-button:disabled { opacity: .35; cursor: default; }
+.icon-button:disabled, .file-actions > .icon-button[aria-disabled="true"] { opacity: .35; cursor: default; }
 .toolbar-separator { height: 18px; width: 1px; background: var(--border); margin: 0 3px; }
 .export-menu-wrap { position: relative; }.export-menu { top: 42px; left: -10px; width: 236px; }.export-menu > button { display: flex; align-items: center; justify-content: space-between; width: 100%; height: var(--ui-hit-primary); padding: 0 10px; border-radius: 8px; background: transparent; text-align: left; font-size: var(--ui-type-label); cursor: pointer; }.export-menu > button small { color: #267f79; font-size: var(--ui-type-caption); font-weight: 760; }.export-menu > button:hover { background: #f1edf2; color: var(--lavender); }
 .export-menu-wrap > .icon-button[aria-disabled="true"] { opacity: .45; cursor: default; }

@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+Artwork and sprite-sheet import buttons retain keyboard focus while pending, and Cancel/Escape from slicing returns to the initiating toolbar button. Existing shared request/selection guards remain. All 44 focused tests (four new) and 44 actual toolbar/dialog source-DOM cases pass; 112 comparable icon opacity/cursor samples match. Native chooser/file/package acceptance remains deferred.
+
 Sprite-sheet Create retains keyboard focus while pending or slicing settings are invalid. Existing live settings, pending and selection-lifetime guards still control the exact import request. All 14 focused tests (four new) and 44 actual dialog source-DOM cases pass; 71 comparable action opacity/cursor samples match, with one predecessor closed-dialog state excluded. Native file/import/package acceptance remains deferred.
 
 Custom-brush Save and Delete retain keyboard focus while pending, and invalid Save remains reachable without submitting. Existing current-draft, pending and lifetime guards still admit every change. All 50 focused tests (six new) and 48 actual editor source-DOM cases pass; 120 comparable action opacity/cursor samples match. Native/package acceptance remains deferred.

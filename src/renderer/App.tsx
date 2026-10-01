@@ -1669,13 +1669,13 @@ function TopBar({
           className="icon-button"
           title="Import artwork"
           aria-label="Import artwork"
-          disabled={importPending || Boolean(spriteSheetSelection)}
+          aria-disabled={importPending || Boolean(spriteSheetSelection)}
           aria-busy={importPending}
           onClick={() => void chooseImport("artwork")}
         >
           <Upload size={16} />
         </button>
-        <button className="icon-button" title="Slice a sprite-sheet image" aria-label="Slice a sprite-sheet image" disabled={importPending || Boolean(spriteSheetSelection)} aria-busy={importPending} onClick={() => void chooseImport("sprite-sheet")}><Grid3X3 size={16} /></button>
+        <button className="icon-button" title="Slice a sprite-sheet image" aria-label="Slice a sprite-sheet image" aria-disabled={importPending || Boolean(spriteSheetSelection)} aria-busy={importPending} onClick={() => void chooseImport("sprite-sheet")}><Grid3X3 size={16} /></button>
         <button
           className="icon-button"
           title="Save (Ctrl+S)"

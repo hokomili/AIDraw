@@ -126,8 +126,8 @@ describe('reviewed single-document export', () => {
 
 describe('toolbar artwork and sprite-sheet picker ownership', () => {
   it.each(['artwork', 'sheet'] as const)('admits one %s request and holds both pickers', async (kind) => {
-    const f = fixture(); const view = f.render(); view[kind].onClick(); view.artwork.onClick(); view.sheet.onClick(); expect(f.importFiles.mock.calls.length + f.selectSpriteSheet.mock.calls.length).toBe(1); expect(f.render().artwork.disabled).toBe(true); expect(f.render().sheet.disabled).toBe(true);
-    if (kind === 'artwork') f.resolveImport({ imported: 0, warnings: [] }); else f.resolveSelection({ cancelled: true }); await flush(); expect(f.render().artwork.disabled).toBe(false); expect(f.render().sheet.disabled).toBe(false); expect(f.notify).not.toHaveBeenCalled();
+    const f = fixture(); const view = f.render(); view[kind].onClick(); view.artwork.onClick(); view.sheet.onClick(); expect(f.importFiles.mock.calls.length + f.selectSpriteSheet.mock.calls.length).toBe(1); expect(f.render().artwork['aria-disabled']).toBe(true); expect(f.render().sheet['aria-disabled']).toBe(true);
+    if (kind === 'artwork') f.resolveImport({ imported: 0, warnings: [] }); else f.resolveSelection({ cancelled: true }); await flush(); expect(f.render().artwork['aria-disabled']).toBe(false); expect(f.render().sheet['aria-disabled']).toBe(false); expect(f.notify).not.toHaveBeenCalled();
   });
   it('retires old picker callbacks on toolbar cleanup', () => {
     const f = fixture(); const view = f.render(); hooks.values.forEach((value) => value?.cleanup?.()); view.artwork.onClick(); view.sheet.onClick(); expect(f.importFiles).not.toHaveBeenCalled(); expect(f.selectSpriteSheet).not.toHaveBeenCalled();
@@ -140,10 +140,30 @@ describe('toolbar artwork and sprite-sheet picker ownership', () => {
     const f = fixture(); const view = f.render(); view.sheet.onClick(); const selection = { id: 'sheet', name: 'Sheet', width: 32, height: 32, previewDataUrl: 'data:image/png;base64,fixture', suggestedFrameWidth: 16, suggestedFrameHeight: 16, expiresAt: new Date().toISOString() }; f.resolveSelection({ selection }); await flush(); view.sheet.onClick(); view.artwork.onClick(); expect(f.selectSpriteSheet).toHaveBeenCalledOnce(); expect(f.importFiles).not.toHaveBeenCalled(); expect(f.render().selection.selection).toBe(selection); f.render().selection.onClose(); f.render().artwork.onClick(); expect(f.importFiles).toHaveBeenCalledOnce();
   });
   it.each(['artwork', 'sheet'] as const)('contains %s picker failure and permits an explicit retry', async (kind) => {
-    const f = fixture(); if (kind === 'artwork') f.importFiles.mockRejectedValueOnce(new Error('Reply lost')); else f.selectSpriteSheet.mockRejectedValueOnce(new Error('Invalid image')); f.render()[kind].onClick(); await flush(); expect(f.notify).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/could not be/), 'error'); expect(f.render()[kind].disabled).toBe(false); f.render()[kind].onClick(); expect(f.importFiles.mock.calls.length + f.selectSpriteSheet.mock.calls.length).toBe(2);
+    const f = fixture(); if (kind === 'artwork') f.importFiles.mockRejectedValueOnce(new Error('Reply lost')); else f.selectSpriteSheet.mockRejectedValueOnce(new Error('Invalid image')); f.render()[kind].onClick(); await flush(); expect(f.notify).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/could not be/), 'error'); expect(f.render()[kind]['aria-disabled']).toBe(false); f.render()[kind].onClick(); expect(f.importFiles.mock.calls.length + f.selectSpriteSheet.mock.calls.length).toBe(2);
   });
   it('captures the current import mode and reports a confirmed import', async () => {
     const f = fixture(); const view = f.render(); f.state.snapshot.activeDocument = createIllustrationDocument(); view.artwork.onClick(); expect(f.importFiles).toHaveBeenCalledExactlyOnceWith(false); f.resolveImport({ imported: 2, warnings: [] }); await flush(); expect(f.notify).toHaveBeenCalledExactlyOnceWith('Imported 2 documents.', 'success');
   });
 
+});
+
+describe('toolbar import guarded keyboard availability', () => {
+  it('keeps both ready import buttons as guarded keyboard stops', () => {
+    const f = fixture(), view = f.render();
+    expect(view.artwork.disabled).not.toBe(true); expect(view.sheet.disabled).not.toBe(true);
+    expect(view.artwork['aria-disabled']).toBe(false); expect(view.sheet['aria-disabled']).toBe(false);
+  });
+  it.each(['artwork', 'sheet'] as const)('keeps both keyboard stops while %s is pending', kind => {
+    const f = fixture(), view = f.render(); view[kind].onClick(); const pending = f.render();
+    expect(pending.artwork.disabled).not.toBe(true); expect(pending.sheet.disabled).not.toBe(true);
+    expect(pending.artwork['aria-disabled']).toBe(true); expect(pending.sheet['aria-disabled']).toBe(true);
+    pending.artwork.onClick(); pending.sheet.onClick(); expect(f.importFiles.mock.calls.length + f.selectSpriteSheet.mock.calls.length).toBe(1);
+  });
+  it('keeps background import availability guarded while a sheet owns its dialog', async () => {
+    const f = fixture(); f.render().sheet.onClick(); const selection: SpriteSheetSelection = { id: 'sheet', name: 'Sheet', width: 32, height: 32, previewDataUrl: 'data:image/png;base64,fixture', suggestedFrameWidth: 16, suggestedFrameHeight: 16, expiresAt: new Date().toISOString() }; f.resolveSelection({ selection }); await flush();
+    const selected = f.render(); expect(selected.artwork.disabled).not.toBe(true); expect(selected.sheet.disabled).not.toBe(true);
+    expect(selected.artwork['aria-disabled']).toBe(true); expect(selected.sheet['aria-disabled']).toBe(true);
+    selected.artwork.onClick(); selected.sheet.onClick(); expect(f.selectSpriteSheet).toHaveBeenCalledOnce(); expect(f.importFiles).not.toHaveBeenCalled(); expect(selected.selection.selection).toBe(selection);
+  });
 });
