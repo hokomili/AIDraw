@@ -1,5 +1,7 @@
 # Changelog
 
+Palette Earlier/Later now share one pending lane and retain keyboard focus at boundaries. Repeated actions wait through reply and source adoption; current bounds/callbacks guard retained controls. All 62 focused source checks (seven new) and 52 actual palette-panel/renderer browser cases pass.
+
 Palette edits now apply their paint-selection follow-up after both a success reply and the corresponding source revision arrive. A closed panel or newer choice retires that follow-up. All 55 focused source checks (seven new) and 32 actual palette-panel/renderer browser cases pass, preserving canonical reorder requests and indexed artwork.
 
 Weighted tile seed controls now wait for a confirmed seed change to appear in the current map before admitting another action. This avoids stale-revision errors when a success reply arrives first; a newer map revision releases the lane even if the seed returns to its original value. All 31 qualified focused checks (five new) and 24 actual PixelCanvas/renderer browser cases pass.

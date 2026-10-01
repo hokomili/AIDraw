@@ -23,6 +23,7 @@ export interface PaletteControlsProps {
   selectedIndex: number;
   importMode: PaletteImportMode;
   filePending?: boolean;
+  movePending?: boolean;
   replacementIndex: number;
   selectedUsage: number;
   hasCustomOverride: boolean;
@@ -100,6 +101,7 @@ export function PaletteControls({
   selectedIndex: storedIndex,
   importMode,
   filePending = false,
+  movePending = false,
   replacementIndex,
   selectedUsage,
   hasCustomOverride,
@@ -120,13 +122,18 @@ export function PaletteControls({
 }: PaletteControlsProps) {
   const selectedIndex = paletteSelectionIndex(storedIndex, palette.length);
   const active = useRef(true);
-  const navigation = useRef({ selectedIndex, length: palette.length, onPrevious, onNext });
+  const navigation = useRef({ selectedIndex, length: palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, movePending });
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
-  useLayoutEffect(() => { navigation.current = { selectedIndex, length: palette.length, onPrevious, onNext }; }, [selectedIndex, palette.length, onPrevious, onNext]);
+  useLayoutEffect(() => { navigation.current = { selectedIndex, length: palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, movePending }; }, [selectedIndex, palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, movePending]);
   const navigate = (direction: -1 | 1) => {
     const current = navigation.current;
     if (!active.current || (direction === -1 ? current.selectedIndex <= 1 : current.selectedIndex >= current.length - 1)) return;
     if (direction === -1) current.onPrevious(); else current.onNext();
+  };
+  const move = (direction: -1 | 1) => {
+    const current = navigation.current;
+    if (!active.current || current.movePending || current.selectedIndex <= 0 || (direction === -1 ? current.selectedIndex <= 1 : current.selectedIndex >= current.length - 1)) return;
+    if (direction === -1) current.onMoveEarlier(); else current.onMoveLater();
   };
   const gridRef = useRef<HTMLDivElement>(null);
   const focusedSwatch = useRef<HTMLElement | null>(null);
@@ -226,11 +233,11 @@ export function PaletteControls({
           <strong>{selected.name}</strong>
           <small>{paletteEntryIdentity(selected, selectedIndex)}</small>
         </div>
-        <div className="palette-selected-actions" role="group" aria-label={`Actions for palette index ${selectedIndex}`}>
+        <div className="palette-selected-actions" role="group" aria-label={`Actions for palette index ${selectedIndex}`} aria-busy={movePending}>
           <button type="button" aria-label="Select previous palette color" title="Select previous palette color" aria-disabled={selectedIndex <= 1} onClick={() => navigate(-1)}><ChevronLeft /><span>Previous</span></button>
           <button type="button" aria-label="Select next palette color" title="Select next palette color" aria-disabled={selectedIndex >= palette.length - 1} onClick={() => navigate(1)}><ChevronRight /><span>Next</span></button>
-          <button type="button" aria-label="Move selected palette color one slot earlier" title="Move selected palette color one slot earlier" disabled={selectedIndex <= 1} onClick={onMoveEarlier}><ArrowUp /><span>Earlier</span></button>
-          <button type="button" aria-label="Move selected palette color one slot later" title="Move selected palette color one slot later" disabled={selectedIndex <= 0 || selectedIndex >= palette.length - 1} onClick={onMoveLater}><ArrowDown /><span>Later</span></button>
+          <button type="button" aria-label="Move selected palette color one slot earlier" title="Move selected palette color one slot earlier" aria-disabled={movePending || selectedIndex <= 1} onClick={() => move(-1)}><ArrowUp /><span>Earlier</span></button>
+          <button type="button" aria-label="Move selected palette color one slot later" title="Move selected palette color one slot later" aria-disabled={movePending || selectedIndex <= 0 || selectedIndex >= palette.length - 1} onClick={() => move(1)}><ArrowDown /><span>Later</span></button>
           <button type="button" aria-label={palette.length >= 256 ? "Add palette color unavailable; palette has reached the 256-entry limit" : "Add palette color"} title={palette.length >= 256 ? "Palette has reached the 256-entry limit" : "Add palette color"} disabled={palette.length >= 256} onClick={onAdd}><Plus /><span>Add</span></button>
           <button type="button" aria-label={deleteReason} title={deleteReason} disabled={deleteDisabled} onClick={onDeleteUnused}><Trash2 /><span>Delete</span></button>
         </div>

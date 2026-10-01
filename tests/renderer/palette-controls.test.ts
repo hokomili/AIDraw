@@ -171,21 +171,21 @@ describe("indexed palette controls", () => {
     expect(transparentDelete.props.title).toBe("Transparent index 0 cannot be deleted");
     expect(previous.props["aria-disabled"]).toBe(true);
     expect(next.props["aria-disabled"]).toBe(false);
-    expect(earlier.props.disabled).toBe(true);
-    expect(later.props.disabled).toBe(true);
+    expect(earlier.props['aria-disabled']).toBe(true);
+    expect(later.props['aria-disabled']).toBe(true);
     expect(add.props.disabled).toBe(true);
     expect(add.props.title).toBe("Palette has reached the 256-entry limit");
     expect(renderToStaticMarkup(transparentTree)).not.toContain("Replace &amp; delete");
 
     const firstOpaqueControls = nativeControls(PaletteControls(props({ selectedIndex: 1 })));
     expect(firstOpaqueControls.find((control) => control.props["aria-label"] === "Select previous palette color")?.props["aria-disabled"]).toBe(true);
-    expect(firstOpaqueControls.find((control) => control.props["aria-label"] === "Move selected palette color one slot earlier")?.props.disabled).toBe(true);
+    expect(firstOpaqueControls.find((control) => control.props["aria-label"] === "Move selected palette color one slot earlier")?.props['aria-disabled']).toBe(true);
     expect(firstOpaqueControls.find((control) => control.props["aria-label"] === "Select next palette color")?.props["aria-disabled"]).toBe(false);
-    expect(firstOpaqueControls.find((control) => control.props["aria-label"] === "Move selected palette color one slot later")?.props.disabled).toBe(false);
+    expect(firstOpaqueControls.find((control) => control.props["aria-label"] === "Move selected palette color one slot later")?.props['aria-disabled']).toBe(false);
 
     const lastControls = nativeControls(PaletteControls(props({ selectedIndex: 3 })));
     expect(lastControls.find((control) => control.props["aria-label"] === "Select next palette color")?.props["aria-disabled"]).toBe(true);
-    expect(lastControls.find((control) => control.props["aria-label"] === "Move selected palette color one slot later")?.props.disabled).toBe(true);
+    expect(lastControls.find((control) => control.props["aria-label"] === "Move selected palette color one slot later")?.props['aria-disabled']).toBe(true);
 
     const usedMarkup = renderToStaticMarkup(createElement(PaletteControls, props({
       selectedUsage: PALETTE_USAGE_REVIEW_LIMIT,

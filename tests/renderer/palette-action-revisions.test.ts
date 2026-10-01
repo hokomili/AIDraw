@@ -21,7 +21,7 @@ function fixture(committed = true) {
   const applyTransaction = vi.fn(async () => { if (committed) { published = structuredClone(document); published.revision += 1; } return committed; }); const setColor = vi.fn();
   const context: Record<string, unknown> = { document, applyTransaction, index: 2, storedIndex: 2, structuredClone, paletteColorWithRgb, setColor, useEditorStore: (selector: (state: unknown) => unknown) => selector({ apply: applyTransaction }) };
   Object.assign(context.useEditorStore as object, { getState: () => ({ snapshot: snapshot(published), pixelIndex: context.index, primaryColor: '#654321', selectedTool: 'pencil', apply: context.applyTransaction, notify: vi.fn() }), subscribe: () => () => undefined });
-  context.paletteMountedRef = { current: true }; context.paletteSelectionScopeRef = { current: new AbortController() }; context.applyPaletteSelectionEdit = applyPaletteSelectionEdit;
+  context.paletteMountedRef = { current: true }; context.paletteSelectionScopeRef = { current: new AbortController() }; context.paletteMovePendingRef = { current: false }; context.setPaletteMovePending = (value: boolean) => { (context.paletteMovePendingRef as { current: boolean }).current = value; }; context.applyPaletteSelectionEdit = applyPaletteSelectionEdit;
   context.applyPaletteSelection = callback('applyPaletteSelection', context);
   context.apply = callback('apply', context);
   return { context, document, applyTransaction, setColor, update: callback('updateSelectedColor', context) };
@@ -81,5 +81,37 @@ describe('palette action source revisions', () => {
   it('uses the same source guard for reorder actions', async () => {
     const f = fixture(); f.context.setIndex = vi.fn(); await callback('movePaletteEntry', f.context)(1);
     expect(f.applyTransaction).toHaveBeenCalledWith('Reorder palette color', expect.arrayContaining([expect.objectContaining({ kind: 'pixel.palette.reorder' })]), f.document.id, 4);
+  });
+});
+
+
+const moveCleanups: (() => void)[] = [];
+afterEach(() => { moveCleanups.splice(0).forEach(cleanup => cleanup()); });
+function moveFixture() {
+  type Host = Parameters<typeof applyPaletteSelectionEdit>[0]; type State = ReturnType<Host['getState']>;
+  const document = createPixelDocument('sprite', 'Controlled move source'); document.revision = 4;
+  const releases: ((value: boolean) => void)[] = [], listeners = new Set<(state: State) => void>(); const scope = new AbortController(); const busy = { current: false };
+  const apply = vi.fn<State['apply']>(() => new Promise<boolean>(resolve => releases.push(resolve)));
+  const state: State = { snapshot: snapshot(document), pixelIndex: 2, primaryColor: '#123456', selectedTool: 'pencil', apply, notify: vi.fn() };
+  const emit = () => listeners.forEach(listener => listener(state));
+  const setPending = vi.fn((value: boolean) => { busy.current = value; }), setIndex = vi.fn((index: number) => { state.pixelIndex = index; emit(); });
+  const context: Record<string, any> = { document, index: 2, storedIndex: 2, applyPaletteSelectionEdit, paletteMountedRef: { current: true }, paletteSelectionScopeRef: { current: scope }, paletteMovePendingRef: busy, setPaletteMovePending: setPending, setIndex, useEditorStore: { getState: () => state, subscribe: (listener: (state: State) => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; } } };
+  context.applyPaletteSelection = callback('applyPaletteSelection', context); const move = callback('movePaletteEntry', context);
+  const retire = () => { context.paletteMountedRef.current = false; scope.abort(); }; moveCleanups.push(() => { retire(); releases.forEach(release => release(false)); });
+  return { document, state, apply, move, busy, setPending, setIndex, retire, reply: (value: boolean) => releases.at(-1)!(value), publish: () => { const adopted = structuredClone(document); adopted.revision += 1; state.snapshot = snapshot(adopted); emit(); } };
+}
+const moveFlush = async () => { for (let index = 0; index < 6; index++) await Promise.resolve(); };
+describe('palette reorder request lane', () => {
+  it('serializes both directions synchronously before the first reply', async () => {
+    const f = moveFixture(); const first = f.move(-1); f.move(-1); f.move(1); expect(f.apply).toHaveBeenCalledOnce(); expect(f.busy.current).toBe(true); f.reply(false); await first; expect(f.busy.current).toBe(false); expect(f.setIndex).not.toHaveBeenCalled();
+  });
+  it('holds both directions after an early success reply until source adoption', async () => {
+    const f = moveFixture(); const first = f.move(-1); f.reply(true); await moveFlush(); expect(f.busy.current).toBe(true); f.move(1); expect(f.apply).toHaveBeenCalledOnce(); f.publish(); await first; expect(f.busy.current).toBe(false); expect(f.setIndex).toHaveBeenCalledExactlyOnceWith(1);
+  });
+  it('clears a retired waiting lane without writing component state or following selection', async () => {
+    const f = moveFixture(); const first = f.move(-1); f.reply(true); await moveFlush(); expect(f.busy.current).toBe(true); f.retire(); await first; expect(f.busy.current).toBe(false); expect(f.setPending).toHaveBeenCalledExactlyOnceWith(true); expect(f.setIndex).not.toHaveBeenCalled(); f.move(1); expect(f.apply).toHaveBeenCalledOnce();
+  });
+  it('permits only a deliberate retry after a refused move', async () => {
+    const f = moveFixture(); const first = f.move(-1); expect(f.busy.current).toBe(true); f.reply(false); await first; expect(f.busy.current).toBe(false); const retry = f.move(1); expect(f.apply).toHaveBeenCalledTimes(2); f.reply(false); await retry; expect(f.busy.current).toBe(false); expect(f.setIndex).not.toHaveBeenCalled();
   });
 });

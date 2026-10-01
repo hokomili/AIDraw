@@ -5497,6 +5497,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
     }
   };
   const [replacementIndex, setReplacementIndex] = useState(0);
+  const [paletteMovePending, setPaletteMovePending, paletteMovePendingRef] = usePointerState(false);
   const selectedUsage = useMemo(() => countPaletteIndexUsage(document, index, PALETTE_USAGE_REVIEW_LIMIT), [document, index]);
   const customOverride = index > 0 && Object.values(document.pixelAssets).some((asset) => asset.type === "sprite" && Object.values(asset.paletteOverrides).some((override) => override[index] && JSON.stringify(override[index]) !== JSON.stringify(document.palette[index])));
   const updateSelectedColor = async (color: string) => {
@@ -5540,9 +5541,12 @@ function PalettePanel({ document }: { document: PixelDocument }) {
     }
   };
   const movePaletteEntry = async (direction: -1 | 1) => {
+    if (!paletteMountedRef.current || paletteMovePendingRef.current) return;
     const target = index + direction; if (index <= 0 || target <= 0 || target >= document.palette.length) return;
     const entryIds = document.palette.map((entry) => entry.id); [entryIds[index], entryIds[target]] = [entryIds[target], entryIds[index]];
-    await applyPaletteSelection("Reorder palette color", [{ kind: "pixel.palette.reorder", entryIds, expectedRevision: document.revision }], () => setIndex(target));
+    setPaletteMovePending(true);
+    try { await applyPaletteSelection("Reorder palette color", [{ kind: "pixel.palette.reorder", entryIds, expectedRevision: document.revision }], () => setIndex(target)); }
+    finally { paletteMovePendingRef.current = false; if (paletteMountedRef.current) setPaletteMovePending(false); }
   };
   const deletePaletteEntry = async () => {
     if (index <= 0 || selectedUsage || customOverride) return;
@@ -5589,6 +5593,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
         selectedIndex={index}
         importMode={paletteImportMode}
         filePending={paletteFilePending}
+        movePending={paletteMovePending}
         replacementIndex={replacementIndex}
         selectedUsage={selectedUsage}
         hasCustomOverride={customOverride}

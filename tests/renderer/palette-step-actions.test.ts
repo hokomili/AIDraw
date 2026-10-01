@@ -11,11 +11,11 @@ vi.mock('react', async (original) => ({
 afterEach(() => { hooks.cleanups.splice(0).forEach(cleanup => cleanup()); hooks.values = []; hooks.cursor = 0; });
 function fixture() {
   const noop = () => undefined;
-  const props: PaletteControlsProps = { palette: Array.from({ length: 4 }, (_, index) => ({ id: 'entry-' + index, name: index ? 'Color ' + index : 'Transparent', color: index ? '#123456' : '#00000000' })), selectedIndex: 2, importMode: 'replace-slots', replacementIndex: 0, selectedUsage: 0, hasCustomOverride: false, onPrevious: vi.fn(), onNext: vi.fn(), onSelect: noop, onImportModeChange: noop, onImport: noop, onExportJson: noop, onExportGpl: noop, onColorChange: noop, onMoveEarlier: noop, onMoveLater: noop, onAdd: noop, onDeleteUnused: noop, onReplacementChange: noop, onReplaceAndDelete: noop };
+  const props: PaletteControlsProps = { palette: Array.from({ length: 4 }, (_, index) => ({ id: 'entry-' + index, name: index ? 'Color ' + index : 'Transparent', color: index ? '#123456' : '#00000000' })), selectedIndex: 2, importMode: 'replace-slots', replacementIndex: 0, selectedUsage: 0, hasCustomOverride: false, onPrevious: vi.fn(), onNext: vi.fn(), onSelect: noop, onImportModeChange: noop, onImport: noop, onExportJson: noop, onExportGpl: noop, onColorChange: noop, onMoveEarlier: vi.fn(), onMoveLater: vi.fn(), onAdd: noop, onDeleteUnused: noop, onReplacementChange: noop, onReplaceAndDelete: noop };
   const render = () => {
     hooks.cursor = 0; const elements: ReactElement<any>[] = [];
     const visit = (value: any) => { if (Array.isArray(value)) value.forEach(visit); else if (value?.props) { elements.push(value); visit(value.props.children); } }; visit(PaletteControls(props));
-    return { previous: elements.find(e => e.props['aria-label'] === 'Select previous palette color')?.props, next: elements.find(e => e.props['aria-label'] === 'Select next palette color')?.props };
+    return { previous: elements.find(e => e.props['aria-label'] === 'Select previous palette color')?.props, next: elements.find(e => e.props['aria-label'] === 'Select next palette color')?.props, earlier: elements.find(e => e.props['aria-label'] === 'Move selected palette color one slot earlier')?.props, later: elements.find(e => e.props['aria-label'] === 'Move selected palette color one slot later')?.props };
   };
   return { props, render };
 }
@@ -33,9 +33,24 @@ describe('palette step action availability', () => {
     const f = fixture(); const oldPrevious = f.props.onPrevious, old = f.render(); f.props.onPrevious = vi.fn(); f.render(); old.previous.onClick(); expect(oldPrevious).not.toHaveBeenCalled(); expect(f.props.onPrevious).toHaveBeenCalledOnce();
   });
   it('retires both directions after component cleanup', () => {
-    const f = fixture(); const old = f.render(); hooks.cleanups.splice(0).forEach(cleanup => cleanup()); old.previous.onClick(); old.next.onClick(); expect(f.props.onPrevious).not.toHaveBeenCalled(); expect(f.props.onNext).not.toHaveBeenCalled();
+    const f = fixture(); const old = f.render(); hooks.cleanups.splice(0).forEach(cleanup => cleanup()); old.previous.onClick(); old.next.onClick(); old.earlier.onClick(); old.later.onClick(); expect(f.props.onMoveEarlier).not.toHaveBeenCalled(); expect(f.props.onMoveLater).not.toHaveBeenCalled(); expect(f.props.onPrevious).not.toHaveBeenCalled(); expect(f.props.onNext).not.toHaveBeenCalled();
   });
   it('refuses retained navigation when current props have no palette', () => {
     const f = fixture(); const old = f.render(); f.props.palette = []; f.render(); old.previous.onClick(); old.next.onClick(); expect(f.props.onPrevious).not.toHaveBeenCalled(); expect(f.props.onNext).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('palette move action availability', () => {
+  it('refuses retained directions while the committed move lane is pending', () => {
+    const f = fixture(); const old = f.render(); Object.assign(f.props, { movePending: true }); const pending = f.render(); old.earlier.onClick(); old.later.onClick();
+    expect(f.props.onMoveEarlier).not.toHaveBeenCalled(); expect(f.props.onMoveLater).not.toHaveBeenCalled(); for (const action of ['earlier','later'] as const) { expect(pending[action].disabled).toBeUndefined(); expect(pending[action]['aria-disabled']).toBe(true); }
+  });
+  it('uses committed move bounds after a selected index change', () => {
+    const f = fixture(); const old = f.render(); f.props.selectedIndex = 1; f.render(); old.earlier.onClick(); old.later.onClick(); expect(f.props.onMoveEarlier).not.toHaveBeenCalled(); expect(f.props.onMoveLater).toHaveBeenCalledOnce();
+    f.props.selectedIndex = 0; f.render(); old.later.onClick(); expect(f.props.onMoveLater).toHaveBeenCalledOnce();
+  });
+  it('uses the current eligible move callback for a retained action', () => {
+    const f = fixture(); const old = f.render(), original = f.props.onMoveEarlier; f.props.onMoveEarlier = vi.fn(); f.render(); old.earlier.onClick(); expect(original).not.toHaveBeenCalled(); expect(f.props.onMoveEarlier).toHaveBeenCalledOnce();
   });
 });
