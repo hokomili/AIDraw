@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+Custom-brush Save and Delete retain keyboard focus while pending, and invalid Save remains reachable without submitting. Existing current-draft, pending and lifetime guards still admit every change. All 50 focused tests (six new) and 48 actual editor source-DOM cases pass; 120 comparable action opacity/cursor samples match. Native/package acceptance remains deferred.
+
 Deleting a custom brush now preserves newer brush settings and document visits, including a return before repaint. Delete checks the exact opening and source before dispatch and selects Hard round only for its owned, still-current deletion; later canonical restoration suppresses that fallback. All 44 focused tests (11 new) and 19 actual editor source-DOM cases pass with exact libraries and embedded strokes. Native/package acceptance remains deferred.
 
 Creating or editing a custom brush now preserves newer brush choices and waits for canonical recipe-table adoption before selecting the saved recipe. Save captures a complete immutable recipe, refuses changed source kind/revision before dispatch and disposes completion observation on uncertainty. All 55 focused tests (15 new) and 28 actual editor source-DOM cases pass with exact recipes and embedded strokes. Native/package acceptance remains deferred.

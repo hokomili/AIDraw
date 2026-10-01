@@ -31,7 +31,7 @@ function fixture() {
   const render = () => {
     hooks.cursor = 0; const elements = descendants(panel(props));
     const input = (label: string) => descendants(elements.find((element) => element.type === 'label' && descendants(element).some((child) => child.type === 'span' && child.props.children === label))).find((element) => element.type === 'input' || element.type === 'select')!.props;
-    return { input, form: elements.find((entry) => entry.type === 'form')!.props, remove: elements.find((entry) => entry.type === 'button' && entry.props.className === 'danger-button')!.props, close: elements.find((entry) => entry.type === 'button' && entry.props.children === 'Cancel')!.props, save: elements.find((entry) => entry.type === 'button' && entry.props.type === 'submit')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
+    return { input, form: elements.find((entry) => entry.type === 'form')!.props, remove: elements.find((entry) => entry.type === 'button' && entry.props.className === 'danger-button')?.props, close: elements.find((entry) => entry.type === 'button' && entry.props.children === 'Cancel')!.props, save: elements.find((entry) => entry.type === 'button' && entry.props.type === 'submit')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
   };
   return { props, render, onSave, onDelete, onClose, resolve: (value: boolean) => resolve(value) };
 }
@@ -44,11 +44,11 @@ describe('brush preset current drafts and confirmation ownership', () => {
   it.each(['Save', 'Delete'])('serializes %s against both actions and input edits', async (action) => {
     const f = fixture(); const view = f.render(); if (action === 'Save') view.form.onSubmit(submitEvent()); else view.remove.onClick();
     view.form.onSubmit(submitEvent()); view.remove.onClick(); view.input('Name').onChange(inputEvent('Changed while pending')); view.input('Scatter').onChange(inputEvent('1.5'));
-    expect(f.onSave.mock.calls.length + f.onDelete.mock.calls.length).toBe(1); const busy = f.render(); expect(busy.input('Name').readOnly).toBe(true); expect(busy.input('Tip').disabled).toBe(true); expect(busy.save.disabled).toBe(true); expect(busy.remove.disabled).toBe(true);
+    expect(f.onSave.mock.calls.length + f.onDelete.mock.calls.length).toBe(1); const busy = f.render(); expect(busy.input('Name').readOnly).toBe(true); expect(busy.input('Tip').disabled).toBe(true); expect(busy.save['aria-disabled']).toBe(true); expect(busy.remove['aria-disabled']).toBe(true);
     f.resolve(false); await flush(); const refused = f.render(); expect(refused.error).toMatch(/not applied/); expect(refused.input('Name').value).toBe('Wash'); expect(Number(refused.input('Scatter').value)).toBe(f.props.initial.dynamics.scatter); refused.form.onSubmit(submitEvent()); expect(f.onSave.mock.calls.length + f.onDelete.mock.calls.length).toBe(2);
   });
   it('keeps incomplete numeric drafts and refuses invalid submission', () => {
-    const f = fixture(); const view = f.render(); view.input('Opacity').onChange(inputEvent('')); view.form.onSubmit(submitEvent()); expect(f.onSave).not.toHaveBeenCalled(); const invalid = f.render(); expect(invalid.input('Opacity').value).toBe(''); expect(invalid.save.disabled).toBe(true); expect(invalid.error).toMatch(/Opacity/);
+    const f = fixture(); const view = f.render(); view.input('Opacity').onChange(inputEvent('')); view.form.onSubmit(submitEvent()); expect(f.onSave).not.toHaveBeenCalled(); const invalid = f.render(); expect(invalid.input('Opacity').value).toBe(''); expect(invalid.save['aria-disabled']).toBe(true); expect(invalid.error).toMatch(/Opacity/);
     invalid.input('Opacity').onChange(inputEvent('1.5')); invalid.form.onSubmit(submitEvent()); expect(f.onSave).not.toHaveBeenCalled();
   });
   it('rejects newly empty names instead of saving the old valid name', () => {
@@ -75,4 +75,27 @@ describe('brush preset current drafts and confirmation ownership', () => {
     view.input('Flow').onChange(inputEvent('0.013')); view.form.onSubmit(submitEvent()); expect(f.onSave.mock.calls[0][0]).toMatchObject({ flow: 0.013, dynamics: { angle: -180, roundness: 0.055 } });
   });
 
+});
+
+describe('brush preset guarded keyboard availability', () => {
+  it('keeps both ready actions as guarded keyboard stops', () => {
+    const f = fixture(), view = f.render();
+    expect(view.save.disabled).not.toBe(true); expect(view.remove.disabled).not.toBe(true);
+    expect(view.save['aria-disabled']).toBe(false); expect(view.remove['aria-disabled']).toBe(false);
+  });
+  it.each(['Save', 'Delete'])('keeps both actions keyboard reachable while %s is pending', action => {
+    const f = fixture(), view = f.render(); if (action === 'Save') view.form.onSubmit(submitEvent()); else view.remove.onClick();
+    const pending = f.render(); expect(pending.save.disabled).not.toBe(true); expect(pending.remove.disabled).not.toBe(true);
+    expect(pending.save['aria-disabled']).toBe(true); expect(pending.remove['aria-disabled']).toBe(true);
+    pending.form.onSubmit(submitEvent()); pending.remove.onClick(); expect(f.onSave.mock.calls.length + f.onDelete.mock.calls.length).toBe(1);
+  });
+  it.each(['Name', 'Opacity'])('keeps invalid %s Save reachable while preserving independent Delete admission', field => {
+    const f = fixture(), view = f.render(); view.input(field).onChange(inputEvent(''));
+    const invalid = f.render(); expect(invalid.save.disabled).not.toBe(true); expect(invalid.save['aria-disabled']).toBe(true);
+    expect(invalid.remove.disabled).not.toBe(true); expect(invalid.remove['aria-disabled']).toBe(false);
+    invalid.form.onSubmit(submitEvent()); expect(f.onSave).not.toHaveBeenCalled(); invalid.remove.onClick(); expect(f.onDelete).toHaveBeenCalledOnce();
+  });
+  it('omits Delete for a newly authored preset', () => {
+    const f = fixture(); f.props.canDelete = false; expect(f.render().remove).toBeUndefined();
+  });
 });
