@@ -10,7 +10,7 @@ import type {
   PixelTilemap,
 } from './model';
 import type { CanvasOperation, CanvasTransaction, PixelLayerMetadataChanges, PixelSpriteDependencyGuard } from './operations';
-import { CanvasOperationSchema, PixelLayerInputSchema, TilemapLayerInputSchema, PixelLayerMetadataChangesInputSchema, MapObjectsInputSchema, PropertiesInputSchema, PixelTilemapGeometryChangesInputSchema, PixelTilemapModeInputSchema } from './schemas';
+import { CanvasOperationSchema, PixelLayerInputSchema, TilemapLayerInputSchema, PixelLayerMetadataChangesInputSchema, MapObjectsInputSchema, PropertiesInputSchema, PixelTilemapGeometryChangesInputSchema, PixelTilemapModeInputSchema, PixelTilesetInputSchema, AtlasTileAnimationInputSchema } from './schemas';
 import { TransactionConflictError } from './operations';
 import { generatedTransactionLabel } from './transaction-label';
 import { createId, nowIso } from './ids';
@@ -800,6 +800,22 @@ function applyOperation(
       return previousAsset ? { kind: 'pixel.asset.replace', asset: previousAsset, expectedRevision: asset.revision }
         : { kind: 'pixel.layer.move', assetId: asset.id, layerId: operation.layerId, parentId: previousParentId, index: previousIndex, expectedRevision: asset.revision };
     }
+    case 'pixel.tileset.animation.replace': {
+      CanvasOperationSchema.parse(operation);
+      const pixel = requirePixel(document, operationIndex);
+      const tileset = Object.hasOwn(pixel.pixelAssets, operation.tilesetId) ? pixel.pixelAssets[operation.tilesetId] : undefined;
+      if (tileset?.type !== 'tileset' || tileset.id !== operation.tilesetId || !tileset.spriteAssetId) throw new Error('Tile animation requires an owned atlas tileset.');
+      assertRevision(tileset, operation.expectedRevision, operationIndex);
+      PixelTilesetInputSchema.parse(tileset);
+      if (!Object.hasOwn(tileset.tiles, String(operation.tileId))) throw new Error('Tile animation requires an existing owned atlas tile.');
+      const tile = tileset.tiles[operation.tileId];
+      const animation = AtlasTileAnimationInputSchema.parse(operation.animation);
+      const previous = AtlasTileAnimationInputSchema.parse(tile.animation);
+      // Retain all whole-atlas reference and aggregate limits without normalizing untouched metadata.
+      PixelTilesetInputSchema.parse({ ...tileset, tiles: { ...tileset.tiles, [operation.tileId]: { ...tile, animation } } });
+      tile.animation = animation; touch(tileset, timestamp);
+      return { kind: 'pixel.tileset.animation.replace', tilesetId: tileset.id, tileId: tile.id, animation: previous, expectedRevision: tileset.revision };
+    }
     case 'pixel.tilemap.mode.replace': {
       CanvasOperationSchema.parse(operation);
       const pixel = requirePixel(document, operationIndex);
@@ -1056,6 +1072,9 @@ function inverseWithCurrentRevision(document: AIDrawDocument, operation: CanvasO
     const asset = document.pixelAssets[value.assetId]; return asset?.type === 'sprite' || asset?.type === 'tilemap' ? { ...value, expectedRevision: asset.revision } : value;
   }
   if (value.kind === 'pixel.asset.delete') return { ...value, expectedRevision: document.pixelAssets[value.assetId]?.revision };
+  if (value.kind === 'pixel.tileset.animation.replace') {
+    const asset = document.pixelAssets[value.tilesetId]; return asset?.type === 'tileset' ? { ...value, expectedRevision: asset.revision } : value;
+  }
   if (value.kind === 'pixel.tilemap.objects.replace' || value.kind === 'pixel.tilemap.properties.replace' || value.kind === 'pixel.tilemap.geometry.replace' || value.kind === 'pixel.tilemap.mode.replace') {
     const asset = document.pixelAssets[value.mapId]; return asset?.type === 'tilemap' ? { ...value, expectedRevision: asset.revision } : value;
   }

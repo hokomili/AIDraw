@@ -269,6 +269,7 @@ import { mapObjectReplacementOperation } from "../common/map-object-replacement"
 import { mapPropertyReplacementOperation } from "../common/map-property-replacement";
 import { mapGeometryReplacementOperation } from "../common/map-geometry-replacement";
 import { mapModeReplacementOperation } from "../common/map-mode-replacement";
+import { tilesetAnimationReplacementOperation } from "../common/tileset-animation-replacement";
 import { MapObjectTypeSelect } from "./components/MapObjectTypeSelect";
 import {
   MAX_INSPECTOR_EXPANDED_WIDTH,
@@ -4796,6 +4797,11 @@ function TilesetPanel({
   const selectedCollisions = selectedTile.collisions.filter((shape) => selectedCollisionSet.has(shape.id));
   const selectedCollision = selectedCollisions.length === 1 ? selectedCollisions[0] : undefined;
   const updateTile = (patch: ImageCollectionTileMetadataPatch, label: string, onConfirmed?: () => void) => {
+    const animation = patch.animation;
+    if (!imageCollection && animation !== undefined && Object.keys(patch).length === 1) {
+      const commit = () => apply(label, [tilesetAnimationReplacementOperation(tileset, selectedTile, animation)], document.id, document.revision);
+      return onConfirmed ? runTilesetAction(commit, onConfirmed) : commit();
+    }
     const next = imageCollection
       ? replaceImageCollectionTileMetadata(tileset, effectiveSelectedTileId, patch)
       : structuredClone(tileset);

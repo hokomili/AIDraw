@@ -51,6 +51,7 @@ const OperationKindSchema = z.enum([
   'pixel.tilemap.properties.replace',
   'pixel.tilemap.geometry.replace',
   'pixel.tilemap.mode.replace',
+  'pixel.tileset.animation.replace',
   'pixel.cels.content.replace',
   'pixel.frames.timing.replace',
   'pixel.frame.delete',
@@ -917,13 +918,15 @@ const TileMapObjectInputSchema = z.object({
 }).strict();
 export const MapObjectsInputSchema = z.array(z.union([CollisionShapeInputSchema, TileMapObjectInputSchema])).max(100_000)
   .superRefine((objects, context) => validateUniqueStringIds(objects, context, 'Map object IDs must be unique'));
+const TileAnimationInputSchema = z.array(z.object({ tileId: FiniteNumberSchema.int().nonnegative(), durationMs: FiniteNumberSchema.int().min(1).max(Number.MAX_SAFE_INTEGER) }).strict());
+export const AtlasTileAnimationInputSchema = TileAnimationInputSchema.max(MAX_TILESET_TILES, 'Tileset animation metadata exceeds the established one-million-frame limit');
 const TileDefinitionInputSchema = z.object({
   id: FiniteNumberSchema.int().nonnegative(),
   sourceX: FiniteNumberSchema.nonnegative().max(MAX_PIXEL_COORDINATE),
   sourceY: FiniteNumberSchema.nonnegative().max(MAX_PIXEL_COORDINATE),
   imageAssetId: IdSchema.optional(),
   probability: FiniteNumberSchema.nonnegative(),
-  animation: z.array(z.object({ tileId: FiniteNumberSchema.int().nonnegative(), durationMs: FiniteNumberSchema.int().min(1).max(Number.MAX_SAFE_INTEGER) }).strict()),
+  animation: TileAnimationInputSchema,
   collisions: CollisionShapesInputSchema,
   properties: PropertiesInputSchema,
 }).strict();
@@ -1003,7 +1006,7 @@ const PixelSpriteInputSchema = z.object({
     if (from < 0 || to < from) context.addIssue({ code: 'custom', path: ['tags', index], message: `Animation tag ${tag.id} has an invalid frame range` });
   }
 });
-const PixelTilesetInputSchema = z.object({
+export const PixelTilesetInputSchema = z.object({
   ...EntityBaseInputShape,
   type: z.literal('tileset'),
   firstGid: FiniteNumberSchema.int().min(1).max(0xffff_ffff),
@@ -1228,6 +1231,7 @@ const TargetedOperationSchemas: Record<z.infer<typeof OperationKindSchema>, z.Zo
   'pixel.tilemap.properties.replace': z.object({ kind: z.literal('pixel.tilemap.properties.replace'), mapId: IdSchema, properties: PropertiesInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.tilemap.geometry.replace': z.object({ kind: z.literal('pixel.tilemap.geometry.replace'), mapId: IdSchema, changes: PixelTilemapGeometryChangesInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.tilemap.mode.replace': z.object({ kind: z.literal('pixel.tilemap.mode.replace'), mapId: IdSchema, mode: PixelTilemapModeInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
+  'pixel.tileset.animation.replace': z.object({ kind: z.literal('pixel.tileset.animation.replace'), tilesetId: IdSchema, tileId: FiniteNumberSchema.int().nonnegative(), animation: AtlasTileAnimationInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.cels.content.replace': z.object({ kind: z.literal('pixel.cels.content.replace'), spriteId: IdSchema, cels: PixelCelContentsInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.frames.timing.replace': z.object({
     kind: z.literal('pixel.frames.timing.replace'),

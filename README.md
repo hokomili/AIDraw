@@ -1,5 +1,7 @@
 # AIDraw
 
+Existing atlas-tile animations use compact transactions for Add, timing, tile ID, Move and Delete, preserving sibling metadata and source artwork through Undo/Redo without resending the atlas.
+
 Map orientation and finite/infinite mode changes use compact transactions, retaining exact chunk and object coordinates through both transitions and Undo/Redo.
 
 Map width, height and tile-size controls use compact geometry transactions, preserving stored artwork through resize and Undo/Redo on large maps.

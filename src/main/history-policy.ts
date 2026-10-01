@@ -220,6 +220,9 @@ function addOperationTargets(document: AIDrawDocument, operation: CanvasOperatio
     case 'pixel.tilemap.mode.replace':
       add(targets, `pixel:asset:${operation.mapId}`);
       return;
+    case 'pixel.tileset.animation.replace':
+      add(targets, `pixel:asset:${operation.tilesetId}`);
+      return;
     case 'pixel.frame.move':
       add(targets, `pixel:asset:${operation.spriteId}:frame-order`);
       add(targets, `pixel:asset:${operation.spriteId}:tag-ranges`);

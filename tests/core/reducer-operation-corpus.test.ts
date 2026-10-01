@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { atlasAnimationFixture } from '../support/atlas-animation-fixture';
 import {
   BUILT_IN_RASTER_BRUSH_PRESETS,
   CanvasOperationSchema,
@@ -355,6 +356,10 @@ const scenarios = {
   'pixel.tilemap.mode.replace': () => {
     const document = createPixelDocument('tilemap'); const map = document.pixelAssets[document.activeAssetId]; if (map.type !== 'tilemap') throw new Error('Expected map');
     return { document, operation: { kind: 'pixel.tilemap.mode.replace', mapId: map.id, mode: { orientation: 'isometric', infinite: true }, expectedRevision: map.revision } };
+  },
+  'pixel.tileset.animation.replace': () => {
+    const { document, tileset } = atlasAnimationFixture();
+    return { document, operation: { kind: 'pixel.tileset.animation.replace', tilesetId: tileset.id, tileId: 0, animation: [{ tileId: 1, durationMs: 250 }], expectedRevision: tileset.revision } };
   },
   'pixel.asset.add': () => ({ document: createPixelDocument('project'), operation: { kind: 'pixel.asset.add', asset: createPixelTilemap('Added map'), index: 0 } }),
   'pixel.asset.replace': () => {
