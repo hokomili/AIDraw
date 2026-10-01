@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import type { PixelDocument } from '@aidraw/core';
 
 import {
@@ -7,6 +7,7 @@ import {
   type ImageCollectionTileMoveReview,
 } from '../image-collection-tile-move-opening';
 import { EditorDialog } from './EditorDialog';
+import { usePointerState } from '../canvas/use-pointer-state';
 
 interface ImageCollectionTileMoveDialogProps {
   opening: ImageCollectionTileMoveOpening;
@@ -57,11 +58,14 @@ export function ImageCollectionTileMoveDialog({
   onSubmit,
   onClose,
 }: ImageCollectionTileMoveDialogProps) {
-  const [destinationDraft, setDestinationDraft] = useState(String(opening.target.defaultDestinationTileId));
-  const [review, setReview] = useState<ImageCollectionTileMoveReview>();
-  const [confirmed, setConfirmed] = useState(false);
+  const [destinationDraft, setDestinationDraft, destinationRef] = usePointerState(String(opening.target.defaultDestinationTileId));
+  const [review, setReview, reviewRef] = usePointerState<ImageCollectionTileMoveReview | undefined>(undefined);
+  const [confirmed, setConfirmed, confirmedRef] = usePointerState(false);
   const [error, setError] = useState<string>();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy, busyRef] = usePointerState(false);
+  const active = useRef(true);
+  useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const close = () => { if (active.current) { active.current = false; onClose(); } };
   const contextError = imageCollectionTileMoveOpeningGuardError(opening, currentDocument, currentTilesetId);
   const destinationTileId = Number(destinationDraft);
   const draftValid = destinationDraft.trim().length > 0
@@ -70,22 +74,25 @@ export function ImageCollectionTileMoveDialog({
     && destinationTileId <= opening.target.maximumLocalId;
 
   const changeDestination = (value: string) => {
+    if (busyRef.current || !active.current || contextError) return;
     setDestinationDraft(value);
     setReview(undefined);
     setConfirmed(false);
     setError(undefined);
   };
   const prepareReview = () => {
+    if (busyRef.current || !active.current) return;
     if (contextError) {
       setError(contextError);
       return;
     }
-    if (!draftValid) {
+    const nextDestination = Number(destinationRef.current);
+    if (!destinationRef.current.trim() || !Number.isSafeInteger(nextDestination) || nextDestination < 0 || nextDestination > opening.target.maximumLocalId) {
       setError(`Enter one unused whole local ID from 0 through ${opening.target.maximumLocalId}.`);
       return;
     }
     try {
-      setReview(onReview(opening, destinationTileId));
+      setReview(onReview(opening, nextDestination));
       setConfirmed(false);
       setError(undefined);
     } catch (caught) {
@@ -96,17 +103,19 @@ export function ImageCollectionTileMoveDialog({
   };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!review || !confirmed || busy || contextError) return;
+    const currentReview = reviewRef.current;
+    if (!currentReview || !confirmedRef.current || busyRef.current || !active.current || contextError) return;
     setBusy(true);
     setError(undefined);
     try {
-      const applied = await onSubmit(opening, review);
-      if (applied) onClose();
+      const applied = await onSubmit(opening, currentReview);
+      if (!active.current) return;
+      if (applied) close();
       else setError('The document changed or the reviewed tile move was refused. Close this review, reopen it, and try again.');
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'The reviewed tile move could not be applied.');
+      if (active.current) setError(caught instanceof Error ? caught.message : 'The reviewed tile move could not be applied.');
     } finally {
-      setBusy(false);
+      if (active.current) setBusy(false);
     }
   };
   const impact = review?.impact;
@@ -115,7 +124,7 @@ export function ImageCollectionTileMoveDialog({
     title={`Move image-collection tile ${opening.target.sourceTileId}`}
     description={`Move the exact sparse record backed by “${opening.target.sourceName}” into one existing unused local-ID gap. The collection range does not change.`}
     className="image-collection-source-dialog image-collection-tile-move-dialog"
-    onClose={onClose}
+    onClose={close}
   >
     <form onSubmit={(event) => void submit(event)}>
       <div className="entry-dialog-body image-collection-source-body">
@@ -133,19 +142,20 @@ export function ImageCollectionTileMoveDialog({
             step={1}
             value={destinationDraft}
             aria-invalid={!draftValid}
-            disabled={busy || Boolean(contextError)}
+            readOnly={busy}
+            disabled={Boolean(contextError)}
             onChange={(event) => changeDestination(event.currentTarget.value)}
           />
           <small>The destination must be an unused gap inside 0–{opening.target.maximumLocalId}. Tile {opening.target.sourceTileId}, the current highest ID, and occupied IDs are refused.</small>
         </label>
-        <div className="tileset-actions"><button type="button" disabled={busy || Boolean(contextError) || !draftValid} onClick={prepareReview}>Review exact old→new impact</button></div>
-        {impact && <ImageCollectionTileMoveImpactReview review={review} confirmed={confirmed} disabled={busy || Boolean(contextError)} onConfirm={setConfirmed} />}
+        <div className="tileset-actions"><button type="button" aria-disabled={busy || Boolean(contextError) || !draftValid} onClick={prepareReview}>Review exact old→new impact</button></div>
+        {impact && <ImageCollectionTileMoveImpactReview review={review} confirmed={confirmed} disabled={busy || Boolean(contextError)} onConfirm={(value) => { if (!busyRef.current && active.current && !contextError && reviewRef.current === review) setConfirmed(value); }} />}
         {contextError && <p className="entry-dialog-error" role="alert">{contextError}</p>}
         {error && error !== contextError && <p className="entry-dialog-error" role="alert">{error}</p>}
       </div>
       <footer className="modal-footer">
-        <button type="button" className="secondary-modal-button" onClick={onClose}>Cancel</button>
-        <button type="submit" className="primary-modal-button" disabled={busy || Boolean(contextError) || !review || !confirmed}>
+        <button type="button" className="secondary-modal-button" onClick={close}>Cancel</button>
+        <button type="submit" className="primary-modal-button" aria-disabled={busy || Boolean(contextError) || !review || !confirmed}>
           {busy ? 'Applying…' : review ? `Move tile ${review.impact.sourceTileId} to ${review.destinationTileId}` : 'Review before Apply'}
         </button>
       </footer>

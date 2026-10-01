@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+- Keep image-collection tile-move Review and Apply controls keyboard reachable. Read the latest destination/review/confirmation before repaint, require new confirmation for a new review, preserve pending numeric focus and retire closed move-dialog callbacks.
+
 - Keep image-collection Create, Append, Replace and Remove actions keyboard reachable with synchronous pending/latest-draft guards. Closed chooser replies cannot close a successor, and creation failures from a replaced asset panel/document do not emit stale warnings.
 
 - Keep font-library Delete controls reachable while pending or unavailable. Confirmed deletion of a font's final glyph returns focus once to its font selector after canonical publication; later focus, draft, editor and dialog choices retire that return.
