@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+- An accepted brush-library import waits for its exact recipe in the live store and React table before selecting it. Newer brush choices/openings, document visits and later recipe removal/editing retire the deferred choice.
+
 - Brush-library imports guard the originating document/revision and opening. Late confirmation preserves newer brush/tool choices and cannot select a removed or edited recipe, clear a successor opening, or carry the library dialog into another document.
 
 - Custom brush-library Preview and Apply retain keyboard focus during file reads, pending imports and unavailable reviews. Blank Preview input stays silent; the existing exact-plan, busy and lifetime guards remain.

@@ -13,6 +13,7 @@ import { useSourceDrag } from "./use-source-drag";
 import { useLayerListFocus, useRowListFocus } from "./use-layer-list-focus";
 import { useMapObjectDeletionFocus } from "./use-map-object-deletion-focus";
 import { useSpriteResizeFocus } from "./use-sprite-resize-focus";
+import { useImportedBrushChoice } from "./use-imported-brush-choice";
 import { useWangColorDeletionFocus } from "./use-wang-color-deletion-focus";
 import { useCollisionDeletionFocus } from "./use-collision-deletion-focus";
 import { applyPaletteSelectionEdit } from "./palette-selection-action";
@@ -2023,6 +2024,7 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
   const canvasAnimation = useEditorStore((state) => state.canvasAnimation);
   const apply = useEditorStore((state) => state.apply);
   const notify = useEditorStore((state) => state.notify);
+  const { queueImportedBrushChoice, cancelImportedBrushChoice } = useImportedBrushChoice(document);
   const [brushEditor, setBrushEditor, brushEditorRef] = usePointerState<{
     preset: RasterBrushPreset; existing: boolean; openingId: string;
     sourceDocumentId: string; sourceRevision: number; sourcePresets: RasterBrushPreset[];
@@ -2055,10 +2057,12 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
   const activeCustomBrush = customBrushes.find((preset) => preset.id === brushPreset);
   const chooseBrush = (id: string) => {
     const preset = resolveRasterBrushPreset(id, customBrushes);
+    cancelImportedBrushChoice();
     setBrushPreset(id); setSize(preset.size); setOpacity(preset.opacity);
   };
   const openBrushEditor = () => {
     if (document.kind !== "illustration" || useEditorStore.getState().snapshot?.activeDocument?.id !== document.id) return;
+    cancelImportedBrushChoice();
     const source = structuredClone(resolveRasterBrushPreset(brushPreset, customBrushes));
     setBrushEditor({
       preset: activeCustomBrush ? source : { ...source, id: createId("brush-preset"), name: `${source.name} custom` },
@@ -2183,6 +2187,7 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
           {document.kind === "illustration" && tool === "brush" && <><button type="button" className="context-action-button" onClick={openBrushEditor}>{activeCustomBrush ? "Edit preset" : "Customize"}</button><button type="button" className="context-action-button" onClick={() => {
             const state = useEditorStore.getState(), active = state.snapshot?.activeDocument;
             if (active?.kind !== "illustration" || active.id !== document.id || state.selectedTool !== "brush") return;
+            cancelImportedBrushChoice();
             setBrushLibraryOpen({ openingId: createId("brush-library-dialog"), documentId: document.id, pending: false });
           }}>Brush library</button></>}
           {document.kind === "illustration" && (
@@ -2282,7 +2287,7 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
           const recipeCurrent = active?.kind === "illustration" && active.id === source.id
             && (active.revision === source.revision || active.brushPresets.some((preset) => JSON.stringify(preset) === JSON.stringify(imported)));
           if (applied && imported && ownsChoice && recipeCurrent && brushLibraryOpenRef.current === brushLibraryOpen) {
-            setBrushPreset(imported.id); setSize(imported.size); setOpacity(imported.opacity);
+            queueImportedBrushChoice(source.id, source.revision, imported);
           }
           return applied;
         } finally { unsubscribe(); brushLibraryOpen.pending = false; }

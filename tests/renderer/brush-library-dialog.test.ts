@@ -32,7 +32,7 @@ describe('custom brush library dialog', () => {
     expect(appSource).toContain('"Replace custom brush library" : "Add custom brush copies"');
     expect(appSource).toContain('plan.operations');
     expect(appSource).toContain('operation.presets.find((preset) => preset.id === plan.importedIds[0])');
-    expect(appSource).toContain('setSize(imported.size); setOpacity(imported.opacity)');
+    expect(appSource).toContain('queueImportedBrushChoice(source.id, source.revision, imported)');
     expect(dialogSource).toContain('prepareBrushLibraryImport(document, parseBrushLibraryJson(json), mode)');
     expect(dialogSource).toContain('The document changed after preview. Preview again before applying.');
     expect(dialogSource).toContain('No document operation has run yet.');

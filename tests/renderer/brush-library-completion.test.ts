@@ -27,8 +27,13 @@ function fixture() {
   const replies: { resolve(value: boolean): void; reject(error: Error): void }[] = [];
   const apply = vi.fn<(label: string, operations: CanvasOperation[], id?: string, revision?: number) => Promise<boolean>>(() => new Promise<boolean>((resolve, reject) => { replies.push({ resolve, reject }); }));
   const setBrushPreset = vi.fn((value: string) => { state.brushPreset = value; emit(); }), setSize = vi.fn((value: number) => { state.brushSize = value; emit(); }), setOpacity = vi.fn((value: number) => { state.opacity = value; emit(); });
+  const queueImportedBrushChoice = vi.fn((id: string, revision: number, imported: typeof source.brushPresets[number]) => {
+    expect(id).toBe(document.id); expect(revision).toBe(0);
+    if (!state.snapshot.activeDocument.brushPresets.some((preset: typeof imported) => JSON.stringify(preset) === JSON.stringify(imported))) throw new Error('Parent source fixture must publish before simulating adopted choice');
+    setBrushPreset(imported.id); setSize(imported.size); setOpacity(imported.opacity);
+  });
   const setBrushLibraryOpen = vi.fn((value: any) => { openingRef.current = typeof value === 'function' ? value(openingRef.current) : value; });
-  const context = { document, brushLibraryOpen: opening, brushLibraryOpenRef: openingRef, useEditorStore: { getState: () => state, subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; } }, apply, setBrushPreset, setSize, setOpacity, setBrushLibraryOpen, JSON, Error };
+  const context = { document, brushLibraryOpen: opening, brushLibraryOpenRef: openingRef, useEditorStore: { getState: () => state, subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; } }, apply, setBrushPreset, setSize, setOpacity, queueImportedBrushChoice, setBrushLibraryOpen, JSON, Error };
   const run = () => callback('onApply', context)(plan) as Promise<boolean>;
   const change = (patch: Record<string, unknown>) => { Object.assign(state, patch); emit(); };
   const setActive = (active: IllustrationDocument) => { state.snapshot = { activeDocument: active }; emit(); };
