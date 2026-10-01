@@ -46,7 +46,7 @@ export function BrushLibraryDialog({ document, onApply, onClose }: BrushLibraryD
     return prepareBrushLibraryImport(document, parseBrushLibraryJson(json), mode);
   };
   const preview = () => {
-    if (!available()) return;
+    if (!available() || !jsonRef.current.trim()) return;
     clearPreview();
     try { setReview({ plan: buildPlan(), documentId: document.id, revision: document.revision }); }
     catch (caught) { setError(errorMessage(caught)); }
@@ -103,6 +103,6 @@ export function BrushLibraryDialog({ document, onApply, onClose }: BrushLibraryD
       {notice && <p className="library-interchange-notice" role="status">{notice}</p>}
       {error && <p className="entry-dialog-error" role="alert">{error}</p>}
     </div>
-    <footer className="modal-footer library-interchange-footer"><button type="button" className="secondary-modal-button" onClick={close}>Cancel</button><button type="button" disabled={busy || !json.trim()} onClick={preview}>Preview import</button><button type="button" className="primary-modal-button" disabled={busy || !previewIsCurrent} onClick={() => void applyPreview()}>{busy ? 'Working…' : mode === 'replace' ? 'Replace library' : 'Add copies'}</button></footer>
+    <footer className="modal-footer library-interchange-footer"><button type="button" className="secondary-modal-button" onClick={close}>Cancel</button><button type="button" aria-disabled={busy || !json.trim()} onClick={preview}>Preview import</button><button type="button" className="primary-modal-button" aria-disabled={busy || !previewIsCurrent} onClick={() => void applyPreview()}>{busy ? 'Working…' : mode === 'replace' ? 'Replace library' : 'Add copies'}</button></footer>
   </EditorDialog>;
 }
