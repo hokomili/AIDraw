@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+- Keep source-sheet re-slice Apply and Reset keyboard reachable after confirmation/reset and during invalid, stale, unacknowledged or pending reviews. Pure action guards and existing live parent review/acknowledgment/completion ownership preserve dispatch; scoped review-unavailable styling retains prior appearance, including pending valid controls. Focused full-panel source/synthetic-DOM evidence only; native and release acceptance remain deferred.
+
 - Keep frame properties Save and frame range Apply keyboard reachable during pending, accepted and invalid/stale states. Existing live validation, pending/settled/lifetime guards, read-only fields and parent completion ownership remain; scoped primary-button styling preserves appearance. Focused full-canvas source/synthetic-DOM evidence only; native and release acceptance remain deferred.
 
 - Keep shared EntryDialog submit buttons keyboard reachable while pending or invalid. Existing live value validation, pending/lifetime guards and read-only input remain authoritative; a scoped unavailable-state selector preserves primary-button appearance. Exact submissions, Cancel and replacement openings remain. Focused standalone source/synthetic-DOM evidence only; App consumer, native and release acceptance remain deferred.

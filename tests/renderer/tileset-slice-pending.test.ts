@@ -82,7 +82,7 @@ describe('re-slice pending review', () => {
   it('keeps Reset reachable for an unchanged numeric draft made stale by a source revision', () => {
     const f = fixture(false); f.render().fields[0].onChange({ target: { value: '16' } }); f.props.sourceSprite = { ...f.props.sourceSprite, revision: 1 }; const view = f.render();
     expect(view.review.result.kind).toBe('error'); const reset = descendants(TilesetSliceReview(view.review)).find((entry) => entry.type === 'button' && entry.props.children === 'Reset')!;
-    expect(reset.props.disabled).toBe(false); reset.props.onClick(); expect(f.render().review.result.kind).toBe('plan');
+    expect(reset.props.disabled).not.toBe(true); expect(reset.props['aria-disabled']).toBe(false); reset.props.onClick(); expect(f.render().review.result.kind).toBe('plan');
   });
   it('retains a refused old-source draft until Reset admits a fresh review', async () => {
     const f = fixture(); const pending = f.render().review.onApply(); f.props.sourceSprite = { ...f.props.sourceSprite, width: 64, revision: 1 }; f.render(); f.resolve(false); await pending;

@@ -85,6 +85,7 @@ export function TilesetSliceReview({
 }: TilesetSliceReviewProps) {
   const plan = result.kind === 'plan' ? result : undefined;
   const applyDisabled = !plan || !layoutChanged || (requiresAcknowledgement && !acknowledged);
+  const resetDisabled = !layoutChanged && !draftChanged;
   return <>
     <fieldset className="tileset-remap-options">
       <legend>Metadata remap</legend>
@@ -102,7 +103,7 @@ export function TilesetSliceReview({
         </dl>
       </section>}
     {requiresAcknowledgement && <label className="tileset-reslice-ack"><input type="checkbox" aria-disabled={pending} checked={acknowledged} onChange={(event) => onAcknowledgedChange(event.target.checked)} /><span><strong>Review required</strong><small>I reviewed how this re-slice moves or drops metadata.</small></span></label>}
-    <div className="tileset-reslice-actions"><button type="button" aria-disabled={pending || undefined} disabled={!layoutChanged && !draftChanged} onClick={onReset}>Reset</button><button type="button" className="primary" aria-disabled={pending || undefined} disabled={applyDisabled} onClick={onApply}>{pending ? 'Applying re-slice…' : 'Apply re-slice'}</button></div>
+    <div className="tileset-reslice-actions"><button type="button" aria-disabled={pending || resetDisabled} data-review-unavailable={resetDisabled || undefined} onClick={() => { if (!pending && !resetDisabled) onReset(); }}>Reset</button><button type="button" className="primary" aria-disabled={pending || applyDisabled} data-review-unavailable={applyDisabled || undefined} onClick={() => { if (!pending && !applyDisabled) onApply(); }}>{pending ? 'Applying re-slice…' : 'Apply re-slice'}</button></div>
   </>;
 }
 

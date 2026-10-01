@@ -71,7 +71,7 @@ describe('tileset source-sheet review presentation', () => {
         result: { kind: 'plan', columns: 4, rows: 2, impact: ordinaryImpact },
         layoutChanged: true, requiresAcknowledgement: true, acknowledged: reviewed === identity,
       })));
-      expect(markup).toContain('<button type="button" class="primary" disabled="">Apply re-slice</button>');
+      expect(markup).toContain('<button type="button" class="primary" aria-disabled="true" data-review-unavailable="true">Apply re-slice</button>');
     }
     const sourceBinding = readFile(new URL('../../src/renderer/components/TilesetSliceEditor.tsx', import.meta.url), 'utf8');
     return expect(sourceBinding).resolves.toContain('const acknowledged = acknowledgedReview === reviewIdentity;');
@@ -113,8 +113,8 @@ describe('tileset source-sheet review presentation', () => {
     expect(markup).toContain('<dt>Moved metadata</dt><dd>999999 reframed · 888888 renumbered</dd>');
     expect(markup).toContain('<dt>Dropped metadata</dt><dd>1 tiles · 12345 animation frames · 23456 collisions · 34567 properties · 45678 Wang colors · 56789 Wang assignments</dd>');
     expect(markup).not.toContain('tileset-reslice-ack');
-    expect(markup).toContain('<button type="button" disabled="">Reset</button>');
-    expect(markup).toContain('<button type="button" class="primary" disabled="">Apply re-slice</button>');
+    expect(markup).toContain('<button type="button" aria-disabled="true" data-review-unavailable="true">Reset</button>');
+    expect(markup).toContain('<button type="button" class="primary" aria-disabled="true" data-review-unavailable="true">Apply re-slice</button>');
     expect(ordinaryImpact).toEqual(before);
   });
 
@@ -139,8 +139,8 @@ describe('tileset source-sheet review presentation', () => {
     const apply = buttons.find((button) => button.props.children === 'Apply re-slice')!;
     expect(radios.map((radio) => radio.props.checked)).toEqual([false, true]);
     expect(acknowledgement.props.checked).toBe(false);
-    expect(reset.props.disabled).toBe(false);
-    expect(apply.props.disabled).toBe(true);
+    expect(reset.props.disabled).not.toBe(true); expect(reset.props['aria-disabled']).toBe(false);
+    expect(apply.props.disabled).not.toBe(true); expect(apply.props['aria-disabled']).toBe(true);
     (radios[0].props.onChange as () => void)();
     (acknowledgement.props.onChange as (event: { target: { checked: boolean } }) => void)({ target: { checked: true } });
     (reset.props.onClick as () => void)();
@@ -152,7 +152,7 @@ describe('tileset source-sheet review presentation', () => {
       onApply: () => events.push(['apply']),
     }));
     const admittedApply = descendantElements(admitted).find((element) => element.type === 'button' && (element as ReactElement<Record<string, unknown>>).props.children === 'Apply re-slice') as ReactElement<Record<string, unknown>>;
-    expect(admittedApply.props.disabled).toBe(false);
+    expect(admittedApply.props.disabled).not.toBe(true); expect(admittedApply.props['aria-disabled']).toBe(false);
     (admittedApply.props.onClick as () => void)();
     expect(events).toEqual([
       ['remap', 'source-position'],
@@ -176,8 +176,8 @@ describe('tileset source-sheet review presentation', () => {
     expect(markup).toContain('The source sprite is missing, so this tileset cannot be re-sliced safely.');
     expect(markup).not.toContain('tileset-reslice-impact');
     expect(markup).not.toContain('tileset-reslice-ack');
-    expect(markup).toContain('<button type="button" disabled="">Reset</button>');
-    expect(markup).toContain('<button type="button" class="primary" disabled="">Apply re-slice</button>');
+    expect(markup).toContain('<button type="button" aria-disabled="true" data-review-unavailable="true">Reset</button>');
+    expect(markup).toContain('<button type="button" class="primary" aria-disabled="true" data-review-unavailable="true">Apply re-slice</button>');
     const events: string[] = [];
     const invalidDraft = reviewProps({
       result: { kind: 'error', message: 'The margin exceeds source bounds.' },
@@ -186,10 +186,10 @@ describe('tileset source-sheet review presentation', () => {
       onApply: () => events.push('apply'),
     });
     const invalidMarkup = renderToStaticMarkup(createElement(TilesetSliceReview, invalidDraft));
-    expect(invalidMarkup).toContain('<button type="button">Reset</button>');
-    expect(invalidMarkup).toContain('<button type="button" class="primary" disabled="">Apply re-slice</button>');
-    const reset = descendantElements(TilesetSliceReview(invalidDraft)).find((element) => element.type === 'button' && (element as ReactElement<{ children: string }>).props.children === 'Reset') as ReactElement<{ disabled: boolean; onClick(): void }>;
-    expect(reset.props.disabled).toBe(false);
+    expect(invalidMarkup).toContain('<button type="button" aria-disabled="false">Reset</button>');
+    expect(invalidMarkup).toContain('<button type="button" class="primary" aria-disabled="true" data-review-unavailable="true">Apply re-slice</button>');
+    const reset = descendantElements(TilesetSliceReview(invalidDraft)).find((element) => element.type === 'button' && (element as ReactElement<{ children: string }>).props.children === 'Reset') as ReactElement<{ disabled?: boolean; 'aria-disabled': boolean; onClick(): void }>;
+    expect(reset.props.disabled).not.toBe(true); expect(reset.props['aria-disabled']).toBe(false);
     reset.props.onClick();
     expect(events).toEqual(['reset']);
   });
