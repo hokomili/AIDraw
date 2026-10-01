@@ -336,7 +336,7 @@ export function BitmapFontLibraryDialog({
           </div>}
           {font && <form className="bitmap-font-rename-form" onSubmit={(event) => void rename(event)}>
             <label className="dialog-field"><span>Font name</span><input aria-label="Rename selected bitmap font" maxLength={200} value={renameName} readOnly={Boolean(busy)} onChange={(event) => changeSelected(() => setRenameName(event.target.value))} /></label>
-            <button type="submit" className="secondary-modal-button" disabled={Boolean(renameError) || Boolean(busy)}>{busy === 'rename' ? 'Renaming…' : 'Apply font name'}</button>
+            <button type="submit" className="secondary-modal-button" aria-disabled={Boolean(renameError) || Boolean(busy)}>{busy === 'rename' ? 'Renaming…' : 'Apply font name'}</button>
           </form>}
           <p>Deleting this asset does not change text already painted into cels; those pixels are rasterized and have no live font reference.</p>
           <button type="button" className="bitmap-font-delete-button" disabled={Boolean(deleteError) || Boolean(busy)} onClick={() => void removeFont()}>
@@ -356,7 +356,7 @@ export function BitmapFontLibraryDialog({
             <label className="dialog-field"><span>Line height</span><input aria-label="New bitmap font line height" type="number" min={1} max={128} value={lineHeight} readOnly={Boolean(busy)} onChange={(event) => change(() => setLineHeight(event.target.value))} /></label>
           </div>
           {createError && <p className="entry-dialog-error" role="alert">{createError}</p>}
-          <button type="submit" className="primary-modal-button" disabled={Boolean(createError) || Boolean(busy)}>{busy === 'create' ? 'Creating…' : 'Create empty font'}</button>
+          <button type="submit" className="primary-modal-button" aria-disabled={Boolean(createError) || Boolean(busy)}>{busy === 'create' ? 'Creating…' : 'Create empty font'}</button>
         </form>
 
         <section className="bitmap-font-glyph-editor" aria-labelledby="bitmap-font-glyph-editor-title">
@@ -400,7 +400,7 @@ export function BitmapFontLibraryDialog({
               <p id="bitmap-font-glyph-grid-help" className="bitmap-font-glyph-resize-note">Tab enters the grid once. Arrow keys move by cell, Home and End move within a row, Control or Command with Home or End moves to a grid corner, and Space or Enter toggles the focused cell.</p>
               {glyphCandidate.error && <p className="bitmap-font-library-guidance">{glyphCandidate.error}</p>}
               <div className="bitmap-font-glyph-actions">
-                <button type="submit" className="primary-modal-button" disabled={Boolean(glyphCandidate.error) || Boolean(busy)}>{busy === 'edit-glyph' ? 'Applying…' : 'Apply glyph changes'}</button>
+                <button type="submit" className="primary-modal-button" aria-disabled={Boolean(glyphCandidate.error) || Boolean(busy)}>{busy === 'edit-glyph' ? 'Applying…' : 'Apply glyph changes'}</button>
                 <button type="button" className="bitmap-font-delete-button" disabled={Boolean(busy) || sourceChanged} onClick={() => void removeGlyph()}>{busy === 'delete-glyph' ? 'Deleting…' : deleteGlyphArmed ? `Confirm delete ${characterLabel(resolvedCharacter)}` : 'Delete glyph mapping'}</button>
               </div>
               {deleteGlyphArmed && <p className="bitmap-font-delete-confirmation" role="alert">This font may remain empty. Already-rasterized cel pixels are not changed.</p>}

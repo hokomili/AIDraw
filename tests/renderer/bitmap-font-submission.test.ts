@@ -38,8 +38,13 @@ function render(props: Parameters<typeof BitmapFontLibraryDialog>[0]) {
   const find = (predicate: (entry: ReactElement<any>) => boolean) => elements.find(predicate)!.props;
   const field = (label: string) => find((entry) => entry.props['aria-label'] === label);
   const form = (name: string) => find((entry) => entry.type === 'form' && entry.props.className === `bitmap-font-${name}-form`);
+  const actionButton = (name: string) => {
+    let button: ReactElement<any> | undefined;
+    const search = (value: any) => { if (Array.isArray(value)) value.forEach(search); else if (value?.props) { if (value.type === 'button' && value.props.type === 'submit') button = value; else search(value.props.children); } };
+    search(form(name).children); return button!.props;
+  };
   const deleteButtons = elements.filter((entry) => entry.type === 'button' && entry.props.className === 'bitmap-font-delete-button').map((entry) => entry.props);
-  return { field, create: () => form('create').onSubmit(event()), rename: () => form('rename').onSubmit(event()), glyph: () => form('glyph').onSubmit(event()),
+  return { field, actionButton, create: () => form('create').onSubmit(event()), rename: () => form('rename').onSubmit(event()), glyph: () => form('glyph').onSubmit(event()),
     deleteFont: () => deleteButtons[0].onClick(), deleteGlyph: () => deleteButtons[1].onClick(),
     close: () => find((entry) => entry.type === 'button' && entry.props.children === 'Close').onClick(),
     cell: elements.find((entry) => entry.props.role === 'gridcell')?.props,
@@ -67,6 +72,23 @@ function prepare(p: ReturnType<typeof props>, action: typeof cases[number]['acti
   if (action === 'deleteFont' || action === 'deleteGlyph') view[action]();
   return render(p);
 }
+
+describe('bitmap font library submit keyboard availability', () => {
+  const submitCases = [{ action: 'create', callback: 'onCreate' }, { action: 'rename', callback: 'onRename' }, { action: 'glyph', callback: 'onEditGlyph' }] as const;
+  it.each(submitCases)('keeps pending $action reachable and independently serialized', async ({ action, callback }) => {
+    const p = props(), work = deferred(); p[callback].mockImplementation(() => work.promise);
+    const prepared = prepare(p, action); prepared[action]();
+    const busy = render(p); expect(busy.actionButton(action).disabled).not.toBe(true); expect(busy.actionButton(action)['aria-disabled']).toBe(true);
+    busy[action](); expect(p[callback]).toHaveBeenCalledOnce(); work.resolve(false); await flush();
+    expect(render(p).actionButton(action)['aria-disabled']).toBe(false);
+  });
+  it.each(submitCases)('keeps invalid $action reachable without forwarding a request', ({ action, callback }) => {
+    const p = props(), first = render(p), label = action === 'create' ? 'New bitmap font name' : action === 'rename' ? 'Rename selected bitmap font' : 'Bitmap glyph advance';
+    first.field(label).onChange({ target: { value: '' } });
+    const invalid = render(p); expect(invalid.actionButton(action).disabled).not.toBe(true); expect(invalid.actionButton(action)['aria-disabled']).toBe(true);
+    invalid[action](); expect(p[callback]).not.toHaveBeenCalled();
+  });
+});
 
 describe('bitmap font library pending actions', () => {
   it('submits the exact confirmed font content for deletion, independent of later input-object mutation', async () => {

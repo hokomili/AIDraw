@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+The [bitmap-font library submit checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#bitmap-font-library-submit-keyboard-stops) keeps Create, Rename and Apply glyph reachable through pending/invalid/unchanged drafts. All 42 focused checks (six new) and 51 distinct full-canvas synthetic-DOM cases pass with exact scoped font/artwork/project data; 165 comparable submit opacity/cursor samples match the corrected predecessor. Existing feature statuses and native/pre-RC exit criteria remain.
+
 The [bitmap-text Paint keyboard checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#bitmap-text-paint-keyboard-stop) keeps pending/invalid Paint reachable without changing latest-draft, font, options or budget validation. All 25 focused checks (six new) and 33 distinct real-dialog synthetic-DOM cases pass; 27 comparable appearance samples match predecessor. Exact modeled canonical paint data, cancellation, retry and replacement drafts remain. Existing feature statuses and native/pre-RC exit criteria remain.
 
 The [created-font selection checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#created-bitmap-font-selection-publication) fixes the confirmed-before-publication fallback race in PixelCanvas. A created font becomes selected once its table appears, while later font/library choices and document lifetimes retain ownership. All 69 focused checks (21 new) and 16 distinct full-canvas synthetic-DOM cases pass with exact scoped canonical data. Existing feature statuses and native/pre-RC exit criteria remain; this is bounded source evidence.

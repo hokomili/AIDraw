@@ -61,7 +61,7 @@ describe('bitmap font library dialog', () => {
       onCreate: async () => true, onDelete: async () => true, ...editCallbacks, onClose: () => undefined,
     }));
     expect(fullMarkup).toContain('Bitmap font libraries are limited to 64 fonts. Delete one before creating another.');
-    expect(fullMarkup).toMatch(/<button[^>]*type="submit"[^>]*disabled=""[^>]*>Create empty font/);
+    expect(fullMarkup).toMatch(/<button[^>]*type="submit"[^>]*aria-disabled="true"[^>]*>Create empty font/);
   });
 
   it('renders the exact mapped Unicode grid and toggles cells immutably', () => {

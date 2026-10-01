@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+- Keep bitmap-font Create, Rename and Apply glyph actions keyboard reachable while pending, invalid or unchanged. Existing current-source, live-draft, native numeric and pending guards preserve canonical edits. Scoped unavailable styling retains prior primary-button appearance. Focused source/synthetic-DOM evidence only; native and release acceptance remain deferred.
+
 - Keep bitmap-text Paint keyboard reachable while pending or invalid. Existing live text/font/options/budget guards prevent unavailable activation and preserve retryable drafts. Scoped styling retains the prior dim/default-cursor appearance. Focused source/synthetic-DOM evidence only; native and release acceptance remain deferred.
 
 - Preserve the created bitmap-font choice when confirmation precedes its document snapshot. PixelCanvas waits for the font table, selects once, and retires waiting choices on later selection, library openings or document lifetimes. Creation validation and canonical replacement remain. Focused source/synthetic-DOM evidence only; native and release acceptance remain deferred.
