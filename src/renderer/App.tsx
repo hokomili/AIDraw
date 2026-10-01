@@ -6260,7 +6260,8 @@ function AssetsPanel({ document }: { document: AIDrawDocument }) {
         { kind: "pixel.active-asset.set", assetId: collection.id },
       ], active.id, active.revision);
     } catch (error) {
-      notify(error instanceof Error ? error.message : "The image collection could not be created.", "warning");
+      const current = useEditorStore.getState().snapshot?.activeDocument;
+      if (linkLifetime.current.mounted && current?.kind === "pixel" && current.id === opening.documentId) notify(error instanceof Error ? error.message : "The image collection could not be created.", "warning");
       return false;
     }
   };

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import type { PixelDocument } from '@aidraw/core';
 
 import {
@@ -6,6 +6,7 @@ import {
   type ImageCollectionSourceOpening,
 } from '../image-collection-source-opening';
 import { EditorDialog } from './EditorDialog';
+import { usePointerState } from '../canvas/use-pointer-state';
 
 interface ImageCollectionSourceDialogProps {
   opening: ImageCollectionSourceOpening;
@@ -24,9 +25,12 @@ export function ImageCollectionSourceDialog({
 }: ImageCollectionSourceDialogProps) {
   const [lifecycle] = useState(() => new ImageCollectionSourceDialogLifecycle(opening));
   const [, setSelectionVersion] = useState(0);
-  const [name, setName] = useState(opening.defaultName ?? 'Image collection');
+  const [name, setName, nameRef] = usePointerState(opening.defaultName ?? 'Image collection');
   const [error, setError] = useState<string>();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy, busyRef] = usePointerState(false);
+  const active = useRef(true);
+  useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const close = () => { if (active.current) { active.current = false; onClose(); } };
   const view = lifecycle.observe(currentDocument, currentTilesetId);
   const replacing = opening.mode === 'replace';
   const removing = opening.mode === 'remove';
@@ -38,32 +42,38 @@ export function ImageCollectionSourceDialog({
     : undefined;
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (view.contextError) {
-      setError(view.contextError);
+    if (busyRef.current || !active.current) return;
+    const current = lifecycle.observe(currentDocument, currentTilesetId);
+    const currentName = nameRef.current.trim();
+    if (current.contextError) {
+      setError(current.contextError);
       return;
     }
-    if (nameError || (!removing && view.selectedInAuthoredOrder.length === 0) || ((replacing || removing) && !view.impactConfirmed) || busy) return;
+    if ((opening.mode === 'create' && (!currentName || currentName.length > 200)) || (!removing && current.selectedInAuthoredOrder.length === 0) || ((replacing || removing) && !current.impactConfirmed)) return;
     setBusy(true);
     setError(undefined);
     try {
       const applied = await onSubmit(opening, {
-        ...(opening.mode === 'create' ? { name: normalizedName } : {}),
-        sourceIds: view.selectedInAuthoredOrder,
+        ...(opening.mode === 'create' ? { name: currentName } : {}),
+        sourceIds: current.selectedInAuthoredOrder,
       });
-      if (applied) onClose();
+      if (!active.current) return;
+      if (applied) close();
       else setError('The document changed or the image-collection transaction was refused. Review the warning and reopen this chooser.');
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'The image-collection transaction could not be prepared.');
+      if (active.current) setError(caught instanceof Error ? caught.message : 'The image-collection transaction could not be prepared.');
     } finally {
-      setBusy(false);
+      if (active.current) setBusy(false);
     }
   };
   const toggle = (sourceId: string) => {
+    if (busyRef.current || !active.current || lifecycle.observe(currentDocument, currentTilesetId).contextError) return;
     const toggleError = lifecycle.toggle(sourceId);
     setError(toggleError);
     setSelectionVersion((value) => value + 1);
   };
   const confirmImpact = (confirmed: boolean) => {
+    if (busyRef.current || !active.current || lifecycle.observe(currentDocument, currentTilesetId).contextError) return;
     const confirmationError = removing ? lifecycle.confirmRemoval(confirmed) : lifecycle.confirmReplacement(confirmed);
     setError(confirmationError);
     setSelectionVersion((value) => value + 1);
@@ -86,11 +96,11 @@ export function ImageCollectionSourceDialog({
           ? 'Detach only this proven-unused sparse tile record. No source sprite, GID, map cell, animation, object, stamp, or other record is rewritten or deleted.'
           : 'Add one exact one-frame sprite above the collection’s opening sparse local-ID span.'}
     className="image-collection-source-dialog"
-    onClose={onClose}
+    onClose={close}
   >
     <form onSubmit={(event) => void submit(event)}>
       <div className="entry-dialog-body image-collection-source-body">
-        {opening.mode === 'create' && <label className="dialog-field"><span>Collection name</span><input autoFocus maxLength={200} value={name} onChange={(event) => setName(event.target.value)} aria-invalid={Boolean(nameError)} /></label>}
+        {opening.mode === 'create' && <label className="dialog-field"><span>Collection name</span><input autoFocus maxLength={200} value={name} readOnly={busy} onChange={(event) => { if (!busyRef.current && active.current) setName(event.target.value); }} aria-invalid={Boolean(nameError)} /></label>}
         {!removing && <fieldset className="image-collection-source-list">
           <legend>{opening.mode === 'create' ? 'Sprite sources in opening project order' : replacing ? 'Replacement sprite source' : 'Sprite source to append'}</legend>
           {opening.choices.map((choice) => <label key={choice.id} className={choice.unavailableReason ? 'is-unavailable' : ''}>
@@ -124,8 +134,8 @@ export function ImageCollectionSourceDialog({
         {!removing && availableCount === 0 && <p className="entry-dialog-error" role="status">Create or retain an exact one-frame sprite before using this workflow.</p>}
       </div>
       <footer className="modal-footer">
-        <button type="button" className="secondary-modal-button" onClick={onClose}>Cancel</button>
-        <button type="submit" className="primary-modal-button" disabled={busy || Boolean(view.contextError) || Boolean(nameError) || (!removing && view.selectedInAuthoredOrder.length === 0) || ((replacing || removing) && !view.impactConfirmed)}>
+        <button type="button" className="secondary-modal-button" onClick={close}>Cancel</button>
+        <button type="submit" className="primary-modal-button" aria-disabled={busy || Boolean(view.contextError) || Boolean(nameError) || (!removing && view.selectedInAuthoredOrder.length === 0) || ((replacing || removing) && !view.impactConfirmed)}>
           {busy ? 'Applying…' : opening.mode === 'create' ? `Create with ${view.selectedInAuthoredOrder.length} source${view.selectedInAuthoredOrder.length === 1 ? '' : 's'}` : replacing ? 'Replace source everywhere' : removing ? `Remove unused tile ${opening.target?.tileId ?? ''}` : 'Append source'}
         </button>
       </footer>

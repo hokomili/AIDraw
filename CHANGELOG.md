@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+- Keep image-collection Create, Append, Replace and Remove actions keyboard reachable with synchronous pending/latest-draft guards. Closed chooser replies cannot close a successor, and creation failures from a replaced asset panel/document do not emit stale warnings.
+
 - Keep font-library Delete controls reachable while pending or unavailable. Confirmed deletion of a font's final glyph returns focus once to its font selector after canonical publication; later focus, draft, editor and dialog choices retire that return.
 
 - Keep bitmap-font Create, Rename and Apply glyph actions keyboard reachable while pending, invalid or unchanged. Existing current-source, live-draft, native numeric and pending guards preserve canonical edits. Scoped unavailable styling retains prior primary-button appearance. Focused source/synthetic-DOM evidence only; native and release acceptance remain deferred.
