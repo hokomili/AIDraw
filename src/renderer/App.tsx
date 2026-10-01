@@ -5289,7 +5289,7 @@ function TilesetPanel({
           </label>
         ))}
       </div>
-      <div className="tileset-actions"><button disabled={drawingOffsetDraftMatchesTileset || drawingOffsetDraftIsStale} aria-disabled={drawingOffsetPending} onClick={applyDrawingOffset}>{drawingOffsetPending ? "Applying offset…" : "Apply drawing offset"}</button><button disabled={!drawingOffsetDraft} aria-disabled={drawingOffsetPending} onClick={() => { if (!drawingOffsetPendingRef.current) setDrawingOffsetDraft(undefined); }}>Reset offset</button></div>
+      <div className="tileset-actions"><button aria-disabled={drawingOffsetDraftMatchesTileset || drawingOffsetDraftIsStale || drawingOffsetPending} onClick={() => { if (drawingOffsetPendingRef.current || drawingOffsetDraftMatchesTileset || drawingOffsetDraftIsStale) return; void applyDrawingOffset(); }}>{drawingOffsetPending ? "Applying offset…" : "Apply drawing offset"}</button><button aria-disabled={!drawingOffsetDraft || drawingOffsetPending} onClick={() => { if (drawingOffsetPendingRef.current || !drawingOffsetDraftRef.current) return; setDrawingOffsetDraft(undefined); }}>Reset offset</button></div>
       {drawingOffsetDraftIsStale && !drawingOffsetPending && <p className="fine-print" role="alert">The tileset changed. Your offset draft is retained; Reset offset loads the current values.</p>}
       <p className="fine-print">Moves this tileset’s tile-layer sprite artwork without moving map cells, grid geometry, or collision data.</p>
       {!imageCollection && <>
