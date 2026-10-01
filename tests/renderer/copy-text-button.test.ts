@@ -26,13 +26,13 @@ function fixture() {
 describe('copy text source ownership', () => {
   it('admits one request until it settles, including disabled callback guards', async () => {
     const f = fixture(); f.render('font A', true).button.onClick(); expect(f.writeClipboardText).not.toHaveBeenCalled();
-    const button = f.render().button; button.onClick(); button.onClick(); expect(f.writeClipboardText).toHaveBeenCalledExactlyOnceWith('font A'); expect(f.render().button.disabled).toBe(true);
-    f.resolve(); await flush(); expect(f.render().copied).toBe(true); expect(f.render().button.disabled).toBe(false);
+    const button = f.render().button; button.onClick(); button.onClick(); expect(f.writeClipboardText).toHaveBeenCalledExactlyOnceWith('font A'); expect(f.render().button['aria-disabled']).toBe(true);
+    f.resolve(); await flush(); expect(f.render().copied).toBe(true); expect(f.render().button['aria-disabled']).toBe(false);
   });
 
   it('does not call new text copied when an older request completes, even after returning', async () => {
-    const f = fixture(); const old = f.render().button; old.onClick(); expect(f.render('font B').button.disabled).toBe(true);
-    f.render('font A'); f.resolve(); await flush(); expect(f.render().copied).toBe(false); expect(f.render().button.disabled).toBe(false);
+    const f = fixture(); const old = f.render().button; old.onClick(); expect(f.render('font B').button['aria-disabled']).toBe(true);
+    f.render('font A'); f.resolve(); await flush(); expect(f.render().copied).toBe(false); expect(f.render().button['aria-disabled']).toBe(false);
     old.onClick(); expect(f.writeClipboardText).toHaveBeenCalledOnce(); f.render().button.onClick(); f.resolve(); await flush(); expect(f.render().copied).toBe(true);
     expect(f.render('font B').copied).toBe(false);
   });
@@ -41,5 +41,31 @@ describe('copy text source ownership', () => {
     const f = fixture(); f.render().button.onClick(); f.reject(); await flush(); expect(f.render().error).toBe('Clipboard unavailable'); expect(f.render('font B').error).toBeUndefined();
     const button = f.render('font B').button; button.onClick(); unmount(); const writes = hooks.writes; f.resolve(); await flush(); button.onClick();
     expect(hooks.writes).toBe(writes); expect(f.writeClipboardText).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('copy text keyboard availability', () => {
+  const reachable = (button: any, unavailable: boolean) => { expect(button.disabled).toBeUndefined(); expect(button['aria-disabled']).toBe(unavailable); };
+  it('keeps a disabled copy reachable and guards activation', () => {
+    const f = fixture(), view = f.render('', true); reachable(view.button, true); view.button.onClick(); expect(f.writeClipboardText).not.toHaveBeenCalled();
+  });
+  it('keeps an available copy reachable with exact submitted text', async () => {
+    const f = fixture(), view = f.render(); reachable(view.button, false); view.button.onClick(); expect(f.writeClipboardText).toHaveBeenCalledExactlyOnceWith('font A'); f.resolve(); await flush(); reachable(f.render().button, false); expect(f.render().copied).toBe(true);
+  });
+  it('keeps pending copy reachable while serializing repeated callbacks', async () => {
+    const f = fixture(), view = f.render(); view.button.onClick(); reachable(f.render().button, true); view.button.onClick(); f.render().button.onClick(); expect(f.writeClipboardText).toHaveBeenCalledOnce(); f.resolve(); await flush(); reachable(f.render().button, false);
+  });
+  it('keeps a failed copy reachable for a deliberate exact-text retry', async () => {
+    const f = fixture(); f.render().button.onClick(); f.reject(); await flush(); reachable(f.render().button, false); expect(f.render().error).toBe('Clipboard unavailable'); f.render().button.onClick(); f.resolve(); await flush();
+    expect(f.writeClipboardText.mock.calls).toEqual([['font A'], ['font A']]); expect(f.render().error).toBeUndefined(); expect(f.render().copied).toBe(true);
+  });
+  it('guards a retained available callback after committed same-text disabling', () => {
+    const f = fixture(), old = f.render().button; f.render('font A', true); old.onClick(); expect(f.writeClipboardText).not.toHaveBeenCalled();
+  });
+  it('admits a retained disabled callback after committed same-text enabling', async () => {
+    const f = fixture(), old = f.render('font A', true).button; f.render('font A', false); old.onClick(); expect(f.writeClipboardText).toHaveBeenCalledExactlyOnceWith('font A'); f.resolve(); await flush(); expect(f.render().copied).toBe(true);
+  });
+  it('keeps committed disabled copy reachable after its earlier request settles', async () => {
+    const f = fixture(), old = f.render().button; old.onClick(); f.render('font A', true); f.resolve(); await flush(); reachable(f.render('font A', true).button, true); old.onClick(); expect(f.writeClipboardText).toHaveBeenCalledOnce();
   });
 });

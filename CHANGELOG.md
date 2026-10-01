@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+The shared CopyTextButton retains keyboard focus while pending or unavailable and reads committed availability for retained same-text callbacks. Brush-library JSON, bitmap-font JSON and agent-configuration copying preserve exact payloads, text-visit retirement and explicit retries. All 58 focused tests (seven new) and 38 source-DOM consumer cases pass; 42 comparable appearance samples match without CSS changes. Native clipboard/vendor/package acceptance remains deferred.
+
 Stamp-library Copy current JSON, Copy exact-reference JSON and Copy portable kit retain keyboard stops while empty or pending. Retained callbacks copy the latest committed displayed library and silently refuse an empty one, preserving existing serialized content and pending/lifetime guards. All 94 focused tests (27 new) and 53 actual full-canvas source-DOM cases pass; 100 comparable copy-button appearance samples match. Native clipboard/package acceptance remains deferred.
 
 Stamp-library imports now serialize retained parent submissions, refuse mismatched reviewed source plans and remember document/asset/tool/entity departures before completion. Retired Close callbacks preserve successor dialogs, and automatic stamp selection yields to newer choices. All 67 focused checks (28 new) and 30 actual full-canvas source-DOM cases pass; the existing selection already handles reply-first publication and remains unchanged. Native/package acceptance remains deferred.
