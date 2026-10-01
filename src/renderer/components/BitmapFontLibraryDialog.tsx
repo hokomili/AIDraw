@@ -25,6 +25,7 @@ import {
 import { usePointerState } from '../canvas/use-pointer-state';
 import { EditorDialog } from './EditorDialog';
 import { useBitmapFontDraftSource } from '../use-bitmap-font-draft-source';
+import { useBitmapGlyphDeletionFocus } from '../use-bitmap-glyph-deletion-focus';
 
 export interface BitmapFontCreationRequest {
   name: string;
@@ -108,11 +109,13 @@ export function BitmapFontLibraryDialog({
   const [glyphFocus, setGlyphFocus] = useState({ x: 0, y: 0 });
   const glyphCellFocusRegistry = useRef(createBitmapGlyphCellFocusRegistry<HTMLButtonElement>());
   const [busy, setBusy] = useState<'create' | 'delete-font' | 'rename' | 'edit-glyph' | 'delete-glyph'>();
+  const fontSelectRef = useRef<HTMLSelectElement>(null);
+  const draftVersion = useRef({ version: 0 });
   const pending = useRef(false);
   const active = useRef(true);
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const close = () => { if (active.current) { active.current = false; onClose(); } };
-  const change = (update: () => void) => { if (!pending.current && active.current) { update(); setActionError(undefined); } };
+  const change = (update: () => void) => { if (!pending.current && active.current) { draftVersion.current.version++; update(); setActionError(undefined); } };
   const [deleteFontArmed, setDeleteFontArmed] = useState(false);
   const [deleteGlyphArmed, setDeleteGlyphArmed] = useState(false);
   const [actionError, setActionError] = useState<string>();
@@ -126,6 +129,7 @@ export function BitmapFontLibraryDialog({
   }, [selectionVisit]);
   const ownsSelection = () => active.current && selectionOwner.current === selectionVisit;
   const changeSelected = (update: () => void) => { if (ownsSelection()) change(update); };
+  const prepareGlyphDeletionFocus = useBitmapGlyphDeletionFocus(font, fonts, fontSelectRef, Boolean(busy), active, draftVersion);
 
   const characters = useMemo(() => font ? orderedBitmapFontCharacters(font) : [], [font]);
   const lineHeightValue = Number(lineHeight);
@@ -239,22 +243,27 @@ export function BitmapFontLibraryDialog({
     } finally { pending.current = false; if (active.current) setBusy(undefined); }
   };
 
-  const removeGlyph = async () => {
+  const removeGlyph = async (button?: HTMLButtonElement) => {
     if (!font || !resolvedCharacter || sourceChanged || pending.current || !ownsSelection()) return;
     if (!deleteGlyphArmed) { setDeleteGlyphArmed(true); setActionError(undefined); return; }
+    const focusCompletion = prepareGlyphDeletionFocus(resolvedCharacter, button);
     pending.current = true; setBusy('delete-glyph'); setActionError(undefined);
     try {
       const applied = await onDeleteGlyph({ expectedFont: structuredClone(font), character: resolvedCharacter });
       if (!ownsSelection()) return;
-      if (applied) acceptFont({ ...font, glyphs: Object.fromEntries(Object.entries(font.glyphs).filter(([character]) => character !== resolvedCharacter)) });
+      if (applied) {
+        focusCompletion?.();
+        acceptFont({ ...font, glyphs: Object.fromEntries(Object.entries(font.glyphs).filter(([character]) => character !== resolvedCharacter)) });
+      }
       else setActionError('The bitmap glyph was not deleted. Review the current mapping and try again.');
     } catch (error) {
       if (ownsSelection()) setActionError(error instanceof Error ? error.message : 'The bitmap glyph could not be deleted.');
-    } finally { pending.current = false; if (active.current) setBusy(undefined); }
+    } finally { focusCompletion?.dispose(); pending.current = false; if (active.current) setBusy(undefined); }
   };
 
   const updateDimension = (axis: BitmapGlyphDimensionAxis, value: string) => {
     if (pending.current || !ownsSelection()) return;
+    draftVersion.current.version++;
     setGlyphEdit((current) => current ? updateBitmapGlyphDimensionDraft(current, axis, value) : current);
     setActionError(undefined);
   };
@@ -262,6 +271,7 @@ export function BitmapFontLibraryDialog({
   const commitDimension = (axis: BitmapGlyphDimensionAxis) => {
     const edit = glyphEditRef.current;
     if (!edit || pending.current || !ownsSelection()) return;
+    draftVersion.current.version++;
     const result = commitBitmapGlyphDimensionDraft(edit, axis);
     setGlyphEdit(result.state);
     setGlyphFocus((current) => ({
@@ -278,6 +288,7 @@ export function BitmapFontLibraryDialog({
       commitDimension(axis);
     } else if (event.key === 'Escape' && glyphEditRef.current) {
       event.preventDefault(); event.stopPropagation();
+      draftVersion.current.version++;
       setGlyphEdit(cancelBitmapGlyphDimensionDraft(glyphEditRef.current, axis));
       setActionError(undefined);
     }
@@ -287,6 +298,7 @@ export function BitmapFontLibraryDialog({
     if (pending.current || !ownsSelection()) return;
     const edit = glyphEditRef.current;
     if (!edit || x < 0 || y < 0 || x >= edit.glyph.width || y >= edit.glyph.rows.length) return;
+    draftVersion.current.version++;
     setGlyphEdit({ ...edit, glyph: toggleBitmapGlyphCell(edit.glyph, x, y) });
     setActionError(undefined);
   };
@@ -322,7 +334,7 @@ export function BitmapFontLibraryDialog({
           </div>
           <label className="dialog-field">
             <span>Selected font asset</span>
-            <select aria-label="Selected bitmap font asset" value={resolvedFontId} disabled={Boolean(busy)} onChange={(event) => changeSelected(() => {
+            <select ref={fontSelectRef} aria-label="Selected bitmap font asset" value={resolvedFontId} disabled={Boolean(busy)} onChange={(event) => changeSelected(() => {
               const next = event.target.value;
               if (next === resolvedFontId || !fonts.some((entry) => entry.id === next)) return;
               selectionOwner.current = undefined; onSelectedFontChange(next);
@@ -339,7 +351,7 @@ export function BitmapFontLibraryDialog({
             <button type="submit" className="secondary-modal-button" aria-disabled={Boolean(renameError) || Boolean(busy)}>{busy === 'rename' ? 'Renaming…' : 'Apply font name'}</button>
           </form>}
           <p>Deleting this asset does not change text already painted into cels; those pixels are rasterized and have no live font reference.</p>
-          <button type="button" className="bitmap-font-delete-button" disabled={Boolean(deleteError) || Boolean(busy)} onClick={() => void removeFont()}>
+          <button type="button" className="bitmap-font-delete-button" aria-disabled={Boolean(deleteError) || Boolean(busy)} onClick={() => void removeFont()}>
             {busy === 'delete-font' ? 'Deleting…' : deleteFontArmed ? `Confirm delete ${font?.name ?? 'font'}` : 'Delete selected font'}
           </button>
           {deleteFontArmed && !deleteError && <p className="bitmap-font-delete-confirmation" role="alert">Undo restores the exact prior font library. Existing cel pixels remain unchanged.</p>}
@@ -401,7 +413,7 @@ export function BitmapFontLibraryDialog({
               {glyphCandidate.error && <p className="bitmap-font-library-guidance">{glyphCandidate.error}</p>}
               <div className="bitmap-font-glyph-actions">
                 <button type="submit" className="primary-modal-button" aria-disabled={Boolean(glyphCandidate.error) || Boolean(busy)}>{busy === 'edit-glyph' ? 'Applying…' : 'Apply glyph changes'}</button>
-                <button type="button" className="bitmap-font-delete-button" disabled={Boolean(busy) || sourceChanged} onClick={() => void removeGlyph()}>{busy === 'delete-glyph' ? 'Deleting…' : deleteGlyphArmed ? `Confirm delete ${characterLabel(resolvedCharacter)}` : 'Delete glyph mapping'}</button>
+                <button type="button" className="bitmap-font-delete-button" aria-disabled={Boolean(busy) || sourceChanged} onClick={(event) => void removeGlyph(event.currentTarget)}>{busy === 'delete-glyph' ? 'Deleting…' : deleteGlyphArmed ? `Confirm delete ${characterLabel(resolvedCharacter)}` : 'Delete glyph mapping'}</button>
               </div>
               {deleteGlyphArmed && <p className="bitmap-font-delete-confirmation" role="alert">This font may remain empty. Already-rasterized cel pixels are not changed.</p>}
             </form>

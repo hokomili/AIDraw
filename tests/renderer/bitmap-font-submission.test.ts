@@ -45,7 +45,8 @@ function render(props: Parameters<typeof BitmapFontLibraryDialog>[0]) {
   };
   const deleteButtons = elements.filter((entry) => entry.type === 'button' && entry.props.className === 'bitmap-font-delete-button').map((entry) => entry.props);
   return { field, actionButton, create: () => form('create').onSubmit(event()), rename: () => form('rename').onSubmit(event()), glyph: () => form('glyph').onSubmit(event()),
-    deleteFont: () => deleteButtons[0].onClick(), deleteGlyph: () => deleteButtons[1].onClick(),
+    deleteFontButton: deleteButtons[0], deleteGlyphButton: deleteButtons[1],
+    deleteFont: () => deleteButtons[0].onClick(), deleteGlyph: (button?: HTMLButtonElement) => deleteButtons[1].onClick({ currentTarget: button }),
     close: () => find((entry) => entry.type === 'button' && entry.props.children === 'Close').onClick(),
     cell: elements.find((entry) => entry.props.role === 'gridcell')?.props,
     cells: elements.filter((entry) => entry.props.role === 'gridcell').map((entry) => entry.props),
@@ -87,6 +88,26 @@ describe('bitmap font library submit keyboard availability', () => {
     first.field(label).onChange({ target: { value: '' } });
     const invalid = render(p); expect(invalid.actionButton(action).disabled).not.toBe(true); expect(invalid.actionButton(action)['aria-disabled']).toBe(true);
     invalid[action](); expect(p[callback]).not.toHaveBeenCalled();
+  });
+});
+
+describe('bitmap font library Delete keyboard availability', () => {
+  it.each([{ action: 'deleteFont', callback: 'onDelete', button: 'deleteFontButton' }, { action: 'deleteGlyph', callback: 'onDeleteGlyph', button: 'deleteGlyphButton' }] as const)('keeps pending $action reachable and serialized', async ({ action, callback, button }) => {
+    const p = props(), work = deferred(); p[callback].mockImplementation(() => work.promise);
+    prepare(p, action)[action](); const busy = render(p);
+    expect(busy[button].disabled).not.toBe(true); expect(busy[button]['aria-disabled']).toBe(true);
+    busy[action](); expect(p[callback]).toHaveBeenCalledOnce(); work.resolve(false); await flush();
+    expect(render(p)[button]['aria-disabled']).toBe(false);
+  });
+  it('keeps last-font Delete reachable without arming or forwarding it', () => {
+    const p = props(); p.fonts = [p.fonts[0]]; const view = render(p);
+    expect(view.deleteFontButton.disabled).not.toBe(true); expect(view.deleteFontButton['aria-disabled']).toBe(true);
+    view.deleteFont(); view.deleteFont(); expect(p.onDelete).not.toHaveBeenCalled();
+  });
+  it('keeps a conflicted glyph Delete reachable without arming or forwarding it', () => {
+    const p = props(); render(p); p.fonts = [{ ...p.fonts[0], name: 'External font name' }, p.fonts[1]];
+    const view = render(p); expect(view.conflict).toBeDefined(); expect(view.deleteGlyphButton.disabled).not.toBe(true); expect(view.deleteGlyphButton['aria-disabled']).toBe(true);
+    view.deleteGlyph(); view.deleteGlyph(); expect(p.onDeleteGlyph).not.toHaveBeenCalled();
   });
 });
 

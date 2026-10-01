@@ -53,7 +53,7 @@ describe('bitmap font library dialog', () => {
       onCreate: async () => true, onDelete: async () => true, ...editCallbacks, onClose: () => undefined,
     }));
     expect(lastMarkup).toContain('Keep at least one bitmap font. Create another font before deleting this one.');
-    expect(lastMarkup).toMatch(/<button[^>]*class="bitmap-font-delete-button"[^>]*disabled=""/);
+    expect(lastMarkup).toMatch(/<button[^>]*class="bitmap-font-delete-button"[^>]*aria-disabled="true"/);
 
     const full = Array.from({ length: 64 }, (_, index) => ({ ...createDefaultBitmapFont(), id: `bitmap-font-${index}`, name: `Font ${index + 1}` }));
     const fullMarkup = renderToStaticMarkup(createElement(BitmapFontLibraryDialog, {
