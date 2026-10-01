@@ -72,10 +72,29 @@ describe('single glyph action keyboard stops', () => {
   });
 });
 
+describe('glyph sheet action keyboard stop', () => {
+  const props = () => { const font = createDefaultBitmapFont(); return { fonts: [font], selectedFontId: font.id, points: [{ x: 0, y: 0 }, { x: 1, y: 0 }], readIndex: () => 1, onSubmit: vi.fn<(value: any) => Promise<boolean>>(async () => true), onClose: vi.fn() }; };
+  it.each(['refused', 'uncertain'])('keeps the pending action reachable and guarded through %s settlement', async (outcome) => {
+    const p = props(), pending = deferred(); p.onSubmit.mockImplementation(() => pending.promise); const first = render(BitmapGlyphSheetMapperDialog, p);
+    first.input('Bitmap glyph sheet advance').onChange({ target: { value: '0012' } }); first.form.onSubmit(event()); const busy = render(BitmapGlyphSheetMapperDialog, p);
+    expect(busy.submit.disabled).toBeUndefined(); expect(busy.submit['aria-disabled']).toBe(true); const writes = hooks.writes; first.form.onSubmit(event()); first.field.onChange({ target: { value: 'YZ' } }); expect(hooks.writes).toBe(writes); expect(p.onSubmit).toHaveBeenCalledOnce();
+    if (outcome === 'uncertain') pending.reject(new Error('Reply lost')); else pending.resolve(false); await flush(); const settled = render(BitmapGlyphSheetMapperDialog, p);
+    expect(settled.submit['aria-disabled']).toBe(false); expect(settled.input('Bitmap glyph sheet advance').value).toBe('0012'); expect(settled.field.value).toBe('AB');
+  });
+  it('keeps an invalid order reachable and rejects it before repaint', () => {
+    const p = props(), first = render(BitmapGlyphSheetMapperDialog, p); first.field.onChange({ target: { value: 'AA' } }); const invalid = render(BitmapGlyphSheetMapperDialog, p);
+    expect(invalid.submit.disabled).toBeUndefined(); expect(invalid.submit['aria-disabled']).toBe(true); first.form.onSubmit(event()); expect(p.onSubmit).not.toHaveBeenCalled(); expect(render(BitmapGlyphSheetMapperDialog, p).field.value).toBe('AA');
+  });
+  it('keeps unavailable-font submission reachable and inert', () => {
+    const p = props(), view = render(BitmapGlyphSheetMapperDialog, { ...p, fonts: [] }); expect(view.submit.disabled).toBeUndefined(); expect(view.submit['aria-disabled']).toBe(true);
+    const writes = hooks.writes; view.form.onSubmit(event()); expect(hooks.writes).toBe(writes); expect(p.onSubmit).not.toHaveBeenCalled();
+  });
+});
+
 describe.each(cases)('$name pending submission', ({ component, initial, next, extra }) => {
   const props = () => { const font = createDefaultBitmapFont(); return { fonts: [font], selectedFontId: font.id, onSubmit: vi.fn<(value: any) => Promise<boolean>>(async () => true), onClose: vi.fn(), onSelectedFontChange: vi.fn(), ...extra() }; };
 
-  it('admits once and holds editable fields before and after the disabled-button render', async () => {
+  it('admits once and holds editable fields before and after the busy render', async () => {
     const p = props(); const pending = deferred(); p.onSubmit.mockImplementation(() => pending.promise);
     const first = render(component, p); first.form.onSubmit(event()); first.form.onSubmit(event());
     first.field.onChange({ target: { value: next } }); first.font.onChange({ target: { value: 'other' } });
@@ -88,7 +107,7 @@ describe.each(cases)('$name pending submission', ({ component, initial, next, ex
   it('keeps input and releases the guard after rejection for an explicit retry', async () => {
     const p = props(); p.onSubmit.mockRejectedValue(new Error('Connection lost'));
     render(component, p).form.onSubmit(event()); await flush();
-    const view = render(component, p); expect(view.error).toBe('Connection lost'); expect(view.field.value).toBe(initial); expect(view.submit.disabled).toBe(component === BitmapGlyphMapperDialog ? undefined : false);
+    const view = render(component, p); expect(view.error).toBe('Connection lost'); expect(view.field.value).toBe(initial); expect(view.submit.disabled).toBeUndefined(); expect(view.submit['aria-disabled']).toBe(false);
     view.field.onChange({ target: { value: next } }); p.onSubmit.mockResolvedValue(true);
     render(component, p).form.onSubmit(event()); await flush(); expect(p.onSubmit).toHaveBeenCalledTimes(2); expect(render(component, p).error).toBeUndefined();
   });
@@ -125,7 +144,7 @@ describe.each(cases)('$name pending submission', ({ component, initial, next, ex
   it('does not submit invalid character input or lose it on validation failure', () => {
     const p = props(); render(component, p).field.onChange({ target: { value: '' } });
     const view = render(component, p); view.form.onSubmit(event());
-    expect(p.onSubmit).not.toHaveBeenCalled(); expect(view.submit[component === BitmapGlyphMapperDialog ? 'aria-disabled' : 'disabled']).toBe(true); expect(view.field.value).toBe('');
+    expect(p.onSubmit).not.toHaveBeenCalled(); expect(view.submit['aria-disabled']).toBe(true); expect(view.field.value).toBe('');
   });
 });
 

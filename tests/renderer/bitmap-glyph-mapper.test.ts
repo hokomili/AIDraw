@@ -103,6 +103,6 @@ describe('bitmap glyph mapper', () => {
       onClose: () => undefined,
     }));
     expect(markup).toContain('Selection bounds 3 × 2 must divide evenly into 2 columns and 1 row.');
-    expect(markup).toMatch(/<button[^>]*type="submit"[^>]*disabled=""/);
+    expect(markup).toMatch(/<button[^>]*type="submit"[^>]*aria-disabled="true"/);
   });
 });

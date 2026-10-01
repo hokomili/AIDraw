@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+- Keep glyph-sheet Map keyboard reachable through pending or invalid work. Existing latest-order/grid/metric validation, blank glyph semantics, opening ownership and canonical font replacement remain. The inherited scoped unavailable style preserves prior appearance. Focused source/synthetic-DOM evidence only; native and release acceptance remain deferred.
+
 - Keep bitmap-glyph Map/Replace and Reset metrics keyboard reachable through pending or invalid work. Reset independently checks the live metrics draft. Shared dialogs now perform opening focus once while keeping Escape/Tab callbacks current, preserving later focus choices across updates. Source glyph/font/artwork semantics and original appearance remain. Focused source/synthetic-DOM evidence only; native and release acceptance remain deferred.
 
 - Keep numeric image-crop Apply and Reset keyboard reachable while busy or after a draft clears. Reset independently checks the live draft, making pristine and repeated actions inert. Fractional source coordinates, transformed display geometry, original appearance and canonical guards remain. Focused source/synthetic-DOM evidence only; native and release acceptance remain deferred.

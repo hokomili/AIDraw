@@ -136,7 +136,7 @@ export function BitmapGlyphSheetMapperDialog({
         <footer className="modal-footer">
           {onManageFonts && <button type="button" className="secondary-modal-button" onClick={() => close(true)}>Manage fonts</button>}
           <button type="button" className="secondary-modal-button" onClick={() => close()}>Cancel</button>
-          <button type="submit" className="primary-modal-button" disabled={busy || !result.mapping}>{busy ? 'Mapping…' : result.mapping ? `Map ${result.mapping.characterCount} glyphs` : 'Map glyph sheet'}</button>
+          <button type="submit" className="primary-modal-button" aria-disabled={busy || !result.mapping}>{busy ? 'Mapping…' : result.mapping ? `Map ${result.mapping.characterCount} glyphs` : 'Map glyph sheet'}</button>
         </footer>
       </form>
     </EditorDialog>
