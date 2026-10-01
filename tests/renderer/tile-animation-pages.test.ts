@@ -51,7 +51,7 @@ function fixture(count = 130) {
     const frameList = elements.find((entry) => entry.props.className === 'tile-animation-frame-list')!;
     if (frameList.props.ref) frameList.props.ref.current = list;
     flush(managerScope);
-    return { cards, button: (label: string) => elements.find((entry) => entry.props['aria-label'] === label)!.props,
+    return { cards, pages: elements.find((entry) => entry.props['aria-label'] === 'Tile animation pages'), button: (label: string) => elements.find((entry) => entry.props['aria-label'] === label)!.props,
       warning: elements.find((entry) => entry.props.role === 'alert')?.props.children,
       field: (index: number, title: string) => descendants(cards.find((card) => Number(card.key) === index)).find((entry) => entry.props.title === title && typeof entry.type === 'function')! };
   };
@@ -59,6 +59,27 @@ function fixture(count = 130) {
 }
 
 describe('tile-animation frame pages', () => {
+  it.each(['focus', 'navigation'])('retains used page controls after shrink through %s', (use) => {
+    const f = fixture(65); let view = f.view(); if (use === 'focus') view.pages?.props.onFocus?.(); else view.button('Next tile animation page').onClick();
+    f.props.animation = f.props.animation.slice(0, 64); view = f.view(); expect(view.pages).toBeDefined(); expect(view.cards).toHaveLength(64); expect(view.cards[0].key).toBe('0');
+    for (const action of ['First', 'Previous', 'Next', 'Last']) expect(view.button(`${action} tile animation page`)['aria-disabled']).toBe(true);
+    f.props.animation = []; view = f.view(); expect(view.pages).toBeDefined(); expect(view.cards).toHaveLength(0);
+    expect(descendants(view.pages).find((entry) => entry.type === 'small')!.props.children.join('')).toBe('Frames 0–0 of 0'); expect(f.onChange).not.toHaveBeenCalled();
+  });
+
+  it.each([0, 1, 64])('keeps unused small animation %s free of page controls', (count) => {
+    const f = fixture(count); expect(f.view().pages).toBeUndefined(); expect(f.onChange).not.toHaveBeenCalled();
+  });
+
+  it.each(['source refresh', 'unmount'])('ignores retired page focus after %s', (change) => {
+    const f = fixture(65); const original = f.view(); if (change === 'source refresh') { f.props.animation = [...f.props.animation]; f.view(); } else f.managerScope.cleanups.forEach((cleanup) => cleanup());
+    original.pages?.props.onFocus?.(); f.props.animation = f.props.animation.slice(0, 64); expect(f.view().pages).toBeUndefined(); expect(f.onChange).not.toHaveBeenCalled();
+  });
+
+  it('resets retained pages for a new manager scope', () => {
+    const first = fixture(65); first.view().pages?.props.onFocus?.(); const next = fixture(64); expect(next.view().pages).toBeUndefined(); expect(next.onChange).not.toHaveBeenCalled();
+  });
+
   it.each(['Duration (ms)', 'Tile ID', 'Existing collection tile ID'])('keeps the %s input available through pending confirmation and retry', async (title) => {
     const f = fixture(); const fieldScope = scope();
     if (title === 'Existing collection tile ID') f.props.availableTileIds = Array.from({ length: 130 }, (_, id) => id);

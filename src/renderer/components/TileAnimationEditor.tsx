@@ -151,6 +151,7 @@ export function TileAnimationFrameManager({
   const frameList = useRef<HTMLDivElement>(null);
   const draftReaders = useRef(new Map<string, () => boolean>());
   const [requestedPageStart, setPageStart] = useState(0);
+  const [pagesUsed, setPagesUsed] = useState(false);
   const [pageWarning, setPageWarning] = useState<string>();
   const lastPageStart = Math.max(0, Math.floor((animation.length - 1) / MAX_VISIBLE_TILE_ANIMATION_FRAMES) * MAX_VISIBLE_TILE_ANIMATION_FRAMES);
   const pageStart = Math.min(requestedPageStart, lastPageStart);
@@ -188,7 +189,7 @@ export function TileAnimationFrameManager({
   };
   const changePage = (next: number) => {
     if (!isCurrent() || pending || !canNavigate() || next < 0 || next > lastPageStart || next === pageStart || !fieldsAreClear()) return;
-    moveFocus.current = undefined; setPageStart(next);
+    moveFocus.current = undefined; setPagesUsed(true); setPageStart(next);
   };
   const addFrame = () => {
     if (!isCurrent() || pending || !canNavigate() || !fieldsAreClear()) return;
@@ -243,8 +244,8 @@ export function TileAnimationFrameManager({
       </div>
       {preview}
       {error && <p className="entry-dialog-error" role="alert">{error}</p>}
-      {animation.length > MAX_VISIBLE_TILE_ANIMATION_FRAMES && <div className="tile-animation-pages" role="group" aria-label="Tile animation pages">
-        <small>Frames {pageStart + 1}–{pageStart + visibleFrames.length} of {animation.length}</small>
+      {(animation.length > MAX_VISIBLE_TILE_ANIMATION_FRAMES || pagesUsed) && <div className="tile-animation-pages" role="group" aria-label="Tile animation pages" onFocus={() => { if (isCurrent()) setPagesUsed(true); }}>
+        <small>Frames {visibleFrames.length ? pageStart + 1 : 0}–{pageStart + visibleFrames.length} of {animation.length}</small>
         <span><button type="button" aria-label="First tile animation page" aria-disabled={pending || pageStart === 0} onClick={() => changePage(0)}>First</button>
         <button type="button" aria-label="Previous tile animation page" aria-disabled={pending || pageStart === 0} onClick={() => changePage(pageStart - MAX_VISIBLE_TILE_ANIMATION_FRAMES)}>Previous</button>
         <button type="button" aria-label="Next tile animation page" aria-disabled={pending || pageStart === lastPageStart} onClick={() => changePage(pageStart + MAX_VISIBLE_TILE_ANIMATION_FRAMES)}>Next</button>
