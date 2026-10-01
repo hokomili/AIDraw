@@ -66,7 +66,7 @@ describe('stamp library dialog', () => {
     expect(dialogSource).toContain('const applied = await onApply(plan)');
     expect(dialogSource).toContain('if (!active.current) return');
     expect(dialogSource).toContain('if (applied) close()');
-    expect(canvasSource).toContain('applied && current(true) && stampLibraryOpeningRef.current === opening');
+    expect(canvasSource).toContain('if (applied && choiceCurrent)');
     expect(canvasSource).toContain('return applied');
     expect(canvasSource).toContain('key={stampCaptureOpen}'); expect(canvasSource).toContain('key={stampLibraryOpen}');
     expect(canvasSource).toContain('intent === stampChoiceIntent.current && selectionActionCurrent(action, committed)');

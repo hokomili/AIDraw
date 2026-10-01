@@ -4,6 +4,8 @@ All notable AIDraw changes are recorded here. The project follows Semantic Versi
 
 ## [Unreleased]
 
+Stamp-library imports now serialize retained parent submissions, refuse mismatched reviewed source plans and remember document/asset/tool/entity departures before completion. Retired Close callbacks preserve successor dialogs, and automatic stamp selection yields to newer choices. All 67 focused checks (28 new) and 30 actual full-canvas source-DOM cases pass; the existing selection already handles reply-first publication and remains unchanged. Native/package acceptance remains deferred.
+
 Stamp-library Preview and Apply retain keyboard focus while unavailable or pending on sprite and tile-map surfaces. Preview reads the latest nonblank draft before parsing; existing frozen-plan, document/revision, pending and opening guards still control every transaction. All 31 focused checks (11 new) and 56 actual PixelCanvas/import-dialog source-DOM cases pass with exact palette/stamp/project content and unchanged comparable action appearance. Native/package acceptance remains deferred.
 
 - An accepted brush-library import waits for its exact recipe in the live store and React table before selecting it. Newer brush choices/openings, document visits and later recipe removal/editing retire the deferred choice.

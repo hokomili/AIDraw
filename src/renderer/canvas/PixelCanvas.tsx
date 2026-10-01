@@ -320,6 +320,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const setActiveStampId = (id: string | undefined) => setStampChoice(id === undefined ? undefined : { kind: 'saved', id });
   const [stampCaptureOpen, setStampCaptureOpen, stampCaptureOpeningRef] = usePointerState<string | undefined>(undefined);
   const [stampLibraryOpen, setStampLibraryOpen, stampLibraryOpeningRef] = usePointerState<string | undefined>(undefined);
+  const stampLibraryImportPendingRef = useRef<string | undefined>(undefined);
   const [tileStampPreview, setTileStampPreview, tileStampPreviewRef] = usePointerState<Array<PixelPoint & { gid: number }>>([]);
   const [tileStampChoice, updateTileStampChoice] = useState<ReusableStampChoice>();
   const setTileStampChoice = (choice: ReusableStampChoice) => { stampChoiceIntent.current += 1; updateTileStampChoice(choice); };
@@ -2710,22 +2711,35 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         map={tilemap}
         onApply={async (plan) => {
           const opening = stampLibraryOpen;
+          if (!opening || stampLibraryOpeningRef.current !== opening || stampLibraryImportPendingRef.current === opening
+            || plan.expectedDocumentId !== document.id || plan.expectedDocumentRevision !== document.revision
+            || plan.kind !== (tilemap ? 'tile' : 'pixel') || (plan.expectedMapId && plan.expectedMapId !== tilemap?.id)) return false;
           const current = beginStampAction();
-          if (!opening || stampLibraryOpeningRef.current !== opening || !current()) return false;
-          const applied = await applyToActiveDocument(
-            `Import reusable ${plan.kind} stamp library`,
-            plan.operations,
-            plan.expectedDocumentId,
-            plan.expectedDocumentRevision,
-          );
-          if (applied && current(true) && stampLibraryOpeningRef.current === opening) {
-            const activeId = plan.importedIds.at(-1);
-            if (plan.kind === 'pixel') setActiveStampId(activeId);
-            else setActiveTileStampId(activeId);
+          if (!current()) return false;
+          stampLibraryImportPendingRef.current = opening;
+          let choiceCurrent = true;
+          const observe = () => { if (!current(true) || stampLibraryOpeningRef.current !== opening) choiceCurrent = false; };
+          const stopObserving = useEditorStore.subscribe(observe);
+          try {
+            const applied = await applyToActiveDocument(
+              `Import reusable ${plan.kind} stamp library`,
+              plan.operations,
+              plan.expectedDocumentId,
+              plan.expectedDocumentRevision,
+            );
+            observe();
+            if (applied && choiceCurrent) {
+              const activeId = plan.importedIds.at(-1);
+              if (plan.kind === 'pixel') setActiveStampId(activeId);
+              else setActiveTileStampId(activeId);
+            }
+            return applied;
+          } finally {
+            stopObserving();
+            if (stampLibraryImportPendingRef.current === opening) stampLibraryImportPendingRef.current = undefined;
           }
-          return applied;
         }}
-        onClose={() => setStampLibraryOpen(undefined)}
+        onClose={() => { if (stampLibraryOpeningRef.current === stampLibraryOpen) setStampLibraryOpen(undefined); }}
       />}
       {selectionScaleOpen && <EntryDialog
         key={selectionScaleOpen.id}
