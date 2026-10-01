@@ -53,7 +53,7 @@ export function EditorDialog({
   }, [onClose]);
 
   return (
-    <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) { event.preventDefault(); onClose(); } }}>
       <section ref={surfaceRef} className={`modal-surface editor-entry-dialog ${className}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className="modal-header">
           <div><strong id={titleId}>{title}</strong>{description && <p>{description}</p>}</div>

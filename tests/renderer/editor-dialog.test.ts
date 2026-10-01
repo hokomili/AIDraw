@@ -99,3 +99,19 @@ describe('editor dialog modified keyboard ownership', () => {
     const escape = key('Escape'); const stop = vi.spyOn(escape, 'stopPropagation'); target.dispatchEvent(escape); expect(onClose).toHaveBeenCalledOnce(); expect(stop).toHaveBeenCalledOnce();
   });
 });
+
+describe('editor dialog backdrop focus ownership', () => {
+  it('prevents the backdrop default before closing so it cannot blur restored focus', () => {
+    vi.stubGlobal('window', new EventTarget()); vi.stubGlobal('document', { activeElement: null });
+    const event = { target: {}, currentTarget: {} as object, preventDefault: vi.fn() }; event.target = event.currentTarget;
+    const onClose = vi.fn(() => { expect(event.preventDefault).toHaveBeenCalledOnce(); });
+    const view = EditorDialog({ title: 'Owned backdrop', onClose, children: null }); view.props.onMouseDown(event);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+  it('leaves native field and label mouse actions inside the dialog untouched', () => {
+    vi.stubGlobal('window', new EventTarget()); vi.stubGlobal('document', { activeElement: null });
+    const onClose = vi.fn(), event = { target: {}, currentTarget: {}, preventDefault: vi.fn() };
+    const view = EditorDialog({ title: 'Owned backdrop', onClose, children: null }); view.props.onMouseDown(event);
+    expect(onClose).not.toHaveBeenCalled(); expect(event.preventDefault).not.toHaveBeenCalled();
+  });
+});

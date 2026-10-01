@@ -27,12 +27,15 @@ const change = (value: string) => ({ target: { value } });
 function fixture() {
   let resolve!: (value: { cancelled?: boolean; items: [] }) => void; const batchExportDocuments = vi.fn(() => new Promise<{ cancelled?: boolean; items: [] }>((done) => { resolve = done; })); const onClose = vi.fn();
   const props = { documentCount: 2, onClose };
-  const panel = runInNewContext(ts.transpileModule(`(${component.getText(parsed)})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { React: { createElement }, useState, useRef, useEffect, useLayoutEffect, usePointerState, EditorDialog: 'dialog', BatchResultDialog: 'result', Download: 'icon', window: { aidraw: { batchExportDocuments } } });
-  const render = () => { hooks.cursor = 0; const elements = descendants(panel(props));
+  class FixtureElement {}
+  const opener = new FixtureElement(); const document = { activeElement: opener };
+  const panel = runInNewContext(ts.transpileModule(`(${component.getText(parsed)})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { React: { createElement }, useState, useRef, useEffect, useLayoutEffect, usePointerState, document, HTMLElement: FixtureElement, EditorDialog: 'dialog', BatchResultDialog: 'result', Download: 'icon', window: { aidraw: { batchExportDocuments } } });
+  const surface = () => { hooks.cursor = 0; return panel(props); };
+  const render = () => { const elements = descendants(surface());
     const input = (label: string) => descendants(elements.find((element) => element.type === 'label' && descendants(element).some((child) => child.type === 'span' && child.props.children === label))).find((element) => element.type === 'input' || element.type === 'select')!.props;
     return { input, submit: elements.find((entry) => entry.type === 'button' && entry.props.className === 'primary-modal-button')!.props, close: elements.find((entry) => entry.type === 'button' && entry.props.className === 'secondary-modal-button')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
   };
-  return { props, render, batchExportDocuments, onClose, resolve: (value: { cancelled?: boolean; items: [] }) => resolve(value) };
+  return { props, render, surface, opener, document, batchExportDocuments, onClose, resolve: (value: { cancelled?: boolean; items: [] }) => resolve(value) };
 }
 
 describe('batch export current settings', () => {
@@ -88,5 +91,21 @@ describe('batch export guarded keyboard availability and current view', () => {
   it('retires form submission and settings after results arrive', async () => {
     const f = fixture(), old = f.render(); old.submit.onClick(); f.resolve({ items: [] }); await flush(); const writes = hooks.writes;
     old.submit.onClick(); old.input('Format').onChange(change('gif')); expect(f.batchExportDocuments).toHaveBeenCalledOnce(); expect(hooks.writes).toBe(writes);
+  });
+});
+
+describe('batch export result focus ownership', () => {
+  it('preserves the original opening fallback through form updates and result replacement', async () => {
+    const f = fixture(); const opening = f.surface().props.returnFocusRef;
+    expect(opening?.current).toBe(f.opener); f.document.activeElement = {}; f.render();
+    expect(f.surface().props.returnFocusRef).toBe(opening); f.render().submit.onClick(); f.resolve({ items: [] }); await flush();
+    const result = f.surface(); expect(result.type).toBe('result'); expect(result.props.returnFocusRef).toBe(opening); expect(opening.current).toBe(f.opener);
+    result.props.onClose(); result.props.onClose(); expect(f.onClose).toHaveBeenCalledOnce();
+  });
+  it('passes the original opening fallback to the existing result dialog focus owner', () => {
+    const resultComponent = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'BatchResultDialog')!;
+    const panel = runInNewContext(ts.transpileModule(`(${resultComponent.getText(parsed)})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { React: { createElement }, EditorDialog: 'dialog' });
+    const fallback = { current: {} }; const result = panel({ title: 'Batch export complete', result: { items: [] }, onClose: vi.fn(), returnFocusRef: fallback });
+    expect(result.props.returnFocusRef).toBe(fallback);
   });
 });
