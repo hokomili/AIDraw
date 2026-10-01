@@ -361,6 +361,10 @@ const scenarios = {
     const { document, tileset } = atlasAnimationFixture();
     return { document, operation: { kind: 'pixel.tileset.animation.replace', tilesetId: tileset.id, tileId: 0, animation: [{ tileId: 1, durationMs: 250 }], expectedRevision: tileset.revision } };
   },
+  'pixel.tileset.tile.metadata.replace': () => {
+    const { document, tileset } = atlasAnimationFixture();
+    return { document, operation: { kind: 'pixel.tileset.tile.metadata.replace', tilesetId: tileset.id, tileId: 0, changes: { probability: 0.25, properties: { enabled: false, numericText: '00123' } }, expectedRevision: tileset.revision } };
+  },
   'pixel.asset.add': () => ({ document: createPixelDocument('project'), operation: { kind: 'pixel.asset.add', asset: createPixelTilemap('Added map'), index: 0 } }),
   'pixel.asset.replace': () => {
     const { document, sprite } = spriteDocument();

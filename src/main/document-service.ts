@@ -1141,7 +1141,7 @@ export class DocumentService extends EventEmitter {
   }
 
   private operationTouchesLock(operation: CanvasOperation, lock: HumanLock): boolean {
-    if (operation.kind === 'pixel.tileset.animation.replace' && (lock.objectIds?.includes(operation.tilesetId) || lock.region?.assetId === operation.tilesetId)) return true;
+    if ((operation.kind === 'pixel.tileset.animation.replace' || operation.kind === 'pixel.tileset.tile.metadata.replace') && (lock.objectIds?.includes(operation.tilesetId) || lock.region?.assetId === operation.tilesetId)) return true;
     if (operation.kind === 'pixel.cels.content.replace') {
       if (lock.objectIds?.includes(operation.spriteId) || lock.region?.assetId === operation.spriteId) return true;
       const document = this.documents.get(lock.documentId); const sprite = document?.kind === 'pixel' && Object.hasOwn(document.pixelAssets, operation.spriteId) ? document.pixelAssets[operation.spriteId] : undefined;

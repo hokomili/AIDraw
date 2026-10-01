@@ -1,5 +1,7 @@
 # AIDraw
 
+Painting probability, tile properties, variant groups and collision edits on existing atlas tiles use compact metadata transactions, preserving animation, source artwork and sibling tiles through Undo/Redo.
+
 Existing atlas-tile animations use compact transactions for Add, timing, tile ID, Move and Delete, preserving sibling metadata and source artwork through Undo/Redo without resending the atlas.
 
 Map orientation and finite/infinite mode changes use compact transactions, retaining exact chunk and object coordinates through both transitions and Undo/Redo.

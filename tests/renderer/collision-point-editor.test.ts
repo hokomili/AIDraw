@@ -1,3 +1,4 @@
+import { tilesetTileMetadataReplacementOperation } from '../../src/common/tileset-tile-metadata-replacement';
 import type { ReactElement } from 'react';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -7,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CollisionPointEditor } from '../../src/renderer/components/CollisionPointEditor';
 import { imageCollectionAuthoringGuardError, imageCollectionSourceDependencyGuards, replaceImageCollectionTileMetadata } from '../../src/common/image-collection-authoring';
 import { mapObjectLayerWriteError } from '../../src/renderer/map-object-editing';
+import { mapObjectReplacementOperation } from '../../src/common/map-object-replacement';
 
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[], writes: 0 }));
 vi.mock('react', async (original) => ({ ...await original<typeof import('react')>(),
@@ -176,7 +178,7 @@ describe('collision point canonical callback', () => {
       const transaction = core.CanvasTransactionSchema.parse({ id: core.createId('tx'), clientOperationId: core.createId('op'), documentId, expectedDocumentRevision, actor: core.HUMAN_ACTOR, label, createdAt: core.nowIso(), operations });
       result = core.applyTransaction(live, transaction); live = result.document as core.PixelDocument; core.migrateDocument(live); return true;
     });
-    const context: Record<string, unknown> = { imageCollection: collection, tileset, document, selectedTile: tileset.tiles[0], effectiveSelectedTileId: 0, structuredClone, apply, replaceImageCollectionTileMetadata, imageCollectionAuthoringGuardError, imageCollectionSourceDependencyGuards, useEditorStore: { getState: () => ({ snapshot: { activeDocument: live } }) }, notify: vi.fn() };
+    const context: Record<string, unknown> = { imageCollection: collection, tileset, document, selectedTile: tileset.tiles[0], effectiveSelectedTileId: 0, structuredClone, apply, tilesetTileMetadataReplacementOperation, replaceImageCollectionTileMetadata, imageCollectionAuthoringGuardError, imageCollectionSourceDependencyGuards, useEditorStore: { getState: () => ({ snapshot: { activeDocument: live } }) }, notify: vi.fn() };
     context.replace = bindAction('replace', context); context.updateTile = bindAction('updateTile', context); f.props.onChange = bindAction('onChange', context);
     const before = structuredClone(document);
     if (mode.endsWith('coordinates')) { f.render().inputs[0].onChange({ currentTarget: { value: '-1.125' } }); f.render().inputs[1].onChange({ currentTarget: { value: '2.75' } }); f.render().keyboard(key('Enter')); }
@@ -212,7 +214,7 @@ function mapFixture() {
     result = core.applyTransaction(live, core.CanvasTransactionSchema.parse({ id: core.createId('tx'), clientOperationId: core.createId('op'), documentId, expectedDocumentRevision, actor: core.HUMAN_ACTOR, label, createdAt: core.nowIso(), operations }));
     live = result.document as core.PixelDocument; core.migrateDocument(live); return true;
   });
-  const context: Record<string, unknown> = { document, asset: map, selectedLayer: layer, structuredClone, apply, mapObjectLayerWriteError, notify: vi.fn(), useEditorStore: { getState: () => ({ snapshot: { activeDocument: live } }) } };
+  const context: Record<string, unknown> = { document, asset: map, selectedLayer: layer, structuredClone, apply, mapObjectLayerWriteError, mapObjectReplacementOperation, notify: vi.fn(), useEditorStore: { getState: () => ({ snapshot: { activeDocument: live } }) } };
   for (const name of ['updateAsset', 'updateLayer', 'onChange']) {
     expect(mapActions.has(name)).toBe(true);
     context[name] = runInNewContext(ts.transpileModule(`(${mapActions.get(name)})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, context);

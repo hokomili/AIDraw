@@ -52,6 +52,7 @@ const OperationKindSchema = z.enum([
   'pixel.tilemap.geometry.replace',
   'pixel.tilemap.mode.replace',
   'pixel.tileset.animation.replace',
+  'pixel.tileset.tile.metadata.replace',
   'pixel.cels.content.replace',
   'pixel.frames.timing.replace',
   'pixel.frame.delete',
@@ -930,6 +931,8 @@ const TileDefinitionInputSchema = z.object({
   collisions: CollisionShapesInputSchema,
   properties: PropertiesInputSchema,
 }).strict();
+export const PixelTilesetTileMetadataChangesInputSchema = TileDefinitionInputSchema.pick({ probability: true, properties: true, collisions: true }).partial().strict()
+  .refine(changes => Object.keys(changes).length > 0 && Object.values(changes).every(value => value !== undefined), 'Supply one or more defined tile metadata fields').meta({ minProperties: 1 });
 const WangColorInputSchema = z.object({
   id: FiniteNumberSchema.int().min(1).max(255),
   name: z.string().trim().min(1).max(100),
@@ -1232,6 +1235,7 @@ const TargetedOperationSchemas: Record<z.infer<typeof OperationKindSchema>, z.Zo
   'pixel.tilemap.geometry.replace': z.object({ kind: z.literal('pixel.tilemap.geometry.replace'), mapId: IdSchema, changes: PixelTilemapGeometryChangesInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.tilemap.mode.replace': z.object({ kind: z.literal('pixel.tilemap.mode.replace'), mapId: IdSchema, mode: PixelTilemapModeInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.tileset.animation.replace': z.object({ kind: z.literal('pixel.tileset.animation.replace'), tilesetId: IdSchema, tileId: FiniteNumberSchema.int().nonnegative(), animation: AtlasTileAnimationInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
+  'pixel.tileset.tile.metadata.replace': z.object({ kind: z.literal('pixel.tileset.tile.metadata.replace'), tilesetId: IdSchema, tileId: FiniteNumberSchema.int().nonnegative(), changes: PixelTilesetTileMetadataChangesInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.cels.content.replace': z.object({ kind: z.literal('pixel.cels.content.replace'), spriteId: IdSchema, cels: PixelCelContentsInputSchema, expectedRevision: z.number().int().nonnegative() }).strict(),
   'pixel.frames.timing.replace': z.object({
     kind: z.literal('pixel.frames.timing.replace'),

@@ -270,6 +270,7 @@ import { mapPropertyReplacementOperation } from "../common/map-property-replacem
 import { mapGeometryReplacementOperation } from "../common/map-geometry-replacement";
 import { mapModeReplacementOperation } from "../common/map-mode-replacement";
 import { tilesetAnimationReplacementOperation } from "../common/tileset-animation-replacement";
+import { tilesetTileMetadataReplacementOperation } from "../common/tileset-tile-metadata-replacement";
 import { MapObjectTypeSelect } from "./components/MapObjectTypeSelect";
 import {
   MAX_INSPECTOR_EXPANDED_WIDTH,
@@ -4800,6 +4801,10 @@ function TilesetPanel({
     const animation = patch.animation;
     if (!imageCollection && animation !== undefined && Object.keys(patch).length === 1) {
       const commit = () => apply(label, [tilesetAnimationReplacementOperation(tileset, selectedTile, animation)], document.id, document.revision);
+      return onConfirmed ? runTilesetAction(commit, onConfirmed) : commit();
+    }
+    if (!imageCollection && Object.keys(patch).length > 0 && Object.keys(patch).every(key => key === "probability" || key === "properties" || key === "collisions")) {
+      const commit = () => apply(label, [tilesetTileMetadataReplacementOperation(tileset, selectedTile, patch)], document.id, document.revision);
       return onConfirmed ? runTilesetAction(commit, onConfirmed) : commit();
     }
     const next = imageCollection

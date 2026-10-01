@@ -1,3 +1,4 @@
+import { tilesetTileMetadataReplacementOperation } from '../../src/common/tileset-tile-metadata-replacement';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
@@ -36,7 +37,7 @@ function fixture(imageCollection: boolean, route: typeof routes[number]) {
   let resolve!: (value: boolean) => void;
   const listeners = new Set<() => void>(); const lifetime = { mounted: true, pending: false, choice: 0, retire: undefined as (() => void) | undefined };
   const context: Record<string, any> = {
-    ...authoring, upsertWangSet, deleteWangSet, planImageCollectionWangMutation, createId, structuredClone, Error,
+    ...authoring, tilesetTileMetadataReplacementOperation, upsertWangSet, deleteWangSet, planImageCollectionWangMutation, createId, structuredClone, Error,
     document, tileset, imageCollection, effectiveSelectedTileId: 0, selectedTile: tileset.tiles[0], collisionType: 'rectangle', selectedSource: undefined,
     selectedCollisionIds: ['a', 'b'], activeWangSet: tileset.wangSets[0], tilesetActionLifetime: { current: lifetime }, notify: vi.fn(), setTilesetActionPending: vi.fn(),
     updateSelectedCollisionIds: vi.fn(), updateSelectedWangSetId: vi.fn(),
