@@ -159,7 +159,7 @@ describe('weighted tile-variant presentation', () => {
     expect(parseTileVariantSeedDraft('-27.9')).toBe(-27);
     expect(parseTileVariantSeedDraft('')).toBe(0);
     const group = 'Long signed-seed terrain group with complete visible meaning';
-    const markup = renderToStaticMarkup(createElement(TileVariantSeedControl, { group, candidateCount: 12, seed: -2_147_483_648, onSeedBlur: () => true, onNewStroke: () => true }));
+    const markup = renderToStaticMarkup(createElement(TileVariantSeedControl, { group, candidateCount: 12, sourceRevision: 0, seed: -2_147_483_648, onSeedBlur: () => true, onNewStroke: () => true }));
     expect(markup).toContain(`aria-label="Signed tile variant seed for group ${group}"`);
     expect(markup).toContain('value="-2147483648"');
     expect(markup).toContain(`aria-label="Start a new weighted tile variant stroke for group ${group}"`);

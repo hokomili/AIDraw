@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+October 2 source checkpoint: confirmed weighted tile seed requests wait for current-map adoption before the next action. All 31 qualified source checks (five new) and 24 actual PixelCanvas/renderer cases pass, including a newer revision restoring the original seed and explicit retry. Feature statuses and native acceptance remain deferred. [Evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#weighted-tile-seed-source-adoption).
+
 October 2 source checkpoint: weighted tile New Stroke retains keyboard focus while pending or a refused field draft remains. All 26 existing focused checks and 36 actual PixelCanvas browser cases pass; 64 button pairs retain size/style. Feature statuses and native acceptance remain deferred. [Evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#weighted-tile-new-stroke-pending-focus).
 
 October 2 source checkpoint: palette Previous/Next keep keyboard focus at navigation boundaries with transparent/high-index/minimum/full-palette rules preserved. All 50 focused source checks and 50 actual toolbar/store cases pass; 192 paired buttons retain size/style. Feature statuses and native acceptance remain deferred. [Evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-previous-and-next-keyboard-boundaries).

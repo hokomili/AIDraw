@@ -1,5 +1,7 @@
 # Changelog
 
+Weighted tile seed controls now wait for a confirmed seed change to appear in the current map before admitting another action. This avoids stale-revision errors when a success reply arrives first; a newer map revision releases the lane even if the seed returns to its original value. All 31 qualified focused checks (five new) and 24 actual PixelCanvas/renderer browser cases pass.
+
 Weighted tile New Stroke now retains keyboard focus while a seed change is pending or a refused field draft remains. Existing synchronous request/draft/lifetime guards still admit every change; unavailable styling stays. All 26 existing focused checks and 36 actual PixelCanvas browser cases pass, with 64 paired buttons retaining size/style. Native acceptance remains deferred.
 
 All notable AIDraw changes are recorded here. The project follows Semantic Versioning; prerelease versions remain explicitly pre-v1 until every release gate in the feature tracker is satisfied.

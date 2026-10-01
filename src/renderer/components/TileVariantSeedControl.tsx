@@ -5,22 +5,41 @@ import { Dices } from 'lucide-react';
 
 import { parseTileVariantSeedDraft } from '../tile-variant-seed';
 
-export function TileVariantSeedControl({ group, candidateCount, seed, onSeedBlur, onNewStroke }: {
+export function TileVariantSeedControl({ group, candidateCount, seed, sourceRevision, onSeedBlur, onNewStroke }: {
   group: string;
   candidateCount: number;
   seed: number;
+  sourceRevision: number;
   onSeedBlur: FieldCommit<number>;
   onNewStroke: () => ReturnType<FieldCommit<number>>;
 }) {
   const [busy, setBusy, busyRef] = usePointerState(false);
   const [error, setError] = useState<string>();
   const active = useRef(true);
-  useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const source = useRef({ seed, revision: sourceRevision });
+  const awaitingSource = useRef<typeof source.current | undefined>(undefined);
+  useLayoutEffect(() => { active.current = true; return () => { active.current = false; awaitingSource.current = undefined; }; }, []);
+  useLayoutEffect(() => {
+    source.current = { seed, revision: sourceRevision };
+    const waiting = awaitingSource.current;
+    if (waiting && (waiting.seed !== seed || waiting.revision !== sourceRevision)) {
+      awaitingSource.current = undefined;
+      if (active.current) setBusy(false);
+    }
+  }, [seed, sourceRevision, setBusy]);
   const run = async (commit: () => ReturnType<FieldCommit<number>>) => {
     if (!active.current || busyRef.current) return false;
+    const original = source.current;
+    let confirmed = false;
     setBusy(true); setError(undefined);
-    try { return Boolean(await commit()); }
-    finally { if (active.current) setBusy(false); }
+    try { confirmed = Boolean(await commit()); return confirmed; }
+    finally {
+      if (active.current) {
+        // A committed reply can precede publication of the map used by the next action.
+        if (confirmed && source.current.seed === original.seed && source.current.revision === original.revision) awaitingSource.current = original;
+        else { awaitingSource.current = undefined; setBusy(false); }
+      }
+    }
   };
   const field = useConfirmedFieldDraft(seed, (raw) => ({ value: parseTileVariantSeedDraft(raw) }), (value) => run(() => onSeedBlur(value)));
   const newStroke = async () => {
