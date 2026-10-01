@@ -912,6 +912,7 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .variant-seed-control .variant-seed-field { min-width: 0; display: grid; align-items: stretch; gap: 3px; }
 .variant-seed-control input { width: 100%; min-width: 0; height: var(--ui-hit-secondary); padding: 0 7px; border: 1px solid var(--border); border-radius: 7px; background: #fff; color: var(--ink); font-size: var(--ui-type-label); font-variant-numeric: tabular-nums; }
 .variant-seed-control button { min-width: 0; min-height: var(--ui-hit-secondary); height: auto; padding: 5px 7px; display: grid; grid-template-columns: var(--ui-icon-secondary) minmax(0, 1fr); align-items: center; gap: 5px; border-radius: 7px; background: var(--teal-soft); color: #267f79; text-align: left; cursor: pointer; }
+.variant-seed-control button[aria-disabled="true"] { opacity: .35; cursor: default; }
 .variant-seed-control button:focus-visible, .variant-seed-control input:focus-visible { outline: 2px solid #6948d2; outline-offset: 1px; }
 .variant-seed-control button > svg { width: var(--ui-icon-secondary); height: var(--ui-icon-secondary); }
 .variant-seed-control button > span, .variant-seed-control button strong, .variant-seed-control button small { min-width: 0; display: block; white-space: normal; overflow-wrap: anywhere; }

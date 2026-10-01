@@ -46,7 +46,7 @@ export function TileVariantSeedControl({ group, candidateCount, seed, onSeedBlur
         onBlur={() => { if (active.current && !busyRef.current) field.input.onBlur(); }}
         onKeyDown={(event) => { if (active.current && !busyRef.current) field.input.onKeyDown(event); }} />
     </label>
-    <button type="button" disabled={busy || field.hasDraft} onClick={() => void newStroke()} aria-label={`Start a new weighted tile variant stroke for group ${group}`} title="Persist the deterministic next seed for subsequent variant strokes; existing painted tiles do not change">
+    <button type="button" aria-disabled={busy || field.hasDraft} onClick={() => void newStroke()} aria-label={`Start a new weighted tile variant stroke for group ${group}`} title="Persist the deterministic next seed for subsequent variant strokes; existing painted tiles do not change">
       <Dices aria-hidden="true" />
       <span><strong>New stroke</strong><small>Advance seed only</small></span>
     </button>

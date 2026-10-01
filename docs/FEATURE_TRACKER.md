@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+October 2 source checkpoint: weighted tile New Stroke retains keyboard focus while pending or a refused field draft remains. All 26 existing focused checks and 36 actual PixelCanvas browser cases pass; 64 button pairs retain size/style. Feature statuses and native acceptance remain deferred. [Evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#weighted-tile-new-stroke-pending-focus).
+
 October 2 source checkpoint: palette Previous/Next keep keyboard focus at navigation boundaries with transparent/high-index/minimum/full-palette rules preserved. All 50 focused source checks and 50 actual toolbar/store cases pass; 192 paired buttons retain size/style. Feature statuses and native acceptance remain deferred. [Evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-previous-and-next-keyboard-boundaries).
 
 October 2 source checkpoint: Center both axes keeps keyboard focus after centering and remains reachable while unavailable. All 23 focused source checks and 32 actual-panel browser cases pass; 72 button pairs preserve size/style. Feature statuses and native acceptance remain deferred. [Evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#symmetry-center-keyboard-focus).

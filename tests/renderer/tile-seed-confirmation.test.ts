@@ -30,13 +30,13 @@ describe('tile variant seed confirmation', () => {
     const f = fixture(); const oldButton = f.render().button; f.change('-27.9'); const input = f.render().input;
     input.onBlur({ target: { value: '-27.9' } }); input.onBlur({ target: { value: '-27.9' } }); oldButton.onClick();
     expect(f.original).toHaveBeenCalledExactlyOnceWith(-27); expect(f.onNewStroke).not.toHaveBeenCalled(); expect(f.render().input.readOnly).toBe(true); expect(f.render().input.value).toBe('-27.9');
-    f.resolve(false); await flush(); expect(f.render().error).toMatch(/not applied/); expect(f.render().button.disabled).toBe(true); expect(f.render().input.value).toBe('-27.9');
+    f.resolve(false); await flush(); expect(f.render().error).toMatch(/not applied/); expect(f.render().button['aria-disabled']).toBe(true); expect(f.render().input.value).toBe('-27.9');
   });
 
   it('retains the original source through refresh, then Escape deliberately resets to the current seed', async () => {
     const f = fixture(); f.change('-27.9'); f.refresh(); f.render().input.onBlur({ target: { value: '-27.9' } });
     expect(f.original).toHaveBeenCalledExactlyOnceWith(-27); expect(f.newer).not.toHaveBeenCalled(); f.resolve(false); await flush();
-    f.render().input.onKeyDown(key('Escape')); expect(f.render().input.value).toBe(19); expect(f.render().button.disabled).toBe(false);
+    f.render().input.onKeyDown(key('Escape')); expect(f.render().input.value).toBe(19); expect(f.render().button['aria-disabled']).toBe(false);
   });
 
   it('serializes New stroke and holds draft input while pending, then retires unmounted completion', async () => {
@@ -47,14 +47,14 @@ describe('tile variant seed confirmation', () => {
 
   it('contains uncertain New stroke results and requires another explicit action', async () => {
     const f = fixture(); f.onNewStroke.mockRejectedValueOnce(new Error('Reply missing')); f.render().button.onClick(); await flush();
-    expect(f.render().error).toMatch(/could not be confirmed/); expect(f.onNewStroke).toHaveBeenCalledOnce(); expect(f.render().button.disabled).toBe(false);
+    expect(f.render().error).toMatch(/could not be confirmed/); expect(f.onNewStroke).toHaveBeenCalledOnce(); expect(f.render().button['aria-disabled']).toBe(false);
     f.render().button.onClick(); f.resolve(false); await flush(); expect(f.render().error).toMatch(/not applied/); expect(f.onNewStroke).toHaveBeenCalledTimes(2);
   });
 
   it('confirms Enter with truncation and keeps normalized no-ops out of history', async () => {
-    const f = fixture(); f.change('7.9'); f.render().input.onKeyDown(key('Enter')); expect(f.original).not.toHaveBeenCalled(); expect(f.render().input.value).toBe(7); expect(f.render().button.disabled).toBe(false);
+    const f = fixture(); f.change('7.9'); f.render().input.onKeyDown(key('Enter')); expect(f.original).not.toHaveBeenCalled(); expect(f.render().input.value).toBe(7); expect(f.render().button['aria-disabled']).toBe(false);
     f.change(''); const composing = key('Enter', { nativeEvent: { isComposing: true } }); f.render().input.onKeyDown(composing); expect(composing.preventDefault).not.toHaveBeenCalled(); expect(f.original).not.toHaveBeenCalled();
-    const enter = key('Enter'); f.render().input.onKeyDown(enter); expect(enter.preventDefault).toHaveBeenCalledOnce(); expect(f.original).toHaveBeenCalledExactlyOnceWith(0); f.resolve(true); await flush(); expect(f.render().button.disabled).toBe(false); expect(f.render().error).toBeUndefined();
+    const enter = key('Enter'); f.render().input.onKeyDown(enter); expect(enter.preventDefault).toHaveBeenCalledOnce(); expect(f.original).toHaveBeenCalledExactlyOnceWith(0); f.resolve(true); await flush(); expect(f.render().button['aria-disabled']).toBe(false); expect(f.render().error).toBeUndefined();
   });
 
   it('keeps a seed draft mounted across seed updates and isolates separate document/map targets', () => {
