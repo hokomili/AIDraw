@@ -5449,13 +5449,14 @@ function PalettePanel({ document }: { document: PixelDocument }) {
   const cycleEditorIsCurrent = () => paletteMountedRef.current && Boolean(cycleOpeningId) && cycleSourceRef.current?.id === cycleOpeningId
     && useEditorStore.getState().snapshot?.activeDocument?.id === document.id;
   const applyPaletteSelection = (label: string, operations: CanvasOperation[], onConfirmed: () => void) => applyPaletteSelectionEdit({ getState: useEditorStore.getState, subscribe: useEditorStore.subscribe, isCurrent: () => paletteMountedRef.current, signal: paletteSelectionScopeRef.current.signal }, document, storedIndex, label, operations, onConfirmed);
+  const [paletteActionPending, setPaletteActionPending, paletteActionPendingRef] = usePointerState(false);
   const [cyclePending, setCyclePending] = useState(false);
   const [cycleActionError, setCycleActionError] = useState<string>();
   useEffect(() => {
     paletteMountedRef.current = true;
     if (paletteSelectionScopeRef.current.signal.aborted) paletteSelectionScopeRef.current = new AbortController();
-    return () => { paletteMountedRef.current = false; paletteSelectionScopeRef.current.abort(); cycleSourceRef.current = undefined; };
-  }, []);
+    return () => { paletteMountedRef.current = false; paletteSelectionScopeRef.current.abort(); cycleSourceRef.current = undefined; paletteAppendRevisionRef.current = undefined; paletteActionPendingRef.current = false; };
+  }, [paletteActionPendingRef]);
   const openCycle = (draft: PaletteCycle, original?: PaletteCycle) => {
     if (!paletteMountedRef.current || cycleSourceRef.current) return;
     const live = useEditorStore.getState().snapshot?.activeDocument;
@@ -5497,7 +5498,15 @@ function PalettePanel({ document }: { document: PixelDocument }) {
     }
   };
   const [replacementIndex, setReplacementIndex] = useState(0);
-  const [paletteMovePending, setPaletteMovePending, paletteMovePendingRef] = usePointerState(false);
+  const paletteDocumentRef = useRef(document);
+  const paletteAppendRevisionRef = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    paletteDocumentRef.current = document;
+    if (paletteAppendRevisionRef.current !== undefined && document.revision !== paletteAppendRevisionRef.current) {
+      paletteAppendRevisionRef.current = undefined;
+      setPaletteActionPending(false);
+    }
+  }, [document, setPaletteActionPending]);
   const selectedUsage = useMemo(() => countPaletteIndexUsage(document, index, PALETTE_USAGE_REVIEW_LIMIT), [document, index]);
   const customOverride = index > 0 && Object.values(document.pixelAssets).some((asset) => asset.type === "sprite" && Object.values(asset.paletteOverrides).some((override) => override[index] && JSON.stringify(override[index]) !== JSON.stringify(document.palette[index])));
   const updateSelectedColor = async (color: string) => {
@@ -5540,13 +5549,37 @@ function PalettePanel({ document }: { document: PixelDocument }) {
       if (paletteMountedRef.current && cycleSourceRef.current === source) setCyclePending(false);
     }
   };
+  const addPaletteEntry = async () => {
+    const live = useEditorStore.getState().snapshot?.activeDocument;
+    if (!paletteMountedRef.current || paletteActionPendingRef.current || document.palette.length >= 256 || paletteDocumentRef.current !== document || live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision) return;
+    const signal = paletteSelectionScopeRef.current.signal;
+    let awaitingSource = false;
+    setPaletteActionPending(true);
+    try {
+      const committed = await apply("Add palette color", [{
+        kind: "pixel.palette.replace",
+        palette: [...document.palette, { id: createId("color"), name: `Color ${document.palette.length}`, color: "#ff6b7a" }],
+      }]);
+      if (committed && paletteMountedRef.current && !signal.aborted && paletteDocumentRef.current.revision === document.revision) {
+        paletteAppendRevisionRef.current = document.revision;
+        awaitingSource = true;
+      }
+    } catch {
+      if (paletteMountedRef.current && !signal.aborted) notify("Palette addition could not be confirmed. Check the palette before trying again.", "warning");
+    } finally {
+      if (!awaitingSource) {
+        paletteActionPendingRef.current = false;
+        if (paletteMountedRef.current && !signal.aborted) setPaletteActionPending(false);
+      }
+    }
+  };
   const movePaletteEntry = async (direction: -1 | 1) => {
-    if (!paletteMountedRef.current || paletteMovePendingRef.current) return;
+    if (!paletteMountedRef.current || paletteActionPendingRef.current) return;
     const target = index + direction; if (index <= 0 || target <= 0 || target >= document.palette.length) return;
     const entryIds = document.palette.map((entry) => entry.id); [entryIds[index], entryIds[target]] = [entryIds[target], entryIds[index]];
-    setPaletteMovePending(true);
+    setPaletteActionPending(true);
     try { await applyPaletteSelection("Reorder palette color", [{ kind: "pixel.palette.reorder", entryIds, expectedRevision: document.revision }], () => setIndex(target)); }
-    finally { paletteMovePendingRef.current = false; if (paletteMountedRef.current) setPaletteMovePending(false); }
+    finally { paletteActionPendingRef.current = false; if (paletteMountedRef.current) setPaletteActionPending(false); }
   };
   const deletePaletteEntry = async () => {
     if (index <= 0 || selectedUsage || customOverride) return;
@@ -5593,7 +5626,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
         selectedIndex={index}
         importMode={paletteImportMode}
         filePending={paletteFilePending}
-        movePending={paletteMovePending}
+        actionPending={paletteActionPending}
         replacementIndex={replacementIndex}
         selectedUsage={selectedUsage}
         hasCustomOverride={customOverride}
@@ -5610,14 +5643,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
         onNext={() => setIndex(index + 1)}
         onMoveEarlier={() => void movePaletteEntry(-1)}
         onMoveLater={() => void movePaletteEntry(1)}
-        onAdd={() => void apply("Add palette color", [{
-          kind: "pixel.palette.replace",
-          palette: [...document.palette, {
-            id: createId("color"),
-            name: `Color ${document.palette.length}`,
-            color: "#ff6b7a",
-          }],
-        }])}
+        onAdd={() => void addPaletteEntry()}
         onDeleteUnused={() => void deletePaletteEntry()}
         onReplacementChange={setReplacementIndex}
         onReplaceAndDelete={() => void replaceAndDeletePaletteEntry()}

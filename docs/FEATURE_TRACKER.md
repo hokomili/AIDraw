@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused palette maintenance: Add capacity, pending admission and keyboard ownership now pass 74 source checks (12 new) and 44 actual palette-panel/renderer browser cases. Add/Earlier/Later share admission through reply and source adoption; stale, full and retired Add routes refuse dispatch. Existing feature statuses and acceptance gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-add-capacity-pending-and-keyboard-focus).
+
 October 2 source checkpoint: palette Earlier/Later serialize pending reorders and retain keyboard focus at boundaries. All 62 focused checks (seven new) and 52 actual panel/renderer cases pass, with exact reorder requests, artwork remapping, retry and successor-lane ownership. Feature statuses and native acceptance remain deferred. [Evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-reorder-pending-lane-and-keyboard-focus).
 
 October 2 source checkpoint: palette selection follow-up waits for canonical reply and source adoption, with explicit panel cleanup and newer-choice retirement. All 55 focused checks (seven new) and 32 actual palette-panel/renderer cases pass with independent artwork/request expectations. Feature statuses and native acceptance remain deferred. [Evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-edit-source-adopted-follow-up).

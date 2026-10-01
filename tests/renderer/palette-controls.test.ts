@@ -173,7 +173,7 @@ describe("indexed palette controls", () => {
     expect(next.props["aria-disabled"]).toBe(false);
     expect(earlier.props['aria-disabled']).toBe(true);
     expect(later.props['aria-disabled']).toBe(true);
-    expect(add.props.disabled).toBe(true);
+    expect(add.props['aria-disabled']).toBe(true);
     expect(add.props.title).toBe("Palette has reached the 256-entry limit");
     expect(renderToStaticMarkup(transparentTree)).not.toContain("Replace &amp; delete");
 

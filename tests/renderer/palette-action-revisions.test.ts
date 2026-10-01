@@ -21,7 +21,7 @@ function fixture(committed = true) {
   const applyTransaction = vi.fn(async () => { if (committed) { published = structuredClone(document); published.revision += 1; } return committed; }); const setColor = vi.fn();
   const context: Record<string, unknown> = { document, applyTransaction, index: 2, storedIndex: 2, structuredClone, paletteColorWithRgb, setColor, useEditorStore: (selector: (state: unknown) => unknown) => selector({ apply: applyTransaction }) };
   Object.assign(context.useEditorStore as object, { getState: () => ({ snapshot: snapshot(published), pixelIndex: context.index, primaryColor: '#654321', selectedTool: 'pencil', apply: context.applyTransaction, notify: vi.fn() }), subscribe: () => () => undefined });
-  context.paletteMountedRef = { current: true }; context.paletteSelectionScopeRef = { current: new AbortController() }; context.paletteMovePendingRef = { current: false }; context.setPaletteMovePending = (value: boolean) => { (context.paletteMovePendingRef as { current: boolean }).current = value; }; context.applyPaletteSelectionEdit = applyPaletteSelectionEdit;
+  context.paletteMountedRef = { current: true }; context.paletteSelectionScopeRef = { current: new AbortController() }; context.paletteActionPendingRef = { current: false }; context.setPaletteActionPending = (value: boolean) => { (context.paletteActionPendingRef as { current: boolean }).current = value; }; context.applyPaletteSelectionEdit = applyPaletteSelectionEdit;
   context.applyPaletteSelection = callback('applyPaletteSelection', context);
   context.apply = callback('apply', context);
   return { context, document, applyTransaction, setColor, update: callback('updateSelectedColor', context) };
@@ -95,7 +95,7 @@ function moveFixture() {
   const state: State = { snapshot: snapshot(document), pixelIndex: 2, primaryColor: '#123456', selectedTool: 'pencil', apply, notify: vi.fn() };
   const emit = () => listeners.forEach(listener => listener(state));
   const setPending = vi.fn((value: boolean) => { busy.current = value; }), setIndex = vi.fn((index: number) => { state.pixelIndex = index; emit(); });
-  const context: Record<string, any> = { document, index: 2, storedIndex: 2, applyPaletteSelectionEdit, paletteMountedRef: { current: true }, paletteSelectionScopeRef: { current: scope }, paletteMovePendingRef: busy, setPaletteMovePending: setPending, setIndex, useEditorStore: { getState: () => state, subscribe: (listener: (state: State) => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; } } };
+  const context: Record<string, any> = { document, index: 2, storedIndex: 2, applyPaletteSelectionEdit, paletteMountedRef: { current: true }, paletteSelectionScopeRef: { current: scope }, paletteActionPendingRef: busy, setPaletteActionPending: setPending, setIndex, useEditorStore: { getState: () => state, subscribe: (listener: (state: State) => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; } } };
   context.applyPaletteSelection = callback('applyPaletteSelection', context); const move = callback('movePaletteEntry', context);
   const retire = () => { context.paletteMountedRef.current = false; scope.abort(); }; moveCleanups.push(() => { retire(); releases.forEach(release => release(false)); });
   return { document, state, apply, move, busy, setPending, setIndex, retire, reply: (value: boolean) => releases.at(-1)!(value), publish: () => { const adopted = structuredClone(document); adopted.revision += 1; state.snapshot = snapshot(adopted); emit(); } };

@@ -1,5 +1,7 @@
 # Changelog
 
+Palette Add now shares the Earlier/Later pending lane and retains keyboard focus at the 256-entry limit. Confirmed appends wait for source adoption before another action; retained callbacks use current capacity and ownership. All 74 focused source checks (12 new) and 44 actual palette-panel/renderer browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-add-capacity-pending-and-keyboard-focus).
+
 Corrected 33 relative source-checkpoint links in the project documentation. Their journal targets and heading anchors are verified. [Documentation checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#checkpoint-documentation-links).
 
 Palette Earlier/Later now share one pending lane and retain keyboard focus at boundaries. Repeated actions wait through reply and source adoption; current bounds/callbacks guard retained controls. All 62 focused source checks (seven new) and 52 actual palette-panel/renderer browser cases pass.
