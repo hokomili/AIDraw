@@ -440,6 +440,17 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   }, (retire) => observeSpriteFrameActionChoices(useEditorStore, retire)), [document.id, document.activeAssetId, sprite?.id]);
   const [frameEdit, setFrameEdit, frameEditRef] = usePointerState<{ owner: typeof frameActions } | undefined>(undefined);
   const frameEditPending = frameEdit?.owner === frameActions;
+  const frameDeleteFocus = useRef<{ owner: typeof frameActions; source: HTMLButtonElement; timeline: HTMLElement; frameId: string } | undefined>(undefined);
+  useLayoutEffect(() => {
+    const request = frameDeleteFocus.current;
+    frameDeleteFocus.current = undefined;
+    if (!request || request.owner !== frameActions || !frameActions.isCurrent() || activeFrameId !== request.frameId
+      || readFrameId() !== request.frameId || !request.timeline.isConnected) return;
+    const dom = request.source.ownerDocument;
+    if (dom.activeElement === request.source || (!request.source.isConnected && dom.activeElement === dom.body)) {
+      request.timeline.querySelector<HTMLButtonElement>('.frame-strip button[aria-current="true"]')?.focus({ preventScroll: true });
+    }
+  }, [frameActions, activeFrameId, readFrameId]);
   const [frameTimingOpening, setFrameTimingOpening, frameTimingOpeningRef] = usePointerState<{
     id: string; owner: typeof frameActions; draft: SpriteFrameRangeTimingDraft; initial: SpriteFrameRangeTiming; pending: boolean;
   } | undefined>(undefined);
@@ -2181,13 +2192,18 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     } finally { request.complete(); }
   };
 
-  const deleteFrame = async () => {
+  const deleteFrame = async (button?: HTMLButtonElement) => {
     if (!sprite || !activeFrameId || sprite.frameIds.length <= 1 || !isCurrentFrameSource()) return;
+    const hadFocus = button?.ownerDocument.activeElement === button;
+    const timeline = button?.closest<HTMLElement>('.timeline');
     const request = beginFrameEdit();
     if (!request) return;
     try {
       const index = sprite.frameIds.indexOf(activeFrameId); const nextFrame = sprite.frameIds[index + 1] ?? sprite.frameIds[index - 1];
-      if (await apply('Delete frame', [{ kind: 'pixel.frame.delete', spriteId: sprite.id, frameId: activeFrameId, expectedRevision: sprite.revision }]) && request.acceptSelection()) setFrameId(nextFrame);
+      if (await apply('Delete frame', [{ kind: 'pixel.frame.delete', spriteId: sprite.id, frameId: activeFrameId, expectedRevision: sprite.revision }]) && request.acceptSelection()) {
+        if (button && hadFocus && timeline) frameDeleteFocus.current = { owner: frameActions, source: button, timeline, frameId: nextFrame };
+        setFrameId(nextFrame);
+      }
     } finally { request.complete(); }
   };
 
@@ -2626,7 +2642,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
             <button ref={exposureGridToggleRef} aria-label="Toggle cel exposure grid" aria-expanded={exposureGridOpen} className={exposureGridOpen ? 'is-active' : ''} onClick={() => { setExposureGridOpen((open) => !open); setOnionSettingsOpen(false); }} title="Open layer-by-frame cel exposure grid"><Table2 size={12} /></button>
             <button key={JSON.stringify([document.id, sprite.id, activeFrameId, 'palette-override'])} aria-label={activePaletteOverride ? 'Use document palette' : 'Create per-frame palette override'} aria-disabled={frameEditPending || undefined} aria-pressed={Boolean(activePaletteOverride)} className={activePaletteOverride ? 'is-active' : ''} onClick={() => void togglePaletteOverride()} title={activePaletteOverride ? 'Use document palette' : 'Create per-frame palette override'}><Palette size={12} /></button>
             {activePaletteOverride?.[pixelIndex] && <input key={JSON.stringify([document.id, sprite.id, activeFrameId, pixelIndex])} aria-label="Active frame palette color" aria-disabled={frameEditPending || undefined} title="Change RGB; existing opacity is preserved" type="color" value={activePaletteOverride[pixelIndex].color.slice(0, 7)} onChange={(event) => void changeOverrideColor(event.target.value)} />}
-            <button aria-label="Delete active frame" aria-disabled={frameEditPending || sprite.frameIds.length <= 1} onClick={() => void deleteFrame()} title="Delete active frame"><Trash2 size={12} /></button>
+            <button key={JSON.stringify([document.id, sprite.id, activeFrameId, 'delete'])} aria-label="Delete active frame" aria-disabled={frameEditPending || sprite.frameIds.length <= 1} onClick={(event) => void deleteFrame(event.currentTarget)} title="Delete active frame"><Trash2 size={12} /></button>
           </div>
           <AnimationTagStrip key={JSON.stringify(['tags', document.id, sprite.id])} spans={animationTagSpans} activeFrameIndex={activeFrameIndex} selectedTagId={selectedTagId} onSelect={selectAnimationTag} onEdit={openTagDialog} emptyFocusRef={addAnimationTagRef} />
           <SpriteFrameStrip

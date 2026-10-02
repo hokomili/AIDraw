@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused sprite-frame deletion maintenance passes 47 existing source/core checks and twelve actual full-canvas cases. Stale actions retire across frame selection; focused deletion follows the selected remaining frame through reply/publication order and paging, while canvas focus remains respected. Native navigation and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-deletion-target-and-focus).
+
 Focused sprite-frame mutation ownership maintenance passes 78 existing source/core checks and twelve actual full-canvas cases. Stale move/link/palette actions retire across frame selection while fresh actions retain selection and focus. Native timeline navigation and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-mutation-target-scope).
 
 Focused cel exposure target maintenance passes 82 existing source/core checks and six actual public-grid browser cases. Frame or layer selection retires old footer actions; current-slot link/unlink and focus remain supported. Native navigation and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-footer-target-scope).

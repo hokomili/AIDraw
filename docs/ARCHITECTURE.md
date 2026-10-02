@@ -1,5 +1,7 @@
 # Architecture
 
+PixelCanvas keys Delete by document/sprite/frame/action IDs. An owned confirmed focused deletion records a selection-focus request; layout focuses the current frame-strip button only while the initiating button or its removal still owns focus. Canvas focus stays with later or unfocused commands. Existing transaction/selection authority remains. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-deletion-target-and-focus).
+
 PixelCanvas keys its four frame Move, cel-link and palette-override buttons by document/sprite/frame/action IDs. Frame selection retires these mutation controls; same-frame revisions and their own edits retain them. Existing timeline/source/pending guards and compact operations remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-mutation-target-scope).
 
 CelExposureGrid keys only its footer mutation button by sprite/frame/resolved-layer IDs. The grid, paging, callbacks and pending guards remain; same-slot revisions retain the button through link/unlink confirmation. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-footer-target-scope).
