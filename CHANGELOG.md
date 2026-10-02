@@ -1,5 +1,7 @@
 # Changelog
 
+Reusable-stamp selectors now belong to their document and library kind. Switching between sprites and tile maps retires the previous library's selector, preserving separate local choices. All 16 existing focused source/core checks and six extracted-control browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#stamp-library-choice-control-owner-scope).
+
 Point coordinate fields now belong to the displayed point number and axis. An old input cannot draft or commit coordinates for the next selected point. All 80 existing focused source checks and eight full-panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#point-coordinate-control-owner-scope).
 
 Terrain brush selectors now belong to their document/map, selected tileset and Wang set. Old controls cannot change a successor's local terrain choice. All 31 existing focused source checks and eighteen extracted-control browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#terrain-choice-control-owner-scope).

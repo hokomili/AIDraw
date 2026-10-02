@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused stamp-selector maintenance passes 16 existing source/core checks and six extracted-control browser cases. Cross-library switches retire old selectors; same-library asset switches and name refreshes retain them. Native/full-canvas placement and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#stamp-library-choice-control-owner-scope).
+
 Focused point-coordinate maintenance passes 80 existing source checks and eight actual TilesetPanel browser cases. Atlas/collection polygon inputs retire across point navigation; same-point name refreshes remain. The shared map editor uses the same component, with map/native and feature/pre-RC gates retained. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#point-coordinate-control-owner-scope).
 
 Focused terrain-selector maintenance passes 31 existing source checks and eighteen extracted-control browser cases. Map/source/set changes retire the controls whose choices belong to that owner; same-owner set-name refreshes retain them. Native/full-canvas terrain painting and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#terrain-choice-control-owner-scope).
