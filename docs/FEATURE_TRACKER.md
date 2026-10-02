@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused tile metadata admission maintenance passes 266 source checks (30 new) and 24 actual panel browser cases. Atlas/collection source cases cover probability, properties, collision geometry, animation and mixed patches, repeated/incoming requests, exact content and authored Undo. Browser coverage addresses probability/variant focus, readonly state, complementary color edits and refusal/retry. Existing feature and native/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-metadata-shared-admission).
+
 Focused Wang field admission maintenance passes 236 source checks (42 new) and 48 actual panel browser cases. Six fields on atlas/collection surfaces cover repeated/incoming requests, both reply orders, deliberate complementary edits, exact content, authored Undo, refusal/retry and retained pending text drafts. Existing feature and native/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-field-shared-admission).
 
 Focused Wang color admission maintenance passes 150 source checks (17 new) and 24 actual panel browser cases. Repeated/incoming color and collision creation, retired callbacks, both reply orders, exact authored data, refusal/retry and unavailable full/absent sets are covered. This is controlled source/core evidence; feature and native/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-color-structural-admission).

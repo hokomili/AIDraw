@@ -171,7 +171,9 @@ describe('Wang terrain set and color manager', () => {
     expect(app).toContain('onDeleteColor={deleteWangColorAction}');
     expect(app).toContain('replaceWang(deleteWangColor(tileset, activeWangSet.id, colorId), "Delete Wang color", focus ?? (() => {}))');
     expect(app).toContain('tilesetWangReplacementOperation(tileset, next.wangSets)');
-    expect(app).toContain('return onConfirmed ? runTilesetAction(commit, onConfirmed) : commit();');
+    const replaceWang = app.slice(app.indexOf('  const replaceWang ='), app.indexOf('  const selectedTile ='));
+    expect(replaceWang).toContain('if (tilesetActionLifetime.current.pending) return false;');
+    expect(replaceWang).toContain('return runTilesetAction(commit, onConfirmed ?? (() => {}));');
     expect(app).toContain('planImageCollectionWangMutation(active, tileset, next)');
     expect(app).toContain('expectedSpriteDependencies: plan.expectedSpriteDependencies');
   });

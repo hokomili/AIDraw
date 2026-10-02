@@ -4884,22 +4884,21 @@ function TilesetPanel({
   const selectedCollisions = selectedTile.collisions.filter((shape) => selectedCollisionSet.has(shape.id));
   const selectedCollision = selectedCollisions.length === 1 ? selectedCollisions[0] : undefined;
   const updateTile = (patch: ImageCollectionTileMetadataPatch, label: string, onConfirmed?: () => void) => {
+    if (tilesetActionLifetime.current.pending) return false;
     const animation = patch.animation;
     if (!imageCollection && animation !== undefined && Object.keys(patch).length === 1) {
       const commit = () => apply(label, [tilesetAnimationReplacementOperation(tileset, selectedTile, animation)], document.id, document.revision);
-      return onConfirmed ? runTilesetAction(commit, onConfirmed) : commit();
+      return runTilesetAction(commit, onConfirmed ?? (() => {}));
     }
     if (!imageCollection && Object.keys(patch).length > 0 && Object.keys(patch).every(key => key === "probability" || key === "properties" || key === "collisions")) {
       const commit = () => apply(label, [tilesetTileMetadataReplacementOperation(tileset, selectedTile, patch)], document.id, document.revision);
-      return onConfirmed ? runTilesetAction(commit, onConfirmed) : commit();
+      return runTilesetAction(commit, onConfirmed ?? (() => {}));
     }
     const next = imageCollection
       ? replaceImageCollectionTileMetadata(tileset, effectiveSelectedTileId, patch)
       : structuredClone(tileset);
     if (!imageCollection) next.tiles[effectiveSelectedTileId] = { ...structuredClone(selectedTile), ...patch };
-    return onConfirmed
-      ? runTilesetAction(() => replace(next, label), onConfirmed, imageCollection ? useEditorStore.getState().snapshot?.activeDocument?.revision ?? document.revision : document.revision)
-      : replace(next, label);
+    return runTilesetAction(() => replace(next, label), onConfirmed ?? (() => {}), imageCollection ? useEditorStore.getState().snapshot?.activeDocument?.revision ?? document.revision : document.revision);
   };
   const getDrawingOffsetDraft = () => drawingOffsetDraftRef.current?.tilesetId === tileset.id
     ? drawingOffsetDraftRef.current
@@ -5260,8 +5259,8 @@ function TilesetPanel({
       />
       <div className="tile-definition-editor">
         <div className="section-heading"><span>Tile {effectiveSelectedTileId}</span><small>{imageCollection && selectedSource ? `${selectedSource.rect.width} × ${selectedSource.rect.height}px source` : `${selectedTile.sourceX}, ${selectedTile.sourceY}`}</small></div>
-        <label className="field"><span>Painting probability</span><ConfirmedNumberInput key={JSON.stringify([document.id, tileset.id, effectiveSelectedTileId, "probability"])} aria-label={`Tile ${effectiveSelectedTileId} painting probability`} min={0} step={0.05} value={selectedTile.probability} onCommit={(probability) => updateTile({ probability }, "Change tile probability")} /></label>
-        <label className="field"><span>Random variant group</span><ConfirmedTextInput key={JSON.stringify([document.id, tileset.id, effectiveSelectedTileId, "variant"])} aria-label={`Tile ${effectiveSelectedTileId} random variant group`} maxLength={100} allowEmpty value={String(selectedTile.properties[TILE_VARIANT_GROUP_PROPERTY] ?? "")} placeholder="e.g. grass" onCommit={(group) => { const properties = { ...selectedTile.properties }; if (group) properties[TILE_VARIANT_GROUP_PROPERTY] = group; else delete properties[TILE_VARIANT_GROUP_PROPERTY]; return updateTile({ properties }, "Change random variant group"); }} /><small>{selectedVariantCandidates.length || 1} weighted tile variant{(selectedVariantCandidates.length || 1) === 1 ? "" : "s"} share this group.</small></label>
+        <label className="field"><span>Painting probability</span><ConfirmedNumberInput key={JSON.stringify([document.id, tileset.id, effectiveSelectedTileId, "probability"])} aria-label={`Tile ${effectiveSelectedTileId} painting probability`} min={0} step={0.05} pending={tilesetActionPending} value={selectedTile.probability} onCommit={(probability) => updateTile({ probability }, "Change tile probability")} /></label>
+        <label className="field"><span>Random variant group</span><ConfirmedTextInput key={JSON.stringify([document.id, tileset.id, effectiveSelectedTileId, "variant"])} aria-label={`Tile ${effectiveSelectedTileId} random variant group`} maxLength={100} allowEmpty pending={tilesetActionPending} value={String(selectedTile.properties[TILE_VARIANT_GROUP_PROPERTY] ?? "")} placeholder="e.g. grass" onCommit={(group) => { const properties = { ...selectedTile.properties }; if (group) properties[TILE_VARIANT_GROUP_PROPERTY] = group; else delete properties[TILE_VARIANT_GROUP_PROPERTY]; return updateTile({ properties }, "Change random variant group"); }} /><small>{selectedVariantCandidates.length || 1} weighted tile variant{(selectedVariantCandidates.length || 1) === 1 ? "" : "s"} share this group.</small></label>
         <TileVariantPreview document={document} tileset={tileset} selectedTileId={effectiveSelectedTileId} group={selectedVariantGroup} candidates={selectedVariantCandidates} onSelect={(tileId) => { setSelectedTileId(tileId); setSelectedCollisionIds([]); }} />
         <TileAnimationEditor key={JSON.stringify([document.id, tileset.id, selectedTile.id])} document={document} tileset={tileset} tile={selectedTile} tileCount={tileCount} availableTileIds={collectionTileIds} onChange={(animation, label) => updateTile({ animation }, label)} />
         <CustomPropertyEditor

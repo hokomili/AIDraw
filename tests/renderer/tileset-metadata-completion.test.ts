@@ -1,3 +1,4 @@
+import { tilesetAnimationReplacementOperation } from '../../src/common/tileset-animation-replacement';
 import { tilesetWangReplacementOperation } from '../../src/common/tileset-wang-replacement';
 import { tilesetTileMetadataReplacementOperation } from '../../src/common/tileset-tile-metadata-replacement';
 import { readFileSync } from 'node:fs';
@@ -40,7 +41,7 @@ function fixture(imageCollection: boolean, route: typeof routes[number] | 'addWa
   const listeners = new Set<() => void>(); const lifetime = { mounted: true, pending: false, choice: 0, retire: undefined as (() => void) | undefined };
   const focus = Object.assign(vi.fn(), { dispose: vi.fn() });
   const context: Record<string, any> = {
-    ...authoring, tilesetTileMetadataReplacementOperation, tilesetWangReplacementOperation, upsertWangSet, upsertWangColor, deleteWangSet, deleteWangColor, assignWangTile, planImageCollectionWangMutation, withWangSignatureSlot, createId, structuredClone, Error,
+    ...authoring, tilesetAnimationReplacementOperation, tilesetTileMetadataReplacementOperation, tilesetWangReplacementOperation, upsertWangSet, upsertWangColor, deleteWangSet, deleteWangColor, assignWangTile, planImageCollectionWangMutation, withWangSignatureSlot, createId, structuredClone, Error,
     document, tileset, imageCollection, effectiveSelectedTileId: 0, selectedTile: tileset.tiles[0], collisionType: 'rectangle', selectedSource: undefined,
     selectedCollisionIds: ['a', 'b'], activeWangSet: tileset.wangSets[0], activeTileWangId: tileset.wangSets[0].tiles[0].wangId, tilesetActionLifetime: { current: lifetime }, notify: vi.fn(), setTilesetActionPending: vi.fn(),
     updateSelectedCollisionIds: vi.fn(), updateSelectedWangSetId: vi.fn(),
@@ -179,5 +180,39 @@ describe('Wang field shared request admission', () => {
     f.settle(true); await flush(); expect(content(f.active())).toEqual(content(expected));
     expect(f.context.updateSelectedCollisionIds).not.toHaveBeenCalled(); expect(f.context.updateSelectedWangSetId).not.toHaveBeenCalled();
     expect(content(applyTransaction(f.active(), f.inverse()).document)).toEqual(content({ ...f.document, revision: f.active().revision + 1, pixelAssets: { ...f.document.pixelAssets, [f.tileset.id]: { ...f.tileset, revision: imageCollection ? f.tileset.revision + 1 : atlas.revision + 1 } } })); expect(f.listeners.size).toBe(0);
+  });
+});
+
+
+const tileFields = ['probability', 'properties', 'collision geometry', 'animation', 'mixed animation/probability'] as const;
+function tileFieldEdit(f: ReturnType<typeof fixture>, field: typeof tileFields[number]) {
+  const tile = structuredClone(f.tileset.tiles[0]);
+  let patch: Record<string, any> = {};
+  if (field === 'probability') { tile.probability = 0.25; patch = { probability: tile.probability }; }
+  if (field === 'properties') { tile.properties = JSON.parse('{"numericText":"0012","solid":true,"__proto__":"own"}'); patch = { properties: tile.properties }; }
+  if (field === 'collision geometry') { tile.collisions[0].x = 2.5; patch = { collisions: tile.collisions }; }
+  if (field === 'animation' || field === 'mixed animation/probability') { tile.animation = [{ tileId: 0, durationMs: 210 }]; patch = { animation: tile.animation }; }
+  if (field === 'mixed animation/probability') { tile.probability = 0.5; patch.probability = tile.probability; }
+  callback('updateTile', f.context)(patch, 'Edit tile metadata'); return tile;
+}
+const tileFieldCases = [false, true].flatMap(imageCollection => tileFields.map(field => ({ imageCollection, field })));
+describe('Tile field shared request admission', () => {
+  it.each(tileFieldCases)('collection=$imageCollection $field owns repeated and incoming Wang requests', async ({ imageCollection, field }) => {
+    const f = fixture(imageCollection, 'addWangColor');
+    try { tileFieldEdit(f, field); tileFieldEdit(f, field); f.run(); expect(f.apply).toHaveBeenCalledOnce(); }
+    finally { if (f.apply.mock.calls.length) f.settle(false); f.lifetime.retire?.(); await flush(); expect(f.listeners.size).toBe(0); }
+  });
+  it.each(tileFieldCases)('collection=$imageCollection $field waits for incoming Wang creation', async ({ imageCollection, field }) => {
+    const f = fixture(imageCollection, 'addWangColor');
+    try { f.run(); tileFieldEdit(f, field); expect(f.apply).toHaveBeenCalledOnce(); }
+    finally { if (f.apply.mock.calls.length) f.settle(false); f.lifetime.retire?.(); await flush(); expect(f.listeners.size).toBe(0); }
+  });
+  it.each(tileFieldCases)('collection=$imageCollection $field preserves exact ordinary content and Undo', async ({ imageCollection, field }) => {
+    const f = fixture(imageCollection, 'addWangColor'); const changed = tileFieldEdit(f, field); expect(f.apply).toHaveBeenCalledOnce();
+    const expected = structuredClone(f.document); expected.revision++; const atlas = expected.pixelAssets[f.tileset.id]; if (atlas.type !== 'tileset') throw Error('Missing tileset'); atlas.revision++; atlas.tiles[0] = changed;
+    f.settle(true); await flush(); expect(content(f.active())).toEqual(content(expected));
+    expect(f.context.updateSelectedCollisionIds).not.toHaveBeenCalled(); expect(f.context.updateSelectedWangSetId).not.toHaveBeenCalled();
+    const wholeAsset = imageCollection || field === 'mixed animation/probability';
+    expect(content(applyTransaction(f.active(), f.inverse()).document)).toEqual(content({ ...f.document, revision: f.active().revision + 1, pixelAssets: { ...f.document.pixelAssets, [f.tileset.id]: { ...f.tileset, revision: wholeAsset ? f.tileset.revision + 1 : atlas.revision + 1 } } })); expect(f.listeners.size).toBe(0);
   });
 });
