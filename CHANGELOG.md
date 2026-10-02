@@ -1,5 +1,7 @@
 # Changelog
 
+Selected palette RGB edits now share pending admission with Add, Earlier/Later, unused Delete and Replace & delete. The input remains reachable while unavailable, a confirmed edit waits for source adoption, and later paint choices retain their foreground ownership. Existing opacity and transparent-zero rules remain. All 157 focused source checks (18 new) and 32 actual palette-panel/renderer browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-rgb-pending-admission).
+
 The palette replacement chooser now holds its draft while Add, Earlier/Later, unused Delete or Replace & delete owns pending admission. It remains reachable and accepts deliberate target changes once that action settles. Retained callbacks refuse stale sources, paint choices and unavailable targets. All 139 focused source checks (23 new) and 32 qualified actual palette-panel/renderer browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-replacement-target-pending-admission).
 
 Palette Replace & delete now returns owned keyboard focus to the selected swatch when transparency removes the remap button. Deliberate blur, later focus and a surviving button retain ownership. All 116 focused source checks (seven new) and 28 actual palette-panel/renderer browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-remap-removal-focus).

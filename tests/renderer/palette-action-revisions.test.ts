@@ -68,7 +68,7 @@ describe('palette action source revisions', () => {
     const applyTransaction = vi.fn<AIDrawDesktopAPI['applyTransaction']>(async (request) => { try { live = reduceTransaction(live, request).document as PixelDocument; return { status: 'committed' }; } catch { return { status: 'conflict', message: 'Document changed' }; } });
     Object.defineProperty(globalThis, 'window', { configurable: true, value: { aidraw: { applyTransaction }, setTimeout: vi.fn() } }); useEditorStore.setState({ snapshot: snapshot(live), primaryColor: '#654321', pixelIndex: 2 });
     f.context.useEditorStore = useEditorStore; f.context.applyTransaction = useEditorStore.getState().apply; f.context.setColor = useEditorStore.getState().setColor; await f.update('#abcdef');
-    expect(applyTransaction).toHaveBeenCalledOnce(); expect(live).toEqual(before); expect(useEditorStore.getState().primaryColor).toBe('#654321');
+    expect(applyTransaction).not.toHaveBeenCalled(); expect(live).toEqual(before); expect(useEditorStore.getState().primaryColor).toBe('#654321');
   });
   it('does not dispatch an old palette callback into another active document', async () => {
     const f = fixture(); const other = createPixelDocument('sprite', 'Other'); const applyTransaction = vi.fn();
@@ -77,7 +77,7 @@ describe('palette action source revisions', () => {
   });
   it('retains ordinary confirmed color behavior and transparent index zero', async () => {
     const f = fixture(); await f.update('#abcdef'); expect(f.setColor).toHaveBeenCalledWith('#abcdef');
-    f.context.index = 0; f.context.storedIndex = 0; await f.update('#123456'); expect(f.applyTransaction.mock.calls[1]).toEqual(['Update palette color', [expect.objectContaining({ palette: expect.arrayContaining([expect.objectContaining({ id: 'transparent', color: '#12345600' })]) })], f.document.id, 4]);
+    const transparent = fixture(); transparent.context.index = 0; transparent.context.storedIndex = 0; await transparent.update('#123456'); expect(transparent.applyTransaction.mock.calls[0]).toEqual(['Update palette color', [expect.objectContaining({ palette: expect.arrayContaining([expect.objectContaining({ id: 'transparent', color: '#12345600' })]) })], transparent.document.id, 4]);
   });
   it('uses the same source guard for reorder actions', async () => {
     const f = fixture(); f.context.setIndex = vi.fn(); await callback('movePaletteEntry', f.context)(1);
@@ -200,4 +200,23 @@ describe('palette replacement target source admission', () => {
   it.each([-1, 2, 'past-end', Number.NaN])('refuses a target outside the current other-color options (%s)', index => { const f = targetFixture(); f.choose(typeof index === 'string' ? f.document.palette.length : index); expect(f.setReplacementIndex).not.toHaveBeenCalled(); expect(f.apply).not.toHaveBeenCalled(); });
   it('preserves ordinary target draft changes without document history', () => { const f = targetFixture(); [0, 1, 3].forEach(index => f.choose(index)); expect(f.setReplacementIndex.mock.calls).toEqual([[0], [1], [3]]); expect(f.apply).not.toHaveBeenCalled(); });
   it.each([300, Number.NaN])('permits current resolved palette choice while preserving retained atlas index %s', stored => { const f = targetFixture(); f.state.pixelIndex = stored; f.context.storedIndex = stored; f.context.index = 1; paletteChoiceBinding(f.context)(3); expect(f.setReplacementIndex).toHaveBeenCalledExactlyOnceWith(3); expect(f.state.pixelIndex).toBe(stored); expect(f.apply).not.toHaveBeenCalled(); });
+});
+
+
+describe('palette RGB request admission', () => {
+  const rgbFixture = () => { const f = moveFixture(), setColor = vi.fn(); f.document.palette[2].color = '#11223380'; Object.assign(f.context, { setColor, structuredClone, paletteColorWithRgb, replacementIndex: 3, setReplacementIndex: vi.fn(), replaceAndDeletePaletteIndexOperations, selectedUsage: 0, customOverride: false, notify: vi.fn(), applyTransaction: f.apply, createId: () => 'rgb-color-test' }); f.context.apply = callback('apply', f.context); return { ...f, setColor, rgb: callback('updateSelectedColor', f.context), add: callback('addPaletteEntry', f.context), remove: callback('deletePaletteEntry', f.context), replace: callback('replaceAndDeletePaletteEntry', f.context) }; };
+  it('admits one RGB edit while repeated RGB and other palette actions wait', async () => {
+    const f = rgbFixture(); const first = f.rgb('#abcdef'); f.rgb('#654321'); f.add(); f.move(-1); f.remove(); f.replace(); expect(f.apply).toHaveBeenCalledOnce(); expect(f.busy.current).toBe(true); f.reply(false); await first; expect(f.busy.current).toBe(false); expect(f.setColor).not.toHaveBeenCalled();
+  });
+  it.each(['reply-first', 'publication-first'])('holds RGB until reply and source adoption (%s)', async order => {
+    const f = rgbFixture(); const first = f.rgb('#abcdef'); if (order === 'reply-first') { f.reply(true); await moveFlush(); } else f.publish(); expect(f.busy.current).toBe(true); f.rgb('#654321'); expect(f.apply).toHaveBeenCalledOnce(); if (order === 'reply-first') f.publish(); else f.reply(true); await first; expect(f.busy.current).toBe(false); expect(f.setColor).toHaveBeenCalledExactlyOnceWith('#abcdef80');
+  });
+  it.each(['before-reply', 'after-reply'])('retains confirmed RGB source admission after a later paint choice (%s)', async order => {
+    const f = rgbFixture(); const first = f.rgb('#abcdef'); if (order === 'after-reply') { f.reply(true); await moveFlush(); } f.setIndex(1); if (order === 'before-reply') f.reply(true); await first; expect(f.busy.current).toBe(true); f.add(); expect(f.apply).toHaveBeenCalledOnce(); f.publish(); expect(f.busy.current).toBe(false); expect(f.state.pixelIndex).toBe(1); expect(f.setColor).not.toHaveBeenCalled();
+  });
+  it('refuses a retained RGB callback after source adoption', () => { const f = rgbFixture(); f.publish(); f.rgb('#abcdef'); expect(f.apply).not.toHaveBeenCalled(); });
+  it('retires waiting RGB without foreground follow-up or panel state writes', async () => { const f = rgbFixture(); const first = f.rgb('#abcdef'); f.reply(true); await moveFlush(); expect(f.busy.current).toBe(true); f.retire(); await first; expect(f.busy.current).toBe(false); expect(f.setColor).not.toHaveBeenCalled(); expect(f.setPending).toHaveBeenCalledExactlyOnceWith(true); f.rgb('#654321'); expect(f.apply).toHaveBeenCalledOnce(); });
+  it('retains exact RGB/alpha requests and only a deliberate refused retry', async () => { const f = rgbFixture(); const first = f.rgb('#abcdef'); expect(f.apply).toHaveBeenCalledExactlyOnceWith('Update palette color', [{ kind: 'pixel.palette.replace', palette: f.document.palette.map((entry, index) => index === 2 ? { ...entry, color: '#abcdef80' } : entry) }], f.document.id, 4); f.reply(false); await first; expect(f.apply).toHaveBeenCalledOnce(); const retry = f.rgb('#abcdef'); expect(f.apply).toHaveBeenCalledTimes(2); f.reply(false); await retry; expect(f.setColor).not.toHaveBeenCalled(); });
+  it('keeps unchanged RGB outside pending admission and history', async () => { const f = rgbFixture(); await f.rgb('#112233'); expect(f.apply).not.toHaveBeenCalled(); expect(f.setPending).not.toHaveBeenCalled(); expect(f.setColor).not.toHaveBeenCalled(); });
+  it.each(['add', 'move', 'remove', 'replace'] as const)('refuses RGB while %s owns admission', async action => { const f = rgbFixture(); const first = action === 'move' ? f.move(-1) : f[action](); f.rgb('#abcdef'); expect(f.apply).toHaveBeenCalledOnce(); f.reply(false); await first; expect(f.busy.current).toBe(false); });
 });

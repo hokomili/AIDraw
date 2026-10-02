@@ -5510,13 +5510,29 @@ function PalettePanel({ document }: { document: PixelDocument }) {
   const selectedUsage = useMemo(() => countPaletteIndexUsage(document, index, PALETTE_USAGE_REVIEW_LIMIT), [document, index]);
   const customOverride = index > 0 && Object.values(document.pixelAssets).some((asset) => asset.type === "sprite" && Object.values(asset.paletteOverrides).some((override) => override[index] && JSON.stringify(override[index]) !== JSON.stringify(document.palette[index])));
   const updateSelectedColor = async (color: string) => {
+    const state = useEditorStore.getState(), live = state.snapshot?.activeDocument;
+    if (!paletteMountedRef.current || paletteActionPendingRef.current || paletteDocumentRef.current !== document || live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || !Object.is(state.pixelIndex, storedIndex)) return;
     const nextColor = paletteColorWithRgb(document.palette[index].color, color, index);
     if (nextColor.toLowerCase() === document.palette[index].color.toLowerCase()) return;
     const palette = structuredClone(document.palette);
     palette[index] = { ...palette[index], color: nextColor };
-    await applyPaletteSelection("Update palette color", [
-      { kind: "pixel.palette.replace", palette },
-    ], () => setColor(nextColor));
+    const signal = paletteSelectionScopeRef.current.signal;
+    let awaitingSource = false;
+    setPaletteActionPending(true);
+    try {
+      const committed = await applyPaletteSelection("Update palette color", [
+        { kind: "pixel.palette.replace", palette },
+      ], () => setColor(nextColor));
+      if (committed && paletteMountedRef.current && !signal.aborted && paletteDocumentRef.current.revision === document.revision) {
+        paletteAwaitingRevisionRef.current = document.revision;
+        awaitingSource = true;
+      }
+    } finally {
+      if (!awaitingSource) {
+        paletteActionPendingRef.current = false;
+        if (paletteMountedRef.current && !signal.aborted) setPaletteActionPending(false);
+      }
+    }
   };
   const openNewCycle = () => {
     const fromIndex = Math.max(1, Math.min(index || 1, Math.max(1, document.palette.length - 2)));

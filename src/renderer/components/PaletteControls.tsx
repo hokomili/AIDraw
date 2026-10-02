@@ -122,9 +122,9 @@ export function PaletteControls({
 }: PaletteControlsProps) {
   const selectedIndex = paletteSelectionIndex(storedIndex, palette.length);
   const active = useRef(true);
-  const navigation = useRef({ selectedIndex, length: palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, onReplacementChange, selectedUsage, hasCustomOverride, actionPending });
+  const navigation = useRef({ selectedIndex, length: palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, onReplacementChange, onColorChange, selectedUsage, hasCustomOverride, actionPending });
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
-  useLayoutEffect(() => { navigation.current = { selectedIndex, length: palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, onReplacementChange, selectedUsage, hasCustomOverride, actionPending }; }, [selectedIndex, palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, onReplacementChange, selectedUsage, hasCustomOverride, actionPending]);
+  useLayoutEffect(() => { navigation.current = { selectedIndex, length: palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, onReplacementChange, onColorChange, selectedUsage, hasCustomOverride, actionPending }; }, [selectedIndex, palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, onReplacementChange, onColorChange, selectedUsage, hasCustomOverride, actionPending]);
   const navigate = (direction: -1 | 1) => {
     const current = navigation.current;
     if (!active.current || (direction === -1 ? current.selectedIndex <= 1 : current.selectedIndex >= current.length - 1)) return;
@@ -154,6 +154,11 @@ export function PaletteControls({
     const current = navigation.current;
     if (!active.current || current.actionPending || current.selectedIndex <= 0 || current.length <= 1 || !Number.isInteger(value) || value < 0 || value >= current.length || value === current.selectedIndex) return;
     current.onReplacementChange(value);
+  };
+  const changeColor = (color: string) => {
+    const current = navigation.current;
+    if (!active.current || current.actionPending || current.length === 0 || current.selectedIndex < 0 || current.selectedIndex >= current.length) return;
+    current.onColorChange(color);
   };
   const gridRef = useRef<HTMLDivElement>(null);
   const focusedPaletteControl = useRef<HTMLElement | null>(null);
@@ -246,7 +251,8 @@ export function PaletteControls({
             type="color"
             title="Change RGB; existing opacity is preserved"
             value={selected.color.slice(0, 7)}
-            onChange={(event) => onColorChange(event.target.value)}
+            aria-disabled={actionPending}
+            onChange={(event) => changeColor(event.target.value)}
           />
         </label>
         <div className="palette-selected-identity" aria-label={`Selected palette entry: ${paletteEntryIdentity(selected, selectedIndex)}`}>
