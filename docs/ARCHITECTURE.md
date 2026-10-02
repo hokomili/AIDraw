@@ -1,5 +1,7 @@
 # Architecture
 
+CurrentMapTileControl keys its surrounding group by document/map IDs and its atlas numeric input by document/map/tileset IDs. The map-level tileset selector stays mounted across tileset choices; existing collection input owners and actual PixelCanvas choice callbacks/common helpers remain. These controls update local choices and palette index, without canonical edits. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#current-map-tile-control-owner-scope).
+
 PixelLayers stores collapsed layer IDs in separate sets keyed by document/asset IDs and keys the layer-list subtree to that owner. Asset selection retires old row controls while returning to an asset restores its in-memory disclosure choices. Layer IDs remain local to their asset; canonical data, operations and keyboard navigation remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-collapse-owner-scope).
 
 PixelLayers keys its layer-inspector subtree by document/asset/layer IDs. Layer selection retires raw controls and their callbacks; same-owner metadata revisions retain the subtree. Existing compact layer metadata/move operations, captured revisions, nested field owners and layer keyboard/focus behavior remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-inspector-control-scope).

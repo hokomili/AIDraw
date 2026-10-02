@@ -1,5 +1,7 @@
 # Changelog
 
+Current-map tile controls now belong to their document/map, with atlas numeric inputs also scoped to the selected tileset. Old controls cannot alter a successor's local paint/stamp choice. All 20 existing focused source checks and ten component browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#current-map-tile-control-owner-scope).
+
 Sprite/map group-collapse choices now belong to their document and asset during the panel lifetime. Copied assets with shared layer IDs keep independent disclosure choices; asset selection retires old layer-list controls. All 56 existing focused source checks and four full-panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-collapse-owner-scope).
 
 Sprite/map layer inspectors now belong to their document, asset and selected layer. Keyboard layer selection retires old Group, Opacity and sprite Blend mode controls; same-layer renaming keeps them. All 230 existing focused source/service checks and ten full-panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-inspector-control-scope).

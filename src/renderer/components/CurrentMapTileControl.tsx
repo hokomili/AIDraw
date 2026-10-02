@@ -51,7 +51,7 @@ export function CurrentMapTileControl({
         ? `Atlas tile ${tileIdDraft || '—'} is unavailable; choose an ID from 0 through ${Math.max(0, tilesetLocalIdSpan(tileset) - 1)}.`
       : 'No attached tileset is available for the Current tile choice.';
 
-  return <div className="current-map-tile-control" role="group" aria-label="Current map tile">
+  return <div className="current-map-tile-control" key={JSON.stringify([document.id, map.id])} role="group" aria-label="Current map tile">
     <select
       aria-label="Current tile tileset"
       aria-describedby="current-map-tile-summary"
@@ -81,6 +81,7 @@ export function CurrentMapTileControl({
             }}
           />
         : <input
+            key={JSON.stringify([document.id, map.id, tileset?.id])}
             aria-label="Current tile local tile ID"
             aria-describedby="current-map-tile-summary"
             type="number"

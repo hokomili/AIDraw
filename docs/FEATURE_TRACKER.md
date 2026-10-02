@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused current-map tile maintenance passes 20 existing source checks and ten actual-control browser cases with extracted canvas callbacks. Map changes retire tileset selectors and atlas inputs; atlas source changes retire numeric inputs. Existing collection owners, same-owner refreshes and local choice behavior remain. Native/full-canvas placement and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#current-map-tile-control-owner-scope).
+
 Focused group-disclosure maintenance passes 56 existing source checks and four actual PixelLayers browser cases. Core-admitted sprite/map copies with shared or distinct layer IDs retain independent in-memory collapse choices and keyboard expansion, with zero user transactions. Existing native navigator/pointer and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-collapse-owner-scope).
 
 Focused layer-inspector maintenance passes 230 existing source/service checks and ten actual PixelLayers browser cases. Sprite/map ArrowUp selection retires old Group/Opacity controls and sprite Blend mode, while same-layer name refreshes retain exact edits. Existing native-select/pointer and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-inspector-control-scope).
