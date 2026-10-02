@@ -1,5 +1,7 @@
 # Architecture
 
+ForegroundColorInput keys pixel inputs by document, document/frame palette owner, entry ID and normalized index. Frame owners use the resolved sprite/frame, retaining a sprite/atlas alias. Illustration uses one global foreground key, matching its existing setColor preference behavior. Existing operations, alpha, captured revisions and fallback rules remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#foreground-color-control-scope).
+
 PaletteControls keys its selected-color input by entry ID/index. PalettePanel's existing document key supplies document ownership. Target navigation retires the input, while same-entry name/color revisions retain it. Current callbacks, RGB/alpha handling and the shared palette action/adoption lifetime remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#indexed-palette-color-control-scope).
 
 PixelCanvas keys its active-frame color input by document/sprite/frame/index identity. React retires the input when its target changes and retains it through same-owner revisions. RGB/alpha handling, compact palette commands, captured headers and the existing frame-edit lifetime remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#frame-palette-color-control-scope).

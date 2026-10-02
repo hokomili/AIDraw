@@ -36,5 +36,8 @@ export function ForegroundColorInput({ document, primaryColor, pixelIndex, anima
       : { kind: 'pixel.palette.replace', palette: nextPalette };
     void apply('Update foreground palette color', [operation], document.id, document.revision);
   };
-  return <input aria-label="Foreground color" title={document.kind === 'pixel' ? 'Change RGB; existing opacity is preserved' : undefined} type="color" value={color.slice(0, 7)} disabled={document.kind === 'pixel' && !entry} onChange={(event) => change(event.target.value)} />;
+  const colorOwner = document.kind === 'pixel'
+    ? JSON.stringify([document.id, override ? ['frame-palette', asset?.id, frameId] : ['document-palette'], entry?.id, index])
+    : 'illustration-foreground';
+  return <input key={colorOwner} aria-label="Foreground color" title={document.kind === 'pixel' ? 'Change RGB; existing opacity is preserved' : undefined} type="color" value={color.slice(0, 7)} disabled={document.kind === 'pixel' && !entry} onChange={(event) => change(event.target.value)} />;
 }
