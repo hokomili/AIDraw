@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { usePointerState } from './use-pointer-state';
 import { useCanvasWheel } from './use-canvas-wheel';
 import { paletteSelectionIndex } from '../../common/palette-selection-index';
@@ -1436,17 +1436,23 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     await apply(`${transform.replaceAll('-', ' ')} stamp`, [{ kind: 'pixel.stamps.replace', stamps }]);
   };
 
-  const deleteActiveStamp = async () => {
+  const deleteActiveStamp = async (button?: HTMLButtonElement) => {
     const current = beginStampAction(); if (!current()) return;
+    const hadFocus = Boolean(button && window.document.activeElement === button);
+    const choice = button?.parentElement?.querySelector<HTMLSelectElement>('select[aria-label="Active reusable stamp"], select[aria-label="Active reusable tile stamp"]');
+    const restoreChoiceFocus = () => {
+      const focused = window.document.activeElement;
+      if (hadFocus && choice?.isConnected && (focused === button || (!button?.isConnected && focused === window.document.body))) choice.focus({ preventScroll: true });
+    };
     if (tilemap) {
       if (!activeTileStamp) return;
       const stamps = document.tileStamps.filter((stamp) => stamp.id !== activeTileStamp.id);
-      if (await apply('Delete reusable tile stamp', [{ kind: 'pixel.tile-stamps.replace', stamps }]) && current(true)) setActiveTileStampId(stamps[0]?.id);
+      if (await apply('Delete reusable tile stamp', [{ kind: 'pixel.tile-stamps.replace', stamps }]) && current(true)) { restoreChoiceFocus(); setActiveTileStampId(stamps[0]?.id); }
       return;
     }
     if (!activeStamp) return;
     const stamps = document.stamps.filter((stamp) => stamp.id !== activeStamp.id);
-    if (await apply('Delete reusable pixel stamp', [{ kind: 'pixel.stamps.replace', stamps }]) && current(true)) setActiveStampId(stamps[0]?.id);
+    if (await apply('Delete reusable pixel stamp', [{ kind: 'pixel.stamps.replace', stamps }]) && current(true)) { restoreChoiceFocus(); setActiveStampId(stamps[0]?.id); }
   };
 
   const cancelGesture = useCallback((): Promise<void> => {
@@ -2556,11 +2562,13 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           {sprite ? <select key={JSON.stringify([document.id, 'pixel-stamps'])} aria-label="Active reusable stamp" value={reusableStampOptionValue(activeStamp?.id)} onChange={(event) => setStampChoice(reusableStampChoiceFromValue(event.target.value))} title="Reusable stamp library"><option value="builtin">Built-in plus</option>{document.stamps.map((stamp) => <option key={stamp.id} value={reusableStampOptionValue(stamp.id)}>{stamp.name}</option>)}</select> : <select key={JSON.stringify([document.id, 'tile-stamps'])} aria-label="Active reusable tile stamp" value={reusableStampOptionValue(activeTileStamp?.id)} onChange={(event) => setTileStampChoice(reusableStampChoiceFromValue(event.target.value))} title="Reusable tile stamp library"><option value="builtin">Current tile</option>{document.tileStamps.map((stamp) => <option key={stamp.id} value={reusableStampOptionValue(stamp.id)}>{stamp.name}</option>)}</select>}
           <button disabled={!selection.length} onClick={() => openStampDialog(false)} title="Capture the current selection as a reusable stamp"><Copy size={13} /> Capture</button>
           <button onClick={() => openStampDialog(true)} title="Copy or import a bounded reusable stamp library as AIDraw JSON"><ClipboardPaste size={13} /> Library JSON</button>
+          <Fragment key={JSON.stringify([document.id, sprite ? 'pixel-stamps' : 'tile-stamps', sprite ? activeStamp?.id : activeTileStamp?.id])}>
           <button disabled={sprite ? !activeStamp : !activeTileStamp} onClick={() => void transformActiveStamp('flip-horizontal')} title="Flip saved stamp horizontally"><FlipHorizontal2 size={13} /></button>
           <button disabled={sprite ? !activeStamp : !activeTileStamp} onClick={() => void transformActiveStamp('flip-vertical')} title="Flip saved stamp vertically"><FlipVertical2 size={13} /></button>
           <button disabled={sprite ? !activeStamp : !activeTileStamp} onClick={() => void transformActiveStamp('rotate-clockwise')} title="Rotate saved stamp 90° clockwise"><RotateCw size={13} /></button>
           <button disabled={sprite ? !activeStamp : !activeTileStamp} onClick={() => void transformActiveStamp('rotate-counterclockwise')} title="Rotate saved stamp 90° counterclockwise"><RotateCcw size={13} /></button>
-          <button disabled={sprite ? !activeStamp : !activeTileStamp} onClick={() => void deleteActiveStamp()} title="Delete saved stamp"><Trash2 size={13} /></button>
+          <button disabled={sprite ? !activeStamp : !activeTileStamp} onClick={(event) => void deleteActiveStamp(event.currentTarget)} title="Delete saved stamp"><Trash2 size={13} /></button>
+          </Fragment>
         </>}
         {selection.length > 0 && <>
           <button onClick={prepareSelectionMove} title="Focus the canvas to move the selection by dragging or with arrow keys (Shift: ten cells)"><Move size={13} /> Move</button>

@@ -1,5 +1,7 @@
 # Architecture
 
+PixelCanvas keys the saved-stamp mutation buttons as a Fragment by document/library/stamp IDs. Same-library asset switches retain them. Owned confirmed deletion returns a still-owned focused button to the connected stamp selector before the selected stamp changes; unfocused actions preserve canvas focus. Existing library revision and action guards remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#saved-stamp-action-owner-scope).
+
 BitmapFontLibraryDialog keys the rename form and font-delete button by font ID and action kind. Font switches retire these controls; identical same-owner snapshots retain them. The font selector, two-step deletion confirmation, same-ID draft retention, pending guards and canonical library operation remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#bitmap-font-action-owner-scope).
 
 BitmapFontLibraryDialog keys its glyph section by font ID and its glyph form by resolved character. Same-owner snapshots retain controls; selection changes retire the previous glyph controls. Existing source-draft retention, selection callbacks, pending guards and complete-font comparisons remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#bitmap-glyph-control-owner-scope).

@@ -1,5 +1,7 @@
 # Changelog
 
+Saved-stamp transforms and deletion now belong to their document, library kind and saved-stamp ID. Old buttons cannot mutate a successor library or stamp; focused deletion returns to the retained stamp selector. All 24 existing focused checks and sixteen full-canvas browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#saved-stamp-action-owner-scope).
+
 Bitmap-font Rename and Delete controls now belong to the selected font. Switching fonts retires old actions, preventing unintended successor-font renames or deletion confirmations. All 75 existing focused checks and four actual-dialog browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#bitmap-font-action-owner-scope).
 
 Bitmap-glyph controls now belong to their font and mapped character. Switching either retires old grid, metric and Apply controls, preventing a stale edit from changing the successor glyph. All 131 existing focused checks and six actual-dialog browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#bitmap-glyph-control-owner-scope).
