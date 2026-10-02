@@ -53,6 +53,23 @@ function fixture() {
   context.updateCycleDraft = callback('updateCycleDraft', context);
   return { context, document, original, apply, resolve, reject, state, busy, retire, publish, rgb: callback('updateSelectedColor', context), save: callback('saveCycle', context) };
 }
+function deleteFixture() {
+  const f = fixture(); f.document.paletteCycles = [structuredClone(f.original), { ...f.original, id: 'other', name: 'Other cycle' }];
+  f.context.apply = callback('apply', f.context); f.context.notify = f.state.notify;
+  let expression = ''; const visit = (node: ts.Node) => {
+    if (ts.isJsxOpeningElement(node) && node.tagName.getText(parsed) === 'button') {
+      const attributes = node.attributes.properties.filter(ts.isJsxAttribute);
+      if (attributes.some(entry => entry.name.getText(parsed) === 'title' && entry.initializer?.getText(parsed) === '"Delete palette cycle"')) {
+        const change = attributes.find(entry => entry.name.getText(parsed) === 'onClick')!; expression = (change.initializer as ts.JsxExpression).expression!.getText(parsed);
+      }
+    }
+    ts.forEachChild(node, visit);
+  }; visit(panel); if (!expression) throw new Error('Missing cycle Delete binding');
+  if (expression.includes('deletePaletteCycle')) f.context.deletePaletteCycle = callback('deletePaletteCycle', f.context);
+  const action = runInNewContext(ts.transpileModule('(' + expression + ')', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, { ...f.context, cycle: f.original });
+  return { ...f, remove: () => action() };
+}
+const cycleSettle = async () => { await Promise.resolve(); await Promise.resolve(); };
 describe('palette-cycle draft ownership', () => {
   it('opens, edits and saves a fresh cycle after the preceding opening closes', async () => {
     const f = fixture(); const oldClose = f.context.closeCycle; oldClose();
@@ -162,4 +179,24 @@ describe('palette cycle shared admission', () => {
   it('clears refused cycle admission while preserving raw draft and deliberate retry', async () => { const f = fixture(); fieldChange('stepMs', f.context)({ target: { value: '0250' } }); const first = f.save(); expect(f.busy.current).toBe(true); f.resolve(false); await first; expect(f.busy.current).toBe(false); expect(f.context.cycleDraftRef.current.stepMs).toBe('0250'); f.apply.mockResolvedValueOnce(false); await f.save(); expect(f.apply).toHaveBeenCalledTimes(2); expect(f.busy.current).toBe(false); });
   it('retires cycle completion without writing old palette state', async () => { const f = fixture(); const first = f.save(); f.retire(); f.resolve(true); await first; expect(f.context.setPaletteActionPending).toHaveBeenCalledExactlyOnceWith(true); expect(f.busy.current).toBe(false); });
   it('keeps an unchanged cycle outside shared palette admission and history', async () => { const f = fixture(); f.context.cycleSourceRef.current.original = structuredClone(f.original); f.document.paletteCycles = [structuredClone(f.original)]; await f.save(); expect(f.apply).not.toHaveBeenCalled(); expect(f.context.setPaletteActionPending).not.toHaveBeenCalled(); expect(f.context.cycleDraftRef.current).toBeUndefined(); });
+});
+
+
+describe('palette cycle delete shared admission', () => {
+  it('does not dispatch cycle Delete while another palette action owns admission', () => { const f = deleteFixture(); f.busy.current = true; f.remove(); expect(f.apply).not.toHaveBeenCalled(); });
+  it('admits one cycle Delete before controls repaint', () => { const f = deleteFixture(); f.remove(); f.remove(); expect(f.apply).toHaveBeenCalledOnce(); expect(f.busy.current).toBe(true); });
+  it('holds confirmed cycle Delete admission through source adoption', async () => { const f = deleteFixture(); f.remove(); f.resolve(true); await cycleSettle(); expect(f.busy.current).toBe(true); f.publish(); expect(f.busy.current).toBe(false); });
+  it('holds cycle Delete when source publication precedes its reply', async () => { const f = deleteFixture(); f.remove(); f.publish(); expect(f.busy.current).toBe(true); f.resolve(true); await cycleSettle(); expect(f.busy.current).toBe(false); });
+  it.each(['different props', 'newer live revision', 'inactive document', 'unmount', 'missing cycle'])('refuses cycle Delete with %s', condition => {
+    const f = deleteFixture();
+    if (condition === 'different props') f.context.paletteDocumentRef.current = structuredClone(f.document);
+    if (condition === 'newer live revision') f.state.snapshot.activeDocument = { ...f.document, revision: f.document.revision + 1 };
+    if (condition === 'inactive document') f.state.snapshot.activeDocument = createPixelDocument('sprite');
+    if (condition === 'unmount') f.context.paletteMountedRef.current = false;
+    if (condition === 'missing cycle') f.document.paletteCycles = [];
+    f.remove(); expect(f.apply).not.toHaveBeenCalled();
+  });
+  it('releases refused cycle Delete and permits only deliberate retry', async () => { const f = deleteFixture(); f.remove(); expect(f.busy.current).toBe(true); f.resolve(false); await cycleSettle(); expect(f.busy.current).toBe(false); f.apply.mockResolvedValueOnce(false); f.remove(); await cycleSettle(); expect(f.apply).toHaveBeenCalledTimes(2); expect(f.busy.current).toBe(false); });
+  it('retires cycle Delete completion without a component state write', async () => { const f = deleteFixture(); f.remove(); f.retire(); f.resolve(true); await cycleSettle(); expect(f.context.setPaletteActionPending).toHaveBeenCalledExactlyOnceWith(true); expect(f.busy.current).toBe(false); });
+  it.each([2, 300])('preserves other cycles and raw paint choice %s in the exact source request', async selected => { const f = deleteFixture(); f.state.pixelIndex = selected; f.remove(); expect(f.apply.mock.calls[0]).toEqual(['Delete palette cycle', [{ kind: 'pixel.palette-cycles.replace', cycles: [{ ...f.original, id: 'other', name: 'Other cycle' }] }], f.document.id, f.document.revision]); f.resolve(false); await cycleSettle(); expect(f.state.pixelIndex).toBe(selected); expect(f.state.primaryColor).toBe('#123456'); expect(f.context.setColor).not.toHaveBeenCalled(); });
 });

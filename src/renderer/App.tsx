@@ -5538,6 +5538,27 @@ function PalettePanel({ document }: { document: PixelDocument }) {
     const fromIndex = Math.max(1, Math.min(index || 1, Math.max(1, document.palette.length - 2)));
     openCycle({ id: createId("cycle"), name: "Cycle " + (document.paletteCycles.length + 1), fromIndex, toIndex: Math.min(document.palette.length - 1, fromIndex + 1), direction: "forward", stepMs: 180 });
   };
+  const deletePaletteCycle = async (cycleId: string) => {
+    const live = useEditorStore.getState().snapshot?.activeDocument;
+    if (!paletteMountedRef.current || paletteActionPendingRef.current || paletteDocumentRef.current !== document || live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || !document.paletteCycles.some((cycle) => cycle.id === cycleId)) return;
+    const signal = paletteSelectionScopeRef.current.signal;
+    let awaitingSource = false;
+    setPaletteActionPending(true);
+    try {
+      const committed = await apply("Delete palette cycle", [{ kind: "pixel.palette-cycles.replace", cycles: document.paletteCycles.filter((cycle) => cycle.id !== cycleId) }]);
+      if (committed && paletteMountedRef.current && !signal.aborted && paletteDocumentRef.current.revision === document.revision) {
+        paletteAwaitingRevisionRef.current = document.revision;
+        awaitingSource = true;
+      }
+    } catch {
+      if (paletteMountedRef.current && !signal.aborted) notify("Cycle deletion could not be confirmed. Check the palette cycles before trying again.", "warning");
+    } finally {
+      if (!awaitingSource) {
+        paletteActionPendingRef.current = false;
+        if (paletteMountedRef.current && !signal.aborted) setPaletteActionPending(false);
+      }
+    }
+  };
   const saveCycle = async () => {
     const source = cycleSourceRef.current;
     const draft = cycleDraftRef.current;
@@ -5726,7 +5747,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
       />
       <div className="palette-cycle-editor">
         <div className="section-heading"><span>Named color cycles</span><button disabled={document.palette.length < 3} onClick={openNewCycle}>+ Cycle</button></div>
-        {document.paletteCycles.length === 0 ? <small>No ranges yet. Cycling preview currently rotates every non-transparent color.</small> : <div className="palette-cycle-list">{document.paletteCycles.map((cycle) => <div className="palette-cycle-row" key={cycle.id}><button className="palette-cycle-main" onClick={() => openCycle(cycle, cycle)}><Repeat2 size={12} /><span><strong>{cycle.name}</strong><small>{cycle.fromIndex}–{cycle.toIndex} · {cycle.direction} · {cycle.stepMs}ms</small></span></button><button title="Delete palette cycle" onClick={() => void apply("Delete palette cycle", [{ kind: "pixel.palette-cycles.replace", cycles: document.paletteCycles.filter((entry) => entry.id !== cycle.id) }])}><Trash2 size={12} /></button></div>)}</div>}
+        {document.paletteCycles.length === 0 ? <small>No ranges yet. Cycling preview currently rotates every non-transparent color.</small> : <div className="palette-cycle-list">{document.paletteCycles.map((cycle) => <div className="palette-cycle-row" key={cycle.id}><button className="palette-cycle-main" onClick={() => openCycle(cycle, cycle)}><Repeat2 size={12} /><span><strong>{cycle.name}</strong><small>{cycle.fromIndex}–{cycle.toIndex} · {cycle.direction} · {cycle.stepMs}ms</small></span></button><button title="Delete palette cycle" aria-disabled={paletteActionPending} onClick={() => void deletePaletteCycle(cycle.id)}><Trash2 size={12} /></button></div>)}</div>}
       </div>
       <div className="conversion-editor">
         <div className="section-heading">

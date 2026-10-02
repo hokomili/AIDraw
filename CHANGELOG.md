@@ -1,5 +1,7 @@
 # Changelog
 
+Palette cycle Delete now shares pending admission with other palette edits and holds confirmed success through source adoption. Its button remains reachable while unavailable, and stale/retired callbacks do not dispatch. Existing exact cycle removal, other cycles, artwork and paint choice remain. All 220 focused source checks (13 new) and 24 actual palette-panel/renderer browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-delete-pending-admission).
+
 Palette cycle saves now share pending admission with structural palette actions and RGB. Save remains focused while unavailable, and a confirmed save holds admission through source adoption even after Cancel closes its draft. Live-cycle planning, refusal/retry and unchanged-cycle behavior remain. All 207 focused source checks (eight new) and 32 actual palette-panel/renderer browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-save-pending-admission).
 
 Selected palette RGB edits now share pending admission with Add, Earlier/Later, unused Delete and Replace & delete. The input remains reachable while unavailable, a confirmed edit waits for source adoption, and later paint choices retain their foreground ownership. Existing opacity and transparent-zero rules remain. All 157 focused source checks (18 new) and 32 actual palette-panel/renderer browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-rgb-pending-admission).
