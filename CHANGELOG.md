@@ -1,5 +1,7 @@
 # Changelog
 
+Bitmap-glyph controls now belong to their font and mapped character. Switching either retires old grid, metric and Apply controls, preventing a stale edit from changing the successor glyph. All 131 existing focused checks and six actual-dialog browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#bitmap-glyph-control-owner-scope).
+
 Map setup controls now belong to their document and map. Old orientation and storage controls cannot commit mode changes to a successor map. All 75 existing focused checks and eight full-panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-setup-control-owner-scope).
 
 The sprite timeline toolbar now belongs to its document and sprite. Switching sprites retires old controls, preventing unwanted successor frame selections or deletions. All 53 existing focused source/core checks and twelve whole-canvas browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-timeline-control-owner-scope).

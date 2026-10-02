@@ -371,7 +371,7 @@ export function BitmapFontLibraryDialog({
           <button type="submit" className="primary-modal-button" aria-disabled={Boolean(createError) || Boolean(busy)}>{busy === 'create' ? 'Creating…' : 'Create empty font'}</button>
         </form>
 
-        <section className="bitmap-font-glyph-editor" aria-labelledby="bitmap-font-glyph-editor-title">
+        <section key={font?.id} className="bitmap-font-glyph-editor" aria-labelledby="bitmap-font-glyph-editor-title">
           <div className="bitmap-font-glyph-heading">
             <div><strong id="bitmap-font-glyph-editor-title">Mapped glyph editor</strong><small>Choose one existing Unicode mapping. Ink cells are dark; clear cells are light.</small></div>
             {font && <span>{characters.length} mapped</span>}
@@ -382,7 +382,7 @@ export function BitmapFontLibraryDialog({
               if (next === resolvedCharacter || !font || !Object.hasOwn(font.glyphs, next)) return;
               selectionOwner.current = undefined; setSelectedCharacter(next);
             })}>{characters.map((character) => <option key={character} value={character}>{characterLabel(character)}</option>)}</select></label>
-            <form className="bitmap-font-glyph-form" onSubmit={(event) => void editGlyph(event)}>
+            <form key={resolvedCharacter} className="bitmap-font-glyph-form" onSubmit={(event) => void editGlyph(event)}>
               <div className="bitmap-font-glyph-metrics">
                 <label><span>Width</span><input aria-label="Bitmap glyph width" type="number" min={1} max={64} value={glyphWidth} readOnly={Boolean(busy)} onChange={(event) => updateDimension('width', event.target.value)} onBlur={() => commitDimension('width')} onKeyDown={(event) => handleDimensionKeyDown(event, 'width')} /></label>
                 <label><span>Height</span><input aria-label="Bitmap glyph height" type="number" min={1} max={64} value={glyphHeight} readOnly={Boolean(busy)} onChange={(event) => updateDimension('height', event.target.value)} onBlur={() => commitDimension('height')} onKeyDown={(event) => handleDimensionKeyDown(event, 'height')} /></label>

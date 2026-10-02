@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Bitmap-glyph scope records four wrong-owner canonical glyph edits and two controls at 5d2d113. All six final browser cases and 131 existing checks pass. All 88 matching field pairs retain 176 dimensions and 168 equal-availability styles; four submit-availability differences follow corrected stale drafts. No fixture or oracle repair was needed. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#bitmap-glyph-control-owner-scope).
+
 Map setup scope records four wrong-map canonical mode commits and four controls at 81d6302. All eight final browser cases and 75 existing checks pass. All 72 matching field pairs retain 144 dimensions and 144 equal-availability styles. Radio publication and inherited VM binding diagnostics are preserved separately. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-setup-control-owner-scope).
 
 Timeline scope records four unwanted successor frame selections, two wrong-sprite canonical deletions and six controls at c726b9e. All twelve final browser cases and 53 existing source/core checks pass. All 108 matching toolbar-button pairs retain 216 dimensions and 216 equal-availability styles. The zero-case host-layout failure is preserved separately. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-timeline-control-owner-scope).

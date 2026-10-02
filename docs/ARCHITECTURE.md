@@ -1,5 +1,7 @@
 # Architecture
 
+BitmapFontLibraryDialog keys its glyph section by font ID and its glyph form by resolved character. Same-owner snapshots retain controls; selection changes retire the previous glyph controls. Existing source-draft retention, selection callbacks, pending guards and complete-font comparisons remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#bitmap-glyph-control-owner-scope).
+
 PixelLayers keys the map-setup body by document/map IDs, retiring its orientation select and storage radios across map changes. Existing sizing/property owners, global disclosure preference and geometry queue remain. Same-map refreshes retain controls. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-setup-control-owner-scope).
 
 PixelCanvas keys the sprite timeline section by document/sprite IDs. The existing frame/tag-strip owners and visit-scoped timeline hook remain; toolbar controls now retire with their sprite. Same-sprite refreshes retain controls, while action guards and canonical operations remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-timeline-control-owner-scope).
