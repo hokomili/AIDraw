@@ -4309,7 +4309,7 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
     owner.pending = true; setMapGeometryPending(true);
     try { return Boolean(await run()); }
     catch {
-      if (owner.mounted && mapGeometryOwner.current === owner) notify("The map geometry edit could not be confirmed. Check the map before trying again.", "warning");
+      if (owner.mounted && mapGeometryOwner.current === owner) notify("The map setup edit could not be confirmed. Check the map before trying again.", "warning");
       return false;
     } finally { owner.pending = false; if (owner.mounted && mapGeometryOwner.current === owner) setMapGeometryPending(false); }
   };
@@ -4549,12 +4549,13 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
           key={JSON.stringify([document.id, asset.id, "map-properties"])}
           title="Map properties"
           scopeLabel="Map"
+          pending={mapGeometryPending}
           properties={asset.properties}
           nameDraft={mapPropertyName}
           valueDraft={mapPropertyValue}
           onNameDraftChange={setMapPropertyName}
           onValueDraftChange={setMapPropertyValue}
-          onChange={(properties, action) => apply(action === "set" ? "Set map property" : "Delete map property", [mapPropertyReplacementOperation(asset, properties)], document.id, document.revision)}
+          onChange={(properties, action) => runMapGeometryAction(() => apply(action === "set" ? "Set map property" : "Delete map property", [mapPropertyReplacementOperation(asset, properties)], document.id, document.revision))}
         />
       </div></MapSetupDisclosure>}
       <div className="panel-list layer-list">

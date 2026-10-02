@@ -1,5 +1,7 @@
 # Changelog
 
+Map custom properties now share pending state with geometry and mode controls. Incoming property edits and sibling geometry requests are guarded, preserving drafts and exact scalar dictionaries. All 108 focused source/service checks (11 new) and 14 controlled panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-property-shared-admission).
+
 Map width/height, tile size, orientation and finite/infinite mode now share one pending action lifetime. Repeated and sibling edits are guarded, with focusable readonly numeric fields and guarded mode controls. All 138 focused source/service checks (18 new) and 24 controlled panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-geometry-shared-admission).
 
 The collision point editor now shares tileset pending state, guarding coordinate, topology, Reset and navigation actions while retaining drafts. Its point-number field stays focusable and readonly during drafts or requests. All 244 focused source checks (10 new) and 24 controlled panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-point-shared-admission).
