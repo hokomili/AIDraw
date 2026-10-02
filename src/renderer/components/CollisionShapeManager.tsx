@@ -150,6 +150,7 @@ export function CollisionShapeManager({
                     object={shape}
                     label={`Collision shape ${shapeNumber}, ID ${shape.id}, type`}
                     disabled={false}
+                    pending={pending}
                     creationAction="+ Shape"
                     onChange={(replacement) => onChange(shape.id, { type: replacement.type }, "Change collision type")}
                     onInvalid={onInvalid}

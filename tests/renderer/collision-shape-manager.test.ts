@@ -27,9 +27,15 @@ const shapes: CollisionShape[] = [
   },
 ];
 
+function typeControl(props: Parameters<typeof MapObjectTypeSelect>[0]) {
+  let control!: ReturnType<typeof MapObjectTypeSelect>;
+  function Capture() { control = MapObjectTypeSelect(props); return null; }
+  renderToStaticMarkup(createElement(Capture)); return control;
+}
+
 function descendantElements(node: ReactNode): ReactElement[] {
   if (!isValidElement(node)) return [];
-  if (node.type === MapObjectTypeSelect) return descendantElements(MapObjectTypeSelect(node.props as Parameters<typeof MapObjectTypeSelect>[0]));
+  if (node.type === MapObjectTypeSelect) return descendantElements(typeControl(node.props as Parameters<typeof MapObjectTypeSelect>[0]));
   const element = node as ReactElement<{ children?: ReactNode }>;
   return [element, ...Children.toArray(element.props.children).flatMap(descendantElements)];
 }

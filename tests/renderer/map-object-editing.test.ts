@@ -54,6 +54,12 @@ function evaluate(expression: string, context: Record<string, unknown>) {
   expect(expression).not.toBe(''); return runInNewContext(ts.transpileModule(`(${expression})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, context);
 }
 
+function typeControl(props: Parameters<typeof MapObjectTypeSelect>[0]) {
+  let control!: ReturnType<typeof MapObjectTypeSelect>;
+  function Capture() { control = MapObjectTypeSelect(props); return null; }
+  renderToStaticMarkup(createElement(Capture)); return control;
+}
+
 describe('map object keyboard selection entry', () => {
   it.each([false, true])('exposes selected polygon points with the layer protection state %s', (locked) => {
     const f = fixture(); const polygon = { ...shape, type: 'polygon' as const, points: [{ x: 0, y: 0 }, { x: 8, y: 0 }, { x: 4, y: 8 }] };
@@ -123,12 +129,12 @@ describe('map object shape conversions', () => {
 
   it('uses the guarded actual select handler for invalid, valid and disabled changes', () => {
     const onChange = vi.fn(); const onInvalid = vi.fn();
-    const control = MapObjectTypeSelect({ object: shape, label: 'Object type', disabled: false, onChange, onInvalid });
+    const control = typeControl({ object: shape, label: 'Object type', disabled: false, onChange, onInvalid });
     control.props.onChange({ target: { value: 'polygon' } });
     expect(onChange).not.toHaveBeenCalled(); expect(onInvalid).toHaveBeenCalledWith(expect.stringContaining('existing points'));
     control.props.onChange({ target: { value: 'rectangle' } });
     expect(onChange).toHaveBeenCalledExactlyOnceWith({ ...shape, type: 'rectangle' });
-    MapObjectTypeSelect({ object: shape, label: 'Object type', disabled: true, onChange, onInvalid }).props.onChange({ target: { value: 'rectangle' } });
+    typeControl({ object: shape, label: 'Object type', disabled: true, onChange, onInvalid }).props.onChange({ target: { value: 'rectangle' } });
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 });
@@ -187,7 +193,8 @@ describe('map object layer content controls', () => {
     const markup = renderToStaticMarkup(createElement(PixelLayers, { document }));
     for (const label of ['Object type 1', 'Object x 1', 'Object y 1', 'Object width 1', 'Object height 1']) {
       const control = markup.match(/<(?:input|select)\b[^>]*>/gu)?.find((entry) => entry.includes(`aria-label="${label}"`));
-      expect(control, label).not.toContain('disabled');
+      expect(control, label).toBeDefined();
+      expect(control, label).not.toMatch(/\sdisabled(?:\s|=|>)/u);
     }
     expect(markup).toContain('Changing type uses existing geometry.');
   });

@@ -1,5 +1,7 @@
 # Architecture
 
+MapObjectTypeSelect accepts optional pending, default false, and commits availability separately from its captured object/callback. Current pending/protection and unmount guard change/pointer/non-Tab key handlers. CollisionShapeManager supplies shared pending; actual protection retains native disabled, while pending uses guarded ARIA state. Existing geometry/option prerequisites, creation guidance and payloads remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-type-current-availability).
+
 CollisionShapeManager forwards its existing pending prop to each confirmed X/Y/width/height input. Existing confirmed-field committed availability blocks stale change/blur/Enter/Escape without retargeting a retained draft. Geometry normalization, labels, source/revision payloads and the acknowledgement lifetime remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-numeric-shared-pending).
 
 CustomPropertyEditor accepts optional external pending, committed separately from document protection and its own confirmation state. Both tileset tile/collision property instances receive shared pending. Combined availability guards draft/action callbacks and exposes readonly/busy fields; the type chooser uses native disabled only for protection, guarded ARIA pending and non-Tab key/pointer admission. Deletion-focus ownership retains its existing disabled/source/draft rules. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#property-incoming-admission-and-type-focus).
