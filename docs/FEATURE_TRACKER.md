@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused palette move admission maintenance passes 93 source checks (five new) and 22 actual palette-panel/renderer browser cases. A later palette choice can retire the old UI follow-up while confirmed reorder admission still waits for source adoption; stale callbacks refuse dispatch. Existing feature statuses and acceptance gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-move-admission-after-later-choices).
+
 Focused unused-palette removal maintenance passes 88 source checks (14 new) and 60 qualified actual palette-panel/renderer browser cases. Pending admission, current protected/used/override/minimum eligibility, source-adopted selection and later-choice ownership preserve exact canonical remapping. Existing feature statuses and native/release gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#unused-palette-delete-pending-and-keyboard-focus).
 
 Focused palette maintenance: Add capacity, pending admission and keyboard ownership now pass 74 source checks (12 new) and 44 actual palette-panel/renderer browser cases. Add/Earlier/Later share admission through reply and source adoption; stale, full and retired Add routes refuse dispatch. Existing feature statuses and acceptance gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-add-capacity-pending-and-keyboard-focus).

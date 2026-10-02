@@ -21,6 +21,7 @@ function fixture(committed = true) {
   const applyTransaction = vi.fn(async () => { if (committed) { published = structuredClone(document); published.revision += 1; } return committed; }); const setColor = vi.fn();
   const context: Record<string, unknown> = { document, applyTransaction, index: 2, storedIndex: 2, structuredClone, paletteColorWithRgb, setColor, useEditorStore: (selector: (state: unknown) => unknown) => selector({ apply: applyTransaction }) };
   Object.assign(context.useEditorStore as object, { getState: () => ({ snapshot: snapshot(published), pixelIndex: context.index, primaryColor: '#654321', selectedTool: 'pencil', apply: context.applyTransaction, notify: vi.fn() }), subscribe: () => () => undefined });
+  context.paletteDocumentRef = { get current() { return published; } }; context.paletteAwaitingRevisionRef = { current: undefined };
   context.paletteMountedRef = { current: true }; context.paletteSelectionScopeRef = { current: new AbortController() }; context.paletteActionPendingRef = { current: false }; context.setPaletteActionPending = (value: boolean) => { (context.paletteActionPendingRef as { current: boolean }).current = value; }; context.applyPaletteSelectionEdit = applyPaletteSelectionEdit;
   context.applyPaletteSelection = callback('applyPaletteSelection', context);
   context.apply = callback('apply', context);
@@ -142,5 +143,17 @@ describe('unused palette Delete request lane', () => {
   });
   it('retains the exact atomic unused-removal plan and deliberate refused retry', async () => {
     const f = deletion(); const ids = f.document.palette.map(row => row.id); ids.push(ids.splice(2, 1)[0]); const first = f.remove(); expect(f.apply).toHaveBeenCalledExactlyOnceWith('Delete unused palette color', [{ kind: 'pixel.palette.reorder', entryIds: ids, expectedRevision: 4 }, { kind: 'pixel.palette-cycles.replace', cycles: [] }, { kind: 'pixel.palette.replace', palette: f.document.palette.filter((_row, index) => index !== 2) }], f.document.id, 4); f.reply(false); await first; expect(f.apply).toHaveBeenCalledOnce(); const retry = f.remove(); expect(f.apply).toHaveBeenCalledTimes(2); f.reply(false); await retry; expect(f.setIndex).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('palette move source admission after later choices', () => {
+  it.each([[-1, 'before-reply'], [-1, 'after-reply'], [1, 'before-reply'], [1, 'after-reply']] as const)('holds confirmed move %i through source adoption after a choice %s', async (direction, order) => {
+    const f = moveFixture(); Object.assign(f.context, { applyTransaction: f.apply, createId: () => 'color-admission-test' }); f.context.apply = callback('apply', f.context); const add = callback('addPaletteEntry', f.context);
+    const first = f.move(direction); if (order === 'after-reply') { f.reply(true); await moveFlush(); } f.setIndex(direction === -1 ? 3 : 1); f.setIndex.mockClear(); if (order === 'before-reply') f.reply(true); await first; expect(f.busy.current).toBe(true); add(); expect(f.apply).toHaveBeenCalledOnce(); f.publish(); expect(f.busy.current).toBe(false); expect(f.setIndex).not.toHaveBeenCalled(); expect(f.state.pixelIndex).toBe(direction === -1 ? 3 : 1);
+    const current: Record<string, unknown> = { ...f.context, document: f.state.snapshot!.activeDocument }; current.apply = callback('apply', current); const next = callback('addPaletteEntry', current)(); expect(f.apply).toHaveBeenCalledTimes(2); expect(f.apply.mock.calls[1][2]).toBe(f.document.id); expect(f.apply.mock.calls[1][3]).toBe(5); f.reply(false); await next; expect(f.busy.current).toBe(false);
+  });
+  it('refuses a retained move callback after a newer committed source', () => {
+    const f = moveFixture(); f.publish(); f.move(-1); expect(f.apply).not.toHaveBeenCalled();
   });
 });

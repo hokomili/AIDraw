@@ -5574,12 +5574,25 @@ function PalettePanel({ document }: { document: PixelDocument }) {
     }
   };
   const movePaletteEntry = async (direction: -1 | 1) => {
-    if (!paletteMountedRef.current || paletteActionPendingRef.current) return;
+    const live = useEditorStore.getState().snapshot?.activeDocument;
+    if (!paletteMountedRef.current || paletteActionPendingRef.current || paletteDocumentRef.current !== document || live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision) return;
     const target = index + direction; if (index <= 0 || target <= 0 || target >= document.palette.length) return;
     const entryIds = document.palette.map((entry) => entry.id); [entryIds[index], entryIds[target]] = [entryIds[target], entryIds[index]];
+    const signal = paletteSelectionScopeRef.current.signal;
+    let awaitingSource = false;
     setPaletteActionPending(true);
-    try { await applyPaletteSelection("Reorder palette color", [{ kind: "pixel.palette.reorder", entryIds, expectedRevision: document.revision }], () => setIndex(target)); }
-    finally { paletteActionPendingRef.current = false; if (paletteMountedRef.current) setPaletteActionPending(false); }
+    try {
+      const committed = await applyPaletteSelection("Reorder palette color", [{ kind: "pixel.palette.reorder", entryIds, expectedRevision: document.revision }], () => setIndex(target));
+      if (committed && paletteMountedRef.current && !signal.aborted && paletteDocumentRef.current.revision === document.revision) {
+        paletteAwaitingRevisionRef.current = document.revision;
+        awaitingSource = true;
+      }
+    } finally {
+      if (!awaitingSource) {
+        paletteActionPendingRef.current = false;
+        if (paletteMountedRef.current && !signal.aborted) setPaletteActionPending(false);
+      }
+    }
   };
   const deletePaletteEntry = async () => {
     const live = useEditorStore.getState().snapshot?.activeDocument;
