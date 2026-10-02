@@ -1,5 +1,7 @@
 # Architecture
 
+The saved-stamp deletion focus guard also passes a controlled publication-before-reply ordering. Canonical removal retires the focused button and leaves the body focused; the later owned confirmation restores the connected selector and remaining saved choice. Unfocused source actions retain canvas focus. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#saved-stamp-deletion-publication-order).
+
 PixelCanvas keys the saved-stamp mutation buttons as a Fragment by document/library/stamp IDs. Same-library asset switches retain them. Owned confirmed deletion returns a still-owned focused button to the connected stamp selector before the selected stamp changes; unfocused actions preserve canvas focus. Existing library revision and action guards remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#saved-stamp-action-owner-scope).
 
 BitmapFontLibraryDialog keys the rename form and font-delete button by font ID and action kind. Font switches retire these controls; identical same-owner snapshots retain them. The font selector, two-step deletion confirmation, same-ID draft retention, pending guards and canonical library operation remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#bitmap-font-action-owner-scope).

@@ -1,5 +1,7 @@
 # Changelog
 
+Source verification for saved-stamp deletion now includes publication before confirmation. Four distinct full-canvas cases pass: focused Space deletion returns to the stamp selector, unfocused deletion keeps canvas focus, and retired controls add no mutation while the reply is held. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#saved-stamp-deletion-publication-order).
+
 Saved-stamp transforms and deletion now belong to their document, library kind and saved-stamp ID. Old buttons cannot mutate a successor library or stamp; focused deletion returns to the retained stamp selector. All 24 existing focused checks and sixteen full-canvas browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#saved-stamp-action-owner-scope).
 
 Bitmap-font Rename and Delete controls now belong to the selected font. Switching fonts retires old actions, preventing unintended successor-font renames or deletion confirmations. All 75 existing focused checks and four actual-dialog browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#bitmap-font-action-owner-scope).

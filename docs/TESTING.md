@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+The saved-stamp publication-order checkpoint adds four after-only cases on unchanged 3ec60b5 runtime. Each holds confirmation after the canonical commit, publishes the snapshot, tries the retired control, then releases the reply. Exact operation/revision/document/choice/focus assertions pass; earlier 24 source checks and sixteen browser cases were retained without repetition. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#saved-stamp-deletion-publication-order).
+
 Saved-stamp action scope records eight wrong-owner canonical mutations and four controls at f26d52a. All twelve final ownership cases, four after-only focus cases and 24 existing checks pass. All 72 matching button pairs retain 144 dimensions and 144 equal-availability styles. Original fixture type/header and zero-case startup diagnostics remain separately preserved. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#saved-stamp-action-owner-scope).
 
 Bitmap-font action scope records one wrong-font rename, one wrong-font deletion and two controls at 38645fd. All four final browser cases and 75 existing checks pass. All 56 matching field pairs retain 112 dimensions and 110 equal-availability styles; one Rename-availability difference follows its corrected stale draft. No fixture or oracle repair was needed. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#bitmap-font-action-owner-scope).

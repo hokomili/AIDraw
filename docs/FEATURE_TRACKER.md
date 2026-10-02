@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Four distinct publication-before-reply source cases pass on runtime 3ec60b5 for both stamp libraries. They cover focused Space activation, unfocused captured deletion, retired events during held confirmation and exact canonical/local outcomes. Native/physical input and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#saved-stamp-deletion-publication-order).
+
 Focused saved-stamp action ownership maintenance passes 24 existing source/core checks, twelve actual PixelCanvas ownership cases and four after-only deletion-focus checks. Library-kind or saved-ID changes retire mutation controls; same-library asset switches retain them. Native stamping/navigation and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#saved-stamp-action-owner-scope).
 
 Focused bitmap-font action ownership maintenance passes 75 existing source/core checks and four actual-dialog browser cases. Old Rename/Delete controls retire across font changes, including deletion arming; deliberate fresh actions and same-owner snapshots remain supported. Native navigation and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#bitmap-font-action-owner-scope).
