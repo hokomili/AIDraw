@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
-import { applyTransaction as reduceTransaction, HUMAN_ACTOR, createPixelDocument, nowIso, type CanvasTransaction, type PixelDocument } from '@aidraw/core';
+import { applyTransaction as reduceTransaction, HUMAN_ACTOR, createPixelDocument, replaceAndDeletePaletteIndexOperations, nowIso, type CanvasTransaction, type PixelDocument } from '@aidraw/core';
 import type { AIDrawDesktopAPI, WorkspaceSnapshot } from '../../src/common/contracts';
 import { useEditorStore } from '../../src/renderer/store';
 import { applyPaletteSelectionEdit } from '../../src/renderer/palette-selection-action';
@@ -155,5 +155,29 @@ describe('palette move source admission after later choices', () => {
   });
   it('refuses a retained move callback after a newer committed source', () => {
     const f = moveFixture(); f.publish(); f.move(-1); expect(f.apply).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('palette Replace and delete request lane', () => {
+  const replacement = () => { const f = moveFixture(); const setReplacementIndex = vi.fn(); Object.assign(f.context, { replacementIndex: 0, replaceAndDeletePaletteIndexOperations, setReplacementIndex, notify: vi.fn(), selectedUsage: 0, customOverride: false, applyTransaction: f.apply, createId: () => 'color-replace-test' }); f.context.apply = callback('apply', f.context); return { ...f, setReplacementIndex, replace: callback('replaceAndDeletePaletteEntry', f.context), add: callback('addPaletteEntry', f.context), remove: callback('deletePaletteEntry', f.context) }; };
+  it('admits one replacement while repeated replacement and other palette actions wait', async () => {
+    const f = replacement(); const first = f.replace(); f.replace(); f.add(); f.move(1); f.remove(); expect(f.apply).toHaveBeenCalledOnce(); expect(f.busy.current).toBe(true); f.reply(false); await first; expect(f.busy.current).toBe(false); expect(f.setIndex).not.toHaveBeenCalled(); expect(f.setReplacementIndex).not.toHaveBeenCalled();
+  });
+  it.each(['reply-first', 'publication-first'])('holds replacement until both source adoption and reply (%s)', async order => {
+    const f = replacement(); const first = f.replace(); if (order === 'reply-first') { f.reply(true); await moveFlush(); } else f.publish(); expect(f.busy.current).toBe(true); f.replace(); expect(f.apply).toHaveBeenCalledOnce(); if (order === 'reply-first') f.publish(); else f.reply(true); await first; expect(f.busy.current).toBe(false); expect(f.setIndex).toHaveBeenCalledExactlyOnceWith(0); expect(f.setReplacementIndex).toHaveBeenCalledExactlyOnceWith(0);
+  });
+  it.each(['before-reply', 'after-reply'])('retains confirmed source admission after a later paint choice (%s)', async order => {
+    const f = replacement(); const first = f.replace(); if (order === 'after-reply') { f.reply(true); await moveFlush(); } f.setIndex(1); f.setIndex.mockClear(); if (order === 'before-reply') f.reply(true); await first; expect(f.busy.current).toBe(true); f.add(); expect(f.apply).toHaveBeenCalledOnce(); f.publish(); expect(f.busy.current).toBe(false); expect(f.state.pixelIndex).toBe(1); expect(f.setIndex).not.toHaveBeenCalled(); expect(f.setReplacementIndex).not.toHaveBeenCalled();
+  });
+  it('refuses a retained replacement callback after a newer source', () => { const f = replacement(); f.publish(); f.replace(); expect(f.apply).not.toHaveBeenCalled(); });
+  it('preserves the canonical replacement plan and permits only deliberate refused retry', async () => {
+    const f = replacement(); const first = f.replace(); expect(f.apply).toHaveBeenCalledExactlyOnceWith('Replace and delete palette color', replaceAndDeletePaletteIndexOperations(f.document, 2, 0), f.document.id, 4); f.reply(false); await first; expect(f.apply).toHaveBeenCalledOnce(); const retry = f.replace(); expect(f.apply).toHaveBeenCalledTimes(2); f.reply(false); await retry; expect(f.busy.current).toBe(false); expect(f.setIndex).not.toHaveBeenCalled(); expect(f.setReplacementIndex).not.toHaveBeenCalled();
+  });
+  it('retires a source-waiting replacement without following selection or writing panel state', async () => {
+    const f = replacement(); const first = f.replace(); f.reply(true); await moveFlush(); expect(f.busy.current).toBe(true); f.retire(); await first; expect(f.busy.current).toBe(false); expect(f.setPending).toHaveBeenCalledExactlyOnceWith(true); expect(f.setIndex).not.toHaveBeenCalled(); expect(f.setReplacementIndex).not.toHaveBeenCalled(); f.replace(); expect(f.apply).toHaveBeenCalledOnce();
+  });
+  it.each(['add', 'move', 'remove'] as const)('refuses replacement while %s owns admission', async action => {
+    const f = replacement(); const first = action === 'move' ? f.move(-1) : f[action](); f.replace(); expect(f.apply).toHaveBeenCalledOnce(); f.reply(false); await first; expect(f.busy.current).toBe(false);
   });
 });

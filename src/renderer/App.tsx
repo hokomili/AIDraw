@@ -5617,15 +5617,30 @@ function PalettePanel({ document }: { document: PixelDocument }) {
     }
   };
   const replaceAndDeletePaletteEntry = async () => {
-    if (index <= 0) return;
+    const live = useEditorStore.getState().snapshot?.activeDocument;
+    if (!paletteMountedRef.current || paletteActionPendingRef.current || paletteDocumentRef.current !== document || live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || index <= 0) return;
+    const signal = paletteSelectionScopeRef.current.signal;
+    let awaitingSource = false;
+    setPaletteActionPending(true);
     try {
       const target = replacementIndex === index || replacementIndex >= document.palette.length ? 0 : replacementIndex;
-      await applyPaletteSelection("Replace and delete palette color", replaceAndDeletePaletteIndexOperations(document, index, target), () => {
+      const committed = await applyPaletteSelection("Replace and delete palette color", replaceAndDeletePaletteIndexOperations(document, index, target), () => {
         const nextTarget = target > index ? target - 1 : target;
         setIndex(Math.min(nextTarget, document.palette.length - 2));
         setReplacementIndex(0);
       });
-    } catch (error) { notify(error instanceof Error ? error.message : String(error), "error"); }
+      if (committed && paletteMountedRef.current && !signal.aborted && paletteDocumentRef.current.revision === document.revision) {
+        paletteAwaitingRevisionRef.current = document.revision;
+        awaitingSource = true;
+      }
+    } catch (error) {
+      if (paletteMountedRef.current && !signal.aborted) notify(error instanceof Error ? error.message : String(error), "error");
+    } finally {
+      if (!awaitingSource) {
+        paletteActionPendingRef.current = false;
+        if (paletteMountedRef.current && !signal.aborted) setPaletteActionPending(false);
+      }
+    }
   };
   const importPalette = () => runPaletteFileAction("import", async () => {
     const mode = paletteImportMode;

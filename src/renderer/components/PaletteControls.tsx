@@ -122,9 +122,9 @@ export function PaletteControls({
 }: PaletteControlsProps) {
   const selectedIndex = paletteSelectionIndex(storedIndex, palette.length);
   const active = useRef(true);
-  const navigation = useRef({ selectedIndex, length: palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, selectedUsage, hasCustomOverride, actionPending });
+  const navigation = useRef({ selectedIndex, length: palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, selectedUsage, hasCustomOverride, actionPending });
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
-  useLayoutEffect(() => { navigation.current = { selectedIndex, length: palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, selectedUsage, hasCustomOverride, actionPending }; }, [selectedIndex, palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, selectedUsage, hasCustomOverride, actionPending]);
+  useLayoutEffect(() => { navigation.current = { selectedIndex, length: palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, selectedUsage, hasCustomOverride, actionPending }; }, [selectedIndex, palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, selectedUsage, hasCustomOverride, actionPending]);
   const navigate = (direction: -1 | 1) => {
     const current = navigation.current;
     if (!active.current || (direction === -1 ? current.selectedIndex <= 1 : current.selectedIndex >= current.length - 1)) return;
@@ -144,6 +144,11 @@ export function PaletteControls({
     const current = navigation.current;
     if (!active.current || current.actionPending || current.selectedIndex === 0 || current.length <= 1 || current.selectedUsage > 0 || current.hasCustomOverride) return;
     current.onDeleteUnused();
+  };
+  const replaceAndDelete = () => {
+    const current = navigation.current;
+    if (!active.current || current.actionPending || current.selectedIndex <= 0 || current.length <= 1) return;
+    current.onReplaceAndDelete();
   };
   const gridRef = useRef<HTMLDivElement>(null);
   const focusedSwatch = useRef<HTMLElement | null>(null);
@@ -285,7 +290,8 @@ export function PaletteControls({
             type="button"
             className="palette-remap-apply"
             aria-label={`Replace palette index ${selectedIndex} with index ${effectiveReplacementIndex} and delete the source`}
-            onClick={onReplaceAndDelete}
+            aria-disabled={actionPending}
+            onClick={replaceAndDelete}
           >
             <Trash2 />
             <span>Replace &amp; delete</span>
