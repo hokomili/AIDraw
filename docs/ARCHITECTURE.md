@@ -1,5 +1,7 @@
 # Architecture
 
+TilesetPanel supplies shared pending to CollisionShapeEditor. A committed reference guards pointer/action admission and precommit lock completion; entering pending cancels only uncommitted work, clears its preview/capture and releases its eventual lease once. Source ownership remains separate so a dispatched commit retains its lock until completion. Canvas pending uses guarded ARIA with its keyboard stop retained. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-canvas-shared-admission).
+
 MapObjectTypeSelect accepts optional pending, default false, and commits availability separately from its captured object/callback. Current pending/protection and unmount guard change/pointer/non-Tab key handlers. CollisionShapeManager supplies shared pending; actual protection retains native disabled, while pending uses guarded ARIA state. Existing geometry/option prerequisites, creation guidance and payloads remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-type-current-availability).
 
 CollisionShapeManager forwards its existing pending prop to each confirmed X/Y/width/height input. Existing confirmed-field committed availability blocks stale change/blur/Enter/Escape without retargeting a retained draft. Geometry normalization, labels, source/revision payloads and the acknowledgement lifetime remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-numeric-shared-pending).

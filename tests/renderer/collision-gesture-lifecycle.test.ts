@@ -25,7 +25,7 @@ function fixture() {
   let resolve!: (result: { acquired: boolean; lockId?: string }) => void; let reject!: (error: Error) => void;
   const acquire = vi.fn(() => new Promise<{ acquired: boolean; lockId?: string }>((done, fail) => { resolve = done; reject = fail; })); const release = vi.fn(async () => undefined);
   vi.stubGlobal('window', { aidraw: { acquireHumanLock: acquire, releaseHumanLock: release } });
-  const props = { documentId: 'document', tilesetId: 'tileset', sourceKey: 'revision-1/tile-0', palette: createPixelDocument().palette, sourceX: 0, sourceY: 0, width: 16, height: 16, shapes: [shape], selectedIds: [shape.id], onSelect: vi.fn<(ids: string[]) => void>(), onCommit: vi.fn<Commit>(async () => true), onError: vi.fn() };
+  const props = { pending: undefined as boolean | undefined, documentId: 'document', tilesetId: 'tileset', sourceKey: 'revision-1/tile-0', palette: createPixelDocument().palette, sourceX: 0, sourceY: 0, width: 16, height: 16, shapes: [shape], selectedIds: [shape.id], onSelect: vi.fn<(ids: string[]) => void>(), onCommit: vi.fn<Commit>(async () => true), onError: vi.fn() } satisfies Parameters<typeof CollisionShapeEditor>[0];
   const target = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 192, height: 192 }), setPointerCapture: vi.fn(), hasPointerCapture: () => true, releasePointerCapture: vi.fn(), focus: vi.fn() };
   const event = (x = 3, y = 3, pointerId = 1) => ({ button: 0, pointerId, clientX: x * 12, clientY: y * 12, currentTarget: target, preventDefault: vi.fn(), stopPropagation: vi.fn() });
   const render = () => { hooks.cursor = 0; return descendants(CollisionShapeEditor(props)).find((entry) => entry.type === 'canvas')!.props; };
@@ -106,5 +106,37 @@ describe('collision canvas gesture ownership', () => {
   it('releases the lock without writing if the canvas loses its geometry before pointer up', async () => {
     const f = fixture(); const view = f.render(); view.onPointerDown(f.event()); f.target.getBoundingClientRect = () => ({ left: 0, top: 0, width: 0, height: 0 }); view.onPointerUp(f.event(5, 4)); f.grant(); await settle();
     expect(f.props.onCommit).not.toHaveBeenCalled(); expect(f.release).toHaveBeenCalledExactlyOnceWith('lease');
+  });
+});
+
+
+describe('collision canvas incoming structural admission', () => {
+  it('blocks an old pointer callback before focus, selection, capture or lock acquisition after pending commits', () => {
+    const f = fixture(); const old = f.render(); f.props.pending = true; f.render(); old.onPointerDown(f.event());
+    expect(f.acquire).not.toHaveBeenCalled(); expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.target.focus).not.toHaveBeenCalled(); expect(f.target.setPointerCapture).not.toHaveBeenCalled(); expect(f.props.onError).not.toHaveBeenCalled();
+  });
+  it('exposes pending canvas availability without removing its keyboard stop', () => {
+    const f = fixture(); f.props.pending = true; const view = f.render(); expect(view.tabIndex).toBe(0); expect(view['aria-disabled']).toBe(true); expect(view['aria-busy']).toBe(true);
+  });
+  it.each(['lock-first', 'pending-first'] as const)('retires an uncommitted drag under %s, releases once and never revives it', async order => {
+    const f = fixture(); const before = structuredClone(f.props.shapes); const old = f.render(); old.onPointerDown(f.event()); old.onPointerMove(f.event(4, 4));
+    if (order === 'lock-first') { f.grant(); await settle(); }
+    f.props.pending = true; f.render(); old.onPointerUp(f.event(5, 4)); if (order === 'pending-first') f.grant(); await settle();
+    expect(f.props.onCommit).not.toHaveBeenCalled(); expect(f.release).toHaveBeenCalledExactlyOnceWith('lease'); expect(f.target.releasePointerCapture).toHaveBeenCalledOnce(); expect(f.props.onError).not.toHaveBeenCalled(); expect(f.props.shapes).toEqual(before);
+    f.props.pending = false; f.render(); old.onPointerUp(f.event(5, 4)); await settle(); expect(f.props.onCommit).not.toHaveBeenCalled();
+    const fresh = f.render(); fresh.onPointerDown(f.event()); fresh.onPointerUp(f.event(5, 4)); f.grant(); await settle(); expect(f.props.onCommit).toHaveBeenCalledExactlyOnceWith([{ ...f.shape, x: 3, y: 2 }], 'Move collision'); expect(f.release).toHaveBeenCalledTimes(2);
+  });
+  it.each(['insert', 'delete'] as const)('retires a delayed point %s before commit and releases its acquired lock', async kind => {
+    const f = fixture(); f.props.shapes = [{ ...f.shape, type: 'polygon', points: [{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 6, y: 6 }, { x: 0, y: 6 }] }]; const before = structuredClone(f.props.shapes);
+    const old = f.render(); old.onPointerDown(kind === 'insert' ? { ...f.event(4, 1), altKey: true } : { ...f.event(1, 1), ctrlKey: true }); f.props.pending = true; f.render(); f.grant(); await settle();
+    expect(f.props.onCommit).not.toHaveBeenCalled(); expect(f.release).toHaveBeenCalledExactlyOnceWith('lease'); expect(f.props.onError).not.toHaveBeenCalled(); expect(f.props.shapes).toEqual(before);
+  });
+  it('retains an already dispatched commit and its lock through shared pending until the reply', async () => {
+    const f = fixture(); let finish!: (value: boolean) => void; f.props.onCommit.mockImplementation(() => new Promise<boolean>(done => { finish = done; })); const old = f.render(); old.onPointerDown(f.event()); old.onPointerUp(f.event(5, 4)); f.grant(); await settle(); expect(f.props.onCommit).toHaveBeenCalledOnce();
+    f.props.pending = true; const pending = f.render(); pending.onPointerDown(f.event()); expect(f.acquire).toHaveBeenCalledOnce(); expect(f.release).not.toHaveBeenCalled();
+    finish(true); await settle(); expect(f.release).toHaveBeenCalledExactlyOnceWith('lease'); expect(f.props.onCommit).toHaveBeenCalledExactlyOnceWith([{ ...f.shape, x: 3, y: 2 }], 'Move collision'); expect(f.props.onError).not.toHaveBeenCalled();
+  });
+  it('retains ordinary cancellation without a write while pending is omitted', async () => {
+    const f = fixture(); const old = f.render(); old.onPointerDown(f.event()); old.onPointerCancel(f.event(5, 4)); f.grant(); await settle(); expect(f.props.onCommit).not.toHaveBeenCalled(); expect(f.release).toHaveBeenCalledExactlyOnceWith('lease'); expect(f.props.onError).not.toHaveBeenCalled();
   });
 });

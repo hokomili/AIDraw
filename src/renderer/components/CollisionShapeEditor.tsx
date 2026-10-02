@@ -30,6 +30,7 @@ interface CollisionGesture {
 
 interface CollisionShapeEditorProps {
   sourceKey: string;
+  pending?: boolean;
   documentId: string;
   tilesetId: string;
   sprite?: PixelSprite;
@@ -61,6 +62,7 @@ export function CollisionShapeEditor(props: CollisionShapeEditorProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [gestureState, setGesture, gestureRef] = usePointerState<CollisionGesture | undefined>(undefined);
   const owner = useRef({ mounted: true, sourceKey: props.sourceKey });
+  const pending = useRef(Boolean(props.pending));
   const actionRef = useRef<CollisionAction | undefined>(undefined);
   const scale = Math.max(Number.EPSILON, Math.min(12, 240 / Math.max(1, props.width), 200 / Math.max(1, props.height)));
   const displayWidth = Math.max(1, Math.round(props.width * scale));
@@ -95,11 +97,17 @@ export function CollisionShapeEditor(props: CollisionShapeEditorProps) {
     return () => { owner.current.mounted = false; cancelAction(); };
   }, [props.sourceKey, cancelAction]);
   useLayoutEffect(() => {
+    pending.current = Boolean(props.pending);
+    if (pending.current && actionRef.current && !actionRef.current.committing) {
+      cancelAction(); setGesture(undefined);
+    }
+  }, [props.pending, cancelAction, setGesture]);
+  useLayoutEffect(() => {
     const current = actionRef.current;
     if (current && (current.selectedIds.length !== selectedSet.size || current.selectedIds.some((id) => !selectedSet.has(id)))) cancelAction();
   }, [selectedSet, cancelAction]);
   const startAction = (selection = selectedIds) => {
-    if (!owner.current.mounted || owner.current.sourceKey !== props.sourceKey || actionRef.current) return undefined;
+    if (pending.current || !owner.current.mounted || owner.current.sourceKey !== props.sourceKey || actionRef.current) return undefined;
     const api = window.aidraw;
     const action: CollisionAction = { sourceKey: props.sourceKey, selectedIds: [...selection], cancelled: false, lockPromise: api.acquireHumanLock({ documentId: props.documentId, objectIds: [props.tilesetId] }), releaseLock: (id) => api.releaseHumanLock(id), commit: props.onCommit, report: props.onError };
     // Observe a rejected acquisition even while the pointer remains held.
@@ -109,7 +117,7 @@ export function CollisionShapeEditor(props: CollisionShapeEditorProps) {
   const commitAction = async (action: CollisionAction, shapes: CollisionShape[], label: string) => {
     try {
       const lock = await action.lockPromise;
-      if (!ownsAction(action)) return;
+      if (!ownsAction(action) || pending.current) return;
       if (lock.acquired) { action.committing = true; await action.commit(shapes, label); }
       else action.report(lock.reason ?? 'The collision edit could not acquire its lock.');
     } catch { if (ownsAction(action)) action.report('The collision edit could not be confirmed. Check the tile before trying again.'); }
@@ -143,7 +151,7 @@ export function CollisionShapeEditor(props: CollisionShapeEditorProps) {
 
   const toPoint = (event: ReactPointerEvent<HTMLCanvasElement>): MapPoint => { const bounds = event.currentTarget.getBoundingClientRect(); return { x: (event.clientX - bounds.left) * props.width / bounds.width, y: (event.clientY - bounds.top) * props.height / bounds.height }; };
   const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    if (event.button !== 0 || actionRef.current || !owner.current.mounted || owner.current.sourceKey !== props.sourceKey) return;
+    if (event.button !== 0 || pending.current || actionRef.current || !owner.current.mounted || owner.current.sourceKey !== props.sourceKey) return;
     event.currentTarget.focus({ preventScroll: true });
     const point = toPoint(event); const threshold = 7 / scale; const onlySelected = selectedIds.length === 1 ? props.shapes.find((shape) => shape.id === selectedIds[0]) : undefined;
     let hit: CollisionShape | undefined; let mode: CollisionGesture['mode'] = 'move'; let pointIndex: number | undefined;
@@ -178,7 +186,7 @@ export function CollisionShapeEditor(props: CollisionShapeEditorProps) {
     finally { await releaseAction(current.action); }
   };
 
-  return <div className="collision-shape-editor"><canvas ref={canvasRef} tabIndex={0} aria-label="Tile collision canvas" aria-keyshortcuts="Escape" onKeyDown={(event) => {
+  return <div className="collision-shape-editor"><canvas ref={canvasRef} tabIndex={0} aria-disabled={Boolean(props.pending)} aria-busy={Boolean(props.pending)} aria-label="Tile collision canvas" aria-keyshortcuts="Escape" onKeyDown={(event) => {
     if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !actionRef.current || actionRef.current.committing) return;
     event.preventDefault(); event.stopPropagation(); cancelAction(); setGesture(undefined);
   }} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={(event) => void finishGesture(event, true)} onPointerCancel={(event) => void finishGesture(event, false)} onLostPointerCapture={(event) => { if (gestureRef.current?.action.pointer?.id === event.pointerId) { cancelAction(); setGesture(undefined); } }} /><small>Shift-click to add or remove shapes · drag the selection together · Alt-click an edge to insert · Ctrl-click a point to delete · Escape cancels.</small></div>;
