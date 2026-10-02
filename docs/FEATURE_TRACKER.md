@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused timeline ownership maintenance passes 53 existing source/core checks and twelve actual PixelCanvas browser cases. Old Previous/Next/Delete controls retire across sprite switches, including legal copies with shared frame IDs; same-sprite name refreshes retain them. Native navigator/pointer and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-timeline-control-owner-scope).
+
 Focused stamp-selector maintenance passes 16 existing source/core checks and six extracted-control browser cases. Cross-library switches retire old selectors; same-library asset switches and name refreshes retain them. Native/full-canvas placement and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#stamp-library-choice-control-owner-scope).
 
 Focused point-coordinate maintenance passes 80 existing source checks and eight actual TilesetPanel browser cases. Atlas/collection polygon inputs retire across point navigation; same-point name refreshes remain. The shared map editor uses the same component, with map/native and feature/pre-RC gates retained. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#point-coordinate-control-owner-scope).

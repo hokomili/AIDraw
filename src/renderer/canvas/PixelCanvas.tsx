@@ -2601,7 +2601,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         onClose={closeSymmetrySettings}
       />}
       {hasTimeline && sprite && (
-        <section className="timeline" aria-label="Sprite animation timeline">
+        <section key={JSON.stringify([document.id, sprite.id])} className="timeline" aria-label="Sprite animation timeline">
           <div className="timeline-playback">
             <button aria-label="Previous frame" onClick={() => selectFrame(sprite.frameIds[Math.max(0, sprite.frameIds.indexOf(activeFrameId ?? '') - 1)])}><ChevronLeft size={15} /></button>
             <button aria-label={playing ? 'Pause animation' : 'Play animation'} className="play-button" onClick={toggleFramePlayback}>{playing ? <Pause size={15} /> : <Play size={15} />}</button>

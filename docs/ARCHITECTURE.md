@@ -1,5 +1,7 @@
 # Architecture
 
+PixelCanvas keys the sprite timeline section by document/sprite IDs. The existing frame/tag-strip owners and visit-scoped timeline hook remain; toolbar controls now retire with their sprite. Same-sprite refreshes retain controls, while action guards and canonical operations remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-timeline-control-owner-scope).
+
 PixelCanvas keys its reusable-stamp selectors by document ID and pixel-stamps/tile-stamps library kind. Each document library remains shared across assets of the same kind; switching kinds retires the old selector. Encoded IDs, built-in choices, fallback and placement contracts remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#stamp-library-choice-control-owner-scope).
 
 CollisionPointEditor keys coordinate labels by displayed point number and axis within the existing document/asset/shape owner. Navigation retires the previous point's raw inputs while the point-number control retains focus. Draft, pending and canonical update contracts remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#point-coordinate-control-owner-scope).

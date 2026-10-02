@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Timeline scope records four unwanted successor frame selections, two wrong-sprite canonical deletions and six controls at c726b9e. All twelve final browser cases and 53 existing source/core checks pass. All 108 matching toolbar-button pairs retain 216 dimensions and 216 equal-availability styles. The zero-case host-layout failure is preserved separately. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-timeline-control-owner-scope).
+
 Stamp library choice scope records two genuine successor local-choice failures and four controls at 1ade2ee. All six final browser cases and 16 existing source/core checks pass with zero user canonical calls. All 18 matching selector pairs retain 36 dimensions and 36 equal-availability styles. Seven qualified inputs remain byte-identical. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#stamp-library-choice-control-owner-scope).
 
 Point coordinate scope records four genuine wrong-point canonical commits and four controls at 06b4a4f. All eight final browser cases and 80 existing source checks pass. All 140 matching field pairs retain 280 dimensions and 256 equal-availability styles, with 12 intended stale-draft availability corrections. Seven qualified inputs remain byte-identical. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#point-coordinate-control-owner-scope).
