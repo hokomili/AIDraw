@@ -1,5 +1,7 @@
 # Architecture
 
+PixelLayers keyboard navigation now verifies exact connected source-button ownership before updating transient search, selection, disclosure or focus. Group collapse/reopen can replace a child button while document/asset revisions remain current; callbacks from the old button are inert. Current navigation and canonical contracts remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-retired-source-input).
+
 Shared menuTypeahead reserves ? for the existing App bubble-phase shortcut-help handler, avoiding local consumption in document, asset, frame, tag, layer and map-object navigation. F1, ordinary punctuation and guarded modified input retain their existing routes. No global handler, canonical state or preference changes. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#name-navigation-shortcut-help).
 
 PixelLayers reuses bounded name search for the current object layer, matching authored tile names with object type as the unnamed fallback. Exact selection/focus and source/ref guards remain. Document/asset/layer changes, departure to geometry or another control, activation and arrows reset the transient query; no canonical state or preference is added. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-name-navigation).

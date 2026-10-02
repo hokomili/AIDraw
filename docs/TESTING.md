@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Layer-input source ownership records four retained-callback failures and four current DOM controls at 9d736e4. All eight final browser cases and 106 focused checks pass. Ten qualified inputs remain identical, with no fixture/oracle repair. Retained callbacks are invoked deliberately; this does not establish native delayed-key delivery. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-retired-source-input).
+
 Name-navigation help ownership records twelve ? failures and eighteen F1/name/modifier controls at d16850d. All thirty final browser cases and 173 focused checks pass. Fourteen qualified inputs remain identical. A missing DocumentTabs subscription stub caused a pre-product, zero-case setup failure; originals were preserved and the corrected fixture qualified before product editing. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#name-navigation-shortcut-help).
 
 Map-object name/type navigation records sixteen requested missing-capability cases and four arrow controls at f169abc. All twenty final public-panel browser cases and 123 focused checks pass. Ten qualified inputs remain identical. One new metadata fixture binding was corrected after product editing with its original type diagnostic preserved; runtime and browser assertions were unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-name-navigation).

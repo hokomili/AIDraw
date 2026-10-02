@@ -1,5 +1,7 @@
 # Changelog
 
+Retained key callbacks from replaced sprite/map layer buttons now leave current selection and focus alone. Input requires the connected button currently registered for its layer. Eight browser callback/control cases and 106 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-retired-source-input).
+
 The ? shortcut-help key now reaches the existing guide handler from all six name-navigation surfaces. Shared search reserves it while preserving ordinary names, F1 and modifier ownership. Thirty browser cases and 173 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#name-navigation-shortcut-help).
 
 Map object selection buttons now find authored tile names and unnamed object types as you type. Prefixes and repeated letters follow authored row order, including inspection on protected layers. Twenty browser cases and 123 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-name-navigation).

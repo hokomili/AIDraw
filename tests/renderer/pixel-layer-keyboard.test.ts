@@ -199,3 +199,22 @@ describe('displayed pixel-layer name navigation', () => {
     f.press('e', f.leaf.id, { timeStamp: 902 }); expect(f.setSelected).toHaveBeenLastCalledWith('upper');
   });
 });
+
+describe('pixel-layer keyboard source ownership', () => {
+  for (const kind of ['sprite', 'tilemap'] as const) {
+    it.each([
+      ['ArrowDown', 'disconnected'], ['g', 'disconnected'],
+      ['ArrowDown', 'replaced ref'], ['g', 'replaced ref'],
+    ])(`${kind} ignores %s from a %s source button`, (key, condition) => {
+      const f = fixture(kind); const before = structuredClone(f.document);
+      f.layerSearch.current = { query: 'newer', at: 50 }; const query = { ...f.layerSearch.current };
+      if (condition === 'disconnected') f.nodes.get('upper')!.isConnected = false;
+      else f.layerButtons.current.set('upper', { isConnected: true });
+      const event = f.press(key, 'upper');
+      expect(f.setSelected).not.toHaveBeenCalled(); expect(f.setCollapsedLayerIds).not.toHaveBeenCalled();
+      expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled();
+      expect(f.layerSearch.current).toEqual(query); expect(f.document).toEqual(before);
+      expect(f.nodes.get('group')!.focus).not.toHaveBeenCalled(); expect(f.nodes.get('group')!.scrollIntoView).not.toHaveBeenCalled();
+    });
+  }
+});

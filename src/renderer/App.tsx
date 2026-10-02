@@ -4279,6 +4279,7 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
     if (navigationKey && event.shiftKey) return;
     const live = useEditorStore.getState().snapshot?.activeDocument;
     if (live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || live.activeAssetId !== asset.id) return;
+    if (!event.currentTarget.isConnected || layerButtons.current.get(layerId) !== event.currentTarget) return;
     const index = flattenedLayers.findIndex(({ entry }) => entry.id === layerId);
     if (index < 0) return;
     const row = flattenedLayers[index];
