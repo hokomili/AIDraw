@@ -33,8 +33,19 @@ export function ShortcutReferenceDialog({
   onClose: () => void;
 }) {
   const [query, setQuery] = useState('');
-  const [captureSession, setCaptureSession, captureRef] = usePointerState<{ actionId: ShortcutActionId } | undefined>(undefined);
+  const [captureSession, setCaptureSession, captureRef] = usePointerState<{ actionId: ShortcutActionId; token: number } | undefined>(undefined);
   const editingActionId = captureSession?.actionId;
+  const captureOrdinal = useRef(0);
+  const bindingButtons = useRef(new Map<ShortcutActionId, HTMLButtonElement>());
+  const pendingCaptureFocus = useRef<{ actionId: ShortcutActionId; source: HTMLButtonElement } | undefined>(undefined);
+  useLayoutEffect(() => {
+    const request = pendingCaptureFocus.current;
+    pendingCaptureFocus.current = undefined;
+    if (!request) return;
+    const target = bindingButtons.current.get(request.actionId);
+    const dom = request.source.ownerDocument;
+    if (target?.isConnected && (dom.activeElement === request.source || (!request.source.isConnected && dom.activeElement === dom.body))) target.focus({ preventScroll: true });
+  }, [captureSession, preferences]);
   const active = useRef(true);
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const [feedback, setFeedback] = useState<ShortcutFeedback>();
@@ -43,8 +54,9 @@ export function ShortcutReferenceDialog({
   const resultCount = visibleSections.reduce((total, section) => total + section.entries.length, 0);
 
   const close = () => { if (active.current) { active.current = false; onClose(); } };
-  const cancelCapture = (session: typeof captureSession) => {
+  const cancelCapture = (session: typeof captureSession, source?: HTMLButtonElement) => {
     if (!active.current || !session || captureRef.current !== session) return;
+    if (source && source.ownerDocument.activeElement === source) pendingCaptureFocus.current = { actionId: session.actionId, source };
     setCaptureSession(undefined);
     setFeedback({ tone: 'status', message: `Kept ${shortcutAction(session.actionId).label} unchanged.` });
   };
@@ -52,7 +64,7 @@ export function ShortcutReferenceDialog({
     if (!active.current || captureRef.current !== session || event.defaultPrevented || event.nativeEvent.isComposing || event.repeat) return;
     if (event.key === 'Tab' || event.key === 'Escape') {
       if (event.ctrlKey || event.metaKey || event.altKey || (event.key === 'Escape' && event.shiftKey)) return;
-      cancelCapture(session);
+      cancelCapture(session, event.currentTarget);
       if (event.key === 'Tab') return;
       event.preventDefault(); event.stopPropagation();
       return;
@@ -71,6 +83,8 @@ export function ShortcutReferenceDialog({
       return;
     }
     onChange(assigned.preferences);
+    const source = event.currentTarget;
+    if (source && source.ownerDocument.activeElement === source) pendingCaptureFocus.current = { actionId, source };
     setCaptureSession(undefined);
     setFeedback({
       tone: 'status',
@@ -133,6 +147,9 @@ export function ShortcutReferenceDialog({
                     <dd>
                       {entry.actionId ? (
                         <button
+                          key={editingActionId === entry.actionId ? captureSession?.token : 'idle'}
+                          ref={(node) => { if (node) bindingButtons.current.set(entry.actionId!, node); else bindingButtons.current.delete(entry.actionId!); }}
+                          autoFocus={editingActionId === entry.actionId}
                           type="button"
                           className={`shortcut-binding-button${editingActionId === entry.actionId ? ' is-capturing' : ''}`}
                           aria-label={editingActionId === entry.actionId
@@ -141,7 +158,7 @@ export function ShortcutReferenceDialog({
                           aria-describedby={feedback ? 'shortcut-assignment-feedback' : undefined}
                           onClick={() => {
                             if (!active.current) return;
-                            setCaptureSession({ actionId: entry.actionId! });
+                            setCaptureSession({ actionId: entry.actionId!, token: ++captureOrdinal.current });
                             setFeedback({ tone: 'status', message: `Press a new shortcut for ${entry.label}, or Escape to cancel.` });
                           }}
                           onKeyDown={editingActionId === entry.actionId

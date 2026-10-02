@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Shortcut capture scope records two exact expired-session preference writes and two current-session controls at f1aaa38. All four final cases and five distinct after-only cancellation/error focus cases pass, with 39 existing source checks. Twelve paired binding controls retain 24 dimensions and 24 opacity/cursor values. No fixture or oracle repair was needed. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#shortcut-capture-session-control-scope).
+
 Frame-creation scope records three exact wrong-source creations/unwanted selections and three controls at d2dc9e3. All six final ownership cases, sixteen after-only creation focus cases and twelve existing deletion regressions pass. Thirty-six paired controls retain 72 dimensions/styles. The page-selection fixture diagnostic and original reports are separately preserved; only its visible-to-global ordinal binding changed. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-creation-target-and-publication-focus).
 
 Sprite-frame deletion scope records one exact wrong-frame canonical deletion/unwanted follow-up selection and one same-frame control at 2b209ce. Both final ownership cases and ten after-only ordering/page/focus cases pass, along with 47 existing focused checks. Six matching Delete-button pairs retain twelve dimensions/styles. The inherited unused fixture-branch type diagnostic is separately preserved. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-deletion-target-and-focus).
