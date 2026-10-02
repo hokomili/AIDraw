@@ -1,5 +1,7 @@
 # Changelog
 
+Map width/height, tile size, orientation and finite/infinite mode now share one pending action lifetime. Repeated and sibling edits are guarded, with focusable readonly numeric fields and guarded mode controls. All 138 focused source/service checks (18 new) and 24 controlled panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-geometry-shared-admission).
+
 The collision point editor now shares tileset pending state, guarding coordinate, topology, Reset and navigation actions while retaining drafts. Its point-number field stays focusable and readonly during drafts or requests. All 244 focused source checks (10 new) and 24 controlled panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-point-shared-admission).
 
 The tile collision canvas now receives shared pending state, guards new input and retires uncommitted gestures or delayed point edits. Already dispatched commits retain their lock until the reply. All 198 focused source checks (8 new) and 16 controlled panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-canvas-shared-admission).

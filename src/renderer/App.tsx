@@ -4205,6 +4205,13 @@ function TilemapLayerOffsetEditor({
 
 export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocument; layerButtonRefs?: React.RefObject<Map<string, HTMLButtonElement>> }) {
   const asset = document.pixelAssets[document.activeAssetId];
+  const mapGeometryOwner = useRef({ mounted: true, pending: false, documentId: document.id, assetId: asset?.id });
+  const [mapGeometryPending, setMapGeometryPending] = useState(false);
+  useLayoutEffect(() => {
+    const owner = { mounted: true, pending: false, documentId: document.id, assetId: asset?.id };
+    mapGeometryOwner.current = owner; setMapGeometryPending(false);
+    return () => { owner.mounted = false; };
+  }, [document.id, asset?.id]);
   const selected = useEditorStore((state) => state.selectedEntityId);
   const setSelected = useEditorStore((state) => state.setSelectedEntity);
   const apply = useEditorStore((state) => state.apply);
@@ -4294,8 +4301,20 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
       if (lifetime.mounted) setDeletionPending(false);
     }
   };
+  const runMapGeometryAction = async (run: () => Promise<boolean> | boolean | undefined) => {
+    const owner = mapGeometryOwner.current;
+    const active = useEditorStore.getState().snapshot?.activeDocument;
+    if (!owner.mounted || owner.pending || owner.documentId !== document.id || owner.assetId !== asset.id || asset.type !== "tilemap"
+      || active?.kind !== "pixel" || active.id !== document.id || active.activeAssetId !== asset.id) return false;
+    owner.pending = true; setMapGeometryPending(true);
+    try { return Boolean(await run()); }
+    catch {
+      if (owner.mounted && mapGeometryOwner.current === owner) notify("The map geometry edit could not be confirmed. Check the map before trying again.", "warning");
+      return false;
+    } finally { owner.pending = false; if (owner.mounted && mapGeometryOwner.current === owner) setMapGeometryPending(false); }
+  };
   const updateMapMode = (next: typeof asset, label: string) => asset.type === "tilemap" && next.type === "tilemap"
-    ? apply(label, [mapModeReplacementOperation(asset, { orientation: next.orientation, infinite: next.infinite })], document.id, document.revision)
+    ? runMapGeometryAction(() => apply(label, [mapModeReplacementOperation(asset, { orientation: next.orientation, infinite: next.infinite })], document.id, document.revision))
     : updateAsset(next, label);
   const updateLayer = (
     layer: PixelLayer | TilemapLayer,
@@ -4506,13 +4525,14 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
       ><div className="tilemap-settings">
         <div className="section-heading"><span>Map geometry</span><small>{asset.infinite ? "Sparse infinite chunks" : "Finite bounds"}</small></div>
         <div className="tilemap-setting-grid">
-          <label className="field"><span>Width</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "width"])} aria-label="Map width" min={1} max={1048576} integer value={asset.width} onCommit={(width) => apply("Resize tilemap width", [mapGeometryReplacementOperation(asset, { width })], document.id, document.revision)} /></label>
-          <label className="field"><span>Height</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "height"])} aria-label="Map height" min={1} max={1048576} integer value={asset.height} onCommit={(height) => apply("Resize tilemap height", [mapGeometryReplacementOperation(asset, { height })], document.id, document.revision)} /></label>
-          <label className="field"><span>Tile width</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "tileWidth"])} aria-label="Map tile width" min={1} max={1024} integer value={asset.tileWidth} onCommit={(tileWidth) => apply("Change map tile width", [mapGeometryReplacementOperation(asset, { tileWidth })], document.id, document.revision)} /></label>
-          <label className="field"><span>Tile height</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "tileHeight"])} aria-label="Map tile height" min={1} max={1024} integer value={asset.tileHeight} onCommit={(tileHeight) => apply("Change map tile height", [mapGeometryReplacementOperation(asset, { tileHeight })], document.id, document.revision)} /></label>
-          <label className="field"><span>Orientation</span><select value={asset.orientation} onChange={(event) => updateMapMode({ ...asset, orientation: event.target.value as typeof asset.orientation }, "Change map orientation")}><option value="orthogonal">Orthogonal</option><option value="isometric">Isometric</option></select></label>
+          <label className="field"><span>Width</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "width"])} aria-label="Map width" pending={mapGeometryPending} min={1} max={1048576} integer value={asset.width} onCommit={(width) => runMapGeometryAction(() => apply("Resize tilemap width", [mapGeometryReplacementOperation(asset, { width })], document.id, document.revision))} /></label>
+          <label className="field"><span>Height</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "height"])} aria-label="Map height" pending={mapGeometryPending} min={1} max={1048576} integer value={asset.height} onCommit={(height) => runMapGeometryAction(() => apply("Resize tilemap height", [mapGeometryReplacementOperation(asset, { height })], document.id, document.revision))} /></label>
+          <label className="field"><span>Tile width</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "tileWidth"])} aria-label="Map tile width" pending={mapGeometryPending} min={1} max={1024} integer value={asset.tileWidth} onCommit={(tileWidth) => runMapGeometryAction(() => apply("Change map tile width", [mapGeometryReplacementOperation(asset, { tileWidth })], document.id, document.revision))} /></label>
+          <label className="field"><span>Tile height</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "tileHeight"])} aria-label="Map tile height" pending={mapGeometryPending} min={1} max={1024} integer value={asset.tileHeight} onCommit={(tileHeight) => runMapGeometryAction(() => apply("Change map tile height", [mapGeometryReplacementOperation(asset, { tileHeight })], document.id, document.revision))} /></label>
+          <label className="field"><span>Orientation</span><select value={asset.orientation} aria-disabled={mapGeometryPending || undefined} aria-busy={mapGeometryPending || undefined} onPointerDown={(event) => { if (mapGeometryPending) event.preventDefault(); }} onKeyDown={(event) => { if (mapGeometryPending && event.key !== "Tab") event.preventDefault(); }} onChange={(event) => updateMapMode({ ...asset, orientation: event.target.value as typeof asset.orientation }, "Change map orientation")}><option value="orthogonal">Orthogonal</option><option value="isometric">Isometric</option></select></label>
           <TilemapStorageChoice
             context="existing"
+            pending={mapGeometryPending}
             infinite={asset.infinite}
             width={asset.width}
             height={asset.height}

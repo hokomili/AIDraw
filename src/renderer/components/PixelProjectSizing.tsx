@@ -174,6 +174,7 @@ export function PixelCreationSizeReview({
 
 export function TilemapStorageChoice({
   context = 'creation',
+  pending = false,
   infinite,
   width,
   height,
@@ -183,6 +184,7 @@ export function TilemapStorageChoice({
   onChange,
 }: {
   context?: 'creation' | 'existing';
+  pending?: boolean;
   infinite: boolean;
   width: number;
   height: number;
@@ -196,7 +198,7 @@ export function TilemapStorageChoice({
   const descriptionPrefix = existing ? 'existing-map-storage' : 'new-tilemap-storage';
   const reviewId = `${descriptionPrefix}-geometry-review`;
   const extentLabel = existing ? 'current' : 'initial';
-  return <fieldset className={`tilemap-storage-choice${existing ? ' map-geometry-storage-choice' : ''}`}>
+  return <fieldset className={`tilemap-storage-choice${existing ? ' map-geometry-storage-choice' : ''}`} aria-busy={pending || undefined}>
     <legend>{existing ? 'Map storage and view mode' : 'Map extent and storage'}</legend>
     <div className="tilemap-storage-options">
       <label className={!infinite ? 'is-selected' : undefined}>
@@ -204,9 +206,13 @@ export function TilemapStorageChoice({
           type="radio"
           name={radioName}
           checked={!infinite}
+          aria-disabled={pending || undefined}
+          aria-busy={pending || undefined}
+          onClick={(event) => { if (pending) event.preventDefault(); }}
+          onKeyDown={(event) => { if (pending && event.key !== 'Tab') event.preventDefault(); }}
           aria-label={existing ? 'Use finite map mode' : 'Use finite tilemap storage'}
           aria-describedby={`${descriptionPrefix}-finite-description ${reviewId}`}
-          onChange={() => onChange(false)}
+          onChange={() => { if (!pending) onChange(false); }}
         />
         <span>
           <strong>Finite map</strong>
@@ -224,9 +230,13 @@ export function TilemapStorageChoice({
           type="radio"
           name={radioName}
           checked={infinite}
+          aria-disabled={pending || undefined}
+          aria-busy={pending || undefined}
+          onClick={(event) => { if (pending) event.preventDefault(); }}
+          onKeyDown={(event) => { if (pending && event.key !== 'Tab') event.preventDefault(); }}
           aria-label={existing ? 'Use sparse infinite map mode' : 'Use sparse infinite tilemap storage'}
           aria-describedby={`${descriptionPrefix}-infinite-description ${reviewId}`}
-          onChange={() => onChange(true)}
+          onChange={() => { if (!pending) onChange(true); }}
         />
         <span>
           <strong>Sparse infinite map</strong>
