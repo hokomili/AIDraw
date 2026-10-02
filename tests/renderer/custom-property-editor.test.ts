@@ -163,29 +163,32 @@ describe('legacy custom-property presentation', () => {
   });
 
   it('binds all three exact App call sites to the existing complete replacement labels and guards', async () => {
-    const [app, mapEditor, objectInspector, changelog, architecture, tracker, testing] = await Promise.all([
+    const [app, mapEditor, scopedEditor, objectInspector, changelog, architecture, tracker, testing] = await Promise.all([
       readFile(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'),
       readFile(new URL('../../src/renderer/components/MapPropertyEditor.tsx', import.meta.url), 'utf8'),
+      readFile(new URL('../../src/renderer/components/ScopedCustomPropertyEditor.tsx', import.meta.url), 'utf8'),
       readFile(new URL('../../src/renderer/components/TileMapObjectInspector.tsx', import.meta.url), 'utf8'),
       readFile(new URL('../../CHANGELOG.md', import.meta.url), 'utf8'),
       readFile(new URL('../../docs/ARCHITECTURE.md', import.meta.url), 'utf8'),
       readFile(new URL('../../docs/FEATURE_TRACKER.md', import.meta.url), 'utf8'),
       readFile(new URL('../../docs/TESTING.md', import.meta.url), 'utf8'),
     ]);
-    expect(app.match(/<CustomPropertyEditor/g)).toHaveLength(2);
+    expect(app.match(/<ScopedCustomPropertyEditor/g)).toHaveLength(2);
     expect(app.match(/<MapPropertyEditor/g)).toHaveLength(1);
     expect(mapEditor.match(/<CustomPropertyEditor/g)).toHaveLength(1);
+    expect(scopedEditor.match(/<CustomPropertyEditor/g)).toHaveLength(1);
     for (const scope of ['Tile', 'Collision']) expect(app).toContain(`scopeLabel="${scope}"`);
     expect(mapEditor).toContain('scopeLabel="Map"');
     expect(mapEditor).toContain('nameDraft={nameDraft}');
     expect(mapEditor).toContain('valueDraft={valueDraft}');
     expect(app).toContain('key={JSON.stringify([document.id, asset.id, "map-properties"])}');
-    expect(app).toContain('nameDraft={propertyName}');
-    expect(app).toContain('nameDraft={collisionPropertyName}');
+    expect(scopedEditor).toContain('nameDraft={nameDraft}');
+    expect(scopedEditor).toContain('valueDraft={valueDraft}');
+    expect(scopedEditor).toContain('<CustomPropertyEditor {...props}');
     expect(mapEditor).toContain("const [nameDraft, setNameDraft] = useState('')");
     expect(mapEditor).toContain("const [valueDraft, setValueDraft] = useState('')");
-    expect(app).toContain('const [propertyName, setPropertyName] = useState("")');
-    expect(app).toContain('const [collisionPropertyName, setCollisionPropertyName] = useState("")');
+    expect(scopedEditor).toContain("const [nameDraft, setNameDraft] = useState('')");
+    expect(scopedEditor).toContain("const [valueDraft, setValueDraft] = useState('')");
     expect(app).toContain('action === "set" ? "Set map property" : "Delete map property"');
     expect(app).toContain('action === "set" ? "Set tile property" : "Delete tile property"');
     expect(app).toContain('action === "set" ? "Set collision property" : "Delete collision property"');

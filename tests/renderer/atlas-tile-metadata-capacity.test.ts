@@ -20,7 +20,7 @@ const visit = (node: ts.Node) => {
     if (!ts.isJsxAttribute(attribute) || !attribute.initializer || !ts.isJsxExpression(attribute.initializer) || !attribute.initializer.expression) continue; const tag = node.tagName.getText(parsed); const name = attribute.name.getText(parsed); const expression = attribute.initializer.expression.getText(parsed);
     if (tag === 'ConfirmedNumberInput' && name === 'onCommit' && expression.includes('probability')) expressions.probability = expression;
     if (tag === 'ConfirmedTextInput' && name === 'onCommit' && expression.includes('TILE_VARIANT_GROUP_PROPERTY')) expressions.variant = expression;
-    if (tag === 'CustomPropertyEditor' && name === 'onChange') expressions[expression.includes('Set collision property') ? 'collisionProperties' : 'tileProperties'] = expression;
+    if (tag === 'ScopedCustomPropertyEditor' && name === 'onChange') expressions[expression.includes('Set collision property') ? 'collisionProperties' : 'tileProperties'] = expression;
     if (tag === 'CollisionShapeManager' && name === 'onChange') expressions.collisionGeometry = expression;
     if (tag === 'CollisionShapeManager' && name === 'onDelete') expressions.deleteCollision = expression;
   }

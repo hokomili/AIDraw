@@ -171,7 +171,7 @@ import { interchangeFidelityCodeLabel } from "../common/interchange-fidelity";
 import { AGENT_CLIENTS, type AgentClientSetupResult } from "../common/agent-clients";
 import { cropImageToAspect, resetImageCrop } from "../common/image-crop";
 import { BrushLibraryDialog } from "./components/BrushLibraryDialog";
-import { CustomPropertyEditor } from "./components/CustomPropertyEditor";
+import { ScopedCustomPropertyEditor } from "./components/ScopedCustomPropertyEditor";
 import { MapPropertyEditor } from "./components/MapPropertyEditor";
 import { MapObjectPropertyEditor } from "./components/MapObjectPropertyEditor";
 import { ConfirmedNumberInput } from "./components/ConfirmedNumberInput";
@@ -4770,10 +4770,6 @@ function TilesetPanel({
   const [collisionType, setCollisionType] = useState<"rectangle" | "ellipse" | "polygon" | "polyline">("rectangle");
   const [selectedCollisionIds, updateSelectedCollisionIds] = useState<string[]>([]);
   const setSelectedCollisionIds = (ids: string[]) => { tilesetActionLifetime.current.choice++; updateSelectedCollisionIds(ids); };
-  const [collisionPropertyName, setCollisionPropertyName] = useState("");
-  const [collisionPropertyValue, setCollisionPropertyValue] = useState("");
-  const [propertyName, setPropertyName] = useState("");
-  const [propertyValue, setPropertyValue] = useState("");
   const [selectedWangSetId, updateSelectedWangSetId] = useState<string>();
   const setSelectedWangSetId = (id: string | undefined) => { tilesetActionLifetime.current.choice++; updateSelectedWangSetId(id); };
   const [drawingOffsetDraft, setDrawingOffsetDraft, drawingOffsetDraftRef] = usePointerState<{ tilesetId: string; revision: number; x: string; y: string } | undefined>(undefined);
@@ -5277,16 +5273,12 @@ function TilesetPanel({
         <label className="field"><span>Random variant group</span><ConfirmedTextInput key={JSON.stringify([document.id, tileset.id, effectiveSelectedTileId, "variant"])} aria-label={`Tile ${effectiveSelectedTileId} random variant group`} maxLength={100} allowEmpty pending={tilesetActionPending} value={String(selectedTile.properties[TILE_VARIANT_GROUP_PROPERTY] ?? "")} placeholder="e.g. grass" onCommit={(group) => { const properties = { ...selectedTile.properties }; if (group) properties[TILE_VARIANT_GROUP_PROPERTY] = group; else delete properties[TILE_VARIANT_GROUP_PROPERTY]; return updateTile({ properties }, "Change random variant group"); }} /><small>{selectedVariantCandidates.length || 1} weighted tile variant{(selectedVariantCandidates.length || 1) === 1 ? "" : "s"} share this group.</small></label>
         <TileVariantPreview document={document} tileset={tileset} selectedTileId={effectiveSelectedTileId} group={selectedVariantGroup} candidates={selectedVariantCandidates} onSelect={(tileId) => { setSelectedTileId(tileId); setSelectedCollisionIds([]); }} />
         <TileAnimationEditor key={JSON.stringify([document.id, tileset.id, selectedTile.id])} document={document} tileset={tileset} tile={selectedTile} tileCount={tileCount} availableTileIds={collectionTileIds} pending={tilesetActionPending} onChange={(animation, label) => updateTile({ animation }, label)} />
-        <CustomPropertyEditor
+        <ScopedCustomPropertyEditor
           key={JSON.stringify([document.id, tileset.id, effectiveSelectedTileId, "tile-properties"])}
           title="Custom properties"
           scopeLabel="Tile"
           pending={tilesetActionPending}
           properties={selectedTile.properties}
-          nameDraft={propertyName}
-          valueDraft={propertyValue}
-          onNameDraftChange={setPropertyName}
-          onValueDraftChange={setPropertyValue}
           onChange={(properties, action) => updateTile({ properties }, action === "set" ? "Set tile property" : "Delete tile property")}
         />
       </div>
@@ -5345,17 +5337,13 @@ function TilesetPanel({
         shape={selectedCollision}
         onChange={(shape, label) => updateTile({ collisions: selectedTile.collisions.map((entry) => entry.id === shape.id ? shape : entry) }, label)}
       />}
-      {selectedCollision && <CustomPropertyEditor
+      {selectedCollision && <ScopedCustomPropertyEditor
         key={JSON.stringify([document.id, tileset.id, effectiveSelectedTileId, selectedCollision.id, "collision-properties"])}
         title="Collision properties"
         scopeLabel="Collision"
         pending={tilesetActionPending}
         className="collision-property-editor"
         properties={selectedCollision.properties}
-        nameDraft={collisionPropertyName}
-        valueDraft={collisionPropertyValue}
-        onNameDraftChange={setCollisionPropertyName}
-        onValueDraftChange={setCollisionPropertyValue}
         onChange={(properties, action) => updateTile({ collisions: selectedTile.collisions.map((entry) => entry.id === selectedCollision.id ? { ...entry, properties } : entry) }, action === "set" ? "Set collision property" : "Delete collision property")}
       />}
       <div className="section-heading"><span>Drawing offset</span><small>map pixels</small></div>

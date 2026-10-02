@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused tile/collision property form maintenance passes 267 existing source/service checks and 24 actual panel browser cases. Atlas and image-collection selection changes retire typed and reviewed-key drafts; same-owner refresh retains exact state and metadata payloads. Existing feature and native/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-collision-property-form-scope).
+
 Focused map property form maintenance passes 108 existing source/service checks and ten actual panel browser cases. Bidirectional map changes retire String/Boolean and reviewed whitespace/prototype-key drafts; same-map geometry refresh retains the exact draft and reviewed key. Existing feature and native/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-property-form-scope).
 
 Focused Map setup property maintenance passes 108 source/service checks (11 new) and 14 actual panel browser cases. Cross-group admission, exact string/boolean dictionaries and own __proto__ deletion, both delivery orders and refusal/retry retain their separate scopes. Existing feature and native/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-property-shared-admission).

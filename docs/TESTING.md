@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Tile/collision form scope records sixteen genuine browser failures and eight same-owner refresh controls at 9619f43. All 24 final browser cases and 267 existing source/service checks pass. Across 1288 common control pairs, 2576 dimensions and 2544 equal-availability styles match; 32 intentional comparisons remain separate. Qualified browser inputs and CSS are byte-identical before/after. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-collision-property-form-scope).
+
 Map property form scope records eight genuine browser failures and two same-map refresh controls at e1a58ec. All ten final browser cases and 108 existing source/service checks pass. Across 834 common retained control pairs, 1668 dimensions and 1652 equal-availability styles match; sixteen intentional comparisons remain separate. The accessible-name diagnostic and corrected existing call-site bindings are preserved. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-property-form-scope).
 
 Map property admission records eight genuine source failures/three controls and ten genuine browser failures/four refusal controls at 17cb801. All 108 final source/service checks and 14 final browser cases pass. Across 772 retained control pairs, 1544 dimensions and 1244 styles at equal availability match; 300 intentional comparisons remain separate. Eight legacy property capacity wrapper bindings were updated with all existing content/history/payload assertions retained. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-property-shared-admission).

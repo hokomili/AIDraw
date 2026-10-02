@@ -1,5 +1,7 @@
 # Architecture
 
+ScopedCustomPropertyEditor owns name/value drafts for the two TilesetPanel property forms and forwards the existing generic editor props. Their unchanged document/tileset/tile/collision keys retire the text together with type and reviewed-key state. Same-owner revisions retain the form; callbacks, shared pending and source dependencies remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-collision-property-form-scope).
+
 MapPropertyEditor owns its name/value drafts beside CustomPropertyEditor's type and reviewed-key state. PixelLayers retains the document/map key, so scope changes retire the whole form while same-map revisions retain it. The existing map action lifetime, compact property callback and generic editor contract remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-property-form-scope).
 
 Map property callbacks now use PixelLayers’ existing map geometry action lifetime, and CustomPropertyEditor receives its pending state. Map setup properties and geometry/mode edits share acknowledgement admission and current document/asset ownership. Compact property operations, labels, revision headers, captured draft behavior and source retirement remain; uncertainty feedback now refers to Map setup. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-property-shared-admission).
