@@ -1,5 +1,7 @@
 # Changelog
 
+Headless tile-object rendering now shares its sampled-ID cache with painted cells, matching the interactive optimization. Six resolver/cost cases and eight production raster regressions pass, including transformed collection pixels and PNG output. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#headless-tile-object-animation-cache).
+
 Placed tile objects now share the map redraw’s animation sample cache with painted tiles. Repeated objects sample each authored tile once while retaining exact atlas/collection source dimensions and fallback. All 35 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-object-animation-render-cache).
 
 Map animation preview now compiles timing once per source refresh and finds frame boundaries by binary search. Repeated ticks avoid scanning every authored duration while retaining exact BigInt timing. All 45 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-animation-compiled-sampling).

@@ -1,5 +1,7 @@
 # Architecture
 
+Headless map surfaces resolve tile-object animation IDs through their existing per-render tileset/local-ID cache, then the unchanged static source helper. Raster placement, bounded bitmap ownership, layer order, region culling and missing-source fallback remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#headless-tile-object-animation-cache).
+
 Tile-object drawing resolves its sampled local ID through the existing per-redraw tileset/local-ID cache, then resolves that static source. The cache is recreated for the next draw; object placement, transforms, bitmap-resource ownership and missing-source fallback remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-object-animation-render-cache).
 
 The map clock compiles owned tile-ID/cumulative-BigInt timing snapshots once per effect refresh. Each tick samples them by binary search; the existing live sampler and rendering callers keep their original contract. Clock epoch, reduced motion and timeout bounds remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-animation-compiled-sampling).

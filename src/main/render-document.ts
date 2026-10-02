@@ -30,7 +30,7 @@ import { renderRasterStroke } from '../common/raster-brush';
 import { drawPixelSpriteRegion, pixelSpriteRegionPlan, type PixelSpriteRegion } from '../common/pixel-sprite-render';
 import { MAX_STATIC_RASTER_PIXELS, MAX_STATIC_RASTER_SIDE, assertStaticRasterDimensions } from '../common/static-raster';
 import { renderStyledText } from '../common/text-layout';
-import { renderedTilesetArtworkSize, resolveRenderedTilesetTileSource, tileAnimationFrameAt, tilesetTileSourceRect } from '../common/tile-animation';
+import { renderedTilesetArtworkSize, resolveRenderedTilesetTileSource, resolveTilesetTileSource, tileAnimationFrameAt, tilesetTileSourceRect } from '../common/tile-animation';
 import { isometricTileRenderCells } from '../common/tile-render-order';
 import { tilemapChunksIntersectingRegion } from '../common/tilemap-region';
 import { composedVisibleTilemapLayers } from '../common/tilemap-layer-composition';
@@ -415,7 +415,12 @@ function renderTilemapSurface(document: PixelDocument, map: PixelTilemap, region
         const decoded = decodeTiledGid(object.gid);
         const resolved = resolveTilesetForGid(document, map, decoded.gid);
         let renderedSource: ReturnType<typeof resolveRenderedTilesetTileSource> | undefined;
-        try { renderedSource = resolved ? resolveRenderedTilesetTileSource(document, resolved.tileset, resolved.localId, tileAnimationTimeMs) : undefined; } catch { renderedSource = undefined; }
+        try {
+          if (resolved) {
+            const localId = animatedLocalId(resolved.tileset, resolved.localId);
+            renderedSource = { localId, ...resolveTilesetTileSource(document, resolved.tileset, localId) };
+          }
+        } catch { renderedSource = undefined; }
         const placement = tileObjectArtworkPlacement(object, map.orientation, matrix, 1, resolved?.tileset, renderedSource?.rect);
         if (!tileObjectArtworkIntersects(placement, layerRegion)) continue;
         if (renderedSource) {
