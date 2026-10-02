@@ -74,7 +74,7 @@ From a focused map-object selection button, use Arrow Up/Down or Home/End to sel
 
 For a selected polygon or polyline collision or map object, choose a point by number or Previous/Next, edit its local X/Y coordinates, then Apply or press Enter. Escape resets the draft. Insert point after adds the next edge's rounded midpoint; Delete point preserves the minimum outline. Changed source geometry requires Reset before further edits. Points on protected map layers remain available for inspection.
 
-Tileset metadata browsing shows up to 256 tiles on the selected tile's page. Previous/Next tiles moves between pages; Exact tile ID plus Choose tile or Enter jumps directly to any atlas tile or authored sparse collection ID. Sparse gaps are refused, and Escape resets an unfinished ID.
+Tileset metadata browsing shows up to 256 tiles on the selected tile's page. Previous/Next tiles move between pages; once focused, those buttons stay in place if the tileset later fits on one page. Exact tile ID plus Choose tile or Enter jumps directly to any atlas tile or authored sparse collection ID. Sparse gaps are refused, and Escape resets an unfinished ID.
 
 Map-object rows have named selection buttons reachable with Tab and Enter/Space. Selection remains available for inspecting locked layers. In the indexed palette, arrow keys follow the displayed grid and Home/End select the first/last color; these keys are listed in the shortcut guide.
 

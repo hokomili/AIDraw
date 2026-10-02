@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused tileset paging maintenance corrects four body-focus failures after atlas/sparse collection shrinkage, with eight stable/outside controls retained. Twelve browser cases and 48 focused checks pass. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-page-focus-retention).
+
 Illustration outliner name navigation adds another focused UX-08 route for authored layer/object names. Prefixes and repeated letters follow displayed filtered order, skipping collapsed children. Fourteen browser cases and 128 focused checks pass; feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-outliner-name-navigation).
 
 Focused timeline-input maintenance corrects six retained-callback navigation/editor failures after page round trips, with six current DOM controls retained. Twelve browser cases and 110 focused checks pass. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-retired-source-input).

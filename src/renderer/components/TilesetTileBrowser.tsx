@@ -16,6 +16,7 @@ const PAGE_SIZE = 256;
 export function TilesetTileBrowser({ sourceKey, sourceKind, tileCount, collectionTileIds, selectedTileId, onSelect }: TilesetTileBrowserProps) {
   const [draft, setDraft, draftRef] = usePointerState<{ sourceKey: string; value: string } | undefined>(undefined);
   const [error, setError] = useState<string>();
+  const [pagesUsed, setPagesUsed] = useState(false);
   const owner = useRef({ mounted: true, sourceKey });
   useLayoutEffect(() => { owner.current = { mounted: true, sourceKey }; });
   useLayoutEffect(() => () => { owner.current.mounted = false; }, []);
@@ -43,11 +44,12 @@ export function TilesetTileBrowser({ sourceKey, sourceKind, tileCount, collectio
     choose(tileId);
   };
   const page = (index: number) => { if (index >= 0 && index < count) choose(ids ? ids[index] : index); };
+  const retainPages = () => { if (owner.current.mounted && owner.current.sourceKey === sourceKey) setPagesUsed(true); };
   return <div className="tileset-tile-browser">
     {count > 0 && <>
       <div className="tileset-tile-navigation">
-        {count > PAGE_SIZE && <><button type="button" aria-disabled={start === 0} onClick={() => page(start - PAGE_SIZE)}>Previous tiles</button>
-        <button type="button" aria-disabled={start + PAGE_SIZE >= count} onClick={() => page(start + PAGE_SIZE)}>Next tiles</button></>}
+        {(count > PAGE_SIZE || pagesUsed) && <><button type="button" aria-disabled={start === 0} onFocus={retainPages} onClick={() => page(start - PAGE_SIZE)}>Previous tiles</button>
+        <button type="button" aria-disabled={start + PAGE_SIZE >= count} onFocus={retainPages} onClick={() => page(start + PAGE_SIZE)}>Next tiles</button></>}
         <label className="tile-collision-field"><span>Exact tile ID</span><input type="number" step={1} min={0} max={ids ? undefined : count - 1} aria-label="Tileset exact tile ID" value={draft?.value ?? String(selectedTileId)}
           onChange={(event) => {
             if (!owner.current.mounted || owner.current.sourceKey !== sourceKey) return;

@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Tileset page focus records four shrink failures and eight stable/outside controls at 3d9ea85. All twelve final actual-panel browser cases and 48 focused checks pass. Eleven qualified inputs remain identical. One inherited metadata fixture was completed with current scope/lifetime/action bindings after its original failure was preserved; product and browser oracles remained unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-page-focus-retention).
+
 Illustration name navigation records nine missing-capability cases and five existing controls at c9568fa. All fourteen final actual-outliner browser cases and 128 focused checks pass, retaining exact source documents and paint choices. Ten qualified inputs remain identical, with no fixture/oracle repair. F2 opens the actual inline editor; F1/? controls prove local nonconsumption. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-outliner-name-navigation).
 
 Timeline-input source ownership records six retained-callback failures and six current DOM controls at c547cd3. All twelve final browser cases and 110 focused checks pass. Fourteen qualified inputs remain identical. A pre-product zero-case container setup and one post-product source stub failure are preserved; corrections left browser targets and product bytes unchanged respectively. Retained callbacks are invoked deliberately; this does not establish native delayed-key delivery. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-retired-source-input).

@@ -80,11 +80,26 @@ describe('bounded tileset metadata browsing', () => {
   });
   it('retires all control callbacks after unmount', () => {
     const f = fixture(); f.render().input!.onChange({ currentTarget: { value: '12' } }); const view = f.render(); hooks.cleanups.forEach((cleanup) => cleanup()); const writes = hooks.writes;
-    view.button('Choose tile').onClick(); view.button('Next tiles').onClick(); view.chooser.onSelect(1); view.input!.onChange({ currentTarget: { value: '23' } }); view.input!.onKeyDown(key('Escape'));
+    view.button('Choose tile').onClick(); view.button('Next tiles').onClick(); view.button('Next tiles').onFocus(); view.button('Previous tiles').onFocus(); view.chooser.onSelect(1); view.input!.onChange({ currentTarget: { value: '23' } }); view.input!.onKeyDown(key('Escape'));
     expect(f.onSelect).not.toHaveBeenCalled(); expect(hooks.writes).toBe(writes);
   });
   it('keeps explicit current-tile button activation available for the parent collision reset', () => {
     const f = fixture(); f.render().input!.onChange({ currentTarget: { value: '23' } }); f.render().chooser.onSelect(0);
     expect(f.onSelect).toHaveBeenCalledExactlyOnceWith(0); expect(f.render().input!.value).toBe('0');
+  });
+  it.each([
+    { sourceKind: 'atlas' as const, button: 'Next tiles' }, { sourceKind: 'atlas' as const, button: 'Previous tiles' },
+    { sourceKind: 'image-collection' as const, button: 'Next tiles' }, { sourceKind: 'image-collection' as const, button: 'Previous tiles' },
+  ])('retains a focused $sourceKind $button control when only one page remains', ({ sourceKind, button }) => {
+    const ids = Array.from({ length: 600 }, (_, index) => index * 3 + 3);
+    const f = fixture({ sourceKind, collectionTileIds: ids, selectedTileId: sourceKind === 'atlas' ? 256 : ids[256] });
+    f.render().button(button).onFocus(); f.props.sourceKey = 'new-revision'; f.props.tileCount = 60; f.props.collectionTileIds = ids.slice(0, 60); f.props.selectedTileId = sourceKind === 'atlas' ? 59 : ids[0];
+    const view = f.render(); expect(view.chooser.tileIds).toHaveLength(60); expect(view.button('Previous tiles')['aria-disabled']).toBe(true); expect(view.button('Next tiles')['aria-disabled']).toBe(true);
+    view.button('Previous tiles').onClick(); view.button('Next tiles').onClick(); expect(f.onSelect).not.toHaveBeenCalled();
+  });
+  it('does not retain page controls from a retired source focus callback', () => {
+    const f = fixture(); const old = f.render(); f.props.sourceKey = 'new-revision'; f.props.tileCount = 60; f.props.selectedTileId = 0; f.render(); const writes = hooks.writes;
+    old.button('Next tiles').onFocus(); old.button('Previous tiles').onFocus();
+    expect(hooks.writes).toBe(writes); expect(f.render().elements.some(entry => entry.props.children === 'Next tiles')).toBe(false);
   });
 });

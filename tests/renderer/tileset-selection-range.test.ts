@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
-import { applyTransaction, createId, createPixelDocument, createPixelTileset, HUMAN_ACTOR, nowIso, type CanvasTransaction, type PixelDocument, type PixelTileset } from '@aidraw/core';
+import { describe, expect, it, vi } from 'vitest';
+import { applyTransaction, createId, createPixelDocument, createPixelTileset, HUMAN_ACTOR, nowIso, type CanvasOperation, type CanvasTransaction, type PixelDocument, type PixelTileset } from '@aidraw/core';
 import { imageCollectionTileIds, replaceImageCollectionTileMetadata } from '../../src/common/image-collection-authoring';
 import { planTilesetReslice } from '../../src/common/tileset-reslice';
+import { tilesetTileMetadataReplacementOperation } from '../../src/common/tileset-tile-metadata-replacement';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -32,13 +33,19 @@ describe('tileset selection after slice changes', () => {
     const smaller = planTilesetReslice(atlas, { width: 64, height: 64 }, { tileWidth: 32, tileHeight: 32, margin: 0, spacing: 0 }, 'source-position').tileset;
     const context = selected(smaller, 15); expect(context.effectiveSelectedTileId).toBe(3); expect(context.selectedTile).toMatchObject({ id: 3, sourceX: 32, sourceY: 32 }); expect(evaluate('previewSelection', context)).toBe(3);
     document.pixelAssets[smaller.id] = smaller; document.assetIds.push(smaller.id); document.activeAssetId = smaller.id;
-    let updated!: PixelDocument; let inverse!: CanvasTransaction;
-    context.replace = (asset: PixelTileset, label: string) => {
-      const result = applyTransaction(document, { id: createId('tx'), clientOperationId: createId('op'), actor: HUMAN_ACTOR, documentId: document.id, expectedDocumentRevision: document.revision, createdAt: nowIso(), label, operations: [{ kind: 'pixel.asset.replace', asset, expectedRevision: smaller.revision }] });
-      updated = result.document as PixelDocument; inverse = result.inverse; return Promise.resolve(true);
+    let live = document; let updated!: PixelDocument; let inverse!: CanvasTransaction;
+    context.document = document; context.tilesetActionLifetime = { current: { mounted: true, pending: false, choice: 0 } };
+    context.useEditorStore = { getState: () => ({ snapshot: { activeDocument: live }, selectedTool: 'select' }), subscribe: () => () => {} };
+    context.setTilesetActionPending = vi.fn(); context.notify = vi.fn(); context.tilesetTileMetadataReplacementOperation = tilesetTileMetadataReplacementOperation;
+    context.runTilesetAction = evaluate('runTilesetAction', context);
+    context.apply = (label: string, operations: CanvasOperation[], documentId: string, expectedDocumentRevision: number) => {
+      expect(documentId).toBe(document.id); expect(expectedDocumentRevision).toBe(document.revision);
+      const result = applyTransaction(document, { id: createId('tx'), clientOperationId: createId('op'), actor: HUMAN_ACTOR, documentId, expectedDocumentRevision, createdAt: nowIso(), label, operations });
+      live = updated = result.document as PixelDocument; inverse = result.inverse; return Promise.resolve(true);
     };
     await evaluate('updateTile', context)({ probability: 0.25 }, 'Set fallback probability'); const asset = updated.pixelAssets[smaller.id]; if (asset.type !== 'tileset') throw new Error('Expected tileset');
     expect(asset.tiles[3].probability).toBe(0.25); expect(asset.tiles[15]).toBeUndefined();
+    expect(context.tilesetActionLifetime.current.pending).toBe(false); expect(context.notify).not.toHaveBeenCalled();
     const restored = (applyTransaction(updated, inverse).document as PixelDocument).pixelAssets[smaller.id]; expect(restored).toEqual({ ...smaller, revision: restored.revision, updatedAt: restored.updatedAt });
   });
 
