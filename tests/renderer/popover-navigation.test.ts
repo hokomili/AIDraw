@@ -22,6 +22,16 @@ describe('renderer popover keyboard navigation', () => {
     expect(menuTypeahead('b', -1, [], { query: '', at: 0 }, 1000)?.index).toBeUndefined();
     for (const key of [' ', 'Enter', 'Tab', 'Dead', 'Process', '\u0000']) expect(menuTypeahead(key, 0, labels, { query: '', at: 0 }, 1000)).toBeUndefined();
   });
+  it.each(['?', 'F1'])('leaves shortcut-help key %s unhandled even with a matching name', (key) => {
+    const previous = { query: 'a', at: 100 };
+    expect(menuTypeahead(key, 0, ['Alpha', '?Probe', 'F1 label'], previous, 200)).toBeUndefined();
+    expect(previous).toEqual({ query: 'a', at: 100 });
+  });
+  it('retains ordinary punctuation in name matching', () => {
+    for (const [index, key] of ['!', '.', '['].entries()) {
+      expect(menuTypeahead(key, -1, ['!Marker', '.Dot', '[Bracket'], { query: '', at: 0 }, 1000)).toEqual({ index, state: { query: key, at: 1000 } });
+    }
+  });
   it('wraps menu focus and resolves Home and End deterministically', () => {
     expect(menuFocusIndex('ArrowDown', 3, 4)).toBe(0);
     expect(menuFocusIndex('ArrowUp', 0, 4)).toBe(3);

@@ -1,5 +1,7 @@
 # Changelog
 
+The ? shortcut-help key now reaches the existing guide handler from all six name-navigation surfaces. Shared search reserves it while preserving ordinary names, F1 and modifier ownership. Thirty browser cases and 173 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#name-navigation-shortcut-help).
+
 Map object selection buttons now find authored tile names and unnamed object types as you type. Prefixes and repeated letters follow authored row order, including inspection on protected layers. Twenty browser cases and 123 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-name-navigation).
 
 Typing a name with a sprite or map layer name focused now selects and focuses a displayed match. Prefixes and repeated letters follow displayed order and skip collapsed children. Sixteen browser cases and 69 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-name-navigation).

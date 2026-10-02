@@ -23,7 +23,8 @@ export function menuTypeahead(
   previous: MenuTypeaheadState,
   now: number,
 ): { index: number | undefined; state: MenuTypeaheadState } | undefined {
-  if ([...key].length !== 1 || !key.trim() || /\p{C}/u.test(key)) return undefined;
+  // Question mark belongs to the shortcut guide on noneditable controls.
+  if (key === '?' || [...key].length !== 1 || !key.trim() || /\p{C}/u.test(key)) return undefined;
   const character = key.normalize('NFC').toLowerCase();
   const continuing = now >= previous.at && now - previous.at <= 700 && previous.query.length < 128;
   let query = continuing ? previous.query + character : character;
