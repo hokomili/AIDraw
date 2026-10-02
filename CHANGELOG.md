@@ -1,5 +1,7 @@
 # Changelog
 
+Retained key callbacks from replaced frame/tag buttons now leave selection and focus alone. Input requires the connected button currently registered for that frame or tag. Twelve browser callback/control cases and 110 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-retired-source-input).
+
 Retained key callbacks from replaced sprite/map layer buttons now leave current selection and focus alone. Input requires the connected button currently registered for its layer. Eight browser callback/control cases and 106 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-retired-source-input).
 
 The ? shortcut-help key now reaches the existing guide handler from all six name-navigation surfaces. Shared search reserves it while preserving ordinary names, F1 and modifier ownership. Thirty browser cases and 173 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#name-navigation-shortcut-help).

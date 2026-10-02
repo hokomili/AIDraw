@@ -78,6 +78,7 @@ export function AnimationTagStrip({
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, tagId: string) => {
     if (!isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!event.currentTarget?.isConnected || buttonRefs.current.get(tagId) !== event.currentTarget) return;
     const currentIndex = spans.findIndex((span) => span.tag.id === tagId);
     let nextIndex = animationTagFocusIndex(event.key, currentIndex, spans.length);
     if (nextIndex !== undefined || event.key === 'F2') {

@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Timeline-input source ownership records six retained-callback failures and six current DOM controls at c547cd3. All twelve final browser cases and 110 focused checks pass. Fourteen qualified inputs remain identical. A pre-product zero-case container setup and one post-product source stub failure are preserved; corrections left browser targets and product bytes unchanged respectively. Retained callbacks are invoked deliberately; this does not establish native delayed-key delivery. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-retired-source-input).
+
 Layer-input source ownership records four retained-callback failures and four current DOM controls at 9d736e4. All eight final browser cases and 106 focused checks pass. Ten qualified inputs remain identical, with no fixture/oracle repair. Retained callbacks are invoked deliberately; this does not establish native delayed-key delivery. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-retired-source-input).
 
 Name-navigation help ownership records twelve ? failures and eighteen F1/name/modifier controls at d16850d. All thirty final browser cases and 173 focused checks pass. Fourteen qualified inputs remain identical. A missing DocumentTabs subscription stub caused a pre-product, zero-case setup failure; originals were preserved and the corrected fixture qualified before product editing. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#name-navigation-shortcut-help).

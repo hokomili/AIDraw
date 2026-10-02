@@ -109,7 +109,7 @@ describe('bounded animation-tag pages', () => {
     expect(view.buttons.every((button) => button['aria-pressed'] === false)).toBe(true);
     view.buttons[0].onDoubleClick(); expect(f.props.onEdit).toHaveBeenLastCalledWith('tag-64');
     view.next.onClick(); view = f.render(); f.flush(); expect(view.buttons).toHaveLength(2); expect(view.next['aria-disabled']).toBe(true);
-    view.buttons[1].onKeyDown(key('F2', node())); expect(f.props.onEdit).toHaveBeenLastCalledWith('tag-129');
+    const editSource = node(); view.buttons[1].ref(editSource); view.buttons[1].onKeyDown(key('F2', editSource)); expect(f.props.onEdit).toHaveBeenLastCalledWith('tag-129');
     view.next.onClick(); expect(f.render().buttons).toHaveLength(2); f.flush();
     view.previous.onClick(); view = f.render(); f.flush(); expect(view.buttons[0]['aria-label']).toContain('tag 65 of 130');
     expect(f.props.onSelect).not.toHaveBeenCalled(); view.buttons[0].onClick(); expect(f.props.onSelect).toHaveBeenCalledExactlyOnceWith('tag-64');
@@ -209,5 +209,17 @@ describe('animation-tag name search', () => {
     expect(f.nodes[2].focus).toHaveBeenCalledOnce(); expect(f.props.onSelect).not.toHaveBeenCalled();
     f.first.buttons[2].onClick(); expect(f.props.onSelect).toHaveBeenCalledExactlyOnceWith('c');
     f.first.buttons[2].onKeyDown(key('F2', 1100, f.nodes[2])); expect(f.props.onEdit).toHaveBeenCalledExactlyOnceWith('c');
+  });
+  it.each([
+    ['ArrowRight', 'disconnected'], ['i', 'disconnected'], ['F2', 'disconnected'],
+    ['ArrowRight', 'replaced ref'], ['i', 'replaced ref'], ['F2', 'replaced ref'],
+  ])('ignores %s from a %s tag button and preserves the current query', (name, condition) => {
+    const f = named(); const before = structuredClone(f.props.spans); f.first.buttons[0].onKeyDown(key('i', 1000, f.nodes[0]));
+    const search = hooks.values.find((slot) => typeof slot?.current?.query === 'string'); const query = { ...search.current };
+    f.nodes.forEach((node) => { node.focus.mockClear(); node.scrollIntoView.mockClear(); });
+    if (condition === 'disconnected') f.nodes[0].isConnected = false; else f.first.buttons[0].ref({ isConnected: true });
+    const event = key(name, 1100, f.nodes[0]); f.first.buttons[0].onKeyDown(event);
+    expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled(); expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.onEdit).not.toHaveBeenCalled();
+    expect(search.current).toEqual(query); expect(f.props.spans).toEqual(before); expect(f.nodes.every((node) => !node.focus.mock.calls.length && !node.scrollIntoView.mock.calls.length)).toBe(true);
   });
 });

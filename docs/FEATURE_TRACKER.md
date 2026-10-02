@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused timeline-input maintenance corrects six retained-callback navigation/editor failures after page round trips, with six current DOM controls retained. Twelve browser cases and 110 focused checks pass. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-retired-source-input).
+
 Focused layer-input maintenance corrects four retained-callback selection/focus failures after group reopening, with four current DOM controls retained. Eight browser cases and 106 focused checks pass. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-retired-source-input).
 
 Focused UX-08 help ownership fixes twelve ? regressions across six name-navigation consumers. Thirty browser cases and 173 focused checks pass, with ordinary names and F1/modifier controls retained. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#name-navigation-shortcut-help).

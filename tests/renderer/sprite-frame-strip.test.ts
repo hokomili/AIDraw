@@ -46,47 +46,63 @@ describe('sprite frame strip source interactions', () => {
     const props = fixture(); props.activeFrameId = 'a'; props.sprite.frames.b.name = 'Idle'; props.sprite.frames.c.name = 'Impact';
     const view = render(props); const nodes = view.frames.map(() => ({ isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }));
     view.frames.forEach((frame, index) => frame.ref?.(nodes[index])); hooks.effects.forEach((effect) => effect());
-    const first = key('i', { timeStamp: 1000 }); view.frames[0].onKeyDown(first);
+    const first = key('i', { timeStamp: 1000, currentTarget: nodes[0] }); view.frames[0].onKeyDown(first);
     expect(props.onSelect).toHaveBeenLastCalledWith('b'); expect(first.preventDefault).toHaveBeenCalledOnce();
-    view.frames[1].onKeyDown(key('d', { timeStamp: 1100 })); expect(props.onSelect).toHaveBeenLastCalledWith('b');
-    view.frames[1].onKeyDown(key('i', { timeStamp: 2000 })); expect(props.onSelect).toHaveBeenLastCalledWith('c');
-    view.frames[2].onKeyDown(key('i', { timeStamp: 2100 })); expect(props.onSelect).toHaveBeenLastCalledWith('b');
+    view.frames[1].onKeyDown(key('d', { timeStamp: 1100, currentTarget: nodes[1] })); expect(props.onSelect).toHaveBeenLastCalledWith('b');
+    view.frames[1].onKeyDown(key('i', { timeStamp: 2000, currentTarget: nodes[1] })); expect(props.onSelect).toHaveBeenLastCalledWith('c');
+    view.frames[2].onKeyDown(key('i', { timeStamp: 2100, currentTarget: nodes[2] })); expect(props.onSelect).toHaveBeenLastCalledWith('b');
     expect(nodes[1].focus).toHaveBeenCalledTimes(3); expect(nodes[2].focus).toHaveBeenCalledOnce();
   });
   it('allows uppercase names and consumes unmatched letters without selecting or editing', () => {
     const props = fixture(); props.sprite.frames.c.name = 'Zoom'; const view = render(props);
+    const source = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; view.frames[1].ref?.(source);
     const target = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; view.frames[2].ref?.(target); hooks.effects.forEach((effect) => effect());
-    const upper = key('Z', { shiftKey: true, timeStamp: 1000 }); view.frames[1].onKeyDown(upper);
+    const upper = key('Z', { shiftKey: true, timeStamp: 1000, currentTarget: source }); view.frames[1].onKeyDown(upper);
     expect(props.onSelect).toHaveBeenCalledExactlyOnceWith('c'); expect(upper.preventDefault).toHaveBeenCalledOnce();
-    const miss = key('x', { timeStamp: 2000 }); view.frames[2].onKeyDown(miss);
+    const miss = key('x', { timeStamp: 2000, currentTarget: target }); view.frames[2].onKeyDown(miss);
     expect(miss.preventDefault).toHaveBeenCalledOnce(); expect(miss.stopPropagation).toHaveBeenCalledOnce();
     expect(props.onSelect).toHaveBeenCalledOnce(); expect(props.onEditProperties).not.toHaveBeenCalled();
   });
   it('restarts a name search after focus leaves the toolbar', () => {
     const props = fixture(); props.sprite.frames.a.name = 'Delta'; props.sprite.frames.b.name = 'Idle'; const view = render(props);
-    const target = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; view.frames[1].ref?.(target); view.frames[0].ref?.(target); hooks.effects.forEach((effect) => effect());
-    view.frames[0].onKeyDown(key('i', { timeStamp: 1000 }));
+    const source = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; const target = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; view.frames[1].ref?.(target); view.frames[0].ref?.(source); hooks.effects.forEach((effect) => effect());
+    view.frames[0].onKeyDown(key('i', { timeStamp: 1000, currentTarget: source }));
     view.root.props.onBlur({ currentTarget: { contains: () => false }, relatedTarget: {} });
-    view.frames[1].onKeyDown(key('d', { timeStamp: 1100 })); expect(props.onSelect).toHaveBeenLastCalledWith('a');
+    view.frames[1].onKeyDown(key('d', { timeStamp: 1100, currentTarget: target })); expect(props.onSelect).toHaveBeenLastCalledWith('a');
   });
   it('restarts a prefix after navigation or the shared search timeout', () => {
     const props = fixture(); props.sprite.frames.a.name = 'Move'; props.sprite.frames.b.name = 'Idle'; props.sprite.frames.c.name = 'Impact'; const view = render(props);
-    const target = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; view.frames.forEach((frame) => frame.ref?.(target)); hooks.effects.forEach((effect) => effect());
-    view.frames[0].onKeyDown(key('i', { timeStamp: 1000 })); view.frames[1].onKeyDown(key('m', { timeStamp: 1801 })); expect(props.onSelect).toHaveBeenLastCalledWith('a');
-    view.frames[0].onKeyDown(key('i', { timeStamp: 2000 })); view.frames[1].onKeyDown(key('Home', { timeStamp: 2050 })); view.frames[0].onKeyDown(key('m', { timeStamp: 2100 }));
+    const nodes = view.frames.map(() => ({ isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() })); view.frames.forEach((frame, index) => frame.ref?.(nodes[index])); hooks.effects.forEach((effect) => effect());
+    view.frames[0].onKeyDown(key('i', { timeStamp: 1000, currentTarget: nodes[0] })); view.frames[1].onKeyDown(key('m', { timeStamp: 1801, currentTarget: nodes[1] })); expect(props.onSelect).toHaveBeenLastCalledWith('a');
+    view.frames[0].onKeyDown(key('i', { timeStamp: 2000, currentTarget: nodes[0] })); view.frames[1].onKeyDown(key('Home', { timeStamp: 2050, currentTarget: nodes[1] })); view.frames[0].onKeyDown(key('m', { timeStamp: 2100, currentTarget: nodes[0] }));
     expect(props.onSelect).toHaveBeenLastCalledWith('a');
   });
   it('leaves handled, composing and modified letters to their current owner', () => {
-    const props = fixture(); props.sprite.frames.b.name = 'Idle'; const view = render(props); hooks.effects.forEach((effect) => effect());
+    const props = fixture(); props.sprite.frames.b.name = 'Idle'; const view = render(props); const source = { isConnected: true }; view.frames[0].ref?.(source); hooks.effects.forEach((effect) => effect());
     for (const change of [{ defaultPrevented: true }, { nativeEvent: { isComposing: true } }, { ctrlKey: true }, { altKey: true }, { metaKey: true }]) {
-      const event = key('i', { timeStamp: 1000, ...change }); view.frames[0].onKeyDown(event); expect(event.preventDefault).not.toHaveBeenCalled();
+      const event = key('i', { timeStamp: 1000, currentTarget: source, ...change }); view.frames[0].onKeyDown(event); expect(event.preventDefault).not.toHaveBeenCalled();
     }
     expect(props.onSelect).not.toHaveBeenCalled();
   });
   it('matches default ordinal frame names', () => {
     const props = fixture(); const view = render(props);
+    const source = { isConnected: true }; view.frames[0].ref?.(source);
     const target = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; view.frames[1].ref?.(target); hooks.effects.forEach((effect) => effect());
-    view.frames[0].onKeyDown(key('f', { timeStamp: 1000 })); expect(props.onSelect).toHaveBeenCalledExactlyOnceWith('b');
+    view.frames[0].onKeyDown(key('f', { timeStamp: 1000, currentTarget: source })); expect(props.onSelect).toHaveBeenCalledExactlyOnceWith('b');
+  });
+  it.each([
+    ['ArrowRight', 'disconnected'], ['i', 'disconnected'], ['F2', 'disconnected'],
+    ['ArrowRight', 'replaced ref'], ['i', 'replaced ref'], ['F2', 'replaced ref'],
+  ])('ignores %s from a %s frame button and preserves the current query', (name, condition) => {
+    const props = fixture(); props.activeFrameId = 'a'; props.sprite.frames.b.name = 'Idle'; const before = structuredClone(props.sprite); const view = render(props);
+    const nodes = view.frames.map(() => ({ isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() })); view.frames.forEach((frame, index) => frame.ref?.(nodes[index])); hooks.effects.forEach((effect) => effect());
+    view.frames[0].onKeyDown(key('i', { timeStamp: 1000, currentTarget: nodes[0] }));
+    const search = hooks.refs.find((ref) => typeof ref.current?.query === 'string')!; const query = { ...search.current };
+    props.onSelect.mockClear(); nodes.forEach((node) => { node.focus.mockClear(); node.scrollIntoView.mockClear(); });
+    if (condition === 'disconnected') nodes[0].isConnected = false; else view.frames[0].ref?.({ isConnected: true });
+    const event = key(name, { timeStamp: 1100, currentTarget: nodes[0] }); view.frames[0].onKeyDown(event);
+    expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled(); expect(props.onSelect).not.toHaveBeenCalled(); expect(props.onEditProperties).not.toHaveBeenCalled();
+    expect(search.current).toEqual(query); expect(props.sprite).toEqual(before); expect(nodes.every((node) => !node.focus.mock.calls.length && !node.scrollIntoView.mock.calls.length)).toBe(true);
   });
   it('keeps pending Add focusable while retaining frame selection', () => {
     const props = { ...fixture(), editPending: true }; const view = render(props);
@@ -128,16 +144,17 @@ describe('sprite frame strip source interactions', () => {
 
   it('navigates bounded frames, selects exact IDs and leaves modified keys/native activation alone', () => {
     const props = fixture(); const view = render(props);
+    const source = { isConnected: true }; view.frames[1].ref?.(source);
     const focus = vi.fn(); view.frames[2].ref?.({ focus, isConnected: true });
-    const event = key('ArrowRight'); view.frames[1].onKeyDown(event);
+    const event = key('ArrowRight', { currentTarget: source }); view.frames[1].onKeyDown(event);
     expect(props.onSelect).toHaveBeenCalledExactlyOnceWith('c');
     expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
     expect(event.preventDefault).toHaveBeenCalledOnce(); expect(event.stopPropagation).toHaveBeenCalledOnce();
-    for (const event of [key('Home', { ctrlKey: true }), key('End', { shiftKey: true }), key('Enter'), key(' ')]) {
+    for (const event of [key('Home', { ctrlKey: true, currentTarget: source }), key('End', { shiftKey: true, currentTarget: source }), key('Enter', { currentTarget: source }), key(' ', { currentTarget: source })]) {
       view.frames[1].onKeyDown(event); expect(event.preventDefault).not.toHaveBeenCalled();
     }
     expect(props.onSelect).toHaveBeenCalledTimes(1);
-    view.frames[1].onKeyDown(key('F2')); expect(props.onEditProperties).toHaveBeenCalledExactlyOnceWith('b');
+    view.frames[1].onKeyDown(key('F2', { currentTarget: source })); expect(props.onEditProperties).toHaveBeenCalledExactlyOnceWith('b');
     view.frames[0].onClick(); expect(props.onSelect).toHaveBeenLastCalledWith('a');
     const addSource = { isConnected: true }; view.add.onClick({ altKey: true, currentTarget: addSource }); expect(props.onAdd).toHaveBeenCalledExactlyOnceWith(true, addSource);
   });

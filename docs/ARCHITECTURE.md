@@ -1,5 +1,7 @@
 # Architecture
 
+Frame/tag keyboard handlers now verify exact connected source-button ownership before updating search, navigation or editing. Page round trips can replace buttons while document/sprite revisions remain current; retained callbacks from old instances are inert. Current navigation, F2 dialogs and canonical contracts remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-retired-source-input).
+
 PixelLayers keyboard navigation now verifies exact connected source-button ownership before updating transient search, selection, disclosure or focus. Group collapse/reopen can replace a child button while document/asset revisions remain current; callbacks from the old button are inert. Current navigation and canonical contracts remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-retired-source-input).
 
 Shared menuTypeahead reserves ? for the existing App bubble-phase shortcut-help handler, avoiding local consumption in document, asset, frame, tag, layer and map-object navigation. F1, ordinary punctuation and guarded modified input retain their existing routes. No global handler, canonical state or preference changes. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#name-navigation-shortcut-help).
