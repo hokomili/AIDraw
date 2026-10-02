@@ -1,5 +1,7 @@
 # Architecture
 
+CollisionPointEditor keys coordinate labels by displayed point number and axis within the existing document/asset/shape owner. Navigation retires the previous point's raw inputs while the point-number control retains focus. Draft, pending and canonical update contracts remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#point-coordinate-control-owner-scope).
+
 PixelCanvas keys its Wang terrain tileset select by document/map IDs, Wang-set select by document/map/tileset IDs, and color select by document/map/tileset/set IDs. Each selector retains its own owner across changes to its value. Local terrain preferences and painting contracts remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#terrain-choice-control-owner-scope).
 
 PixelCanvas keys its Tile object tileset select by document/map IDs and its atlas ID input by document/map/tileset IDs. Existing collection owners, raw draft/palette-index helpers and placement contracts remain. The map-level select stays mounted across tileset choices. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-object-source-control-owner-scope).

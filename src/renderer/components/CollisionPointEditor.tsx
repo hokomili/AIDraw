@@ -102,7 +102,7 @@ export function CollisionPointEditor({ shape, sourceKey, kind = 'collision', dis
       if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); void applyCoordinates(); }
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); reset(); }
     }}>
-      {(['x', 'y'] as const).map((axis) => <label className="tile-collision-field" key={axis}><span>{axis.toUpperCase()}</span><input aria-label={`${title} point ${displayedIndex + 1} ${axis.toUpperCase()}`} type="number" step="any" min={-MAX_COLLISION_POINT_COORDINATE} max={MAX_COLLISION_POINT_COORDINATE} readOnly={busy || disabled} aria-busy={busy} aria-disabled={busy || disabled} value={draft?.[axis] ?? point[axis]} onChange={(event) => changeDraft(axis, event.currentTarget.value)} /></label>)}
+      {(['x', 'y'] as const).map((axis) => <label className="tile-collision-field" key={JSON.stringify([displayedIndex, axis])}><span>{axis.toUpperCase()}</span><input aria-label={`${title} point ${displayedIndex + 1} ${axis.toUpperCase()}`} type="number" step="any" min={-MAX_COLLISION_POINT_COORDINATE} max={MAX_COLLISION_POINT_COORDINATE} readOnly={busy || disabled} aria-busy={busy} aria-disabled={busy || disabled} value={draft?.[axis] ?? point[axis]} onChange={(event) => changeDraft(axis, event.currentTarget.value)} /></label>)}
     </div>
     {stale && <p role="status">The {kind} changed. Reset to its current coordinates before editing.</p>}
     {error && <p role="alert">{error}</p>}

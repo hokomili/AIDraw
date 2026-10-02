@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Point coordinate scope records four genuine wrong-point canonical commits and four controls at 06b4a4f. All eight final browser cases and 80 existing source checks pass. All 140 matching field pairs retain 280 dimensions and 256 equal-availability styles, with 12 intended stale-draft availability corrections. Seven qualified inputs remain byte-identical. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#point-coordinate-control-owner-scope).
+
 Terrain choice scope records twelve genuine local-choice browser failures and six controls at 38180cc. All eighteen final cases and 31 existing source checks pass with zero canonical calls. All 162 matching field pairs retain 324 dimensions and 324 equal-availability styles. Seven qualified inputs remain byte-identical. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#terrain-choice-control-owner-scope).
 
 Tile-object choice scope records four genuine local-choice browser failures and six controls at 9d3919f. All ten final cases and 32 existing source checks pass with zero canonical calls. Sixty-four matching field pairs retain all 128 dimensions and 128 equal-availability styles. The initial zero-case extraction failure is preserved separately. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-object-source-control-owner-scope).
