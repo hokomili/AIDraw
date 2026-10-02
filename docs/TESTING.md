@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Layer-name navigation records twelve requested missing-capability cases and four existing arrow controls at d5f30ed. All sixteen final public-panel browser cases and 69 focused checks pass with exact source documents and paint choices. Ten qualified inputs remain identical. A pre-product dependency-startup timeout executed zero cases; its original inputs and diagnostic are preserved before an unchanged retry. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-name-navigation).
+
 Tag-name navigation records seven missing-feature cases and two existing controls at 889b350. All nine final actual-canvas browser cases and 64 focused checks pass, retaining exact source documents and paint choices. Ten qualified inputs remain identical, with no fixture/oracle repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-name-navigation).
 
 Frame-name navigation records five missing-feature cases and two existing arrow controls at 97f9e5b. All seven final main cases, three after-only continuation cases and 66 focused checks pass. Ten qualified and nine after-only inputs remain identical. An invalid new name fixture and three inherited Add callback assertions were corrected after product editing with originals preserved. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-name-navigation).

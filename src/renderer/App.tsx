@@ -4232,6 +4232,11 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
   };
   const ownLayerButtons = useRef(new Map<string, HTMLButtonElement>());
   const layerButtons = layerButtonRefs ?? ownLayerButtons;
+  const layerSearch = useRef<MenuTypeaheadState>({ query: "", at: 0 });
+  useLayoutEffect(() => {
+    layerSearch.current = { query: "", at: 0 };
+    return () => { layerSearch.current = { query: "", at: 0 }; };
+  }, [collapsedLayerOwner]);
   const mapObjectButtons = useRef(new Map<string, HTMLButtonElement>());
   const mapObjectCreationButton = useRef<HTMLButtonElement | null>(null);
   const spriteResizeButton = useRef<HTMLButtonElement | null>(null);
@@ -4263,14 +4268,22 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
   const layerFocusProps = useLayerListFocus(JSON.stringify([document.id, asset?.id]), flattenedLayers.map(({ entry }) => entry.id), selected, layerButtons);
   if (!asset) return <div className="empty-panel">No active pixel asset.</div>;
   const navigateLayer = (event: React.KeyboardEvent<HTMLButtonElement>, layerId: string) => {
-    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target !== event.currentTarget) return;
-    if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key) || !deletionLifetime.current.mounted) return;
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.target !== event.currentTarget || !deletionLifetime.current.mounted) return;
+    const navigationKey = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key);
+    if (navigationKey && event.shiftKey) return;
     const live = useEditorStore.getState().snapshot?.activeDocument;
     if (live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || live.activeAssetId !== asset.id) return;
     const index = flattenedLayers.findIndex(({ entry }) => entry.id === layerId);
     if (index < 0) return;
     const row = flattenedLayers[index];
     let nextIndex = index; let collapse: boolean | undefined;
+    if (!navigationKey) {
+      const result = menuTypeahead(event.key, index, flattenedLayers.map(({ entry }) => entry.name), layerSearch.current, event.timeStamp);
+      if (!result) return;
+      layerSearch.current = result.state;
+      if (result.index === undefined) { event.preventDefault(); event.stopPropagation(); return; }
+      nextIndex = result.index;
+    } else layerSearch.current = { query: "", at: 0 };
     if (event.key === "ArrowRight") {
       if (row.entry.type === "group") {
         if (collapsedLayerIds.has(layerId)) collapse = false;
@@ -4282,7 +4295,7 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
         const parentIndex = flattenedLayers.findIndex(({ entry }) => entry.id === row.entry.parentId);
         if (parentIndex >= 0) nextIndex = parentIndex;
       }
-    } else nextIndex = event.key === "Home" ? 0 : event.key === "End" ? flattenedLayers.length - 1 : Math.max(0, Math.min(flattenedLayers.length - 1, index + (event.key === "ArrowDown" ? 1 : -1)));
+    } else if (navigationKey) nextIndex = event.key === "Home" ? 0 : event.key === "End" ? flattenedLayers.length - 1 : Math.max(0, Math.min(flattenedLayers.length - 1, index + (event.key === "ArrowDown" ? 1 : -1)));
     const nextId = flattenedLayers[nextIndex].entry.id; const button = layerButtons.current.get(nextId);
     if (!button?.isConnected) return;
     event.preventDefault(); event.stopPropagation();
@@ -4580,7 +4593,10 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
               aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home End"
               ref={(node) => { if (node) layerButtons.current.set(layer.id, node); else layerButtons.current.delete(layer.id); }}
               onKeyDown={(event) => navigateLayer(event, layer.id)}
-              onClick={() => setSelected(layer.id)}
+              onBlur={(event) => {
+                if (!(event.relatedTarget instanceof HTMLElement) || !event.relatedTarget.matches(".layer-main") || event.relatedTarget.closest(".layer-list") !== event.currentTarget.closest(".layer-list")) layerSearch.current = { query: "", at: 0 };
+              }}
+              onClick={() => { layerSearch.current = { query: "", at: 0 }; setSelected(layer.id); }}
             >
               <span className="layer-thumbnail pixel">
                 <Grid3X3 size={15} />

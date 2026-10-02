@@ -1,5 +1,7 @@
 # Architecture
 
+PixelLayers reuses bounded menu-name search over its flattened displayed tree, following the existing exact layer selection/focus route. Document/asset changes, departure to another control, activation and arrow navigation reset the transient query. Existing revision/mount/input guards remain; no canonical state or preference is added. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-name-navigation).
+
 AnimationTagStrip uses the shared bounded name-search state to move its exact-ID roving focus across pages, independently of preview selection. Typed misses consume input, and toolbar departure or explicit navigation/editing/activation restarts the query. Existing source-identity and pending-focus guards remain; no canonical state or preference is added. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-name-navigation).
 
 SpriteFrameStrip reuses the shared bounded menu-name search for authored frame names and default ordinals. Typed navigation follows the existing selected-frame/page-focus route; unmatched letters are consumed, while composition and modified commands retain ownership. Leaving the toolbar or explicitly navigating restarts the query. No canonical mutation or preference is added. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-name-navigation).

@@ -4,14 +4,18 @@ import ts from 'typescript';
 import { createPixelDocument, type PixelLayer, type TilemapLayer } from '@aidraw/core';
 import { describe, expect, it, vi } from 'vitest';
 import { flattenLayerTree } from '../../src/common/layer-tree';
+import { menuTypeahead, type MenuTypeaheadState } from '../../src/renderer/popover-navigation';
 import { shortcutSections } from '../../src/renderer/shortcuts';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const panel = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'PixelLayers')!;
-let action = ''; let keyHandler = ''; let refHandler = ''; let shortcuts = '';
+let action = ''; let keyHandler = ''; let refHandler = ''; let blurHandler = ''; let clickHandler = ''; let resetSearch = ''; let searchScope = ''; let shortcuts = '';
 const visit = (node: ts.Node) => {
   if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === 'navigateLayer') action = node.initializer!.getText(parsed);
+  if (ts.isCallExpression(node) && node.expression.getText(parsed) === 'useLayoutEffect' && node.arguments[0]?.getText(parsed).includes('layerSearch.current')) {
+    resetSearch = node.arguments[0].getText(parsed); searchScope = node.arguments[1].getText(parsed);
+  }
   if (ts.isJsxOpeningElement(node) && node.tagName.getText(parsed) === 'button' && node.attributes.properties.some((attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText(parsed) === 'className' && attribute.initializer?.getText(parsed) === '"layer-main"')) {
     for (const attribute of node.attributes.properties) if (ts.isJsxAttribute(attribute)) {
       const name = attribute.name.getText(parsed); const initial = attribute.initializer;
@@ -19,12 +23,14 @@ const visit = (node: ts.Node) => {
       if (initial && ts.isJsxExpression(initial)) {
         if (name === 'onKeyDown') keyHandler = initial.expression!.getText(parsed);
         if (name === 'ref') refHandler = initial.expression!.getText(parsed);
+        if (name === 'onBlur') blurHandler = initial.expression!.getText(parsed);
+        if (name === 'onClick') clickHandler = initial.expression!.getText(parsed);
       }
     }
   }
   ts.forEachChild(node, visit);
 }; visit(panel);
-function evaluate(expression: string, context: Record<string, unknown>): (...args: any[]) => void {
+function evaluate(expression: string, context: Record<string, unknown>): (...args: any[]) => any {
   if (!expression) throw new Error('Missing layer keyboard binding');
   return runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText} return action; })()`, context);
 }
@@ -40,9 +46,10 @@ function fixture(kind: 'sprite' | 'tilemap', collapsed = false) {
   const flattenedLayers = flattenLayerTree<PixelLayer | TilemapLayer>(asset.layers, asset.layerIds, new Set(collapsed ? ['group'] : []));
   const nodes = new Map(flattenedLayers.map(({ entry }) => [entry.id, { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }]));
   const layerButtons = { current: new Map<string, unknown>() }; const setSelected = vi.fn();
+  const layerSearch = { current: { query: '', at: 0 } as MenuTypeaheadState };
   const deletionLifetime = { current: { mounted: true, pending: false } }; let live = document;
   const setCollapsedLayerIds = vi.fn<(update: (current: Set<string>) => Set<string>) => void>();
-  const context = { document, asset, flattenedLayers, collapsedLayerIds: new Set(collapsed ? ['group'] : []), setCollapsedLayerIds, layerButtons, setSelected, deletionLifetime, useEditorStore: { getState: () => ({ snapshot: { activeDocument: live } }) } };
+  const context = { document, asset, flattenedLayers, collapsedLayerIds: new Set(collapsed ? ['group'] : []), setCollapsedLayerIds, layerButtons, setSelected, deletionLifetime, layerSearch, menuTypeahead, useEditorStore: { getState: () => ({ snapshot: { activeDocument: live } }) } };
   setCollapsedLayerIds.mockImplementation((update) => { context.collapsedLayerIds = update(context.collapsedLayerIds); });
   for (const [id, node] of nodes) evaluate(refHandler, { layer: { id }, layerButtons })(node);
   const render = () => {
@@ -56,7 +63,7 @@ function fixture(kind: 'sprite' | 'tilemap', collapsed = false) {
   };
   const navigateLayer = evaluate(action, context);
   const press = (key: string, id: string, patch: Record<string, unknown> = {}) => {
-    const node = nodes.get(id); const event = { key, target: node, currentTarget: node, defaultPrevented: false, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...patch };
+    const node = nodes.get(id); const event = { key, timeStamp: 100, target: node, currentTarget: node, defaultPrevented: false, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...patch };
     evaluate(keyHandler, { layer: { id }, navigateLayer })(event); return event;
   };
   return { ...context, leaf, nodes, press, render, collapsed: () => context.collapsedLayerIds, setLive(value: typeof document) { live = value; } };
@@ -121,7 +128,74 @@ describe('sprite and map layer keyboard navigation', () => {
   });
   it('advertises the fixed keys on layer buttons and in the pixel shortcut guide', () => {
     expect(shortcuts).toBe('ArrowUp ArrowDown ArrowLeft ArrowRight Home End');
-    expect(shortcutSections('pixel').flatMap((section) => section.entries).find((entry) => entry.id === 'pixel-layers')).toMatchObject({ keys: ['Arrow Up / Down', 'Home / End', 'Arrow Left / Right'] });
+    expect(shortcutSections('pixel').flatMap((section) => section.entries).find((entry) => entry.id === 'pixel-layers')).toMatchObject({ keys: ['Arrow Up / Down', 'Home / End', 'Arrow Left / Right', 'Type a name'] });
     expect(shortcutSections('illustration').flatMap((section) => section.entries).some((entry) => entry.id === 'pixel-layers')).toBe(false);
+  });
+});
+
+describe('displayed pixel-layer name navigation', () => {
+  function namedFixture(kind: 'sprite' | 'tilemap' = 'sprite', collapsed = false) {
+    const f = fixture(kind, collapsed);
+    f.asset.layers.upper.name = 'Echo'; f.asset.layers.group.name = 'Deer family'; f.leaf.name = 'Deer child'; f.asset.layers.lower.name = 'Delta';
+    return f;
+  }
+  for (const kind of ['sprite', 'tilemap'] as const) {
+    it(`${kind} selects exact prefix and repeated-letter matches in displayed order`, () => {
+      const f = namedFixture(kind); const before = structuredClone(f.document);
+      f.press('d', 'upper'); f.press('e', 'group'); expect(f.setSelected.mock.calls).toEqual([['group'], ['group']]);
+      expect(f.nodes.get('group')!.focus).toHaveBeenCalledTimes(2);
+      f.layerSearch.current = { query: '', at: 0 }; f.setSelected.mockClear();
+      for (const from of ['upper', 'group', f.leaf.id, 'lower']) expect(f.press('d', from).preventDefault).toHaveBeenCalledOnce();
+      expect(f.setSelected.mock.calls).toEqual([['group'], [f.leaf.id], ['lower'], ['group']]);
+      expect(f.setCollapsedLayerIds).not.toHaveBeenCalled(); expect(f.document).toEqual(before);
+    });
+    it(`${kind} excludes collapsed descendants from repeated name matches`, () => {
+      const f = namedFixture(kind, true); const before = structuredClone(f.document);
+      f.press('d', 'upper'); f.press('d', 'group'); f.press('d', 'lower');
+      expect(f.setSelected.mock.calls).toEqual([['group'], ['lower'], ['group']]);
+      expect(f.layerButtons.current.has(f.leaf.id)).toBe(false); expect(f.collapsed().has('group')).toBe(true); expect(f.document).toEqual(before);
+    });
+  }
+  it('accepts uppercase Shift names and consumes misses while preserving other event owners', () => {
+    const f = namedFixture(); expect(f.press('D', 'upper', { shiftKey: true }).preventDefault).toHaveBeenCalledOnce();
+    expect(f.setSelected).toHaveBeenCalledExactlyOnceWith('group'); f.setSelected.mockClear();
+    const miss = f.press('x', 'group'); expect(miss.preventDefault).toHaveBeenCalledOnce(); expect(miss.stopPropagation).toHaveBeenCalledOnce(); expect(f.setSelected).not.toHaveBeenCalled();
+    for (const patch of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }, { defaultPrevented: true }, { nativeEvent: { isComposing: true } }, { target: {} }]) {
+      const event = f.press('d', 'upper', patch); expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled();
+    }
+    expect(f.press('F1', 'upper').preventDefault).not.toHaveBeenCalled(); expect(f.press(' ', 'upper').preventDefault).not.toHaveBeenCalled(); expect(f.setSelected).not.toHaveBeenCalled();
+  });
+  it('refuses printable input from retired documents, assets, revisions, mounts or targets', () => {
+    for (const condition of ['document', 'asset', 'revision', 'unmounted', 'disconnected', 'removed ref']) {
+      const f = namedFixture(); const live = structuredClone(f.document);
+      if (condition === 'document') live.id = 'other'; if (condition === 'asset') live.activeAssetId = 'other'; if (condition === 'revision') live.revision++;
+      if (condition === 'unmounted') f.deletionLifetime.current.mounted = false;
+      if (condition === 'disconnected') f.nodes.get('group')!.isConnected = false;
+      if (condition === 'removed ref') evaluate(refHandler, { layer: { id: 'group' }, layerButtons: f.layerButtons })(null);
+      f.setLive(live); const event = f.press('d', 'upper'); expect(f.setSelected).not.toHaveBeenCalled(); expect(event.preventDefault).not.toHaveBeenCalled();
+    }
+  });
+  it('retains a prefix between names in its own list and resets on metadata, other lists, activation and owner retirement', () => {
+    const f = namedFixture(); const list = {}; const otherList = {};
+    class Element {
+      constructor(readonly name: boolean, readonly list: object) {}
+      matches() { return this.name; }
+      closest() { return this.list; }
+    }
+    const source = new Element(true, list); const blur = evaluate(blurHandler, { layerSearch: f.layerSearch, HTMLElement: Element });
+    f.press('d', 'upper'); blur({ currentTarget: source, relatedTarget: new Element(true, list) }); expect(f.layerSearch.current.query).toBe('d');
+    for (const relatedTarget of [new Element(false, list), new Element(true, otherList), null, {}]) {
+      f.layerSearch.current = { query: 'd', at: 100 }; blur({ currentTarget: source, relatedTarget }); expect(f.layerSearch.current.query).toBe('');
+    }
+    f.press('e', 'group'); expect(f.setSelected).toHaveBeenLastCalledWith('upper');
+    evaluate(clickHandler, { layerSearch: f.layerSearch, layer: { id: 'group' }, setSelected: f.setSelected })();
+    expect(f.layerSearch.current.query).toBe(''); expect(f.setSelected).toHaveBeenLastCalledWith('group');
+    f.layerSearch.current = { query: 'd', at: 100 }; const cleanup = evaluate(resetSearch, { layerSearch: f.layerSearch })(); expect(f.layerSearch.current.query).toBe('');
+    f.layerSearch.current = { query: 'd', at: 100 }; cleanup(); expect(f.layerSearch.current.query).toBe(''); expect(searchScope).toBe('[collapsedLayerOwner]');
+  });
+  it('restarts the query after a timeout or explicit navigation', () => {
+    const f = namedFixture(); f.press('d', 'upper', { timeStamp: 100 }); f.press('e', 'group', { timeStamp: 801 }); expect(f.setSelected).toHaveBeenLastCalledWith('upper');
+    f.press('d', 'upper', { timeStamp: 900 }); f.press('ArrowDown', 'group', { timeStamp: 901 }); expect(f.setSelected).toHaveBeenLastCalledWith(f.leaf.id);
+    f.press('e', f.leaf.id, { timeStamp: 902 }); expect(f.setSelected).toHaveBeenLastCalledWith('upper');
   });
 });

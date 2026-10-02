@@ -60,7 +60,7 @@ Successful exports display their reported warnings alongside the destination. GI
 
 The named illustration keyframe list has First/Previous/Next/Last controls for sequences longer than 200 entries. Browsing keeps the playhead and selection unchanged; choosing an entry selects its object and pauses at that exact time. Time labels preserve millisecond differences.
 
-With a sprite or map layer name focused, Up/Down selects the adjacent displayed layer; Home/End selects the first/last. Left collapses a group or selects its parent; Right expands a group or selects its first displayed child. Focus follows selection and collapsed children are skipped. These keys change selection and local disclosure only.
+With a sprite or map layer name focused, Up/Down selects the adjacent displayed layer; Home/End selects the first/last. Typing a name selects a displayed match; prefixes retain a match and repeated letters cycle matches in displayed order. Left collapses a group or selects its parent; Right expands a group or selects its first displayed child. Focus follows selection and collapsed children are skipped. Leaving layer names restarts the typed query. These keys change selection and local disclosure only.
 
 Adding a pixel, tile, object or group layer selects the new layer after confirmation. While Add still owns focus, the editor focuses and reveals the new layer name. Moving to another control, changing selection/tool/frame, switching panels or hiding the inspector retires that follow-up. Pending Add controls retain their keyboard stops and refuse duplicate submissions.
 

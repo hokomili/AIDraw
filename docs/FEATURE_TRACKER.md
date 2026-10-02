@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Layer-name navigation adds a focused UX-08 route for sprites and maps: prefixes and repeated letters select and focus exact displayed rows, skipping collapsed descendants. Sixteen browser cases and 69 focused checks pass; feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-name-navigation).
+
 Tag-name navigation adds another focused UX-08 route: names, prefixes and repeated letters browse exact authored tags across pages without selecting preview. Native browser Enter then selects the matched range. Nine browser cases and 64 focused checks pass; native/assistive and feature/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-name-navigation).
 
 Focused frame-name navigation adds one remaining UX-08 route: names, prefixes and repeated letters select and focus exact frames through the full paged animation, pausing preview. Seven main and three after-only browser cases and 66 focused checks pass. Native/assistive and feature/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-name-navigation).

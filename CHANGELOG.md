@@ -1,5 +1,7 @@
 # Changelog
 
+Typing a name with a sprite or map layer name focused now selects and focuses a displayed match. Prefixes and repeated letters follow displayed order and skip collapsed children. Sixteen browser cases and 69 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-name-navigation).
+
 Typing a name in the animation-tag strip now moves focus to a match across pages. Prefixes, repeated letters and uppercase names preserve preview selection; Enter or Space chooses the focused range. Nine browser cases and 64 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-name-navigation).
 
 Typing a name in the focused sprite frame strip now selects and focuses a matching frame across pages. Prefixes, repeated letters and uppercase names follow the existing name-search behavior, with current-mode shortcut help. Ten browser cases and 66 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-name-navigation).
