@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { usePointerState } from './use-pointer-state';
 import { useCanvasWheel } from './use-canvas-wheel';
+import { useCanvasPan } from './use-canvas-pan';
 import { paletteSelectionIndex } from '../../common/palette-selection-index';
 import { colorWithRgb, paletteColorWithRgb } from '../../common/palette-color';
 import { createSpriteFrameActionGuard, observeSpriteFrameActionChoices } from '../sprite-frame-action';
@@ -294,7 +295,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ width: 800, height: 600 });
-  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [pan, setPan] = useCanvasPan(JSON.stringify([document.id, document.activeAssetId, sprite?.id]));
   const [start, setStart, startRef] = usePointerState<PixelPoint | undefined>(undefined);
   const [cursor, setCursor, cursorRef] = usePointerState<PixelPoint | undefined>(undefined);
   const [preview, setPreview, previewRef] = usePointerState<PixelPoint[]>([]);

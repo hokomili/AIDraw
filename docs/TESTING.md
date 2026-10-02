@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Pixel pan scope records two blank-canvas failures and two same-asset controls at 9a748fd. All four final browser cases and 34 focused checks pass. Thirteen qualified inputs remain identical, with no fixture/oracle repair; twelve paired canvas samples retain 48 dimensions and 24 opacity/cursor values. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-canvas-pan-asset-visits).
+
 Headless cache scope records two source-cost failures and four data controls at 40fd1dc. Final bounds are 256/512 duration reads across 512 objects instead of 99,328 each. Six final source cases and eight filtered production raster cases pass; thirty unrelated file cases were skipped. Six qualified inputs remain identical. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#headless-tile-object-animation-cache).
 
 Tile-object cache scope records two repeated-work failures and four data controls at 84990cc. Both cost cases previously read 99,328 durations; final bounds are 256/512 for one/two unique animations across 512 objects. All 35 checks pass. The fixture coordinate-type diagnostic is preserved; six qualified inputs remain identical. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-object-animation-render-cache).

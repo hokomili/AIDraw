@@ -1739,6 +1739,22 @@ Eight existing filtered production raster cases also pass. They exercise orthogo
 
 Evidence remains in ignored test-results/autonomous-development-20260930/headless-tile-object-animation-cache-* and tests/main/headless-tile-object-animation-cache.test.ts. Operation bounds are not wall-time speedups. Production source raster/PNG-buffer checks do not establish native chooser/files/installed-client/assistive/CU/cross-platform/package/interchange/release acceptance. Selected committed hashes do not certify the whole dependency graph. P1, out/, protected consumer/profile/evidence directories and manager-owned shared context remain untouched; no feature or release gate is promoted.
 
+## Pixel canvas pan asset visits
+
+Switching pixel assets within a project now starts a centered canvas visit. The actual App keeps PixelCanvas keyed by document ID, so the predecessor’s unscoped local pan survived active-asset switches and could leave newly selected artwork entirely outside the view. One small scoped hook now owns pan by document ID, active asset ID and preview source sprite ID. It resets before children commit and rejects retired setters, including after returning to a prior asset. Same-asset revisions retain the view and functional wheel updates accumulate before repaint. Existing zoom behavior, fit/projection math, gesture cleanup, canonical state/history and global presentation preferences are unchanged.
+
+### Validation
+
+At predecessor `9a748fd`, two actual full PixelCanvas/React Strict Mode/browser cases show exact transparent center samples instead of the declared red/green sprite pixels after a large pan and asset switch/return. Two same-asset refresh/clone controls pass with both wheel axes accumulated. All four final cases pass with exact colored center pixels, independently declared fresh-visit viewport or retained pan expectations, accepted nonpassive wheel input, unchanged complete source/published documents and paint/tool/zoom choices, and zero apply calls, notifications, page/console errors or external requests.
+
+The source fixture uses two nonempty 32×32 sprites with distinct indexed palettes admitted through actual core asset operations; controlled snapshots publish them to the actual editor store and document-keyed canvas using production CSS. It does not mount the full App, use service IPC or persist files. Source canvas center pixels and published viewports establish this bounded renderer behavior, not native pointer/trackpad/assistive/installed-client/package acceptance. App’s unchanged document-only key is inspected separately.
+
+All 34 focused source checks pass: eight new pan-state lifecycle cases and 26 existing wheel navigation/listener cases. The new state cases use controlled hook slots for ordinary renders, batched functional updates, separate document/asset/source identities, retired return/unmount setters and development effect replay; actual React commit behavior is covered separately by the four browser cases. Twelve paired canvas samples retain 48 geometry values and 24 opacity/cursor values; CSS bytes are unchanged. Thirteen selected fixture/source/CSS inputs were frozen after qualification and before product editing and remain identical. No fixture/oracle repair was needed. Production/test/fixture types before/after, root types after, three-file lint, portability, one existing documentation-truth case, 392 literal journal references and staged whitespace pass.
+
+An initial post-validation receipt generator stopped before any document or appearance write because host Python 3.9 lacks zip’s strict keyword. The diagnostic is preserved; an explicit equal-length check replaces that keyword. No product, fixture, oracle or tests changed or repeated for this bookkeeping correction.
+
+Evidence remains in ignored test-results/autonomous-development-20260930/pixel-canvas-pan-asset-scope-* and tests/renderer/canvas-pan-state.test.ts. Selected committed hashes do not certify the whole dependency graph. P1, out/, consumer/profile/evidence directories and manager-owned shared context remain untouched; no feature/release promotion or external Git action follows.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.
