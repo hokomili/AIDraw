@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused palette remap removal-focus maintenance passes 116 source checks (seven new) and 28 actual palette-panel/renderer browser cases. Both completion orders and a later transparency choice recover owned removed-button focus without changing paint selection, while deliberate blur/later focus/lifetime controls remain correct. Inactive-document behavior has modeled source coverage only. Existing feature statuses and acceptance gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-remap-removal-focus).
+
 Focused palette replacement admission maintenance passes 109 source checks (16 new) and 40 actual palette-panel/renderer browser cases. Duplicate and overlapping palette mutations are blocked through source adoption; confirmed independent cel/stamp/override/cycle remapping and later paint choice ownership remain correct. Removal focus and replacement draft ownership remain outside this checkpoint. Existing feature statuses and acceptance gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-replacement-pending-admission).
 
 Focused palette move admission maintenance passes 93 source checks (five new) and 22 actual palette-panel/renderer browser cases. A later palette choice can retire the old UI follow-up while confirmed reorder admission still waits for source adoption; stale callbacks refuse dispatch. Existing feature statuses and acceptance gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-move-admission-after-later-choices).

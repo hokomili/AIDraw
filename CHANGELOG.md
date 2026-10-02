@@ -1,5 +1,7 @@
 # Changelog
 
+Palette Replace & delete now returns owned keyboard focus to the selected swatch when transparency removes the remap button. Deliberate blur, later focus and a surviving button retain ownership. All 116 focused source checks (seven new) and 28 actual palette-panel/renderer browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-remap-removal-focus).
+
 Replace & delete now shares pending admission with Add, Earlier/Later and unused Delete. It admits one source-bound request, waits for confirmed source adoption and preserves a later paint choice. The remap button stays keyboard reachable while unavailable. All 109 focused source checks (16 new) and 40 actual palette-panel/renderer browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-replacement-pending-admission).
 
 Palette Earlier/Later now keep the pending lane closed until a confirmed reorder appears in the source, even when a later paint choice retires its selection follow-up. This prevents a stale Add request while preserving that later choice. All 93 focused source checks (five new) and 22 actual palette-panel/renderer browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-move-admission-after-later-choices).

@@ -151,11 +151,11 @@ export function PaletteControls({
     current.onReplaceAndDelete();
   };
   const gridRef = useRef<HTMLDivElement>(null);
-  const focusedSwatch = useRef<HTMLElement | null>(null);
+  const focusedPaletteControl = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    if (!focusedSwatch.current || focusedSwatch.current.isConnected) return;
-    focusedSwatch.current = null;
-    if (document.activeElement !== document.body) return;
+    if (!focusedPaletteControl.current || focusedPaletteControl.current.isConnected) return;
+    focusedPaletteControl.current = null;
+    if (!active.current || !document.hasFocus() || document.activeElement !== document.body) return;
     const target = gridRef.current?.querySelector<HTMLButtonElement>('.palette-swatch[tabindex="0"]');
     if (target?.isConnected) {
       target.focus({ preventScroll: true });
@@ -218,8 +218,8 @@ export function PaletteControls({
       </div>
 
       <div ref={gridRef} className="palette-grid" role="group" aria-label="Indexed palette colors" aria-description="Use arrow keys to choose a color. Home and End choose the first and last colors."
-        onFocus={(event) => { focusedSwatch.current = event.target as HTMLElement; }}
-        onBlur={(event) => { if ((event.target as HTMLElement).isConnected) focusedSwatch.current = null; }}>
+        onFocus={(event) => { focusedPaletteControl.current = event.target as HTMLElement; }}
+        onBlur={(event) => { if ((event.target as HTMLElement).isConnected) focusedPaletteControl.current = null; }}>
         {palette.map((entry, entryIndex) => (
           <PaletteSwatch
             key={entry.id}
@@ -291,6 +291,8 @@ export function PaletteControls({
             className="palette-remap-apply"
             aria-label={`Replace palette index ${selectedIndex} with index ${effectiveReplacementIndex} and delete the source`}
             aria-disabled={actionPending}
+            onFocus={(event) => { focusedPaletteControl.current = event.currentTarget; }}
+            onBlur={(event) => { if (event.currentTarget.isConnected) focusedPaletteControl.current = null; }}
             onClick={replaceAndDelete}
           >
             <Trash2 />
