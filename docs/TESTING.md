@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Cel exposure footer scope records four wrong-slot canonical link/unlink mutations and two same-slot controls at 621cd4c. All six final browser cases and 82 existing focused checks pass. Eighteen paired controls retain 32 dimensions and 36 equal-availability styles; four widths follow the corrected link/unlink caption. No fixture or oracle repair was needed. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-footer-target-scope).
+
 The saved-stamp publication-order checkpoint adds four after-only cases on unchanged 3ec60b5 runtime. Each holds confirmation after the canonical commit, publishes the snapshot, tries the retired control, then releases the reply. Exact operation/revision/document/choice/focus assertions pass; earlier 24 source checks and sixteen browser cases were retained without repetition. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#saved-stamp-deletion-publication-order).
 
 Saved-stamp action scope records eight wrong-owner canonical mutations and four controls at f26d52a. All twelve final ownership cases, four after-only focus cases and 24 existing checks pass. All 72 matching button pairs retain 144 dimensions and 144 equal-availability styles. Original fixture type/header and zero-case startup diagnostics remain separately preserved. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#saved-stamp-action-owner-scope).

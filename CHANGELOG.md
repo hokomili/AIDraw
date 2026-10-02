@@ -1,5 +1,7 @@
 # Changelog
 
+Cel exposure Link/Unlink now belongs to the selected sprite, frame and layer. Old footer buttons cannot mutate a newly selected slot; same-slot updates retain the button and focus. All 82 existing focused checks and six public-grid browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-footer-target-scope).
+
 Source verification for saved-stamp deletion now includes publication before confirmation. Four distinct full-canvas cases pass: focused Space deletion returns to the stamp selector, unfocused deletion keeps canvas focus, and retired controls add no mutation while the reply is held. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#saved-stamp-deletion-publication-order).
 
 Saved-stamp transforms and deletion now belong to their document, library kind and saved-stamp ID. Old buttons cannot mutate a successor library or stamp; focused deletion returns to the retained stamp selector. All 24 existing focused checks and sixteen full-canvas browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#saved-stamp-action-owner-scope).

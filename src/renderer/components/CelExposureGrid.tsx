@@ -166,7 +166,7 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
     </div>
     <footer>
       <span><strong>{activeLayer?.name ?? 'No pixel layer'} · frame {activeFrameIndex + 1}</strong><small>{linkDescription}</small></span>
-      <button disabled={!activeCanLink} aria-disabled={linkPending || undefined} title={activeLayer && !isWritableSpriteLayer(sprite, activeLayer.id) ? 'Show and unlock this layer and its parent groups before changing the cel.' : undefined} onClick={() => void toggleLink()}>{linkPending ? 'Updating cel…' : activeRawCel?.linkedToCelId ? <><Unlink2 size={EDITOR_DENSITY.secondaryIcon} /> Unlink copy</> : <><Link2 size={EDITOR_DENSITY.secondaryIcon} /> Link previous</>}</button>
+      <button key={JSON.stringify([sprite.id, activeFrameId, resolvedLayerId])} disabled={!activeCanLink} aria-disabled={linkPending || undefined} title={activeLayer && !isWritableSpriteLayer(sprite, activeLayer.id) ? 'Show and unlock this layer and its parent groups before changing the cel.' : undefined} onClick={() => void toggleLink()}>{linkPending ? 'Updating cel…' : activeRawCel?.linkedToCelId ? <><Unlink2 size={EDITOR_DENSITY.secondaryIcon} /> Unlink copy</> : <><Link2 size={EDITOR_DENSITY.secondaryIcon} /> Link previous</>}</button>
     </footer>
     {linkError && <p className="entry-dialog-error" role="alert">{linkError}</p>}
     <small className="cel-exposure-note">Linking clears this exposure's own pixels and follows the previous resolved cel. Unlinking snapshots the currently resolved pixels. Hidden or locked layers and parent groups are read-only here.</small>
