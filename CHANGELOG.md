@@ -1,5 +1,7 @@
 # Changelog
 
+Sprite timeline Move, cel Link/Unlink and palette-override buttons now belong to their selected frame. Retained old actions cannot mutate the next selected frame; same-frame edits retain focus. All 78 existing focused checks and twelve full-canvas browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-mutation-target-scope).
+
 Cel exposure Link/Unlink now belongs to the selected sprite, frame and layer. Old footer buttons cannot mutate a newly selected slot; same-slot updates retain the button and focus. All 82 existing focused checks and six public-grid browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-footer-target-scope).
 
 Source verification for saved-stamp deletion now includes publication before confirmation. Four distinct full-canvas cases pass: focused Space deletion returns to the stamp selector, unfocused deletion keeps canvas focus, and retired controls add no mutation while the reply is held. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#saved-stamp-deletion-publication-order).
