@@ -134,7 +134,7 @@ import { isometricTileRenderCells } from '../../common/tile-render-order';
 import { coveringRasterViewportRegion, createGridRasterRegionFilter, tilemapChunksIntersectingRegion, tilemapGridLineRange } from '../../common/tilemap-region';
 import { onionSkinLayers, type OnionSkinSettings } from '../../common/onion-skin';
 import { effectiveSpriteSymmetry, expandSpriteSymmetry, withSpriteSymmetryAxes, withSpriteSymmetryMode } from '../../common/sprite-symmetry';
-import { renderedTilesetArtworkSize, resolveRenderedTilesetTileSource, tileAnimationFrameAt, tilesetTileSourceRect } from '../../common/tile-animation';
+import { compileTileAnimation, renderedTilesetArtworkSize, resolveRenderedTilesetTileSource, tileAnimationFrameAt, tilesetTileSourceRect } from '../../common/tile-animation';
 import { composedVisibleTilemapLayers, tilemapLayerScreenTranslation, type ComposedTilemapLayer } from '../../common/tilemap-layer-composition';
 import { cancelPixelGesture, pixelGestureContextMatches, releasePendingPixelLocks, runCurrentPixelLockAction, type PixelGestureContext } from '../../common/pixel-gesture';
 import { pixelSelectionActionMatches, type PixelSelectionAction } from '../../common/pixel-selection-action';
@@ -612,6 +612,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
 
   useEffect(() => {
     if (!tilemap || !mapTileAnimations.length) { tileAnimationClockRef.current = undefined; setTileAnimationTimeMs(0); return; }
+    const animationSamples = mapTileAnimations.map(compileTileAnimation);
     const scope = JSON.stringify([document.id, tilemap.id]);
     if (tileAnimationClockRef.current?.scope !== scope) tileAnimationClockRef.current = { scope, epoch: window.performance.now() };
     const clock = tileAnimationClockRef.current;
@@ -625,7 +626,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       if (reducedMotion?.matches) { setTileAnimationTimeMs(0); return; }
       const elapsedMs = Math.max(0, Math.floor(window.performance.now() - clock.epoch));
       setTileAnimationTimeMs(elapsedMs);
-      const nextBoundaryMs = mapTileAnimations.reduce((minimum, animation) => Math.min(minimum, tileAnimationFrameAt(animation, elapsedMs)?.remainingMs ?? MAX_BROWSER_TIMEOUT_MS), MAX_BROWSER_TIMEOUT_MS);
+      const nextBoundaryMs = animationSamples.reduce((minimum, sample) => Math.min(minimum, sample(elapsedMs)?.remainingMs ?? MAX_BROWSER_TIMEOUT_MS), MAX_BROWSER_TIMEOUT_MS);
       timeout = window.setTimeout(tick, Math.max(MIN_TILE_ANIMATION_TICK_MS, Math.min(MAX_BROWSER_TIMEOUT_MS, nextBoundaryMs)));
     };
     const restart = () => { if (!active) return; clearTimer(); clock.epoch = window.performance.now(); tick(); };

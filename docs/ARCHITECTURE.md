@@ -1,5 +1,7 @@
 # Architecture
 
+The map clock compiles owned tile-ID/cumulative-BigInt timing snapshots once per effect refresh. Each tick samples them by binary search; the existing live sampler and rendering callers keep their original contract. Clock epoch, reduced motion and timeout bounds remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-animation-compiled-sampling).
+
 PixelCanvas retains an owned absolute frame deadline across playback renders. A bounded elapsed-position resolver skips complete periods and selects the current directed occurrence with its remaining duration; the timer continues even when a complete loop leaves the same frame displayed. Existing transport and visit authority remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-playback-elapsed-deadlines).
 
 ShortcutReferenceDialog keys each capturing binding by its session token and each idle binding by its idle state. A focused completion or keyboard cancellation restores the replacement binding; blur preserves the new focus target. Existing session, chord and conflict guards remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#shortcut-capture-session-control-scope).

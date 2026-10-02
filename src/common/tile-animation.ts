@@ -15,6 +15,30 @@ export interface TileAnimationFrameSample {
   remainingMs: number;
 }
 
+/** Compile an owned timing snapshot; sampling never rereads mutable source frames. */
+export function compileTileAnimation(animation: TileAnimationFrame[]): (timeMs: number) => TileAnimationFrameSample | undefined {
+  let period = 0n;
+  const frames = animation.map(({ tileId, durationMs }) => {
+    if (!Number.isSafeInteger(tileId) || tileId < 0) throw new RangeError('Animation tile IDs must be nonnegative safe integers.');
+    if (!Number.isSafeInteger(durationMs) || durationMs < 1) throw new RangeError('Animation frame durations must be positive safe integer milliseconds.');
+    period += BigInt(durationMs);
+    return { tileId, end: period };
+  });
+  return (timeMs) => {
+    if (!Number.isSafeInteger(timeMs) || timeMs < 0) throw new RangeError('Tile animation time must be a nonnegative safe integer millisecond.');
+    if (!frames.length) return;
+    const position = BigInt(timeMs) % period;
+    let low = 0, high = frames.length - 1;
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      if (position < frames[middle].end) high = middle;
+      else low = middle + 1;
+    }
+    const frame = frames[low];
+    return { tileId: frame.tileId, frameIndex: low, remainingMs: Number(frame.end - position) };
+  };
+}
+
 /**
  * Samples one canonical tileset animation at an exact nonnegative integer
  * millisecond. BigInt keeps looping exact even when the sum of individually

@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused map-animation maintenance passes 19 existing and 26 new source checks. Five controller ticks read at most the initial 64/4,096 durations instead of 975/61,455, with unchanged deadlines and phase controls. These operation counts do not establish physical latency or native/feature/pre-RC acceptance. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-animation-compiled-sampling).
+
 Focused animation maintenance passes 63 existing and 25 new source checks plus eleven actual full-canvas cases. Delayed playback catches up through forward/reverse/ping-pong timing, keeps deadlines across repaint and preserves pause/one-frame behavior. Physical timing, native and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-playback-elapsed-deadlines).
 
 Focused shortcut maintenance passes 39 existing source checks and nine actual public-dialog cases. Restarted attempts retire the previous button; current captures, cancellation navigation and conflict feedback retain their intended focus and mapping. Native/persistence and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#shortcut-capture-session-control-scope).

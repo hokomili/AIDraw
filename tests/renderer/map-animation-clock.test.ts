@@ -2,13 +2,14 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
-import { tileAnimationFrameAt } from '../../src/common/tile-animation';
+import * as tileAnimation from '../../src/common/tile-animation';
+const { tileAnimationFrameAt } = tileAnimation;
 
 const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('PixelCanvas.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 let effect = ''; let dependencies = '';
 function visit(node: ts.Node) {
-  if (ts.isCallExpression(node) && node.expression.getText(parsed) === 'useEffect' && node.arguments[0]?.getText(parsed).includes('const nextBoundaryMs = mapTileAnimations.reduce')) {
+  if (ts.isCallExpression(node) && node.expression.getText(parsed) === 'useEffect' && node.arguments[0]?.getText(parsed).includes('const nextBoundaryMs =')) {
     effect = node.arguments[0].getText(parsed); dependencies = node.arguments[1].getText(parsed);
   }
   ts.forEachChild(node, visit);
@@ -23,7 +24,7 @@ function fixture() {
   const media = { matches: false, addEventListener: vi.fn((_name, callback) => listeners.add(callback)), removeEventListener: vi.fn((_name, callback) => listeners.delete(callback)) };
   const context: Record<string, any> = {
     document: { id: 'document' }, tilemap: { id: 'map' }, mapTileAnimations: [[{ tileId: 4, durationMs: 100 }, { tileId: 9, durationMs: 150 }]],
-    tileAnimationClockRef: { current: undefined }, tileAnimationFrameAt, MIN_TILE_ANIMATION_TICK_MS: 16, MAX_BROWSER_TIMEOUT_MS: 2_147_483_647,
+    tileAnimationClockRef: { current: undefined }, ...tileAnimation, MIN_TILE_ANIMATION_TICK_MS: 16, MAX_BROWSER_TIMEOUT_MS: 2_147_483_647,
     window: { performance: { now: () => time }, matchMedia: () => media,
       setTimeout: vi.fn((callback: () => void, delay: number) => { const id = nextTimer++; timers.set(id, { callback, due: time + delay }); return id; }), clearTimeout: vi.fn((id: number) => timers.delete(id)) },
   };
