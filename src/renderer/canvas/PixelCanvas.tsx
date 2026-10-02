@@ -134,7 +134,7 @@ import { isometricTileRenderCells } from '../../common/tile-render-order';
 import { coveringRasterViewportRegion, createGridRasterRegionFilter, tilemapChunksIntersectingRegion, tilemapGridLineRange } from '../../common/tilemap-region';
 import { onionSkinLayers, type OnionSkinSettings } from '../../common/onion-skin';
 import { effectiveSpriteSymmetry, expandSpriteSymmetry, withSpriteSymmetryAxes, withSpriteSymmetryMode } from '../../common/sprite-symmetry';
-import { compileTileAnimation, renderedTilesetArtworkSize, resolveRenderedTilesetTileSource, tileAnimationFrameAt, tilesetTileSourceRect } from '../../common/tile-animation';
+import { compileTileAnimation, renderedTilesetArtworkSize, resolveRenderedTilesetTileSource, resolveTilesetTileSource, tileAnimationFrameAt, tilesetTileSourceRect } from '../../common/tile-animation';
 import { composedVisibleTilemapLayers, tilemapLayerScreenTranslation, type ComposedTilemapLayer } from '../../common/tilemap-layer-composition';
 import { cancelPixelGesture, pixelGestureContextMatches, releasePendingPixelLocks, runCurrentPixelLockAction, type PixelGestureContext } from '../../common/pixel-gesture';
 import { pixelSelectionActionMatches, type PixelSelectionAction } from '../../common/pixel-selection-action';
@@ -927,7 +927,12 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
             const decoded = decodeTiledGid(object.gid);
             const resolved = resolveTilesetForGid(document, tilemap, decoded.gid);
             let renderedSource: ReturnType<typeof resolveRenderedTilesetTileSource> | undefined;
-            try { renderedSource = resolved ? resolveRenderedTilesetTileSource(document, resolved.tileset, resolved.localId, tileAnimationTimeMs) : undefined; } catch { renderedSource = undefined; }
+            try {
+              if (resolved) {
+                const localId = animatedLocalId(resolved);
+                renderedSource = { localId, ...resolveTilesetTileSource(document, resolved.tileset, localId) };
+              }
+            } catch { renderedSource = undefined; }
             const placement = tileObjectArtworkPlacement(object, tilemap.orientation, matrix, view.scale / tilemap.tileWidth, resolved?.tileset, renderedSource?.rect);
             if (!tileObjectArtworkIntersects(placement, viewport, selected ? 5 : 0)) continue;
             const sourcePlan = renderedSource ? pixelSpriteRegionPlan(renderedSource.sprite, renderedSource.rect) : undefined; const frameId = renderedSource?.sprite.frameIds[0];
