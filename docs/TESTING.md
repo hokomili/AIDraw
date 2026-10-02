@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Tag-name navigation records seven missing-feature cases and two existing controls at 889b350. All nine final actual-canvas browser cases and 64 focused checks pass, retaining exact source documents and paint choices. Ten qualified inputs remain identical, with no fixture/oracle repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-name-navigation).
+
 Frame-name navigation records five missing-feature cases and two existing arrow controls at 97f9e5b. All seven final main cases, three after-only continuation cases and 66 focused checks pass. Ten qualified and nine after-only inputs remain identical. An invalid new name fixture and three inherited Add callback assertions were corrected after product editing with originals preserved. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-name-navigation).
 
 Pixel pan scope records two blank-canvas failures and two same-asset controls at 9a748fd. All four final browser cases and 34 focused checks pass. Thirteen qualified inputs remain identical, with no fixture/oracle repair; twelve paired canvas samples retain 48 dimensions and 24 opacity/cursor values. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-canvas-pan-asset-visits).

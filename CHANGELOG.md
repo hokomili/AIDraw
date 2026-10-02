@@ -1,5 +1,7 @@
 # Changelog
 
+Typing a name in the animation-tag strip now moves focus to a match across pages. Prefixes, repeated letters and uppercase names preserve preview selection; Enter or Space chooses the focused range. Nine browser cases and 64 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-name-navigation).
+
 Typing a name in the focused sprite frame strip now selects and focuses a matching frame across pages. Prefixes, repeated letters and uppercase names follow the existing name-search behavior, with current-mode shortcut help. Ten browser cases and 66 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-name-navigation).
 
 Pixel assets now open centered when switching within a project, rather than inheriting another asset’s pan. Ordinary edits retain the current view, and retired pan setters cannot affect a later visit. Four browser cases and 34 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-canvas-pan-asset-visits).

@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react';
 import type { PixelAnimationTagSpan } from '@aidraw/core';
 import { animationTagDirectionLabel, animationTagFocusIndex, animationTagMembershipSummary, animationTagRangeLabel, type AnimationTagFrameMembership } from '../animation-tag-timeline';
+import { menuTypeahead, type MenuTypeaheadState } from '../popover-navigation';
 
 const MAX_VISIBLE_ANIMATION_TAGS = 64;
 
@@ -35,6 +36,7 @@ export function AnimationTagStrip({
   const currentSpans = useRef(spans);
   const [rovingTagId, setRovingTagId] = useState(() => spans.some((span) => span.tag.id === selectedTagId) ? selectedTagId : spans[0]?.tag.id);
   const [pagesUsed, setPagesUsed] = useState(false);
+  const search = useRef<MenuTypeaheadState>({ query: '', at: 0 });
 
   const resolvedRovingTagId = spans.some((span) => span.tag.id === rovingTagId)
     ? rovingTagId
@@ -68,23 +70,32 @@ export function AnimationTagStrip({
   }, [resolvedRovingTagId, spans, emptyFocusRef]);
 
   const isCurrent = () => active.current && currentSpans.current === spans;
-  const edit = (tagId: string) => { if (isCurrent()) { pendingFocus.current = undefined; onEdit(tagId); } };
+  const edit = (tagId: string) => { if (isCurrent()) { search.current = { query: '', at: 0 }; pendingFocus.current = undefined; onEdit(tagId); } };
   const page = (start: number) => {
     if (!isCurrent() || start < 0 || start >= spans.length) return;
-    pendingFocus.current = undefined; setPagesUsed(true); setRovingTagId(spans[start].tag.id);
+    search.current = { query: '', at: 0 }; pendingFocus.current = undefined; setPagesUsed(true); setRovingTagId(spans[start].tag.id);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, tagId: string) => {
-    if (!isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    const currentIndex = spans.findIndex((span) => span.tag.id === tagId);
+    let nextIndex = animationTagFocusIndex(event.key, currentIndex, spans.length);
+    if (nextIndex !== undefined || event.key === 'F2') {
+      search.current = { query: '', at: 0 };
+      if (event.shiftKey) return;
+    } else {
+      const match = menuTypeahead(event.key, currentIndex, spans.map((span) => span.tag.name), search.current, event.timeStamp);
+      search.current = match?.state ?? { query: '', at: 0 };
+      if (!match) return;
+      nextIndex = match.index;
+    }
     if (event.key === 'F2') {
       event.preventDefault(); event.stopPropagation();
       edit(tagId);
       return;
     }
-    const currentIndex = spans.findIndex((span) => span.tag.id === tagId);
-    const nextIndex = animationTagFocusIndex(event.key, currentIndex, spans.length);
-    if (nextIndex === undefined) return;
     event.preventDefault(); event.stopPropagation();
+    if (nextIndex === undefined) return;
     const nextId = spans[nextIndex].tag.id;
     const target = buttonRefs.current.get(nextId);
     pendingFocus.current = target?.isConnected ? undefined : { id: nextId, source: event.currentTarget, spans };
@@ -95,8 +106,10 @@ export function AnimationTagStrip({
   };
 
   if (!spans.length && !pagesUsed) return null;
-  return <div className="timeline-tags-workspace" role="toolbar" aria-label="Independent animation tags" aria-describedby={helpId}>
-    <span id={helpId} className="timeline-tags-help">Each tag is an independent inclusive frame range. Arrow keys move between tags across pages, Home and End move to the first or last tag, Enter or Space selects only that tag for preview, and F2 edits that exact tag. Page controls browse tags without changing preview selection.</span>
+  return <div className="timeline-tags-workspace" role="toolbar" aria-label="Independent animation tags" aria-describedby={helpId} onBlur={(event) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) search.current = { query: '', at: 0 };
+  }}>
+    <span id={helpId} className="timeline-tags-help">Each tag is an independent inclusive frame range. Left/Right or typing a name moves focus across pages; repeat a letter to cycle matching names. Home/End goes to the first/last tag. Enter/Space selects that tag for preview; F2 edits it. Page buttons only browse tags.</span>
     {(spans.length > MAX_VISIBLE_ANIMATION_TAGS || pagesUsed) && <div className="timeline-tag-pages" role="group" aria-label="Animation tag pages" onFocus={() => { if (isCurrent()) setPagesUsed(true); }}>
       <button type="button" aria-label="Previous animation tags" aria-disabled={pageStart === 0} onClick={() => page(pageStart - MAX_VISIBLE_ANIMATION_TAGS)}>‹</button>
       <small>{visibleSpans.length ? pageStart + 1 : 0}–{pageStart + visibleSpans.length} / {spans.length}</small>
@@ -122,7 +135,7 @@ export function AnimationTagStrip({
         onFocus={(event) => { if (isCurrent()) { focusedButton.current = event.currentTarget; setRovingTagId(span.tag.id); } }}
         onBlur={(event) => { if (event.currentTarget.isConnected) { focusedButton.current = null; if (pendingFocus.current?.source === event.currentTarget) pendingFocus.current = undefined; } }}
         onKeyDown={(event) => handleKeyDown(event, span.tag.id)}
-        onClick={() => { if (isCurrent()) { pendingFocus.current = undefined; onSelect(selected ? undefined : span.tag.id); } }}
+        onClick={() => { if (isCurrent()) { search.current = { query: '', at: 0 }; pendingFocus.current = undefined; onSelect(selected ? undefined : span.tag.id); } }}
         onDoubleClick={() => edit(span.tag.id)}
         title={`Select ${accessibleName}. Double-click or press F2 to edit this exact tag.`}
       >

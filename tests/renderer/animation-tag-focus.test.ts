@@ -157,3 +157,57 @@ describe('bounded animation-tag pages', () => {
     expect(f.props.onSelect).not.toHaveBeenCalled();
   });
 });
+
+
+describe('animation-tag name search', () => {
+  function named(names = ['Move', 'Idle', 'Impact']) {
+    const f = fixture(); f.props.spans.forEach((span, index) => { span.tag.name = names[index]; });
+    const nodes = f.first.buttons.map(() => ({ isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }));
+    f.first.buttons.forEach((button, index) => button.ref(nodes[index]));
+    f.first.buttons[0].onFocus({ currentTarget: nodes[0] }); f.dom.activeElement = nodes[0]; f.flush();
+    return { ...f, nodes };
+  }
+  function key(name: string, timeStamp: number, currentTarget: unknown, extra = {}) {
+    return { key: name, timeStamp, currentTarget, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...extra };
+  }
+  it('moves named focus with prefixes and repeated letters without selecting preview', () => {
+    const f = named(); const first = key('i', 1000, f.nodes[0]); f.first.buttons[0].onKeyDown(first);
+    f.first.buttons[1].onKeyDown(key('d', 1100, f.nodes[1]));
+    f.first.buttons[1].onKeyDown(key('i', 2000, f.nodes[1])); f.first.buttons[2].onKeyDown(key('i', 2100, f.nodes[2]));
+    expect(f.nodes[1].focus).toHaveBeenCalledTimes(3); expect(f.nodes[2].focus).toHaveBeenCalledOnce();
+    expect(first.preventDefault).toHaveBeenCalledOnce(); expect(f.render().buttons[1].tabIndex).toBe(0);
+    expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.onEdit).not.toHaveBeenCalled();
+  });
+  it('accepts uppercase names but consumes misses without choosing a preview range', () => {
+    const f = named(['Move', 'Idle', 'Zoom']); const upper = key('Z', 1000, f.nodes[0], { shiftKey: true }); f.first.buttons[0].onKeyDown(upper);
+    expect(f.nodes[2].focus).toHaveBeenCalledOnce(); expect(upper.preventDefault).toHaveBeenCalledOnce();
+    const miss = key('x', 2000, f.nodes[2]); f.first.buttons[2].onKeyDown(miss);
+    expect(miss.preventDefault).toHaveBeenCalledOnce(); expect(miss.stopPropagation).toHaveBeenCalledOnce();
+    expect(f.render().buttons[2].tabIndex).toBe(0); expect(f.props.onSelect).not.toHaveBeenCalled();
+  });
+  it('restarts its prefix after focus leaves the tag toolbar', () => {
+    const f = named(['Delta', 'Idle', 'Impact']); f.first.buttons[0].onKeyDown(key('i', 1000, f.nodes[0]));
+    f.first.root!.props.onBlur({ currentTarget: { contains: () => false }, relatedTarget: {} });
+    f.first.buttons[1].onKeyDown(key('d', 1100, f.nodes[1]));
+    expect(f.nodes[0].focus).toHaveBeenCalledOnce(); expect(f.render().buttons[0].tabIndex).toBe(0); expect(f.props.onSelect).not.toHaveBeenCalled();
+  });
+  it('restarts after the shared timeout or explicit arrow navigation', () => {
+    const f = named(); f.first.buttons[0].onKeyDown(key('i', 1000, f.nodes[0])); f.first.buttons[1].onKeyDown(key('m', 1801, f.nodes[1]));
+    expect(f.render().buttons[0].tabIndex).toBe(0);
+    f.first.buttons[0].onKeyDown(key('i', 2000, f.nodes[0])); f.first.buttons[1].onKeyDown(key('Home', 2050, f.nodes[1])); f.first.buttons[0].onKeyDown(key('m', 2100, f.nodes[0]));
+    expect(f.nodes[0].focus).toHaveBeenCalledTimes(3); expect(f.render().buttons[0].tabIndex).toBe(0); expect(f.props.onSelect).not.toHaveBeenCalled();
+  });
+  it('retains handled, composing and modified-letter ownership', () => {
+    const f = named();
+    for (const extra of [{ defaultPrevented: true }, { nativeEvent: { isComposing: true } }, { altKey: true }, { ctrlKey: true }, { metaKey: true }]) {
+      const event = key('i', 1000, f.nodes[0], extra); f.first.buttons[0].onKeyDown(event); expect(event.preventDefault).not.toHaveBeenCalled();
+    }
+    expect(f.nodes.every((node) => node.focus.mock.calls.length === 0)).toBe(true); expect(f.props.onSelect).not.toHaveBeenCalled();
+  });
+  it('keeps activation and F2 addressed to the exact typed tag', () => {
+    const f = named(); f.first.buttons[1].onKeyDown(key('i', 1000, f.nodes[1]));
+    expect(f.nodes[2].focus).toHaveBeenCalledOnce(); expect(f.props.onSelect).not.toHaveBeenCalled();
+    f.first.buttons[2].onClick(); expect(f.props.onSelect).toHaveBeenCalledExactlyOnceWith('c');
+    f.first.buttons[2].onKeyDown(key('F2', 1100, f.nodes[2])); expect(f.props.onEdit).toHaveBeenCalledExactlyOnceWith('c');
+  });
+});

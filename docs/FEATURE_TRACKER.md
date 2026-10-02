@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Tag-name navigation adds another focused UX-08 route: names, prefixes and repeated letters browse exact authored tags across pages without selecting preview. Native browser Enter then selects the matched range. Nine browser cases and 64 focused checks pass; native/assistive and feature/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-name-navigation).
+
 Focused frame-name navigation adds one remaining UX-08 route: names, prefixes and repeated letters select and focus exact frames through the full paged animation, pausing preview. Seven main and three after-only browser cases and 66 focused checks pass. Native/assistive and feature/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-name-navigation).
 
 Focused workspace pan maintenance passes four actual canvas browser cases and 34 state/wheel checks. Asset switches and returns center nonempty artwork; same-asset revisions retain navigation. Native interaction and feature/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-canvas-pan-asset-visits).
