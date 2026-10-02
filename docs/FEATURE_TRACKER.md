@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused map-setup ownership maintenance passes 75 existing checks and eight actual PixelLayers browser cases. Map switches retire orientation/storage controls, including copies with shared layer IDs. Same-map name refreshes retain them. Native navigator/popup and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-setup-control-owner-scope).
+
 Focused timeline ownership maintenance passes 53 existing source/core checks and twelve actual PixelCanvas browser cases. Old Previous/Next/Delete controls retire across sprite switches, including legal copies with shared frame IDs; same-sprite name refreshes retain them. Native navigator/pointer and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-timeline-control-owner-scope).
 
 Focused stamp-selector maintenance passes 16 existing source/core checks and six extracted-control browser cases. Cross-library switches retire old selectors; same-library asset switches and name refreshes retain them. Native/full-canvas placement and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#stamp-library-choice-control-owner-scope).

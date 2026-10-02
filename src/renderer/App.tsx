@@ -4530,7 +4530,7 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
           const state = useEditorStore.getState();
           setWorkspaceLayoutPreferences({ ...state.workspaceLayoutPreferences, mapSetupExpanded: expanded });
         }}
-      ><div className="tilemap-settings">
+      ><div className="tilemap-settings" key={JSON.stringify([document.id, asset.id])}>
         <div className="section-heading"><span>Map geometry</span><small>{asset.infinite ? "Sparse infinite chunks" : "Finite bounds"}</small></div>
         <div className="tilemap-setting-grid">
           <label className="field"><span>Width</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "width"])} aria-label="Map width" pending={mapGeometryPending} min={1} max={1048576} integer value={asset.width} onCommit={(width) => runMapGeometryAction(() => apply("Resize tilemap width", [mapGeometryReplacementOperation(asset, { width })], document.id, document.revision))} /></label>

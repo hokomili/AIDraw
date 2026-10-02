@@ -1,5 +1,7 @@
 # Changelog
 
+Map setup controls now belong to their document and map. Old orientation and storage controls cannot commit mode changes to a successor map. All 75 existing focused checks and eight full-panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-setup-control-owner-scope).
+
 The sprite timeline toolbar now belongs to its document and sprite. Switching sprites retires old controls, preventing unwanted successor frame selections or deletions. All 53 existing focused source/core checks and twelve whole-canvas browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-timeline-control-owner-scope).
 
 Reusable-stamp selectors now belong to their document and library kind. Switching between sprites and tile maps retires the previous library's selector, preserving separate local choices. All 16 existing focused source/core checks and six extracted-control browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#stamp-library-choice-control-owner-scope).
