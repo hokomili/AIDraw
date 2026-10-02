@@ -1,5 +1,7 @@
 # Architecture
 
+Five sprite frame-action buttons retain DOM identity within their document/sprite as the active frame changes. Current callbacks and existing frame/source/pending guards still address the current frame; owned Add/Duplicate/Delete completion retains its selected-frame focus route. No canonical state, playback clock or transaction changes. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-timeline-action-focus).
+
 ImageCollectionTileMoveDialog hands connected, form-owned confirmation focus to its connected submit button only after current review/admission checks. Destination fields and refused admission retain focus. Native disabled states, immutable reviewed impact and serial submission remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-tile-move-submit-focus).
 
 TileAnimationFrameManager marks pending drag handles ARIA unavailable while retaining native focus and keyboard stops. The existing draggable flag, current-source/navigation gates and pending drag retirement remain; no canonical state or transaction changes. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drag-focus).

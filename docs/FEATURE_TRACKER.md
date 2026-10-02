@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused sprite timeline maintenance corrects ten playback-driven Add/Move/Duplicate/Delete body-focus failures, retaining ten paused and four confirmed-edit controls. Twenty-four browser cases and 168 focused checks pass. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-timeline-action-focus).
+
 Focused exact-ID move maintenance corrects one confirmation Enter body-focus failure, retaining destination, submit-button and unconfirmed-review controls. Four browser cases and 29 focused checks pass. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-tile-move-submit-focus).
 
 Focused tile-animation maintenance corrects four drag-handle body-focus failures during incoming busy state, with four Outside/Add controls retained. Eight browser cases and 111 focused checks pass. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drag-focus).

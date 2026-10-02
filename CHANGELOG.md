@@ -1,5 +1,7 @@
 # Changelog
 
+Sprite Add, Move, Duplicate and Delete controls now retain focus while playback advances the active frame, including across a frame page boundary. Twenty-four browser cases and 168 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-timeline-action-focus).
+
 Enter from a reviewed tile-move confirmation now moves focus to the submit button before pending state disables the checkbox. Four browser cases and 29 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-tile-move-submit-focus).
 
 Tile-animation drag handles now retain focus during incoming edits while remaining non-draggable and unavailable. Eight browser cases and 111 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drag-focus).

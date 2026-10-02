@@ -231,8 +231,8 @@ describe('sprite frame creation confirmation', () => {
     const last = f.selection(); f.render().select(middle);
     const sprite = f.state.snapshot.activeDocument.pixelAssets[f.initial.activeAssetId] as PixelSprite;
     sprite.paletteOverrides[middle] = structuredClone(f.initial.palette);
-    const view = f.render(); const first = view.action(firstName, false);
-    const second = view.action(secondName, secondName === 'moveFrame' ? -1 : secondName === 'changeOverrideColor' ? '#abcdef' : false);
+    const view = f.render(); const first = view.action(firstName, ...(firstName === 'addFrame' ? [false] : []));
+    const second = view.action(secondName, ...(secondName === 'moveFrame' ? [-1] : secondName === 'changeOverrideColor' ? ['#abcdef'] : []));
     expect.soft(f.apply).toHaveBeenCalledTimes(3);
     const operation = f.requests[2].operations[0];
     const expected = operation.kind === 'pixel.frame.add' ? operation.frame.id : last;
@@ -244,7 +244,7 @@ describe('sprite frame creation confirmation', () => {
     const f = fixture(); const original = f.selection(); const first = f.render().run('add'); f.commit(0); await first;
     const sprite = f.state.snapshot.activeDocument.pixelAssets[f.initial.activeAssetId] as PixelSprite;
     sprite.paletteOverrides[f.selection()] = structuredClone(f.initial.palette);
-    const old = f.render(); old.select(original); const stale = old.action(name, name === 'changeOverrideColor' ? '#abcdef' : -1);
+    const old = f.render(); old.select(original); const stale = old.action(name, ...(name === 'changeOverrideColor' ? ['#abcdef'] : name === 'moveFrame' ? [-1] : []));
     const dispatched = f.apply.mock.calls.length;
     if (f.requests[1]) f.requests[1].resolve(false);
     await stale;
@@ -253,8 +253,8 @@ describe('sprite frame creation confirmation', () => {
   it.each(['deleteFrame', 'moveFrame'])('keeps fresh %s usable with canonical Undo', async (name) => {
     const f = fixture(); const first = f.render().run('add'); f.commit(0); await first;
     const before = f.state.snapshot.activeDocument;
-    const pending = f.render().action(name, -1); const applied = f.commit(1); expect(applied).toBeDefined(); await pending;
-    await f.render().action(name, -1); expect(f.apply).toHaveBeenCalledTimes(2);
+    const args = name === 'moveFrame' ? [-1] : []; const pending = f.render().action(name, ...args); const applied = f.commit(1); expect(applied).toBeDefined(); await pending;
+    await f.render().action(name, ...args); expect(f.apply).toHaveBeenCalledTimes(2);
     const restored = applyTransaction(f.state.snapshot.activeDocument, CanvasTransactionSchema.parse(applied!.inverse)).document as PixelDocument;
     expect((restored.pixelAssets[before.activeAssetId] as PixelSprite).frameIds).toEqual((before.pixelAssets[before.activeAssetId] as PixelSprite).frameIds);
   });
