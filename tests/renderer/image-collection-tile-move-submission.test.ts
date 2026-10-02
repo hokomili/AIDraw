@@ -11,7 +11,7 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   useCallback: (callback: unknown, deps: unknown[]) => { const index = hooks.cursor++, old = hooks.values[index]; if (!old || !deps.every((value, i) => Object.is(value, old.deps[i]))) hooks.values[index] = { value: callback, deps: [...deps] }; return hooks.values[index].value; },
   useLayoutEffect: (setup: () => (() => void) | undefined, deps: unknown[]) => { const index = hooks.cursor++, old = hooks.values[index]; if (old && deps.every((value, i) => Object.is(value, old[i]))) return; hooks.values[index] = [...deps]; const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup); },
 }));
-afterEach(() => { hooks.cleanups.splice(0).forEach(cleanup => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.writes = 0; });
+afterEach(() => { hooks.cleanups.splice(0).forEach(cleanup => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.writes = 0; vi.unstubAllGlobals(); });
 function fixture() {
   const document = createPixelDocument('project'), sprites = [createPixelSprite('Stone', 8, 12), createPixelSprite('Grass', 19, 5), createPixelSprite('Arch', 6, 14)];
   const collection = createPixelTileset('Sparse collection', sprites[0].id, 19, 14, 2, 1); collection.spriteAssetId = undefined; collection.rows = 0;
@@ -25,7 +25,7 @@ function render(props: Parameters<typeof ImageCollectionTileMoveDialog>[0]) {
   const visit = (value: any) => { if (Array.isArray(value)) value.forEach(visit); else if (value?.props) { elements.push(value); visit(value.props.children); } }; visit(tree);
   const find = (predicate: (element: ReactElement<any>) => boolean) => elements.find(predicate)?.props;
   const review = find(element => element.type === 'button' && element.props.children === 'Review exact old→new impact')!, impact = find(element => element.type === ImageCollectionTileMoveImpactReview);
-  return { submit: () => find(element => element.type === 'form')!.onSubmit({ preventDefault: vi.fn() }), action: find(element => element.type === 'button' && element.props.type === 'submit')!,
+  return { submit: (event: Record<string, unknown> = {}) => find(element => element.type === 'form')!.onSubmit({ preventDefault: vi.fn(), ...event }), action: find(element => element.type === 'button' && element.props.type === 'submit')!,
     review, prepareReview: () => review.onClick(), field: find(element => element.type === 'input' && element.props.type === 'number')!, confirm: impact?.onConfirm, impact, close: tree.props.onClose as () => void };
 }
 function prepare(props: ReturnType<typeof fixture>) { render(props).prepareReview(); render(props).confirm(true); return render(props); }
@@ -49,4 +49,29 @@ describe('image-collection tile move dialog admission', () => {
   it.each(['confirmed', 'refused', 'uncertain'])('contains late %s after close', async outcome => { const props = fixture(), work = deferred(); props.onSubmit.mockImplementation(() => work.promise); const view = prepare(props); view.submit(); view.close(); const writes = hooks.writes; if (outcome === 'uncertain') work.reject(new Error('Reply uncertain')); else work.resolve(outcome === 'confirmed'); await flush(); expect(props.onClose).toHaveBeenCalledOnce(); expect(hooks.writes).toBe(writes); });
   it.each(['confirmed', 'refused', 'uncertain'])('contains late %s after unmount', async outcome => { const props = fixture(), work = deferred(); props.onSubmit.mockImplementation(() => work.promise); prepare(props).submit(); hooks.cleanups.splice(0).forEach(cleanup => cleanup()); const writes = hooks.writes; if (outcome === 'uncertain') work.reject(new Error('Reply uncertain')); else work.resolve(outcome === 'confirmed'); await flush(); expect(props.onClose).not.toHaveBeenCalled(); expect(hooks.writes).toBe(writes); });
   it('retires destination, review, confirmation and submit callbacks immediately at close', () => { const props = fixture(), view = prepare(props); view.close(); const writes = hooks.writes; view.field.onChange({ currentTarget: { value: '2' } }); view.prepareReview(); view.confirm(false); view.submit(); view.close(); expect(props.onReview).toHaveBeenCalledOnce(); expect(props.onSubmit).not.toHaveBeenCalled(); expect(props.onClose).toHaveBeenCalledOnce(); expect(hooks.writes).toBe(writes); });
+  function focusedForm(view: ReturnType<typeof render>) {
+    class Input { type = 'checkbox'; form: unknown; }
+    vi.stubGlobal('HTMLInputElement', Input);
+    const input = new Input(), form = { isConnected: true, ownerDocument: { activeElement: input as unknown } }; input.form = form;
+    const button = { isConnected: true, form: form as unknown, focus: vi.fn() }; view.action.ref.current = button;
+    return { input, form, button };
+  }
+  it('hands current confirmed move focus to its submit button before pending input disables', async () => {
+    const props = fixture(), before = structuredClone(props.currentDocument), work = deferred(); props.onSubmit.mockImplementation(() => work.promise); const ready = prepare(props), f = focusedForm(ready);
+    ready.submit({ currentTarget: f.form }); expect(f.button.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true }); expect(props.onSubmit).toHaveBeenCalledOnce(); expect(render(props).action['aria-disabled']).toBe(true);
+    work.resolve(false); await flush(); expect(f.button.focus).toHaveBeenCalledOnce(); expect(props.currentDocument).toEqual(before);
+  });
+  it.each(['text input', 'another control', 'foreign form', 'detached form', 'foreign button', 'detached button'])('does not hand off %s focus', async condition => {
+    const props = fixture(), work = deferred(); props.onSubmit.mockImplementation(() => work.promise); const ready = prepare(props), f = focusedForm(ready);
+    if (condition === 'text input') f.input.type = 'number';
+    if (condition === 'another control') f.form.ownerDocument.activeElement = {};
+    if (condition === 'foreign form') f.input.form = {};
+    if (condition === 'detached form') f.form.isConnected = false;
+    if (condition === 'foreign button') f.button.form = {};
+    if (condition === 'detached button') f.button.isConnected = false;
+    ready.submit({ currentTarget: f.form }); expect(f.button.focus).not.toHaveBeenCalled(); expect(props.onSubmit).toHaveBeenCalledOnce(); work.resolve(false); await flush(); expect(f.button.focus).not.toHaveBeenCalled();
+  });
+  it('retains confirmation focus when the latest review is unconfirmed', () => {
+    const props = fixture(), ready = prepare(props), f = focusedForm(ready); ready.confirm(false); ready.submit({ currentTarget: f.form }); expect(f.button.focus).not.toHaveBeenCalled(); expect(props.onSubmit).not.toHaveBeenCalled();
+  });
 });

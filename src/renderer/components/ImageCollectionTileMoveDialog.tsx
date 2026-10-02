@@ -63,6 +63,7 @@ export function ImageCollectionTileMoveDialog({
   const [confirmed, setConfirmed, confirmedRef] = usePointerState(false);
   const [error, setError] = useState<string>();
   const [busy, setBusy, busyRef] = usePointerState(false);
+  const submitButtonRef = useRef<HTMLButtonElement>(null);
   const active = useRef(true);
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const close = () => { if (active.current) { active.current = false; onClose(); } };
@@ -105,6 +106,12 @@ export function ImageCollectionTileMoveDialog({
     event.preventDefault();
     const currentReview = reviewRef.current;
     if (!currentReview || !confirmedRef.current || busyRef.current || !active.current || contextError) return;
+    const form = event.currentTarget;
+    const focused = form?.ownerDocument.activeElement;
+    if (form?.isConnected && focused instanceof HTMLInputElement && focused.form === form && focused.type === 'checkbox') {
+      const button = submitButtonRef.current;
+      if (button?.isConnected && button.form === form) button.focus({ preventScroll: true });
+    }
     setBusy(true);
     setError(undefined);
     try {
@@ -155,7 +162,7 @@ export function ImageCollectionTileMoveDialog({
       </div>
       <footer className="modal-footer">
         <button type="button" className="secondary-modal-button" onClick={close}>Cancel</button>
-        <button type="submit" className="primary-modal-button" aria-disabled={busy || Boolean(contextError) || !review || !confirmed}>
+        <button ref={submitButtonRef} type="submit" className="primary-modal-button" aria-disabled={busy || Boolean(contextError) || !review || !confirmed}>
           {busy ? 'Applying…' : review ? `Move tile ${review.impact.sourceTileId} to ${review.destinationTileId}` : 'Review before Apply'}
         </button>
       </footer>

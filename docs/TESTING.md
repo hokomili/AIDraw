@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Tile-move confirmation records one focus failure and three existing controls at a30298c. All four final actual-dialog browser cases and 29 focused checks pass. Eleven qualified inputs remain identical, with no fixture/oracle repair. A real exact 3→1 impact includes one animation reference; held/refused replies leave canonical documents unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-tile-move-submit-focus).
+
 Animation drag focus records four failures and four Outside/Add controls at 368d932. All eight final actual-editor browser cases and 111 focused checks pass. Eleven qualified inputs remain identical. Two pre-product, zero-case driver/atlas setup failures are preserved; corrections left the matrix, focus targets and product unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drag-focus).
 
 Source-dialog submission records five focus failures and two name/submit controls at 360b80b. All seven final actual-dialog browser cases and 49 focused checks pass. Ten qualified inputs remain identical; no executed fixture/oracle repair was needed. Held/refused replies establish form-input focus behavior, with canonical documents unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-source-submit-input-focus).

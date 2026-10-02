@@ -1,5 +1,7 @@
 # Architecture
 
+ImageCollectionTileMoveDialog hands connected, form-owned confirmation focus to its connected submit button only after current review/admission checks. Destination fields and refused admission retain focus. Native disabled states, immutable reviewed impact and serial submission remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-tile-move-submit-focus).
+
 TileAnimationFrameManager marks pending drag handles ARIA unavailable while retaining native focus and keyboard stops. The existing draggable flag, current-source/navigation gates and pending drag retirement remain; no canonical state or transaction changes. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drag-focus).
 
 ImageCollectionSourceDialog hands a connected, form-owned checkbox/radio focus to its connected submit button after current admission checks and before disabling pending inputs. Text fields and outside/foreign controls retain focus. Existing native disabled states, serial submission and canonical contracts remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-source-submit-input-focus).
