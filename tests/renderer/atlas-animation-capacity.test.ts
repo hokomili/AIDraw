@@ -16,12 +16,22 @@ import { atlasAnimationFixture, atlasOf } from '../support/atlas-animation-fixtu
 
 const parsed = ts.createSourceFile('App.tsx', readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX); const expressions: Record<string, string> = {};
 const visit = (node: ts.Node) => {
-  if (ts.isVariableDeclaration(node) && ['replace', 'updateTile'].includes(node.name.getText(parsed))) expressions[node.name.getText(parsed)] = node.initializer!.getText(parsed);
+  if (ts.isVariableDeclaration(node) && ['replace', 'updateTile', 'runTilesetAction'].includes(node.name.getText(parsed))) expressions[node.name.getText(parsed)] = node.initializer!.getText(parsed);
   if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(parsed) === 'TileAnimationEditor') { const action = node.attributes.properties.find(attribute => ts.isJsxAttribute(attribute) && attribute.name.getText(parsed) === 'onChange') as ts.JsxAttribute; expressions.animation = (action.initializer as ts.JsxExpression).expression!.getText(parsed); }
   ts.forEachChild(node, visit);
 }; visit(parsed.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'TilesetPanel')!);
 function callback(expression: string, context: Record<string, unknown>): (...args: any[]) => Promise<unknown> { if (!expression) throw new Error('Missing production atlas animation callback'); return runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return action; })()`, context); }
-function control(context: Record<string, unknown>) { context.tilesetAnimationReplacementOperation = tilesetAnimationReplacementOperation; context.replace = callback(expressions.replace, context); context.updateTile = callback(expressions.updateTile, context); return callback(expressions.animation, context); }
+function control(context: Record<string, unknown>) {
+  const store = context.useEditorStore as { getState: () => unknown } | undefined;
+  const listeners = new Set<() => void>();
+  context.useEditorStore = { getState: store?.getState ?? (() => ({ snapshot: { activeDocument: context.document }, selectedTool: 'select' })), subscribe: (listener: () => void) => { listeners.add(listener); return () => listeners.delete(listener); } };
+  context.tilesetActionLifetime = { current: { mounted: true, pending: false, choice: 0, retire: undefined } };
+  context.setTilesetActionPending = vi.fn(); context.notify ??= vi.fn();
+  context.runTilesetAction = callback(expressions.runTilesetAction, context);
+  context.tilesetAnimationReplacementOperation = tilesetAnimationReplacementOperation;
+  context.replace = callback(expressions.replace, context); context.updateTile = callback(expressions.updateTile, context);
+  return callback(expressions.animation, context);
+}
 const actions = ['Add', 'Timing', 'Tile ID', 'Move', 'Delete'] as const;
 function edit(before: ReturnType<typeof atlasAnimationFixture>['tileset']['tiles'][number]['animation'], action: typeof actions[number]) {
   if (action === 'Add') return { animation: [...before, { tileId: 3, durationMs: 100 }], label: 'Add animated tile frame' };

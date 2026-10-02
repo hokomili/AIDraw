@@ -32,7 +32,7 @@ function fixture() {
   const document = createPixelDocument('project'); const tileset = createPixelTileset('Tiles', document.activeAssetId, 16, 16, 4, 4);
   const animation = [{ tileId: 0, durationMs: 80 }, { tileId: 1, durationMs: 120 }, { tileId: 2, durationMs: 160 }];
   const tile = { id: 0, sourceX: 0, sourceY: 0, probability: 1, animation, collisions: [], properties: {} }; tileset.tiles[0] = tile;
-  const onChange = vi.fn(async () => true); const props = { document, tileset, tile, tileCount: 16, onChange };
+  const onChange = vi.fn(async () => true); const props: Parameters<typeof TileAnimationEditor>[0] & { pending?: boolean } = { document, tileset, tile, tileCount: 16, onChange };
   const values = new Map<string, string>();
   const transfer = { effectAllowed: '', dropEffect: '', getData: (type: string) => values.get(type) ?? '', setData: (type: string, value: string) => values.set(type, value) };
   const event = () => ({ preventDefault: vi.fn(), dataTransfer: transfer });
@@ -98,5 +98,41 @@ describe('tile animation transaction ownership', () => {
 
   it('retires controls and late failure feedback after unmount', async () => {
     const f = fixture(); const pending = deferred(); f.onChange.mockImplementation(() => pending.promise); const view = f.render(); view.button('Add animation frame for tile 0').onClick(); hooks.cleanups.forEach((cleanup) => cleanup()); pending.resolve(false); await flush(); view.button('Add animation frame for tile 0').onClick(); expect(f.onChange).toHaveBeenCalledOnce(); expect(f.render().error).toBeUndefined();
+  });
+});
+
+
+describe('tile animation incoming structural admission', () => {
+  const buttonNode = () => ({ closest: () => null, ownerDocument: { activeElement: null } });
+  it.each(['add', 'delete', 'move', 'duration', 'tile ID'] as const)('blocks an old %s callback after incoming pending commits', async (action) => {
+    const f = fixture(); const old = f.render(); f.props.pending = true; f.render();
+    if (action === 'add') old.button('Add animation frame for tile 0').onClick();
+    else if (action === 'delete') old.button('Delete animation frame 1, tile 0').onClick({ currentTarget: buttonNode() });
+    else if (action === 'move') old.button('Move animation frame 2 up').onClick({ currentTarget: buttonNode() });
+    else old.button(action === 'duration' ? 'Animation frame 1 duration in milliseconds' : 'Animation frame 1 tile ID').onCommit(action === 'duration' ? 250 : 2);
+    await flush(); expect(f.onChange).not.toHaveBeenCalled(); expect(f.render().error).toBeUndefined();
+  });
+  it('exposes incoming busy state without removing field or action keyboard stops', () => {
+    const f = fixture(); f.props.pending = true; const view = f.render();
+    for (const label of ['Add animation frame for tile 0', 'Delete animation frame 1, tile 0', 'Move animation frame 2 up']) { expect(view.button(label).disabled).not.toBe(true); expect(view.button(label)['aria-disabled']).toBe(true); }
+    for (const label of ['Animation frame 1 tile ID', 'Animation frame 1 duration in milliseconds']) { expect(view.button(label).disabled).not.toBe(true); expect(view.button(label).pending).toBe(true); }
+  });
+  it('retires an admitted drag through incoming pending and never revives it on release', async () => {
+    const f = fixture(); const old = f.render(); old.handles[1].onDragStart(f.event()); f.props.pending = true; f.render(); old.cards[2].onDrop(f.event()); expect(f.onChange).not.toHaveBeenCalled();
+    f.props.pending = false; const current = f.render(); old.cards[2].onDrop(f.event()); expect(f.onChange).not.toHaveBeenCalled();
+    current.handles[1].onDragStart(f.event()); current.cards[2].onDrop(f.event()); await flush(); expect(f.onChange).toHaveBeenCalledExactlyOnceWith([f.animation[0], f.animation[2], f.animation[1]], 'Reorder animated tile frames');
+  });
+  it('blocks a new drag from an old handle after incoming pending commits', () => {
+    const f = fixture(); const old = f.render(); f.props.pending = true; f.render(); const start = f.event(); old.handles[1].onDragStart(start);
+    expect(start.preventDefault).toHaveBeenCalledOnce(); expect(f.values.size).toBe(0); f.props.pending = false; f.render(); old.cards[2].onDrop(f.event()); expect(f.onChange).not.toHaveBeenCalled();
+  });
+  it('keeps its own confirmation pending through incoming lock and release, then permits explicit retry', async () => {
+    const f = fixture(); const reply = deferred(); f.onChange.mockImplementationOnce(() => reply.promise); const old = f.render(); const first = old.change(f.animation, 'Edit timing');
+    f.props.pending = true; f.render(); f.props.pending = false; f.render(); expect(await old.change(f.animation, 'Repeated timing')).toBe(false); expect(f.onChange).toHaveBeenCalledOnce();
+    reply.resolve(false); await first; expect(f.render().error).toMatch(/not applied/i); await f.render().change(f.animation, 'Explicit retry'); expect(f.onChange).toHaveBeenCalledTimes(2); expect(f.render().error).toBeUndefined();
+  });
+  it('keeps retired source callbacks unavailable after incoming release', async () => {
+    const f = fixture(); const old = f.render(); f.props.pending = true; f.props.document = { ...f.props.document, revision: f.props.document.revision + 1 }; f.render(); f.props.pending = false; const current = f.render();
+    expect(await old.change(f.animation, 'Old edit')).toBe(false); expect(f.onChange).not.toHaveBeenCalled(); expect(await current.change(f.animation, 'Fresh edit')).toBe(true); expect(f.onChange).toHaveBeenCalledExactlyOnceWith(f.animation, 'Fresh edit');
   });
 });
