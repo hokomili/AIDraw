@@ -1,5 +1,7 @@
 # Architecture
 
+PixelLayers reuses bounded name search for the current object layer, matching authored tile names with object type as the unnamed fallback. Exact selection/focus and source/ref guards remain. Document/asset/layer changes, departure to geometry or another control, activation and arrows reset the transient query; no canonical state or preference is added. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-name-navigation).
+
 PixelLayers reuses bounded menu-name search over its flattened displayed tree, following the existing exact layer selection/focus route. Document/asset changes, departure to another control, activation and arrow navigation reset the transient query. Existing revision/mount/input guards remain; no canonical state or preference is added. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-name-navigation).
 
 AnimationTagStrip uses the shared bounded name-search state to move its exact-ID roving focus across pages, independently of preview selection. Typed misses consume input, and toolbar departure or explicit navigation/editing/activation restarts the query. Existing source-identity and pending-focus guards remain; no canonical state or preference is added. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-name-navigation).

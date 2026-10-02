@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Map-object name/type navigation records sixteen requested missing-capability cases and four arrow controls at f169abc. All twenty final public-panel browser cases and 123 focused checks pass. Ten qualified inputs remain identical. One new metadata fixture binding was corrected after product editing with its original type diagnostic preserved; runtime and browser assertions were unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-name-navigation).
+
 Layer-name navigation records twelve requested missing-capability cases and four existing arrow controls at d5f30ed. All sixteen final public-panel browser cases and 69 focused checks pass with exact source documents and paint choices. Ten qualified inputs remain identical. A pre-product dependency-startup timeout executed zero cases; its original inputs and diagnostic are preserved before an unchanged retry. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-name-navigation).
 
 Tag-name navigation records seven missing-feature cases and two existing controls at 889b350. All nine final actual-canvas browser cases and 64 focused checks pass, retaining exact source documents and paint choices. Ten qualified inputs remain identical, with no fixture/oracle repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-name-navigation).

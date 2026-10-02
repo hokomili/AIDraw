@@ -4265,6 +4265,12 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
         : [];
   const layerTable = Object.fromEntries(layers.map((layer) => [layer.id, layer]));
   const flattenedLayers = asset?.type === "sprite" || asset?.type === "tilemap" ? flattenLayerTree(layerTable, asset.layerIds, collapsedLayerIds) : [];
+  const selectedLayer = layers.find((layer) => layer.id === selected) ?? (asset?.type === "tilemap" ? layers.find((layer) => layer.type === "object" && layer.objects?.some((object) => object.id === selected)) : undefined);
+  const mapObjectSearch = useRef<MenuTypeaheadState>({ query: "", at: 0 });
+  useLayoutEffect(() => {
+    mapObjectSearch.current = { query: "", at: 0 };
+    return () => { mapObjectSearch.current = { query: "", at: 0 }; };
+  }, [document.id, asset?.id, selectedLayer?.id]);
   const layerFocusProps = useLayerListFocus(JSON.stringify([document.id, asset?.id]), flattenedLayers.map(({ entry }) => entry.id), selected, layerButtons);
   if (!asset) return <div className="empty-panel">No active pixel asset.</div>;
   const navigateLayer = (event: React.KeyboardEvent<HTMLButtonElement>, layerId: string) => {
@@ -4436,7 +4442,6 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
     if (event.altKey && target.type === "group") { if (moveLayer(source, target.id) === false) return; setCollapsedLayerIds((current) => { const next = new Set(current); next.delete(target.id); return next; }); return; }
     const siblings = target.parentId ? layerTable[target.parentId]?.childIds ?? [] : asset.type === "sprite" || asset.type === "tilemap" ? asset.layerIds : []; const targetIndex = siblings.indexOf(target.id); const sourceIndex = siblings.indexOf(source.id); const adjustedTarget = sourceIndex >= 0 && sourceIndex < targetIndex ? targetIndex - 1 : targetIndex; const bounds = event.currentTarget.getBoundingClientRect(); const visuallyAbove = event.clientY < bounds.top + bounds.height / 2; moveLayer(source, target.parentId, Math.max(0, adjustedTarget + (visuallyAbove ? 1 : 0)));
   };
-  const selectedLayer = layers.find((layer) => layer.id === selected) ?? (asset.type === "tilemap" ? layers.find((layer) => layer.type === "object" && layer.objects?.some((object) => object.id === selected)) : undefined);
   const selectedLayerDescendants = selectedLayer ? layerTreeDescendants(layerTable, selectedLayer.id) : new Set<string>();
   const moveSelectedLayerBy = (direction: -1 | 1) => {
     if (!selectedLayer || (asset.type !== "sprite" && asset.type !== "tilemap") || !deletionLifetime.current.mounted || deletionLifetime.current.pending) return;
@@ -4491,17 +4496,30 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
     const live = useEditorStore.getState().snapshot?.activeDocument;
     if (live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || live.activeAssetId !== asset.id) return;
     if (!selectedLayer.objects?.some((object) => object.id === objectId)) return;
+    mapObjectSearch.current = { query: "", at: 0 };
     setSelected(objectId);
   };
   const navigateMapObject = (event: React.KeyboardEvent<HTMLButtonElement>, objectId: string) => {
-    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target !== event.currentTarget) return;
-    if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key) || !deletionLifetime.current.mounted || asset.type !== "tilemap" || selectedLayer?.type !== "object") return;
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.target !== event.currentTarget) return;
+    if (!deletionLifetime.current.mounted || asset.type !== "tilemap" || selectedLayer?.type !== "object") return;
+    const navigationKey = ["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key);
+    if (navigationKey && event.shiftKey) return;
     const live = useEditorStore.getState().snapshot?.activeDocument;
     if (live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || live.activeAssetId !== asset.id || live.pixelAssets[asset.id]?.revision !== asset.revision) return;
     if (!event.currentTarget.isConnected || mapObjectButtons.current.get(objectId) !== event.currentTarget) return;
     const objects = selectedLayer.objects ?? []; const index = objects.findIndex((object) => object.id === objectId);
     if (index < 0) return;
-    const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? objects.length - 1 : Math.max(0, Math.min(objects.length - 1, index + (event.key === "ArrowDown" ? 1 : -1)));
+    let nextIndex: number;
+    if (navigationKey) {
+      mapObjectSearch.current = { query: "", at: 0 };
+      nextIndex = event.key === "Home" ? 0 : event.key === "End" ? objects.length - 1 : Math.max(0, Math.min(objects.length - 1, index + (event.key === "ArrowDown" ? 1 : -1)));
+    } else {
+      const result = menuTypeahead(event.key, index, objects.map((object) => object.type === "tile" && object.name ? object.name : object.type), mapObjectSearch.current, event.timeStamp);
+      if (!result) return;
+      mapObjectSearch.current = result.state;
+      if (result.index === undefined) { event.preventDefault(); event.stopPropagation(); return; }
+      nextIndex = result.index;
+    }
     const nextId = objects[nextIndex].id; const button = mapObjectButtons.current.get(nextId);
     if (!button?.isConnected) return;
     event.preventDefault(); event.stopPropagation();
@@ -4741,7 +4759,9 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
               <button type="button" className="map-object-select" aria-label={`Select map object ${objectIndex + 1}, ${object.type}, ID ${object.id}`} aria-pressed={selected === object.id}
                 aria-keyshortcuts="ArrowUp ArrowDown Home End"
                 ref={(button) => { if (button) mapObjectButtons.current.set(object.id, button); else mapObjectButtons.current.delete(object.id); }}
-                onKeyDown={(event) => navigateMapObject(event, object.id)} onClick={(event) => { event.stopPropagation(); selectMapObject(object.id); }}>
+                onKeyDown={(event) => navigateMapObject(event, object.id)} onBlur={(event) => {
+                  if (!(event.relatedTarget instanceof HTMLElement) || !event.relatedTarget.matches(".map-object-select") || event.relatedTarget.closest(".collision-list") !== event.currentTarget.closest(".collision-list")) mapObjectSearch.current = { query: "", at: 0 };
+                }} onClick={(event) => { event.stopPropagation(); selectMapObject(object.id); }}>
                 <span>Object {objectIndex + 1} · {object.type === "tile" && object.name ? object.name : object.type}</span>
               </button>
               {object.type === "tile" ? <><span className="tile-object-row-kind" title={`Fixed tile object GID ${object.gid}`}>Tile</span><span className="tile-object-row-summary">{object.name || `GID ${object.gid}`}</span></> : <><MapObjectTypeSelect object={object} label={"Object type " + (objectIndex + 1)} disabled={Boolean(tileObjectLayerError)} onChange={(replacement) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === object.id ? replacement : entry) }, "Change map object type")} onInvalid={(message) => notify(message, "warning")} /><div className="map-object-geometry"><label className="map-object-number-field"><span>X</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, selectedLayer.id, object.id, "x"])} disabled={Boolean(tileObjectLayerError)} aria-label={"Object x " + (objectIndex + 1)} step="any" value={object.x} onCommit={(value) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === object.id ? { ...entry, x: value } : entry) }, "Move map object")} /></label><label className="map-object-number-field"><span>Y</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, selectedLayer.id, object.id, "y"])} disabled={Boolean(tileObjectLayerError)} aria-label={"Object y " + (objectIndex + 1)} step="any" value={object.y} onCommit={(value) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === object.id ? { ...entry, y: value } : entry) }, "Move map object")} /></label><label className="map-object-number-field"><span>Width</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, selectedLayer.id, object.id, "width"])} disabled={Boolean(tileObjectLayerError)} aria-label={"Object width " + (objectIndex + 1)} step="any" min={1} value={object.width ?? 0} onCommit={(value) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === object.id ? { ...entry, width: value } : entry) }, "Resize map object")} /></label><label className="map-object-number-field"><span>Height</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, selectedLayer.id, object.id, "height"])} disabled={Boolean(tileObjectLayerError)} aria-label={"Object height " + (objectIndex + 1)} step="any" min={1} value={object.height ?? 0} onCommit={(value) => updateLayer(selectedLayer, { objects: selectedLayer.objects!.map((entry) => entry.id === object.id ? { ...entry, height: value } : entry) }, "Resize map object")} /></label></div></>}<button title="Delete map object" aria-label={`Delete map object ${objectIndex + 1}, ${object.type}, ID ${object.id}`} aria-disabled={deletionPending} disabled={Boolean(tileObjectLayerError)} onClick={(event) => { event.stopPropagation(); void deleteMapObject(object, event.currentTarget); }}><Trash2 size={11} /></button></div>)}</div>

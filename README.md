@@ -62,6 +62,8 @@ The named illustration keyframe list has First/Previous/Next/Last controls for s
 
 With a sprite or map layer name focused, Up/Down selects the adjacent displayed layer; Home/End selects the first/last. Typing a name selects a displayed match; prefixes retain a match and repeated letters cycle matches in displayed order. Left collapses a group or selects its parent; Right expands a group or selects its first displayed child. Focus follows selection and collapsed children are skipped. Leaving layer names restarts the typed query. These keys change selection and local disclosure only.
 
+With a map object selection button focused, Up/Down follows authored row order and Home/End reaches either edge. Typing a tile object’s name or an unnamed object’s type selects and focuses a match in the current object layer; repeated letters cycle matches. Geometry fields keep their own input, and leaving selection buttons restarts the query. Selection remains available for inspecting protected layers.
+
 Adding a pixel, tile, object or group layer selects the new layer after confirmation. While Add still owns focus, the editor focuses and reveals the new layer name. Moving to another control, changing selection/tool/frame, switching panels or hiding the inspector retires that follow-up. Pending Add controls retain their keyboard stops and refuse duplicate submissions.
 
 With an illustration layer or object name focused, Up/Down selects the adjacent displayed row and Home/End selects the first/last. Collapsed and filtered rows are skipped. Left collapses or selects the parent; Right expands or selects the first displayed child. Filter results stay expanded. F2 still renames the focused object.

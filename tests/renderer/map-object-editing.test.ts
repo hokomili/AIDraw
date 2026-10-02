@@ -82,10 +82,11 @@ describe('map object keyboard selection entry', () => {
   it.each(['ordinary', 'locked', 'hidden'])('selects %s rows through the native button without changing artwork', (condition) => {
     const f = fixture(); if (condition === 'locked') f.layer.locked = true; if (condition === 'hidden') f.layer.visible = false;
     const before = structuredClone(f.document);
-    const context = { document: f.document, asset: f.map, selectedLayer: f.layer, deletionLifetime: { current: { mounted: true } }, setSelected: state.setSelectedEntity, useEditorStore: { getState: () => state } };
+    const context = { document: f.document, asset: f.map, selectedLayer: f.layer, deletionLifetime: { current: { mounted: true } }, mapObjectSearch: { current: { query: 'shape', at: 100 } }, setSelected: state.setSelectedEntity, useEditorStore: { getState: () => state } };
     const selectMapObject = evaluate(selectAction, context); const event = { stopPropagation: vi.fn() };
     evaluate(selectionClick, { selectMapObject, object: shape })(event);
     expect(event.stopPropagation).toHaveBeenCalledOnce(); expect(state.setSelectedEntity).toHaveBeenCalledExactlyOnceWith(shape.id);
+    expect(context.mapObjectSearch.current).toEqual({ query: '', at: 0 });
     expect(state.apply).not.toHaveBeenCalled(); expect(f.document).toEqual(before);
   });
   it.each(['document', 'revision', 'asset', 'unmounted', 'missing object', 'wrong layer'])('rejects %s ownership changes', (condition) => {
