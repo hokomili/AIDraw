@@ -11,11 +11,11 @@ vi.mock('react', async (original) => ({
 afterEach(() => { hooks.cleanups.splice(0).forEach(cleanup => cleanup()); hooks.values = []; hooks.cursor = 0; });
 function fixture() {
   const noop = () => undefined;
-  const props: PaletteControlsProps = { palette: Array.from({ length: 4 }, (_, index) => ({ id: 'entry-' + index, name: index ? 'Color ' + index : 'Transparent', color: index ? '#123456' : '#00000000' })), selectedIndex: 2, importMode: 'replace-slots', replacementIndex: 0, selectedUsage: 0, hasCustomOverride: false, onPrevious: vi.fn(), onNext: vi.fn(), onSelect: noop, onImportModeChange: noop, onImport: noop, onExportJson: noop, onExportGpl: noop, onColorChange: noop, onMoveEarlier: vi.fn(), onMoveLater: vi.fn(), onAdd: vi.fn(), onDeleteUnused: vi.fn(), onReplacementChange: noop, onReplaceAndDelete: vi.fn() };
+  const props: PaletteControlsProps = { palette: Array.from({ length: 4 }, (_, index) => ({ id: 'entry-' + index, name: index ? 'Color ' + index : 'Transparent', color: index ? '#123456' : '#00000000' })), selectedIndex: 2, importMode: 'replace-slots', replacementIndex: 0, selectedUsage: 0, hasCustomOverride: false, onPrevious: vi.fn(), onNext: vi.fn(), onSelect: noop, onImportModeChange: noop, onImport: noop, onExportJson: noop, onExportGpl: noop, onColorChange: noop, onMoveEarlier: vi.fn(), onMoveLater: vi.fn(), onAdd: vi.fn(), onDeleteUnused: vi.fn(), onReplacementChange: vi.fn(), onReplaceAndDelete: vi.fn() };
   const render = () => {
     hooks.cursor = 0; const elements: ReactElement<any>[] = [];
     const visit = (value: any) => { if (Array.isArray(value)) value.forEach(visit); else if (value?.props) { elements.push(value); visit(value.props.children); } }; visit(PaletteControls(props));
-    return { replace: elements.find(e => e.props.className === 'palette-remap-apply')?.props, deleteUnused: elements.find(e => e.type === 'button' && Array.isArray(e.props.children) && e.props.children.some((child: any) => child?.props?.children === 'Delete'))?.props, add: elements.find(e => e.props['aria-label']?.startsWith('Add palette color'))?.props, previous: elements.find(e => e.props['aria-label'] === 'Select previous palette color')?.props, next: elements.find(e => e.props['aria-label'] === 'Select next palette color')?.props, earlier: elements.find(e => e.props['aria-label'] === 'Move selected palette color one slot earlier')?.props, later: elements.find(e => e.props['aria-label'] === 'Move selected palette color one slot later')?.props };
+    return { chooser: elements.find(e => e.type === 'select' && e.props['aria-label']?.startsWith('Replacement palette color'))?.props, replace: elements.find(e => e.props.className === 'palette-remap-apply')?.props, deleteUnused: elements.find(e => e.type === 'button' && Array.isArray(e.props.children) && e.props.children.some((child: any) => child?.props?.children === 'Delete'))?.props, add: elements.find(e => e.props['aria-label']?.startsWith('Add palette color'))?.props, previous: elements.find(e => e.props['aria-label'] === 'Select previous palette color')?.props, next: elements.find(e => e.props['aria-label'] === 'Select next palette color')?.props, earlier: elements.find(e => e.props['aria-label'] === 'Move selected palette color one slot earlier')?.props, later: elements.find(e => e.props['aria-label'] === 'Move selected palette color one slot later')?.props };
   };
   return { props, render };
 }
@@ -101,4 +101,13 @@ describe('palette Replace and delete action availability', () => {
   it('retires replacement after control cleanup', () => {
     const f = fixture(); const old = f.render(); hooks.cleanups.splice(0).forEach(cleanup => cleanup()); old.replace.onClick(); expect(f.props.onReplaceAndDelete).not.toHaveBeenCalled();
   });
+});
+
+
+describe('palette replacement target control admission', () => {
+  it('holds a retained target callback while current palette admission is pending', () => { const f = fixture(), old = f.render(); f.props.actionPending = true; const current = f.render(); old.chooser.onChange({ target: { value: '1' } }); expect(f.props.onReplacementChange).not.toHaveBeenCalled(); expect(current.chooser.disabled).toBeUndefined(); expect(current.chooser['aria-disabled']).toBe(true); });
+  it.each([{ selectedIndex: 0 }, { palette: [] }])('refuses a retained target after the current form disappears (%j)', changes => { const f = fixture(), old = f.render(); Object.assign(f.props, changes); f.render(); old.chooser.onChange({ target: { value: '1' } }); expect(f.props.onReplacementChange).not.toHaveBeenCalled(); });
+  it('uses the current eligible target callback for retained input', () => { const f = fixture(), old = f.render(), original = f.props.onReplacementChange; f.props.onReplacementChange = vi.fn(); const current = f.render(); old.chooser.onChange({ target: { value: '1' } }); expect(original).not.toHaveBeenCalled(); expect(f.props.onReplacementChange).toHaveBeenCalledExactlyOnceWith(1); expect(current.chooser['aria-disabled']).toBe(false); });
+  it('retires target input after control cleanup', () => { const f = fixture(), old = f.render(); hooks.cleanups.splice(0).forEach(cleanup => cleanup()); old.chooser.onChange({ target: { value: '1' } }); expect(f.props.onReplacementChange).not.toHaveBeenCalled(); });
+  it.each(['-1', '2', '4', 'NaN'])('refuses a target outside the current options (%s)', value => { const f = fixture(); f.render().chooser.onChange({ target: { value } }); expect(f.props.onReplacementChange).not.toHaveBeenCalled(); });
 });

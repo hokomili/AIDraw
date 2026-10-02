@@ -122,9 +122,9 @@ export function PaletteControls({
 }: PaletteControlsProps) {
   const selectedIndex = paletteSelectionIndex(storedIndex, palette.length);
   const active = useRef(true);
-  const navigation = useRef({ selectedIndex, length: palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, selectedUsage, hasCustomOverride, actionPending });
+  const navigation = useRef({ selectedIndex, length: palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, onReplacementChange, selectedUsage, hasCustomOverride, actionPending });
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
-  useLayoutEffect(() => { navigation.current = { selectedIndex, length: palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, selectedUsage, hasCustomOverride, actionPending }; }, [selectedIndex, palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, selectedUsage, hasCustomOverride, actionPending]);
+  useLayoutEffect(() => { navigation.current = { selectedIndex, length: palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, onReplacementChange, selectedUsage, hasCustomOverride, actionPending }; }, [selectedIndex, palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, onReplacementChange, selectedUsage, hasCustomOverride, actionPending]);
   const navigate = (direction: -1 | 1) => {
     const current = navigation.current;
     if (!active.current || (direction === -1 ? current.selectedIndex <= 1 : current.selectedIndex >= current.length - 1)) return;
@@ -149,6 +149,11 @@ export function PaletteControls({
     const current = navigation.current;
     if (!active.current || current.actionPending || current.selectedIndex <= 0 || current.length <= 1) return;
     current.onReplaceAndDelete();
+  };
+  const chooseReplacement = (value: number) => {
+    const current = navigation.current;
+    if (!active.current || current.actionPending || current.selectedIndex <= 0 || current.length <= 1 || !Number.isInteger(value) || value < 0 || value >= current.length || value === current.selectedIndex) return;
+    current.onReplacementChange(value);
   };
   const gridRef = useRef<HTMLDivElement>(null);
   const focusedPaletteControl = useRef<HTMLElement | null>(null);
@@ -275,7 +280,8 @@ export function PaletteControls({
             <select
               aria-label={`Replacement palette color for source index ${selectedIndex}`}
               value={effectiveReplacementIndex}
-              onChange={(event) => onReplacementChange(Number(event.target.value))}
+              aria-disabled={actionPending}
+              onChange={(event) => chooseReplacement(Number(event.target.value))}
             >
               {palette.map((entry, entryIndex) => entryIndex === selectedIndex ? null : (
                 <option key={entry.id} value={entryIndex}>{paletteEntryIdentity(entry, entryIndex)}</option>

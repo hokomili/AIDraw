@@ -181,3 +181,23 @@ describe('palette Replace and delete request lane', () => {
     const f = replacement(); const first = action === 'move' ? f.move(-1) : f[action](); f.replace(); expect(f.apply).toHaveBeenCalledOnce(); f.reply(false); await first; expect(f.busy.current).toBe(false);
   });
 });
+
+
+function paletteChoiceBinding(context: Record<string, any>) {
+  let expression = ''; const visit = (node: ts.Node) => { if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && node.tagName.getText(parsed) === 'PaletteControls') { const attribute = node.attributes.properties.find((value) => ts.isJsxAttribute(value) && value.name.getText(parsed) === 'onReplacementChange') as ts.JsxAttribute; expression = (attribute.initializer as ts.JsxExpression).expression!.getText(parsed); } ts.forEachChild(node, visit); }; visit(panel);
+  if (!expression) throw new Error('Palette replacement choice binding was not found');
+  if (expression === 'setReplacementIndex') return context.setReplacementIndex as (index: number) => void;
+  return callback(expression, context) as (index: number) => void;
+}
+describe('palette replacement target source admission', () => {
+  const targetFixture = () => { const f = moveFixture(), setReplacementIndex = vi.fn(); Object.assign(f.context, { replacementIndex: 3, setReplacementIndex, replaceAndDeletePaletteIndexOperations, selectedUsage: 0, customOverride: false, applyTransaction: f.apply, createId: () => 'target-color-test', notify: vi.fn() }); f.context.apply = callback('apply', f.context); return { ...f, setReplacementIndex, choose: paletteChoiceBinding(f.context), add: callback('addPaletteEntry', f.context), remove: callback('deletePaletteEntry', f.context), replace: callback('replaceAndDeletePaletteEntry', f.context) }; };
+  it.each(['add', 'move', 'remove', 'replace'] as const)('holds target choice synchronously while %s owns palette admission', async action => {
+    const f = targetFixture(); const first = action === 'move' ? f.move(-1) : f[action](); f.choose(1); expect(f.setReplacementIndex).not.toHaveBeenCalled(); f.reply(false); await first; f.choose(1); expect(f.setReplacementIndex).toHaveBeenCalledExactlyOnceWith(1); expect(f.apply).toHaveBeenCalledOnce();
+  });
+  it('refuses a retained target choice after source adoption', () => { const f = targetFixture(); f.publish(); f.choose(1); expect(f.setReplacementIndex).not.toHaveBeenCalled(); });
+  it('refuses a retained target choice after paint selection changes', () => { const f = targetFixture(); f.setIndex(1); f.choose(3); expect(f.setReplacementIndex).not.toHaveBeenCalled(); });
+  it('retires target choice on panel cleanup', () => { const f = targetFixture(); f.retire(); f.choose(1); expect(f.setReplacementIndex).not.toHaveBeenCalled(); });
+  it.each([-1, 2, 'past-end', Number.NaN])('refuses a target outside the current other-color options (%s)', index => { const f = targetFixture(); f.choose(typeof index === 'string' ? f.document.palette.length : index); expect(f.setReplacementIndex).not.toHaveBeenCalled(); expect(f.apply).not.toHaveBeenCalled(); });
+  it('preserves ordinary target draft changes without document history', () => { const f = targetFixture(); [0, 1, 3].forEach(index => f.choose(index)); expect(f.setReplacementIndex.mock.calls).toEqual([[0], [1], [3]]); expect(f.apply).not.toHaveBeenCalled(); });
+  it.each([300, Number.NaN])('permits current resolved palette choice while preserving retained atlas index %s', stored => { const f = targetFixture(); f.state.pixelIndex = stored; f.context.storedIndex = stored; f.context.index = 1; paletteChoiceBinding(f.context)(3); expect(f.setReplacementIndex).toHaveBeenCalledExactlyOnceWith(3); expect(f.state.pixelIndex).toBe(stored); expect(f.apply).not.toHaveBeenCalled(); });
+});

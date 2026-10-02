@@ -5616,6 +5616,11 @@ function PalettePanel({ document }: { document: PixelDocument }) {
       }
     }
   };
+  const chooseReplacementIndex = (value: number) => {
+    const state = useEditorStore.getState(), live = state.snapshot?.activeDocument;
+    if (!paletteMountedRef.current || paletteActionPendingRef.current || paletteDocumentRef.current !== document || live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || !Object.is(state.pixelIndex, storedIndex) || index <= 0 || !Number.isInteger(value) || value < 0 || value >= document.palette.length || value === index) return;
+    setReplacementIndex(value);
+  };
   const replaceAndDeletePaletteEntry = async () => {
     const live = useEditorStore.getState().snapshot?.activeDocument;
     if (!paletteMountedRef.current || paletteActionPendingRef.current || paletteDocumentRef.current !== document || live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || index <= 0) return;
@@ -5688,7 +5693,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
         onMoveLater={() => void movePaletteEntry(1)}
         onAdd={() => void addPaletteEntry()}
         onDeleteUnused={() => void deletePaletteEntry()}
-        onReplacementChange={setReplacementIndex}
+        onReplacementChange={chooseReplacementIndex}
         onReplaceAndDelete={() => void replaceAndDeletePaletteEntry()}
       />
       <div className="palette-cycle-editor">
