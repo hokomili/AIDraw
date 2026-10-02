@@ -5541,7 +5541,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
   const saveCycle = async () => {
     const source = cycleSourceRef.current;
     const draft = cycleDraftRef.current;
-    if (!cycleEditorIsCurrent() || !source || source.pending || !draft) return;
+    if (!cycleEditorIsCurrent() || paletteActionPendingRef.current || !source || source.pending || !draft) return;
     const live = useEditorStore.getState().snapshot?.activeDocument;
     if (live?.kind !== "pixel" || live.id !== document.id) return;
     const review = reviewPaletteCycleDraft(draft, live.palette.length);
@@ -5549,11 +5549,19 @@ function PalettePanel({ document }: { document: PixelDocument }) {
     let operations: CanvasOperation[];
     try { operations = planPaletteCycleEdit(live, source, review.cycle); }
     catch (error) { setCycleActionError(error instanceof Error ? error.message : "The cycle changed. Reopen it before saving."); return; }
+    if (!operations.length) { closeCycle(); return; }
+    const signal = paletteSelectionScopeRef.current.signal;
+    let awaitingSource = false;
+    setPaletteActionPending(true);
     source.pending = true;
     setCyclePending(true);
     setCycleActionError(undefined);
     try {
-      const committed = !operations.length || await applyTransaction(source.original ? "Edit palette cycle" : "Add palette cycle", operations, live.id, live.revision);
+      const committed = await applyTransaction(source.original ? "Edit palette cycle" : "Add palette cycle", operations, live.id, live.revision);
+      if (committed && paletteMountedRef.current && !signal.aborted && paletteDocumentRef.current.revision <= live.revision) {
+        paletteAwaitingRevisionRef.current = live.revision;
+        awaitingSource = true;
+      }
       if (cycleEditorIsCurrent() && cycleSourceRef.current === source) {
         if (committed) closeCycle();
         else setCycleActionError("The cycle was not applied. Your draft is retained; review it before trying again.");
@@ -5563,6 +5571,10 @@ function PalettePanel({ document }: { document: PixelDocument }) {
     } finally {
       source.pending = false;
       if (paletteMountedRef.current && cycleSourceRef.current === source) setCyclePending(false);
+      if (!awaitingSource) {
+        paletteActionPendingRef.current = false;
+        if (paletteMountedRef.current && !signal.aborted) setPaletteActionPending(false);
+      }
     }
   };
   const addPaletteEntry = async () => {
@@ -5783,7 +5795,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
           {cycleError && <p className="entry-dialog-error" role="alert">{cycleError}</p>}
         </div></fieldset>
         {cycleActionError && <p className="entry-dialog-error" role="alert">{cycleActionError}</p>}
-        <footer className="modal-footer"><button type="button" className="secondary-modal-button" onClick={closeCycle}>Cancel</button><button type="submit" className="primary-modal-button" disabled={cyclePending || Boolean(cycleError)}>{cyclePending ? "Saving…" : "Save cycle"}</button></footer>
+        <footer className="modal-footer"><button type="button" className="secondary-modal-button" onClick={closeCycle}>Cancel</button><button type="submit" className="primary-modal-button" aria-disabled={cyclePending || paletteActionPending || Boolean(cycleError)}>{cyclePending ? "Saving…" : "Save cycle"}</button></footer>
       </form>
     </ModalShell>}
     </>
