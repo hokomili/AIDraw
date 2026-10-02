@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused Wang color admission maintenance passes 150 source checks (17 new) and 24 actual panel browser cases. Repeated/incoming color and collision creation, retired callbacks, both reply orders, exact authored data, refusal/retry and unavailable full/absent sets are covered. This is controlled source/core evidence; feature and native/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-color-structural-admission).
+
 Focused import-admission maintenance passes 310 source checks (13 new) and 24 controlled palette-panel browser cases. Incoming RGB/cycle/conversion edits block import until source adoption; deliberate later import preserves the previewed mode. Read-only export and ordinary canceled import remain controls. File methods are mocked in the browser fixture; feature and native/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-import-pending-admission).
 
 Focused conversion-setting admission maintenance passes 282 source checks (24 new) and 36 actual palette-panel/renderer browser cases. Both fields, both reply/publication orders, incoming RGB/cycle edits, refused/uncertain deliberate retries, retired replies and unchanged settings preserve exact content and requests. Range input uses browser ArrowRight; dithering uses controlled change events. Native/select-menu/pre-RC and feature-status gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-conversion-pending-admission).

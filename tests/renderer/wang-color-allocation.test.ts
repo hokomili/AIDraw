@@ -24,7 +24,7 @@ function fixture(sets: WangSet[]) {
     const result = applyTransaction(live, { id: createId('tx'), clientOperationId: createId('op'), actor: HUMAN_ACTOR, documentId: document.id, expectedDocumentRevision: document.revision, createdAt: nowIso(), label, operations: [{ kind: 'pixel.asset.replace', asset: next, expectedRevision: tileset.revision }] });
     live = result.document as PixelDocument; inverse = result.inverse; confirmed?.(); return Promise.resolve(true);
   });
-  const notify = vi.fn(); const context = { document, tileset, activeWangSet: sets[0], effectiveSelectedTileId: 0, createId, upsertWangSet, upsertWangColor, replaceWang, notify, setSelectedWangSetId: vi.fn() };
+  const notify = vi.fn(); const context = { tilesetActionLifetime: { current: { pending: false } }, document, tileset, activeWangSet: sets[0], effectiveSelectedTileId: 0, createId, upsertWangSet, upsertWangColor, replaceWang, notify, setSelectedWangSetId: vi.fn() };
   Object.assign(context, { updateWangSet: callback('updateWangSet', context) });
   return { tileset, replaceWang, notify, run: (name: string, ...args: unknown[]) => callback(name, context)(...args), current: () => live.pixelAssets[tileset.id] as PixelTileset, restored: () => (applyTransaction(live, inverse).document as PixelDocument).pixelAssets[tileset.id] };
 }
