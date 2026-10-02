@@ -1,5 +1,7 @@
 # Architecture
 
+PixelCanvas retains an owned absolute frame deadline across playback renders. A bounded elapsed-position resolver skips complete periods and selects the current directed occurrence with its remaining duration; the timer continues even when a complete loop leaves the same frame displayed. Existing transport and visit authority remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-playback-elapsed-deadlines).
+
 ShortcutReferenceDialog keys each capturing binding by its session token and each idle binding by its idle state. A focused completion or keyboard cancellation restores the replacement binding; blur preserves the new focus target. Existing session, chord and conflict guards remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#shortcut-capture-session-control-scope).
 
 PixelCanvas keys Duplicate by document/sprite/frame/action; SpriteFrameStrip keys Add by selected frame and supplies its source button to the caller. A current-action predicate and revision bound keep publication focus owned while the new frame is absent from the snapshot. Later actions, visits or focus retire it. Existing deletion uses the same guarded focus request. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-creation-target-and-publication-focus).

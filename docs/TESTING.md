@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Sprite playback scope records two incorrect frames/deadlines and two on-time controls at fbdf7a7. All four final cases, seven after-only continuation cases and 88 focused checks pass. Eight paired controls retain sixteen dimensions/styles. Initial fixture setup and source-validation diagnostics are separately preserved; qualified browser inputs remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-playback-elapsed-deadlines).
+
 Shortcut capture scope records two exact expired-session preference writes and two current-session controls at f1aaa38. All four final cases and five distinct after-only cancellation/error focus cases pass, with 39 existing source checks. Twelve paired binding controls retain 24 dimensions and 24 opacity/cursor values. No fixture or oracle repair was needed. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#shortcut-capture-session-control-scope).
 
 Frame-creation scope records three exact wrong-source creations/unwanted selections and three controls at d2dc9e3. All six final ownership cases, sixteen after-only creation focus cases and twelve existing deletion regressions pass. Thirty-six paired controls retain 72 dimensions/styles. The page-selection fixture diagnostic and original reports are separately preserved; only its visible-to-global ordinal binding changed. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-creation-target-and-publication-focus).

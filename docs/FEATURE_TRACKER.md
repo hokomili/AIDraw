@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused animation maintenance passes 63 existing and 25 new source checks plus eleven actual full-canvas cases. Delayed playback catches up through forward/reverse/ping-pong timing, keeps deadlines across repaint and preserves pause/one-frame behavior. Physical timing, native and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-playback-elapsed-deadlines).
+
 Focused shortcut maintenance passes 39 existing source checks and nine actual public-dialog cases. Restarted attempts retire the previous button; current captures, cancellation navigation and conflict feedback retain their intended focus and mapping. Native/persistence and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#shortcut-capture-session-control-scope).
 
 Focused frame-creation maintenance passes 61 existing and four new authority checks, 22 full-canvas creation cases and twelve existing deletion regressions. Blank/linked Add and Duplicate retire across source-frame changes; current actions retain data and focus through publication. Native navigation and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-creation-target-and-publication-focus).

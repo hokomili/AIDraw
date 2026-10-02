@@ -4,6 +4,7 @@ import ts from 'typescript';
 import { createPixelSprite, pixelAnimationFrames } from '@aidraw/core';
 import { describe, expect, it, vi } from 'vitest';
 import { animationAdvisoryDirection, spritePlaybackStep } from '../../src/renderer/animation-tag-timeline';
+import { spritePlaybackPositionAt } from '../../src/renderer/sprite-playback-clock';
 
 const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('PixelCanvas.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -33,9 +34,9 @@ function fixture(direction: 'forward' | 'reverse' | 'ping-pong', single = false)
   const timers = new Map<number, { callback(): void; delay: number; due: number }>(); let nextTimer = 1; let time = 0;
   const context: Record<string, any> = {
     sprite, activeFrameId: 'a', selectedTagId: 'selected', playing: false, pingPong: false, playDirection: 1,
-    pixelAnimationFrames, animationAdvisoryDirection, spritePlaybackStep, framePlaybackTimer: { current: undefined },
+    pixelAnimationFrames, animationAdvisoryDirection, spritePlaybackStep, spritePlaybackPositionAt, framePlaybackTimer: { current: undefined }, framePlaybackClock: { current: undefined },
     frameActions: { supersede: vi.fn(), isCurrent: () => true }, cancelGesture: vi.fn(async () => undefined), pauseFramePlayback: vi.fn(),
-    window: { setTimeout: vi.fn((callback: () => void, delay: number) => { const id = nextTimer++; timers.set(id, { callback, delay, due: time + delay }); return id; }), clearTimeout: vi.fn((id: number) => timers.delete(id)) },
+    window: { performance: { now: () => time }, setTimeout: vi.fn((callback: () => void, delay: number) => { const id = nextTimer++; timers.set(id, { callback, delay, due: time + delay }); return id; }), clearTimeout: vi.fn((id: number) => timers.delete(id)) },
   };
   context.setFrameId = vi.fn((id) => { context.activeFrameId = id; });
   context.setPlayDirection = vi.fn((direction) => { context.playDirection = direction; });
@@ -58,7 +59,7 @@ function fixture(direction: 'forward' | 'reverse' | 'ping-pong', single = false)
   return {
     context, timers, click: evaluate(clickSource, context), render,
     effect: () => { prepare(); return evaluate(effectSource, { ...context })(); },
-    fire() { const [id, timer] = [...timers][0]; timers.delete(id); timer.callback(); },
+    fire() { const [id, timer] = [...timers][0]; time = Math.max(time, timer.due); timers.delete(id); timer.callback(); },
     advance(ms: number) {
       time += ms;
       for (const [id, timer] of timers) if (timer.due <= time) { timers.delete(id); timer.callback(); }
@@ -118,7 +119,7 @@ describe('sprite playback enters the selected tag range', () => {
     f.advance(59); expect(f.context.activeFrameId).toBe('b');
     f.advance(1); expect(f.context.activeFrameId).toBe('c');
     expect([...f.timers.values()][0].delay).toBe(refreshed.frames.c.durationMs);
-    expect(f.context.window.clearTimeout).toHaveBeenCalledTimes(1);
+    expect([...f.timers.values()][0].due).toBe(120 + refreshed.frames.c.durationMs);
   });
 
   it('reschedules a changed current duration and retires the old callback', () => {

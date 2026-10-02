@@ -4,6 +4,7 @@ import { useCanvasWheel } from './use-canvas-wheel';
 import { paletteSelectionIndex } from '../../common/palette-selection-index';
 import { colorWithRgb, paletteColorWithRgb } from '../../common/palette-color';
 import { createSpriteFrameActionGuard, observeSpriteFrameActionChoices } from '../sprite-frame-action';
+import { spritePlaybackPositionAt } from '../sprite-playback-clock';
 import { useSpriteTimeline } from '../use-sprite-timeline';
 import { resolveReusableStamp, reusableStampChoiceFromValue, reusableStampOptionValue, type ReusableStampChoice } from '../stamp-selection';
 import { resolveWritableMapTileLayer } from './map-layer-target';
@@ -337,6 +338,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const [tileAnimationTimeMs, setTileAnimationTimeMs] = useState(0);
   const tileAnimationClockRef = useRef<{ scope: string; epoch: number } | undefined>(undefined);
   const framePlaybackTimer = useRef<number | undefined>(undefined);
+  const framePlaybackClock = useRef<{ readPlaying: typeof readPlaying; setFrameId: typeof setFrameId; intent: object; frameId?: string; playDirection: 1 | -1; nextFrameId: string; delayMs: number; nextPlayDirection?: 1 | -1; deadline: number } | undefined>(undefined);
   const [pingPong, setPingPong] = useState(false);
   const [onionSettingsOpen, setOnionSettingsOpen] = useState(false);
   const [symmetrySettingsOpen, setSymmetrySettingsOpen] = useState(false);
@@ -637,17 +639,39 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const playbackDelayMs = playbackStep?.delayMs;
   const nextPlayDirection = playbackStep?.playDirection;
   useEffect(() => {
-    if (nextPlaybackFrameId === undefined || playbackDelayMs === undefined || readPlaying() !== true) return;
+    if (!sprite || nextPlaybackFrameId === undefined || playbackDelayMs === undefined || readPlaying() !== true) { framePlaybackClock.current = undefined; return; }
+    const previous = framePlaybackClock.current;
+    const clock = previous && previous.readPlaying === readPlaying && previous.setFrameId === setFrameId && previous.intent === playbackIntent
+      && previous.frameId === activeFrameId && previous.playDirection === playDirection && previous.nextFrameId === nextPlaybackFrameId
+      && previous.delayMs === playbackDelayMs && previous.nextPlayDirection === nextPlayDirection
+      ? previous : { readPlaying, setFrameId, intent: playbackIntent, frameId: activeFrameId, playDirection, nextFrameId: nextPlaybackFrameId, delayMs: playbackDelayMs, nextPlayDirection, deadline: window.performance.now() + playbackDelayMs };
+    framePlaybackClock.current = clock;
     let active = true;
-    const timeout = window.setTimeout(() => {
+    let timeout: number;
+    const schedule = (delay: number) => {
+      timeout = window.setTimeout(tick, Math.max(0, delay));
+      framePlaybackTimer.current = timeout;
+    };
+    const tick = () => {
       if (!active || readPlaying() !== true || framePlaybackTimer.current !== timeout) return;
       framePlaybackTimer.current = undefined;
-      if (nextPlayDirection !== undefined) setPlayDirection(nextPlayDirection);
-      setFrameId(nextPlaybackFrameId);
-    }, playbackDelayMs);
-    framePlaybackTimer.current = timeout;
+      const now = window.performance.now();
+      if (now < clock.deadline) { schedule(clock.deadline - now); return; }
+      const position = spritePlaybackPositionAt(sprite, selectedTagId, clock.frameId, pingPong, clock.playDirection, clock.delayMs + now - clock.deadline);
+      if (!position) return;
+      const oldDirection = clock.playDirection;
+      const next = spritePlaybackStep(sprite, selectedTagId, position.frameId, pingPong, position.playDirection);
+      if (next) {
+        Object.assign(clock, { frameId: position.frameId, playDirection: position.playDirection, nextFrameId: next.frameId, delayMs: next.delayMs, nextPlayDirection: next.playDirection, deadline: now + position.remainingMs });
+        // Schedule even when elapsed complete loops leave the displayed frame unchanged.
+        schedule(position.remainingMs);
+      } else framePlaybackClock.current = undefined;
+      if (position.playDirection !== oldDirection) setPlayDirection(position.playDirection);
+      setFrameId(position.frameId);
+    };
+    schedule(Math.max(0, clock.deadline - window.performance.now()));
     return () => { active = false; window.clearTimeout(timeout); if (framePlaybackTimer.current === timeout) framePlaybackTimer.current = undefined; };
-  }, [activeFrameId, pingPong, playDirection, playing, playbackIntent, readPlaying, selectedTagId, nextPlaybackFrameId, playbackDelayMs, nextPlayDirection, setFrameId, setPlayDirection]);
+  }, [activeFrameId, pingPong, playDirection, playing, playbackIntent, readPlaying, selectedTagId, nextPlaybackFrameId, playbackDelayMs, nextPlayDirection, setFrameId, setPlayDirection, sprite]);
 
   useEffect(() => {
     if (animationTagScopeMatches(selectedTagSelection, document.id, sprite?.id) && !selectedTagId) setSelectedTagSelection(undefined);

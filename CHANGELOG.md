@@ -1,5 +1,7 @@
 # Changelog
 
+Sprite playback now catches up to authored timing after delayed callbacks or repaint, including complete loops and ping-pong/reverse ranges. Current deadlines survive unrelated refreshes; explicit pause/play still starts a full frame. All 88 focused checks and eleven full-canvas browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-playback-elapsed-deadlines).
+
 Shortcut capture now gives each attempt its own binding button. Retired controls cannot assign a new attempt; completion and cancellation preserve keyboard focus. All 39 existing focused checks and nine public-dialog browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#shortcut-capture-session-control-scope).
 
 Add and Duplicate frame now belong to their selected source frame. Old controls cannot create after or copy a newly selected frame; owned focused creation reaches the new frame after publication. All 65 focused checks, 22 creation browser cases and twelve existing deletion regressions pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-creation-target-and-publication-focus).

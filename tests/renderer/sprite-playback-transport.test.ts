@@ -5,6 +5,7 @@ import { createPixelSprite, pixelAnimationFrames } from '@aidraw/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { animationAdvisoryDirection, spritePlaybackStep } from '../../src/renderer/animation-tag-timeline';
 import { useSpriteTimeline } from '../../src/renderer/use-sprite-timeline';
+import { spritePlaybackPositionAt } from '../../src/renderer/sprite-playback-clock';
 
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0 }));
 const memo = (callback: unknown, deps: unknown[]) => {
@@ -50,8 +51,8 @@ function evaluate(expression: string, context: Record<string, unknown>): any {
 function fixture() {
   const sprite = createPixelSprite('Sprite', 1, 1); const original = sprite.frames[sprite.frameIds[0]];
   sprite.frameIds = ['a', 'b']; sprite.frames = Object.fromEntries(sprite.frameIds.map((id) => [id, { ...original, id, durationMs: 100 }]));
-  const context: Record<string, any> = { document: { id: 'document-a' }, sprite, selectedTagId: undefined, pingPong: false, framePlaybackTimer: { current: undefined },
-    window: { setTimeout, clearTimeout }, pixelAnimationFrames, animationAdvisoryDirection, spritePlaybackStep, useCallback: memo,
+  const context: Record<string, any> = { document: { id: 'document-a' }, sprite, selectedTagId: undefined, pingPong: false, framePlaybackTimer: { current: undefined }, framePlaybackClock: { current: undefined },
+    window: { setTimeout, clearTimeout, performance: { now: () => Date.now() } }, pixelAnimationFrames, animationAdvisoryDirection, spritePlaybackStep, spritePlaybackPositionAt, useCallback: memo,
     frameActions: { supersede: vi.fn(), isCurrent: () => true }, cancelGesture: vi.fn(async () => undefined),
   };
   context.setSelectedTagSelection = (selection: { tagId: string } | undefined) => { context.selectedTagId = selection?.tagId; };
