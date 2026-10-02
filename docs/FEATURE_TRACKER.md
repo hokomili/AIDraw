@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused map property form maintenance passes 108 existing source/service checks and ten actual panel browser cases. Bidirectional map changes retire String/Boolean and reviewed whitespace/prototype-key drafts; same-map geometry refresh retains the exact draft and reviewed key. Existing feature and native/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-property-form-scope).
+
 Focused Map setup property maintenance passes 108 source/service checks (11 new) and 14 actual panel browser cases. Cross-group admission, exact string/boolean dictionaries and own __proto__ deletion, both delivery orders and refusal/retry retain their separate scopes. Existing feature and native/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-property-shared-admission).
 
 Focused map geometry maintenance passes 138 source/service checks (18 new) and 24 actual panel browser cases. Coupled numeric/mode admission, both delivery orders, refusal/retry, retained payloads/history/capacity and modeled retirement/uncertainty retain their distinct scopes. Existing feature and native/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-geometry-shared-admission).

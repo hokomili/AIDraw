@@ -16,7 +16,7 @@ let updateExpression = ''; let propertyExpression = ''; let geometryActionExpres
 const visit = (node: ts.Node) => {
   if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === 'updateAsset') updateExpression = node.initializer!.getText(parsed);
   if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === 'runMapGeometryAction') geometryActionExpression = node.initializer!.getText(parsed);
-  if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(parsed) === 'CustomPropertyEditor' && node.attributes.properties.some(attribute => ts.isJsxAttribute(attribute) && attribute.name.getText(parsed) === 'title' && attribute.initializer && ts.isStringLiteral(attribute.initializer) && attribute.initializer.text === 'Map properties')) {
+  if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(parsed) === 'MapPropertyEditor') {
     const attribute = node.attributes.properties.find(attribute => ts.isJsxAttribute(attribute) && attribute.name.getText(parsed) === 'onChange') as ts.JsxAttribute;
     if (attribute.initializer && ts.isJsxExpression(attribute.initializer)) propertyExpression = attribute.initializer.expression!.getText(parsed);
   }

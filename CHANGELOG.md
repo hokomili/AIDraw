@@ -1,5 +1,7 @@
 # Changelog
 
+Map property drafts now belong to the document/map form that owns their type and reviewed key. Switching maps starts a fresh form; updates to the same map retain exact draft text and key spelling. All 108 existing focused source/service checks and ten controlled panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-property-form-scope).
+
 Map custom properties now share pending state with geometry and mode controls. Incoming property edits and sibling geometry requests are guarded, preserving drafts and exact scalar dictionaries. All 108 focused source/service checks (11 new) and 14 controlled panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-property-shared-admission).
 
 Map width/height, tile size, orientation and finite/infinite mode now share one pending action lifetime. Repeated and sibling edits are guarded, with focusable readonly numeric fields and guarded mode controls. All 138 focused source/service checks (18 new) and 24 controlled panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-geometry-shared-admission).

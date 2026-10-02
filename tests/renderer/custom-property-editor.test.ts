@@ -163,20 +163,27 @@ describe('legacy custom-property presentation', () => {
   });
 
   it('binds all three exact App call sites to the existing complete replacement labels and guards', async () => {
-    const [app, objectInspector, changelog, architecture, tracker, testing] = await Promise.all([
+    const [app, mapEditor, objectInspector, changelog, architecture, tracker, testing] = await Promise.all([
       readFile(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'),
+      readFile(new URL('../../src/renderer/components/MapPropertyEditor.tsx', import.meta.url), 'utf8'),
       readFile(new URL('../../src/renderer/components/TileMapObjectInspector.tsx', import.meta.url), 'utf8'),
       readFile(new URL('../../CHANGELOG.md', import.meta.url), 'utf8'),
       readFile(new URL('../../docs/ARCHITECTURE.md', import.meta.url), 'utf8'),
       readFile(new URL('../../docs/FEATURE_TRACKER.md', import.meta.url), 'utf8'),
       readFile(new URL('../../docs/TESTING.md', import.meta.url), 'utf8'),
     ]);
-    expect(app.match(/<CustomPropertyEditor/g)).toHaveLength(3);
-    for (const scope of ['Map', 'Tile', 'Collision']) expect(app).toContain(`scopeLabel="${scope}"`);
-    expect(app).toContain('nameDraft={mapPropertyName}');
+    expect(app.match(/<CustomPropertyEditor/g)).toHaveLength(2);
+    expect(app.match(/<MapPropertyEditor/g)).toHaveLength(1);
+    expect(mapEditor.match(/<CustomPropertyEditor/g)).toHaveLength(1);
+    for (const scope of ['Tile', 'Collision']) expect(app).toContain(`scopeLabel="${scope}"`);
+    expect(mapEditor).toContain('scopeLabel="Map"');
+    expect(mapEditor).toContain('nameDraft={nameDraft}');
+    expect(mapEditor).toContain('valueDraft={valueDraft}');
+    expect(app).toContain('key={JSON.stringify([document.id, asset.id, "map-properties"])}');
     expect(app).toContain('nameDraft={propertyName}');
     expect(app).toContain('nameDraft={collisionPropertyName}');
-    expect(app).toContain('const [mapPropertyName, setMapPropertyName] = useState("")');
+    expect(mapEditor).toContain("const [nameDraft, setNameDraft] = useState('')");
+    expect(mapEditor).toContain("const [valueDraft, setValueDraft] = useState('')");
     expect(app).toContain('const [propertyName, setPropertyName] = useState("")');
     expect(app).toContain('const [collisionPropertyName, setCollisionPropertyName] = useState("")');
     expect(app).toContain('action === "set" ? "Set map property" : "Delete map property"');

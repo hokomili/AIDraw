@@ -11,9 +11,9 @@ const visit = (node: ts.Node) => {
   if (ts.isVariableDeclaration(node) && ['updateAsset', 'runMapGeometryAction'].includes(node.name.getText(parsed))) expressions[node.name.getText(parsed)] = node.initializer!.getText(parsed);
   if (ts.isJsxSelfClosingElement(node)) {
     const attr = (name: string) => node.attributes.properties.find(p => ts.isJsxAttribute(p) && p.name.getText(parsed) === name) as ts.JsxAttribute | undefined;
-    const label = attr('aria-label')?.initializer, title = attr('title')?.initializer;
+    const label = attr('aria-label')?.initializer;
     if (node.tagName.getText(parsed) === 'ConfirmedNumberInput' && label && ts.isStringLiteral(label) && label.text === 'Map width') expressions.width = (attr('onCommit')!.initializer as ts.JsxExpression).expression!.getText(parsed);
-    if (node.tagName.getText(parsed) === 'CustomPropertyEditor' && title && ts.isStringLiteral(title) && title.text === 'Map properties') expressions.property = (attr('onChange')!.initializer as ts.JsxExpression).expression!.getText(parsed);
+    if (node.tagName.getText(parsed) === 'MapPropertyEditor') expressions.property = (attr('onChange')!.initializer as ts.JsxExpression).expression!.getText(parsed);
   }
   ts.forEachChild(node, visit);
 }; visit(panel);

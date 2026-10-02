@@ -172,6 +172,7 @@ import { AGENT_CLIENTS, type AgentClientSetupResult } from "../common/agent-clie
 import { cropImageToAspect, resetImageCrop } from "../common/image-crop";
 import { BrushLibraryDialog } from "./components/BrushLibraryDialog";
 import { CustomPropertyEditor } from "./components/CustomPropertyEditor";
+import { MapPropertyEditor } from "./components/MapPropertyEditor";
 import { MapObjectPropertyEditor } from "./components/MapObjectPropertyEditor";
 import { ConfirmedNumberInput } from "./components/ConfirmedNumberInput";
 import { ConfirmedTextInput } from "./components/ConfirmedTextInput";
@@ -4218,8 +4219,6 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
   const notify = useEditorStore((state) => state.notify);
   const mapSetupExpanded = useEditorStore((state) => state.workspaceLayoutPreferences.mapSetupExpanded);
   const setWorkspaceLayoutPreferences = useEditorStore((state) => state.setWorkspaceLayoutPreferences);
-  const [mapPropertyName, setMapPropertyName] = useState("");
-  const [mapPropertyValue, setMapPropertyValue] = useState("");
   const [mapObjectType, setMapObjectType] = useState<"rectangle" | "ellipse" | "polygon" | "polyline">("rectangle");
   const [collapsedLayerIds, setCollapsedLayerIds] = useState<Set<string>>(() => new Set());
   const ownLayerButtons = useRef(new Map<string, HTMLButtonElement>());
@@ -4545,16 +4544,10 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
             )}
           />
         </div>
-        <CustomPropertyEditor
+        <MapPropertyEditor
           key={JSON.stringify([document.id, asset.id, "map-properties"])}
-          title="Map properties"
-          scopeLabel="Map"
           pending={mapGeometryPending}
           properties={asset.properties}
-          nameDraft={mapPropertyName}
-          valueDraft={mapPropertyValue}
-          onNameDraftChange={setMapPropertyName}
-          onValueDraftChange={setMapPropertyValue}
           onChange={(properties, action) => runMapGeometryAction(() => apply(action === "set" ? "Set map property" : "Delete map property", [mapPropertyReplacementOperation(asset, properties)], document.id, document.revision))}
         />
       </div></MapSetupDisclosure>}

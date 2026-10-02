@@ -1,5 +1,7 @@
 # Architecture
 
+MapPropertyEditor owns its name/value drafts beside CustomPropertyEditor's type and reviewed-key state. PixelLayers retains the document/map key, so scope changes retire the whole form while same-map revisions retain it. The existing map action lifetime, compact property callback and generic editor contract remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-property-form-scope).
+
 Map property callbacks now use PixelLayers’ existing map geometry action lifetime, and CustomPropertyEditor receives its pending state. Map setup properties and geometry/mode edits share acknowledgement admission and current document/asset ownership. Compact property operations, labels, revision headers, captured draft behavior and source retirement remain; uncertainty feedback now refers to Map setup. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-property-shared-admission).
 
 PixelLayers owns a map geometry action lifetime per document/asset. Four numeric geometry callbacks and updateMapMode serialize through it, preserving compact planners, captured revision headers and complete-map fallbacks. Scope retirement blocks old callbacks and protects a new owner from old completions. Shared pending drives numeric readonly state and guarded orientation/storage ARIA; creation storage defaults remain available. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-geometry-shared-admission).
