@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Indexed-palette color scope records four genuine navigation failures and two same-entry controls against frozen ddd8818. All six qualified final browser cases and 186 existing source checks pass. Eighteen matching input pairs retain 36 dimensions and 28 equal-availability styles; eight intentional comparisons remain separate. Two impossible mid-palette ID-replacement fixture setups are preserved as diagnostics, excluded from product findings. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#indexed-palette-color-control-scope).
+
 Frame palette color scope records four genuine extracted-control browser failures and two same-owner controls at 231cec4. All six final cases and 79 existing source checks pass. Eighteen matching input pairs retain all 36 dimensions and 36 equal-availability styles. The held-refresh sequencing diagnostic is preserved; qualified browser inputs and CSS are unchanged before/after. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#frame-palette-color-control-scope).
 
 Tile/collision form scope records sixteen genuine browser failures and eight same-owner refresh controls at 9619f43. All 24 final browser cases and 267 existing source/service checks pass. Across 1288 common control pairs, 2576 dimensions and 2544 equal-availability styles match; 32 intentional comparisons remain separate. Qualified browser inputs and CSS are byte-identical before/after. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-collision-property-form-scope).

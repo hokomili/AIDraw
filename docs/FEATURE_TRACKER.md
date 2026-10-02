@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused indexed-palette input maintenance passes 186 existing source checks and six full-panel browser cases. Sprite/tilemap Previous/Next selection retires captured color inputs; same-entry renaming and exact transparent/partial-alpha edits retain unrelated content. Existing native-picker and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#indexed-palette-color-control-scope).
+
 Focused frame palette input maintenance passes 79 existing source checks and six extracted-control browser cases. Controlled frame/index changes retire captured color inputs, while same-owner refresh and transparent/partial-alpha edits retain exact content. Full-canvas selection, native picker and pre-RC acceptance remain separate. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#frame-palette-color-control-scope).
 
 Focused tile/collision property form maintenance passes 267 existing source/service checks and 24 actual panel browser cases. Atlas and image-collection selection changes retire typed and reviewed-key drafts; same-owner refresh retains exact state and metadata payloads. Existing feature and native/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-collision-property-form-scope).

@@ -1,5 +1,7 @@
 # Architecture
 
+PaletteControls keys its selected-color input by entry ID/index. PalettePanel's existing document key supplies document ownership. Target navigation retires the input, while same-entry name/color revisions retain it. Current callbacks, RGB/alpha handling and the shared palette action/adoption lifetime remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#indexed-palette-color-control-scope).
+
 PixelCanvas keys its active-frame color input by document/sprite/frame/index identity. React retires the input when its target changes and retains it through same-owner revisions. RGB/alpha handling, compact palette commands, captured headers and the existing frame-edit lifetime remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#frame-palette-color-control-scope).
 
 ScopedCustomPropertyEditor owns name/value drafts for the two TilesetPanel property forms and forwards the existing generic editor props. Their unchanged document/tileset/tile/collision keys retire the text together with type and reviewed-key state. Same-owner revisions retain the form; callbacks, shared pending and source dependencies remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-collision-property-form-scope).

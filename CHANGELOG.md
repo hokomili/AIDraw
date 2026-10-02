@@ -1,5 +1,7 @@
 # Changelog
 
+The indexed-palette color input now belongs to the selected entry ID and index. Previous/Next selection retires the old input; same-entry name and color updates keep it. All 186 existing focused source checks and six full-panel browser cases pass, with native color-picker acceptance deferred. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#indexed-palette-color-control-scope).
+
 The active-frame palette color input now belongs to its document, sprite, frame and palette index. Frame/index changes retire the old input; same-owner revisions keep it. All 79 existing focused source checks and six extracted-control browser cases pass, with native color-picker acceptance deferred. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#frame-palette-color-control-scope).
 
 Tile and collision property drafts now retire with their keyed selection. Changing the selected tile or collision starts a fresh form; same-owner updates retain exact text, type and reviewed key. All 267 existing focused source/service checks and 24 controlled panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-collision-property-form-scope).

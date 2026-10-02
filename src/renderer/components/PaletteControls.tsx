@@ -252,6 +252,7 @@ export function PaletteControls({
         <label className="palette-color-field">
           <span>Selected color</span>
           <input
+            key={JSON.stringify([selected.id, selectedIndex])}
             aria-label={`Edit selected palette color for index ${selectedIndex}, ${selected.name}`}
             type="color"
             title="Change RGB; existing opacity is preserved"
