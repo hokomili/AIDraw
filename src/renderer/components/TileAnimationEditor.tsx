@@ -283,7 +283,7 @@ export function TileAnimationFrameManager({
               </label>
               <label className="tile-animation-field">
                 <span>Duration (ms)</span>
-                <ConfirmedNumberInput integer pending={pending} aria-label={`Animation frame ${frameIndex + 1} duration in milliseconds`} title="Duration (ms)" min={1} max={60_000} value={frame.durationMs} registerDraft={(read) => registerDraft(`${frameIndex}:duration`, read)} onCommit={(durationMs) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, durationMs } : entry), 'Edit animated tile timing')} />
+                <ConfirmedNumberInput key={frame.tileId} integer pending={pending} aria-label={`Animation frame ${frameIndex + 1} duration in milliseconds`} title="Duration (ms)" min={1} max={60_000} value={frame.durationMs} registerDraft={(read) => registerDraft(`${frameIndex}:duration`, read)} onCommit={(durationMs) => onChange(animation.map((entry, index) => index === frameIndex ? { ...entry, durationMs } : entry), 'Edit animated tile timing')} />
               </label>
             </div>
             <div className="tile-animation-frame-actions" role="group" aria-label={`Animation frame ${frameIndex + 1} actions`}>

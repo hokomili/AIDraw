@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused tile-animation duration maintenance passes 194 existing source/core checks and four actual TilesetPanel browser cases. External frame tile-ID changes clear obsolete duration drafts in atlas and image-collection panels; same-frame probability refreshes retain deliberate exact timing edits. Existing native and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-duration-control-scope).
+
 Focused Wang selector maintenance passes 195 existing source/core checks and four actual TilesetPanel browser cases. Atlas and image-collection tile changes retire captured slot controls, while same-tile color-name updates retain exact signatures. Existing native-select and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-signature-tile-control-scope).
 
 Focused foreground input maintenance passes 41 existing source/service checks and ten actual ContextBar browser cases. Document/index/frame/override and pixel/illustration transitions retire old inputs, while alias, same-owner metadata and global illustration controls retain behavior. Existing native-picker and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#foreground-color-control-scope).

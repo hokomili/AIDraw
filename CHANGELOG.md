@@ -1,5 +1,7 @@
 # Changelog
 
+Tile-animation duration fields now clear unfinished edits when an external change replaces the frame's tile ID. Same-frame refreshes retain the control. All 194 existing focused source/core checks and four full-panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-duration-control-scope).
+
 Wang signature selectors now belong to their tile and slot. Tile selection retires old controls; same-tile color-name updates retain them. All 195 existing focused source/core checks and four full-panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-signature-tile-control-scope).
 
 The foreground chooser now belongs to its actual document/frame palette entry and index. Target changes retire old inputs; sprite/atlas aliases and illustration's global RGB brush behavior stay intact. All 41 existing focused source/service checks and ten full-toolbar browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#foreground-color-control-scope).
