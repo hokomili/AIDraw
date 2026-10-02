@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Cel/palette action focus records six playback failures and ten paused/confirmed-edit controls at 7b1ee69. All sixteen final actual-canvas browser cases and 152 focused checks pass. Eighteen qualified inputs remain identical, with no executed fixture/oracle repair. First-frame cel linking retains its unavailable cue and dispatches nothing. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-state-action-focus).
+
 Timeline action focus records ten playback failures and fourteen paused/confirmed-edit controls at 733743d. All twenty-four final actual-canvas browser cases and 168 focused checks pass. Fifteen qualified inputs remain identical. Six inherited extracted-action failures were repaired by supplying current optional-button arguments, preserving selection, payload and Undo expectations; runtime and browser oracles stayed unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-timeline-action-focus).
 
 Tile-move confirmation records one focus failure and three existing controls at a30298c. All four final actual-dialog browser cases and 29 focused checks pass. Eleven qualified inputs remain identical, with no fixture/oracle repair. A real exact 3→1 impact includes one animation reference; held/refused replies leave canonical documents unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-tile-move-submit-focus).
