@@ -1,5 +1,7 @@
 # Architecture
 
+TileAnimationFrameManager marks pending drag handles ARIA unavailable while retaining native focus and keyboard stops. The existing draggable flag, current-source/navigation gates and pending drag retirement remain; no canonical state or transaction changes. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drag-focus).
+
 ImageCollectionSourceDialog hands a connected, form-owned checkbox/radio focus to its connected submit button after current admission checks and before disabling pending inputs. Text fields and outside/foreign controls retain focus. Existing native disabled states, serial submission and canonical contracts remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-source-submit-input-focus).
 
 TilesetTileBrowser retains its page controls once a current mounted source focuses them, preventing removal-driven focus loss when a nonempty tileset later fits on one page. Existing count/ID boundaries and source-key guards remain; retained focus callbacks cannot pin controls after source retirement. No canonical state or preference is added. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-page-focus-retention).

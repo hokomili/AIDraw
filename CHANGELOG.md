@@ -1,5 +1,7 @@
 # Changelog
 
+Tile-animation drag handles now retain focus during incoming edits while remaining non-draggable and unavailable. Eight browser cases and 111 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drag-focus).
+
 Submitting an image-collection source choice or confirmation with Enter now moves focus to its submit button before pending state disables the input. Seven browser cases and 49 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-source-submit-input-focus).
 
 Focused tileset page buttons now remain available when a nonempty atlas or sparse collection shrinks to one page. Boundary paging stays disabled, preserving the keyboard position. Twelve browser cases and 48 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-page-focus-retention).

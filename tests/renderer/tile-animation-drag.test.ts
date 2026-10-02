@@ -79,6 +79,7 @@ describe('tile animation transaction ownership', () => {
     const f = fixture(); const pending = deferred(); f.onChange.mockImplementation(() => pending.promise); const view = f.render(); const add = view.button('Add animation frame for tile 0'); add.onClick(); add.onClick();
     view.button('Delete animation frame 1, tile 0').onClick({ currentTarget: { closest: () => null, ownerDocument: { activeElement: null } } }); view.button('Move animation frame 2 up').onClick({ currentTarget: { closest: () => null, ownerDocument: { activeElement: null } } }); view.button('Animation frame 1 duration in milliseconds').onCommit(250); view.handles[0].onDragStart(f.event()); view.cards[2].onDrop(f.event());
     expect(f.onChange).toHaveBeenCalledOnce(); const busy = f.render(); expect(busy.button('Add animation frame for tile 0').disabled).not.toBe(true); expect(busy.button('Add animation frame for tile 0')['aria-disabled']).toBe(true); expect(busy.button('Animation frame 1 duration in milliseconds').disabled).not.toBe(true); expect(busy.button('Animation frame 1 duration in milliseconds').pending).toBe(true);
+    for (const index of [1, 2, 3]) { const handle = busy.button(`Drag animation frame ${index}`); expect(handle.disabled).not.toBe(true); expect(handle['aria-disabled']).toBe(true); expect(handle.draggable).toBe(false); }
     pending.resolve(false); await flush(); expect(f.render().error).toMatch(/not applied/i); expect(f.render().button('Add animation frame for tile 0')['aria-disabled']).toBe(false);
   });
 
@@ -116,6 +117,7 @@ describe('tile animation incoming structural admission', () => {
     const f = fixture(); f.props.pending = true; const view = f.render();
     for (const label of ['Add animation frame for tile 0', 'Delete animation frame 1, tile 0', 'Move animation frame 2 up']) { expect(view.button(label).disabled).not.toBe(true); expect(view.button(label)['aria-disabled']).toBe(true); }
     for (const label of ['Animation frame 1 tile ID', 'Animation frame 1 duration in milliseconds']) { expect(view.button(label).disabled).not.toBe(true); expect(view.button(label).pending).toBe(true); }
+    for (const index of [1, 2, 3]) { const handle = view.button(`Drag animation frame ${index}`); expect(handle.disabled).not.toBe(true); expect(handle['aria-disabled']).toBe(true); expect(handle.draggable).toBe(false); const start = f.event(); handle.onDragStart(start); expect(start.preventDefault).toHaveBeenCalledOnce(); expect(f.values.size).toBe(0); }
   });
   it('retires an admitted drag through incoming pending and never revives it on release', async () => {
     const f = fixture(); const old = f.render(); old.handles[1].onDragStart(f.event()); f.props.pending = true; f.render(); old.cards[2].onDrop(f.event()); expect(f.onChange).not.toHaveBeenCalled();

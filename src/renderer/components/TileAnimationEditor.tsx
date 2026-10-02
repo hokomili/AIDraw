@@ -272,7 +272,7 @@ export function TileAnimationFrameManager({
           >
             <header className="tile-animation-frame-header">
               <span className="tile-animation-frame-identity"><strong>Frame {frameIndex + 1}</strong><small>Tile ID {frame.tileId} · {frame.durationMs} ms</small></span>
-              <button type="button" className="tile-animation-drag-handle" draggable={!pending} disabled={pending} aria-label={`Drag animation frame ${frameIndex + 1}`} title={`Drag animation frame ${frameIndex + 1} to reorder`} onDragStart={(event) => startDrag(event, frameIndex)} onDragEnd={endDrag}><GripVertical aria-hidden="true" /><span>Drag frame</span></button>
+              <button type="button" className="tile-animation-drag-handle" draggable={!pending} aria-disabled={pending} aria-label={`Drag animation frame ${frameIndex + 1}`} title={`Drag animation frame ${frameIndex + 1} to reorder`} onDragStart={(event) => startDrag(event, frameIndex)} onDragEnd={endDrag}><GripVertical aria-hidden="true" /><span>Drag frame</span></button>
             </header>
             <div className="tile-animation-frame-fields">
               <label className="tile-animation-field">

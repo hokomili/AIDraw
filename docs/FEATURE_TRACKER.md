@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused tile-animation maintenance corrects four drag-handle body-focus failures during incoming busy state, with four Outside/Add controls retained. Eight browser cases and 111 focused checks pass. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drag-focus).
+
 Focused source-dialog maintenance corrects five body-focus failures when Enter submits a source choice or replacement/removal confirmation. Seven browser cases and 49 focused checks pass, with name-field and submit-button controls retained. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-source-submit-input-focus).
 
 Focused tileset paging maintenance corrects four body-focus failures after atlas/sparse collection shrinkage, with eight stable/outside controls retained. Twelve browser cases and 48 focused checks pass. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-page-focus-retention).
