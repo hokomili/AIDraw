@@ -1,5 +1,7 @@
 # Changelog
 
+Confirmed cycle deletion now returns removed-row keyboard focus to the neighboring cycle or + Cycle when the list empties. Recovery waits for both the reply and matching adopted rows, and later focus/paint choices retire it. All 258 focused source checks (38 new) and 32 actual palette-panel/renderer browser cases pass; CSS and canonical removal remain. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-removal-focus).
+
 Palette cycle Delete now shares pending admission with other palette edits and holds confirmed success through source adoption. Its button remains reachable while unavailable, and stale/retired callbacks do not dispatch. Existing exact cycle removal, other cycles, artwork and paint choice remain. All 220 focused source checks (13 new) and 24 actual palette-panel/renderer browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-delete-pending-admission).
 
 Palette cycle saves now share pending admission with structural palette actions and RGB. Save remains focused while unavailable, and a confirmed save holds admission through source adoption even after Cancel closes its draft. Live-cycle planning, refusal/retry and unchanged-cycle behavior remain. All 207 focused source checks (eight new) and 32 actual palette-panel/renderer browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-save-pending-admission).

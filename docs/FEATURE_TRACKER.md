@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused cycle-row removal maintenance passes 258 source checks (38 new) and 32 actual palette-panel/renderer browser cases. First/middle/last/single removal and both reply/publication orders recover once, while later focus/paint choices, refusal and retired replies retain ownership. Native/pre-RC and feature-status gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-removal-focus).
+
 Focused cycle Delete admission maintenance passes 220 source checks (13 new) and 24 actual palette-panel/renderer browser cases. Duplicate/mixed/stale actions, both publication orders, incoming RGB/cycle save, refusal/uncertainty/retry and retired replies preserve exact canonical content and raw paint choice. Feature status and native/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-delete-pending-admission).
 
 Focused cycle-save admission maintenance passes 207 source checks (eight new) and 32 actual palette-panel/renderer browser cases. Both reply/publication orders, incoming RGB, canceled drafts, refused/uncertain deliberate retries, retired replies and unchanged cycles retain exact content and request expectations. Feature statuses and native/pre-RC acceptance gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-save-pending-admission).

@@ -15,6 +15,7 @@ import { useMapObjectDeletionFocus } from "./use-map-object-deletion-focus";
 import { useSpriteResizeFocus } from "./use-sprite-resize-focus";
 import { useImportedBrushChoice } from "./use-imported-brush-choice";
 import { useWangColorDeletionFocus } from "./use-wang-color-deletion-focus";
+import { usePaletteCycleDeletionFocus } from "./use-palette-cycle-deletion-focus";
 import { useCollisionDeletionFocus } from "./use-collision-deletion-focus";
 import { applyPaletteSelectionEdit } from "./palette-selection-action";
 import { paletteSelectionIndex } from "../common/palette-selection-index";
@@ -5446,6 +5447,8 @@ function PalettePanel({ document }: { document: PixelDocument }) {
   const cycleOpeningId = cycleSourceRef.current?.id;
   const paletteMountedRef = useRef(true);
   const paletteSelectionScopeRef = useRef(new AbortController());
+  const addPaletteCycleButtonRef = useRef<HTMLButtonElement | null>(null);
+  const preparePaletteCycleDeletionFocus = usePaletteCycleDeletionFocus(document, addPaletteCycleButtonRef, paletteSelectionScopeRef);
   const cycleEditorIsCurrent = () => paletteMountedRef.current && Boolean(cycleOpeningId) && cycleSourceRef.current?.id === cycleOpeningId
     && useEditorStore.getState().snapshot?.activeDocument?.id === document.id;
   const applyPaletteSelection = (label: string, operations: CanvasOperation[], onConfirmed: () => void) => applyPaletteSelectionEdit({ getState: useEditorStore.getState, subscribe: useEditorStore.subscribe, isCurrent: () => paletteMountedRef.current, signal: paletteSelectionScopeRef.current.signal }, document, storedIndex, label, operations, onConfirmed);
@@ -5538,14 +5541,16 @@ function PalettePanel({ document }: { document: PixelDocument }) {
     const fromIndex = Math.max(1, Math.min(index || 1, Math.max(1, document.palette.length - 2)));
     openCycle({ id: createId("cycle"), name: "Cycle " + (document.paletteCycles.length + 1), fromIndex, toIndex: Math.min(document.palette.length - 1, fromIndex + 1), direction: "forward", stepMs: 180 });
   };
-  const deletePaletteCycle = async (cycleId: string) => {
+  const deletePaletteCycle = async (cycleId: string, button?: HTMLButtonElement) => {
     const live = useEditorStore.getState().snapshot?.activeDocument;
     if (!paletteMountedRef.current || paletteActionPendingRef.current || paletteDocumentRef.current !== document || live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || !document.paletteCycles.some((cycle) => cycle.id === cycleId)) return;
     const signal = paletteSelectionScopeRef.current.signal;
+    const restoreFocus = preparePaletteCycleDeletionFocus(cycleId, button);
     let awaitingSource = false;
     setPaletteActionPending(true);
     try {
       const committed = await apply("Delete palette cycle", [{ kind: "pixel.palette-cycles.replace", cycles: document.paletteCycles.filter((cycle) => cycle.id !== cycleId) }]);
+      if (committed) restoreFocus?.();
       if (committed && paletteMountedRef.current && !signal.aborted && paletteDocumentRef.current.revision === document.revision) {
         paletteAwaitingRevisionRef.current = document.revision;
         awaitingSource = true;
@@ -5553,6 +5558,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
     } catch {
       if (paletteMountedRef.current && !signal.aborted) notify("Cycle deletion could not be confirmed. Check the palette cycles before trying again.", "warning");
     } finally {
+      restoreFocus?.dispose();
       if (!awaitingSource) {
         paletteActionPendingRef.current = false;
         if (paletteMountedRef.current && !signal.aborted) setPaletteActionPending(false);
@@ -5746,8 +5752,8 @@ function PalettePanel({ document }: { document: PixelDocument }) {
         onReplaceAndDelete={() => void replaceAndDeletePaletteEntry()}
       />
       <div className="palette-cycle-editor">
-        <div className="section-heading"><span>Named color cycles</span><button disabled={document.palette.length < 3} onClick={openNewCycle}>+ Cycle</button></div>
-        {document.paletteCycles.length === 0 ? <small>No ranges yet. Cycling preview currently rotates every non-transparent color.</small> : <div className="palette-cycle-list">{document.paletteCycles.map((cycle) => <div className="palette-cycle-row" key={cycle.id}><button className="palette-cycle-main" onClick={() => openCycle(cycle, cycle)}><Repeat2 size={12} /><span><strong>{cycle.name}</strong><small>{cycle.fromIndex}–{cycle.toIndex} · {cycle.direction} · {cycle.stepMs}ms</small></span></button><button title="Delete palette cycle" aria-disabled={paletteActionPending} onClick={() => void deletePaletteCycle(cycle.id)}><Trash2 size={12} /></button></div>)}</div>}
+        <div className="section-heading"><span>Named color cycles</span><button ref={addPaletteCycleButtonRef} disabled={document.palette.length < 3} onClick={openNewCycle}>+ Cycle</button></div>
+        {document.paletteCycles.length === 0 ? <small>No ranges yet. Cycling preview currently rotates every non-transparent color.</small> : <div className="palette-cycle-list">{document.paletteCycles.map((cycle) => <div className="palette-cycle-row" key={cycle.id}><button className="palette-cycle-main" onClick={() => openCycle(cycle, cycle)}><Repeat2 size={12} /><span><strong>{cycle.name}</strong><small>{cycle.fromIndex}–{cycle.toIndex} · {cycle.direction} · {cycle.stepMs}ms</small></span></button><button title="Delete palette cycle" aria-disabled={paletteActionPending} onClick={(event) => void deletePaletteCycle(cycle.id, event.currentTarget)}><Trash2 size={12} /></button></div>)}</div>}
       </div>
       <div className="conversion-editor">
         <div className="section-heading">

@@ -55,7 +55,7 @@ function fixture() {
 }
 function deleteFixture() {
   const f = fixture(); f.document.paletteCycles = [structuredClone(f.original), { ...f.original, id: 'other', name: 'Other cycle' }];
-  f.context.apply = callback('apply', f.context); f.context.notify = f.state.notify;
+  f.context.apply = callback('apply', f.context); f.context.notify = f.state.notify; f.context.preparePaletteCycleDeletionFocus = vi.fn();
   let expression = ''; const visit = (node: ts.Node) => {
     if (ts.isJsxOpeningElement(node) && node.tagName.getText(parsed) === 'button') {
       const attributes = node.attributes.properties.filter(ts.isJsxAttribute);
@@ -67,7 +67,7 @@ function deleteFixture() {
   }; visit(panel); if (!expression) throw new Error('Missing cycle Delete binding');
   if (expression.includes('deletePaletteCycle')) f.context.deletePaletteCycle = callback('deletePaletteCycle', f.context);
   const action = runInNewContext(ts.transpileModule('(' + expression + ')', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, { ...f.context, cycle: f.original });
-  return { ...f, remove: () => action() };
+  return { ...f, remove: (button?: HTMLButtonElement) => action({ currentTarget: button }) };
 }
 const cycleSettle = async () => { await Promise.resolve(); await Promise.resolve(); };
 describe('palette-cycle draft ownership', () => {
@@ -199,4 +199,10 @@ describe('palette cycle delete shared admission', () => {
   it('releases refused cycle Delete and permits only deliberate retry', async () => { const f = deleteFixture(); f.remove(); expect(f.busy.current).toBe(true); f.resolve(false); await cycleSettle(); expect(f.busy.current).toBe(false); f.apply.mockResolvedValueOnce(false); f.remove(); await cycleSettle(); expect(f.apply).toHaveBeenCalledTimes(2); expect(f.busy.current).toBe(false); });
   it('retires cycle Delete completion without a component state write', async () => { const f = deleteFixture(); f.remove(); f.retire(); f.resolve(true); await cycleSettle(); expect(f.context.setPaletteActionPending).toHaveBeenCalledExactlyOnceWith(true); expect(f.busy.current).toBe(false); });
   it.each([2, 300])('preserves other cycles and raw paint choice %s in the exact source request', async selected => { const f = deleteFixture(); f.state.pixelIndex = selected; f.remove(); expect(f.apply.mock.calls[0]).toEqual(['Delete palette cycle', [{ kind: 'pixel.palette-cycles.replace', cycles: [{ ...f.original, id: 'other', name: 'Other cycle' }] }], f.document.id, f.document.revision]); f.resolve(false); await cycleSettle(); expect(f.state.pixelIndex).toBe(selected); expect(f.state.primaryColor).toBe('#123456'); expect(f.context.setColor).not.toHaveBeenCalled(); });
+});
+
+
+describe('palette cycle Delete focus completion binding', () => {
+  it('captures the actual Delete target and confirms its focus completion once', async () => { const f = deleteFixture(); const button = {} as HTMLButtonElement; const restore = Object.assign(vi.fn(), { dispose: vi.fn() }); f.context.preparePaletteCycleDeletionFocus.mockReturnValue(restore); f.remove(button); expect(f.context.preparePaletteCycleDeletionFocus).toHaveBeenCalledExactlyOnceWith('cycle', button); f.resolve(true); await cycleSettle(); expect(restore).toHaveBeenCalledOnce(); expect(restore.dispose).toHaveBeenCalledOnce(); expect(f.busy.current).toBe(true); f.publish(); expect(f.busy.current).toBe(false); });
+  it('does not arm blocked Delete and disposes a refused focus completion', async () => { const f = deleteFixture(); const restore = Object.assign(vi.fn(), { dispose: vi.fn() }); f.context.preparePaletteCycleDeletionFocus.mockReturnValue(restore); f.busy.current = true; f.remove({} as HTMLButtonElement); expect(f.context.preparePaletteCycleDeletionFocus).not.toHaveBeenCalled(); f.busy.current = false; f.remove({} as HTMLButtonElement); f.resolve(false); await cycleSettle(); expect(restore).not.toHaveBeenCalled(); expect(restore.dispose).toHaveBeenCalledOnce(); expect(f.busy.current).toBe(false); });
 });
