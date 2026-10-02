@@ -1,5 +1,7 @@
 # Architecture
 
+BitmapFontLibraryDialog keys the rename form and font-delete button by font ID and action kind. Font switches retire these controls; identical same-owner snapshots retain them. The font selector, two-step deletion confirmation, same-ID draft retention, pending guards and canonical library operation remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#bitmap-font-action-owner-scope).
+
 BitmapFontLibraryDialog keys its glyph section by font ID and its glyph form by resolved character. Same-owner snapshots retain controls; selection changes retire the previous glyph controls. Existing source-draft retention, selection callbacks, pending guards and complete-font comparisons remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#bitmap-glyph-control-owner-scope).
 
 PixelLayers keys the map-setup body by document/map IDs, retiring its orientation select and storage radios across map changes. Existing sizing/property owners, global disclosure preference and geometry queue remain. Same-map refreshes retain controls. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-setup-control-owner-scope).

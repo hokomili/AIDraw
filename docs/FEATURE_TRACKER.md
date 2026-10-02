@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused bitmap-font action ownership maintenance passes 75 existing source/core checks and four actual-dialog browser cases. Old Rename/Delete controls retire across font changes, including deletion arming; deliberate fresh actions and same-owner snapshots remain supported. Native navigation and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#bitmap-font-action-owner-scope).
+
 Focused bitmap-glyph ownership maintenance passes 131 existing source/core checks and six actual-dialog browser cases. Captured cell/advance and Apply controls retire across font or character switches; identical same-owner snapshots retain them. Native font/glyph navigation and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#bitmap-glyph-control-owner-scope).
 
 Focused map-setup ownership maintenance passes 75 existing checks and eight actual PixelLayers browser cases. Map switches retire orientation/storage controls, including copies with shared layer IDs. Same-map name refreshes retain them. Native navigator/popup and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-setup-control-owner-scope).

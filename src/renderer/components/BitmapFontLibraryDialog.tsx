@@ -346,12 +346,12 @@ export function BitmapFontLibraryDialog({
             <strong>{font.name}</strong>
             <small>{Object.keys(font.glyphs).length} glyphs · {font.lineHeight}px line height</small>
           </div>}
-          {font && <form className="bitmap-font-rename-form" onSubmit={(event) => void rename(event)}>
+          {font && <form key={JSON.stringify([font.id, 'rename-font'])} className="bitmap-font-rename-form" onSubmit={(event) => void rename(event)}>
             <label className="dialog-field"><span>Font name</span><input aria-label="Rename selected bitmap font" maxLength={200} value={renameName} readOnly={Boolean(busy)} onChange={(event) => changeSelected(() => setRenameName(event.target.value))} /></label>
             <button type="submit" className="secondary-modal-button" aria-disabled={Boolean(renameError) || Boolean(busy)}>{busy === 'rename' ? 'Renaming…' : 'Apply font name'}</button>
           </form>}
           <p>Deleting this asset does not change text already painted into cels; those pixels are rasterized and have no live font reference.</p>
-          <button type="button" className="bitmap-font-delete-button" aria-disabled={Boolean(deleteError) || Boolean(busy)} onClick={() => void removeFont()}>
+          <button key={JSON.stringify([font?.id, 'delete-font'])} type="button" className="bitmap-font-delete-button" aria-disabled={Boolean(deleteError) || Boolean(busy)} onClick={() => void removeFont()}>
             {busy === 'delete-font' ? 'Deleting…' : deleteFontArmed ? `Confirm delete ${font?.name ?? 'font'}` : 'Delete selected font'}
           </button>
           {deleteFontArmed && !deleteError && <p className="bitmap-font-delete-confirmation" role="alert">Undo restores the exact prior font library. Existing cel pixels remain unchanged.</p>}
