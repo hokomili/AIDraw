@@ -1,5 +1,7 @@
 # Changelog
 
+Submitting an image-collection source choice or confirmation with Enter now moves focus to its submit button before pending state disables the input. Seven browser cases and 49 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-source-submit-input-focus).
+
 Focused tileset page buttons now remain available when a nonempty atlas or sparse collection shrinks to one page. Boundary paging stays disabled, preserving the keyboard position. Twelve browser cases and 48 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-page-focus-retention).
 
 Typing a name from a focused illustration layer/object row now selects and focuses a displayed match. Prefixes and repeated letters follow filtered order and skip collapsed children. Fourteen browser cases and 128 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-outliner-name-navigation).

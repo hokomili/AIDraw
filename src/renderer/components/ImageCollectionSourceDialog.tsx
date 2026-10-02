@@ -28,6 +28,7 @@ export function ImageCollectionSourceDialog({
   const [name, setName, nameRef] = usePointerState(opening.defaultName ?? 'Image collection');
   const [error, setError] = useState<string>();
   const [busy, setBusy, busyRef] = usePointerState(false);
+  const submitButtonRef = useRef<HTMLButtonElement>(null);
   const active = useRef(true);
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const close = () => { if (active.current) { active.current = false; onClose(); } };
@@ -50,6 +51,12 @@ export function ImageCollectionSourceDialog({
       return;
     }
     if ((opening.mode === 'create' && (!currentName || currentName.length > 200)) || (!removing && current.selectedInAuthoredOrder.length === 0) || ((replacing || removing) && !current.impactConfirmed)) return;
+    const form = event.currentTarget;
+    const focused = form?.ownerDocument.activeElement;
+    if (form?.isConnected && focused instanceof HTMLInputElement && focused.form === form && (focused.type === 'checkbox' || focused.type === 'radio')) {
+      const button = submitButtonRef.current;
+      if (button?.isConnected && button.form === form) button.focus({ preventScroll: true });
+    }
     setBusy(true);
     setError(undefined);
     try {
@@ -135,7 +142,7 @@ export function ImageCollectionSourceDialog({
       </div>
       <footer className="modal-footer">
         <button type="button" className="secondary-modal-button" onClick={close}>Cancel</button>
-        <button type="submit" className="primary-modal-button" aria-disabled={busy || Boolean(view.contextError) || Boolean(nameError) || (!removing && view.selectedInAuthoredOrder.length === 0) || ((replacing || removing) && !view.impactConfirmed)}>
+        <button ref={submitButtonRef} type="submit" className="primary-modal-button" aria-disabled={busy || Boolean(view.contextError) || Boolean(nameError) || (!removing && view.selectedInAuthoredOrder.length === 0) || ((replacing || removing) && !view.impactConfirmed)}>
           {busy ? 'Applying…' : opening.mode === 'create' ? `Create with ${view.selectedInAuthoredOrder.length} source${view.selectedInAuthoredOrder.length === 1 ? '' : 's'}` : replacing ? 'Replace source everywhere' : removing ? `Remove unused tile ${opening.target?.tileId ?? ''}` : 'Append source'}
         </button>
       </footer>

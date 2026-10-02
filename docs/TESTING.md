@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Source-dialog submission records five focus failures and two name/submit controls at 360b80b. All seven final actual-dialog browser cases and 49 focused checks pass. Ten qualified inputs remain identical; no executed fixture/oracle repair was needed. Held/refused replies establish form-input focus behavior, with canonical documents unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-source-submit-input-focus).
+
 Tileset page focus records four shrink failures and eight stable/outside controls at 3d9ea85. All twelve final actual-panel browser cases and 48 focused checks pass. Eleven qualified inputs remain identical. One inherited metadata fixture was completed with current scope/lifetime/action bindings after its original failure was preserved; product and browser oracles remained unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-page-focus-retention).
 
 Illustration name navigation records nine missing-capability cases and five existing controls at c9568fa. All fourteen final actual-outliner browser cases and 128 focused checks pass, retaining exact source documents and paint choices. Ten qualified inputs remain identical, with no fixture/oracle repair. F2 opens the actual inline editor; F1/? controls prove local nonconsumption. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-outliner-name-navigation).

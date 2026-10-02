@@ -11,7 +11,7 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   useCallback: (callback: unknown, deps: unknown[]) => { const index = hooks.cursor++, old = hooks.values[index]; if (!old || !deps.every((value, i) => Object.is(value, old.deps[i]))) hooks.values[index] = { value: callback, deps: [...deps] }; return hooks.values[index].value; },
   useLayoutEffect: (setup: () => (() => void) | undefined, deps: unknown[]) => { const index = hooks.cursor++, old = hooks.values[index]; if (old && deps.every((value, i) => Object.is(value, old[i]))) return; hooks.values[index] = [...deps]; const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup); },
 }));
-afterEach(() => { hooks.cleanups.splice(0).forEach(cleanup => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.writes = 0; });
+afterEach(() => { hooks.cleanups.splice(0).forEach(cleanup => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.writes = 0; vi.unstubAllGlobals(); });
 const modes = ['create', 'append', 'replace', 'remove'] as const;
 function fixture(mode: ImageCollectionSourceOpening['mode']) {
   const document = createPixelDocument('project'), sprites = [createPixelSprite('Stone', 8, 12), createPixelSprite('Grass', 19, 5), createPixelSprite('Arch', 6, 14), createPixelSprite('New source', 30, 9), createPixelSprite('Alternative source', 6, 6)];
@@ -26,7 +26,7 @@ function render(props: Parameters<typeof ImageCollectionSourceDialog>[0]) {
   const visit = (value: any) => { if (Array.isArray(value)) value.forEach(visit); else if (value?.props) { elements.push(value); visit(value.props.children); } }; visit(tree);
   const find = (predicate: (element: ReactElement<any>) => boolean) => elements.find(predicate)?.props;
   const sources = elements.filter(element => element.type === 'input' && element.props.name === 'image-collection-source').map(element => element.props);
-  return { submit: () => find(element => element.type === 'form')!.onSubmit({ preventDefault: vi.fn() }), action: find(element => element.type === 'button' && element.props.type === 'submit')!, sources,
+  return { submit: (event: Record<string, unknown> = {}) => find(element => element.type === 'form')!.onSubmit({ preventDefault: vi.fn(), ...event }), action: find(element => element.type === 'button' && element.props.type === 'submit')!, sources,
     name: find(element => element.type === 'input' && element.props.maxLength === 200), confirm: find(element => element.type === 'input' && element.props.type === 'checkbox' && !element.props.name), close: tree.props.onClose as () => void };
 }
 function prepare(props: ReturnType<typeof fixture>) {
@@ -68,5 +68,34 @@ describe('image-collection source action admission', () => {
   it.each(modes)('retires %s draft and submit callbacks immediately on close', mode => {
     const props = fixture(mode), ready = prepare(props); ready.close(); const writes = hooks.writes; ready.name?.onChange({ target: { value: 'Retired input' } }); ready.sources[3]?.onChange(); ready.confirm?.onChange({ currentTarget: { checked: false } }); ready.submit(); ready.close();
     expect(props.onSubmit).not.toHaveBeenCalled(); expect(props.onClose).toHaveBeenCalledOnce(); expect(hooks.writes).toBe(writes);
+  });
+  function focusedForm(view: ReturnType<typeof render>, type: string) {
+    class Input { type = type; form: unknown; }
+    vi.stubGlobal('HTMLInputElement', Input);
+    const input = new Input(); const form = { isConnected: true, ownerDocument: { activeElement: input as unknown } }; input.form = form;
+    const button = { isConnected: true, form: form as unknown, focus: vi.fn() }; view.action.ref.current = button;
+    return { input, form, button };
+  }
+  it.each([
+    { mode: 'create' as const, type: 'checkbox' }, { mode: 'append' as const, type: 'radio' },
+    { mode: 'replace' as const, type: 'radio' }, { mode: 'replace' as const, type: 'checkbox' }, { mode: 'remove' as const, type: 'checkbox' },
+  ])('hands current $mode $type focus to its submit button before pending input disables', async ({ mode, type }) => {
+    const props = fixture(mode), before = structuredClone(props.currentDocument), work = deferred(); props.onSubmit.mockImplementation(() => work.promise); const ready = prepare(props), f = focusedForm(ready, type);
+    ready.submit({ currentTarget: f.form }); expect(f.button.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true }); expect(props.onSubmit).toHaveBeenCalledOnce();
+    expect(render(props).action['aria-disabled']).toBe(true); work.resolve(false); await flush(); expect(f.button.focus).toHaveBeenCalledOnce(); expect(props.currentDocument).toEqual(before);
+  });
+  it.each(['text input', 'another control', 'foreign form', 'detached form', 'foreign button', 'detached button'])('does not hand off %s focus', async condition => {
+    const props = fixture('create'), work = deferred(); props.onSubmit.mockImplementation(() => work.promise); const ready = prepare(props), f = focusedForm(ready, 'checkbox');
+    if (condition === 'text input') f.input.type = 'text';
+    if (condition === 'another control') f.form.ownerDocument.activeElement = {};
+    if (condition === 'foreign form') f.input.form = {};
+    if (condition === 'detached form') f.form.isConnected = false;
+    if (condition === 'foreign button') f.button.form = {};
+    if (condition === 'detached button') f.button.isConnected = false;
+    ready.submit({ currentTarget: f.form }); expect(f.button.focus).not.toHaveBeenCalled(); expect(props.onSubmit).toHaveBeenCalledOnce(); work.resolve(false); await flush(); expect(f.button.focus).not.toHaveBeenCalled();
+  });
+  it('retains source focus when the latest name refuses submission', () => {
+    const props = fixture('create'), ready = prepare(props), f = focusedForm(ready, 'checkbox'); ready.name.onChange({ target: { value: '   ' } });
+    ready.submit({ currentTarget: f.form }); expect(f.button.focus).not.toHaveBeenCalled(); expect(props.onSubmit).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,7 @@
 # Architecture
 
+ImageCollectionSourceDialog hands a connected, form-owned checkbox/radio focus to its connected submit button after current admission checks and before disabling pending inputs. Text fields and outside/foreign controls retain focus. Existing native disabled states, serial submission and canonical contracts remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-source-submit-input-focus).
+
 TilesetTileBrowser retains its page controls once a current mounted source focuses them, preventing removal-driven focus loss when a nonempty tileset later fits on one page. Existing count/ID boundaries and source-key guards remain; retained focus callbacks cannot pin controls after source retirement. No canonical state or preference is added. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-page-focus-retention).
 
 IllustrationLayers reuses bounded name search over connected displayed layer/object buttons, following its existing exact selection, range-anchor and focus route. Document/filter/rename changes, departure to another control, activation and navigation reset the transient query. Existing revision/list/input guards remain; no canonical state or preference is added. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-outliner-name-navigation).
