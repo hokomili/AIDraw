@@ -1,5 +1,7 @@
 # Architecture
 
+IllustrationLayers reuses bounded name search over connected displayed layer/object buttons, following its existing exact selection, range-anchor and focus route. Document/filter/rename changes, departure to another control, activation and navigation reset the transient query. Existing revision/list/input guards remain; no canonical state or preference is added. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-outliner-name-navigation).
+
 Frame/tag keyboard handlers now verify exact connected source-button ownership before updating search, navigation or editing. Page round trips can replace buttons while document/sprite revisions remain current; retained callbacks from old instances are inert. Current navigation, F2 dialogs and canonical contracts remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-retired-source-input).
 
 PixelLayers keyboard navigation now verifies exact connected source-button ownership before updating transient search, selection, disclosure or focus. Group collapse/reopen can replace a child button while document/asset revisions remain current; callbacks from the old button are inert. Current navigation and canonical contracts remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-retired-source-input).

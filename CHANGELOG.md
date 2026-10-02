@@ -1,5 +1,7 @@
 # Changelog
 
+Typing a name from a focused illustration layer/object row now selects and focuses a displayed match. Prefixes and repeated letters follow filtered order and skip collapsed children. Fourteen browser cases and 128 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-outliner-name-navigation).
+
 Retained key callbacks from replaced frame/tag buttons now leave selection and focus alone. Input requires the connected button currently registered for that frame or tag. Twelve browser callback/control cases and 110 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-retired-source-input).
 
 Retained key callbacks from replaced sprite/map layer buttons now leave current selection and focus alone. Input requires the connected button currently registered for its layer. Eight browser callback/control cases and 106 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-retired-source-input).

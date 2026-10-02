@@ -25,7 +25,7 @@ function fixture(displayed: string[], anchor = 'upper', selectedObjects: string[
   migrateDocument(document);
   const objectListRef = { current: { querySelectorAll: vi.fn(() => displayed.map((id) => ({ dataset: { objectId: id } }))) } };
   const selectionAnchor = { current: anchor }; const setSelectedObjects = vi.fn(); const toggleSelectedObject = vi.fn();
-  const context = { document, objectListRef, selectionAnchor, selectedObjects, setSelectedObjects, toggleSelectedObject };
+  const context = { document, objectListRef, selectionAnchor, selectedObjects, setSelectedObjects, toggleSelectedObject, outlinerSearch: { current: { query: 'de', at: 1000 } } };
   const select = runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return action; })()`, context);
   return { ...context, layer, select: (id: string, event: Record<string, boolean | undefined> = { shiftKey: true }) => select(event, id, layer) };
 }
@@ -39,6 +39,7 @@ describe('illustration outliner range selection', () => {
   ])('selects only the displayed range for $name', ({ rows, anchor, target, expected }) => {
     const f = fixture(rows, anchor); const before = structuredClone(f.document); f.select(target);
     expect(f.setSelectedObjects).toHaveBeenCalledExactlyOnceWith(expected); expect(f.document).toEqual(before); expect(f.selectionAnchor.current).toBe(target);
+    expect(f.outlinerSearch.current).toEqual({ query: '', at: 0 });
   });
   it.each(['ctrlKey', 'metaKey'])('adds a displayed range under %s without adding filtered objects', (modifier) => {
     const f = fixture(['group', 'child-a'], 'group', ['lower']);

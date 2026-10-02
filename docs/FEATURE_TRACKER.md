@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Illustration outliner name navigation adds another focused UX-08 route for authored layer/object names. Prefixes and repeated letters follow displayed filtered order, skipping collapsed children. Fourteen browser cases and 128 focused checks pass; feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-outliner-name-navigation).
+
 Focused timeline-input maintenance corrects six retained-callback navigation/editor failures after page round trips, with six current DOM controls retained. Twelve browser cases and 110 focused checks pass. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-retired-source-input).
 
 Focused layer-input maintenance corrects four retained-callback selection/focus failures after group reopening, with four current DOM controls retained. Eight browser cases and 106 focused checks pass. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-retired-source-input).

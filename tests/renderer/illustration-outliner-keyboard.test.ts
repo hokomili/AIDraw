@@ -4,13 +4,19 @@ import ts from 'typescript';
 import { IDENTITY_TRANSFORM, createIllustrationDocument, migrateDocument, type ShapeObject } from '@aidraw/core';
 import { describe, expect, it, vi } from 'vitest';
 import { shortcutSections } from '../../src/renderer/shortcuts';
+import { menuTypeahead } from '../../src/renderer/popover-navigation';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const panel = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'IllustrationLayers')!;
-let action = ''; const handlers: Record<string, string> = {}; const shortcuts: Record<string, string> = {}; const datasets: Record<string, string> = {};
+let action = '', blur = ''; const handlers: Record<string, string> = {}; const shortcuts: Record<string, string> = {}; const datasets: Record<string, string> = {};
 const visit = (node: ts.Node) => {
   if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === 'navigateOutliner') action = node.initializer!.getText(parsed);
+  if (ts.isJsxOpeningElement(node) && node.tagName.getText(parsed) === 'div'
+    && node.attributes.properties.some((attr) => ts.isJsxAttribute(attr) && attr.name.getText(parsed) === 'className' && attr.initializer?.getText(parsed) === '"panel-list layer-list"')) {
+    const attr = node.attributes.properties.find((attr) => ts.isJsxAttribute(attr) && attr.name.getText(parsed) === 'onBlur') as ts.JsxAttribute;
+    blur = (attr.initializer as ts.JsxExpression).expression!.getText(parsed);
+  }
   if (ts.isJsxOpeningElement(node) && node.tagName.getText(parsed) === 'button') {
     const className = node.attributes.properties.find((attr) => ts.isJsxAttribute(attr) && attr.name.getText(parsed) === 'className') as ts.JsxAttribute | undefined;
     const kind = className?.initializer?.getText(parsed) === '"object-main"' ? 'object' : className?.initializer?.getText(parsed) === '"layer-main"' ? 'layer' : undefined;
@@ -35,10 +41,10 @@ function fixture(rows = ['layer', 'group', 'child', 'lower', 'paint'], collapsed
   let displayed = rows;
   const list = { isConnected: true, querySelectorAll: vi.fn(() => displayed.map((id) => nodes.get(id)!)) };
   const collapsedIds = new Set(collapsed); const toggleCollapsed = vi.fn((id: string) => { if (collapsedIds.has(id)) collapsedIds.delete(id); else collapsedIds.add(id); });
-  const context = { document, normalizedQuery: query, collapsedIds, toggleCollapsed, objectListRef: { current: list as typeof list | null }, useEditorStore: { getState: () => ({ snapshot: { activeDocument: live } }) }, selectionAnchor: { current: 'old' as string | undefined }, setSelected: vi.fn(), setSelectedObjects: vi.fn(), setRenamingObjectId: vi.fn() };
+  const context = { document, normalizedQuery: query, collapsedIds, toggleCollapsed, objectListRef: { current: list as typeof list | null }, useEditorStore: { getState: () => ({ snapshot: { activeDocument: live } }) }, outlinerSearch: { current: { query: '', at: 0 } }, menuTypeahead, selectionAnchor: { current: 'old' as string | undefined }, setSelected: vi.fn(), setSelectedObjects: vi.fn(), setRenamingObjectId: vi.fn() };
   const navigateOutliner = evaluate(action, context);
   const press = (key: string, id: string, patch: Record<string, unknown> = {}) => {
-    const node = nodes.get(id)!; const event = { key, target: node, currentTarget: node, defaultPrevented: false, nativeEvent: { isComposing: false }, preventDefault: vi.fn(function (this: { defaultPrevented: boolean }) { this.defaultPrevented = true; }), stopPropagation: vi.fn(), ...patch };
+    const node = nodes.get(id)!; const event = { key, timeStamp: 1000, target: node, currentTarget: node, defaultPrevented: false, nativeEvent: { isComposing: false }, preventDefault: vi.fn(function (this: { defaultPrevented: boolean }) { this.defaultPrevented = true; }), stopPropagation: vi.fn(), ...patch };
     evaluate(handlers[node.dataset.layerId ? 'layer' : 'object'], { navigateOutliner, object: { id }, setRenamingObjectId: context.setRenamingObjectId })(event); return event;
   };
   return { ...context, nodes, list, press, display(ids: string[]) { displayed = ids; }, setLive(value: typeof document) { live = value; } };
@@ -84,7 +90,7 @@ describe('illustration outliner keyboard selection', () => {
   });
   it('exposes fixed keys and authored row identities', () => {
     expect(shortcuts).toEqual({ object: 'ArrowUp ArrowDown ArrowLeft ArrowRight Home End F2', layer: 'ArrowUp ArrowDown ArrowLeft ArrowRight Home End' }); expect(datasets).toEqual({ object: 'object.id', layer: 'id' });
-    expect(shortcutSections('illustration').flatMap((section) => section.entries).find((entry) => entry.id === 'illustration-outliner')).toMatchObject({ scope: 'illustration', keys: ['Arrow Up / Down', 'Home / End', 'Arrow Left / Right'] });
+    expect(shortcutSections('illustration').flatMap((section) => section.entries).find((entry) => entry.id === 'illustration-outliner')).toMatchObject({ scope: 'illustration', keys: ['Arrow Up / Down', 'Home / End', 'Arrow Left / Right', 'Type a name'] });
   });
   it('expands, enters, returns to and collapses an object group', () => {
     const f = fixture(undefined, ['group']); const before = structuredClone(f.document); f.display(['layer', 'group', 'lower', 'paint']);
@@ -122,5 +128,61 @@ describe('illustration outliner keyboard selection', () => {
     f.press('ArrowRight', 'lower'); expect(f.setSelectedObjects).toHaveBeenLastCalledWith(['lower']);
     f.press('ArrowRight', 'group'); f.press('ArrowRight', 'group'); expect(f.setSelectedObjects).toHaveBeenLastCalledWith(['group']);
     f.press('ArrowRight', 'paint'); expect(f.setSelected).toHaveBeenLastCalledWith('paint');
+  });
+});
+
+describe('illustration outliner name navigation', () => {
+  function named(rows?: string[]) {
+    const f = fixture(rows); f.document.layers.layer.name = 'Alpha'; f.document.layers.paint.name = 'Echo';
+    f.document.objects.group.name = 'Deer family'; f.document.objects.child.name = 'Deer child'; f.document.objects.lower.name = 'Delta';
+    return f;
+  }
+  it('finds a prefix and cycles exact displayed objects while updating the range anchor', () => {
+    const f = named(); const before = structuredClone(f.document);
+    f.press('d', 'layer'); expect(f.setSelectedObjects).toHaveBeenLastCalledWith(['group']);
+    f.press('e', 'group', { timeStamp: 1100 }); expect(f.setSelectedObjects).toHaveBeenLastCalledWith(['group']);
+    for (const [from, to, at] of [['group', 'child', 2000], ['child', 'lower', 2100], ['lower', 'group', 2200]] as const) {
+      const event = f.press('d', from, { timeStamp: at }); expect(f.setSelectedObjects).toHaveBeenLastCalledWith([to]);
+      expect(f.selectionAnchor.current).toBe(to); expect(event.preventDefault).toHaveBeenCalledOnce(); expect(event.stopPropagation).toHaveBeenCalledOnce();
+    }
+    expect(f.setSelected).not.toHaveBeenCalled(); expect(f.setRenamingObjectId).not.toHaveBeenCalled(); expect(f.document).toEqual(before);
+  });
+  it('allows uppercase layer names and clears the object range anchor', () => {
+    const f = named(); const event = f.press('E', 'layer', { shiftKey: true });
+    expect(f.setSelected).toHaveBeenCalledExactlyOnceWith('paint'); expect(f.setSelectedObjects).not.toHaveBeenCalled(); expect(f.selectionAnchor.current).toBeUndefined();
+    expect(f.nodes.get('paint')!.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true }); expect(event.preventDefault).toHaveBeenCalledOnce();
+  });
+  it('consumes typed misses without changing selection, disclosure, focus or rename', () => {
+    const f = named(); const before = structuredClone(f.document); const event = f.press('x', 'layer');
+    expect(event.preventDefault).toHaveBeenCalledOnce(); expect(event.stopPropagation).toHaveBeenCalledOnce(); expect(f.outlinerSearch.current.query).toBe('x');
+    expect(f.setSelectedObjects).not.toHaveBeenCalled(); expect(f.setSelected).not.toHaveBeenCalled(); expect(f.toggleCollapsed).not.toHaveBeenCalled(); expect(f.setRenamingObjectId).not.toHaveBeenCalled();
+    expect([...f.nodes.values()].every(node => !node.focus.mock.calls.length && !node.scrollIntoView.mock.calls.length)).toBe(true); expect(f.document).toEqual(before);
+  });
+  it.each([
+    { rows: ['layer', 'group', 'lower', 'paint'], expected: ['group', 'lower', 'group'] },
+    { rows: ['layer', 'group', 'child'], expected: ['group', 'child', 'group'] },
+  ])('searches only the displayed filtered or collapsed rows: $rows', ({ rows, expected }) => {
+    const f = named(rows); let from = 'layer';
+    for (const [index, to] of expected.entries()) { f.press('d', from, { timeStamp: 1000 + index * 100 }); expect(f.setSelectedObjects).toHaveBeenLastCalledWith([to]); from = to; }
+    expect(f.toggleCollapsed).not.toHaveBeenCalled();
+  });
+  it.each(['timeout', 'navigation', 'F2'])('restarts a prefix after %s', (reason) => {
+    const f = named(); f.press('d', 'layer');
+    if (reason !== 'timeout') f.press(reason === 'F2' ? 'F2' : 'Home', 'group', { timeStamp: 1050 });
+    f.setSelected.mockClear(); f.setSelectedObjects.mockClear();
+    f.press('e', reason === 'navigation' ? 'layer' : 'group', { timeStamp: reason === 'timeout' ? 1801 : 1100 });
+    expect(f.setSelected).toHaveBeenCalledExactlyOnceWith('paint'); expect(f.setSelectedObjects).not.toHaveBeenCalled();
+  });
+  it.each(['own row', 'foreign row', 'quick action', 'outside'])('retains the query only for departure to an %s', (target) => {
+    const f = named(); f.press('d', 'layer'); const current = { ...f.outlinerSearch.current };
+    class Element { matches() { return target !== 'quick action'; } }
+    const relatedTarget = target === 'outside' ? null : new Element();
+    evaluate(blur, { outlinerSearch: f.outlinerSearch, HTMLElement: Element })({ relatedTarget, currentTarget: { contains: () => target !== 'foreign row' } });
+    expect(f.outlinerSearch.current).toEqual(target === 'own row' ? current : { query: '', at: 0 });
+  });
+  it.each([{ ctrlKey: true }, { metaKey: true }, { altKey: true }, { defaultPrevented: true }, { nativeEvent: { isComposing: true } }, { target: {} }])('retains query and selection for foreign typed input (%j)', (patch) => {
+    const f = named(); f.press('d', 'layer'); const query = { ...f.outlinerSearch.current }; f.setSelectedObjects.mockClear(); f.setSelected.mockClear();
+    const event = f.press('e', 'group', { timeStamp: 1100, ...patch });
+    expect(f.outlinerSearch.current).toEqual(query); expect(f.setSelectedObjects).not.toHaveBeenCalled(); expect(f.setSelected).not.toHaveBeenCalled(); expect(event.preventDefault).not.toHaveBeenCalled();
   });
 });
