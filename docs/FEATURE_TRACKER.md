@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused collision numeric maintenance passes 197 source checks (8 new) and 28 actual panel browser cases. Four geometry fields on atlas/collection surfaces cover incoming requests, sibling admission, exact edits, focus and refusal/retry. Source cases separately retain same-source drafts through pending and release. Existing feature and native/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-numeric-shared-pending).
+
 Focused tile/collision property maintenance passes 230 source checks (12 new) and 40 actual panel browser cases. Incoming Add/Overwrite/Delete, retained drafts, exact scalar content, owned type focus and refusal/retry cover atlas/collection scopes. Existing feature and native/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#property-incoming-admission-and-type-focus).
 
 Focused incoming tile-animation maintenance passes 301 source checks (10 new) and 24 actual panel browser cases. Pending presentation, old callback blocking, drag retirement, exact ordinary edits and refusal/retry cover atlas/collection surfaces. Source/service capacity and exact history checks retain their separate bounds; existing feature and native/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-incoming-admission).

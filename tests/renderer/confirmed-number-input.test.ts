@@ -14,9 +14,11 @@ vi.mock('react', async (original) => ({
   },
   useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
   useCallback: (callback: unknown) => callback,
-  useLayoutEffect: (setup: () => (() => void) | undefined) => {
-    const index = hooks.cursor++; if (hooks.values[index]) return;
-    hooks.values[index] = true; const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup);
+  useLayoutEffect: (setup: () => (() => void) | undefined, deps: unknown[]) => {
+    const index = hooks.cursor++; const previous = hooks.values[index];
+    if (previous?.deps.length === deps.length && previous.deps.every((value: unknown, i: number) => value === deps[i])) return;
+    previous?.cleanup?.(); const cleanup = setup(); hooks.values[index] = { deps: [...deps], cleanup };
+    if (cleanup) hooks.cleanups.push(cleanup);
   },
 }));
 afterEach(() => { hooks.cleanups.forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.cleanups = []; hooks.updates = 0; });
@@ -27,18 +29,18 @@ function descendants(value: any): ReactElement<any>[] {
 }
 const key = (value: string, overrides: Record<string, unknown> = {}) => ({ key: value, defaultPrevented: false, nativeEvent: { isComposing: false }, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides });
 const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
-function fixture(kind: 'animation' | 'collision-x' | 'collision-width' | 'wang-probability' = 'animation') {
+function fixture(kind: 'animation' | 'collision-x' | 'collision-y' | 'collision-width' | 'collision-height' | 'wang-probability' = 'animation') {
   let resolve!: (value: boolean) => void; let reject!: (error: Error) => void;
   const onChange = vi.fn(() => new Promise<boolean>((yes, no) => { resolve = yes; reject = no; }));
-  const render = (durationMs = 100, commit: (...args: any[]) => Promise<boolean> = onChange) => {
+  const render = (durationMs = 100, commit: (...args: any[]) => Promise<boolean> = onChange, externalPending = false) => {
     const fieldValues = hooks.values; hooks.values = []; hooks.cursor = 0;
     const manager = kind === 'animation'
       ? TileAnimationFrameManager({ tileId: 0, animation: [{ tileId: 0, durationMs }], tileCount: 2, preview: null, canDropFrame: () => false, onDropFrame: vi.fn(), onDraggedFrameIndexChange: vi.fn(), onDropFrameIndexChange: vi.fn(), onChange: commit })
       : kind === 'wang-probability'
         ? WangTerrainSetEditor({ set: { id: 'terrain', name: 'Terrain', type: 'mixed', colors: [{ id: 7, name: 'Grass', color: '#12345680', probability: durationMs, tileId: 0 }], tiles: [] }, children: null, onRename: vi.fn(), onChangeType: vi.fn(), onChangeColor: commit, onDeleteColor: vi.fn() })
-        : CollisionShapeManager({ tileId: 0, shapes: [{ id: 'hit-box', type: 'rectangle', x: durationMs, y: 0, width: durationMs, height: 10, properties: {} }], selectedIds: [], fallbackWidth: 16, fallbackHeight: 16, children: null, onSelect: vi.fn(), onChange: commit, onInvalid: vi.fn(), onDelete: vi.fn(), onDeleteSelected: vi.fn() });
+        : CollisionShapeManager({ tileId: 0, pending: externalPending, shapes: [{ id: 'hit-box', type: 'rectangle', x: durationMs, y: 0, width: durationMs, height: 10, properties: {} }], selectedIds: [], fallbackWidth: 16, fallbackHeight: 16, children: null, onSelect: vi.fn(), onChange: commit, onInvalid: vi.fn(), onDelete: vi.fn(), onDeleteSelected: vi.fn() });
     hooks.values = fieldValues;
-    const field = descendants(manager).find((entry) => kind === 'animation' ? typeof entry.type === 'function' && entry.props.title === 'Duration (ms)' : entry.props['aria-label'] === (kind === 'wang-probability' ? 'Wang color 7 probability' : `Collision shape 1, ID hit-box, ${kind === 'collision-x' ? 'X' : 'width'}`))!;
+    const field = descendants(manager).find((entry) => kind === 'animation' ? typeof entry.type === 'function' && entry.props.title === 'Duration (ms)' : entry.props['aria-label'] === (kind === 'wang-probability' ? 'Wang color 7 probability' : `Collision shape 1, ID hit-box, ${kind === 'collision-x' ? 'X' : kind === 'collision-y' ? 'Y' : kind === 'collision-height' ? 'height' : 'width'}`))!;
     hooks.cursor = 0; const tree = typeof field.type === 'function' ? (field.type as (props: any) => ReactElement<any>)(field.props) : field; const elements = descendants(tree);
     return { input: elements.find((entry) => entry.type === 'input')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
   };
@@ -106,5 +108,25 @@ describe('Wang probability drafts', () => {
     expect(f.onChange).toHaveBeenCalledExactlyOnceWith(0, { probability: 0.25 }, 'Change Wang probability');
     f.resolve(false); await flush(); expect(f.render().input.value).toBe('0.25'); expect(f.render().error).toMatch(/draft.*retained/i);
     f.render().input.onBlur(); f.resolve(true); await flush(); expect(f.render(0.25).input.value).toBe(0.25);
+  });
+});
+
+
+const collisionGeometryFields = ['collision-x', 'collision-y', 'collision-width', 'collision-height'] as const;
+describe('collision numeric incoming admission', () => {
+  it.each(collisionGeometryFields)('%s retains an existing draft and blocks old change/blur/Enter/Escape during incoming pending', async kind => {
+    const f = fixture(kind); const old = enterDraft(f, '25'); const pending = f.render(100, f.onChange, true); const updates = hooks.updates;
+    expect(pending.input.disabled).not.toBe(true); expect(pending.input.readOnly).toBe(true); expect(pending.input['aria-busy']).toBe(true);
+    old.input.onChange({ currentTarget: { value: '99' } }); old.input.onBlur(); old.input.onKeyDown(key('Enter')); old.input.onKeyDown(key('Escape'));
+    expect(f.onChange).not.toHaveBeenCalled(); expect(hooks.updates).toBe(updates); expect(f.render(100, f.onChange, true).input.value).toBe('25');
+    const released = f.render(); released.input.onKeyDown(key('Enter')); expect(f.onChange).toHaveBeenCalledOnce();
+    const field = kind.slice('collision-'.length); expect(f.onChange).toHaveBeenCalledWith('hit-box', { [field]: 25 }, field === 'x' || field === 'y' ? 'Move collision' : 'Resize collision');
+    f.resolve(false); await flush(); expect(f.render().input.value).toBe('25'); expect(f.render().error).toMatch(/draft.*retained/i);
+  });
+  it.each(collisionGeometryFields)('%s preserves ordinary exact submission, own pending and refusal', async kind => {
+    const f = fixture(kind); enterDraft(f, '25').input.onKeyDown(key('Enter')); const field = kind.slice('collision-'.length);
+    expect(f.onChange).toHaveBeenCalledExactlyOnceWith('hit-box', { [field]: 25 }, field === 'x' || field === 'y' ? 'Move collision' : 'Resize collision');
+    const pending = f.render(); expect(pending.input.readOnly).toBe(true); expect(pending.input.disabled).not.toBe(true); pending.input.onBlur(); expect(f.onChange).toHaveBeenCalledOnce();
+    f.resolve(false); await flush(); expect(f.render().input.value).toBe('25'); expect(f.render().error).toMatch(/draft.*retained/i);
   });
 });

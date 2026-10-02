@@ -1,5 +1,7 @@
 # Changelog
 
+Collision X/Y/width/height fields now receive the manager’s shared pending state. They stay focusable and readonly while sibling or incoming requests are pending, retaining existing draft and confirmation behavior. All 197 focused source checks (8 new) and 28 controlled panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-numeric-shared-pending).
+
 Tile and collision custom properties now share pending presentation with structural edits. Drafts remain readonly while pending; Add/Overwrite/Edit/Delete/Reset and type changes are guarded. The type chooser retains its keyboard stop during confirmation. All 230 focused source checks (12 new) and 40 controlled panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#property-incoming-admission-and-type-focus).
 
 The tile animation editor now presents incoming tileset edits as pending, guarding Add/Delete/Move/timing/tile-ID actions and retiring an admitted drag. Its existing confirmation, source ownership and preview behavior remain. All 301 focused source checks (10 new) and 24 controlled panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-incoming-admission).

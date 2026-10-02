@@ -170,6 +170,7 @@ export function CollisionShapeManager({
                   <span>X</span>
                   <ConfirmedNumberInput
                     aria-label={`Collision shape ${shapeNumber}, ID ${shape.id}, X`}
+                    pending={pending}
                     value={shape.x}
                     onCommit={(x) => onChange(shape.id, { x }, "Move collision")}
                   />
@@ -178,6 +179,7 @@ export function CollisionShapeManager({
                   <span>Y</span>
                   <ConfirmedNumberInput
                     aria-label={`Collision shape ${shapeNumber}, ID ${shape.id}, Y`}
+                    pending={pending}
                     value={shape.y}
                     onCommit={(y) => onChange(shape.id, { y }, "Move collision")}
                   />
@@ -186,6 +188,7 @@ export function CollisionShapeManager({
                   <span>Width</span>
                   <ConfirmedNumberInput
                     aria-label={`Collision shape ${shapeNumber}, ID ${shape.id}, width`}
+                    pending={pending}
                     min={1}
                     value={shape.width ?? fallbackWidth}
                     onCommit={(width) => onChange(shape.id, { width }, "Resize collision")}
@@ -195,6 +198,7 @@ export function CollisionShapeManager({
                   <span>Height</span>
                   <ConfirmedNumberInput
                     aria-label={`Collision shape ${shapeNumber}, ID ${shape.id}, height`}
+                    pending={pending}
                     min={1}
                     value={shape.height ?? fallbackHeight}
                     onCommit={(height) => onChange(shape.id, { height }, "Resize collision")}
