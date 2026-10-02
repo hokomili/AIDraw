@@ -4220,7 +4220,16 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
   const mapSetupExpanded = useEditorStore((state) => state.workspaceLayoutPreferences.mapSetupExpanded);
   const setWorkspaceLayoutPreferences = useEditorStore((state) => state.setWorkspaceLayoutPreferences);
   const [mapObjectType, setMapObjectType] = useState<"rectangle" | "ellipse" | "polygon" | "polyline">("rectangle");
-  const [collapsedLayerIds, setCollapsedLayerIds] = useState<Set<string>>(() => new Set());
+  const collapsedLayerOwner = JSON.stringify([document.id, asset?.id]);
+  const [collapsedLayerChoices, setCollapsedLayerChoices] = useState<Map<string, Set<string>>>(() => new Map());
+  const collapsedLayerIds = collapsedLayerChoices.get(collapsedLayerOwner) ?? new Set<string>();
+  const setCollapsedLayerIds = (update: (current: Set<string>) => Set<string>) => {
+    setCollapsedLayerChoices((choices) => {
+      const next = new Map(choices);
+      next.set(collapsedLayerOwner, update(choices.get(collapsedLayerOwner) ?? new Set<string>()));
+      return next;
+    });
+  };
   const ownLayerButtons = useRef(new Map<string, HTMLButtonElement>());
   const layerButtons = layerButtonRefs ?? ownLayerButtons;
   const mapObjectButtons = useRef(new Map<string, HTMLButtonElement>());
@@ -4551,7 +4560,7 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
           onChange={(properties, action) => runMapGeometryAction(() => apply(action === "set" ? "Set map property" : "Delete map property", [mapPropertyReplacementOperation(asset, properties)], document.id, document.revision))}
         />
       </div></MapSetupDisclosure>}
-      <div className="panel-list layer-list">
+      <div className="panel-list layer-list" key={collapsedLayerOwner}>
         {flattenedLayers.map(({ entry: layer, depth }) => (
           <div
             key={layer.id}

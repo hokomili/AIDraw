@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Layer collapse scope records two genuine shared-ID browser failures and two distinct-ID controls at 0728086. All four final browser cases and 56 existing source checks pass. Sixty-four matching button pairs retain all 128 dimensions and 128 equal-availability styles. A fixture-only implicit-any annotation correction is retained separately. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-collapse-owner-scope).
+
 Layer inspector scope records five genuine browser failures and five same-layer controls at 91520be. All ten final browser cases and 230 existing source/service checks pass. Seventy-eight matching control pairs retain all 156 dimensions and 156 equal-availability styles. The initial label-locator timeout and implementation placement error remain separate diagnostics. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-inspector-control-scope).
 
 Animation duration scope records two genuine stale-draft browser failures and two same-frame controls at 3906aa8. All four final browser cases and 194 existing source/core checks pass. Thirty-six matching numeric-input pairs retain all 72 dimensions and 72 equal-availability styles. An initial collection document-header oracle mismatch is preserved separately. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-duration-control-scope).

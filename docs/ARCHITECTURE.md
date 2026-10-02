@@ -1,5 +1,7 @@
 # Architecture
 
+PixelLayers stores collapsed layer IDs in separate sets keyed by document/asset IDs and keys the layer-list subtree to that owner. Asset selection retires old row controls while returning to an asset restores its in-memory disclosure choices. Layer IDs remain local to their asset; canonical data, operations and keyboard navigation remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-collapse-owner-scope).
+
 PixelLayers keys its layer-inspector subtree by document/asset/layer IDs. Layer selection retires raw controls and their callbacks; same-owner metadata revisions retain the subtree. Existing compact layer metadata/move operations, captured revisions, nested field owners and layer keyboard/focus behavior remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-inspector-control-scope).
 
 TileAnimationFrameManager keys each duration field by its frame tile ID within the existing ordinal-keyed card and document/tileset/tile owner. External tile-ID changes retire unfinished duration drafts. Same-frame revisions retain the control, with the existing captured callback/refusal, draft-reader registration and structural focus behavior. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-duration-control-scope).

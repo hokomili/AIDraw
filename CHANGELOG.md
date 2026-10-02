@@ -1,5 +1,7 @@
 # Changelog
 
+Sprite/map group-collapse choices now belong to their document and asset during the panel lifetime. Copied assets with shared layer IDs keep independent disclosure choices; asset selection retires old layer-list controls. All 56 existing focused source checks and four full-panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-collapse-owner-scope).
+
 Sprite/map layer inspectors now belong to their document, asset and selected layer. Keyboard layer selection retires old Group, Opacity and sprite Blend mode controls; same-layer renaming keeps them. All 230 existing focused source/service checks and ten full-panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-inspector-control-scope).
 
 Tile-animation duration fields now clear unfinished edits when an external change replaces the frame's tile ID. Same-frame refreshes retain the control. All 194 existing focused source/core checks and four full-panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-duration-control-scope).
