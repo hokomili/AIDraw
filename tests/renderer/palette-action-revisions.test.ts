@@ -220,3 +220,33 @@ describe('palette RGB request admission', () => {
   it('keeps unchanged RGB outside pending admission and history', async () => { const f = rgbFixture(); await f.rgb('#112233'); expect(f.apply).not.toHaveBeenCalled(); expect(f.setPending).not.toHaveBeenCalled(); expect(f.setColor).not.toHaveBeenCalled(); });
   it.each(['add', 'move', 'remove', 'replace'] as const)('refuses RGB while %s owns admission', async action => { const f = rgbFixture(); const first = action === 'move' ? f.move(-1) : f[action](); f.rgb('#abcdef'); expect(f.apply).toHaveBeenCalledOnce(); f.reply(false); await first; expect(f.busy.current).toBe(false); });
 });
+
+
+function conversionFixture(field: 'dithering' | 'alphaThreshold') {
+  const f = moveFixture(); Object.assign(f.context, { applyTransaction: f.apply, notify: f.state.notify }); f.context.apply = callback('apply', f.context);
+  let expression = ''; const visit = (node: ts.Node) => {
+    if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && ['select', 'input'].includes(node.tagName.getText(parsed))) {
+      const attributes = node.attributes.properties.filter(ts.isJsxAttribute);
+      if (attributes.some(entry => entry.name.getText(parsed) === 'value' && entry.initializer?.getText(parsed).includes('document.conversionDefaults.' + field))) {
+        const change = attributes.find(entry => entry.name.getText(parsed) === 'onChange')!; expression = (change.initializer as ts.JsxExpression).expression!.getText(parsed);
+      }
+    }
+    ts.forEachChild(node, visit);
+  }; visit(panel); if (!expression) throw new Error('Missing conversion field ' + field);
+  if (expression.includes('updateConversionDefaults')) f.context.updateConversionDefaults = callback('updateConversionDefaults', f.context);
+  const action = runInNewContext(ts.transpileModule('(' + expression + ')', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, { ...f.context });
+  return { ...f, change: (value = field === 'dithering' ? 'bayer-4x4' : '60') => action({ target: { value } }) };
+}
+describe('palette conversion shared admission', () => {
+  for (const field of ['dithering', 'alphaThreshold'] as const) {
+    it(`${field} refuses incoming palette admission`, () => { const f = conversionFixture(field); f.busy.current = true; f.change(); expect(f.apply).not.toHaveBeenCalled(); });
+    it(`${field} admits one change before controls repaint`, () => { const f = conversionFixture(field); f.change(); f.change(); expect(f.apply).toHaveBeenCalledOnce(); expect(f.busy.current).toBe(true); });
+    it(`${field} holds confirmed admission until source adoption`, async () => { const f = conversionFixture(field); f.change(); f.reply(true); await moveFlush(); expect(f.busy.current).toBe(true); f.change(); expect(f.apply).toHaveBeenCalledOnce(); f.publish(); expect(f.busy.current).toBe(false); });
+    it(`${field} holds source-first admission until its reply`, async () => { const f = conversionFixture(field); f.change(); f.publish(); expect(f.busy.current).toBe(true); f.reply(true); await moveFlush(); expect(f.busy.current).toBe(false); });
+    it.each(['different props', 'newer live revision', 'inactive document', 'unmount'])(`${field} refuses %s source`, condition => { const f = conversionFixture(field); if (condition === 'different props') f.context.paletteDocumentRef.current = structuredClone(f.document); if (condition === 'newer live revision') f.state.snapshot = snapshot({ ...f.document, revision: 5 }); if (condition === 'inactive document') f.state.snapshot = snapshot(createPixelDocument('sprite')); if (condition === 'unmount') f.retire(); f.change(); expect(f.apply).not.toHaveBeenCalled(); });
+    it(`${field} permits only deliberate retry after refusal`, async () => { const f = conversionFixture(field); f.change(); expect(f.busy.current).toBe(true); f.reply(false); await moveFlush(); expect(f.busy.current).toBe(false); f.change(); expect(f.apply).toHaveBeenCalledTimes(2); f.reply(false); await moveFlush(); expect(f.busy.current).toBe(false); });
+    it(`${field} retires completion without writing component state`, async () => { const f = conversionFixture(field); f.change(); f.retire(); f.reply(true); await moveFlush(); expect(f.setPending).toHaveBeenCalledExactlyOnceWith(true); expect(f.busy.current).toBe(false); });
+    it(`${field} preserves every other conversion setting and exact source header`, async () => { const f = conversionFixture(field); if (field === 'dithering') f.document.conversionDefaults.alphaThreshold = 0.77; else f.document.conversionDefaults.dithering = 'floyd-steinberg'; f.change(); expect(f.apply.mock.calls[0]).toEqual([field === 'dithering' ? 'Change pixel conversion' : 'Change alpha threshold', [{ kind: 'pixel.conversion.replace', conversionDefaults: { ...f.document.conversionDefaults, [field]: field === 'dithering' ? 'bayer-4x4' : 0.6 } }], f.document.id, 4]); f.reply(false); await moveFlush(); expect(f.state.pixelIndex).toBe(2); expect(f.state.primaryColor).toBe('#123456'); expect(f.setIndex).not.toHaveBeenCalled(); });
+    it(`${field} leaves an unchanged setting outside admission and history`, () => { const f = conversionFixture(field); f.change(field === 'dithering' ? 'none' : '50'); expect(f.apply).not.toHaveBeenCalled(); expect(f.setPending).not.toHaveBeenCalled(); });
+  }
+});

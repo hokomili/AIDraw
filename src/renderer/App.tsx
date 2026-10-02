@@ -5537,6 +5537,28 @@ function PalettePanel({ document }: { document: PixelDocument }) {
       }
     }
   };
+  const updateConversionDefaults = async (label: string, patch: Partial<PixelDocument["conversionDefaults"]>) => {
+    const live = useEditorStore.getState().snapshot?.activeDocument;
+    if (!paletteMountedRef.current || paletteActionPendingRef.current || paletteDocumentRef.current !== document || live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision) return;
+    if (Object.entries(patch).every(([key, value]) => Object.is(document.conversionDefaults[key as keyof PixelDocument["conversionDefaults"]], value))) return;
+    const signal = paletteSelectionScopeRef.current.signal;
+    let awaitingSource = false;
+    setPaletteActionPending(true);
+    try {
+      const committed = await apply(label, [{ kind: "pixel.conversion.replace", conversionDefaults: { ...document.conversionDefaults, ...patch } }]);
+      if (committed && paletteMountedRef.current && !signal.aborted && paletteDocumentRef.current.revision === document.revision) {
+        paletteAwaitingRevisionRef.current = document.revision;
+        awaitingSource = true;
+      }
+    } catch {
+      if (paletteMountedRef.current && !signal.aborted) notify("Conversion settings could not be confirmed. Check the settings before trying again.", "warning");
+    } finally {
+      if (!awaitingSource) {
+        paletteActionPendingRef.current = false;
+        if (paletteMountedRef.current && !signal.aborted) setPaletteActionPending(false);
+      }
+    }
+  };
   const openNewCycle = () => {
     const fromIndex = Math.max(1, Math.min(index || 1, Math.max(1, document.palette.length - 2)));
     openCycle({ id: createId("cycle"), name: "Cycle " + (document.paletteCycles.length + 1), fromIndex, toIndex: Math.min(document.palette.length - 1, fromIndex + 1), direction: "forward", stepMs: 180 });
@@ -5755,26 +5777,16 @@ function PalettePanel({ document }: { document: PixelDocument }) {
         <div className="section-heading"><span>Named color cycles</span><button ref={addPaletteCycleButtonRef} disabled={document.palette.length < 3} onClick={openNewCycle}>+ Cycle</button></div>
         {document.paletteCycles.length === 0 ? <small>No ranges yet. Cycling preview currently rotates every non-transparent color.</small> : <div className="palette-cycle-list">{document.paletteCycles.map((cycle) => <div className="palette-cycle-row" key={cycle.id}><button className="palette-cycle-main" onClick={() => openCycle(cycle, cycle)}><Repeat2 size={12} /><span><strong>{cycle.name}</strong><small>{cycle.fromIndex}–{cycle.toIndex} · {cycle.direction} · {cycle.stepMs}ms</small></span></button><button title="Delete palette cycle" aria-disabled={paletteActionPending} onClick={(event) => void deletePaletteCycle(cycle.id, event.currentTarget)}><Trash2 size={12} /></button></div>)}</div>}
       </div>
-      <div className="conversion-editor">
+      <div className="conversion-editor" aria-busy={paletteActionPending}>
         <div className="section-heading">
           <span>Image conversion</span>
         </div>
         <label className="field">
           <span>Dithering</span>
           <select
+            aria-disabled={paletteActionPending}
             value={document.conversionDefaults.dithering}
-            onChange={(event) =>
-              void apply("Change pixel conversion", [
-                {
-                  kind: "pixel.conversion.replace",
-                  conversionDefaults: {
-                    ...document.conversionDefaults,
-                    dithering: event.target
-                      .value as PixelDocument["conversionDefaults"]["dithering"],
-                  },
-                },
-              ])
-            }
+            onChange={(event) => void updateConversionDefaults("Change pixel conversion", { dithering: event.target.value as PixelDocument["conversionDefaults"]["dithering"] })}
           >
             <option value="none">None</option>
             <option value="bayer-4x4">Bayer 4×4</option>
@@ -5788,20 +5800,11 @@ function PalettePanel({ document }: { document: PixelDocument }) {
           </span>
           <input
             type="range"
+            aria-disabled={paletteActionPending}
             min="0"
             max="100"
             value={Math.round(document.conversionDefaults.alphaThreshold * 100)}
-            onChange={(event) =>
-              void apply("Change alpha threshold", [
-                {
-                  kind: "pixel.conversion.replace",
-                  conversionDefaults: {
-                    ...document.conversionDefaults,
-                    alphaThreshold: Number(event.target.value) / 100,
-                  },
-                },
-              ])
-            }
+            onChange={(event) => void updateConversionDefaults("Change alpha threshold", { alphaThreshold: Number(event.target.value) / 100 })}
           />
         </label>
         <small>
