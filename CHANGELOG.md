@@ -1,5 +1,7 @@
 # Changelog
 
+Add and Duplicate frame now belong to their selected source frame. Old controls cannot create after or copy a newly selected frame; owned focused creation reaches the new frame after publication. All 65 focused checks, 22 creation browser cases and twelve existing deletion regressions pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-creation-target-and-publication-focus).
+
 Sprite-frame Delete now belongs to its selected frame. Old buttons cannot delete a newly selected frame; an owned focused deletion returns focus to the remaining selected frame, including across a page boundary. All 47 existing focused checks and twelve full-canvas browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-deletion-target-and-focus).
 
 Sprite timeline Move, cel Link/Unlink and palette-override buttons now belong to their selected frame. Retained old actions cannot mutate the next selected frame; same-frame edits retain focus. All 78 existing focused checks and twelve full-canvas browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-mutation-target-scope).

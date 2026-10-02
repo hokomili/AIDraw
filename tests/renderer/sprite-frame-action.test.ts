@@ -59,3 +59,19 @@ describe('sprite frame action completion authority', () => {
     expect(accept()).toBe(false);
   });
 });
+
+
+describe('sprite frame publication focus authority', () => {
+  it.each(['manual selection', 'later edit', 'detach', 'new visit'])('retires delayed focus after %s', async (change) => {
+    const guard = createSpriteFrameActionGuard(() => true); guard.attach();
+    const accepted = guard.begin(); expect(accepted()).toBe(true); expect(accepted()).toBe(false);
+    const owns = guard.captureCurrentAction(); const focus = vi.fn();
+    await Promise.resolve().then(() => { if (owns()) focus(); }); expect(focus).toHaveBeenCalledOnce();
+    const publication = Promise.resolve().then(() => { if (owns()) focus(); });
+    if (change === 'manual selection') guard.supersede();
+    else if (change === 'later edit') guard.begin();
+    else if (change === 'detach') guard.detach();
+    else guard.attach();
+    await publication; expect(focus).toHaveBeenCalledOnce();
+  });
+});

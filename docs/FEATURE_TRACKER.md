@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused frame-creation maintenance passes 61 existing and four new authority checks, 22 full-canvas creation cases and twelve existing deletion regressions. Blank/linked Add and Duplicate retire across source-frame changes; current actions retain data and focus through publication. Native navigation and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-creation-target-and-publication-focus).
+
 Focused sprite-frame deletion maintenance passes 47 existing source/core checks and twelve actual full-canvas cases. Stale actions retire across frame selection; focused deletion follows the selected remaining frame through reply/publication order and paging, while canvas focus remains respected. Native navigation and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-deletion-target-and-focus).
 
 Focused sprite-frame mutation ownership maintenance passes 78 existing source/core checks and twelve actual full-canvas cases. Stale move/link/palette actions retire across frame selection while fresh actions retain selection and focus. Native timeline navigation and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-mutation-target-scope).

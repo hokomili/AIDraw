@@ -440,17 +440,19 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   }, (retire) => observeSpriteFrameActionChoices(useEditorStore, retire)), [document.id, document.activeAssetId, sprite?.id]);
   const [frameEdit, setFrameEdit, frameEditRef] = usePointerState<{ owner: typeof frameActions } | undefined>(undefined);
   const frameEditPending = frameEdit?.owner === frameActions;
-  const frameDeleteFocus = useRef<{ owner: typeof frameActions; source: HTMLButtonElement; timeline: HTMLElement; frameId: string } | undefined>(undefined);
+  const frameSelectionFocus = useRef<{ owner: typeof frameActions; source: HTMLButtonElement; timeline: HTMLElement; frameId: string; revisionLimit: number; ownsAction(): boolean } | undefined>(undefined);
   useLayoutEffect(() => {
-    const request = frameDeleteFocus.current;
-    frameDeleteFocus.current = undefined;
-    if (!request || request.owner !== frameActions || !frameActions.isCurrent() || activeFrameId !== request.frameId
-      || readFrameId() !== request.frameId || !request.timeline.isConnected) return;
+    const request = frameSelectionFocus.current;
+    if (!request) return;
     const dom = request.source.ownerDocument;
-    if (dom.activeElement === request.source || (!request.source.isConnected && dom.activeElement === dom.body)) {
-      request.timeline.querySelector<HTMLButtonElement>('.frame-strip button[aria-current="true"]')?.focus({ preventScroll: true });
-    }
-  }, [frameActions, activeFrameId, readFrameId]);
+    const ownsFocus = dom.activeElement === request.source || (!request.source.isConnected && dom.activeElement === dom.body);
+    const revision = useEditorStore.getState().snapshot?.activeDocument?.revision ?? Infinity;
+    if (request.owner !== frameActions || !request.ownsAction() || frameId !== request.frameId || revision > request.revisionLimit
+      || !request.timeline.isConnected || !ownsFocus) { frameSelectionFocus.current = undefined; return; }
+    if (activeFrameId !== request.frameId || readFrameId() !== request.frameId) return;
+    frameSelectionFocus.current = undefined;
+    request.timeline.querySelector<HTMLButtonElement>('.frame-strip button[aria-current="true"]')?.focus({ preventScroll: true });
+  }, [frameActions, frameId, activeFrameId, readFrameId, document.revision]);
   const [frameTimingOpening, setFrameTimingOpening, frameTimingOpeningRef] = usePointerState<{
     id: string; owner: typeof frameActions; draft: SpriteFrameRangeTimingDraft; initial: SpriteFrameRangeTiming; pending: boolean;
   } | undefined>(undefined);
@@ -2162,8 +2164,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     } };
   };
 
-  const addFrame = async (linked: boolean) => {
+  const addFrame = async (linked: boolean, button?: HTMLButtonElement) => {
     if (!sprite) return;
+    const hadFocus = button?.ownerDocument.activeElement === button;
+    const timeline = button?.closest<HTMLElement>('.timeline');
     const request = beginFrameEdit();
     if (!request) return;
     try {
@@ -2178,17 +2182,25 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           createdBy: HUMAN_ACTOR.id, layerId, frameId: newFrameId, chunks: {}, linkedToCelId: linked ? source?.id : undefined,
         };
       });
-      if (await apply(linked ? 'Add linked frame' : 'Add frame', [{ kind: 'pixel.frame.add', spriteId: sprite.id, frame, cels, index: sprite.frameIds.indexOf(activeFrameId!) + 1, expectedRevision: sprite.revision }]) && request.acceptSelection()) setFrameId(newFrameId);
+      if (await apply(linked ? 'Add linked frame' : 'Add frame', [{ kind: 'pixel.frame.add', spriteId: sprite.id, frame, cels, index: sprite.frameIds.indexOf(activeFrameId!) + 1, expectedRevision: sprite.revision }]) && request.acceptSelection()) {
+        if (button && hadFocus && timeline) frameSelectionFocus.current = { owner: frameActions, source: button, timeline, frameId: newFrameId, revisionLimit: document.revision + 1, ownsAction: frameActions.captureCurrentAction() };
+        setFrameId(newFrameId);
+      }
     } finally { request.complete(); }
   };
 
-  const duplicateFrame = async () => {
+  const duplicateFrame = async (button?: HTMLButtonElement) => {
     if (!sprite || !activeFrameId) return;
+    const hadFocus = button?.ownerDocument.activeElement === button;
+    const timeline = button?.closest<HTMLElement>('.timeline');
     const request = beginFrameEdit();
     if (!request) return;
     try {
       const duplicate = duplicatePixelFrame(sprite, activeFrameId, { actorId: HUMAN_ACTOR.id, timestamp: nowIso() });
-      if (await apply('Duplicate frame', [{ kind: 'pixel.frame.add', spriteId: sprite.id, ...duplicate, expectedRevision: sprite.revision }]) && request.acceptSelection()) setFrameId(duplicate.frame.id);
+      if (await apply('Duplicate frame', [{ kind: 'pixel.frame.add', spriteId: sprite.id, ...duplicate, expectedRevision: sprite.revision }]) && request.acceptSelection()) {
+        if (button && hadFocus && timeline) frameSelectionFocus.current = { owner: frameActions, source: button, timeline, frameId: duplicate.frame.id, revisionLimit: document.revision + 1, ownsAction: frameActions.captureCurrentAction() };
+        setFrameId(duplicate.frame.id);
+      }
     } finally { request.complete(); }
   };
 
@@ -2201,7 +2213,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     try {
       const index = sprite.frameIds.indexOf(activeFrameId); const nextFrame = sprite.frameIds[index + 1] ?? sprite.frameIds[index - 1];
       if (await apply('Delete frame', [{ kind: 'pixel.frame.delete', spriteId: sprite.id, frameId: activeFrameId, expectedRevision: sprite.revision }]) && request.acceptSelection()) {
-        if (button && hadFocus && timeline) frameDeleteFocus.current = { owner: frameActions, source: button, timeline, frameId: nextFrame };
+        if (button && hadFocus && timeline) frameSelectionFocus.current = { owner: frameActions, source: button, timeline, frameId: nextFrame, revisionLimit: document.revision + 1, ownsAction: frameActions.captureCurrentAction() };
         setFrameId(nextFrame);
       }
     } finally { request.complete(); }
@@ -2637,7 +2649,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           <div className="timeline-frame-actions" aria-busy={frameEditPending || undefined}>
             <button key={JSON.stringify([document.id, sprite.id, activeFrameId, 'move-left'])} aria-label="Move active frame left" aria-disabled={frameEditPending || sprite.frameIds.indexOf(activeFrameId ?? '') <= 0} onClick={() => void moveFrame(-1)} title="Move active frame left"><ArrowLeft size={12} /></button>
             <button key={JSON.stringify([document.id, sprite.id, activeFrameId, 'move-right'])} aria-label="Move active frame right" aria-disabled={frameEditPending || sprite.frameIds.indexOf(activeFrameId ?? '') >= sprite.frameIds.length - 1} onClick={() => void moveFrame(1)} title="Move active frame right"><ArrowRight size={12} /></button>
-            <button aria-label="Duplicate active frame" aria-disabled={frameEditPending || undefined} aria-busy={frameEditPending || undefined} onClick={() => void duplicateFrame()} title={frameEditPending ? 'Waiting for frame edit' : 'Duplicate active frame'}><Copy size={12} /></button>
+            <button key={JSON.stringify([document.id, sprite.id, activeFrameId, 'duplicate'])} aria-label="Duplicate active frame" aria-disabled={frameEditPending || undefined} aria-busy={frameEditPending || undefined} onClick={(event) => void duplicateFrame(event.currentTarget)} title={frameEditPending ? 'Waiting for frame edit' : 'Duplicate active frame'}><Copy size={12} /></button>
             <button key={JSON.stringify([document.id, sprite.id, activeFrameId, 'cel-link'])} aria-label={activeFrameLinked ? 'Unlink active frame cels' : 'Link active frame cels to previous frame'} aria-disabled={frameEditPending || undefined} disabled={Boolean(frameCelLinkBlocked)} className={activeFrameLinked ? 'is-active' : ''} onClick={() => void toggleCelLink()} title={frameCelLinkBlocked ?? (activeFrameLinked ? 'Unlink active frame cels' : 'Link active frame cels to previous frame')}>{activeFrameLinked ? <Unlink2 size={12} /> : <Link2 size={12} />}</button>
             <button ref={exposureGridToggleRef} aria-label="Toggle cel exposure grid" aria-expanded={exposureGridOpen} className={exposureGridOpen ? 'is-active' : ''} onClick={() => { setExposureGridOpen((open) => !open); setOnionSettingsOpen(false); }} title="Open layer-by-frame cel exposure grid"><Table2 size={12} /></button>
             <button key={JSON.stringify([document.id, sprite.id, activeFrameId, 'palette-override'])} aria-label={activePaletteOverride ? 'Use document palette' : 'Create per-frame palette override'} aria-disabled={frameEditPending || undefined} aria-pressed={Boolean(activePaletteOverride)} className={activePaletteOverride ? 'is-active' : ''} onClick={() => void togglePaletteOverride()} title={activePaletteOverride ? 'Use document palette' : 'Create per-frame palette override'}><Palette size={12} /></button>
@@ -2655,7 +2667,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
             memberships={animationTagMemberships}
             onSelect={selectFrame}
             onEditProperties={(id) => { const frame = sprite.frames[id]; if (frame) { selectFrame(id); updateTimeline({ propertiesDraft: { frameId: id, frameRevision: frame.revision, durationMs: frame.durationMs, name: frame.name } }); } }}
-            onAdd={(linked) => void addFrame(linked)}
+            onAdd={(linked, button) => void addFrame(linked, button)}
           />
         </section>
       )}

@@ -30,6 +30,10 @@ export function createSpriteFrameActionGuard(isCurrentScope: () => boolean, obse
     detach() { attached = false; observerOwner = undefined; epoch += 1; unsubscribe?.(); unsubscribe = undefined; },
     isCurrent() { return attached && isCurrentScope(); },
     supersede() { epoch += 1; },
+    captureCurrentAction() {
+      const captured = epoch;
+      return () => attached && captured === epoch && isCurrentScope();
+    },
     begin() {
       const captured = ++epoch;
       let consumed = false;

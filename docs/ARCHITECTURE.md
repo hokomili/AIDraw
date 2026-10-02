@@ -1,5 +1,7 @@
 # Architecture
 
+PixelCanvas keys Duplicate by document/sprite/frame/action; SpriteFrameStrip keys Add by selected frame and supplies its source button to the caller. A current-action predicate and revision bound keep publication focus owned while the new frame is absent from the snapshot. Later actions, visits or focus retire it. Existing deletion uses the same guarded focus request. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-creation-target-and-publication-focus).
+
 PixelCanvas keys Delete by document/sprite/frame/action IDs. An owned confirmed focused deletion records a selection-focus request; layout focuses the current frame-strip button only while the initiating button or its removal still owns focus. Canvas focus stays with later or unfocused commands. Existing transaction/selection authority remains. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-deletion-target-and-focus).
 
 PixelCanvas keys its four frame Move, cel-link and palette-override buttons by document/sprite/frame/action IDs. Frame selection retires these mutation controls; same-frame revisions and their own edits retain them. Existing timeline/source/pending guards and compact operations remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-mutation-target-scope).
