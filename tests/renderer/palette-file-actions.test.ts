@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
+import { createPixelDocument } from '@aidraw/core';
 import { describe, expect, it, vi } from 'vitest';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'); const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -12,7 +13,9 @@ function callback(name: string, context: Record<string, unknown>) {
 }
 function fixture() {
   let resolve!: (value: any) => void; let reject!: (error: Error) => void; const pending = new Promise((done, fail) => { resolve = done; reject = fail; }); const request = vi.fn(() => pending);
-  const context: Record<string, any> = { document: { id: 'doc' }, paletteImportMode: 'append-unique', window: { aidraw: { importPalette: request, exportPalette: request } }, notify: vi.fn(), paletteFilePendingRef: { current: false }, paletteMountedRef: { current: true }, setPaletteFilePending: vi.fn(), setPaletteImportMode: vi.fn(), useEditorStore: { getState: () => ({ snapshot: { activeDocument: { id: 'doc' } } }) } };
+  const document = createPixelDocument('sprite'); document.id = 'doc';
+  const context: Record<string, any> = { document, paletteDocumentRef: { current: document }, paletteActionPendingRef: { current: false }, paletteImportModeRef: { current: 'append-unique' }, paletteImportMode: 'append-unique', window: { aidraw: { importPalette: request, exportPalette: request } }, notify: vi.fn(), paletteFilePendingRef: { current: false }, paletteMountedRef: { current: true }, setPaletteFilePending: vi.fn(), setPaletteImportMode: vi.fn(), useEditorStore: { getState: () => ({ snapshot: { activeDocument: document } }) } };
+  context.setPaletteImportMode.mockImplementation((mode: string) => { context.paletteImportModeRef.current = mode; });
   context.paletteFileIsCurrent = callback('paletteFileIsCurrent', context); context.runPaletteFileAction = callback('runPaletteFileAction', context);
   return { context, request, resolve, reject, import: callback('importPalette', context)!, export: callback('exportPalette', context)! };
 }
@@ -39,4 +42,13 @@ describe('palette file-action ownership', () => {
     const f = fixture(); const pending = f.import(); f.resolve({ imported: false, cancelled: true }); await pending; expect(f.context.notify).not.toHaveBeenCalled();
     f.request.mockResolvedValueOnce({ ...imported, warnings: ['GPL omits transparency'] }); await f.export('gpl'); expect(f.context.notify).toHaveBeenCalledWith(expect.stringContaining('GPL omits transparency'), 'warning');
   });
+});
+
+
+describe('palette import incoming admission', () => {
+  it('does not invoke native import while a palette action owns admission', async () => { const f = fixture(); f.context.paletteActionPendingRef.current = true; const pending = f.import(); f.resolve({ imported: false }); await pending; expect(f.request).not.toHaveBeenCalled(); expect(f.context.setPaletteFilePending).not.toHaveBeenCalled(); });
+  it.each(['different props', 'newer live revision', 'inactive document', 'unmount'])('does not invoke native import with %s source', async condition => { const f = fixture(); if (condition === 'different props') f.context.paletteDocumentRef.current = structuredClone(f.context.document); if (condition === 'newer live revision') f.context.useEditorStore.getState = () => ({ snapshot: { activeDocument: { ...f.context.document, revision: 1 } } }); if (condition === 'inactive document') f.context.useEditorStore.getState = () => ({ snapshot: { activeDocument: createPixelDocument('sprite') } }); if (condition === 'unmount') f.context.paletteMountedRef.current = false; const pending = f.import(); f.resolve({ imported: false }); await pending; expect(f.request).not.toHaveBeenCalled(); });
+  it('uses the mode chosen before the next renderer paint', async () => { const f = fixture(); callback('choosePaletteImportMode', f.context)!('replace-slots'); const pending = f.import(); expect(f.request).toHaveBeenCalledWith('doc', 'replace-slots'); f.resolve({ imported: false }); await pending; });
+  it('permits local mode choice while incoming admission is held and submits it after release', async () => { const f = fixture(); f.context.paletteActionPendingRef.current = true; callback('choosePaletteImportMode', f.context)!('replace-slots'); const blocked = f.import(); f.resolve({ imported: false }); await blocked; expect(f.request).not.toHaveBeenCalled(); f.context.paletteActionPendingRef.current = false; f.request.mockResolvedValueOnce({ imported: false }); await f.import(); expect(f.request).toHaveBeenCalledExactlyOnceWith('doc', 'replace-slots'); });
+  it('keeps read-only export available during a palette action', async () => { const f = fixture(); f.context.paletteActionPendingRef.current = true; const pending = f.export('json'); expect(f.request).toHaveBeenCalledWith('doc', 'json'); f.resolve({ exported: false }); await pending; expect(f.context.notify).not.toHaveBeenCalled(); });
 });

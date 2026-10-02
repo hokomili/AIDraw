@@ -5481,7 +5481,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
     setCycleDraft({ ...cycleDraftRef.current, ...patch });
     setCycleActionError(undefined);
   };
-  const [paletteImportMode, setPaletteImportMode] = useState<PaletteImportMode>("replace-slots");
+  const [paletteImportMode, setPaletteImportMode, paletteImportModeRef] = usePointerState<PaletteImportMode>("replace-slots");
   const paletteFilePendingRef = useRef(false);
   const [paletteFilePending, setPaletteFilePending] = useState(false);
   const paletteFileIsCurrent = () => paletteMountedRef.current && useEditorStore.getState().snapshot?.activeDocument?.id === document.id;
@@ -5724,15 +5724,19 @@ function PalettePanel({ document }: { document: PixelDocument }) {
       }
     }
   };
-  const importPalette = () => runPaletteFileAction("import", async () => {
-    const mode = paletteImportMode;
-    const result = await window.aidraw.importPalette(document.id, mode);
-    if (!result.imported || !paletteFileIsCurrent()) return;
-    const summary = mode === "append-unique"
-      ? `Added ${result.added} color${result.added === 1 ? "" : "s"}${result.skipped ? `; skipped ${result.skipped}` : ""}.`
-      : `Updated ${result.updated} palette slot${result.updated === 1 ? "" : "s"}${result.added ? ` and added ${result.added}` : ""}.`;
-    notify(`${summary}${result.warnings.length ? ` ${result.warnings.join(" ")}` : ""}`, result.warnings.length ? "warning" : "success");
-  });
+  const importPalette = () => {
+    const live = useEditorStore.getState().snapshot?.activeDocument;
+    if (!paletteMountedRef.current || paletteActionPendingRef.current || paletteDocumentRef.current !== document || live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision) return;
+    return runPaletteFileAction("import", async () => {
+      const mode = paletteImportModeRef.current;
+      const result = await window.aidraw.importPalette(document.id, mode);
+      if (!result.imported || !paletteFileIsCurrent()) return;
+      const summary = mode === "append-unique"
+        ? `Added ${result.added} color${result.added === 1 ? "" : "s"}${result.skipped ? `; skipped ${result.skipped}` : ""}.`
+        : `Updated ${result.updated} palette slot${result.updated === 1 ? "" : "s"}${result.added ? ` and added ${result.added}` : ""}.`;
+      notify(`${summary}${result.warnings.length ? ` ${result.warnings.join(" ")}` : ""}`, result.warnings.length ? "warning" : "success");
+    });
+  };
   const exportPalette = (format: "json" | "gpl") => runPaletteFileAction("export", async () => {
     const result = await window.aidraw.exportPalette(document.id, format);
     if (result.exported && paletteFileIsCurrent()) notify(`Exported palette to ${result.filePath}.${result.warnings.length ? ` ${result.warnings.join(" ")}` : ""}`, result.warnings.length ? "warning" : "success");

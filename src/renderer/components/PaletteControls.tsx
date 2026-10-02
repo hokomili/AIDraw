@@ -122,9 +122,9 @@ export function PaletteControls({
 }: PaletteControlsProps) {
   const selectedIndex = paletteSelectionIndex(storedIndex, palette.length);
   const active = useRef(true);
-  const navigation = useRef({ selectedIndex, length: palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, onReplacementChange, onColorChange, selectedUsage, hasCustomOverride, actionPending });
+  const navigation = useRef({ selectedIndex, length: palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, onReplacementChange, onColorChange, onImport, filePending, selectedUsage, hasCustomOverride, actionPending });
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
-  useLayoutEffect(() => { navigation.current = { selectedIndex, length: palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, onReplacementChange, onColorChange, selectedUsage, hasCustomOverride, actionPending }; }, [selectedIndex, palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, onReplacementChange, onColorChange, selectedUsage, hasCustomOverride, actionPending]);
+  useLayoutEffect(() => { navigation.current = { selectedIndex, length: palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, onReplacementChange, onColorChange, onImport, filePending, selectedUsage, hasCustomOverride, actionPending }; }, [selectedIndex, palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, onReplacementChange, onColorChange, onImport, filePending, selectedUsage, hasCustomOverride, actionPending]);
   const navigate = (direction: -1 | 1) => {
     const current = navigation.current;
     if (!active.current || (direction === -1 ? current.selectedIndex <= 1 : current.selectedIndex >= current.length - 1)) return;
@@ -154,6 +154,11 @@ export function PaletteControls({
     const current = navigation.current;
     if (!active.current || current.actionPending || current.selectedIndex <= 0 || current.length <= 1 || !Number.isInteger(value) || value < 0 || value >= current.length || value === current.selectedIndex) return;
     current.onReplacementChange(value);
+  };
+  const importCurrentPalette = () => {
+    const current = navigation.current;
+    if (!active.current || current.actionPending || current.filePending) return;
+    current.onImport();
   };
   const changeColor = (color: string) => {
     const current = navigation.current;
@@ -222,7 +227,7 @@ export function PaletteControls({
             <option value="append-unique">Append unique colors</option>
           </select>
         </label>
-        <button type="button" aria-disabled={filePending} onClick={onImport} title="Import AIDraw JSON or GIMP GPL palette" aria-label="Import AIDraw JSON or GIMP GPL palette"><Upload /><span>Import</span></button>
+        <button type="button" aria-disabled={filePending || actionPending} onClick={importCurrentPalette} title="Import AIDraw JSON or GIMP GPL palette" aria-label="Import AIDraw JSON or GIMP GPL palette"><Upload /><span>Import</span></button>
         <button type="button" aria-disabled={filePending} onClick={onExportJson} title="Export portable AIDraw palette JSON" aria-label="Export portable AIDraw palette JSON"><Download /><span>JSON</span></button>
         <button type="button" aria-disabled={filePending} onClick={onExportGpl} title="Export GIMP palette; transparent index 0 is omitted" aria-label="Export GIMP GPL palette; transparent index 0 is omitted"><Download /><span>GPL</span></button>
       </div>

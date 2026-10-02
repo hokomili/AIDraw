@@ -1,5 +1,7 @@
 # Changelog
 
+Palette Import now waits for pending palette and conversion edits, rejects stale source callbacks, and submits the current local import mode. Import remains keyboard reachable while unavailable; mode preview and read-only export remain available during incoming edits. All 310 focused source checks (13 new) and 24 controlled palette-panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-import-pending-admission).
+
 Dithering and alpha threshold now share pending admission with palette edits and retain confirmed success through source adoption. Their controls remain reachable while unavailable, unchanged renderer settings skip dispatch, and deliberate edits preserve the other setting. All 282 focused source checks (24 new) and 36 actual palette-panel/renderer browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-conversion-pending-admission).
 
 Confirmed cycle deletion now returns removed-row keyboard focus to the neighboring cycle or + Cycle when the list empties. Recovery waits for both the reply and matching adopted rows, and later focus/paint choices retire it. All 258 focused source checks (38 new) and 32 actual palette-panel/renderer browser cases pass; CSS and canonical removal remain. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-removal-focus).
