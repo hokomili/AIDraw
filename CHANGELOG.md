@@ -1,5 +1,7 @@
 # Changelog
 
+The collision point editor now shares tileset pending state, guarding coordinate, topology, Reset and navigation actions while retaining drafts. Its point-number field stays focusable and readonly during drafts or requests. All 244 focused source checks (10 new) and 24 controlled panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-point-shared-admission).
+
 The tile collision canvas now receives shared pending state, guards new input and retires uncommitted gestures or delayed point edits. Already dispatched commits retain their lock until the reply. All 198 focused source checks (8 new) and 16 controlled panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-canvas-shared-admission).
 
 Collision type selectors now share structural pending state and stay focusable with guarded ARIA availability. The shared selector checks current committed protection/pending and mount state before valid or invalid conversion callbacks. All 169 focused source checks (8 new) and 16 controlled panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-type-current-availability).

@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused collision point maintenance passes 244 source checks (10 new) and 24 actual panel browser cases. Incoming coordinate/topology/navigation guards, retained draft/refusal, point-number focus and confirmed insertion follow-up cover atlas/collection surfaces. Map-layer protection/inspection remains separate source evidence. Existing native/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-point-shared-admission).
+
 Focused collision canvas maintenance passes 198 source checks (8 new) and 16 actual panel browser cases. Incoming admission, active gesture retirement, delayed lock delivery and dispatched commit ownership cover atlas/collection surfaces. Delayed point insertion/deletion remains separately modeled source evidence. Existing native/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-canvas-shared-admission).
 
 Focused collision type maintenance passes 169 source checks (8 new) and 16 actual panel browser cases. Current availability, unmount, exact valid conversion, invalid guidance, atlas/collection incoming/owned requests and refusal/retry retain their separate scopes. Existing feature and native/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-type-current-availability).

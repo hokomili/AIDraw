@@ -5325,6 +5325,7 @@ function TilesetPanel({
       </CollisionShapeManager>
       {selectedCollisions.length > 1 && <small className="collision-selection-note">Drag the highlighted shapes together, or select exactly one collision to edit its points and custom properties.</small>}
       {selectedCollision && (selectedCollision.type === "polygon" || selectedCollision.type === "polyline") && <CollisionPointEditor
+        pending={tilesetActionPending}
         key={JSON.stringify([document.id, tileset.id, effectiveSelectedTileId, selectedCollision.id, "points"])}
         sourceKey={JSON.stringify([document.id, document.revision, tileset.id, tileset.revision, effectiveSelectedTileId, selectedCollision.id])}
         shape={selectedCollision}

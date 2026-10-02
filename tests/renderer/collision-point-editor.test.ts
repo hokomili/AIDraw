@@ -30,7 +30,7 @@ function fixture(type: 'polygon' | 'polyline' = 'polygon', kind: 'collision' | '
   const shape: core.CollisionShape = { id: 'shape', type, x: 10, y: -5, points: [{ x: 0.5, y: -2.25 }, { x: 8, y: 0 }, { x: 8, y: 8 }, { x: 0, y: 8 }], properties: { solid: true } };
   let resolve!: (result: boolean) => void; let reject!: (error: Error) => void;
   const onChange = vi.fn<Commit>(() => new Promise((done, fail) => { resolve = done; reject = fail; }));
-  const props = { shape, sourceKey: 'revision-0/tile-1/shape', onChange, kind, disabled: false };
+  const props = { shape, sourceKey: 'revision-0/tile-1/shape', onChange, kind, disabled: false, pending: undefined as boolean | undefined };
   const render = () => {
     hooks.cursor = 0; const elements = descendants(CollisionPointEditor(props));
     const status = elements.find((entry) => entry.props.role === 'status')?.props.children;
@@ -152,7 +152,7 @@ const parsed = ts.createSourceFile('App.tsx', app, ts.ScriptTarget.Latest, true,
 const panel = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'TilesetPanel')!;
 const actions = new Map<string, string>();
 const visit = (node: ts.Node) => {
-  if (ts.isVariableDeclaration(node) && ['updateTile', 'replace'].includes(node.name.getText(parsed))) actions.set(node.name.getText(parsed), node.initializer!.getText(parsed));
+  if (ts.isVariableDeclaration(node) && ['updateTile', 'replace', 'runTilesetAction'].includes(node.name.getText(parsed))) actions.set(node.name.getText(parsed), node.initializer!.getText(parsed));
   if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(parsed) === 'CollisionPointEditor') {
     const attr = node.attributes.properties.find((entry) => ts.isJsxAttribute(entry) && entry.name.getText(parsed) === 'onChange') as ts.JsxAttribute;
     actions.set('onChange', (attr.initializer as ts.JsxExpression).expression!.getText(parsed));
@@ -172,14 +172,14 @@ describe('collision point canonical callback', () => {
     const neighbor = { ...f.shape, id: 'neighbor', properties: { exact: 'kept' } };
     tileset.tiles = { 0: { id: 0, sourceX: 0, sourceY: 0, ...(collection ? { imageAssetId: spriteId } : {}), probability: 0.25, animation: [{ tileId: 0, durationMs: 123 }], collisions: [neighbor, f.shape], properties: { tile: true } },
       3: { id: 3, sourceX: 0, sourceY: 0, ...(collection ? { imageAssetId: spriteId } : {}), probability: 1, animation: [], collisions: [neighbor], properties: {} } };
-    document.assetIds.push(tileset.id); document.pixelAssets[tileset.id] = tileset; core.migrateDocument(document);
-    let live = document; let result: ReturnType<typeof core.applyTransaction> | undefined;
+    document.assetIds.push(tileset.id); document.pixelAssets[tileset.id] = tileset; document.activeAssetId = tileset.id; core.migrateDocument(document);
+    let live = document; let result: ReturnType<typeof core.applyTransaction> | undefined; const listeners = new Set<() => void>();
     const apply = vi.fn(async (label: string, operations: core.CanvasOperation[], documentId: string, expectedDocumentRevision?: number) => {
       const transaction = core.CanvasTransactionSchema.parse({ id: core.createId('tx'), clientOperationId: core.createId('op'), documentId, expectedDocumentRevision, actor: core.HUMAN_ACTOR, label, createdAt: core.nowIso(), operations });
-      result = core.applyTransaction(live, transaction); live = result.document as core.PixelDocument; core.migrateDocument(live); return true;
+      result = core.applyTransaction(live, transaction); live = result.document as core.PixelDocument; core.migrateDocument(live); listeners.forEach(listener => listener()); return true;
     });
-    const context: Record<string, unknown> = { imageCollection: collection, tileset, document, selectedTile: tileset.tiles[0], effectiveSelectedTileId: 0, structuredClone, apply, tilesetTileMetadataReplacementOperation, replaceImageCollectionTileMetadata, imageCollectionAuthoringGuardError, imageCollectionSourceDependencyGuards, useEditorStore: { getState: () => ({ snapshot: { activeDocument: live } }) }, notify: vi.fn() };
-    context.replace = bindAction('replace', context); context.updateTile = bindAction('updateTile', context); f.props.onChange = bindAction('onChange', context);
+    const context: Record<string, unknown> = { imageCollection: collection, tileset, document, selectedTile: tileset.tiles[0], effectiveSelectedTileId: 0, structuredClone, apply, tilesetTileMetadataReplacementOperation, replaceImageCollectionTileMetadata, imageCollectionAuthoringGuardError, imageCollectionSourceDependencyGuards, tilesetActionLifetime: { current: { mounted: true, pending: false, choice: 0, retire: undefined } }, setTilesetActionPending: vi.fn(), useEditorStore: { getState: () => ({ snapshot: { activeDocument: live }, selectedTool: 'select' }), subscribe: (listener: () => void) => { listeners.add(listener); return () => listeners.delete(listener); } }, notify: vi.fn() };
+    context.runTilesetAction = bindAction('runTilesetAction', context); context.replace = bindAction('replace', context); context.updateTile = bindAction('updateTile', context); f.props.onChange = bindAction('onChange', context);
     const before = structuredClone(document);
     if (mode.endsWith('coordinates')) { f.render().inputs[0].onChange({ currentTarget: { value: '-1.125' } }); f.render().inputs[1].onChange({ currentTarget: { value: '2.75' } }); f.render().keyboard(key('Enter')); }
     else f.render().button(mode.endsWith('insert') ? 'Insert point after' : 'Delete point').onClick();
@@ -250,5 +250,41 @@ describe('map object point canonical callback', () => {
     if (condition === 'document identity') replacement.id = 'replacement';
     f.setLive(replacement); const before = structuredClone(replacement); f.render().inputs[0].onChange({ currentTarget: { value: '99' } }); f.render().keyboard(key('Enter')); await settle();
     expect(f.live()).toEqual(before); expect(f.result()).toBeUndefined(); expect(f.render().inputs[0].value).toBe('99'); expect(f.render().error).toBeDefined();
+  });
+});
+
+
+describe('collision point shared admission', () => {
+  it('presents incoming pending as readonly coordinates and guarded focusable ordinal/navigation', () => {
+    const f = fixture(); f.props.pending = true; const view = f.render();
+    expect(view.elements[0].props['aria-busy']).toBe(true); expect(view.inputs.every(input => input.readOnly)).toBe(true); expect(view.number.disabled).not.toBe(true); expect(view.number.pending).toBe(true); expect(view.button('Next')['aria-disabled']).toBe(true);
+  });
+  it('guards old X/Y changes before creating a draft while incoming work is pending', () => {
+    const f = fixture(); const old = f.render(); f.props.pending = true; f.render(); old.inputs[0].onChange({ currentTarget: { value: '3' } }); old.inputs[1].onChange({ currentTarget: { value: '4' } });
+    expect(f.render().inputs.map(input => input.value)).toEqual([0.5, -2.25]); expect(f.onChange).not.toHaveBeenCalled(); expect(f.render().error).toBeUndefined();
+  });
+  it('guards old Apply/Enter with an existing draft and retains both exact strings', async () => {
+    const f = fixture(); f.render().inputs[0].onChange({ currentTarget: { value: '03.5' } }); f.render().inputs[1].onChange({ currentTarget: { value: '-4.25' } }); const old = f.render(); f.props.pending = true; f.render(); old.button('Apply coordinates').onClick(); old.keyboard(key('Enter')); await settle();
+    expect(f.onChange).not.toHaveBeenCalled(); expect(f.render().inputs.map(input => input.value)).toEqual(['03.5', '-4.25']); expect(f.render().error).toBeUndefined();
+  });
+  it('guards old Reset/Escape without discarding an existing draft', () => {
+    const f = fixture(); f.render().inputs[0].onChange({ currentTarget: { value: '03.5' } }); const old = f.render(); f.props.pending = true; f.render(); old.button('Reset coordinates').onClick(); old.keyboard(key('Escape'));
+    expect(f.render().inputs[0].value).toBe('03.5'); expect(f.onChange).not.toHaveBeenCalled();
+  });
+  it('guards old Next and ordinal callbacks while incoming work is pending', () => {
+    const f = fixture(); const old = f.render(); f.props.pending = true; f.render(); old.button('Next').onClick(); expect(old.number.onCommit(4)).toBe(false); expect(f.render().number.value).toBe(1); expect(f.onChange).not.toHaveBeenCalled();
+  });
+  it.each(['Insert point after', 'Delete point'])('guards an old %s callback before topology submission', label => {
+    const f = fixture(); const old = f.render(); f.props.pending = true; f.render(); old.button(label).onClick(); expect(f.onChange).not.toHaveBeenCalled(); expect(f.render().error).toBeUndefined(); expect(f.props.shape).toEqual(f.shape);
+  });
+  it('keeps the ordinal keyboard stop guarded while its own coordinate request is held', () => {
+    const f = fixture(); f.render().inputs[0].onChange({ currentTarget: { value: '3.5' } }); f.render().keyboard(key('Enter')); const held = f.render(); expect(held.number.disabled).not.toBe(true); expect(held.number.pending).toBe(true); expect(held.number.onCommit(2)).toBe(false); expect(f.onChange).toHaveBeenCalledOnce(); f.resolve(false);
+  });
+  it('retains the original same-source draft callback after incoming pending releases', async () => {
+    const f = fixture(); f.render().inputs[0].onChange({ currentTarget: { value: '03.5' } }); const replacement = vi.fn<Commit>(async () => true); f.props.pending = true; f.props.onChange = replacement; f.render(); f.props.pending = false; f.render().keyboard(key('Enter'));
+    expect(replacement).not.toHaveBeenCalled(); expect(f.onChange).toHaveBeenCalledExactlyOnceWith({ ...f.shape, points: [{ x: 3.5, y: -2.25 }, ...f.shape.points!.slice(1)] }, 'Edit collision point coordinates'); f.resolve(false); await settle(); expect(f.render().inputs[0].value).toBe('03.5');
+  });
+  it('retains its dispatched insert confirmation and follow-up through shared pending', async () => {
+    const f = fixture(); f.render().button('Insert point after').onClick(); const next = f.onChange.mock.calls[0][0]; f.props.pending = true; f.props.shape = next; f.props.sourceKey = 'revision-1'; f.render(); f.resolve(true); await settle(); expect(f.render().number.value).toBe(2); expect(f.onChange).toHaveBeenCalledExactlyOnceWith({ ...f.shape, points: [f.shape.points![0], { x: 4, y: -1 }, ...f.shape.points!.slice(1)] }, 'Insert collision point');
   });
 });
