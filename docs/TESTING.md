@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Wang tile scope records two genuine browser failures and two same-tile controls at d50faa9. All four final browser cases and 195 existing source/core checks pass. Ninety-six matching selector pairs retain all 192 dimensions and 192 equal-availability styles. Qualified browser inputs and CSS are unchanged before/after. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-signature-tile-control-scope).
+
 Foreground color scope records seven genuine browser failures and three same-owner controls at 3b8b05a. All ten final browser cases and 41 existing source/service checks pass. Thirty matching input pairs retain all 60 dimensions and 60 equal-availability styles. Qualified browser inputs and CSS are unchanged before/after. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#foreground-color-control-scope).
 
 Indexed-palette color scope records four genuine navigation failures and two same-entry controls against frozen ddd8818. All six qualified final browser cases and 186 existing source checks pass. Eighteen matching input pairs retain 36 dimensions and 28 equal-availability styles; eight intentional comparisons remain separate. Two impossible mid-palette ID-replacement fixture setups are preserved as diagnostics, excluded from product findings. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#indexed-palette-color-control-scope).

@@ -1,5 +1,7 @@
 # Changelog
 
+Wang signature selectors now belong to their tile and slot. Tile selection retires old controls; same-tile color-name updates retain them. All 195 existing focused source/core checks and four full-panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-signature-tile-control-scope).
+
 The foreground chooser now belongs to its actual document/frame palette entry and index. Target changes retire old inputs; sprite/atlas aliases and illustration's global RGB brush behavior stay intact. All 41 existing focused source/service checks and ten full-toolbar browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#foreground-color-control-scope).
 
 The indexed-palette color input now belongs to the selected entry ID and index. Previous/Next selection retires the old input; same-entry name and color updates keep it. All 186 existing focused source checks and six full-panel browser cases pass, with native color-picker acceptance deferred. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#indexed-palette-color-control-scope).

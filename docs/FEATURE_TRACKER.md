@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused Wang selector maintenance passes 195 existing source/core checks and four actual TilesetPanel browser cases. Atlas and image-collection tile changes retire captured slot controls, while same-tile color-name updates retain exact signatures. Existing native-select and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-signature-tile-control-scope).
+
 Focused foreground input maintenance passes 41 existing source/service checks and ten actual ContextBar browser cases. Document/index/frame/override and pixel/illustration transitions retire old inputs, while alias, same-owner metadata and global illustration controls retain behavior. Existing native-picker and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#foreground-color-control-scope).
 
 Focused indexed-palette input maintenance passes 186 existing source checks and six full-panel browser cases. Sprite/tilemap Previous/Next selection retires captured color inputs; same-entry renaming and exact transparent/partial-alpha edits retain unrelated content. Existing native-picker and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#indexed-palette-color-control-scope).

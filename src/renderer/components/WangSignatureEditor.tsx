@@ -37,7 +37,7 @@ export function WangSignatureFields({ tileId, wangId, colors, onChange, pending 
       {WANG_SIGNATURE_SLOTS.map((slot) => {
         const selection = selectedColors[slot.index];
         return (
-          <label className={`wang-signature-slot is-${slot.kind}`} key={slot.index}>
+          <label className={`wang-signature-slot is-${slot.kind}`} key={JSON.stringify([tileId, slot.index])}>
             <span className="wang-signature-slot-heading">
               <strong>{slot.index + 1}. {slot.label}</strong>
               <em>{slot.kind === "edge" ? "Edge" : "Corner"}</em>

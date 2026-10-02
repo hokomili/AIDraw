@@ -1,5 +1,7 @@
 # Architecture
 
+WangSignatureFields keys each selector row by tile ID and slot ordinal. The existing document/tileset/terrain-set parent key supplies the enclosing owner. Tile changes retire captured controls; same-tile revisions retain them. Signature operations, labels, captured revision headers and the shared tileset action lifetime remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-signature-tile-control-scope).
+
 ForegroundColorInput keys pixel inputs by document, document/frame palette owner, entry ID and normalized index. Frame owners use the resolved sprite/frame, retaining a sprite/atlas alias. Illustration uses one global foreground key, matching its existing setColor preference behavior. Existing operations, alpha, captured revisions and fallback rules remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#foreground-color-control-scope).
 
 PaletteControls keys its selected-color input by entry ID/index. PalettePanel's existing document key supplies document ownership. Target navigation retires the input, while same-entry name/color revisions retain it. Current callbacks, RGB/alpha handling and the shared palette action/adoption lifetime remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#indexed-palette-color-control-scope).
