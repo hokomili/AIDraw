@@ -42,13 +42,59 @@ function render(props: ReturnType<typeof fixture> & { addButtonRef?: { current: 
 function key(value: string, modifiers = {}) { return { key: value, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...modifiers }; }
 
 describe('sprite frame strip source interactions', () => {
+  it('finds named frames with a prefix and cycles repeated letters', () => {
+    const props = fixture(); props.activeFrameId = 'a'; props.sprite.frames.b.name = 'Idle'; props.sprite.frames.c.name = 'Impact';
+    const view = render(props); const nodes = view.frames.map(() => ({ isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }));
+    view.frames.forEach((frame, index) => frame.ref?.(nodes[index])); hooks.effects.forEach((effect) => effect());
+    const first = key('i', { timeStamp: 1000 }); view.frames[0].onKeyDown(first);
+    expect(props.onSelect).toHaveBeenLastCalledWith('b'); expect(first.preventDefault).toHaveBeenCalledOnce();
+    view.frames[1].onKeyDown(key('d', { timeStamp: 1100 })); expect(props.onSelect).toHaveBeenLastCalledWith('b');
+    view.frames[1].onKeyDown(key('i', { timeStamp: 2000 })); expect(props.onSelect).toHaveBeenLastCalledWith('c');
+    view.frames[2].onKeyDown(key('i', { timeStamp: 2100 })); expect(props.onSelect).toHaveBeenLastCalledWith('b');
+    expect(nodes[1].focus).toHaveBeenCalledTimes(3); expect(nodes[2].focus).toHaveBeenCalledOnce();
+  });
+  it('allows uppercase names and consumes unmatched letters without selecting or editing', () => {
+    const props = fixture(); props.sprite.frames.c.name = 'Zoom'; const view = render(props);
+    const target = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; view.frames[2].ref?.(target); hooks.effects.forEach((effect) => effect());
+    const upper = key('Z', { shiftKey: true, timeStamp: 1000 }); view.frames[1].onKeyDown(upper);
+    expect(props.onSelect).toHaveBeenCalledExactlyOnceWith('c'); expect(upper.preventDefault).toHaveBeenCalledOnce();
+    const miss = key('x', { timeStamp: 2000 }); view.frames[2].onKeyDown(miss);
+    expect(miss.preventDefault).toHaveBeenCalledOnce(); expect(miss.stopPropagation).toHaveBeenCalledOnce();
+    expect(props.onSelect).toHaveBeenCalledOnce(); expect(props.onEditProperties).not.toHaveBeenCalled();
+  });
+  it('restarts a name search after focus leaves the toolbar', () => {
+    const props = fixture(); props.sprite.frames.a.name = 'Delta'; props.sprite.frames.b.name = 'Idle'; const view = render(props);
+    const target = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; view.frames[1].ref?.(target); view.frames[0].ref?.(target); hooks.effects.forEach((effect) => effect());
+    view.frames[0].onKeyDown(key('i', { timeStamp: 1000 }));
+    view.root.props.onBlur({ currentTarget: { contains: () => false }, relatedTarget: {} });
+    view.frames[1].onKeyDown(key('d', { timeStamp: 1100 })); expect(props.onSelect).toHaveBeenLastCalledWith('a');
+  });
+  it('restarts a prefix after navigation or the shared search timeout', () => {
+    const props = fixture(); props.sprite.frames.a.name = 'Move'; props.sprite.frames.b.name = 'Idle'; props.sprite.frames.c.name = 'Impact'; const view = render(props);
+    const target = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; view.frames.forEach((frame) => frame.ref?.(target)); hooks.effects.forEach((effect) => effect());
+    view.frames[0].onKeyDown(key('i', { timeStamp: 1000 })); view.frames[1].onKeyDown(key('m', { timeStamp: 1801 })); expect(props.onSelect).toHaveBeenLastCalledWith('a');
+    view.frames[0].onKeyDown(key('i', { timeStamp: 2000 })); view.frames[1].onKeyDown(key('Home', { timeStamp: 2050 })); view.frames[0].onKeyDown(key('m', { timeStamp: 2100 }));
+    expect(props.onSelect).toHaveBeenLastCalledWith('a');
+  });
+  it('leaves handled, composing and modified letters to their current owner', () => {
+    const props = fixture(); props.sprite.frames.b.name = 'Idle'; const view = render(props); hooks.effects.forEach((effect) => effect());
+    for (const change of [{ defaultPrevented: true }, { nativeEvent: { isComposing: true } }, { ctrlKey: true }, { altKey: true }, { metaKey: true }]) {
+      const event = key('i', { timeStamp: 1000, ...change }); view.frames[0].onKeyDown(event); expect(event.preventDefault).not.toHaveBeenCalled();
+    }
+    expect(props.onSelect).not.toHaveBeenCalled();
+  });
+  it('matches default ordinal frame names', () => {
+    const props = fixture(); const view = render(props);
+    const target = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; view.frames[1].ref?.(target); hooks.effects.forEach((effect) => effect());
+    view.frames[0].onKeyDown(key('f', { timeStamp: 1000 })); expect(props.onSelect).toHaveBeenCalledExactlyOnceWith('b');
+  });
   it('keeps pending Add focusable while retaining frame selection', () => {
     const props = { ...fixture(), editPending: true }; const view = render(props);
     expect(view.add).toMatchObject({ 'aria-disabled': true, 'aria-busy': true });
     expect(view.add).not.toHaveProperty('disabled', true);
     view.add.onClick({ altKey: true }); expect(props.onAdd).not.toHaveBeenCalled();
     view.frames[0].onClick(); expect(props.onSelect).toHaveBeenCalledExactlyOnceWith('a');
-    props.editPending = false; render(props).add.onClick({ altKey: true }); expect(props.onAdd).toHaveBeenCalledExactlyOnceWith(true);
+    props.editPending = false; const addSource = { isConnected: true }; render(props).add.onClick({ altKey: true, currentTarget: addSource }); expect(props.onAdd).toHaveBeenCalledExactlyOnceWith(true, addSource);
   });
   it('preserves deliberate timeline scrolling through artwork refreshes but reveals a newly selected frame', () => {
     const props = fixture(); let view = render(props); const selected = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() };
@@ -93,7 +139,7 @@ describe('sprite frame strip source interactions', () => {
     expect(props.onSelect).toHaveBeenCalledTimes(1);
     view.frames[1].onKeyDown(key('F2')); expect(props.onEditProperties).toHaveBeenCalledExactlyOnceWith('b');
     view.frames[0].onClick(); expect(props.onSelect).toHaveBeenLastCalledWith('a');
-    view.add.onClick({ altKey: true }); expect(props.onAdd).toHaveBeenCalledExactlyOnceWith(true);
+    const addSource = { isConnected: true }; view.add.onClick({ altKey: true, currentTarget: addSource }); expect(props.onAdd).toHaveBeenCalledExactlyOnceWith(true, addSource);
   });
 
   it('exposes an authored name in the frame label and tooltip while keeping ordinal defaults concise', () => {
@@ -168,7 +214,7 @@ describe('bounded animation frame pages', () => {
     view.next.onClick(); expect(props.activeFrameId).toBe('frame-64'); view = render(props);
     expect(view.frames[0]['aria-label']).toContain('Frame 65, 164 milliseconds'); view.frames[0].onDoubleClick(); expect(props.onEditProperties).toHaveBeenCalledWith('frame-64');
     view.next.onClick(); view = render(props); expect(view.frames).toHaveLength(2); expect(view.next['aria-disabled']).toBe(true); expect(view.next.disabled).not.toBe(true); expect(view.frames[1]['aria-label']).toContain('Frame 130, 229 milliseconds');
-    view.add.onClick({ altKey: true }); expect(props.onAdd).toHaveBeenCalledWith(true); view.previous.onClick(); expect(props.activeFrameId).toBe('frame-64');
+    const addSource = { isConnected: true }; view.add.onClick({ altKey: true, currentTarget: addSource }); expect(props.onAdd).toHaveBeenCalledWith(true, addSource); view.previous.onClick(); expect(props.activeFrameId).toBe('frame-64');
   });
 
   it.each(['focus', 'browse', 'unused'])('preserves page controls after %s when the sprite shrinks to one page', (use) => {

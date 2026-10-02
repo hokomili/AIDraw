@@ -1,5 +1,7 @@
 # Changelog
 
+Typing a name in the focused sprite frame strip now selects and focuses a matching frame across pages. Prefixes, repeated letters and uppercase names follow the existing name-search behavior, with current-mode shortcut help. Ten browser cases and 66 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-name-navigation).
+
 Pixel assets now open centered when switching within a project, rather than inheriting another asset’s pan. Ordinary edits retain the current view, and retired pan setters cannot affect a later visit. Four browser cases and 34 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-canvas-pan-asset-visits).
 
 Headless tile-object rendering now shares its sampled-ID cache with painted cells, matching the interactive optimization. Six resolver/cost cases and eight production raster regressions pass, including transformed collection pixels and PNG output. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#headless-tile-object-animation-cache).

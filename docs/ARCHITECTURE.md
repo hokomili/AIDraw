@@ -1,5 +1,7 @@
 # Architecture
 
+SpriteFrameStrip reuses the shared bounded menu-name search for authored frame names and default ordinals. Typed navigation follows the existing selected-frame/page-focus route; unmatched letters are consumed, while composition and modified commands retain ownership. Leaving the toolbar or explicitly navigating restarts the query. No canonical mutation or preference is added. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-name-navigation).
+
 Pixel canvas pan is renderer-local state owned by one exact document/active-asset/source-sprite visit. Scope changes reset it before rendering children or publishing the viewport; current functional wheel updates accumulate, while retired setters are inert across returns and unmount. Zoom and canonical document contracts are unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-canvas-pan-asset-visits).
 
 Headless map surfaces resolve tile-object animation IDs through their existing per-render tileset/local-ID cache, then the unchanged static source helper. Raster placement, bounded bitmap ownership, layer order, region culling and missing-source fallback remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#headless-tile-object-animation-cache).

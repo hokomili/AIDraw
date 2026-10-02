@@ -4,6 +4,7 @@ import { SpriteFrameThumbnail } from './SpriteFrameThumbnail';
 import { AnimationFrameTagMembership } from './AnimationTagTimeline';
 import { animationTagMembershipSummary, type AnimationTagFrameMembership } from '../animation-tag-timeline';
 import { animationFrameNavigationIndex } from '../frame-navigation';
+import { menuTypeahead, type MenuTypeaheadState } from '../popover-navigation';
 
 const MAX_VISIBLE_SPRITE_FRAMES = 64;
 
@@ -28,6 +29,7 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
   const currentSprite = useRef(sprite);
   const previousSelection = useRef<{ spriteId: string; frameId: string | undefined } | undefined>(undefined);
   const [pagesUsed, setPagesUsed] = useState(false);
+  const search = useRef<MenuTypeaheadState>({ query: '', at: 0 });
   const selectedId = sprite.frameIds.includes(activeFrameId ?? '') ? activeFrameId : sprite.frameIds[0];
   const selectedIndex = Math.max(0, sprite.frameIds.indexOf(selectedId ?? ''));
   const pageStart = Math.floor(selectedIndex / MAX_VISIBLE_SPRITE_FRAMES) * MAX_VISIBLE_SPRITE_FRAMES;
@@ -56,18 +58,28 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
   }, [selectedId, sprite]);
 
   const isCurrent = () => active.current && currentSprite.current === sprite;
-  const select = (id: string) => { if (isCurrent()) { pendingFocus.current = undefined; onSelect(id); } };
-  const edit = (id: string) => { if (isCurrent()) { pendingFocus.current = undefined; onEditProperties(id); } };
+  const select = (id: string) => { if (isCurrent()) { search.current = { query: '', at: 0 }; pendingFocus.current = undefined; onSelect(id); } };
+  const edit = (id: string) => { if (isCurrent()) { search.current = { query: '', at: 0 }; pendingFocus.current = undefined; onEditProperties(id); } };
   const selectPage = (id: string | undefined) => { if (id && isCurrent()) { setPagesUsed(true); select(id); } };
 
   const navigate = (event: KeyboardEvent<HTMLButtonElement>, id: string) => {
-    if (!isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    const index = sprite.frameIds.indexOf(id);
+    let next = animationFrameNavigationIndex(event.key, index, sprite.frameIds.length);
+    if (next !== undefined || event.key === 'F2') {
+      search.current = { query: '', at: 0 };
+      if (event.shiftKey) return;
+    } else {
+      const match = menuTypeahead(event.key, index, sprite.frameIds.map((frameId, ordinal) => sprite.frames[frameId]?.name || `Frame ${ordinal + 1}`), search.current, event.timeStamp);
+      search.current = match?.state ?? { query: '', at: 0 };
+      if (!match) return;
+      next = match.index;
+    }
     if (event.key === 'F2') {
       event.preventDefault(); event.stopPropagation(); edit(id); return;
     }
-    const next = animationFrameNavigationIndex(event.key, sprite.frameIds.indexOf(id), sprite.frameIds.length);
-    if (next === undefined) return;
     event.preventDefault(); event.stopPropagation();
+    if (next === undefined) return;
     const nextId = sprite.frameIds[next];
     const target = buttons.current.get(nextId);
     pendingFocus.current = target?.isConnected ? undefined : { id: nextId, source: event.currentTarget, sprite };
@@ -78,8 +90,10 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
     }
   };
 
-  return <div className="frame-strip-workspace" role="toolbar" aria-label="Animation frames" aria-describedby={helpId}>
-    <span id={helpId} className="visually-hidden">Left and Right Arrow select a frame across pages. Home and End select the first or last frame in the animation. F2 edits the focused frame name and duration. Selecting a frame pauses preview. Page controls select the first frame on the adjacent page.</span>
+  return <div className="frame-strip-workspace" role="toolbar" aria-label="Animation frames" aria-describedby={helpId} onBlur={(event) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) search.current = { query: '', at: 0 };
+  }}>
+    <span id={helpId} className="visually-hidden">Left and Right Arrow select a frame across pages. Home and End select the first or last frame in the animation. Type a frame name to select a match, or repeat a letter to cycle matching names. F2 edits the focused frame name and duration. Selecting a frame pauses preview. Page controls select the first frame on the adjacent page.</span>
     {(sprite.frameIds.length > MAX_VISIBLE_SPRITE_FRAMES || pagesUsed) && <div className="frame-strip-pages" role="group" aria-label="Animation frame pages" onFocus={() => { if (isCurrent()) setPagesUsed(true); }}>
       <small>Frames {visibleFrameIds.length ? pageStart + 1 : 0}–{pageStart + visibleFrameIds.length}<br />of {sprite.frameIds.length}</small>
       <span><button type="button" aria-label="Previous animation frames" aria-disabled={pageStart === 0} onClick={() => { if (pageStart > 0) selectPage(sprite.frameIds[pageStart - MAX_VISIBLE_SPRITE_FRAMES]); }}>‹</button>
