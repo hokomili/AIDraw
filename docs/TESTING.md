@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Layer inspector scope records five genuine browser failures and five same-layer controls at 91520be. All ten final browser cases and 230 existing source/service checks pass. Seventy-eight matching control pairs retain all 156 dimensions and 156 equal-availability styles. The initial label-locator timeout and implementation placement error remain separate diagnostics. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-inspector-control-scope).
+
 Animation duration scope records two genuine stale-draft browser failures and two same-frame controls at 3906aa8. All four final browser cases and 194 existing source/core checks pass. Thirty-six matching numeric-input pairs retain all 72 dimensions and 72 equal-availability styles. An initial collection document-header oracle mismatch is preserved separately. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-duration-control-scope).
 
 Wang tile scope records two genuine browser failures and two same-tile controls at d50faa9. All four final browser cases and 195 existing source/core checks pass. Ninety-six matching selector pairs retain all 192 dimensions and 192 equal-availability styles. Qualified browser inputs and CSS are unchanged before/after. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-signature-tile-control-scope).

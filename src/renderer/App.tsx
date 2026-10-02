@@ -4622,7 +4622,7 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
         ))}
       </div>
       {selectedLayer && (
-        <div className="layer-inspector">
+        <div className="layer-inspector" key={JSON.stringify([document.id, asset.id, selectedLayer.id])}>
           <label className="field">
             <span>Name</span>
             <ConfirmedTextInput

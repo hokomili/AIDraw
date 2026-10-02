@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused layer-inspector maintenance passes 230 existing source/service checks and ten actual PixelLayers browser cases. Sprite/map ArrowUp selection retires old Group/Opacity controls and sprite Blend mode, while same-layer name refreshes retain exact edits. Existing native-select/pointer and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-inspector-control-scope).
+
 Focused tile-animation duration maintenance passes 194 existing source/core checks and four actual TilesetPanel browser cases. External frame tile-ID changes clear obsolete duration drafts in atlas and image-collection panels; same-frame probability refreshes retain deliberate exact timing edits. Existing native and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-duration-control-scope).
 
 Focused Wang selector maintenance passes 195 existing source/core checks and four actual TilesetPanel browser cases. Atlas and image-collection tile changes retire captured slot controls, while same-tile color-name updates retain exact signatures. Existing native-select and feature/pre-RC gates remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-signature-tile-control-scope).

@@ -1,5 +1,7 @@
 # Changelog
 
+Sprite/map layer inspectors now belong to their document, asset and selected layer. Keyboard layer selection retires old Group, Opacity and sprite Blend mode controls; same-layer renaming keeps them. All 230 existing focused source/service checks and ten full-panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-inspector-control-scope).
+
 Tile-animation duration fields now clear unfinished edits when an external change replaces the frame's tile ID. Same-frame refreshes retain the control. All 194 existing focused source/core checks and four full-panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-duration-control-scope).
 
 Wang signature selectors now belong to their tile and slot. Tile selection retires old controls; same-tile color-name updates retain them. All 195 existing focused source/core checks and four full-panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-signature-tile-control-scope).
