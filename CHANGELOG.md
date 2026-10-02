@@ -1,5 +1,7 @@
 # Changelog
 
+Terrain brush selectors now belong to their document/map, selected tileset and Wang set. Old controls cannot change a successor's local terrain choice. All 31 existing focused source checks and eighteen extracted-control browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#terrain-choice-control-owner-scope).
+
 Tile-object source controls now belong to their document/map, with atlas numeric IDs also scoped to the selected tileset. Old controls cannot change a successor's local source choice. All 32 existing focused source checks and ten extracted-control browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-object-source-control-owner-scope).
 
 Current-map tile controls now belong to their document/map, with atlas numeric inputs also scoped to the selected tileset. Old controls cannot alter a successor's local paint/stamp choice. All 20 existing focused source checks and ten component browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#current-map-tile-control-owner-scope).

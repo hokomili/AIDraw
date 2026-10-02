@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Terrain choice scope records twelve genuine local-choice browser failures and six controls at 38180cc. All eighteen final cases and 31 existing source checks pass with zero canonical calls. All 162 matching field pairs retain 324 dimensions and 324 equal-availability styles. Seven qualified inputs remain byte-identical. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#terrain-choice-control-owner-scope).
+
 Tile-object choice scope records four genuine local-choice browser failures and six controls at 9d3919f. All ten final cases and 32 existing source checks pass with zero canonical calls. Sixty-four matching field pairs retain all 128 dimensions and 128 equal-availability styles. The initial zero-case extraction failure is preserved separately. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-object-source-control-owner-scope).
 
 Current-map choice scope records four genuine local-choice browser failures and six controls at 2cee4d0. All ten final cases and 20 existing source checks pass with zero canonical calls. Sixty-four matching control pairs retain all 128 dimensions and 128 equal-availability styles. Nine qualified inputs, including exact extracted callbacks and CSS, remain byte-identical. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#current-map-tile-control-owner-scope).

@@ -1,5 +1,7 @@
 # Architecture
 
+PixelCanvas keys its Wang terrain tileset select by document/map IDs, Wang-set select by document/map/tileset IDs, and color select by document/map/tileset/set IDs. Each selector retains its own owner across changes to its value. Local terrain preferences and painting contracts remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#terrain-choice-control-owner-scope).
+
 PixelCanvas keys its Tile object tileset select by document/map IDs and its atlas ID input by document/map/tileset IDs. Existing collection owners, raw draft/palette-index helpers and placement contracts remain. The map-level select stays mounted across tileset choices. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-object-source-control-owner-scope).
 
 CurrentMapTileControl keys its surrounding group by document/map IDs and its atlas numeric input by document/map/tileset IDs. The map-level tileset selector stays mounted across tileset choices; existing collection input owners and actual PixelCanvas choice callbacks/common helpers remain. These controls update local choices and palette index, without canonical edits. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#current-map-tile-control-owner-scope).
