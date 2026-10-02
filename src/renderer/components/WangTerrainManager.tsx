@@ -87,6 +87,7 @@ export function WangTerrainSetEditor({
             aria-label={`Wang set ${set.id} name`}
             value={set.name}
             maxLength={100}
+            pending={pending}
             onCommit={onRename}
           />
         </label>
@@ -95,7 +96,8 @@ export function WangTerrainSetEditor({
           <select
             aria-label={`Wang set ${set.id} mode`}
             value={set.type}
-            onChange={(event) => onChangeType(event.currentTarget.value as WangSet["type"])}
+            aria-disabled={pending}
+            onChange={(event) => { if (!pending) onChangeType(event.currentTarget.value as WangSet["type"]); }}
           >
             <option value="edge">Edge</option>
             <option value="corner">Corner</option>
@@ -117,7 +119,9 @@ export function WangTerrainSetEditor({
                   aria-label={`Wang color ${color.id} value`}
                   type="color"
                   value={color.color.slice(0, 7)}
+                  aria-disabled={pending}
                   onChange={(event) => {
+                    if (pending) return;
                     const rgb = event.currentTarget.value;
                     if (rgb.toLowerCase() === color.color.slice(0, 7).toLowerCase()) return;
                     onChangeColor(colorIndex, { color: colorWithRgb(color.color, rgb) }, "Change Wang color");
@@ -130,6 +134,7 @@ export function WangTerrainSetEditor({
                   aria-label={`Wang color ${color.id} name`}
                   value={color.name}
                   maxLength={100}
+                  pending={pending}
                   onCommit={(name) => onChangeColor(colorIndex, { name }, "Rename Wang color")}
                 />
               </label>
@@ -140,6 +145,7 @@ export function WangTerrainSetEditor({
                   min={0}
                   step={0.05}
                   value={color.probability}
+                  pending={pending}
                   onCommit={(probability) => onChangeColor(colorIndex, { probability }, "Change Wang probability")}
                 />
               </label>

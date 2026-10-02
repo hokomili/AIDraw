@@ -11,6 +11,7 @@ interface WangSignatureEditorProps {
   wangId: WangSet["tiles"][number]["wangId"];
   colors: WangSet["colors"];
   onChange: (slot: WangSignatureSlotIndex, colorId: number) => void;
+  pending?: boolean;
 }
 
 function signatureSelections(wangId: WangSignatureEditorProps["wangId"], colors: WangSignatureEditorProps["colors"]) {
@@ -29,7 +30,7 @@ function signatureSelections(wangId: WangSignatureEditorProps["wangId"], colors:
   });
 }
 
-export function WangSignatureFields({ tileId, wangId, colors, onChange }: WangSignatureEditorProps) {
+export function WangSignatureFields({ tileId, wangId, colors, onChange, pending = false }: WangSignatureEditorProps) {
   const selectedColors = signatureSelections(wangId, colors);
   return (
     <div className="wang-signature-fields" role="group" aria-label={`Tile ${tileId} Wang signature colors`}>
@@ -45,7 +46,8 @@ export function WangSignatureFields({ tileId, wangId, colors, onChange }: WangSi
               aria-label={`Tile ${tileId}, slot ${slot.index + 1}, ${slot.label}, Wang color`}
               title={`Current choice: ${selection.label}`}
               value={selection.colorId}
-              onChange={(event) => onChange(slot.index, Number(event.currentTarget.value))}
+              aria-disabled={pending}
+              onChange={(event) => { if (!pending) onChange(slot.index, Number(event.currentTarget.value)); }}
             >
               <option value={0}>None</option>
               {colors.map((color) => <option key={color.id} value={color.id}>{wangColorChoiceLabel(color)}</option>)}
@@ -70,6 +72,7 @@ export function WangSignatureEditor({
   wangId,
   colors,
   onChange,
+  pending = false,
 }: WangSignatureEditorProps) {
   const headingId = useId();
   const helpId = useId();
@@ -110,7 +113,7 @@ export function WangSignatureEditor({
         </div>
         <figcaption id={helpId}>Line markers identify edges; diamond markers identify corners. Slots 1–8 run clockwise from the top edge.</figcaption>
       </figure>
-      <WangSignatureFields tileId={tileId} wangId={wangId} colors={colors} onChange={onChange} />
+      <WangSignatureFields tileId={tileId} wangId={wangId} colors={colors} pending={pending} onChange={onChange} />
     </section>
   );
 }

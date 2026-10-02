@@ -1,5 +1,7 @@
 # Changelog
 
+Wang set/color names, mode, RGB, probability and signature edits now share structural request admission. Pending fields keep their keyboard stops and drafts; text/number inputs become readonly and select/RGB callbacks are guarded. All 236 focused source checks (42 new) and 48 controlled panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-field-shared-admission).
+
 Wang Add Color now uses the existing tileset structural edit lifetime, blocking repeated and incoming structural actions while the request is pending. Its keyboard stop remains available with guarded ARIA state; local color allocation, authored payloads, selection and Undo remain. All 150 focused source checks (17 new) and 24 controlled panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-color-structural-admission).
 
 Palette Import now waits for pending palette and conversion edits, rejects stale source callbacks, and submits the current local import mode. Import remains keyboard reachable while unavailable; mode preview and read-only export remain available during incoming edits. All 310 focused source checks (13 new) and 24 controlled palette-panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-import-pending-admission).

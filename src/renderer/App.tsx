@@ -4833,9 +4833,10 @@ function TilesetPanel({
     ], document.id, imageCollection ? undefined : document.revision);
   };
   const replaceWang = (next: PixelTileset, label: string, onConfirmed?: () => void) => {
+    if (tilesetActionLifetime.current.pending) return false;
     if (!imageCollection) {
       const commit = () => apply(label, [tilesetWangReplacementOperation(tileset, next.wangSets)], document.id, document.revision);
-      return onConfirmed ? runTilesetAction(commit, onConfirmed) : commit();
+      return runTilesetAction(commit, onConfirmed ?? (() => {}));
     }
     const active = useEditorStore.getState().snapshot?.activeDocument;
     if (active?.kind !== "pixel" || active.id !== document.id) {
@@ -4855,7 +4856,7 @@ function TilesetPanel({
         expectedRevision: tileset.revision,
         expectedSpriteDependencies: plan.expectedSpriteDependencies,
       }], active.id, plan.expectedDocumentRevision);
-      return onConfirmed ? runTilesetAction(commit, onConfirmed, plan.expectedDocumentRevision) : commit();
+      return runTilesetAction(commit, onConfirmed ?? (() => {}), plan.expectedDocumentRevision);
     } catch (error) {
       notify(`${error instanceof Error ? error.message : "The image-collection Wang metadata could not be admitted."} No Wang metadata changed.`, "warning");
     }
@@ -5299,6 +5300,7 @@ function TilesetPanel({
           tileId={effectiveSelectedTileId}
           wangId={activeTileWangId}
           colors={activeWangSet.colors}
+          pending={tilesetActionPending}
           onChange={assignWangSlot}
         />
       </WangTerrainSetEditor>}

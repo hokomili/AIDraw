@@ -26,7 +26,7 @@ function fixture(kind: Kind) {
 }
 
 describe('confirmed field availability ownership', () => {
-  const blockedInputs = (['number', 'text', 'collection-input'] as const).flatMap((kind) => (kind === 'text' ? ['disabled'] : ['disabled', 'pending']).flatMap((flag) => ['change', 'blur', 'escape'].map((action) => ({ kind, flag, action }))));
+  const blockedInputs = (['number', 'text', 'collection-input'] as const).flatMap((kind) => ['disabled', 'pending'].flatMap((flag) => ['change', 'blur', 'escape'].map((action) => ({ kind, flag, action }))));
   it.each(blockedInputs)('keeps a $kind draft inert for retained $action after committed $flag', ({ kind, flag, action }) => {
     const f = fixture(kind); f.render().control.onChange({ currentTarget: { value: kind === 'text' ? 'My draft' : '2' } }); const old = f.render();
     f.props[flag as 'disabled' | 'pending'] = true; f.render();
@@ -61,5 +61,14 @@ describe('confirmed field availability ownership', () => {
     f.props.disabled = true; f.render(); old.control.onChange({ currentTarget: { value: '3' } }); old.control.onBlur(); expect(f.onCommit).toHaveBeenCalledOnce();
     f.resolve(false); await flush(); expect(f.render().control.value).toBe('2'); expect(f.render().error).toMatch(/draft.*retained/i);
     old.control.onBlur(); expect(f.onCommit).toHaveBeenCalledOnce();
+  });
+});
+
+
+describe('text external pending presentation', () => {
+  it('keeps a pending text field readonly, reachable, busy and inert without leaking pending to the input', () => {
+    const f = fixture('text'); f.props.pending = true; const view = f.render();
+    expect(view.control.disabled).toBe(false); expect(view.control.readOnly).toBe(true); expect(view.control['aria-busy']).toBe(true); expect(view.control.pending).toBeUndefined();
+    view.control.onChange({ currentTarget: { value: 'Blocked' } }); view.control.onBlur(); expect(f.onCommit).not.toHaveBeenCalled(); expect(f.render().control.value).toBe('Original');
   });
 });

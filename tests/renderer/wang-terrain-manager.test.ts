@@ -192,3 +192,19 @@ describe('Wang terrain set and color manager', () => {
     expect(testing).toContain('This adds no confirmation-policy redesign, schema, semantic route, Wang synthesis');
   });
 });
+
+
+describe('Wang field pending controls', () => {
+  it('keeps pending metadata fields reachable and blocks direct mode/RGB dispatch', () => {
+    const changes: unknown[] = [];
+    const props = { set: sets[0], pending: true, children: null, onRename: () => true, onChangeType: (value: unknown) => { changes.push(value); }, onChangeColor: (...args: unknown[]) => { changes.push(args); return true; }, onDeleteColor: () => undefined };
+    const tree = WangTerrainSetEditor(props); const controls = descendantElements(tree).filter(element => element.type === 'input' || element.type === 'select' || typeof (element.props as Record<string, unknown>).onCommit === 'function');
+    for (const control of controls) {
+      const p = control.props as Record<string, any>; expect(p.disabled).not.toBe(true);
+      if (control.type === 'select' || control.type === 'input') { p.onChange({ currentTarget: { value: control.type === 'select' ? 'edge' : '#abcdef' } }); expect(p['aria-disabled']).toBe(true); }
+      else expect(p.pending).toBe(true);
+    }
+    expect(changes).toEqual([]);
+    const markup = renderToStaticMarkup(createElement(WangTerrainSetEditor, props)); expect(markup.match(/readonly=""/gi)).toHaveLength(5); expect(markup).not.toContain('disabled=""');
+  });
+});

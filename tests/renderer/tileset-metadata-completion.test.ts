@@ -6,7 +6,8 @@ import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { applyTransaction, createId, createPixelDocument, createPixelTilemap, createPixelTileset, HUMAN_ACTOR, nowIso, type CanvasOperation, type CanvasTransaction, type PixelDocument } from '@aidraw/core';
 import * as authoring from '../../src/common/image-collection-authoring';
-import { upsertWangSet, upsertWangColor, deleteWangSet, deleteWangColor } from '../../src/common/wang-authoring';
+import { upsertWangSet, upsertWangColor, deleteWangSet, deleteWangColor, assignWangTile } from '../../src/common/wang-authoring';
+import { withWangSignatureSlot } from '../../src/renderer/wang-signature';
 import { planImageCollectionWangMutation } from '../../src/common/wang-terrain-authoring';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
@@ -39,9 +40,9 @@ function fixture(imageCollection: boolean, route: typeof routes[number] | 'addWa
   const listeners = new Set<() => void>(); const lifetime = { mounted: true, pending: false, choice: 0, retire: undefined as (() => void) | undefined };
   const focus = Object.assign(vi.fn(), { dispose: vi.fn() });
   const context: Record<string, any> = {
-    ...authoring, tilesetTileMetadataReplacementOperation, tilesetWangReplacementOperation, upsertWangSet, upsertWangColor, deleteWangSet, deleteWangColor, planImageCollectionWangMutation, createId, structuredClone, Error,
+    ...authoring, tilesetTileMetadataReplacementOperation, tilesetWangReplacementOperation, upsertWangSet, upsertWangColor, deleteWangSet, deleteWangColor, assignWangTile, planImageCollectionWangMutation, withWangSignatureSlot, createId, structuredClone, Error,
     document, tileset, imageCollection, effectiveSelectedTileId: 0, selectedTile: tileset.tiles[0], collisionType: 'rectangle', selectedSource: undefined,
-    selectedCollisionIds: ['a', 'b'], activeWangSet: tileset.wangSets[0], tilesetActionLifetime: { current: lifetime }, notify: vi.fn(), setTilesetActionPending: vi.fn(),
+    selectedCollisionIds: ['a', 'b'], activeWangSet: tileset.wangSets[0], activeTileWangId: tileset.wangSets[0].tiles[0].wangId, tilesetActionLifetime: { current: lifetime }, notify: vi.fn(), setTilesetActionPending: vi.fn(),
     updateSelectedCollisionIds: vi.fn(), updateSelectedWangSetId: vi.fn(),
     prepareWangColorDeletionFocus: vi.fn(() => focus),
     prepareCollisionDeletionFocus: vi.fn(() => focus),
@@ -145,5 +146,38 @@ describe('Wang color structural admission', () => {
   });
   it('keeps dependency-bound collection color admission after an unrelated document rename', async () => {
     const f = fixture(true, 'addWangColor'); f.setActive({ ...f.document, revision: 3, name: 'Renamed' }); f.run(); expect(f.apply).toHaveBeenCalledOnce(); f.settle(true); await flush(); expect(f.active().name).toBe('Renamed'); expect(f.active().revision).toBe(4); expect(f.listeners.size).toBe(0);
+  });
+});
+
+
+const wangFields = ['set name', 'mode', 'RGB', 'color name', 'probability', 'signature'] as const;
+function wangFieldEdit(f: ReturnType<typeof fixture>, field: typeof wangFields[number]) {
+  const set = structuredClone(f.tileset.wangSets[0]);
+  if (field === 'set name') { set.name = 'Moss terrain'; callback('updateWangSet', f.context)(set, 'Rename Wang set'); }
+  if (field === 'mode') { set.type = 'edge'; callback('updateWangSet', f.context)(set, 'Change Wang set mode'); }
+  if (field === 'RGB') { set.colors[0].color = '#aabbcc'; f.context.updateWangSet = callback('updateWangSet', f.context); callback('updateWangColor', f.context)(0, { color: '#aabbcc' }, 'Change Wang color'); }
+  if (field === 'color name') { set.colors[0].name = 'Moss'; f.context.updateWangSet = callback('updateWangSet', f.context); callback('updateWangColor', f.context)(0, { name: 'Moss' }, 'Rename Wang color'); }
+  if (field === 'probability') { set.colors[0].probability = 0.25; f.context.updateWangSet = callback('updateWangSet', f.context); callback('updateWangColor', f.context)(0, { probability: 0.25 }, 'Change Wang probability'); }
+  if (field === 'signature') { set.tiles[0].wangId[0] = 0; callback('assignWangSlot', f.context)(0, 0); }
+  return set;
+}
+const wangFieldCases = [false, true].flatMap(imageCollection => wangFields.map(field => ({ imageCollection, field })));
+describe('Wang field shared request admission', () => {
+  it.each(wangFieldCases)('collection=$imageCollection $field owns repeated and incoming color requests', async ({ imageCollection, field }) => {
+    const f = fixture(imageCollection, 'addWangColor');
+    try { wangFieldEdit(f, field); wangFieldEdit(f, field); f.run(); expect(f.apply).toHaveBeenCalledOnce(); }
+    finally { if (f.apply.mock.calls.length) f.settle(false); f.lifetime.retire?.(); await flush(); expect(f.listeners.size).toBe(0); }
+  });
+  it.each(wangFieldCases)('collection=$imageCollection $field waits for incoming color creation', async ({ imageCollection, field }) => {
+    const f = fixture(imageCollection, 'addWangColor');
+    try { f.run(); wangFieldEdit(f, field); expect(f.apply).toHaveBeenCalledOnce(); }
+    finally { if (f.apply.mock.calls.length) f.settle(false); f.lifetime.retire?.(); await flush(); expect(f.listeners.size).toBe(0); }
+  });
+  it.each(wangFieldCases)('collection=$imageCollection $field preserves exact ordinary content and Undo', async ({ imageCollection, field }) => {
+    const f = fixture(imageCollection, 'addWangColor'); const changed = wangFieldEdit(f, field); expect(f.apply).toHaveBeenCalledOnce();
+    const expected = structuredClone(f.document); expected.revision++; const atlas = expected.pixelAssets[f.tileset.id]; if (atlas.type !== 'tileset') throw Error('Missing tileset'); atlas.revision++; atlas.wangSets[0] = changed;
+    f.settle(true); await flush(); expect(content(f.active())).toEqual(content(expected));
+    expect(f.context.updateSelectedCollisionIds).not.toHaveBeenCalled(); expect(f.context.updateSelectedWangSetId).not.toHaveBeenCalled();
+    expect(content(applyTransaction(f.active(), f.inverse()).document)).toEqual(content({ ...f.document, revision: f.active().revision + 1, pixelAssets: { ...f.document.pixelAssets, [f.tileset.id]: { ...f.tileset, revision: imageCollection ? f.tileset.revision + 1 : atlas.revision + 1 } } })); expect(f.listeners.size).toBe(0);
   });
 });

@@ -137,3 +137,14 @@ describe('Wang signature editor', () => {
     expect(testing).toContain('packaged/native visual, pointer, keyboard, screen-reader, RC, or stable-v1 acceptance');
   });
 });
+
+
+describe('Wang field pending controls', () => {
+  it('keeps all pending signature slots reachable and prevents exact-slot dispatch through both levels', () => {
+    const changes: unknown[] = []; const props = { tileId: 300, wangId: signature, colors, pending: true, onChange: (...args: unknown[]) => { changes.push(args); } };
+    const fields = WangSignatureFields(props as any); const controls = descendantElements(fields).filter(element => element.type === 'select'); expect(controls).toHaveLength(8);
+    for (const element of controls) { const p = element.props as Record<string, any>; p.onChange({ currentTarget: { value: '2' } }); expect(p.disabled).not.toBe(true); expect(p['aria-disabled']).toBe(true); }
+    expect(changes).toEqual([]);
+    const markup = renderToStaticMarkup(createElement(WangSignatureEditor, props as any)); expect(markup.match(/aria-disabled="true"/g)).toHaveLength(8); expect(markup).not.toContain('disabled=""');
+  });
+});
