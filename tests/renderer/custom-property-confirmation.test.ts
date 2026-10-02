@@ -27,7 +27,7 @@ const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve();
 function fixture() {
   let resolve!: (value: boolean) => void; let reject!: (error: Error) => void;
   const onChange = vi.fn(() => new Promise<boolean>((yes, no) => { resolve = yes; reject = no; }));
-  const props = { title: 'Tile properties', scopeLabel: 'Tile', properties: { kept: 'original' }, disabled: false, nameDraft: ' speed ', valueDraft: '0.25', onNameDraftChange: vi.fn((name: string) => { props.nameDraft = name; }), onValueDraftChange: vi.fn((value: string) => { props.valueDraft = value; }), onChange };
+  const props: Parameters<typeof CustomPropertyEditor>[0] & { pending?: boolean } = { title: 'Tile properties', scopeLabel: 'Tile', properties: { kept: 'original' }, disabled: false, nameDraft: ' speed ', valueDraft: '0.25', onNameDraftChange: vi.fn((name: string) => { props.nameDraft = name; }), onValueDraftChange: vi.fn((value: string) => { props.valueDraft = value; }), onChange };
   const render = () => {
     hooks.cursor = 0; const elements = descendants(CustomPropertyEditor(props));
     return { name: elements.find((e) => e.props['aria-label'] === 'Tile property name')!.props, value: elements.find((e) => e.props['aria-label'] === 'Tile property value')!.props, type: elements.find((e) => e.props['aria-label'] === 'Tile property value type')!.props, set: elements.find((e) => e.props.className === 'custom-property-set')!.props, reset: elements.find((e) => e.props.className === 'custom-property-reset')!.props, remove: elements.find((e) => e.props['aria-label'] === 'Delete tile property 1, key "kept"')?.props, edit: (key: string) => elements.find((e) => e.props.className === 'custom-property-edit' && e.props['aria-label'].endsWith(`key ${JSON.stringify(key)}`))!.props, error: elements.find((e) => e.props.role === 'alert')?.props.children };
@@ -132,7 +132,7 @@ describe('custom property confirmation', () => {
   });
   it('keeps type and exact text through pending, refusal and explicit retry', async () => {
     const f = fixture(); const view = f.render(); view.type.onChange({ currentTarget: { value: 'string' } }); view.set.onClick();
-    view.type.onChange({ currentTarget: { value: 'number' } }); expect(f.render().type.value).toBe('string'); expect(f.render().type.disabled).toBe(true);
+    view.type.onChange({ currentTarget: { value: 'number' } }); expect(f.render().type.value).toBe('string'); expect(f.render().type.disabled).not.toBe(true); expect(f.render().type['aria-disabled']).toBe(true);
     f.resolve(false); await flush(); expect(f.render().type.value).toBe('string'); expect(f.props.valueDraft).toBe('0.25');
     f.render().set.onClick(); expect(f.onChange).toHaveBeenCalledTimes(2); expect(f.onChange).toHaveBeenLastCalledWith({ kept: 'original', speed: '0.25' }, 'set');
   });
@@ -173,5 +173,37 @@ describe('custom property confirmation', () => {
     const f = fixture(); const view = f.render(); view.remove.onClick({ currentTarget: undefined }); view.set.onClick();
     expect(f.onChange).toHaveBeenCalledExactlyOnceWith({}, 'delete'); expect(f.props.properties).toEqual({ kept: 'original' });
     f.resolve(true); await flush(); expect(f.props.nameDraft).toBe(' speed '); expect(f.props.valueDraft).toBe('0.25');
+  });
+});
+
+
+describe('custom property incoming structural admission', () => {
+  it.each(['set', 'delete', 'edit', 'reset', 'name', 'value', 'type'] as const)('blocks an old %s callback after incoming pending commits', async action => {
+    const f = fixture(); const old = f.render(); f.props.pending = true; f.render(); const updates = hooks.updates;
+    if (action === 'set') old.set.onClick();
+    else if (action === 'delete') old.remove.onClick({ currentTarget: undefined });
+    else if (action === 'edit') old.edit('kept').onClick();
+    else if (action === 'reset') old.reset.onClick();
+    else old[action].onChange({ currentTarget: { value: action === 'type' ? 'string' : 'Changed' } });
+    await flush(); expect(f.onChange).not.toHaveBeenCalled(); expect(f.props.nameDraft).toBe(' speed '); expect(f.props.valueDraft).toBe('0.25'); expect(hooks.updates).toBe(updates); expect(f.render().type.value).toBe('auto'); expect(f.render().error).toBeUndefined();
+  });
+  it('presents incoming readonly fields and guarded focusable actions/type choice', () => {
+    const f = fixture(); f.props.pending = true; const view = f.render();
+    for (const field of [view.name, view.value]) { expect(field.disabled).not.toBe(true); expect(field.readOnly).toBe(true); expect(field['aria-busy']).toBe(true); }
+    for (const action of [view.set, view.reset, view.remove, view.edit('kept'), view.type]) { expect(action.disabled).not.toBe(true); expect(action['aria-disabled']).toBe(true); }
+    expect(view.type['aria-busy']).toBe(true);
+  });
+  it('keeps its value type keyboard stop during owned confirmation and guards non-Tab keys', () => {
+    const f = fixture(); f.render().set.onClick(); const view = f.render(); expect(view.type.disabled).not.toBe(true); expect(view.type['aria-disabled']).toBe(true); const preventDefault = vi.fn(); view.type.onKeyDown({ key: 'ArrowDown', preventDefault }); expect(preventDefault).toHaveBeenCalledOnce(); view.type.onKeyDown({ key: 'Tab', preventDefault }); expect(preventDefault).toHaveBeenCalledOnce();
+  });
+  it('keeps an owned request pending through incoming release, then clears its original confirmed draft', async () => {
+    const f = fixture(); f.render().set.onClick(); f.props.pending = true; f.render(); f.props.pending = false; f.render().set.onClick(); expect(f.onChange).toHaveBeenCalledOnce();
+    f.resolve(true); await flush(); expect(f.props.nameDraft).toBe(''); expect(f.props.valueDraft).toBe(''); expect(f.render().error).toBeUndefined();
+  });
+  it('keeps protected fields natively disabled and blocks incoming/released callbacks', () => {
+    const f = fixture(); f.props.disabled = true; f.props.pending = true; const view = f.render(); view.set.onClick(); expect(view.type.disabled).toBe(true); expect(view.name.disabled).toBe(true); f.props.pending = false; f.render(); view.edit('kept').onClick(); expect(f.onChange).not.toHaveBeenCalled(); expect(f.props.nameDraft).toBe(' speed ');
+  });
+  it('permits a fresh explicit submission of the retained draft after incoming release', async () => {
+    const f = fixture(); f.render().type.onChange({ currentTarget: { value: 'string' } }); f.props.pending = true; f.render(); f.props.pending = false; f.render().set.onClick(); expect(f.onChange).toHaveBeenCalledExactlyOnceWith({ kept: 'original', speed: '0.25' }, 'set'); f.resolve(false); await flush(); expect(f.props.nameDraft).toBe(' speed '); expect(f.props.valueDraft).toBe('0.25'); expect(f.render().type.value).toBe('string');
   });
 });

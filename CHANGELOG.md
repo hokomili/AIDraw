@@ -1,5 +1,7 @@
 # Changelog
 
+Tile and collision custom properties now share pending presentation with structural edits. Drafts remain readonly while pending; Add/Overwrite/Edit/Delete/Reset and type changes are guarded. The type chooser retains its keyboard stop during confirmation. All 230 focused source checks (12 new) and 40 controlled panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#property-incoming-admission-and-type-focus).
+
 The tile animation editor now presents incoming tileset edits as pending, guarding Add/Delete/Move/timing/tile-ID actions and retiring an admitted drag. Its existing confirmation, source ownership and preview behavior remain. All 301 focused source checks (10 new) and 24 controlled panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-incoming-admission).
 
 Tile probability, variant groups, properties, collision geometry and animation requests now share structural edit admission. Probability and variant fields remain focusable and readonly while a request is pending. All 266 focused source checks (30 new) and 24 controlled panel browser cases pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-metadata-shared-admission).

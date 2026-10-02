@@ -1,5 +1,7 @@
 # Architecture
 
+CustomPropertyEditor accepts optional external pending, committed separately from document protection and its own confirmation state. Both tileset tile/collision property instances receive shared pending. Combined availability guards draft/action callbacks and exposes readonly/busy fields; the type chooser uses native disabled only for protection, guarded ARIA pending and non-Tab key/pointer admission. Deletion-focus ownership retains its existing disabled/source/draft rules. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#property-incoming-admission-and-type-focus).
+
 TilesetPanel supplies shared pending state to TileAnimationEditor. A committed external-pending reference guards old callbacks and drag admission; entering pending retires the drag/drop target. The frame manager receives combined own/external pending, while sourceIsCurrent remains separate so incoming availability does not redefine confirmation ownership. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-incoming-admission).
 
 All updateTile routes now check current private pending state and enter the existing runTilesetAction lifetime, including field edits without a local confirmation follow. Compact atlas animation/metadata and guarded collection replacement retain their payloads and revision rules. Tile probability and variant inputs receive shared pending state; the acknowledgement lifetime remains unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-metadata-shared-admission).

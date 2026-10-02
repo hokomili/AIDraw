@@ -5267,6 +5267,7 @@ function TilesetPanel({
           key={JSON.stringify([document.id, tileset.id, effectiveSelectedTileId, "tile-properties"])}
           title="Custom properties"
           scopeLabel="Tile"
+          pending={tilesetActionPending}
           properties={selectedTile.properties}
           nameDraft={propertyName}
           valueDraft={propertyValue}
@@ -5333,6 +5334,7 @@ function TilesetPanel({
         key={JSON.stringify([document.id, tileset.id, effectiveSelectedTileId, selectedCollision.id, "collision-properties"])}
         title="Collision properties"
         scopeLabel="Collision"
+        pending={tilesetActionPending}
         className="collision-property-editor"
         properties={selectedCollision.properties}
         nameDraft={collisionPropertyName}
