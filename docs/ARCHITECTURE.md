@@ -1,5 +1,7 @@
 # Architecture
 
+The application selection/cancellation fallback admits only unmodified Delete, Backspace and Escape after the existing handled/composing, modal and editable-target checks. Fixed primary commands keep their separate admission rule. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-selection-modifiers).
+
 The renderer fixed application command fallback now admits one primary accelerator and refuses Alt, matching the shared shortcut matcher. The gate follows the existing local Delete/Escape handling; fixed command dispatch and supported Shift aliases retain their implementation. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-shortcut-modifiers).
 
 The isolated keyboard ownership harness models dialog callbacks as installed and active. Resource retirement remains covered by the actual-effect lifetime tests; this fixture correction changes no product source. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#dialog-keyboard-fixture-binding).

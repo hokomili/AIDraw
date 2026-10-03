@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Application selection modifiers qualify 24 unwanted deletion/cancellation failures and 126 controls at 9bf2520 before runtime edits. All 150 final source cases pass; eight qualified inputs and all fifteen prior expectations remain identical, with no fixture/oracle repair. Controlled command sinks establish callback behavior only. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-selection-modifiers).
+
 Fixed shortcut modifier checks qualify 45 unwanted command failures and 63 controls at 278c141 before runtime edits. All 108 final source cases pass; eight qualified inputs and all six prior expectations remain identical, with no fixture/oracle repair. This is callback source evidence with controlled command sinks. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-shortcut-modifiers).
 
 A broader ownership check at 650b0ec exposes four missing active-binding VM failures and sixteen passing controls. The two dialog fixture contexts now supply active=true; all twenty original cases and assertions pass unchanged. Seven original phase inputs are retained. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#dialog-keyboard-fixture-binding).

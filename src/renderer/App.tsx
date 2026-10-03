@@ -7097,6 +7097,7 @@ export function App() {
         return;
       }
       if (event.key === "Delete" || event.key === "Backspace") {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         clipboardActions.cancel();
         const state = useEditorStore.getState();
         const active = state.snapshot?.activeDocument;
@@ -7112,6 +7113,7 @@ export function App() {
         return;
       }
       if (event.key === "Escape") {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         deleteActions.cancel();
         clipboardActions.cancel();
         const active = useEditorStore.getState().snapshot?.activeDocument;

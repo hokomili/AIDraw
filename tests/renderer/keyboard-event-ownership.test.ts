@@ -59,14 +59,14 @@ const foreignChords = [{ name: 'Ctrl+Alt', ctrlKey: true, metaKey: false, altKey
 function applicationFixture(mode: ApplicationMode) {
   const calls: unknown[][] = []; class Element {} class CommandEvent { detail: unknown; constructor(_type: string, options: { detail: unknown }) { this.detail = options.detail; } }
   const record = (name: string) => (...args: unknown[]) => { calls.push([name, ...args]); };
-  const state = { snapshot: { activeDocument: { kind: mode } }, shortcutPreferences: defaultShortcutPreferences(), save: record('save'), open: record('open'), undo: record('undo'), redo: record('redo') };
+  const state = { snapshot: { activeDocument: { kind: mode } }, selectedEntityIds: ['selected-object'], shortcutPreferences: defaultShortcutPreferences(), save: record('save'), open: record('open'), undo: record('undo'), redo: record('redo') };
   const run = handler('App.tsx', 'onKey', 'aidraw:pixel-selection-command', {
     document: { querySelector: () => null }, HTMLInputElement: Element, HTMLTextAreaElement: Element, HTMLSelectElement: Element, HTMLElement: Element,
     useEditorStore: { getState: () => state }, shortcutActionForEvent, CustomEvent: CommandEvent,
     window: { dispatchEvent: (event: CommandEvent) => { calls.push(['pixel', event.detail]); } },
-    clipboardActions: { cancel: record('clipboard.cancel'), copy: record('copy'), paste: record('paste') }, deleteActions: { cancel: record('delete.cancel') },
+    clipboardActions: { cancel: record('clipboard.cancel'), copy: record('copy'), paste: record('paste') }, deleteActions: { cancel: record('delete.cancel'), run: record('delete.run') },
   });
-  return { calls, run, input: (key: ApplicationKey, chord: typeof primaryChords[number], shiftKey = false) => ({ key, ...chord, shiftKey, defaultPrevented: false, isComposing: false, repeat: false, target: {}, preventDefault: vi.fn(), stopPropagation: vi.fn() }) };
+  return { calls, run, input: (key: ApplicationKey | 'Delete' | 'Backspace' | 'Escape', chord: typeof primaryChords[number], shiftKey = false) => ({ key, ...chord, shiftKey, defaultPrevented: false, isComposing: false, repeat: false, target: {}, preventDefault: vi.fn(), stopPropagation: vi.fn() }) };
 }
 function expectedApplicationCalls(mode: ApplicationMode, key: ApplicationKey, shiftKey = false): unknown[][] {
   switch (key) {
@@ -91,5 +91,28 @@ describe('fixed application shortcut modifier ownership', () => {
   it.each(applicationModes.flatMap(mode => (['s', 'z'] as const).flatMap(key => primaryChords.map(chord => ({ mode, key, chord, name: chord.name })))))('$mode $name+Shift+$key retains Save As or Redo', ({ mode, key, chord }) => {
     const f = applicationFixture(mode), input = f.input(key, chord, true); f.run(input);
     expect(f.calls).toEqual(expectedApplicationCalls(mode, key, true)); expect(input.preventDefault).toHaveBeenCalledOnce(); expect(input.stopPropagation).not.toHaveBeenCalled();
+  });
+});
+
+
+const selectionKeys = ['Delete', 'Backspace', 'Escape'] as const;
+const unmodifiedChord = { name: 'unmodified', ctrlKey: false, metaKey: false, altKey: false };
+const selectionKeyCases = applicationModes.flatMap(mode => selectionKeys.map(key => ({ mode, key })));
+function expectedSelectionCalls(mode: ApplicationMode, key: typeof selectionKeys[number]): unknown[][] {
+  if (key === 'Escape') return [['delete.cancel'], ['clipboard.cancel'], ...(mode === 'pixel' ? [['pixel', 'clear']] : [])];
+  return [['clipboard.cancel'], mode === 'pixel' ? ['pixel', 'delete'] : ['delete.run']];
+}
+describe('application Delete Backspace and Escape modifier ownership', () => {
+  it.each(selectionKeyCases.flatMap(scene => ['altKey', 'ctrlKey', 'metaKey', 'shiftKey'].map(flag => ({ ...scene, flag }))))('$mode $key preserves $flag command ownership', ({ mode, key, flag }) => {
+    const f = applicationFixture(mode), input = { ...f.input(key, unmodifiedChord), [flag]: true }; f.run(input);
+    expect(f.calls).toEqual([]); expect(input.preventDefault).not.toHaveBeenCalled(); expect(input.stopPropagation).not.toHaveBeenCalled();
+  });
+  it.each(selectionKeyCases)('$mode unmodified $key retains selection and cancellation behavior', ({ mode, key }) => {
+    const f = applicationFixture(mode), input = f.input(key, unmodifiedChord); f.run(input);
+    expect(f.calls).toEqual(expectedSelectionCalls(mode, key)); expect(input.preventDefault).toHaveBeenCalledTimes(key === 'Escape' ? 0 : 1); expect(input.stopPropagation).not.toHaveBeenCalled();
+  });
+  it.each(selectionKeyCases.flatMap(scene => ['defaultPrevented', 'isComposing'].map(flag => ({ ...scene, flag }))))('$mode $key preserves $flag ownership', ({ mode, key, flag }) => {
+    const f = applicationFixture(mode), input = { ...f.input(key, unmodifiedChord), [flag]: true }; f.run(input);
+    expect(f.calls).toEqual([]); expect(input.preventDefault).not.toHaveBeenCalled(); expect(input.stopPropagation).not.toHaveBeenCalled();
   });
 });
