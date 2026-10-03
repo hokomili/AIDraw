@@ -1,5 +1,7 @@
 # Changelog
 
+Illustration Cut/Paste/Delete keyboard fixtures now declare an active application-key installation, and their Escape helper models an unmodified key. All 32 affected source cases pass with unchanged assertions. Product runtime bytes remain unchanged. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-key-fixture-lifetime).
+
 The renderer application keyboard listener now retires its callback during cleanup before listener removal and action disposal. Saved callbacks cannot consume or route commands after replacement or unmount; the current listener remains available. All 304 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#application-key-listener-lifetime).
 
 The renderer inspector shortcut now consumes auto-repeat without repeatedly canceling resize or toggling sidebar visibility and focus. Default and remapped Ctrl/Cmd bindings retain their first-press behavior. All 256 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#inspector-shortcut-key-repeat).

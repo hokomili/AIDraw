@@ -2511,6 +2511,16 @@ Three existing raw-callback contexts bind an active installation before qualific
 
 This is bounded actual-effect/setup/cleanup and extracted production callback evidence using a controlled listener set and mocked action boundaries. Disposal observations do not establish real clipboard/delete internals or canonical commits. These checks do not establish actual DOM/React/native delivery ordering, full-App mount transitions, native menus, clipboard bytes/promise completion, canonical transaction/IPC/history, installed/vendor/CU/assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
 
+## Illustration key fixture lifetime
+
+The existing illustration clipboard/deletion fixtures extract the application key callback without its enclosing effect. They now supply an active installation binding that the actual effect owns lexically. The clipboard helper also models Escape without Ctrl, preserving the application's already adopted unmodified cancellation contract. Exactly three fixture transforms change input bindings/encoding; App and both action modules remain byte unchanged at 26c600d. No new product behavior is introduced.
+
+The first current-source run fails all 32 cases with ReferenceError: active is not defined. Eight original inputs and the failed JSON/log are preserved before correction. Only those 32 affected existing cases are rerun after the two active bindings and Escape correction. All pass; there are no unaffected passing cases to repeat. Existing delayed Cut/Paste, refusal/retry, selection/tool/document/revision cancellation, repeat ownership, Delete completion and bounded canonical transaction/Undo assertions are reached. All 45 clipboard and 21 delete expectations remain identical. No oracle, transaction, runtime or other fixture changes occur. The prior 304 application keyboard cases are retained without a duplicate run.
+
+Nine after-correction source/test/config hashes are retained. Root-inclusive TypeScript, warning-free changed-fixture lint, one documentation truth case, 652 literal journal references, 1084 tracked-path portability and whitespace pass. Eight predecessors remain exact. The selected input contract grows from 258 to 261 by adding these two existing test files and the unchanged illustration-delete helper, with no whole-graph claim.
+
+This is source-controller correction and bounded production callback/action/core-transaction evidence. It does not establish real effect/native input ordering, clipboard provider bytes or actual IPC/service/save/recovery/history acceptance, installed/vendor/CU/assistive or release acceptance. The new installation lifetime behavior remains the preceding checkpoint's separately scoped result. P1, out/, feature and native/pre-RC gates remain unchanged.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

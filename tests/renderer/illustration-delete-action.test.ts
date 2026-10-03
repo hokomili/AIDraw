@@ -28,7 +28,7 @@ function fixture() {
   const update = (values: Partial<DeleteState>) => { Object.assign(state, values); listeners.forEach((listener) => listener(state)); };
   const actions = createIllustrationDeleteActions({ getState: () => state, subscribe: (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; } });
   class Element {}
-  const run = keyboard({ deleteActions: actions, document: { querySelector: () => null }, useEditorStore: { getState: () => state }, clipboardActions: { cancel: vi.fn() }, shortcutActionForEvent: () => undefined, HTMLInputElement: Element, HTMLTextAreaElement: Element, HTMLSelectElement: Element, HTMLElement: Element });
+  const run = keyboard({ active: true, deleteActions: actions, document: { querySelector: () => null }, useEditorStore: { getState: () => state }, clipboardActions: { cancel: vi.fn() }, shortcutActionForEvent: () => undefined, HTMLInputElement: Element, HTMLTextAreaElement: Element, HTMLSelectElement: Element, HTMLElement: Element });
   const press = (key = 'Delete') => run({ key, preventDefault: vi.fn() });
   return { state, press, resolve, reject, document, actions, apply, update, listeners };
 }
