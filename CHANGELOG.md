@@ -1,5 +1,7 @@
 # Changelog
 
+Fixed application shortcuts now require exactly one Ctrl/Cmd modifier and no Alt. Extra modifiers cannot trigger renderer file, history, clipboard or pixel Select All commands. Ordinary commands, Save As and Redo retain their behavior. All 108 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#application-shortcut-modifiers).
+
 The shared keyboard ownership test fixture now supplies the installed lifetime binding for creation and editor dialog callbacks. All twenty existing ownership cases pass with their assertions preserved. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#dialog-keyboard-fixture-binding).
 
 Creation and sprite-sheet dialogs now retire each installed keyboard listener during cleanup. Retained Escape/Tab callbacks cannot close the current draft, move focus or claim keys; current native controls keep their behavior. Twenty-four browser cases and 30 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#modal-shell-key-listener-lifetime).

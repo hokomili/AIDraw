@@ -7118,7 +7118,7 @@ export function App() {
         if (active?.kind === "pixel") window.dispatchEvent(new CustomEvent("aidraw:pixel-selection-command", { detail: "clear" }));
         return;
       }
-      if (!(event.ctrlKey || event.metaKey)) return;
+      if (event.altKey || event.ctrlKey === event.metaKey) return;
       if (event.key.toLowerCase() === "s") {
         event.preventDefault();
         void useEditorStore.getState().save(event.shiftKey);

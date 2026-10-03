@@ -1,5 +1,7 @@
 # Architecture
 
+The renderer fixed application command fallback now admits one primary accelerator and refuses Alt, matching the shared shortcut matcher. The gate follows the existing local Delete/Escape handling; fixed command dispatch and supported Shift aliases retain their implementation. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-shortcut-modifiers).
+
 The isolated keyboard ownership harness models dialog callbacks as installed and active. Resource retirement remains covered by the actual-effect lifetime tests; this fixture correction changes no product source. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#dialog-keyboard-fixture-binding).
 
 ModalShell gives each installed window keyboard listener its own active lifetime. Cleanup retires the callback before removal, while the separate opening-focus effect remains tied to the stable surface ref. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#modal-shell-key-listener-lifetime).

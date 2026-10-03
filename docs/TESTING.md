@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Fixed shortcut modifier checks qualify 45 unwanted command failures and 63 controls at 278c141 before runtime edits. All 108 final source cases pass; eight qualified inputs and all six prior expectations remain identical, with no fixture/oracle repair. This is callback source evidence with controlled command sinks. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-shortcut-modifiers).
+
 A broader ownership check at 650b0ec exposes four missing active-binding VM failures and sixteen passing controls. The two dialog fixture contexts now supply active=true; all twenty original cases and assertions pass unchanged. Seven original phase inputs are retained. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#dialog-keyboard-fixture-binding).
 
 Modal keyboard lifetime records twelve qualified browser failures and twelve controls at 8c1211d, plus three new source failures and three controls before runtime edits. All 24 browser cases and 30 source checks pass. Thirteen qualified inputs and all 22 prior assertions remain identical, with no fixture/oracle repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#modal-shell-key-listener-lifetime).

@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused application keyboard maintenance prevents extra modifiers from issuing fixed renderer file/history/clipboard/pixel Select All commands. All 108 source checks pass, including 88 new modifier cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-shortcut-modifiers).
+
 Maintainer keyboard ownership coverage again passes all twenty existing routes after supplying the installed dialog lifetime binding. Product behavior, feature status and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#dialog-keyboard-fixture-binding).
 
 Focused modal maintenance refuses retired keyboard callbacks across sprite creation and sheet import from pixel/illustration documents. Twenty-four browser cases and 30 source checks pass, including six new source cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#modal-shell-key-listener-lifetime).

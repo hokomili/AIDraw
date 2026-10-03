@@ -3,6 +3,7 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { shortcutHelpRequested } from '../../src/renderer/shortcuts';
+import { defaultShortcutPreferences, shortcutActionForEvent } from '../../src/common/shortcut-preferences';
 
 function handler(path: string, name: string, marker: string, context: Record<string, unknown>): (event: unknown) => void {
   const source = readFileSync(new URL(`../../src/renderer/${path}`, import.meta.url), 'utf8');
@@ -45,5 +46,50 @@ describe('keyboard event ownership (production callbacks, not native dispatch)',
   it.each(routes)('%s leaves text composition to the input method', (route) => {
     const f = fixture(route); const ignored = f.event('isComposing'); f.run(ignored); expect(f.action).not.toHaveBeenCalled(); expect(ignored.preventDefault).not.toHaveBeenCalled();
     f.run(f.event()); expect(f.action).toHaveBeenCalledOnce();
+  });
+});
+
+
+type ApplicationMode = 'illustration' | 'pixel';
+type ApplicationKey = 's' | 'o' | 'z' | 'y' | 'c' | 'x' | 'v' | 'a';
+const applicationKeys: ApplicationKey[] = ['s', 'o', 'z', 'y', 'c', 'x', 'v', 'a'];
+const applicationModes: ApplicationMode[] = ['illustration', 'pixel'];
+const primaryChords = [{ name: 'Ctrl', ctrlKey: true, metaKey: false, altKey: false }, { name: 'Cmd', ctrlKey: false, metaKey: true, altKey: false }];
+const foreignChords = [{ name: 'Ctrl+Alt', ctrlKey: true, metaKey: false, altKey: true }, { name: 'Cmd+Alt', ctrlKey: false, metaKey: true, altKey: true }, { name: 'Ctrl+Cmd', ctrlKey: true, metaKey: true, altKey: false }];
+function applicationFixture(mode: ApplicationMode) {
+  const calls: unknown[][] = []; class Element {} class CommandEvent { detail: unknown; constructor(_type: string, options: { detail: unknown }) { this.detail = options.detail; } }
+  const record = (name: string) => (...args: unknown[]) => { calls.push([name, ...args]); };
+  const state = { snapshot: { activeDocument: { kind: mode } }, shortcutPreferences: defaultShortcutPreferences(), save: record('save'), open: record('open'), undo: record('undo'), redo: record('redo') };
+  const run = handler('App.tsx', 'onKey', 'aidraw:pixel-selection-command', {
+    document: { querySelector: () => null }, HTMLInputElement: Element, HTMLTextAreaElement: Element, HTMLSelectElement: Element, HTMLElement: Element,
+    useEditorStore: { getState: () => state }, shortcutActionForEvent, CustomEvent: CommandEvent,
+    window: { dispatchEvent: (event: CommandEvent) => { calls.push(['pixel', event.detail]); } },
+    clipboardActions: { cancel: record('clipboard.cancel'), copy: record('copy'), paste: record('paste') }, deleteActions: { cancel: record('delete.cancel') },
+  });
+  return { calls, run, input: (key: ApplicationKey, chord: typeof primaryChords[number], shiftKey = false) => ({ key, ...chord, shiftKey, defaultPrevented: false, isComposing: false, repeat: false, target: {}, preventDefault: vi.fn(), stopPropagation: vi.fn() }) };
+}
+function expectedApplicationCalls(mode: ApplicationMode, key: ApplicationKey, shiftKey = false): unknown[][] {
+  switch (key) {
+    case 's': return [['save', shiftKey]];
+    case 'o': return [['open']];
+    case 'z': return [['delete.cancel'], ['clipboard.cancel'], [shiftKey ? 'redo' : 'undo']];
+    case 'y': return [['delete.cancel'], ['clipboard.cancel'], ['redo']];
+    case 'c': case 'x': return [['delete.cancel'], mode === 'pixel' ? ['pixel', key === 'x' ? 'cut' : 'copy'] : ['copy', key === 'x']];
+    case 'v': return [['delete.cancel'], ['clipboard.cancel'], mode === 'pixel' ? ['pixel', 'paste'] : ['paste']];
+    case 'a': return mode === 'pixel' ? [['pixel', 'select-all']] : [];
+  }
+}
+describe('fixed application shortcut modifier ownership', () => {
+  it.each(applicationModes.flatMap(mode => applicationKeys.flatMap(key => foreignChords.map(chord => ({ mode, key, chord, name: chord.name })))))('$mode $name+$key leaves foreign commands and keys untouched', ({ mode, key, chord }) => {
+    const f = applicationFixture(mode), input = f.input(key, chord); f.run(input);
+    expect(f.calls).toEqual([]); expect(input.preventDefault).not.toHaveBeenCalled(); expect(input.stopPropagation).not.toHaveBeenCalled();
+  });
+  it.each(applicationModes.flatMap(mode => applicationKeys.flatMap(key => primaryChords.map(chord => ({ mode, key, chord, name: chord.name })))))('$mode $name+$key retains its fixed command', ({ mode, key, chord }) => {
+    const f = applicationFixture(mode), input = f.input(key, chord), expected = expectedApplicationCalls(mode, key); f.run(input);
+    expect(f.calls).toEqual(expected); expect(input.preventDefault).toHaveBeenCalledTimes(expected.length ? 1 : 0); expect(input.stopPropagation).not.toHaveBeenCalled();
+  });
+  it.each(applicationModes.flatMap(mode => (['s', 'z'] as const).flatMap(key => primaryChords.map(chord => ({ mode, key, chord, name: chord.name })))))('$mode $name+Shift+$key retains Save As or Redo', ({ mode, key, chord }) => {
+    const f = applicationFixture(mode), input = f.input(key, chord, true); f.run(input);
+    expect(f.calls).toEqual(expectedApplicationCalls(mode, key, true)); expect(input.preventDefault).toHaveBeenCalledOnce(); expect(input.stopPropagation).not.toHaveBeenCalled();
   });
 });
