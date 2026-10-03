@@ -69,17 +69,21 @@ function harness() {
     for (const effect of hooks.effects) effect();
   }
   props.onSelect.mockImplementation((frameId, layerId) => { props.activeFrameId = frameId; props.activeLayerId = layerId; });
+  const bindClick = (props: any) => {
+    const source = visibleNodes.get(props['aria-label'] ?? props.title);
+    return props.onKeyDown ? { ...props, onClick: (event?: any) => props.onClick(event ?? { currentTarget: source }) } : props;
+  };
   const button = (name: string) => {
     const result = buttons.find((entry) => entry.props['aria-label'] === name);
     if (!result) throw new Error(`Missing ${name}`);
-    return result.props;
+    return bindClick(result.props);
   };
   const cell = (frame: number, layer: number) => {
     const label = `Layer ${layer}, frame ${frame + 1}: missing`; const props = button(label);
     return { ...props, onKeyDown: (event: any) => props.onKeyDown({ ...event, currentTarget: visibleNodes.get(label) }) };
   };
   render();
-  return { props, dom, render, button, cell, error: () => panel.props.children.find((entry: any) => entry?.props?.role === 'alert')?.props.children, headers: () => buttons.filter((entry) => ['columnheader', 'rowheader'].includes(entry.props.role)).map((entry) => entry.props), link: () => buttons.at(-1)!.props, unmount: () => hooks.cleanups.forEach((cleanup) => cleanup()), panelKey: (event: any) => panel.props.onKeyDown(event), node: (frame: number, layer: number) => visibleNodes.get(`Layer ${layer}, frame ${frame + 1}: missing`)!, sourceNode: (name: string) => visibleNodes.get(name)! };
+  return { props, dom, render, button, cell, error: () => panel.props.children.find((entry: any) => entry?.props?.role === 'alert')?.props.children, headers: () => buttons.filter((entry) => ['columnheader', 'rowheader'].includes(entry.props.role)).map((entry) => bindClick(entry.props)), link: () => buttons.at(-1)!.props, unmount: () => hooks.cleanups.forEach((cleanup) => cleanup()), panelKey: (event: any) => panel.props.onKeyDown(event), node: (frame: number, layer: number) => visibleNodes.get(`Layer ${layer}, frame ${frame + 1}: missing`)!, sourceNode: (name: string) => visibleNodes.get(name)! };
 }
 
 describe('cel grid source navigation and focus', () => {
@@ -256,6 +260,47 @@ describe('cel grid source navigation and focus', () => {
     const event = key(name, { currentTarget: f.sourceNode(label) }); control.onKeyDown(event); f.render();
     expect(f.props.onSelect).toHaveBeenCalledExactlyOnceWith(...expected); expect(event.preventDefault).toHaveBeenCalledOnce(); expect(event.stopPropagation).toHaveBeenCalledOnce();
     expect([f.props.activeFrameId, f.props.activeLayerId]).toEqual(expected);
+  });
+
+  it.each([
+    { family: 'cell', axis: 'frame' }, { family: 'cell', axis: 'layer' },
+    { family: 'column', axis: 'frame' }, { family: 'row', axis: 'layer' },
+  ])('refuses a retained $family click after $axis paging', ({ family, axis }) => {
+    const f = harness(), label = family === 'row' ? 'Layer 1' : family === 'column' ? 'Select frame 2' : 'Layer 0, frame 2: missing';
+    const control = family === 'cell' ? f.button(label) : f.headers().find(header => family === 'row' ? header.title === label : header['aria-label'] === label)!;
+    const source = f.sourceNode(label), canonical = structuredClone(f.props.sprite);
+    f.button(`Next ${axis} page`).onClick(); f.render(); expect(source.isConnected).toBe(false);
+    const focus = f.dom.activeElement; control.onClick({ currentTarget: source }); f.render();
+    expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.activeFrameId).toBe('f0'); expect(f.props.activeLayerId).toBe('l0'); expect(f.dom.activeElement).toBe(focus); expect(f.props.sprite).toEqual(canonical);
+  });
+  it.each(['cell', 'row', 'column'])('refuses a foreign connected %s click source', family => {
+    const f = harness(), label = family === 'row' ? 'Layer 1' : family === 'column' ? 'Select frame 2' : 'Layer 0, frame 2: missing';
+    const control = family === 'cell' ? f.button(label) : f.headers().find(header => family === 'row' ? header.title === label : header['aria-label'] === label)!;
+    control.onClick({ currentTarget: { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() } });
+    expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.activeFrameId).toBe('f0'); expect(f.props.activeLayerId).toBe('l0');
+  });
+  it('refuses a click from a replaced but still connected cell source', () => {
+    const f = harness(), control = f.button('Layer 0, frame 2: missing'), source = f.node(1, 0);
+    control.ref({ isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }); control.onClick({ currentTarget: source });
+    expect(source.isConnected).toBe(true); expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.activeFrameId).toBe('f0');
+  });
+  it.each([
+    { family: 'cell', axis: 'frame', label: 'Layer 0, frame 14: missing', expected: ['f13', 'l0'] },
+    { family: 'row', axis: 'layer', label: 'Layer 7', expected: ['f0', 'l7'] },
+    { family: 'column', axis: 'frame', label: 'Select frame 14', expected: ['f13', 'l0'] },
+  ])('retains current $family clicks on the browsed $axis page', ({ family, axis, label, expected }) => {
+    const f = harness(); f.button(`Next ${axis} page`).onClick(); f.render();
+    const control = family === 'cell' ? f.button(label) : f.headers().find(header => family === 'row' ? header.title === label : header['aria-label'] === label)!;
+    control.onClick({ currentTarget: f.sourceNode(label) }); f.render();
+    expect(f.props.onSelect).toHaveBeenCalledExactlyOnceWith(...expected); expect([f.props.activeFrameId, f.props.activeLayerId]).toEqual(expected);
+  });
+  it.each([
+    { family: 'row', axis: 'frame', label: 'Layer 1', expected: ['f0', 'l1'] },
+    { family: 'column', axis: 'layer', label: 'Select frame 2', expected: ['f1', 'l0'] },
+  ])('retains a connected $family click across $axis browsing', ({ family, axis, label, expected }) => {
+    const f = harness(), control = f.headers().find(header => family === 'row' ? header.title === label : header['aria-label'] === label)!, source = f.sourceNode(label);
+    f.button(`Next ${axis} page`).onClick(); f.render(); expect(source.isConnected).toBe(true);
+    control.onClick({ currentTarget: source }); f.render(); expect(f.props.onSelect).toHaveBeenCalledExactlyOnceWith(...expected); expect([f.props.activeFrameId, f.props.activeLayerId]).toEqual(expected);
   });
 
   it('clamps the full matrix and refuses navigation for an empty dimension', () => {

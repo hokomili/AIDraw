@@ -1,5 +1,7 @@
 # Architecture
 
+CelExposureGrid shares connected exact registered cell/header admission between pointer selection and keyboard navigation. Public button MouseEvents provide the source; clicks retain their selected opposite-axis choice while browsing, and keys retain the committed-page address guard. Existing sprite/selection/lifetime ownership and focus recovery remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-pointer-source).
+
 CelExposureGrid registers cell, frame-header and layer-header buttons and caches committed visible frame/layer IDs. Navigation requires the connected exact registered source and an address on that committed page before consuming a key; existing sprite/selection/lifetime ownership, focus recovery and whole-grid navigation remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-key-source).
 
 SpriteFrameStrip, AnimationTagStrip and CelExposureGrid require document.hasFocus before deferred or removal-driven focus recovery. Requests and retired sources are consumed before that guard; ordinary selection reveal and accepted keyboard routes remain. The renderer probe controls document-focus truth explicitly. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-background-recovery).

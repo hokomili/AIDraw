@@ -1,5 +1,7 @@
 # Changelog
 
+Cel-grid clicks now refuse retired, foreign or replaced buttons while preserving current and surviving header selection. Thirty-five click/keyboard renderer cases and 161 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-pointer-source).
+
 Cel-grid keyboard navigation now refuses retired, foreign or replaced buttons and header callbacks that retain an address from an old page. Sixteen renderer cases and 148 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-key-source).
 
 Frame, tag and cel-grid focus recovery now respects document focus and consumes unavailable recovery without retrying on return. Twenty controlled-focus renderer cases and 137 unique source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-background-recovery).

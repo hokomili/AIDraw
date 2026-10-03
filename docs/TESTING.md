@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Cel-grid pointer ownership records seven renderer failures and twelve controls at 20c3cb0, plus eight qualified source failures and five controls before runtime edits. Nineteen final pointer cases, sixteen unchanged keyboard renderer regressions and 161 source checks pass; twenty qualified inputs stay identical. Six originals preserve a pre-product scalar case-name correction; assertions/browser oracles stay unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-pointer-source).
+
 Cel-grid key-source ownership records seven renderer failures and nine controls at ef1fbbf, plus eight new source failures and three browsed-page controls before runtime edits. All sixteen final renderer cases and 148 focused source checks pass; sixteen qualified inputs remain identical. Captured public callbacks deliberately receive original or foreign DOM sources; no native delayed-key delivery is claimed. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-key-source).
 
 Timeline document-focus recovery records seven failures and thirteen controls at 07029c5 using an explicit controlled document.hasFocus value. Twenty final renderer cases and 137 unique source checks pass. The zero-case actual-tab setup failure, fixture/type repairs and count correction remain preserved; fifteen qualified inputs stay identical and the passing browser run was not repeated for source fixture repairs. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-background-recovery).
