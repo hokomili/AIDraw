@@ -167,6 +167,11 @@ export function PaletteControls({
   };
   const gridRef = useRef<HTMLDivElement>(null);
   const focusedPaletteControl = useRef<HTMLElement | null>(null);
+  const colorRef = useRef<HTMLInputElement>(null);
+  const remapRef = useRef<HTMLButtonElement>(null);
+  const rememberFocus = (source: HTMLElement, registered: boolean) => {
+    if (active.current && registered && source?.isConnected && document.activeElement === source) focusedPaletteControl.current = source;
+  };
   useLayoutEffect(() => {
     if (!focusedPaletteControl.current || focusedPaletteControl.current.isConnected) return;
     focusedPaletteControl.current = null;
@@ -245,7 +250,7 @@ export function PaletteControls({
       </div>
 
       <div ref={gridRef} className="palette-grid" role="group" aria-label="Indexed palette colors" aria-description="Use arrow keys to choose a color. Home and End choose the first and last colors."
-        onFocus={(event) => { focusedPaletteControl.current = event.target as HTMLElement; }}
+        onFocus={(event) => rememberFocus(event.target, Array.from(gridRef.current?.querySelectorAll<HTMLElement>('button[data-palette-index]') ?? []).includes(event.target))}
         onBlur={(event) => { if (focusedPaletteControl.current === event.target && (event.target as HTMLElement).isConnected) focusedPaletteControl.current = null; }}>
         {palette.map((entry, entryIndex) => (
           <PaletteSwatch
@@ -265,7 +270,8 @@ export function PaletteControls({
           <span>Selected color</span>
           <input
             key={JSON.stringify([selected.id, selectedIndex])}
-            onFocus={(event) => { if (active.current && event.currentTarget.isConnected && event.currentTarget.ownerDocument.activeElement === event.currentTarget) focusedPaletteControl.current = event.currentTarget; }}
+            ref={colorRef}
+            onFocus={(event) => rememberFocus(event.currentTarget, colorRef.current === event.currentTarget)}
             onBlur={(event) => { if (focusedPaletteControl.current === event.currentTarget && event.currentTarget.isConnected) focusedPaletteControl.current = null; }}
             aria-label={`Edit selected palette color for index ${selectedIndex}, ${selected.name}`}
             type="color"
@@ -321,9 +327,10 @@ export function PaletteControls({
           <button
             type="button"
             className="palette-remap-apply"
+            ref={remapRef}
             aria-label={`Replace palette index ${selectedIndex} with index ${effectiveReplacementIndex} and delete the source`}
             aria-disabled={actionPending}
-            onFocus={(event) => { focusedPaletteControl.current = event.currentTarget; }}
+            onFocus={(event) => rememberFocus(event.currentTarget, remapRef.current === event.currentTarget)}
             onBlur={(event) => { if (focusedPaletteControl.current === event.currentTarget && event.currentTarget.isConnected) focusedPaletteControl.current = null; }}
             onClick={replaceAndDelete}
           >

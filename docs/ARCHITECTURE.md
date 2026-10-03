@@ -1,5 +1,7 @@
 # Architecture
 
+PaletteControls registers its selected-color and remap controls and shares a mounted/connected/document-focus admission helper. Delegated grid focus additionally requires membership in the current swatch list. Existing matching blur, foreground recovery, latest-committed palette actions and pointer/keyboard routing remain byte unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-focus-source-ownership).
+
 TilesetTileChooser shares its committed-source predicate across event routes. Delegated focus requires a connected active element and either an exact registered grid button or the current empty-message ref. Existing pointer/key admission, blur, foreground recovery and selection payloads remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-chooser-focus-ownership).
 
 TilesetTileChooser applies its existing committed-source and connected registered-button predicate before keyboard navigation. The grid row calculation, sparse-ID lookup, boundary handling, modifiers, parent selection payload and focus/scroll route remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-chooser-keyboard-ownership).
