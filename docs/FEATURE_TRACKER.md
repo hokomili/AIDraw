@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused workspace keyboard maintenance prevents retired application listeners from routing selection/clipboard/inspector commands. All 304 source cases pass, including 48 actual-effect retirement/current controls. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-key-listener-lifetime).
+
 Focused workspace keyboard maintenance prevents inspector shortcut repeats from reissuing visibility/focus callbacks. All 256 source cases pass, including 24 new default/remapped repeat and binding controls. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#inspector-shortcut-key-repeat).
 
 Focused workspace keyboard maintenance prevents held clipboard shortcuts from issuing repeated pixel commands or canceling an illustration paste through a repeat. All 232 source cases pass, including 24 new repeat cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-clipboard-key-repeat).

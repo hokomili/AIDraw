@@ -7075,6 +7075,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    let active = true;
     const deleteActions = createIllustrationDeleteActions({ getState: useEditorStore.getState, subscribe: useEditorStore.subscribe });
     const clipboardActions = createIllustrationClipboardActions({
       getState: useEditorStore.getState,
@@ -7083,7 +7084,7 @@ export function App() {
       pasteClipboard: (source) => window.aidraw.pasteClipboard(source),
     });
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing) return;
+      if (!active || event.defaultPrevented || event.isComposing) return;
       if (globalThis.document.querySelector('[aria-modal="true"]')) return;
       if (
         event.target instanceof HTMLInputElement ||
@@ -7178,7 +7179,7 @@ export function App() {
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("keydown", onKey); clipboardActions.dispose(); deleteActions.dispose(); };
+    return () => { active = false; window.removeEventListener("keydown", onKey); clipboardActions.dispose(); deleteActions.dispose(); };
   }, [cancelInspectorResize]);
 
   const title = useMemo(

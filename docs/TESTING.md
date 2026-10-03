@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Application listener lifetime qualifies 32 unwanted retired callback traces and 272 controls at c8a0281 before runtime edits. All 304 final source cases pass; eleven qualified inputs, all 94 old expectations and the prepared original fixture prefix remain unchanged. Three active-installation context bindings are prepared before qualification, with no failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-key-listener-lifetime).
+
 Inspector shortcut auto-repeat qualifies sixteen unwanted toggle/resize traces and 240 controls at 721dd8f before runtime edits. All 256 final source cases pass; ten qualified inputs, all 76 old expectations and the complete original keyboard fixture prefix remain unchanged. No fixture preparation or failed-phase repair occurs. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#inspector-shortcut-key-repeat).
 
 Application clipboard auto-repeat qualifies 24 unwanted invocation/cancellation traces and 208 prior controls at 3a8bc46 before runtime edits. All 232 final source cases pass; ten qualified inputs, all 68 old expectations and the complete original keyboard fixture prefix remain unchanged. No fixture preparation or failed-phase repair occurs. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-clipboard-key-repeat).

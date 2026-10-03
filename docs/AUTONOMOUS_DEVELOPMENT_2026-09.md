@@ -2501,6 +2501,16 @@ All 76 old expectations and the complete original fixture prefix remain unchange
 
 These checks execute extracted production key callbacks with the actual shortcut assignment/matcher, deterministic invocation traces and explicit repeat flags. They do not establish actual OS/native menu key repeat, real sidebar visibility/resize/focus geometry, persisted remapping, full-App input ordering, canonical transactions/IPC/history, installed/vendor/CU/assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
 
+## Application key listener lifetime
+
+The renderer application key effect now gives each installation a local active flag. Cleanup clears it before removing the window listener and disposing clipboard/delete actions. The callback checks that flag before any prevention, cancellation, dispatch or application callback. Saved handlers from a replaced effect or unmounted root cannot route keys into current editor state. Three runtime transforms add lifetime setup, admission and retirement; every other App byte, current command behavior and clipboard/inspector repeat policy remain unchanged.
+
+At c8a0281, 32 new cases demonstrate unwanted retired callback invocation or key consumption across pixel/illustration modes, copy/paste with Ctrl/Cmd, inspector Ctrl/Cmd+Shift+I, and unmodified Delete/Escape. Each route covers effect replacement and unmount. Sixteen current-after-replacement controls and all 256 preceding keyboard/clipboard/inspector cases pass before runtime edits. All 304 final source cases pass. New fixtures execute the actual extracted effect setup/cleanup, verify listener membership/count, exact once disposal of retired helpers, zero retired routing/prevention, and exact current command traces without disposing current helpers.
+
+Three existing raw-callback contexts bind an active installation before qualification; no old expectation changes. All 94 old expectations and the prepared original prefix remain identical. Eleven qualified test/helper/config inputs and seven predecessor snapshots remain unchanged. No failed-phase fixture/type/lint/runtime/oracle/helper repair occurs. Root-inclusive before/after TypeScript, warning-free changed App/test lint, one separate documentation truth case, 648 literal journal references, 1084 tracked-path portability and whitespace pass. The receipt verifies the same 258 selected committed inputs without a whole-graph claim.
+
+This is bounded actual-effect/setup/cleanup and extracted production callback evidence using a controlled listener set and mocked action boundaries. Disposal observations do not establish real clipboard/delete internals or canonical commits. These checks do not establish actual DOM/React/native delivery ordering, full-App mount transitions, native menus, clipboard bytes/promise completion, canonical transaction/IPC/history, installed/vendor/CU/assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

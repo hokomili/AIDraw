@@ -1,5 +1,7 @@
 # Changelog
 
+The renderer application keyboard listener now retires its callback during cleanup before listener removal and action disposal. Saved callbacks cannot consume or route commands after replacement or unmount; the current listener remains available. All 304 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#application-key-listener-lifetime).
+
 The renderer inspector shortcut now consumes auto-repeat without repeatedly canceling resize or toggling sidebar visibility and focus. Default and remapped Ctrl/Cmd bindings retain their first-press behavior. All 256 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#inspector-shortcut-key-repeat).
 
 Renderer copy, cut and paste shortcuts now consume repeated Ctrl/Cmd keys without restarting or canceling clipboard work. The first press retains its exact pixel or illustration command. All 232 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#application-clipboard-key-repeat).

@@ -21,7 +21,7 @@ const routes = ['application', 'tool', 'help', 'new', 'documents', 'export', 'ne
 function fixture(route: typeof routes[number], pendingCanvasAction = true) {
   const action = vi.fn(); class Element {}
   const context: Record<string, unknown> = {
-    document: { querySelector: () => null }, HTMLInputElement: Element, HTMLTextAreaElement: Element, HTMLSelectElement: Element, HTMLElement: Element,
+    active: true, document: { querySelector: () => null }, HTMLInputElement: Element, HTMLTextAreaElement: Element, HTMLSelectElement: Element, HTMLElement: Element,
   };
   let name = 'onKeyDown'; let marker = ''; let path = 'App.tsx'; let key = 'Escape';
   if (route === 'application') { name = 'onKey'; marker = 'aidraw:pixel-selection-command'; key = 'z'; Object.assign(context, { useEditorStore: { getState: () => ({ snapshot: { activeDocument: { kind: 'illustration' } }, undo: action }) }, shortcutActionForEvent: () => undefined, clipboardActions: { cancel: vi.fn() }, deleteActions: { cancel: vi.fn() } }); }
@@ -63,7 +63,7 @@ function applicationFixture(mode: ApplicationMode) {
   const state = { snapshot: { activeDocument: { kind: mode } }, selectedEntityIds: ['selected-object'], shortcutPreferences: defaultShortcutPreferences(), save: record('save'), open: record('open'), undo: record('undo'), redo: record('redo') };
   const run = handler('App.tsx', 'onKey', 'aidraw:pixel-selection-command', {
     document: { querySelector: () => null }, HTMLInputElement: Element, HTMLTextAreaElement: Element, HTMLSelectElement: Element, HTMLElement: Element,
-    useEditorStore: { getState: () => state }, shortcutActionForEvent, CustomEvent: CommandEvent,
+    active: true, useEditorStore: { getState: () => state }, shortcutActionForEvent, CustomEvent: CommandEvent,
     cancelInspectorResize: record('cancelResize'), toggleInspectorAndMoveFocus: record('toggleInspector'),
     window: { dispatchEvent: (event: CommandEvent) => { calls.push(['pixel', event.detail]); } },
     clipboardActions: { cancel: record('clipboard.cancel'), copy: record('copy'), paste: record('paste') }, deleteActions: { cancel: record('delete.cancel'), run: record('delete.run') },
@@ -233,7 +233,7 @@ function inspectorRepeatFixture(mode: ApplicationMode, remapped = false) {
   const record = (name: string) => () => { calls.push([name]); };
   const run = handler('App.tsx', 'onKey', 'aidraw:pixel-selection-command', {
     document: { querySelector: () => null }, HTMLInputElement: Element, HTMLTextAreaElement: Element, HTMLSelectElement: Element, HTMLElement: Element,
-    useEditorStore: { getState: () => ({ snapshot: { activeDocument: { kind: mode } }, shortcutPreferences: preferences }) }, shortcutActionForEvent,
+    active: true, useEditorStore: { getState: () => ({ snapshot: { activeDocument: { kind: mode } }, shortcutPreferences: preferences }) }, shortcutActionForEvent,
     cancelInspectorResize: record('cancelResize'), toggleInspectorAndMoveFocus: record('toggleInspector'),
     clipboardActions: { cancel: record('clipboard.cancel') }, deleteActions: { cancel: record('delete.cancel') },
   });
@@ -259,5 +259,52 @@ describe('application inspector key repeat', () => {
   it.each(applicationModes.flatMap(mode => primaryChords.map(chord => ({ mode, chord, name: chord.name }))))('$mode remapped shortcut leaves a repeated old $name binding untouched', ({ mode, chord }) => {
     const f = inspectorRepeatFixture(mode, true), input = f.input(chord, 'i', true); f.run(input);
     expect(f.calls).toEqual([]); expect(input.preventDefault).not.toHaveBeenCalled(); expect(input.stopPropagation).not.toHaveBeenCalled(); expect(f.preferences).toEqual(f.before);
+  });
+});
+
+function applicationListenerFixture() {
+  const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'), parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX); let expression = '';
+  const visit = (node: ts.Node) => { if (ts.isCallExpression(node) && node.expression.getText(parsed) === 'useEffect' && node.arguments[0]?.getText(parsed).includes('const deleteActions = createIllustrationDeleteActions')) expression = node.arguments[0].getText(parsed); ts.forEachChild(node, visit); };
+  visit(parsed); if (!expression) throw new Error('Missing application keyboard effect');
+  const calls: unknown[][] = [], listeners = new Set<(event: unknown) => void>(); class Element {} class CommandEvent { detail: unknown; constructor(_name: string, options: { detail: unknown }) { this.detail = options.detail; } }
+  const record = (name: string) => (...args: unknown[]) => { calls.push([name, ...args]); };
+  const state = { snapshot: { activeDocument: { kind: 'illustration' as ApplicationMode } }, selectedEntityIds: ['selected-object'], shortcutPreferences: defaultShortcutPreferences(), save: record('save'), open: record('open'), undo: record('undo'), redo: record('redo') };
+  const install = (mode: ApplicationMode) => {
+    state.snapshot.activeDocument.kind = mode;
+    const deletion = { cancel: record('delete.cancel'), run: record('delete.run'), dispose: vi.fn() }, clipboard = { cancel: record('clipboard.cancel'), copy: record('copy'), paste: record('paste'), dispose: vi.fn() };
+    const setup = runInNewContext(`(() => { ${ts.transpileModule(`const setup = (${expression});`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return setup; })()`, {
+      document: { querySelector: () => null }, HTMLInputElement: Element, HTMLTextAreaElement: Element, HTMLSelectElement: Element, HTMLElement: Element, CustomEvent: CommandEvent,
+      useEditorStore: { getState: () => state, subscribe: () => () => undefined }, shortcutActionForEvent,
+      createIllustrationDeleteActions: () => deletion, createIllustrationClipboardActions: () => clipboard,
+      cancelInspectorResize: record('cancelResize'), toggleInspectorAndMoveFocus: record('toggleInspector'),
+      window: { addEventListener: (_name: string, callback: (event: unknown) => void) => listeners.add(callback), removeEventListener: (_name: string, callback: (event: unknown) => void) => listeners.delete(callback), dispatchEvent: (event: CommandEvent) => { calls.push(['pixel', event.detail]); } },
+    }) as () => () => void;
+    const cleanup = setup(), saved = [...listeners].at(-1)!; return { cleanup, saved, deletion, clipboard };
+  };
+  return { calls, listeners, install, dispatch: (event: unknown) => { for (const listener of listeners) listener(event); } };
+}
+const applicationListenerScenes = applicationModes.flatMap(mode => [
+  ...primaryChords.flatMap(chord => [{ mode, name: 'copy', key: 'c', chord, shiftKey: false }, { mode, name: 'paste', key: 'v', chord, shiftKey: false }, { mode, name: 'inspector', key: 'i', chord, shiftKey: true }]),
+  { mode, name: 'delete', key: 'Delete', chord: unmodifiedChord, shiftKey: false }, { mode, name: 'escape', key: 'Escape', chord: unmodifiedChord, shiftKey: false },
+]);
+function applicationListenerInput(scene: typeof applicationListenerScenes[number]) { return { key: scene.key, ...scene.chord, shiftKey: scene.shiftKey, target: {}, repeat: false, defaultPrevented: false, isComposing: false, preventDefault: vi.fn(), stopPropagation: vi.fn() }; }
+function expectedListenerCalls(scene: typeof applicationListenerScenes[number]) {
+  if (scene.name === 'copy' || scene.name === 'paste') return expectedApplicationCalls(scene.mode, scene.name === 'copy' ? 'c' : 'v');
+  if (scene.name === 'delete' || scene.name === 'escape') return expectedSelectionCalls(scene.mode, scene.name === 'delete' ? 'Delete' : 'Escape');
+  return [['cancelResize'], ['toggleInspector']];
+}
+describe('application installed key listener lifetime', () => {
+  it.each(applicationListenerScenes.flatMap(scene => (['replacement', 'unmount'] as const).map(retirement => ({ ...scene, retirement }))))('$mode $name $chord.name callback retires after $retirement', scene => {
+    const f = applicationListenerFixture(), previous = f.install(scene.mode); previous.cleanup(); const current = scene.retirement === 'replacement' ? f.install(scene.mode) : undefined; f.calls.length = 0;
+    const input = applicationListenerInput(scene); previous.saved(input);
+    expect(f.listeners.has(previous.saved)).toBe(false); expect(f.listeners.size).toBe(current ? 1 : 0); if (current) expect(f.listeners.has(current.saved)).toBe(true);
+    expect(previous.deletion.dispose).toHaveBeenCalledOnce(); expect(previous.clipboard.dispose).toHaveBeenCalledOnce();
+    expect(f.calls).toEqual([]); expect(input.preventDefault).not.toHaveBeenCalled(); expect(input.stopPropagation).not.toHaveBeenCalled();
+  });
+  it.each(applicationListenerScenes)('$mode current $name $chord.name listener remains available after replacement', scene => {
+    const f = applicationListenerFixture(), previous = f.install(scene.mode); previous.cleanup(); const current = f.install(scene.mode); f.calls.length = 0;
+    const input = applicationListenerInput(scene); f.dispatch(input);
+    expect(f.listeners.has(previous.saved)).toBe(false); expect(f.listeners.has(current.saved)).toBe(true); expect(f.listeners.size).toBe(1); expect(f.calls).toEqual(expectedListenerCalls(scene));
+    expect(input.preventDefault).toHaveBeenCalledTimes(scene.name === 'escape' ? 0 : 1); expect(input.stopPropagation).not.toHaveBeenCalled(); expect(current.deletion.dispose).not.toHaveBeenCalled(); expect(current.clipboard.dispose).not.toHaveBeenCalled();
   });
 });
