@@ -12,8 +12,13 @@ export function PixelAssetChooser({ assets, activeAssetId, onSelect }: {
   const listRef = useRef<HTMLDivElement>(null);
   const focusedButton = useRef<HTMLButtonElement | null>(null);
   const search = useRef<MenuTypeaheadState>({ query: '', at: 0 });
+  const currentSource = useRef({ assets, activeAssetId, onSelect });
   const tabStop = assets.some((asset) => asset.id === focusedId) ? focusedId
     : assets.some((asset) => asset.id === activeAssetId) ? activeAssetId : assets[0]?.id;
+  useLayoutEffect(() => { currentSource.current = { assets, activeAssetId, onSelect }; }, [assets, activeAssetId, onSelect]);
+  const ownsSource = (source: HTMLButtonElement, index: number) => Boolean(source?.isConnected
+    && currentSource.current.assets === assets && currentSource.current.activeAssetId === activeAssetId && currentSource.current.onSelect === onSelect
+    && listRef.current?.querySelectorAll<HTMLButtonElement>('button[data-asset-id]')[index] === source);
   useLayoutEffect(() => {
     const previous = focusedButton.current;
     if (!previous || previous.isConnected) return;
@@ -25,7 +30,7 @@ export function PixelAssetChooser({ assets, activeAssetId, onSelect }: {
     target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [assets, tabStop]);
   const navigate = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!ownsSource(event.currentTarget, index) || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
     let next: number | undefined;
     const match = menuTypeahead(event.key, index, assets.map((asset) => asset.name), search.current, event.timeStamp);
     if (match) {
@@ -53,8 +58,8 @@ export function PixelAssetChooser({ assets, activeAssetId, onSelect }: {
     {assets.map((asset, index) => <button
       key={asset.id} type="button" data-asset-id={asset.id} tabIndex={asset.id === tabStop ? 0 : -1}
       className={asset.id === activeAssetId ? 'is-active' : ''} aria-pressed={asset.id === activeAssetId}
-      onFocus={(event) => { focusedButton.current = event.currentTarget; setFocusedId(asset.id); }}
-      onKeyDown={(event) => navigate(event, index)} onClick={() => onSelect(asset.id)}>
+      onFocus={(event) => { if (ownsSource(event.currentTarget, index) && document.activeElement === event.currentTarget) { focusedButton.current = event.currentTarget; setFocusedId(asset.id); } }}
+      onKeyDown={(event) => navigate(event, index)} onClick={(event) => { if (ownsSource(event.currentTarget, index)) onSelect(asset.id); }}>
       <span className={`asset-kind ${asset.type}`} aria-hidden="true">
         {asset.type === 'sprite' ? <Grid3X3 size={16} /> : asset.type === 'tilemap' ? <Shapes size={16} /> : <Layers3 size={16} />}
       </span>

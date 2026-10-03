@@ -28,14 +28,15 @@ function fixture() {
         node = { isConnected: true, props: element.props, scrollIntoView: vi.fn() };
         node.focus = vi.fn(() => { dom.activeElement = node; node.props.onFocus({ currentTarget: node }); }); nodes.set(id, node);
       }
-      node.props = element.props; return node;
+      const click = element.props.onClick;
+    node.props = { ...element.props, onClick: (event: Record<string, any> = {}) => click({ ...event, currentTarget: event.currentTarget ?? node }) }; return node;
     });
     return { root: tree.props, buttons, elements: descendants(tree) };
   };
   const flush = () => hooks.effects.splice(0).forEach((effect) => effect());
   const key = (index: number, key: string, overrides: Record<string, unknown> = {}) => {
     const event = { key, timeStamp: 1000, defaultPrevented: false, nativeEvent: { isComposing: false }, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides };
-    buttons[index].props.onKeyDown(event); return event;
+    buttons[index].props.onKeyDown({ ...event, currentTarget: buttons[index] }); return event;
   };
   render(); flush(); return { props, dom, body, nodes, list, render, flush, key };
 }
@@ -140,6 +141,65 @@ describe('project asset remembered blur source', () => {
       expect(target.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' });
     }
     expect(f.dom.activeElement).toBe(blur === 'own' ? f.body : target); expect(f.props.onSelect).not.toHaveBeenCalled();
+    expect({ assets: f.props.assets, activeAssetId: f.props.activeAssetId }).toEqual(expected);
+  });
+});
+
+type AssetOwnerContext = 'projection' | 'selection' | 'callback';
+type AssetEventRoute = 'focus' | 'key' | 'click';
+const assetRoutes: AssetEventRoute[] = ['focus', 'key', 'click'];
+function refreshAssetOwner(f: ReturnType<typeof fixture>, context: AssetOwnerContext) {
+  if (context === 'projection') f.props.assets = f.props.assets.map(asset => ({ ...asset, name: asset.name + ' refreshed' }));
+  else if (context === 'selection') f.props.activeAssetId = f.props.assets[1].id;
+  else f.props.onSelect = vi.fn();
+}
+function assetSourceEvent(source: any) {
+  return { currentTarget: source, key: 'ArrowDown', timeStamp: 2000, defaultPrevented: false, nativeEvent: { isComposing: false }, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn() };
+}
+function clearAssetFocusCalls(f: ReturnType<typeof fixture>) { f.nodes.forEach(node => { node.focus.mockClear(); node.scrollIntoView.mockClear(); }); }
+
+describe('project asset callback source ownership', () => {
+  const retirements = ['projection', 'selection', 'callback', 'replaced', 'disconnected', 'released-list'] as const;
+  it.each(retirements.flatMap(retirement => assetRoutes.map(route => ({ retirement, route }))))('rejects retained $route after $retirement', ({ retirement, route }) => {
+    const f = fixture(); f.key(0, 'ArrowDown'); const originalSelect = f.props.onSelect, source = f.render().buttons[3], saved = source.props;
+    if (retirement === 'projection' || retirement === 'selection' || retirement === 'callback') refreshAssetOwner(f, retirement);
+    else if (retirement === 'replaced') f.nodes.delete(source.props['data-asset-id']);
+    const view = f.render(); f.flush(); const positions = view.buttons.map(node => node.props.tabIndex);
+    if (retirement === 'disconnected') source.isConnected = false;
+    if (retirement === 'released-list') view.root.ref.current = null;
+    clearAssetFocusCalls(f); const expected = structuredClone({ assets: f.props.assets, activeAssetId: f.props.activeAssetId });
+    if (route !== 'click') f.dom.activeElement = source.isConnected ? source : f.body;
+    const active = f.dom.activeElement, event = assetSourceEvent(source);
+    if (route === 'focus') saved.onFocus(event); else if (route === 'key') saved.onKeyDown(event); else saved.onClick(event);
+    const returned = f.render(); f.flush(); expect(returned.buttons.map(node => node.props.tabIndex)).toEqual(positions);
+    expect(f.dom.activeElement).toBe(active); expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled();
+    f.nodes.forEach(node => { expect(node.focus).not.toHaveBeenCalled(); expect(node.scrollIntoView).not.toHaveBeenCalled(); });
+    for (const callback of new Set([originalSelect, f.props.onSelect])) expect(callback).not.toHaveBeenCalled();
+    expect({ assets: f.props.assets, activeAssetId: f.props.activeAssetId }).toEqual(expected);
+  });
+
+  it('rejects a connected registered focus callback when its button does not own document focus', () => {
+    const f = fixture(); f.key(0, 'ArrowDown'); const view = f.render(), source = view.buttons[3], positions = view.buttons.map(node => node.props.tabIndex);
+    f.flush(); clearAssetFocusCalls(f); f.dom.activeElement = f.body; const expected = structuredClone({ assets: f.props.assets, activeAssetId: f.props.activeAssetId }); source.props.onFocus(assetSourceEvent(source));
+    expect(f.render().buttons.map(node => node.props.tabIndex)).toEqual(positions); f.flush(); expect(f.dom.activeElement).toBe(f.body); expect(f.props.onSelect).not.toHaveBeenCalled();
+    f.nodes.forEach(node => { expect(node.focus).not.toHaveBeenCalled(); expect(node.scrollIntoView).not.toHaveBeenCalled(); });
+    expect({ assets: f.props.assets, activeAssetId: f.props.activeAssetId }).toEqual(expected);
+  });
+
+  it.each((['projection', 'selection', 'callback'] as const).flatMap(context => assetRoutes.map(route => ({ context, route }))))('keeps current $route available after $context refresh', ({ context, route }) => {
+    const f = fixture(); f.key(0, 'ArrowDown'); const originalSelect = f.props.onSelect; refreshAssetOwner(f, context); const view = f.render(), source = view.buttons[3]; f.flush(); clearAssetFocusCalls(f);
+    const expected = structuredClone({ assets: f.props.assets, activeAssetId: f.props.activeAssetId }); f.dom.activeElement = source; const event = assetSourceEvent(source);
+    if (route === 'focus') {
+      source.props.onFocus(event); expect(f.render().buttons[3].props.tabIndex).toBe(0); expect(f.dom.activeElement).toBe(source);
+    } else if (route === 'key') {
+      source.props.onKeyDown(event); const target = f.render().buttons[0]; expect(target.props.tabIndex).toBe(0); expect(f.dom.activeElement).toBe(target);
+      expect(target.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true }); expect(target.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' });
+      expect(event.preventDefault).toHaveBeenCalledOnce(); expect(event.stopPropagation).toHaveBeenCalledOnce();
+    } else {
+      source.props.onClick(event); expect(f.props.onSelect).toHaveBeenCalledExactlyOnceWith(source.props['data-asset-id']);
+      if (originalSelect !== f.props.onSelect) expect(originalSelect).not.toHaveBeenCalled();
+    }
+    if (route !== 'click') for (const callback of new Set([originalSelect, f.props.onSelect])) expect(callback).not.toHaveBeenCalled();
     expect({ assets: f.props.assets, activeAssetId: f.props.activeAssetId }).toEqual(expected);
   });
 });

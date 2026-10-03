@@ -1,5 +1,7 @@
 # Changelog
 
+Project-asset focus, navigation and activation now require the current source context and exact connected list button. Saved controls retire after asset, selection or parent-callback changes, replacement, disconnection or list release. Current controls retain their behavior. All 43 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#asset-chooser-source-ownership).
+
 Project-asset, tile-ID and palette blur handlers now clear only their own remembered focus source. A delayed blur from a previous control preserves newer focus and its later removal recovery. Deliberate current-control blur retains its behavior. All 74 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#chooser-palette-blur-ownership).
 
 Project-asset and tile-ID choosers now discard removal-focus recovery while their document is in the background. Returning to the foreground does not revive the old request. Ordinary foreground recovery remains available. All 36 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#chooser-foreground-recovery).

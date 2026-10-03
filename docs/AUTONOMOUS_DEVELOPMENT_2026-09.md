@@ -2411,6 +2411,18 @@ Only the four matching-source blur clauses change the three components; every ot
 
 This is bounded source callback/hook/ref/recovery evidence. It does not establish real DOM delayed-blur ordering, native focus, full-App selection timing, canonical mutation/history/IPC, installed package, vendor-client, CU, assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
 
+## Asset chooser source ownership
+
+PixelAssetChooser now records its committed asset projection, active asset identity and parent selection callback. Focus, keyboard navigation and activation require that exact context and a connected source button at the current list index. Focus additionally requires that button to own document focus. Saved callbacks cannot change local focus/tab stops or activate an asset after a projection, selection or callback refresh, button replacement/disconnection or release of the list ref. Current controls retain the original keyboard/typeahead, asset payload and parent canonical selection route.
+
+At 504d7cc, eighteen unwanted effects fail across three event routes and six retirement causes: renamed projection, changed active selection, replaced parent callback, connected ref replacement, disconnection and list-ref release. A further connected registered focus callback fails while the document body owns focus. Nine current-control cases after projection/selection/callback refresh and all fifteen earlier asset keyboard/activation/removal/foreground/blur cases pass. The qualified baseline contains nineteen failures and 24 controls before runtime edits.
+
+All 43 final source cases pass, including 28 new cases. The existing controlled hook/list fixture gains keyboard currentTarget and bound click currentTarget before qualification. All 55 original expectations and the prepared fixture prefix remain identical; seven qualified test/helper/config inputs are unchanged. New rejected cases preserve complete authored asset input and active selection, tab-stop positions, document focus, zero focus/scroll/key claims and zero old/current selection callbacks. Current controls prove exact focus and navigation, one exact activation callback and unchanged authored inputs. No failed-phase fixture, type, lint, runtime, oracle or helper repair occurs.
+
+Runtime changes are limited to the committed source ref/effect, exact button predicate and admission at the three event routes; every other component byte and the selection payload remain unchanged. Root-inclusive before/after TypeScript, warning-free changed component/test lint, one documentation truth case, 616 literal journal references, 1084 tracked-path portability and whitespace checks pass. The receipt retains 256 selected committed inputs without a whole-graph claim.
+
+This is bounded source callback/hook/list/ref evidence. List-ref release represents source admission after unbinding rather than a real DOM unmount acceptance run. These checks do not establish native dispatch/focus, full-App document switching, canonical transaction/IPC/history timing, installed package, vendor-client, CU, assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.
