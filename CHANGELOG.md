@@ -1,5 +1,7 @@
 # Changelog
 
+Tool shortcuts now retire their installed listener when mode, enabled tools or bindings change. Retained callbacks cannot select an old-mode or newly unavailable tool; current shortcuts and unchanged installations remain available. Fifteen browser cases and 180 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tool-key-listener-lifetime).
+
 Opening selected illustration text from the canvas now requires ordinary Enter. Modified Enter preserves the current canvas work and selection; visibility, locking and selection gates retain their behavior. All forty focused source/core checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-open-modifiers).
 
 Inline illustration text now reserves Escape for ordinary draft cancellation and Ctrl/Cmd+Enter for ordinary submission. Extra modifiers preserve the draft and key. All 28 focused source/core checks pass, including exact styled text restoration through Undo. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-key-modifiers).

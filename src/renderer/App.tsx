@@ -1853,8 +1853,9 @@ export function ToolRail({ document }: { document: AIDrawDocument }) {
       : enabledTools[0].id;
 
   useEffect(() => {
+    let active = true;
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing) return;
+      if (!active || event.defaultPrevented || event.isComposing) return;
       if (
         globalThis.document.querySelector('[aria-modal="true"]') ||
         event.ctrlKey ||
@@ -1874,7 +1875,10 @@ export function ToolRail({ document }: { document: AIDrawDocument }) {
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      active = false;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [mode, setTool, shortcutPreferences, enabledTools]);
 
   const handleToolRailKeys = (event: React.KeyboardEvent<HTMLElement>) => {

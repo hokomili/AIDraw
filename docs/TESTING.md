@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Tool listener lifetime qualifies five browser failures and ten controls at af72859, plus five new source failures and 175 controls before runtime edits. All fifteen browser and 180 source cases pass; twelve qualified inputs and all 36 prior expectations remain identical. Fourteen setup originals retain a conflicting replacement chord and invalid TypeScript import paths; seven further originals retain correction of an undefined paint-state observation. The final baseline observes actual paint fields across all fifteen cases. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tool-key-listener-lifetime).
+
 Canvas text opening qualifies four unwanted modified Enter openings and 36 controls at 68c23b9 before runtime edits. All forty final source/core cases pass; six qualified inputs and all 56 prior expectations remain identical, with no fixture/oracle repair. New controls use the actual text-editability predicate and production opening callback. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-open-modifiers).
 
 Inline text keyboard modifiers qualify nine unwanted draft cancellation/submission failures and nineteen controls at e0e6b73. All 28 final source/core cases pass; six qualified inputs and all 29 original expectations remain identical. Thirteen originals retain a two-control asynchronous timing repair that awaits the actual commit promise with all 56 qualified expectations unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-key-modifiers).

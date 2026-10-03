@@ -3,7 +3,8 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { shortcutHelpRequested, pixelSelectionNudgeOffset } from '../../src/renderer/shortcuts';
-import { defaultShortcutPreferences, shortcutActionForEvent } from '../../src/common/shortcut-preferences';
+import { isMapCanvasTool } from '../../src/renderer/map-tool-availability';
+import { assignShortcut, defaultShortcutPreferences, SHORTCUT_ACTIONS, shortcutActionForEvent } from '../../src/common/shortcut-preferences';
 
 function handler(path: string, name: string, marker: string, context: Record<string, unknown>): (event: unknown) => void {
   const source = readFileSync(new URL(`../../src/renderer/${path}`, import.meta.url), 'utf8');
@@ -24,7 +25,7 @@ function fixture(route: typeof routes[number], pendingCanvasAction = true) {
   };
   let name = 'onKeyDown'; let marker = ''; let path = 'App.tsx'; let key = 'Escape';
   if (route === 'application') { name = 'onKey'; marker = 'aidraw:pixel-selection-command'; key = 'z'; Object.assign(context, { useEditorStore: { getState: () => ({ snapshot: { activeDocument: { kind: 'illustration' } }, undo: action }) }, shortcutActionForEvent: () => undefined, clipboardActions: { cancel: vi.fn() }, deleteActions: { cancel: vi.fn() } }); }
-  if (route === 'tool') { name = 'onKey'; marker = 'enabledTools.find'; key = 'b'; Object.assign(context, { enabledTools: [{ id: 'brush' }], shortcutPreferences: {}, mode: 'illustration', shortcutActionForEvent: () => ({ kind: 'tool', toolId: 'brush' }), setFocusedToolId: vi.fn(), setTool: action }); }
+  if (route === 'tool') { name = 'onKey'; marker = 'enabledTools.find'; key = 'b'; Object.assign(context, { active: true, enabledTools: [{ id: 'brush' }], shortcutPreferences: {}, mode: 'illustration', shortcutActionForEvent: () => ({ kind: 'tool', toolId: 'brush' }), setFocusedToolId: vi.fn(), setTool: action }); }
   if (route === 'help') { name = 'onShortcutHelp'; marker = 'setShortcutReferenceOpen'; key = 'F1'; Object.assign(context, { shortcutHelpRequested, setShortcutReferenceOpen: action }); }
   if (route === 'new') { marker = 'setCreating'; key = 'n'; Object.assign(context, { setShowAll: vi.fn(), setCreating: action }); }
   if (route === 'documents') { marker = 'allTabsButtonRef'; Object.assign(context, { setShowAll: action, allTabsMenuRef: { current: { contains: () => true } }, allTabsButtonRef: { current: { focus: vi.fn() } } }); }
@@ -135,5 +136,66 @@ describe('canvas pending gesture and path Escape modifier ownership', () => {
   it.each(canvasRoutes)('%s leaves Escape native when no pending canvas work exists', route => {
     const f = fixture(route, false), input = f.event(); f.run(input);
     expect(f.action).not.toHaveBeenCalled(); expect(input.preventDefault).not.toHaveBeenCalled(); expect(input.stopPropagation).not.toHaveBeenCalled();
+  });
+});
+
+function toolListenerFixture() {
+  const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
+  const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  let expression = '';
+  const visit = (node: ts.Node) => {
+    if (ts.isCallExpression(node) && node.expression.getText(parsed) === 'useEffect' && node.arguments[0]?.getText(parsed).includes('enabledTools.find')) expression = node.arguments[0].getText(parsed);
+    ts.forEachChild(node, visit);
+  };
+  visit(parsed); if (!expression) throw new Error('Missing ToolRail keyboard effect');
+  const listeners = new Set<(event: unknown) => void>(), calls: unknown[][] = []; class Element {}
+  const input = (key: string) => ({ key, defaultPrevented: false, isComposing: false, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, repeat: false, target: {}, preventDefault: vi.fn(), stopPropagation: vi.fn() });
+  const install = (mode: ApplicationMode, map = false, preferences = defaultShortcutPreferences()) => {
+    const enabledTools = SHORTCUT_ACTIONS.flatMap(action => action.kind === 'tool' && action.scope === mode ? [{ id: action.toolId }] : []).filter(tool => !map || isMapCanvasTool(tool.id));
+    const setup = runInNewContext(`(() => { ${ts.transpileModule(`const setup = (${expression});`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return setup; })()`, {
+      mode, enabledTools, shortcutPreferences: preferences, shortcutActionForEvent,
+      globalThis: { document: { querySelector: () => null } },
+      HTMLInputElement: Element, HTMLTextAreaElement: Element, HTMLSelectElement: Element, HTMLElement: Element,
+      setFocusedToolId: (id: string) => { calls.push(['focus', id]); }, setTool: (id: string) => { calls.push(['tool', id]); },
+      window: { addEventListener: (_type: string, callback: (event: unknown) => void) => listeners.add(callback), removeEventListener: (_type: string, callback: (event: unknown) => void) => listeners.delete(callback) },
+    }) as () => () => void;
+    const cleanup = setup(), saved = [...listeners].at(-1)!;
+    return { saved, cleanup };
+  };
+  const replacement = (change: 'mode' | 'enabled-tools' | 'binding') => {
+    const previous = install('pixel'); previous.cleanup();
+    if (change === 'mode') return { previous, current: install('illustration'), oldKey: 'b', currentKey: 'b', currentTool: 'brush' };
+    if (change === 'enabled-tools') return { previous, current: install('pixel', true), oldKey: 'x', currentKey: 'b', currentTool: 'pencil' };
+    const result = assignShortcut(defaultShortcutPreferences(), 'tool:pixel:pencil', 'J'); if (!result.accepted) throw new Error('Expected available J binding');
+    return { previous, current: install('pixel', false, result.preferences), oldKey: 'b', currentKey: 'j', currentTool: 'pencil' };
+  };
+  return { listeners, calls, input, install, replacement, dispatch: (event: unknown) => { for (const listener of listeners) listener(event); } };
+}
+
+describe('ToolRail installed keyboard listener lifetime (actual effect setup and cleanup)', () => {
+  it.each(['mode', 'enabled-tools', 'binding'] as const)('retires a saved callback after %s replacement', change => {
+    const f = toolListenerFixture(), scene = f.replacement(change), event = f.input(scene.oldKey); scene.previous.saved(event);
+    expect(f.listeners.has(scene.previous.saved)).toBe(false); expect(f.listeners.has(scene.current.saved)).toBe(true); expect(f.listeners.size).toBe(1);
+    expect(f.calls).toEqual([]); expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled();
+  });
+  it.each(['mode', 'enabled-tools', 'binding'] as const)('keeps the current callback available after %s replacement', change => {
+    const f = toolListenerFixture(), scene = f.replacement(change), event = f.input(scene.currentKey); f.dispatch(event);
+    expect(f.calls).toEqual([['focus', scene.currentTool], ['tool', scene.currentTool]]); expect(f.listeners.size).toBe(1); expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled();
+  });
+  it.each(['enabled-tools', 'binding'] as const)('keeps the old key inactive in the current %s configuration', change => {
+    const f = toolListenerFixture(), scene = f.replacement(change), event = f.input(scene.oldKey); f.dispatch(event);
+    expect(f.calls).toEqual([]); expect(f.listeners.size).toBe(1); expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled();
+  });
+  it.each(applicationModes)('retires a saved %s callback on unmount', mode => {
+    const f = toolListenerFixture(), scene = f.install(mode), event = f.input('b'); scene.cleanup(); scene.saved(event);
+    expect(f.listeners.size).toBe(0); expect(f.calls).toEqual([]); expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled();
+  });
+  it.each(applicationModes)('removes the %s callback from native-shaped dispatch on unmount', mode => {
+    const f = toolListenerFixture(), scene = f.install(mode), event = f.input('b'); scene.cleanup(); f.dispatch(event);
+    expect(f.listeners.size).toBe(0); expect(f.calls).toEqual([]); expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled();
+  });
+  it.each(applicationModes)('retains a saved %s callback while the same installation is active', mode => {
+    const f = toolListenerFixture(), scene = f.install(mode), event = f.input('b'); scene.saved(event);
+    expect(f.listeners.has(scene.saved)).toBe(true); expect(f.calls).toEqual([['focus', mode === 'pixel' ? 'pencil' : 'brush'], ['tool', mode === 'pixel' ? 'pencil' : 'brush']]); expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled();
   });
 });

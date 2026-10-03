@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused tool keyboard maintenance retires stale callbacks across mode, map availability, binding changes and unmounting. Fifteen browser cases and 180 source checks pass, including fourteen new source cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tool-key-listener-lifetime).
+
 Focused illustration keyboard maintenance preserves canvas work for modified text-opening Enter. All forty source/core checks pass, including twelve new opening/eligibility cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-open-modifiers).
 
 Focused inline text maintenance preserves drafts for foreign cancellation/submission modifiers. All 28 source/core checks pass, including fourteen new keyboard cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-key-modifiers).
