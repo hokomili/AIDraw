@@ -6,20 +6,20 @@ import { DEFAULT_ONION_SKIN_SETTINGS, MAX_ONION_SKIN_FRAMES_PER_SIDE, type Onion
 interface OnionSkinSettingsPanelProps {
   settings: OnionSkinSettings;
   onChange(settings: Partial<OnionSkinSettings>): void;
-  onClose(): void;
+  onClose(source?: HTMLElement): void;
 }
 
 export function OnionSkinSettingsPanel({ settings, onChange, onClose }: OnionSkinSettingsPanelProps) {
   const active = useRef(true);
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
-  const close = () => { if (active.current) { active.current = false; onClose(); } };
+  const close = (source?: HTMLElement) => { if (active.current) { active.current = false; onClose(source); } };
   const countOptions = Array.from({ length: MAX_ONION_SKIN_FRAMES_PER_SIDE + 1 }, (_, value) => value);
   const update = <K extends keyof OnionSkinSettings>(key: K, value: OnionSkinSettings[K]) => { if (active.current) onChange({ [key]: value }); };
   return <section id="onion-skin-settings" className="onion-settings-panel" aria-label="Onion skin settings" onKeyDown={(event) => {
-      if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      event.preventDefault(); event.stopPropagation(); close();
+      if (!active.current || event.defaultPrevented || event.nativeEvent.isComposing || event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault(); event.stopPropagation(); close(event.currentTarget);
     }}>
-    <header><span><strong>Onion skin</strong><small>Saved locally across restarts · shared by pixel documents · document pixels do not change</small></span><button type="button" aria-label="Close onion skin settings" onClick={close}><X size={EDITOR_DENSITY.secondaryIcon} /></button></header>
+    <header><span><strong>Onion skin</strong><small>Saved locally across restarts · shared by pixel documents · document pixels do not change</small></span><button type="button" aria-label="Close onion skin settings" onClick={(event) => close(event?.currentTarget)}><X size={EDITOR_DENSITY.secondaryIcon} /></button></header>
     <div className="onion-settings-columns">
       <fieldset><legend>Previous frames</legend>
         <label><span>Count</span><select autoFocus value={settings.previousFrames} onChange={(event) => update('previousFrames', Number(event.target.value))}>{countOptions.map((value) => <option value={value} key={value}>{value}</option>)}</select></label>

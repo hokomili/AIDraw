@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it, vi } from 'vitest';
+import ts from 'typescript';
 import {
   MapSetupDisclosure,
 } from '../../src/renderer/components/MapSetupDisclosure';
@@ -56,7 +57,18 @@ describe('tilemap setup progressive disclosure', () => {
     expect(app).toContain('mapSetupExpanded: expanded');
     expect(app).toContain('setWorkspaceLayoutPreferences({ ...state.workspaceLayoutPreferences, mapSetupExpanded: expanded });');
     expect(app).toContain('asset.infinite ? "Sparse infinite" : "Finite"');
-    expect(app).toMatch(/<\/div><\/MapSetupDisclosure>\}\s*<div className="panel-list layer-list">/u);
+    const syntax = ts.createSourceFile('App.tsx', app, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const layerListScopes: boolean[] = []; let disclosures = 0;
+    const visit = (node: ts.Node, inside = false) => {
+      const isDisclosure = ts.isJsxElement(node) && node.openingElement.tagName.getText(syntax) === 'MapSetupDisclosure';
+      const within = inside || isDisclosure; if (isDisclosure) disclosures++;
+      if (ts.isJsxElement(node)) for (const attribute of node.openingElement.attributes.properties) {
+        if (ts.isJsxAttribute(attribute) && attribute.name.getText(syntax) === 'className' && attribute.initializer && ts.isStringLiteral(attribute.initializer)
+          && attribute.initializer.text === 'panel-list layer-list') layerListScopes.push(within);
+      }
+      ts.forEachChild(node, child => visit(child, within));
+    };
+    visit(syntax); expect(disclosures).toBeGreaterThan(0); expect(layerListScopes.length).toBeGreaterThan(0); expect(layerListScopes.every(inside => !inside)).toBe(true);
     expect(styles).toContain('.map-setup-disclosure-trigger { width: 100%; min-height: var(--ui-hit-primary);');
     expect(styles).toContain('color: var(--ink);');
     expect(styles).toContain('.map-setup-disclosure-trigger svg { width: var(--ui-icon-secondary); height: var(--ui-icon-secondary);');

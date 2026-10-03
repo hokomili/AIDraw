@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused settings-panel maintenance corrects eight focus-return and two retired-key consumption failures while retaining eighteen controls. Twenty-eight settings cases, fourteen cel close regressions and 216 unique source checks pass, including eight new source cases. Native/pre-RC and feature-status gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#canvas-settings-close-focus).
+
 Focused cel-grid close maintenance corrects four focus-return ownership failures while retaining ten ordinary-close and retired-owner controls. Fourteen full-canvas renderer cases and 163 source checks pass, including two new close-source bridge cases. Controlled document-focus evidence does not promote native or pre-RC gates. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-close-focus).
 
 Focused cel-grid click maintenance corrects seven source failures while retaining twelve current, surviving-header, modified-click and refresh controls. Nineteen pointer cases, sixteen keyboard regressions and 161 source checks pass, including thirteen new pointer ownership/control cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-pointer-source).

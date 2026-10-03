@@ -105,3 +105,16 @@ describe('onion settings preserve latest independent intent', () => {
     f.reset(); expect(persist).not.toHaveBeenCalled();
   });
 });
+
+describe('onion panel close source and retired key ownership', () => {
+  it.each(['button', 'panel'])('forwards the %s close source to its parent', kind => {
+    const f = fixture(), source = { isConnected: true }, event = { key: 'Escape', currentTarget: source, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn() };
+    if (kind === 'button') descendants(f.view).find(v => v.props['aria-label'] === 'Close onion skin settings')!.props.onClick(event); else f.view.props.onKeyDown(event);
+    expect(f.close).toHaveBeenCalledExactlyOnceWith(source); expect(persist).not.toHaveBeenCalled();
+  });
+  it.each(['close', 'unmount'])('leaves a retained Escape unclaimed after %s', retirement => {
+    const f = fixture(); if (retirement === 'close') f.closePanel(); else hooks.cleanup?.();
+    const before = f.close.mock.calls.length, event = { key: 'Escape', nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn() }; f.view.props.onKeyDown(event);
+    expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled(); expect(f.close).toHaveBeenCalledTimes(before); expect(persist).not.toHaveBeenCalled();
+  });
+});

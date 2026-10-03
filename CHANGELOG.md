@@ -1,5 +1,7 @@
 # Changelog
 
+Onion and Symmetry panel closure now preserves focus ownership, and retired panel Escape callbacks leave keys unclaimed. Forty-two full-canvas renderer cases and 216 unique source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#canvas-settings-close-focus).
+
 Closing the cel grid now returns focus only while the closing source owns focus in a focused document. Fourteen full-canvas renderer cases and 163 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-close-focus).
 
 Cel-grid clicks now refuse retired, foreign or replaced buttons while preserving current and surviving header selection. Thirty-five click/keyboard renderer cases and 161 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-pointer-source).

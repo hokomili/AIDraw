@@ -8,6 +8,7 @@ import { createSpriteFrameActionGuard, observeSpriteFrameActionChoices } from '.
 import { spritePlaybackPositionAt } from '../sprite-playback-clock';
 import { useSpriteTimeline } from '../use-sprite-timeline';
 import { useRetiredInputFocus } from '../use-retired-input-focus';
+import { focusPanelTriggerOnClose } from '../disclosure-focus';
 import { resolveReusableStamp, reusableStampChoiceFromValue, reusableStampOptionValue, type ReusableStampChoice } from '../stamp-selection';
 import { resolveWritableMapTileLayer } from './map-layer-target';
 import { createGridSelectionFilter } from '../../common/grid-selection-filter';
@@ -346,8 +347,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const [symmetrySettingsOpen, setSymmetrySettingsOpen] = useState(false);
   const onionSettingsToggleRef = useRef<HTMLButtonElement>(null);
   const symmetrySettingsToggleRef = useRef<HTMLButtonElement>(null);
-  const closeOnionSettings = () => { setOnionSettingsOpen(false); onionSettingsToggleRef.current?.focus({ preventScroll: true }); };
-  const closeSymmetrySettings = () => { setSymmetrySettingsOpen(false); symmetrySettingsToggleRef.current?.focus({ preventScroll: true }); };
+  const closeOnionSettings = (source?: HTMLElement) => { setOnionSettingsOpen(false); focusPanelTriggerOnClose(source, onionSettingsToggleRef.current); };
+  const closeSymmetrySettings = (source?: HTMLElement) => { setSymmetrySettingsOpen(false); focusPanelTriggerOnClose(source, symmetrySettingsToggleRef.current); };
   const [wrapEditing, setWrapEditing] = useState(false);
   const [paletteTransport, setPaletteTransport, paletteTransportRef] = usePointerState({ playing: false });
   const paletteCycling = paletteTransport.playing;
@@ -373,11 +374,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const exposureGridToggleRef = useRef<HTMLButtonElement>(null);
   const closeExposureGrid = (source?: HTMLElement) => {
     setExposureGridOpen(false);
-    const target = exposureGridToggleRef.current;
-    if (!source?.isConnected || !target?.isConnected || target.disabled) return;
-    const dom = source.ownerDocument;
-    if (!dom.hasFocus() || !source.contains(dom.activeElement) || target.ownerDocument !== dom) return;
-    target.focus({ preventScroll: true });
+    focusPanelTriggerOnClose(source, exposureGridToggleRef.current);
   };
   const addAnimationTagRef = useRef<HTMLButtonElement>(null);
   const addFrameRef = useRef<HTMLButtonElement>(null);

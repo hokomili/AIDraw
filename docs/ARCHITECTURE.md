@@ -1,5 +1,7 @@
 # Architecture
 
+Onion and Symmetry panels forward their closing DOM source and reject keys after retirement. PixelCanvas uses shared focusPanelTriggerOnClose for those panels and the cel grid: connected current-focus containment, document focus and an enabled connected same-document trigger govern return. Existing preference/draft and cel policies remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#canvas-settings-close-focus).
+
 CelExposureGrid forwards its closing button or panel DOM source. PixelCanvas closes the grid and returns focus only from a connected source that contains the focused element in a focused document, to its connected enabled same-document toggle. Existing sprite/selection/lifetime close guards and ordinary pointer/Enter/Space/Escape routes remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-close-focus).
 
 CelExposureGrid shares connected exact registered cell/header admission between pointer selection and keyboard navigation. Public button MouseEvents provide the source; clicks retain their selected opposite-axis choice while browsing, and keys retain the committed-page address guard. Existing sprite/selection/lifetime ownership and focus recovery remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-pointer-source).

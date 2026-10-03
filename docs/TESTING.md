@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Settings closure records ten renderer failures and eighteen controls at d936db3, plus eight new source failures before runtime edits. Twenty-eight final settings cases, fourteen unchanged cel close regressions and 216 unique source checks pass. Twenty-five qualified inputs remain identical; fifteen originals preserve one pre-existing map wiring matcher repair. Controlled document-focus truth retains its source/browser limits. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#canvas-settings-close-focus).
+
 Cel-grid close focus records four renderer failures and ten controls at 5b435cd, with two source-origin failures before runtime edits. All fourteen final full PixelCanvas cases and 163 focused source checks pass; sixteen qualified inputs remain identical, with no fixture/oracle repair. The probe captures public returned close/key props and controls document.hasFocus explicitly; actual headless focus remains true. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-close-focus).
 
 Cel-grid pointer ownership records seven renderer failures and twelve controls at 20c3cb0, plus eight qualified source failures and five controls before runtime edits. Nineteen final pointer cases, sixteen unchanged keyboard renderer regressions and 161 source checks pass; twenty qualified inputs stay identical. Six originals preserve a pre-product scalar case-name correction; assertions/browser oracles stay unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-pointer-source).

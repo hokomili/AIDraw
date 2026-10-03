@@ -20,7 +20,7 @@ interface SpriteSymmetrySettingsPanelProps {
   source: 'saved' | 'centered-default';
   onModeChange(mode: SpriteSymmetryMode): void;
   onAxesChange(horizontalAxis: number, verticalAxis: number): boolean;
-  onClose(): void;
+  onClose(source?: HTMLElement): void;
 }
 
 export function SpriteSymmetrySettingsPanel({
@@ -42,7 +42,7 @@ export function SpriteSymmetrySettingsPanel({
   const currentSource = useRef<AxesSource & { commit: typeof onAxesChange }>({ horizontalAxis, verticalAxis, width, height, commit: onAxesChange });
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   useLayoutEffect(() => { currentSource.current = { horizontalAxis, verticalAxis, width, height, commit: onAxesChange }; }, [horizontalAxis, verticalAxis, width, height, onAxesChange]);
-  const close = () => { if (active.current) { active.current = false; onClose(); } };
+  const close = (source?: HTMLElement) => { if (active.current) { active.current = false; onClose(source); } };
   const reset = () => { if (active.current && draftRef.current) { setDraft(undefined); setError(undefined); } };
   const updateAxis = (axis: 'horizontal' | 'vertical', value: string) => {
     if (!active.current) return;
@@ -79,10 +79,10 @@ export function SpriteSymmetrySettingsPanel({
   const validationError = draft ? axesDraftError(draft, { horizontalAxis, verticalAxis, width, height }) : undefined;
   return (
     <section id="sprite-symmetry-settings" className="sprite-symmetry-settings" aria-label="Sprite symmetry settings" onKeyDown={(event) => {
-      if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      event.preventDefault(); event.stopPropagation(); close();
+      if (!active.current || event.defaultPrevented || event.nativeEvent.isComposing || event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault(); event.stopPropagation(); close(event.currentTarget);
     }}>
-      <header><span><strong>Symmetry axes</strong><small>Human-local · half-pixel grid</small></span><button type="button" onClick={close} aria-label="Close symmetry settings">×</button></header>
+      <header><span><strong>Symmetry axes</strong><small>Human-local · half-pixel grid</small></span><button type="button" onClick={(event) => close(event?.currentTarget)} aria-label="Close symmetry settings">×</button></header>
       <label><span>Mode</span><select autoFocus aria-label="Sprite symmetry mode" value={mode} onChange={(event) => { if (active.current) onModeChange(event.target.value as SpriteSymmetryMode); }}><option value="none">None</option><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option><option value="both">Both</option></select></label>
       <label><span>Horizontal axis X</span><input aria-label="Horizontal symmetry axis X" type="number" min={0} max={width - 1} step={0.5} value={draft?.horizontal ?? horizontalAxis} aria-invalid={Boolean(validationError)} onChange={(event) => updateAxis('horizontal', event.currentTarget.value)} onKeyDown={handleDraftKey} /></label>
       <label><span>Vertical axis Y</span><input aria-label="Vertical symmetry axis Y" type="number" min={0} max={height - 1} step={0.5} value={draft?.vertical ?? verticalAxis} aria-invalid={Boolean(validationError)} onChange={(event) => updateAxis('vertical', event.currentTarget.value)} onKeyDown={handleDraftKey} /></label>

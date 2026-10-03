@@ -117,3 +117,16 @@ describe('symmetry Center availability and current source', () => {
     expect(f.props.onAxesChange).not.toHaveBeenCalled();
   });
 });
+
+describe('symmetry panel close source and retired key ownership', () => {
+  it.each(['button', 'panel'])('forwards the %s close source to its parent', kind => {
+    const f = fixture(), view = f.render(), source = { isConnected: true }, event = keyEvent('Escape', { currentTarget: source });
+    if (kind === 'button') view.button('Close symmetry settings')!.onClick(event); else view.panel.onKeyDown(event);
+    expect(f.props.onClose).toHaveBeenCalledExactlyOnceWith(source); expect(f.props.onAxesChange).not.toHaveBeenCalled(); expect(f.props.onModeChange).not.toHaveBeenCalled();
+  });
+  it.each(['close', 'unmount'])('leaves a retained Escape unclaimed after %s', retirement => {
+    const f = fixture(), view = f.render(); if (retirement === 'close') view.button('Close symmetry settings')!.onClick(); else hooks.cleanups.splice(0).forEach(cleanup => cleanup());
+    const before = f.props.onClose.mock.calls.length, event = keyEvent('Escape'); view.panel.onKeyDown(event);
+    expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled(); expect(f.props.onClose).toHaveBeenCalledTimes(before); expect(f.props.onAxesChange).not.toHaveBeenCalled(); expect(f.props.onModeChange).not.toHaveBeenCalled();
+  });
+});
