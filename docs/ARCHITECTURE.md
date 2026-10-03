@@ -1,5 +1,7 @@
 # Architecture
 
+The inline text keyboard callback admits unmodified Escape and one Ctrl/Cmd modifier for Enter, preserving handled/composing keys and native multiline Enter. Existing commit ownership, style replacement, blur submission and focus behavior remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-key-modifiers).
+
 PixelCanvas and IllustrationCanvas refuse modified Escape before their pending gesture/path cancellation route. Existing handled/composing guards, pixel target ownership, frame browsing and ordinary cancellation remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#canvas-escape-modifiers).
 
 The application selection/cancellation fallback admits only unmodified Delete, Backspace and Escape after the existing handled/composing, modal and editable-target checks. Fixed primary commands keep their separate admission rule. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-selection-modifiers).

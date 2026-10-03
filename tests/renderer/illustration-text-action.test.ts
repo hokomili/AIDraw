@@ -94,3 +94,38 @@ describe('inline illustration text action ownership (source callbacks)', () => {
     expect(restored).toEqual({ ...before, revision: restored.revision, updatedAt: restored.updatedAt });
   });
 });
+
+
+const textKey = (key: string, flags: Record<string, unknown> = {}) => ({ key, defaultPrevented: false, nativeEvent: { isComposing: false }, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...flags });
+describe('inline illustration text keyboard modifier ownership', () => {
+  it.each([
+    ['Escape', { altKey: true }], ['Escape', { ctrlKey: true }], ['Escape', { metaKey: true }], ['Escape', { shiftKey: true }],
+    ['Enter', { altKey: true, ctrlKey: true }], ['Enter', { altKey: true, metaKey: true }], ['Enter', { ctrlKey: true, metaKey: true }], ['Enter', { ctrlKey: true, shiftKey: true }], ['Enter', { metaKey: true, shiftKey: true }],
+  ] as const)('preserves the draft and key for foreign %s modifiers %j', (key, flags) => {
+    const f = fixture(), before = f.current.current, document = JSON.stringify(f.document), input = textKey(key, flags);
+    (f.context.onTextEditorKeyDown as (event: unknown) => void)(input);
+    expect(f.current.current).toBe(before); expect(f.closing.current).toBe(false); expect(f.apply).not.toHaveBeenCalled(); expect(f.focus).not.toHaveBeenCalled();
+    expect(input.preventDefault).not.toHaveBeenCalled(); expect(input.stopPropagation).not.toHaveBeenCalled(); expect(JSON.stringify(f.document)).toBe(document);
+  });
+  it.each([false, true])('retains native multiline Enter with Shift=%s', shiftKey => {
+    const f = fixture(), before = f.current.current, input = textKey('Enter', { shiftKey });
+    (f.context.onTextEditorKeyDown as (event: unknown) => void)(input);
+    expect(f.current.current).toBe(before); expect(f.closing.current).toBe(false); expect(f.apply).not.toHaveBeenCalled(); expect(f.focus).not.toHaveBeenCalled(); expect(input.preventDefault).not.toHaveBeenCalled(); expect(input.stopPropagation).not.toHaveBeenCalled();
+  });
+  it('retains ordinary Escape draft cancellation and canvas focus without applying', () => {
+    const f = fixture(), input = textKey('Escape'); (f.context.onTextEditorKeyDown as (event: unknown) => void)(input);
+    expect(f.current.current).toBeUndefined(); expect(f.closing.current).toBe(true); expect(f.apply).not.toHaveBeenCalled(); expect(f.focus).toHaveBeenCalledOnce(); expect(input.preventDefault).toHaveBeenCalledOnce(); expect(input.stopPropagation).toHaveBeenCalledOnce();
+  });
+  it.each(['ctrlKey', 'metaKey'])('commits and undoes exact styled content through ordinary %s+Enter', async flag => {
+    const f = fixture(), before = structuredClone(f.object), input = textKey('Enter', { [flag]: true }); let result: ReturnType<typeof applyTransaction> | undefined;
+    const apply = vi.fn(async (label, operations, revision) => {
+      result = applyTransaction(f.document, { id: createId('tx'), clientOperationId: createId('human-op'), documentId: f.document.id, expectedDocumentRevision: revision, label, operations, actor: HUMAN_ACTOR, createdAt: nowIso() }); f.state.snapshot.activeDocument = result.document as typeof f.document; return true;
+    });
+    const commit = f.context.commitTextEdit as (restoreFocus?: boolean) => Promise<void>; let submission: Promise<void> | undefined;
+    f.context.commitTextEdit = (restoreFocus?: boolean) => { submission = commit(restoreFocus); return submission; };
+    f.context.apply = apply; (f.context.onTextEditorKeyDown as (event: unknown) => void)(input);
+    if (!submission) throw new Error('The keyboard callback did not start its commit'); await submission;
+    expect(apply).toHaveBeenCalledOnce(); expect((result!.document as typeof f.document).objects[f.object.id]).toMatchObject({ text: 'Changed text' }); expect(f.current.current).toBeUndefined(); expect(f.closing.current).toBe(false); expect(f.focus).toHaveBeenCalledOnce(); expect(input.preventDefault).toHaveBeenCalledOnce(); expect(input.stopPropagation).toHaveBeenCalledOnce();
+    const undone = applyTransaction(result!.document, result!.inverse).document as typeof f.document, restored = undone.objects[f.object.id]; expect(restored).toEqual({ ...before, revision: restored.revision, updatedAt: restored.updatedAt });
+  });
+});

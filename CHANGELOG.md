@@ -1,5 +1,7 @@
 # Changelog
 
+Inline illustration text now reserves Escape for ordinary draft cancellation and Ctrl/Cmd+Enter for ordinary submission. Extra modifiers preserve the draft and key. All 28 focused source/core checks pass, including exact styled text restoration through Undo. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-key-modifiers).
+
 Canvas Escape now preserves Alt, Ctrl, Cmd and Shift variants while a pixel gesture or illustration path is pending. Unmodified Escape keeps its cancellation behavior. All 166 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#canvas-escape-modifiers).
 
 Application Delete, Backspace and Escape now preserve keys carrying Alt, Ctrl, Cmd or Shift. Those modified keys cannot delete selection or cancel pending application work through the global fallback. Ordinary behavior remains. All 150 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#application-selection-modifiers).
