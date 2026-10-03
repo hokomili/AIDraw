@@ -122,9 +122,9 @@ export function PaletteControls({
 }: PaletteControlsProps) {
   const selectedIndex = paletteSelectionIndex(storedIndex, palette.length);
   const active = useRef(true);
-  const navigation = useRef({ selectedIndex, length: palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, onReplacementChange, onColorChange, onImport, filePending, selectedUsage, hasCustomOverride, actionPending });
+  const navigation = useRef({ palette, onSelect, selectedIndex, length: palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, onReplacementChange, onColorChange, onImport, filePending, selectedUsage, hasCustomOverride, actionPending });
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
-  useLayoutEffect(() => { navigation.current = { selectedIndex, length: palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, onReplacementChange, onColorChange, onImport, filePending, selectedUsage, hasCustomOverride, actionPending }; }, [selectedIndex, palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, onReplacementChange, onColorChange, onImport, filePending, selectedUsage, hasCustomOverride, actionPending]);
+  useLayoutEffect(() => { navigation.current = { palette, onSelect, selectedIndex, length: palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, onReplacementChange, onColorChange, onImport, filePending, selectedUsage, hasCustomOverride, actionPending }; }, [palette, onSelect, selectedIndex, palette.length, onPrevious, onNext, onMoveEarlier, onMoveLater, onAdd, onDeleteUnused, onReplaceAndDelete, onReplacementChange, onColorChange, onImport, filePending, selectedUsage, hasCustomOverride, actionPending]);
   const navigate = (direction: -1 | 1) => {
     const current = navigation.current;
     if (!active.current || (direction === -1 ? current.selectedIndex <= 1 : current.selectedIndex >= current.length - 1)) return;
@@ -198,15 +198,16 @@ export function PaletteControls({
     if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const grid = event.currentTarget.closest(".palette-grid");
     const buttons = Array.from(grid?.querySelectorAll<HTMLButtonElement>("button[data-palette-index]") ?? []);
-    if (!buttons.length) return;
+    const current = navigation.current;
+    if (!active.current || !event.currentTarget.isConnected || grid !== gridRef.current || buttons[index] !== event.currentTarget || current.palette[index]?.id !== palette[index]?.id) return;
     const nextRow = buttons.findIndex((button) => button.offsetTop !== buttons[0].offsetTop);
     const columns = nextRow > 0 ? nextRow : buttons.length;
-    const next = paletteNavigationIndex(event.key, index, palette.length, columns);
+    const next = paletteNavigationIndex(event.key, index, current.palette.length, columns);
     if (next === undefined || !buttons[next]) return;
     event.preventDefault();
     event.stopPropagation();
     if (next === index) return;
-    onSelect(next, palette[next].color);
+    current.onSelect(next, current.palette[next].color);
     buttons[next].focus({ preventScroll: true });
     buttons[next].scrollIntoView({ block: "nearest", inline: "nearest" });
   };

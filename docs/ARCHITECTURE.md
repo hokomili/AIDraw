@@ -1,5 +1,7 @@
 # Architecture
 
+PaletteControls keyboard navigation requires its connected registered button in the current grid/slot/entry identity and mounted lifetime. The existing commit cache now carries current palette/onSelect bindings, so a surviving source navigates with current target RGB and range. Grid navigation, native letters/modifiers and canonical palette actions remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-keyboard-source-ownership).
+
 PaletteControls includes its scoped color input in the existing removal-focus route to the selected roving swatch. Only a connected input that owns focus can arm recovery; connected blur retires it. Existing document keys, entry/index input keys, background/outside-focus guards and canonical palette actions remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-color-field-focus).
 
 PixelCanvas retains exact document/sprite/frame/index color-input keys and uses useRetiredInputFocus to recover removal-driven focus to the surviving palette action within its document/sprite. Connected blur, other focus ownership, changed scope, unavailable targets and background documents retire recovery. Palette mutation/source guards remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#frame-palette-color-focus).

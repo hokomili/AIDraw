@@ -1,9 +1,14 @@
 import { Children, isValidElement, type ReactElement, type ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PaletteControls, PaletteSwatch, type PaletteControlsProps } from '../../src/renderer/components/PaletteControls';
 import { paletteNavigationIndex } from '../../src/renderer/palette-navigation';
 
-vi.mock('react', async (original) => ({ ...await original<typeof import('react')>(), useRef: (current: unknown) => ({ current }), useLayoutEffect: () => undefined }));
+const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, effects: [] as (() => (() => void) | undefined)[], cleanups: [] as (() => void)[] }));
+vi.mock('react', async original => ({ ...await original<typeof import('react')>(),
+  useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
+  useLayoutEffect: (setup: () => (() => void) | undefined) => { hooks.effects.push(setup); },
+}));
+afterEach(() => { hooks.cleanups.forEach(cleanup => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.effects = []; hooks.cleanups = []; });
 
 function elements(node: ReactNode): ReactElement<Record<string, any>>[] {
   const result: ReactElement<Record<string, any>>[] = []; Children.forEach(node, (child) => { if (isValidElement<Record<string, any>>(child)) { result.push(child); result.push(...elements(child.props.children)); } }); return result;
@@ -11,14 +16,28 @@ function elements(node: ReactNode): ReactElement<Record<string, any>>[] {
 function fixture(columns = 8, count = 16, selectedIndex = 2) {
   const onSelect = vi.fn(); const noop = () => undefined;
   const props: PaletteControlsProps = { palette: Array.from({ length: count }, (_, index) => ({ id: `entry-${index}`, name: `Color ${index}`, color: index === 0 ? '#00000000' : '#123456' })), selectedIndex, importMode: 'replace-slots', replacementIndex: 0, selectedUsage: 0, hasCustomOverride: false, onImportModeChange: noop, onImport: noop, onExportJson: noop, onExportGpl: noop, onSelect, onColorChange: noop, onPrevious: noop, onNext: noop, onMoveEarlier: noop, onMoveLater: noop, onAdd: noop, onDeleteUnused: noop, onReplacementChange: noop, onReplaceAndDelete: noop };
-  const swatches = elements(PaletteControls(props)).filter((entry) => entry.type === PaletteSwatch) as Array<ReactElement<Parameters<typeof PaletteSwatch>[0]>>;
-  const buttons = swatches.map((entry, index) => ({ offsetTop: Math.floor(index / columns) * 40, dataset: { paletteIndex: String(index) }, focus: vi.fn(), scrollIntoView: vi.fn(), props: (PaletteSwatch(entry.props) as ReactElement<Record<string, any>>).props }));
+  let buttons: any[] = [];
   const grid = { querySelectorAll: () => buttons };
-  const key = (index: number, key: string, overrides: Record<string, unknown> = {}) => {
-    const event = { key, defaultPrevented: false, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, nativeEvent: { isComposing: false }, currentTarget: { closest: () => grid }, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides };
-    buttons[index].props.onKeyDown(event); return event;
+  const registered = new Map<string, any>();
+  function Harness() { return PaletteControls(props); }
+  const render = () => {
+    hooks.cursor = 0; const tree = Harness();
+    const swatches = elements(tree).filter(entry => entry.type === PaletteSwatch) as Array<ReactElement<Parameters<typeof PaletteSwatch>[0]>>;
+    buttons = swatches.map((entry, index) => {
+      let button = registered.get(entry.props.entry.id);
+      if (!button) { button = { isConnected: true, closest: () => grid, focus: vi.fn(), scrollIntoView: vi.fn() }; registered.set(entry.props.entry.id, button); }
+      Object.assign(button, { offsetTop: Math.floor(index / columns) * 40, dataset: { paletteIndex: String(index) }, props: (PaletteSwatch(entry.props) as ReactElement<Record<string, any>>).props }); return button;
+    });
+    const ref = elements(tree).find(entry => entry.props.className === 'palette-grid')!.props.ref; ref.current = grid;
+    hooks.effects.splice(0).forEach(setup => { const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup); });
   };
-  return { props, buttons, key, onSelect };
+  render();
+  const savedKey = (handler: (event: any) => void, source: any, key: string, overrides: Record<string, unknown> = {}) => {
+    const event = { key, defaultPrevented: false, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, nativeEvent: { isComposing: false }, currentTarget: source, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides };
+    handler(event); return event;
+  };
+  const key = (index: number, key: string, overrides: Record<string, unknown> = {}) => savedKey(buttons[index].props.onKeyDown, buttons[index], key, overrides);
+  return { props, get buttons() { return buttons; }, grid, key, savedKey, onSelect, render, unmount: () => hooks.cleanups.forEach(cleanup => cleanup()) };
 }
 describe('palette keyboard navigation', () => {
   it('provides one palette tab stop instead of every swatch', () => {
@@ -53,5 +72,50 @@ describe('palette keyboard navigation', () => {
     for (const count of [1, 2, 7, 8, 9, 16, 256]) for (const columns of [7, 8]) for (let index = 0; index < count; index += 1) for (const key of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End']) {
       const next = paletteNavigationIndex(key, index, count, columns)!; expect(next).toBeGreaterThanOrEqual(0); expect(next).toBeLessThan(count);
     }
+  });
+});
+
+
+describe('palette keyboard source ownership', () => {
+  it('refuses a disconnected captured swatch without selecting, consuming or moving focus', () => {
+    const f = fixture(), source = f.buttons[2], handler = source.props.onKeyDown; source.isConnected = false;
+    const event = f.savedKey(handler, source, 'ArrowRight'); expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled(); expect(f.onSelect).not.toHaveBeenCalled(); expect(f.buttons[3].focus).not.toHaveBeenCalled();
+  });
+  it('refuses a connected foreign button outside the registered slot', () => {
+    const f = fixture(), source = f.buttons[2]; const event = f.savedKey(source.props.onKeyDown, { ...source }, 'ArrowRight'); expect(event.preventDefault).not.toHaveBeenCalled(); expect(f.onSelect).not.toHaveBeenCalled();
+  });
+  it('refuses a swatch that resolves to another grid', () => {
+    const f = fixture(), source = f.buttons[2], handler = source.props.onKeyDown; source.closest = () => ({ querySelectorAll: () => f.buttons });
+    const event = f.savedKey(handler, source, 'ArrowRight'); expect(event.preventDefault).not.toHaveBeenCalled(); expect(f.onSelect).not.toHaveBeenCalled();
+  });
+  it('rejects a captured old position after reorder while its current DOM key retains exact navigation', () => {
+    const f = fixture(), source = f.buttons[2], handler = source.props.onKeyDown; const original = [...f.props.palette]; f.props.palette = [original[0], original[1], original[3], original[2], ...original.slice(4)]; f.render();
+    expect(f.buttons[3]).toBe(source); const event = f.savedKey(handler, source, 'ArrowRight'); expect(event.preventDefault).not.toHaveBeenCalled(); expect(f.onSelect).not.toHaveBeenCalled();
+    f.key(3, 'ArrowLeft'); expect(f.onSelect).toHaveBeenCalledExactlyOnceWith(2, original[3].color); expect(f.buttons[2].focus).toHaveBeenCalledOnce();
+  });
+  it('does not route a removed tail through its old callback', () => {
+    const f = fixture(), source = f.buttons[15], handler = source.props.onKeyDown; f.props.palette = f.props.palette.slice(0, -1); source.isConnected = false; source.closest = () => null; f.render();
+    const event = f.savedKey(handler, source, 'ArrowLeft'); expect(event.preventDefault).not.toHaveBeenCalled(); expect(f.onSelect).not.toHaveBeenCalled();
+  });
+  it('does not route a captured key after unmount even if its old subtree remains reachable', () => {
+    const f = fixture(), source = f.buttons[2], handler = source.props.onKeyDown; f.unmount(); const event = f.savedKey(handler, source, 'ArrowRight'); expect(event.preventDefault).not.toHaveBeenCalled(); expect(f.onSelect).not.toHaveBeenCalled();
+  });
+  it('uses the latest committed target RGB for a retained same-owner key', () => {
+    const f = fixture(), source = f.buttons[2], handler = source.props.onKeyDown; f.props.palette = f.props.palette.map((entry, index) => index === 3 ? { ...entry, color: '#0099dd80' } : entry); f.render();
+    f.savedKey(handler, source, 'ArrowRight'); expect(f.onSelect).toHaveBeenCalledExactlyOnceWith(3, '#0099dd80'); expect(f.buttons[3].focus).toHaveBeenCalledOnce();
+  });
+  it('uses the complete current palette range after a same-owner append', () => {
+    const f = fixture(), source = f.buttons[2], handler = source.props.onKeyDown; f.props.palette = [...f.props.palette, { id: 'appended', name: 'Added color', color: '#aabbcc80' }]; f.render();
+    f.savedKey(handler, source, 'End'); expect(f.onSelect).toHaveBeenCalledExactlyOnceWith(16, '#aabbcc80'); expect(f.buttons[16].focus).toHaveBeenCalledOnce();
+  });
+  it('uses the latest committed selection callback for a surviving source', () => {
+    const f = fixture(), source = f.buttons[2], handler = source.props.onKeyDown, latest = vi.fn(); f.props.onSelect = latest; f.render(); f.savedKey(handler, source, 'ArrowRight');
+    expect(f.onSelect).not.toHaveBeenCalled(); expect(latest).toHaveBeenCalledExactlyOnceWith(3, f.props.palette[3].color);
+  });
+  it('keeps a same-entry name refresh navigable through its retained key', () => {
+    const f = fixture(), source = f.buttons[2], handler = source.props.onKeyDown; f.props.palette = f.props.palette.map(entry => ({ ...entry, name: entry.name + ' renamed' })); f.render(); f.savedKey(handler, source, 'ArrowRight'); expect(f.onSelect).toHaveBeenCalledExactlyOnceWith(3, f.props.palette[3].color);
+  });
+  it('still leaves a modified retained key alone after palette publication', () => {
+    const f = fixture(), source = f.buttons[2], handler = source.props.onKeyDown; f.props.palette = [...f.props.palette]; f.render(); const event = f.savedKey(handler, source, 'ArrowRight', { ctrlKey: true }); expect(event.preventDefault).not.toHaveBeenCalled(); expect(f.onSelect).not.toHaveBeenCalled();
   });
 });

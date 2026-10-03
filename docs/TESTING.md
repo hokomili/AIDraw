@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Palette keyboard ownership records six failures and ten controls at 1d86cb4. All sixteen final mounted-control browser cases and 245 focused checks pass, including eleven new guards. Fourteen qualified inputs remain identical; planned synthetic grid/source/cache bindings preserve all prior assertions. Retained callbacks are invoked deliberately; no native delayed-key delivery is claimed. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-keyboard-source-ownership).
+
 Palette-field focus records four failures and ten controls at b256904. All fourteen final full-panel browser cases and 234 focused checks pass, including eight new ownership cases. Fourteen qualified fixture/source/CSS inputs remain identical, with no setup/oracle repair. Complete incoming reorder/removal results and paint state stay exact; captured retired-field events dispatch nothing. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-color-field-focus).
 
 Frame-color focus records six failures and eight controls at 91687ca. All fourteen final full-canvas browser cases and 159 focused checks pass, including twelve new ownership cases. Thirteen qualified fixture/source/CSS inputs remain identical; retained old-input events dispatch nothing. Two first-pass lint issues were preserved and corrected, followed by affected runtime/source/type/lint reruns with unchanged browser oracles. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#frame-palette-color-focus).
