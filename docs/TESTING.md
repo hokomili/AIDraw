@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Tile keyboard ownership qualifies fourteen unwanted navigation effects and 57 controls at 8c96dfd before runtime edits. All 71 final source cases pass; ten qualified inputs and all 136 prior expectations remain identical. Registered key targets, closest grid, declared three-column geometry and focus observation are prepared before qualification, with no failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-chooser-keyboard-ownership).
+
 Tile pointer ownership qualifies fourteen unwanted selection calls and 35 controls at 7a6fb7f before runtime edits. All 49 final source cases pass; ten qualified inputs and all 120 prior expectations remain identical. Registered connected button/click bindings are prepared in three fixtures before qualification, with no failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-chooser-pointer-ownership).
 
 Asset callback ownership qualifies nineteen unwanted focus/navigation/activation failures and 24 controls at 504d7cc before runtime edits. All 43 final source cases pass; seven qualified inputs and all 55 prior expectations remain identical. Keyboard and click currentTarget bindings are prepared before qualification, with no failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#asset-chooser-source-ownership).

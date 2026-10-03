@@ -27,10 +27,10 @@ function fixture(sourceKind: TilesetTileChooserProps['sourceKind'] = 'image-coll
     if (previousRef) previousRef.current = null;
     previousRef = element.props.ref;
     if (previousRef) previousRef.current = props.tileIds.length ? grid : empty;
-    buttons = descendants(element).filter(entry => entry.type === 'button').map(entry => {
+    buttons = descendants(element).filter(entry => entry.type === 'button').map((entry, index) => {
       const id = entry.props['data-tile-id']; let node = sourceNodes.get(id);
-      if (!node) { node = { isConnected: true, props: entry.props, focus: vi.fn(), scrollIntoView: vi.fn() }; sourceNodes.set(id, node); }
-      node.props = entry.props; return node;
+      if (!node) { node = { isConnected: true, props: entry.props, closest: () => grid, focus: vi.fn(() => { dom.activeElement = node; }), scrollIntoView: vi.fn() }; sourceNodes.set(id, node); }
+      node.props = entry.props; node.offsetTop = Math.floor(index / 3) * 40; return node;
     });
     return element.props;
   };
@@ -156,5 +156,37 @@ describe('tileset chooser pointer source ownership', () => {
     expect(tilePointerData(f)).toEqual(expected); expect(f.dom.activeElement).toBe(active);
     expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled();
     f.sourceNodes.forEach(node => { expect(node.focus).not.toHaveBeenCalled(); expect(node.scrollIntoView).not.toHaveBeenCalled(); });
+  });
+});
+
+function tileChooserKeyEvent(source: any) {
+  return { currentTarget: source, key: 'ArrowRight', defaultPrevented: false, nativeEvent: { isComposing: false }, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn() };
+}
+describe('tileset chooser keyboard source ownership', () => {
+  const retirements = ['kind', 'projection', 'selection', 'callback', 'replaced', 'disconnected', 'released-grid'] as const;
+  it.each((['atlas', 'image-collection'] as const).flatMap(sourceKind => retirements.map(retirement => ({ sourceKind, retirement }))))('rejects retained $sourceKind navigation after $retirement', ({ sourceKind, retirement }) => {
+    const f = fixture(sourceKind), originalSelect = f.props.onSelect, source = f.buttons[1], saved = source.props.onKeyDown;
+    if (retirement === 'kind' || retirement === 'projection' || retirement === 'selection' || retirement === 'callback') refreshTilePointerOwner(f, retirement);
+    else if (retirement === 'replaced') f.sourceNodes.delete(source.props['data-tile-id']);
+    const view = f.render(); f.flush();
+    if (retirement === 'disconnected') source.isConnected = false;
+    if (retirement === 'released-grid') view.ref.current = null;
+    f.dom.activeElement = source.isConnected ? source : f.dom.body;
+    const expected = structuredClone(tilePointerData(f)), active = f.dom.activeElement, positions = f.buttons.map(node => ({ tabIndex: node.props.tabIndex, pressed: node.props['aria-pressed'] }));
+    const event = tileChooserKeyEvent(source); saved(event); f.render(); f.flush();
+    for (const callback of new Set([originalSelect, f.props.onSelect])) expect(callback).not.toHaveBeenCalled();
+    expect(tilePointerData(f)).toEqual(expected); expect(f.dom.activeElement).toBe(active);
+    expect(f.buttons.map(node => ({ tabIndex: node.props.tabIndex, pressed: node.props['aria-pressed'] }))).toEqual(positions);
+    expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled();
+    f.sourceNodes.forEach(node => { expect(node.focus).not.toHaveBeenCalled(); expect(node.scrollIntoView).not.toHaveBeenCalled(); });
+  });
+
+  it.each((['atlas', 'image-collection'] as const).flatMap(sourceKind => (['kind', 'projection', 'selection', 'callback'] as const).map(context => ({ sourceKind, context }))))('keeps current $sourceKind navigation after $context refresh', ({ sourceKind, context }) => {
+    const f = fixture(sourceKind), originalSelect = f.props.onSelect; refreshTilePointerOwner(f, context); f.render(); f.flush(); const source = f.buttons[1], target = f.buttons[2], expected = structuredClone(tilePointerData(f)); f.dom.activeElement = source;
+    const event = tileChooserKeyEvent(source); source.props.onKeyDown(event); f.render(); f.flush();
+    expect(f.props.onSelect).toHaveBeenCalledExactlyOnceWith(target.props['data-tile-id']); if (originalSelect !== f.props.onSelect) expect(originalSelect).not.toHaveBeenCalled();
+    expect(tilePointerData(f)).toEqual(expected); expect(f.dom.activeElement).toBe(target);
+    expect(target.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true }); expect(target.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' });
+    expect(event.preventDefault).toHaveBeenCalledOnce(); expect(event.stopPropagation).toHaveBeenCalledOnce();
   });
 });

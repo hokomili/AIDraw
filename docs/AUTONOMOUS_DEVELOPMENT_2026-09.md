@@ -2435,6 +2435,18 @@ Runtime edits are limited to the committed source ref/effect, exact connected bu
 
 This is bounded source callback/hook/grid/ref evidence. Source-kind changes exercise presentation props rather than canonical atlas/collection conversion; grid-ref release models admission after unbinding rather than actual DOM unmount acceptance. These checks do not establish native pointer/focus, full-App document selection or collision reset, canonical transaction/IPC/history timing, installed package, vendor-client, CU, assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
 
+## Tile chooser keyboard ownership
+
+TilesetTileChooser now applies its existing committed-source and exact connected registered-button predicate before keyboard navigation. Retained callbacks cannot select a tile, move focus or claim a key after source-kind/projection/selection/callback refresh, button replacement/disconnection or release of the grid ref. Current navigation keeps the existing displayed-row calculation, sparse IDs, boundary behavior, modifier/composition rules, selection payload and focus/scroll arguments.
+
+At 8c96dfd, fourteen retained navigation cases fail across atlas and sparse collection sources with the seven retirement causes. Eight current navigation controls after the four context refreshes and all 49 earlier tile pointer/focus/foreground/blur/keyboard/presentation cases pass. The qualified baseline contains fourteen failures and 57 controls before runtime edits.
+
+All 71 final source cases pass, including 22 new cases. The existing focus fixture gains closest-grid bindings, declared three-column geometry and a focus observer; the keyboard fixture supplies the registered currentTarget and closest grid before qualification. The presentation fixture is unchanged. All fifty focus, sixteen keyboard and seventy presentation expectations remain identical, with the prepared focus prefix and complete prepared keyboard/presentation fixtures preserved. Ten qualified test/helper/config inputs are unchanged. New refused cases preserve complete source props, selected ID, tab stops/pressed state and document focus, issue zero old/current selection callbacks, and leave focus/scroll/preventDefault/stopPropagation untouched. Current cases request the intended exact ID, focus/scroll the expected target once and claim the navigation key once. No failed-phase fixture, type, lint, runtime, oracle or helper repair occurs.
+
+Only one keyboard admission clause changes the component; every other runtime byte is unchanged. Root-inclusive before/after TypeScript, warning-free changed component/two tests lint, one documentation truth case, 624 literal journal references, 1084 tracked-path portability and whitespace checks pass. The receipt retains 256 selected committed inputs without a whole-graph claim.
+
+This is bounded source callback/hook/grid/ref evidence with declared test geometry. It does not establish actual CSS/native row geometry, native keyboard/focus, full-App selection or collision reset, canonical transaction/IPC/history timing, installed package, vendor-client, CU, assistive or release acceptance. Source-kind props and grid-ref release keep the preceding pointer fixture's presentation/unbinding limits. P1, out/, feature and native/pre-RC gates remain unchanged.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

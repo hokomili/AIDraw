@@ -14,12 +14,12 @@ function descendants(node: ReactNode): ReactElement<Record<string, any>>[] {
 function fixture(ids = [0, 1, 9, 12, 19, 28, 30, 100, 104, 201, 400], columns = 5, selected = ids[3]) {
   const onSelect = vi.fn(); const tree = TilesetTileChooser({ sourceKind: 'image-collection', tileIds: ids, selectedTileId: selected, onSelect });
   const buttons = descendants(tree).filter((entry) => entry.type === 'button').map((entry, index) => {
-    const node = { isConnected: true, props: entry.props, offsetTop: Math.floor(index / columns) * 40, focus: vi.fn(), scrollIntoView: vi.fn() }, click = entry.props.onClick;
+    const node = { isConnected: true, closest: () => tree.props.ref.current, props: entry.props, offsetTop: Math.floor(index / columns) * 40, focus: vi.fn(), scrollIntoView: vi.fn() }, click = entry.props.onClick;
     node.props = { ...entry.props, onClick: (event: Record<string, any> = {}) => click({ ...event, currentTarget: event.currentTarget ?? node }) }; return node;
   });
   tree.props.ref.current = { querySelectorAll: () => buttons };
   const key = (index: number, value: string, overrides: Record<string, unknown> = {}) => {
-    const event = { key: value, currentTarget: { closest: () => ({ querySelectorAll: () => buttons }) }, defaultPrevented: false, nativeEvent: { isComposing: false }, altKey: false, ctrlKey: false, shiftKey: false, metaKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides };
+    const event = { key: value, currentTarget: buttons[index], defaultPrevented: false, nativeEvent: { isComposing: false }, altKey: false, ctrlKey: false, shiftKey: false, metaKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides };
     buttons[index].props.onKeyDown?.(event); return event;
   };
   return { buttons, key, onSelect };
