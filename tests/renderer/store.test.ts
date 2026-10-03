@@ -641,3 +641,55 @@ describe('store apply feedback ownership', () => {
     expect(useEditorStore.getState().toast).toMatchObject({ tone: 'warning', message: 'The edit could not be confirmed. Check the document before trying again.' }); expect(f.timer).toHaveBeenCalledOnce(); expect(f.bridge).toHaveBeenCalledTimes(2); expect(f.bridge.mock.calls[0][0].clientOperationId).not.toBe(f.bridge.mock.calls[1][0].clientOperationId); f.clean();
   });
 });
+
+const historyActions = ['undo', 'redo'] as const;
+const historyFailures = ['reject', 'conflict', 'cancelled', 'duplicate'] as const;
+function historyFeedbackFixture(mode: typeof applyFeedbackModes[number], action: typeof historyActions[number], canonical = false) {
+  let document: AIDrawDocument = mode === 'pixel' ? createPixelDocument('project', 'Before') : createIllustrationDocument('Before');
+  if (document.kind === 'pixel') { const map = createPixelTilemap('Other map'); document.assetIds.push(map.id); document.pixelAssets[map.id] = map; }
+  let published: AIDrawDocument | undefined;
+  if (canonical) {
+    const renamed = reduceTransaction(document, { id: 'rename', clientOperationId: 'rename-op', documentId: document.id, actor: HUMAN_ACTOR, label: 'Rename', createdAt: nowIso(), expectedDocumentRevision: document.revision, operations: [{ kind: 'document.rename', name: 'After' }] });
+    const undone = reduceTransaction(renamed.document, renamed.inverse);
+    if (action === 'undo') { document = renamed.document; published = undone.document; }
+    else { document = undone.document; published = reduceTransaction(undone.document, undone.inverse).document; }
+  }
+  const response = applyFeedbackDeferred<ApplyTransactionResponse>(), bridge = vi.fn<AIDrawDesktopAPI['undo']>(() => response.promise), timer = vi.fn(), stops: ReturnType<typeof vi.fn>[] = [];
+  const subscribe = useEditorStore.subscribe.bind(useEditorStore); vi.spyOn(useEditorStore, 'subscribe').mockImplementation(listener => { const stop = vi.fn(subscribe(listener)); stops.push(stop); return stop; });
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { aidraw: { undo: bridge, redo: bridge }, setTimeout: timer } });
+  const toast = { id: 'current-history-toast', tone: 'success' as const, message: 'Current work confirmed' }; useEditorStore.setState({ snapshot: snapshot(1, document), toast });
+  const pending = useEditorStore.getState()[action]();
+  const retire = (kind: 'other-document' | 'visit-return' | 'absent-document', returning: AIDrawDocument = document) => {
+    let revision = useEditorStore.getState().snapshot!.workspaceRevision;
+    if (kind === 'absent-document') useEditorStore.getState().setSnapshot({ ...snapshot(++revision, document), activeDocument: undefined, activeDocumentId: undefined });
+    else { const other = mode === 'pixel' ? createIllustrationDocument('Other document') : createPixelDocument('sprite', 'Other document'); useEditorStore.getState().setSnapshot(snapshot(++revision, other)); if (kind === 'visit-return') useEditorStore.getState().setSnapshot(snapshot(++revision, returning)); }
+    useEditorStore.setState({ toast });
+  };
+  const fail = (reply: typeof historyFailures[number]) => { if (reply === 'reject') response.reject(new Error('Lost history reply')); else response.resolve({ status: reply, message: 'Original history refused' }); };
+  const clean = () => { expect(stops.every(stop => stop.mock.calls.length === 1)).toBe(true); };
+  return { document, published, response, bridge, timer, toast, pending, retire, fail, clean, action };
+}
+describe('store history feedback ownership', () => {
+  it.each(applyFeedbackModes.flatMap(mode => historyActions.flatMap(action => (['other-document', 'visit-return', 'absent-document'] as const).flatMap(retirement => historyFailures.map(reply => ({ mode, action, retirement, reply }))))))('keeps retired $mode $action $reply feedback quiet after $retirement', async ({ mode, action, retirement, reply }) => {
+    const f = historyFeedbackFixture(mode, action); f.retire(retirement); const before = structuredClone(useEditorStore.getState().snapshot); f.fail(reply); await expect(f.pending).resolves.toBeUndefined();
+    expect(useEditorStore.getState().toast).toEqual(f.toast); expect(f.timer).not.toHaveBeenCalled(); expect(useEditorStore.getState().snapshot).toEqual(before); expect(f.bridge).toHaveBeenCalledExactlyOnceWith(f.document.id); f.clean();
+  });
+  it.each(applyFeedbackModes.flatMap(mode => historyActions.flatMap(action => historyFailures.map(reply => ({ mode, action, reply })))))('retains current $mode $action $reply feedback after publication', async ({ mode, action, reply }) => {
+    const f = historyFeedbackFixture(mode, action), current = structuredClone(f.document); current.revision++; if (current.kind === 'pixel') current.activeAssetId = current.assetIds[1]; useEditorStore.getState().setSnapshot(snapshot(2, current)); f.fail(reply); await expect(f.pending).resolves.toBeUndefined();
+    expect(useEditorStore.getState().toast).toMatchObject({ tone: reply === 'reject' ? 'warning' : 'info', message: reply === 'reject' ? `${action === 'undo' ? 'Undo' : 'Redo'} could not be confirmed. Check the document before trying again.` : 'Original history refused' }); expect(f.timer).toHaveBeenCalledOnce(); expect(useEditorStore.getState().snapshot?.activeDocument).toEqual(current); expect(f.bridge).toHaveBeenCalledExactlyOnceWith(f.document.id); f.clean();
+  });
+  it.each(applyFeedbackModes.flatMap(mode => historyActions.flatMap(action => (['other-document', 'visit-return', 'absent-document'] as const).map(retirement => ({ mode, action, retirement })))))('retains confirmed $mode $action response after $retirement', async ({ mode, action, retirement }) => {
+    const f = historyFeedbackFixture(mode, action); f.retire(retirement); const before = structuredClone(useEditorStore.getState().snapshot); f.response.resolve({ status: 'committed' }); await expect(f.pending).resolves.toBeUndefined();
+    expect(useEditorStore.getState().toast).toEqual(f.toast); expect(f.timer).not.toHaveBeenCalled(); expect(useEditorStore.getState().snapshot).toEqual(before); expect(f.bridge).toHaveBeenCalledExactlyOnceWith(f.document.id); f.clean();
+  });
+  it.each(applyFeedbackModes.flatMap(mode => historyActions.flatMap(action => (['current', 'visit-return'] as const).map(scope => ({ mode, action, scope })))))('retains the delivered $mode $action snapshot with $scope lost-reply ownership', async ({ mode, action, scope }) => {
+    const f = historyFeedbackFixture(mode, action, true); if (!f.published) throw new Error('Missing canonical history publication'); useEditorStore.getState().setSnapshot(snapshot(2, f.published)); if (scope === 'visit-return') f.retire('visit-return', f.published); const before = structuredClone(useEditorStore.getState().snapshot); f.fail('reject'); await expect(f.pending).resolves.toBeUndefined();
+    expect(f.published.name).toBe(action === 'undo' ? 'Before' : 'After'); expect(f.published.revision).toBe(f.document.revision + 1); expect(useEditorStore.getState().snapshot).toEqual(before); expect(f.bridge).toHaveBeenCalledExactlyOnceWith(f.document.id);
+    if (scope === 'current') { expect(useEditorStore.getState().toast).toMatchObject({ tone: 'warning', message: `${action === 'undo' ? 'Undo' : 'Redo'} could not be confirmed. Check the document before trying again.` }); expect(f.timer).toHaveBeenCalledOnce(); }
+    else { expect(useEditorStore.getState().toast).toEqual(f.toast); expect(f.timer).not.toHaveBeenCalled(); } f.clean();
+  });
+  it.each(historyActions)('permits a later owned %s after a retired uncertain request', async (action) => {
+    const f = historyFeedbackFixture('pixel', action); f.retire('visit-return'); f.fail('reject'); await expect(f.pending).resolves.toBeUndefined(); expect(useEditorStore.getState().toast).toEqual(f.toast); expect(f.bridge).toHaveBeenCalledOnce();
+    f.bridge.mockRejectedValueOnce(new Error('New owned reply lost')); await expect(useEditorStore.getState()[action]()).resolves.toBeUndefined(); expect(useEditorStore.getState().toast).toMatchObject({ tone: 'warning', message: `${action === 'undo' ? 'Undo' : 'Redo'} could not be confirmed. Check the document before trying again.` }); expect(f.timer).toHaveBeenCalledOnce(); expect(f.bridge).toHaveBeenCalledTimes(2); expect(f.bridge.mock.calls).toEqual([[f.document.id], [f.document.id]]); f.clean();
+  });
+});

@@ -111,6 +111,13 @@ export function safePlaybackOperations(value: unknown): CanvasOperation[] {
   });
 }
 
+function observeActiveDocumentVisit(documentId?: Id): { current(): boolean; stop(): void } {
+  let owned = true;
+  const current = () => owned && useEditorStore.getState().snapshot?.activeDocumentId === documentId;
+  const stop = useEditorStore.subscribe(() => { if (!current()) owned = false; });
+  return { current, stop };
+}
+
 export const useEditorStore = create<EditorState>((set, get) => ({
   loading: true,
   selectedTool: 'select',
@@ -300,20 +307,24 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     return true;
   },
   undo: async () => {
+    const documentId = get().snapshot?.activeDocumentId;
+    const feedback = observeActiveDocumentVisit(documentId);
     try {
-      const response = await window.aidraw.undo(get().snapshot?.activeDocumentId);
-      if (response.status !== 'committed') get().notify(response.message ?? 'Nothing to undo.');
+      const response = await window.aidraw.undo(documentId);
+      if (feedback.current() && response.status !== 'committed') get().notify(response.message ?? 'Nothing to undo.');
     } catch {
-      get().notify('Undo could not be confirmed. Check the document before trying again.', 'warning');
-    }
+      if (feedback.current()) get().notify('Undo could not be confirmed. Check the document before trying again.', 'warning');
+    } finally { feedback.stop(); }
   },
   redo: async () => {
+    const documentId = get().snapshot?.activeDocumentId;
+    const feedback = observeActiveDocumentVisit(documentId);
     try {
-      const response = await window.aidraw.redo(get().snapshot?.activeDocumentId);
-      if (response.status !== 'committed') get().notify(response.message ?? 'Nothing to redo.');
+      const response = await window.aidraw.redo(documentId);
+      if (feedback.current() && response.status !== 'committed') get().notify(response.message ?? 'Nothing to redo.');
     } catch {
-      get().notify('Redo could not be confirmed. Check the document before trying again.', 'warning');
-    }
+      if (feedback.current()) get().notify('Redo could not be confirmed. Check the document before trying again.', 'warning');
+    } finally { feedback.stop(); }
   },
   save: async (saveAs = false) => {
     const id = get().snapshot?.activeDocumentId;

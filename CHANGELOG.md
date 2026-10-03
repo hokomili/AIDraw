@@ -1,5 +1,7 @@
 # Changelog
 
+Delayed Undo/Redo feedback now stays with the document visit that initiated the request. Departures and returns preserve the current toast; current uncertainty, confirmed replies and delivered history snapshots retain their behavior. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#store-history-feedback-ownership).
+
 Delayed transaction warnings now stay with the document visit that initiated apply. Leaving and returning cannot revive old feedback or overwrite a newer toast; current uncertainty and confirmed response semantics remain intact. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#store-apply-feedback-ownership).
 
 Confirmed bitmap-font edits no longer update choice state or show success toasts after their document retires. Same-project sprite/map switches retain document-owned completion, and confirmed operations still return success. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#bitmap-font-completion-ownership).
