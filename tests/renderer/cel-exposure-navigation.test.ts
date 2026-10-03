@@ -58,11 +58,11 @@ function harness() {
     };
     panel = CelExposureGrid(props); visit(panel);
     for (const node of nodes.values()) node.isConnected = false;
-    for (const button of buttons.filter((entry) => entry.props.ref)) {
-      const label = button.props['aria-label'];
+    for (const button of buttons.filter((entry) => entry.props.onKeyDown)) {
+      const label = button.props['aria-label'] ?? button.props.title;
       const id = cellIds.get(button)!;
       const node = nodes.get(id) ?? { isConnected: true, focus: vi.fn<() => void>(), scrollIntoView: vi.fn<() => void>() };
-      node.isConnected = true; nodes.set(id, node); visibleNodes.set(label, node); button.props.ref(node);
+      node.isConnected = true; nodes.set(id, node); visibleNodes.set(label, node); button.props.ref?.(node);
       node.focus.mockImplementation(() => { dom.activeElement = node; button.props.onFocus({ currentTarget: node }); });
     }
     if ('isConnected' in dom.activeElement && !(dom.activeElement as Node).isConnected) dom.activeElement = body;
@@ -79,7 +79,7 @@ function harness() {
     return { ...props, onKeyDown: (event: any) => props.onKeyDown({ ...event, currentTarget: visibleNodes.get(label) }) };
   };
   render();
-  return { props, dom, render, button, cell, error: () => panel.props.children.find((entry: any) => entry?.props?.role === 'alert')?.props.children, headers: () => buttons.filter((entry) => ['columnheader', 'rowheader'].includes(entry.props.role)).map((entry) => entry.props), link: () => buttons.at(-1)!.props, unmount: () => hooks.cleanups.forEach((cleanup) => cleanup()), panelKey: (event: any) => panel.props.onKeyDown(event), node: (frame: number, layer: number) => visibleNodes.get(`Layer ${layer}, frame ${frame + 1}: missing`)! };
+  return { props, dom, render, button, cell, error: () => panel.props.children.find((entry: any) => entry?.props?.role === 'alert')?.props.children, headers: () => buttons.filter((entry) => ['columnheader', 'rowheader'].includes(entry.props.role)).map((entry) => entry.props), link: () => buttons.at(-1)!.props, unmount: () => hooks.cleanups.forEach((cleanup) => cleanup()), panelKey: (event: any) => panel.props.onKeyDown(event), node: (frame: number, layer: number) => visibleNodes.get(`Layer ${layer}, frame ${frame + 1}: missing`)!, sourceNode: (name: string) => visibleNodes.get(name)! };
 }
 
 describe('cel grid source navigation and focus', () => {
@@ -224,6 +224,38 @@ describe('cel grid source navigation and focus', () => {
     f.props.sprite.frameIds = f.props.sprite.frameIds.slice(1); f.props.activeFrameId = 'f1'; f.render();
     f.dom.activeElement = f.dom.body; f.props.sprite.frameIds = [...f.props.sprite.frameIds]; f.render();
     expect(f.node(0, 0).focus).not.toHaveBeenCalled(); expect(f.props.onSelect).not.toHaveBeenCalled();
+  });
+
+
+  it.each([
+    { family: 'cell', axis: 'frame', connected: false }, { family: 'cell', axis: 'layer', connected: false },
+    { family: 'column', axis: 'frame', connected: false }, { family: 'row', axis: 'layer', connected: false },
+    { family: 'row', axis: 'frame', connected: true }, { family: 'column', axis: 'layer', connected: true },
+  ])('refuses a retained $family key after $axis paging (connected=$connected)', ({ family, axis, connected }) => {
+    const f = harness(), label = family === 'cell' ? 'Layer 0, frame 1: missing' : family === 'row' ? 'Layer 0' : 'Select frame 1';
+    const control = family === 'cell' ? f.button(label) : f.headers().find(header => family === 'row' ? header.title === label : header['aria-label'] === label)!;
+    const source = f.sourceNode(label), canonical = structuredClone(f.props.sprite);
+    f.button(`Next ${axis} page`).onClick(); f.render(); expect(source.isConnected).toBe(connected);
+    const focus = f.dom.activeElement, event = key(family === 'column' ? 'ArrowDown' : 'ArrowRight', { currentTarget: source }); control.onKeyDown(event);
+    expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled(); expect(f.props.onSelect).not.toHaveBeenCalled();
+    expect(f.props.activeFrameId).toBe('f0'); expect(f.props.activeLayerId).toBe('l0'); expect(f.dom.activeElement).toBe(focus); expect(f.props.sprite).toEqual(canonical);
+  });
+  it.each(['foreign', 'replaced ref'])('refuses a %s cell source that is still connected', reason => {
+    const f = harness(), control = f.button('Layer 0, frame 1: missing'), original = f.node(0, 0), foreign = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() };
+    if (reason === 'replaced ref') control.ref(foreign);
+    const event = key('ArrowRight', { currentTarget: reason === 'foreign' ? foreign : original }); control.onKeyDown(event);
+    expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled(); expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.activeFrameId).toBe('f0');
+  });
+  it.each([
+    { family: 'cell', axis: 'frame', label: 'Layer 0, frame 13: missing', expected: ['f13', 'l0'], name: 'ArrowRight' },
+    { family: 'row', axis: 'frame', label: 'Layer 0', expected: ['f13', 'l0'], name: 'ArrowRight' },
+    { family: 'column', axis: 'layer', label: 'Select frame 1', expected: ['f0', 'l7'], name: 'ArrowDown' },
+  ])('retains current $family keys on the browsed $axis page', ({ family, axis, label, expected, name }) => {
+    const f = harness(); f.button(`Next ${axis} page`).onClick(); f.render();
+    const control = family === 'cell' ? f.button(label) : f.headers().find(header => family === 'row' ? header.title === label : header['aria-label'] === label)!;
+    const event = key(name, { currentTarget: f.sourceNode(label) }); control.onKeyDown(event); f.render();
+    expect(f.props.onSelect).toHaveBeenCalledExactlyOnceWith(...expected); expect(event.preventDefault).toHaveBeenCalledOnce(); expect(event.stopPropagation).toHaveBeenCalledOnce();
+    expect([f.props.activeFrameId, f.props.activeLayerId]).toEqual(expected);
   });
 
   it('clamps the full matrix and refuses navigation for an empty dimension', () => {

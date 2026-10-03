@@ -1,5 +1,7 @@
 # Changelog
 
+Cel-grid keyboard navigation now refuses retired, foreign or replaced buttons and header callbacks that retain an address from an old page. Sixteen renderer cases and 148 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-key-source).
+
 Frame, tag and cel-grid focus recovery now respects document focus and consumes unavailable recovery without retrying on return. Twenty controlled-focus renderer cases and 137 unique source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-background-recovery).
 
 A focused foreground color input now keeps keyboard focus when playback or a same-document palette change replaces it. Fourteen browser cases and 200 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#foreground-color-playback-focus).

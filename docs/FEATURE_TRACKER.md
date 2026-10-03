@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused cel-grid keyboard maintenance corrects seven retained-source/page-address failures while retaining nine current/modified/refresh controls. Sixteen renderer cases and 148 source checks pass, including eleven new ownership and browsed-page cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-key-source).
+
 Focused timeline maintenance corrects seven controlled document-focus recovery failures and retains thirteen foreground/departure controls. Twenty renderer cases and 137 unique source checks pass, including seven new ownership cases. Native background, feature-status and pre-RC acceptance remain unearned. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-background-recovery).
 
 Focused foreground-color maintenance corrects six replacement-driven focus failures while retaining eight playback/departure/document controls. Fourteen browser cases and 200 existing source checks pass; feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#foreground-color-playback-focus).

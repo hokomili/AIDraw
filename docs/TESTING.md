@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Cel-grid key-source ownership records seven renderer failures and nine controls at ef1fbbf, plus eight new source failures and three browsed-page controls before runtime edits. All sixteen final renderer cases and 148 focused source checks pass; sixteen qualified inputs remain identical. Captured public callbacks deliberately receive original or foreign DOM sources; no native delayed-key delivery is claimed. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-key-source).
+
 Timeline document-focus recovery records seven failures and thirteen controls at 07029c5 using an explicit controlled document.hasFocus value. Twenty final renderer cases and 137 unique source checks pass. The zero-case actual-tab setup failure, fixture/type repairs and count correction remain preserved; fifteen qualified inputs stay identical and the passing browser run was not repeated for source fixture repairs. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-background-recovery).
 
 Foreground focus records six failures and eight controls at 63944e5. All fourteen final real ContextBar/PixelCanvas browser cases and 200 source checks pass; twenty qualified fixture/source/CSS inputs remain identical. The first zero-case viewport setup failure and nine original inputs remain preserved; only the fixture root layout changed before qualification. Input keys and retired-event refusal remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#foreground-color-playback-focus).
