@@ -1,5 +1,7 @@
 # Changelog
 
+Collision lock-release warnings now retain the exact source visit. Leaving a tile and returning no longer revives feedback from its earlier action; current cleanup failures remain visible. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-release-visit-ownership).
+
 Map-point insert/delete failure warnings now stay with their current canvas. Current lost acquisition, commit and cleanup replies still warn, including after a committed edit or newer same-map choice. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-point-failure-ownership).
 
 Retired pixel/map gesture owners can no longer start wrapped pointer work or cancel and warn on delayed failures. Current uncertainty remains visible after a newer same-source gesture; successful old lock replies still reach explicit cleanup. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-gesture-source-ownership).

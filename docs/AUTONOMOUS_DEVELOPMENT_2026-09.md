@@ -2651,6 +2651,18 @@ Corrected-before and after root-inclusive TypeScript, warning-free changed canva
 
 This is bounded source feedback/ownership, controlled asynchronous/store/provider evidence and six in-memory canonical commit controls. It does not establish actual React/native point-event or retirement ordering, renderer-to-main/provider lock/recovery behavior, cleanup delivery, installed/vendor/CU/assistive or release acceptance. Current uncertainty promises no rollback or replay. P1, out/, feature and native/pre-RC gates remain unchanged.
 
+## Collision release visit ownership
+
+CollisionShapeEditor previously admitted a release-failure warning by mounted state and source-key equality. A departure followed by a return to the same tile/revision could therefore revive an earlier visit's cleanup feedback. Each action now captures the existing owner object, and release-failure feedback requires that exact object alongside the existing checks. Three exact runtime transforms declare, capture and compare the owner; every other editor byte remains unchanged, including geometry, action admission/cancellation, pointer capture, commit and release-promise deduplication.
+
+At 1d73262, six new cases demonstrate revived warnings after a source departure and return, covering move, resize, point move, point insert, point delete and cancellation. Twenty other new controls pass: twelve direct-departure/unmount cases, six current release failures and two current selection/pending changes while cleanup is pending. All 29 prior gesture/structural-admission cases pass. All 55 final component/source identities pass with no skipped cases.
+
+Cases call the actual component event handlers through the existing controlled React-hook fixture, real usePointerState and map geometry kernels. Lock acquisition/release promises, commit callback/reply, source props, layout cleanup, pointer targets and error callbacks are controlled. A release-entry barrier places retirement before the lost reply. Retired cases require no old or replacement error callback, exactly one release attempt, the original zero-or-one commit count and unchanged input shapes. Current uncertainty reports the existing exact message once, including after a later selection or pending state; no retry, rollback or canonical-commit claim is added.
+
+No fixture preparation or failed-phase repair occurs. All 66 prior expectation expressions and the complete original fixture prefix remain identical. Thirteen qualified test/helper/core/config inputs and seven predecessor snapshots stay exact. Root-inclusive before/after TypeScript, warning-free changed editor/fixture lint, one separate documentation truth case, 697 literal journal references, 1085 tracked portable paths and whitespace pass. Selected membership remains 279, derived before documentation; all final validation precedes staging/commit. The preceding map-point and gesture results retain their separate completed identities without repetition.
+
+This is bounded component/source ownership and controlled hook/provider/pointer/commit evidence. It does not establish actual React/native source-transition or pointer timing, real parent/canonical collision persistence, main/provider lock/recovery or cleanup delivery, installed/vendor/CU/assistive or release acceptance. Current cleanup uncertainty preserves its existing wording. P1, out/, feature and native/pre-RC gates remain unchanged.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

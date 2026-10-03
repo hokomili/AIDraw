@@ -140,3 +140,39 @@ describe('collision canvas incoming structural admission', () => {
     const f = fixture(); const old = f.render(); old.onPointerDown(f.event()); old.onPointerCancel(f.event(5, 4)); f.grant(); await settle(); expect(f.props.onCommit).not.toHaveBeenCalled(); expect(f.release).toHaveBeenCalledExactlyOnceWith('lease'); expect(f.props.onError).not.toHaveBeenCalled();
   });
 });
+
+const releaseRoutes = ['move', 'resize', 'point move', 'point insert', 'point delete', 'cancel'] as const;
+type ReleaseRoute = typeof releaseRoutes[number];
+function collisionReleaseDeferred<T>() { let resolve!: (value: T) => void, reject!: (error: Error) => void; const promise = new Promise<T>((done, fail) => { resolve = done; reject = fail; }); return { promise, resolve, reject }; }
+async function waitingCollisionRelease(route: ReleaseRoute) {
+  const f = fixture(), released = collisionReleaseDeferred<undefined>(), entered = collisionReleaseDeferred<void>();
+  if (route.startsWith('point')) f.props.shapes = [{ ...f.shape, type: 'polygon', points: [{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 6, y: 6 }, { x: 0, y: 6 }] }];
+  const before = structuredClone(f.props.shapes), report = f.props.onError;
+  f.release.mockImplementation(() => { entered.resolve(); return released.promise; });
+  const view = f.render();
+  if (route === 'point insert') view.onPointerDown({ ...f.event(4, 1), altKey: true });
+  else if (route === 'point delete') view.onPointerDown({ ...f.event(1, 1), ctrlKey: true });
+  else {
+    const start = route === 'resize' ? f.event(7, 7) : route === 'point move' ? f.event(1, 1) : f.event(); view.onPointerDown(start);
+    if (route === 'cancel') view.onPointerCancel(f.event(5, 4));
+    else view.onPointerUp(route === 'resize' ? f.event(9, 8) : route === 'point move' ? f.event(3, 2) : f.event(5, 4));
+  }
+  f.grant(); await entered.promise; return { f, before, report, released };
+}
+describe('collision release visit ownership', () => {
+  it.each(releaseRoutes.flatMap(route => (['other-source', 'visit-return', 'unmounted'] as const).map(retirement => ({ route, retirement }))))('keeps $route release uncertainty quiet after $retirement', async ({ route, retirement }) => {
+    const { f, before, report, released } = await waitingCollisionRelease(route), key = f.props.sourceKey;
+    if (retirement === 'unmounted') hooks.cleanups.forEach(cleanup => cleanup());
+    else { f.props.sourceKey = 'other/revision-2'; f.props.onError = vi.fn(); f.render(); if (retirement === 'visit-return') { f.props.sourceKey = key; f.render(); } }
+    released.reject(new Error('Lost cleanup reply')); await settle();
+    expect(report).not.toHaveBeenCalled(); expect(f.props.onError).not.toHaveBeenCalled(); expect(f.release).toHaveBeenCalledExactlyOnceWith('lease'); expect(f.props.onCommit).toHaveBeenCalledTimes(route === 'cancel' ? 0 : 1); expect(f.props.shapes).toEqual(before);
+  });
+  it.each(releaseRoutes)('retains current %s release uncertainty exactly once', async (route) => {
+    const { f, before, report, released } = await waitingCollisionRelease(route); released.reject(new Error('Lost cleanup reply')); await settle();
+    expect(report).toHaveBeenCalledExactlyOnceWith('The collision edit lock could not be released.'); expect(f.release).toHaveBeenCalledExactlyOnceWith('lease'); expect(f.props.onCommit).toHaveBeenCalledTimes(route === 'cancel' ? 0 : 1); expect(f.props.shapes).toEqual(before);
+  });
+  it.each(['selection', 'pending'] as const)('retains current-source cleanup uncertainty after changed %s', async (choice) => {
+    const { f, before, report, released } = await waitingCollisionRelease('move'); if (choice === 'selection') f.props.selectedIds = []; else f.props.pending = true; f.render(); released.reject(new Error('Lost cleanup reply')); await settle();
+    expect(report).toHaveBeenCalledExactlyOnceWith('The collision edit lock could not be released.'); expect(f.props.onCommit).toHaveBeenCalledOnce(); expect(f.release).toHaveBeenCalledExactlyOnceWith('lease'); expect(f.props.shapes).toEqual(before);
+  });
+});

@@ -1,5 +1,7 @@
 # Architecture
 
+Each collision action captures the existing owner object. Release-failure feedback requires that exact object plus the existing mounted/source-key checks. Geometry, action admission, commit and release-promise deduplication remain byte unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-release-visit-ownership).
+
 The discrete map-point uncertainty catch checks its existing frame-owner scope before notification. Selection admission, object replacement planning, revision-bound dispatch and the current-command lock/release kernel remain byte unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-point-failure-ownership).
 
 Pixel gesture entry requires the mounted canvas and current frame-owner scope. Delayed gesture and lock-failure feedback/cancellation also require that owner; the existing epoch rule still preserves newer same-source drafts. Successful lock reply and release-kernel behavior remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-gesture-source-ownership).

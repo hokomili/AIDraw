@@ -6,6 +6,7 @@ import { usePointerState } from '../canvas/use-pointer-state';
 
 interface CollisionAction {
   sourceKey: string;
+  owner: object;
   selectedIds: string[];
   cancelled: boolean;
   committing?: boolean;
@@ -81,7 +82,7 @@ export function CollisionShapeEditor(props: CollisionShapeEditorProps) {
       let lock: Awaited<CollisionAction['lockPromise']>;
       try { lock = await action.lockPromise; } catch { return; }
       try { if (lock.lockId) await action.releaseLock(lock.lockId); }
-      catch { if (owner.current.mounted && owner.current.sourceKey === action.sourceKey) action.report('The collision edit lock could not be released.'); }
+      catch { if (owner.current === action.owner && owner.current.mounted && owner.current.sourceKey === action.sourceKey) action.report('The collision edit lock could not be released.'); }
     })().finally(() => { if (actionRef.current === action) actionRef.current = undefined; });
     return action.releasePromise;
   }, []);
@@ -109,7 +110,7 @@ export function CollisionShapeEditor(props: CollisionShapeEditorProps) {
   const startAction = (selection = selectedIds) => {
     if (pending.current || !owner.current.mounted || owner.current.sourceKey !== props.sourceKey || actionRef.current) return undefined;
     const api = window.aidraw;
-    const action: CollisionAction = { sourceKey: props.sourceKey, selectedIds: [...selection], cancelled: false, lockPromise: api.acquireHumanLock({ documentId: props.documentId, objectIds: [props.tilesetId] }), releaseLock: (id) => api.releaseHumanLock(id), commit: props.onCommit, report: props.onError };
+    const action: CollisionAction = { sourceKey: props.sourceKey, owner: owner.current, selectedIds: [...selection], cancelled: false, lockPromise: api.acquireHumanLock({ documentId: props.documentId, objectIds: [props.tilesetId] }), releaseLock: (id) => api.releaseHumanLock(id), commit: props.onCommit, report: props.onError };
     // Observe a rejected acquisition even while the pointer remains held.
     void action.lockPromise.catch(() => undefined);
     actionRef.current = action; return action;
