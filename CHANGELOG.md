@@ -1,5 +1,7 @@
 # Changelog
 
+Tile-transform choices now refuse callbacks after the picker closes or unmounts, preserving the session transform used by later tile painting. Ten choice cases, sixteen close regressions and 29 source checks pass, including five new source cases. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-choice-lifetime).
+
 Tile-transform preview closure now preserves the closing control’s focus ownership and retires Close/Escape callbacks after closing or unmounting. Sixteen map renderer cases and 24 unique source checks pass, including six new source cases. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-close-focus).
 
 Onion and Symmetry panel closure now preserves focus ownership, and retired panel Escape callbacks leave keys unclaimed. Forty-two full-canvas renderer cases and 216 unique source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#canvas-settings-close-focus).

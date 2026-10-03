@@ -104,7 +104,7 @@ function TransformSwatch({ palette, sprite, tileset, tileId, choice, active, dis
   />;
 }
 
-export function TileTransformPicker({ document, sprite, tileset, tileId, value, onChange, onClose }: {
+export function TileTransformPicker({ document, sprite, tileset, tileId, value, onChange: publishTransform, onClose }: {
   document: PixelDocument;
   sprite?: PixelSprite;
   tileset: PixelTileset;
@@ -115,6 +115,7 @@ export function TileTransformPicker({ document, sprite, tileset, tileId, value, 
 }) {
   const panelRef = useRef<HTMLElement>(null);
   const active = useRef(true);
+  const onChange = (value: TileTransformFlags) => { if (active.current) publishTransform(value); };
   const close = (source?: HTMLElement) => { if (active.current) { active.current = false; onClose(source); } };
   useLayoutEffect(() => {
     active.current = true;

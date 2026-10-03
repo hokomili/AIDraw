@@ -89,3 +89,22 @@ describe('tile transform close source and retired key ownership', () => {
     expect(f.onClose).toHaveBeenCalledTimes(before); expect(f.onChange).not.toHaveBeenCalled();
   });
 });
+
+
+describe('tile transform choice lifetime', () => {
+  const flags = { hFlip: true, vFlip: false, diagonal: false };
+  const choice = (root: any) => root.children[3].props.children.find((node: any) => node.props.choice.id === 'h').props.onSelect as (value: typeof flags) => void;
+  it.each(['close', 'Escape', 'unmount'])('refuses a retained choice after %s', retirement => {
+    const f = fixture(); f.flush(); const select = choice(f.root);
+    if (retirement === 'close') f.close(); else if (retirement === 'Escape') f.key('Escape'); else f.unmount();
+    select({ ...flags }); expect(f.onChange).not.toHaveBeenCalled();
+  });
+  it('admits a current choice with exact flags and keeps the picker open', () => {
+    const f = fixture(); f.flush(); choice(f.root)({ ...flags });
+    expect(f.onChange).toHaveBeenCalledExactlyOnceWith(flags); expect(f.onClose).not.toHaveBeenCalled();
+  });
+  it('admits a retained choice within the same mounted lifetime after refresh', () => {
+    const f = fixture(); f.flush(); const select = choice(f.root); f.props.value = { hFlip: false, vFlip: true, diagonal: false }; f.render(); f.flush(); select({ ...flags });
+    expect(f.onChange).toHaveBeenCalledExactlyOnceWith(flags); expect(f.onClose).not.toHaveBeenCalled(); expect(f.selected.focus).toHaveBeenCalledOnce();
+  });
+});

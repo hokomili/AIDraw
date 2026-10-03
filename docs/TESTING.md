@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Tile-transform choice lifetime records four browser failures and six controls at 5737611, plus three new source failures and two controls before edits. Ten choice cases, sixteen unchanged close regressions and all 29 source checks pass. Eighteen qualified inputs remain identical, with no fixture/oracle repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-choice-lifetime).
+
 Tile-transform closure records seven renderer failures and nine controls at 9f35a2c, with six new source failures before runtime edits. Sixteen final browser cases and 24 unique source checks pass. Thirteen qualified inputs remain identical; fixture type and obsolete direct-close matcher originals are preserved. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-close-focus).
 
 Settings closure records ten renderer failures and eighteen controls at d936db3, plus eight new source failures before runtime edits. Twenty-eight final settings cases, fourteen unchanged cel close regressions and 216 unique source checks pass. Twenty-five qualified inputs remain identical; fifteen originals preserve one pre-existing map wiring matcher repair. Controlled document-focus truth retains its source/browser limits. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#canvas-settings-close-focus).
