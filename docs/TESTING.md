@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Gesture source ownership qualifies 48 unwanted entry/state/feedback effects and thirteen controls at fe9a917 before runtime edits. The first new acquisition assertions missed pointer entry's existing cancellation; seventeen originals preserve that failed phase. Requalifying only 27 affected cases retains 34 identities, then all 61 cases pass after the runtime guards. All thirty prior expectations remain exact. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-gesture-source-ownership).
+
 Tile-object failure ownership qualifies twenty unwanted delayed warnings and fourteen controls at a520408 before runtime edits. All 34 final scoped cases pass; six broader service/history cases remain skipped. Eighteen qualified inputs, all 37 old expectations and the prepared original fixture remain exact; seven input preparations precede qualification, with no failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-object-failure-ownership).
 
 Canvas key ownership qualifies seventeen unwanted key claims or warnings and 25 controls at a650166 before runtime edits. All 42 final scoped cases pass; 404 unrelated cases remain skipped. Twenty-eight qualified inputs and all 246 old expectations remain exact. One pre-edit membership assertion is preserved with 38 originals and corrected without changing or repeating qualification. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-canvas-key-ownership).

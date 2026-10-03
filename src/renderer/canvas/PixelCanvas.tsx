@@ -1728,13 +1728,13 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const epoch = gestureEpochRef.current;
     try {
       const lock = await window.aidraw.acquireHumanLock(request);
-      if (!lock.acquired && epoch === gestureEpochRef.current) {
+      if (!lock.acquired && epoch === gestureEpochRef.current && frameActions.isCurrent()) {
         notify(lock.reason ?? 'The drawing lock is unavailable. The unfinished gesture was cancelled.', 'warning');
         void cancelGesture();
       }
       return lock;
     } catch {
-      if (epoch === gestureEpochRef.current) {
+      if (epoch === gestureEpochRef.current && frameActions.isCurrent()) {
         notify('Could not acquire the drawing lock. The unfinished gesture was cancelled.', 'warning');
         // Do not await cleanup here: it may be waiting for this same lock promise.
         void cancelGesture();
@@ -1744,12 +1744,14 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const runGestureAction = async (action: () => Promise<unknown>): Promise<void> => {
+    if (!mountedRef.current || !frameActions.isCurrent()) return;
     let epoch = gestureEpochRef.current;
     try {
       const pending = action();
       epoch = gestureEpochRef.current;
       await pending;
     } catch {
+      if (!frameActions.isCurrent()) return;
       if (epoch === gestureEpochRef.current) void cancelGesture();
       notify('Could not confirm the drawing action. Check the canvas before trying again.', 'warning');
     }

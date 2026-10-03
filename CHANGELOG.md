@@ -1,5 +1,7 @@
 # Changelog
 
+Retired pixel/map gesture owners can no longer start wrapped pointer work or cancel and warn on delayed failures. Current uncertainty remains visible after a newer same-source gesture; successful old lock replies still reach explicit cleanup. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-gesture-source-ownership).
+
 Retired tile-object placements no longer show delayed lock-refusal or uncertainty warnings. Current refusal reasons and acquire/commit/release uncertainty remain available, including a lost release reply after a committed placement. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-object-failure-ownership).
 
 Saved pixel canvas key handlers now leave Escape and arrow keys untouched after their owner retires. A canceled or retired nudge no longer shows a late warning; current uncertain moves keep their feedback and token cleanup. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-canvas-key-ownership).
