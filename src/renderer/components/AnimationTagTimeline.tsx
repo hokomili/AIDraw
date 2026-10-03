@@ -55,12 +55,12 @@ export function AnimationTagStrip({
       if (focusedButton.current === request.source) focusedButton.current = null;
       const ownsFocus = document.activeElement === request.source || (!request.source.isConnected && document.activeElement === document.body);
       const target = buttonRefs.current.get(request.id);
-      if (request.spans === spans && request.id === resolvedRovingTagId && ownsFocus && target?.isConnected) {
+      if (document.hasFocus() && request.spans === spans && request.id === resolvedRovingTagId && ownsFocus && target?.isConnected) {
         target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       }
     } else if (focusedButton.current && !focusedButton.current.isConnected) {
       focusedButton.current = null;
-      if (document.activeElement !== document.body) return;
+      if (!document.hasFocus() || document.activeElement !== document.body) return;
       const target = resolvedRovingTagId ? buttonRefs.current.get(resolvedRovingTagId) : emptyFocusRef?.current;
       if (target?.isConnected) {
         target.focus({ preventScroll: true });

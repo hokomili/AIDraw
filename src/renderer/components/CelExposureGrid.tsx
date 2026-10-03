@@ -109,7 +109,7 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
     const recover = !request && removed && document.activeElement === document.body;
     const entry = entryFrameId && entryLayerId ? cells.current.get(cellKey(entryFrameId, entryLayerId)) : undefined;
     const target = requested ?? (recover ? entry : undefined);
-    if (target?.isConnected) { target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    if (document.hasFocus() && target?.isConnected) { target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   });
 
   const navigate = (event: KeyboardEvent<HTMLButtonElement>, frameId: string, layerId: string) => {

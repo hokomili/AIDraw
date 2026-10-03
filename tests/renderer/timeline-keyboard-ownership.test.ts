@@ -24,6 +24,15 @@ function elements(node: ReactNode): ReactElement<Record<string, any>>[] {
 function key(key: string, overrides: Record<string, unknown> = {}) {
   return { key, defaultPrevented: false, nativeEvent: { isComposing: false }, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides };
 }
+function bindSource(button: ReactElement<Record<string, any>>): ReactElement<Record<string, any>> {
+  const props = button.props;
+  let source: any = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() };
+  props.ref?.(source);
+  return { ...button, props: { ...props,
+    ref: (node: any) => { source = node; props.ref?.(node); },
+    onKeyDown: (event: Record<string, any>) => props.onKeyDown({ ...event, currentTarget: event.currentTarget ?? source }),
+  } };
+}
 function fixture() {
   const sprite = createPixelSprite('Walk', 16, 16);
   const firstFrame = sprite.frames[sprite.frameIds[0]];
@@ -33,7 +42,7 @@ function fixture() {
   const tags = elements(AnimationTagStrip({ spans: ['tag-a', 'tag-b'].map((id, order) => ({ tag: { id, name: 'Loop', fromFrameId: 'a', toFrameId: 'b', direction: 'forward', color: '#123456' }, order, fromIndex: 0, toIndex: 1, frameCount: 2 })), activeFrameIndex: 0, onSelect, onEdit })).filter((entry) => entry.type === 'button');
   const grid = CelExposureGrid({ sprite, activeFrameId: 'a', onSelect, onToggleLink: vi.fn(), onClose });
   const cells = elements(grid).filter((entry) => entry.props.role === 'gridcell');
-  return { frames, tags, grid, cells, onSelect, onEdit, onClose };
+  return { frames: frames.map(bindSource), tags: tags.map(bindSource), grid, cells: cells.map(bindSource), onSelect, onEdit, onClose };
 }
 
 describe('timeline keyboard event ownership', () => {

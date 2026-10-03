@@ -1,5 +1,7 @@
 # Changelog
 
+Frame, tag and cel-grid focus recovery now respects document focus and consumes unavailable recovery without retrying on return. Twenty controlled-focus renderer cases and 137 unique source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-background-recovery).
+
 A focused foreground color input now keeps keyboard focus when playback or a same-document palette change replaces it. Fourteen browser cases and 200 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#foreground-color-playback-focus).
 
 Palette swatch click callbacks now refuse moved or retired sources and read current colors for surviving sources. Thirty-two click/keyboard browser cases and 256 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-pointer-source-ownership).

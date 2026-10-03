@@ -39,7 +39,7 @@ function key(value: string, modifiers = {}) { return { key: value, nativeEvent: 
 type Node = { isConnected: boolean; focus: ReturnType<typeof vi.fn<() => void>>; scrollIntoView: ReturnType<typeof vi.fn<() => void>> };
 function harness() {
   const props = fixture();
-  const body = {}; const dom = { body, activeElement: body };
+  const body = {}; const dom = { body, activeElement: body, hasFocus: () => true };
   vi.stubGlobal('document', dom);
   const nodes = new Map<string, Node>();
   const visibleNodes = new Map<string, Node>();

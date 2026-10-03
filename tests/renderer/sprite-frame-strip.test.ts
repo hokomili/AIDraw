@@ -170,7 +170,7 @@ describe('sprite frame strip source interactions', () => {
 
   it('recovers focus after a focused frame is removed without stealing it from another control', () => {
     const props = fixture(); const first = render(props);
-    const body = {}; const otherControl = {}; const dom = { body, activeElement: body };
+    const body = {}; const otherControl = {}; const dom = { body, activeElement: body, hasFocus: () => true };
     vi.stubGlobal('document', dom);
     const removed = { isConnected: true }; first.frames[1].onFocus({ currentTarget: removed });
     removed.isConnected = false;
@@ -195,7 +195,7 @@ describe('sprite frame strip source interactions', () => {
     expect(animationFrameNavigationIndex('Enter', 0, 3)).toBeUndefined();
   });
   it('retires recovery before another control later releases focus', () => {
-    const props = fixture(); const first = render(props); const body = {}; const dom = { body, activeElement: {} }; vi.stubGlobal('document', dom);
+    const props = fixture(); const first = render(props); const body = {}; const dom = { body, activeElement: {}, hasFocus: () => true }; vi.stubGlobal('document', dom);
     const removed = { isConnected: true }; first.frames[1].onFocus({ currentTarget: removed }); removed.isConnected = false;
     props.sprite.frameIds = ['a', 'c']; props.activeFrameId = 'c'; const next = render(props);
     const replacement = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; next.frames[1].ref?.(replacement); hooks.effects.forEach((effect) => effect());
@@ -213,7 +213,7 @@ describe('bounded animation frame pages', () => {
   }
   function focusFixture(index: number) {
     const props = longFixture(); props.activeFrameId = `frame-${index}`;
-    const body = {}; const dom = { body, activeElement: body as unknown }; vi.stubGlobal('document', dom);
+    const body = {}; const dom = { body, activeElement: body as unknown, hasFocus: () => true }; vi.stubGlobal('document', dom);
     const first = render(props); const source = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() };
     first.frames[index % 64].ref?.(source); first.frames[index % 64].onFocus({ currentTarget: source }); dom.activeElement = source;
     hooks.effects.forEach((effect) => effect());

@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Timeline document-focus recovery records seven failures and thirteen controls at 07029c5 using an explicit controlled document.hasFocus value. Twenty final renderer cases and 137 unique source checks pass. The zero-case actual-tab setup failure, fixture/type repairs and count correction remain preserved; fifteen qualified inputs stay identical and the passing browser run was not repeated for source fixture repairs. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-background-recovery).
+
 Foreground focus records six failures and eight controls at 63944e5. All fourteen final real ContextBar/PixelCanvas browser cases and 200 source checks pass; twenty qualified fixture/source/CSS inputs remain identical. The first zero-case viewport setup failure and nine original inputs remain preserved; only the fixture root layout changed before qualification. Input keys and retired-event refusal remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#foreground-color-playback-focus).
 
 Palette click ownership records eight failures and eight controls at df275fc. All sixteen final click cases, sixteen unchanged keyboard regression cases and 256 focused checks pass, including eleven new guards. Sixteen qualified fixture/source/CSS inputs remain identical. One legacy mouse-event fixture and its unused iterator were repaired after original diagnostics were preserved; runtime/browser oracles stayed unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-pointer-source-ownership).

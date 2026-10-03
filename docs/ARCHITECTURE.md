@@ -1,5 +1,7 @@
 # Architecture
 
+SpriteFrameStrip, AnimationTagStrip and CelExposureGrid require document.hasFocus before deferred or removal-driven focus recovery. Requests and retired sources are consumed before that guard; ordinary selection reveal and accepted keyboard routes remain. The renderer probe controls document-focus truth explicitly. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-background-recovery).
+
 ContextBar uses useRetiredInputFocus with a document/kind scope and the current foreground input ref. ForegroundColorInput forwards optional focus handlers/ref while retaining its palette-owner key, RGB/alpha and canonical revision bindings. The shared helper accepts an input or button fallback with the same ownership guards. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#foreground-color-playback-focus).
 
 PaletteControls shares mounted, connected exact grid/slot/entry source admission between keyboard navigation and swatch clicks. PaletteSwatch passes its button MouseEvent to the parent; accepted clicks use the current palette/onSelect cache. Current/modified click selection, roving keyboard routes and canonical palette actions remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-pointer-source-ownership).

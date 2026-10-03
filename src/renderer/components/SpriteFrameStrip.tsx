@@ -47,12 +47,12 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
     if (request) {
       if (focusedButton.current === request.source) focusedButton.current = null;
       const ownsFocus = document.activeElement === request.source || (!request.source.isConnected && document.activeElement === document.body);
-      if (request.sprite === sprite && request.id === selectedId && ownsFocus && selected?.isConnected) { selected.focus({ preventScroll: true }); revealSelected = true; }
+      if (document.hasFocus() && request.sprite === sprite && request.id === selectedId && ownsFocus && selected?.isConnected) { selected.focus({ preventScroll: true }); revealSelected = true; }
     }
     // Removing the focused frame must not strand keyboard users on the body.
     else if (focusedButton.current && !focusedButton.current.isConnected) {
       focusedButton.current = null;
-      if (document.activeElement === document.body && selected?.isConnected) { selected.focus({ preventScroll: true }); revealSelected = true; }
+      if (document.hasFocus() && document.activeElement === document.body && selected?.isConnected) { selected.focus({ preventScroll: true }); revealSelected = true; }
     }
     if (revealSelected) selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [selectedId, sprite]);

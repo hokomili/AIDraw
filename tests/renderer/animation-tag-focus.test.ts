@@ -19,7 +19,7 @@ vi.mock('react', async (original) => ({
 afterEach(() => { hooks.values = []; hooks.cursor = 0; hooks.effects = []; hooks.cleanups.clear(); vi.unstubAllGlobals(); });
 function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)) return value.flatMap(descendants); return value?.props ? [value, ...descendants(value.props.children)] : []; }
 function fixture() {
-  const body = {}; const dom = { body, activeElement: body as unknown }; vi.stubGlobal('document', dom);
+  const body = {}; const dom = { body, activeElement: body as unknown, hasFocus: () => true }; vi.stubGlobal('document', dom);
   const spans: PixelAnimationTagSpan[] = ['a', 'b', 'c'].map((id, order) => ({ tag: { id, name: `Tag ${id}`, fromFrameId: 'frame', toFrameId: 'frame', direction: 'forward', color: '#123456' }, order, fromIndex: 0, toIndex: 0, frameCount: 1 }));
   const add = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() };
   const props = { spans, activeFrameIndex: 0, selectedTagId: 'b', onSelect: vi.fn(), onEdit: vi.fn(), emptyFocusRef: { current: add as unknown as HTMLButtonElement } };
