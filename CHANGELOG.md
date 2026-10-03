@@ -1,5 +1,11 @@
 # Changelog
 
+## Frame palette RGB input source ownership
+
+The active frame palette field now admits RGB changes only from its connected, registered input. Retired slots, remounted or removed fields and unregistered elements cannot reach the unchanged canonical callback. Current fields preserve stored alpha, transparent slot zero, exact Undo, pending/source/frame/scope refusal and focus recovery.
+
+All 26 focused source cases pass (24 new), correcting 15 genuine predecessor failures, plus one documentation truth case. The complete prior action fixture and all 28 expectations remain unchanged with zero preparations or corrections; fourteen unrelated cases remain skipped. Three exact runtime transforms add and bind the input ref and guard the event; an AST audit verifies the actual binding and exact private callback equality. Eighteen frozen inputs, seven existing parent snapshots and one absent-parent fixture remain bound. Selected membership grows 299 to 300 only for the new fixture, derived before docs. Root types, scoped lint, 733 journal links, portability and complete pre-commit receipt checks pass. Controlled source/ref models and in-memory reducer evidence establish no mounted/native chooser, full timeline/store route, persistence, package, assistive or release acceptance. See [checkpoint evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#frame-palette-rgb-source).
+
 ## Foreground RGB input source ownership
 
 Foreground RGB changes now require a connected input and, when a ref is supplied, its exact currently registered element. Retired palette-slot/frame/atlas fields cannot dispatch old canonical edits; detached illustration fields cannot change the foreground choice. Current document and frame palettes retain RGB-only alpha preservation, slot-zero transparency, revision guards and exact Undo. A document-palette field remains eligible when playback changes frames without creating an override.
