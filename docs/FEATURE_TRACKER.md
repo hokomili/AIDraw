@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused foreground-color maintenance corrects six replacement-driven focus failures while retaining eight playback/departure/document controls. Fourteen browser cases and 200 existing source checks pass; feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#foreground-color-playback-focus).
+
 Focused palette-click maintenance corrects eight retained-source/color failures while retaining eight current/same-owner/modified click controls and sixteen keyboard regressions. Thirty-two browser cases and 256 focused checks pass; feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-pointer-source-ownership).
 
 Focused palette-key maintenance corrects six retained-callback source/RGB failures while preserving ten current/same-owner/native controls. Sixteen browser cases and 245 focused checks pass; feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-keyboard-source-ownership).

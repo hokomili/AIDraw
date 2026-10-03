@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Foreground focus records six failures and eight controls at 63944e5. All fourteen final real ContextBar/PixelCanvas browser cases and 200 source checks pass; twenty qualified fixture/source/CSS inputs remain identical. The first zero-case viewport setup failure and nine original inputs remain preserved; only the fixture root layout changed before qualification. Input keys and retired-event refusal remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#foreground-color-playback-focus).
+
 Palette click ownership records eight failures and eight controls at df275fc. All sixteen final click cases, sixteen unchanged keyboard regression cases and 256 focused checks pass, including eleven new guards. Sixteen qualified fixture/source/CSS inputs remain identical. One legacy mouse-event fixture and its unused iterator were repaired after original diagnostics were preserved; runtime/browser oracles stayed unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-pointer-source-ownership).
 
 Palette keyboard ownership records six failures and ten controls at 1d86cb4. All sixteen final mounted-control browser cases and 245 focused checks pass, including eleven new guards. Fourteen qualified inputs remain identical; planned synthetic grid/source/cache bindings preserve all prior assertions. Retained callbacks are invoked deliberately; no native delayed-key delivery is claimed. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-keyboard-source-ownership).

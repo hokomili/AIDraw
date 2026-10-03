@@ -1,4 +1,5 @@
 import { pixelFramePaletteOverride, type AIDrawDocument, type CanvasOperation } from '@aidraw/core';
+import type { InputHTMLAttributes, RefObject } from 'react';
 import { paletteSelectionIndex } from '../../common/palette-selection-index';
 import { paletteColorWithRgb } from '../../common/palette-color';
 
@@ -7,12 +8,14 @@ interface ForegroundColorInputProps {
   primaryColor: string;
   pixelIndex: number;
   animation?: { activeAssetId?: string; activeFrameId?: string };
+  inputRef?: RefObject<HTMLInputElement | null>;
+  focusHandlers?: Pick<InputHTMLAttributes<HTMLInputElement>, 'onFocus' | 'onBlur'>;
   setColor(color: string): void;
   apply(label: string, operations: CanvasOperation[], documentId?: string, documentRevision?: number): Promise<boolean>;
 }
 
 /** Indexed paint uses the current palette slot; it has no independent RGB color. */
-export function ForegroundColorInput({ document, primaryColor, pixelIndex, animation, setColor, apply }: ForegroundColorInputProps) {
+export function ForegroundColorInput({ document, primaryColor, pixelIndex, animation, inputRef, focusHandlers, setColor, apply }: ForegroundColorInputProps) {
   const activeAsset = document.kind === 'pixel' ? document.pixelAssets[document.activeAssetId] : undefined;
   const asset = document.kind === 'pixel' && activeAsset?.type === 'tileset' && activeAsset.spriteAssetId
     ? document.pixelAssets[activeAsset.spriteAssetId] : activeAsset;
@@ -39,5 +42,5 @@ export function ForegroundColorInput({ document, primaryColor, pixelIndex, anima
   const colorOwner = document.kind === 'pixel'
     ? JSON.stringify([document.id, override ? ['frame-palette', asset?.id, frameId] : ['document-palette'], entry?.id, index])
     : 'illustration-foreground';
-  return <input key={colorOwner} aria-label="Foreground color" title={document.kind === 'pixel' ? 'Change RGB; existing opacity is preserved' : undefined} type="color" value={color.slice(0, 7)} disabled={document.kind === 'pixel' && !entry} onChange={(event) => change(event.target.value)} />;
+  return <input key={colorOwner} ref={inputRef} {...focusHandlers} aria-label="Foreground color" title={document.kind === 'pixel' ? 'Change RGB; existing opacity is preserved' : undefined} type="color" value={color.slice(0, 7)} disabled={document.kind === 'pixel' && !entry} onChange={(event) => change(event.target.value)} />;
 }

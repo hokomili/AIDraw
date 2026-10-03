@@ -14,6 +14,7 @@ import { useLayerListFocus, useRowListFocus } from "./use-layer-list-focus";
 import { useMapObjectDeletionFocus } from "./use-map-object-deletion-focus";
 import { useSpriteResizeFocus } from "./use-sprite-resize-focus";
 import { useImportedBrushChoice } from "./use-imported-brush-choice";
+import { useRetiredInputFocus } from "./use-retired-input-focus";
 import { useWangColorDeletionFocus } from "./use-wang-color-deletion-focus";
 import { usePaletteCycleDeletionFocus } from "./use-palette-cycle-deletion-focus";
 import { useCollisionDeletionFocus } from "./use-collision-deletion-focus";
@@ -2032,6 +2033,8 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
   const setDitherMixIndex = useEditorStore((state) => state.setDitherMixIndex);
   const currentPixelIndex = useEditorStore((state) => state.pixelIndex);
   const canvasAnimation = useEditorStore((state) => state.canvasAnimation);
+  const foregroundInputRef = useRef<HTMLInputElement>(null);
+  const foregroundFocusHandlers = useRetiredInputFocus(JSON.stringify([document.id, document.kind]), foregroundInputRef);
   const apply = useEditorStore((state) => state.apply);
   const notify = useEditorStore((state) => state.notify);
   const { queueImportedBrushChoice, cancelImportedBrushChoice } = useImportedBrushChoice(document);
@@ -2216,7 +2219,7 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
             </label>
           )}
           <div className="color-pair" title="Foreground and background colors">
-            <ForegroundColorInput document={document} primaryColor={primary} pixelIndex={currentPixelIndex} animation={canvasAnimation} setColor={setColor} apply={apply} />
+            <ForegroundColorInput document={document} primaryColor={primary} pixelIndex={currentPixelIndex} animation={canvasAnimation} inputRef={foregroundInputRef} focusHandlers={foregroundFocusHandlers} setColor={setColor} apply={apply} />
             <input
               aria-label="Background color"
               type="color"

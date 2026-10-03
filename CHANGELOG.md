@@ -1,5 +1,7 @@
 # Changelog
 
+A focused foreground color input now keeps keyboard focus when playback or a same-document palette change replaces it. Fourteen browser cases and 200 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#foreground-color-playback-focus).
+
 Palette swatch click callbacks now refuse moved or retired sources and read current colors for surviving sources. Thirty-two click/keyboard browser cases and 256 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-pointer-source-ownership).
 
 Palette key callbacks now refuse moved or retired swatch sources and use current RGB values for surviving sources. Sixteen browser cases and 245 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-keyboard-source-ownership).
