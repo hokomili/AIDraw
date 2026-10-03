@@ -7040,8 +7040,9 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    let active = true;
     const onShortcutHelp = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing) return;
+      if (!active || event.defaultPrevented || event.isComposing) return;
       if (!shortcutHelpRequested(event)) return;
       if (event.key !== "F1" && (
         event.target instanceof HTMLInputElement ||
@@ -7054,7 +7055,7 @@ export function App() {
       setShortcutReferenceOpen(true);
     };
     window.addEventListener("keydown", onShortcutHelp);
-    return () => window.removeEventListener("keydown", onShortcutHelp);
+    return () => { active = false; window.removeEventListener("keydown", onShortcutHelp); };
   }, []);
 
   useEffect(() => {

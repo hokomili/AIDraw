@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Shortcut-help lifetime qualifies fourteen unwanted retired traces and 26 controls at 84513f1 before runtime edits. All 40 scoped source cases pass; the other 302 keyboard cases stay unexecuted. Seven qualified inputs, all 110 existing expectations and the complete original fixture prefix remain unchanged, with no preparation or failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#shortcut-help-listener-lifetime).
+
 Copy availability qualifies twelve unwanted obsolete writes and 87 controls at 6fcf176 before runtime edits. All 98 effect/copy cases and one existing clipboard contract case pass afterward. Fifteen qualified inputs, all 172 prior expectations and the prepared original fixture remain exact; four fixture preparations precede qualification, with no failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-copy-availability-ownership).
 
 Clipboard availability qualifies 44 unwanted writes or retired read calls and 29 controls at 4e9b6e0 before runtime edits. All 72 new effect cases and one existing clipboard contract case pass afterward. Six qualified inputs and all 148 existing fixture expectations remain unchanged, with no failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-clipboard-refresh-ownership).

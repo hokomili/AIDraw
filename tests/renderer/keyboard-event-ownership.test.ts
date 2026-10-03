@@ -308,3 +308,53 @@ describe('application installed key listener lifetime', () => {
     expect(input.preventDefault).toHaveBeenCalledTimes(scene.name === 'escape' ? 0 : 1); expect(input.stopPropagation).not.toHaveBeenCalled(); expect(current.deletion.dispose).not.toHaveBeenCalled(); expect(current.clipboard.dispose).not.toHaveBeenCalled();
   });
 });
+
+type HelpTarget = 'body' | 'input' | 'textarea' | 'select' | 'editable';
+type HelpScene = { key: 'F1' | '?'; target: HelpTarget; shiftKey: boolean };
+type HelpInput = { key: string; target: unknown; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; altKey: boolean; defaultPrevented: boolean; isComposing: boolean; preventDefault(): void; stopPropagation(): void };
+const helpSource = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'), helpParsed = ts.createSourceFile('App.tsx', helpSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX), helpEffects: string[] = [];
+const visitHelp = (node: ts.Node) => { if (ts.isCallExpression(node) && node.expression.getText(helpParsed) === 'useEffect' && node.arguments[0]?.getText(helpParsed).includes('window.addEventListener("keydown", onShortcutHelp)')) helpEffects.push(node.arguments[0].getText(helpParsed)); ts.forEachChild(node, visitHelp); };
+visitHelp(helpParsed); if (helpEffects.length !== 1) throw new Error('Expected one shortcut-help effect');
+const compiledHelpEffect = ts.transpileModule(`(${helpEffects[0]})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+function helpListenerFixture() {
+  class Element { isContentEditable = false; } class Input extends Element {} class TextArea extends Element {} class Select extends Element {}
+  const listeners = new Set<(event: HelpInput) => void>(), calls: unknown[][] = [], state = { previous: false, current: false }; let modal = false, queries = 0;
+  const install = (owner: keyof typeof state) => {
+    const setup = runInNewContext(compiledHelpEffect, { shortcutHelpRequested, setShortcutReferenceOpen: (open: boolean) => { calls.push([owner, open]); state[owner] = open; },
+      HTMLInputElement: Input, HTMLTextAreaElement: TextArea, HTMLSelectElement: Select, HTMLElement: Element,
+      document: { querySelector: () => { queries += 1; return modal ? {} : null; } },
+      window: { addEventListener: (_kind: string, callback: (event: HelpInput) => void) => listeners.add(callback), removeEventListener: (_kind: string, callback: (event: HelpInput) => void) => listeners.delete(callback) },
+    }) as () => () => void;
+    const cleanup = setup(); return { cleanup, saved: [...listeners].at(-1)! };
+  };
+  const input = (scene: HelpScene, flags: Partial<HelpInput> = {}) => {
+    const target = scene.target === 'input' ? new Input() : scene.target === 'textarea' ? new TextArea() : scene.target === 'select' ? new Select() : new Element(); target.isContentEditable = scene.target === 'editable';
+    const event: HelpInput = { key: scene.key, target, shiftKey: scene.shiftKey, ctrlKey: false, metaKey: false, altKey: false, defaultPrevented: false, isComposing: false,
+      preventDefault: () => { calls.push(['prevent']); event.defaultPrevented = true; }, stopPropagation: () => { calls.push(['stop']); }, ...flags };
+    return event;
+  };
+  return { listeners, calls, state, install, input, modal: (value: boolean) => { modal = value; }, queries: () => queries, dispatch: (event: HelpInput) => { for (const listener of listeners) listener(event); } };
+}
+const helpScenes: HelpScene[] = [
+  ...(['body', 'input', 'textarea', 'select', 'editable'] as const).map(target => ({ key: 'F1' as const, target, shiftKey: false })),
+  ...[false, true].map(shiftKey => ({ key: '?' as const, target: 'body' as const, shiftKey })),
+];
+describe('shortcut help installed listener lifetime', () => {
+  it.each(helpScenes.flatMap(scene => (['replacement', 'unmount'] as const).map(retirement => ({ ...scene, retirement }))))('retires $key $target Shift=$shiftKey after $retirement', (scene) => {
+    const f = helpListenerFixture(), previous = f.install('previous'); previous.cleanup(); const current = scene.retirement === 'replacement' ? f.install('current') : undefined, input = f.input(scene); previous.saved(input);
+    expect(f.listeners.has(previous.saved)).toBe(false); expect(f.listeners.size).toBe(current ? 1 : 0); expect(f.calls).toEqual([]); expect(f.queries()).toBe(0); expect(f.state).toEqual({ previous: false, current: false }); expect(input.defaultPrevented).toBe(false); current?.cleanup();
+  });
+  it.each(helpScenes)('keeps current $key $target Shift=$shiftKey after replacement', (scene) => {
+    const f = helpListenerFixture(), previous = f.install('previous'); previous.cleanup(); const current = f.install('current'), input = f.input(scene); f.dispatch(input);
+    expect(f.listeners.has(previous.saved)).toBe(false); expect(f.listeners.has(current.saved)).toBe(true); expect(f.listeners.size).toBe(1); expect(f.calls).toEqual([['prevent'], ['current', true]]); expect(f.queries()).toBe(1); expect(f.state).toEqual({ previous: false, current: true }); expect(input.defaultPrevented).toBe(true); current.cleanup();
+  });
+  it.each((['input', 'textarea', 'select', 'editable'] as const).flatMap(target => [false, true].map(shiftKey => ({ key: '?' as const, target, shiftKey }))))('preserves current question mark in $target Shift=$shiftKey', (scene) => {
+    const f = helpListenerFixture(), current = f.install('current'), input = f.input(scene); f.dispatch(input); expect(f.calls).toEqual([]); expect(f.queries()).toBe(0); expect(input.defaultPrevented).toBe(false); current.cleanup();
+  });
+  it.each(helpScenes.filter(scene => scene.target === 'body'))('preserves modal ownership for $key Shift=$shiftKey', (scene) => {
+    const f = helpListenerFixture(), current = f.install('current'), input = f.input(scene); f.modal(true); f.dispatch(input); expect(f.calls).toEqual([]); expect(f.queries()).toBe(1); expect(input.defaultPrevented).toBe(false); current.cleanup();
+  });
+  it.each((['F1', '?'] as const).flatMap(key => (['ctrlKey', 'metaKey', 'altKey'] as const).map(flag => ({ key, flag }))))('preserves current $flag+$key', ({ key, flag }) => {
+    const f = helpListenerFixture(), current = f.install('current'), input = f.input({ key, target: 'body', shiftKey: false }, { [flag]: true }); f.dispatch(input); expect(f.calls).toEqual([]); expect(f.queries()).toBe(0); expect(input.defaultPrevented).toBe(false); current.cleanup();
+  });
+});

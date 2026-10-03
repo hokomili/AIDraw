@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused workspace keyboard maintenance prevents retired help listeners from consuming current keys. All 40 scoped source cases pass, including 38 new lifetime/current/ownership controls. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#shortcut-help-listener-lifetime).
+
 Focused sprite workspace maintenance preserves confirmed Copy availability against older probes. All 98 effect/copy cases and one existing clipboard contract case pass, including 26 new publication controls. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-copy-availability-ownership).
 
 Focused sprite workspace maintenance prevents older clipboard probes from changing current paste availability. All 72 new effect cases and one existing clipboard contract case pass. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-clipboard-refresh-ownership).

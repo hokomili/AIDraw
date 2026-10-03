@@ -2559,6 +2559,16 @@ Fifteen qualified test/helper/contract/config inputs and eight predecessor snaps
 
 This is bounded source effect/copy and core read/data evidence with deferred mock publication, discriminant replies and Boolean sinks. It does not establish system clipboard bytes/provider delivery, actual native focus/event ordering, main-process IPC timing, stale-copy completion across real component/document changes, paste planning/canonical transactions/history, installed/vendor/CU/assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
 
+## Shortcut help listener lifetime
+
+The application shortcut-help effect now gives each installation a local active flag. Cleanup clears it before removing the window listener. The callback checks it before matching F1/question-mark keys, examining text/modal ownership, querying the DOM, preventing default or requesting the help view. Three exact runtime transforms add installation setup, admission and retirement; every other App byte and the actual shortcut-help predicate remain unchanged.
+
+At 84513f1, fourteen new cases demonstrate retired key consumption or help requests after replacement and unmount. Seven accepted scenes cover F1 from body/input/textarea/select/editable targets and question mark from body with both Shift states. Seven current-after-replacement controls retain exact prevention/request traces, listener membership and declared help state. Eight question-mark typing controls, three modal controls and six Ctrl/Cmd/Alt controls also pass before edits. Both existing handled/composing help callback cases pass. All 40 final scoped source cases pass; the other 302 keyboard cases remain skipped without a duplicate run. This preserves idempotent help opening and introduces no key-repeat policy.
+
+New cases execute actual extracted effect setup/cleanup with the real help predicate and controlled listener sets, element classes, modal-query truth, prevention and help-state boundaries. Retired callbacks require zero action/query traces, unchanged declared state and an unclaimed key. No fixture preparation occurs: the old raw callback fixture already declares an active installation. All 110 old expectation expressions and the complete original fixture prefix remain identical. Seven qualified test/helper/config inputs and seven predecessor snapshots stay exact. No failed-phase fixture/type/lint/runtime/oracle/helper repair occurs.
+
+Root-inclusive before/after TypeScript, warning-free changed App/fixture lint, one separate documentation truth case, 669 literal journal references, 1085 tracked portable paths and whitespace pass. The receipt verifies the same 268 selected committed inputs without a whole-graph claim. These source effects and controlled DOM/action boundaries do not establish actual React/native delivery ordering, real help-view focus/visibility, full-App interactions, installed/vendor/CU/assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.
