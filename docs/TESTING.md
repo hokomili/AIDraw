@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Frame-color focus records six failures and eight controls at 91687ca. All fourteen final full-canvas browser cases and 159 focused checks pass, including twelve new ownership cases. Thirteen qualified fixture/source/CSS inputs remain identical; retained old-input events dispatch nothing. Two first-pass lint issues were preserved and corrected, followed by affected runtime/source/type/lint reruns with unchanged browser oracles. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#frame-palette-color-focus).
+
 Cel/palette action focus records six playback failures and ten paused/confirmed-edit controls at 7b1ee69. All sixteen final actual-canvas browser cases and 152 focused checks pass. Eighteen qualified inputs remain identical, with no executed fixture/oracle repair. First-frame cel linking retains its unavailable cue and dispatches nothing. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-state-action-focus).
 
 Timeline action focus records ten playback failures and fourteen paused/confirmed-edit controls at 733743d. All twenty-four final actual-canvas browser cases and 168 focused checks pass. Fifteen qualified inputs remain identical. Six inherited extracted-action failures were repaired by supplying current optional-button arguments, preserving selection, payload and Undo expectations; runtime and browser oracles stayed unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-timeline-action-focus).

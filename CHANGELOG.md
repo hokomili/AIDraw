@@ -1,5 +1,7 @@
 # Changelog
 
+When a focused frame palette color field retires, keyboard focus now returns to the adjacent palette action within the same document and sprite. Fourteen browser cases and 159 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#frame-palette-color-focus).
+
 Sprite cel-link and palette-override buttons now retain focus through playback state and label changes. Unavailable cel linking stays reachable and refuses activation. Sixteen browser cases and 152 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-state-action-focus).
 
 Sprite Add, Move, Duplicate and Delete controls now retain focus while playback advances the active frame, including across a frame page boundary. Twenty-four browser cases and 168 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-timeline-action-focus).

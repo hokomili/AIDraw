@@ -7,6 +7,7 @@ import { colorWithRgb, paletteColorWithRgb } from '../../common/palette-color';
 import { createSpriteFrameActionGuard, observeSpriteFrameActionChoices } from '../sprite-frame-action';
 import { spritePlaybackPositionAt } from '../sprite-playback-clock';
 import { useSpriteTimeline } from '../use-sprite-timeline';
+import { useRetiredInputFocus } from '../use-retired-input-focus';
 import { resolveReusableStamp, reusableStampChoiceFromValue, reusableStampOptionValue, type ReusableStampChoice } from '../stamp-selection';
 import { resolveWritableMapTileLayer } from './map-layer-target';
 import { createGridSelectionFilter } from '../../common/grid-selection-filter';
@@ -372,6 +373,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const exposureGridToggleRef = useRef<HTMLButtonElement>(null);
   const addAnimationTagRef = useRef<HTMLButtonElement>(null);
   const addFrameRef = useRef<HTMLButtonElement>(null);
+  const framePaletteButtonRef = useRef<HTMLButtonElement>(null);
+  const framePaletteColorFocus = useRetiredInputFocus(JSON.stringify([document.id, sprite?.id]), framePaletteButtonRef);
   const [tagDraftState, setTagDraftState, tagDraftStateRef] = usePointerState<ScopedTagDraft | undefined>(undefined);
   const tagSubmissions = useRef(new WeakSet<object>());
   const [selectedTagSelection, setSelectedTagSelection] = useState<ScopedAnimationTagSelection>();
@@ -2683,8 +2686,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
             <button key={JSON.stringify([document.id, sprite.id, 'duplicate'])} aria-label="Duplicate active frame" aria-disabled={frameEditPending || undefined} aria-busy={frameEditPending || undefined} onClick={(event) => void duplicateFrame(event.currentTarget)} title={frameEditPending ? 'Waiting for frame edit' : 'Duplicate active frame'}><Copy size={12} /></button>
             <button key={JSON.stringify([document.id, sprite.id, 'cel-link'])} aria-label={activeFrameLinked ? 'Unlink active frame cels' : 'Link active frame cels to previous frame'} aria-disabled={frameEditPending || Boolean(frameCelLinkBlocked) || undefined} className={activeFrameLinked ? 'is-active' : ''} onClick={() => { if (!frameCelLinkBlocked) void toggleCelLink(); }} title={frameCelLinkBlocked ?? (activeFrameLinked ? 'Unlink active frame cels' : 'Link active frame cels to previous frame')}>{activeFrameLinked ? <Unlink2 size={12} /> : <Link2 size={12} />}</button>
             <button ref={exposureGridToggleRef} aria-label="Toggle cel exposure grid" aria-expanded={exposureGridOpen} className={exposureGridOpen ? 'is-active' : ''} onClick={() => { setExposureGridOpen((open) => !open); setOnionSettingsOpen(false); }} title="Open layer-by-frame cel exposure grid"><Table2 size={12} /></button>
-            <button key={JSON.stringify([document.id, sprite.id, 'palette-override'])} aria-label={activePaletteOverride ? 'Use document palette' : 'Create per-frame palette override'} aria-disabled={frameEditPending || undefined} aria-pressed={Boolean(activePaletteOverride)} className={activePaletteOverride ? 'is-active' : ''} onClick={() => void togglePaletteOverride()} title={activePaletteOverride ? 'Use document palette' : 'Create per-frame palette override'}><Palette size={12} /></button>
-            {activePaletteOverride?.[pixelIndex] && <input key={JSON.stringify([document.id, sprite.id, activeFrameId, pixelIndex])} aria-label="Active frame palette color" aria-disabled={frameEditPending || undefined} title="Change RGB; existing opacity is preserved" type="color" value={activePaletteOverride[pixelIndex].color.slice(0, 7)} onChange={(event) => void changeOverrideColor(event.target.value)} />}
+            <button ref={framePaletteButtonRef} key={JSON.stringify([document.id, sprite.id, 'palette-override'])} aria-label={activePaletteOverride ? 'Use document palette' : 'Create per-frame palette override'} aria-disabled={frameEditPending || undefined} aria-pressed={Boolean(activePaletteOverride)} className={activePaletteOverride ? 'is-active' : ''} onClick={() => void togglePaletteOverride()} title={activePaletteOverride ? 'Use document palette' : 'Create per-frame palette override'}><Palette size={12} /></button>
+            {activePaletteOverride?.[pixelIndex] && <input key={JSON.stringify([document.id, sprite.id, activeFrameId, pixelIndex])} {...framePaletteColorFocus} aria-label="Active frame palette color" aria-disabled={frameEditPending || undefined} title="Change RGB; existing opacity is preserved" type="color" value={activePaletteOverride[pixelIndex].color.slice(0, 7)} onChange={(event) => void changeOverrideColor(event.target.value)} />}
             <button key={JSON.stringify([document.id, sprite.id, 'delete'])} aria-label="Delete active frame" aria-disabled={frameEditPending || sprite.frameIds.length <= 1} onClick={(event) => void deleteFrame(event.currentTarget)} title="Delete active frame"><Trash2 size={12} /></button>
           </div>
           <AnimationTagStrip key={JSON.stringify(['tags', document.id, sprite.id])} spans={animationTagSpans} activeFrameIndex={activeFrameIndex} selectedTagId={selectedTagId} onSelect={selectAnimationTag} onEdit={openTagDialog} emptyFocusRef={addAnimationTagRef} />
