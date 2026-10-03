@@ -1,5 +1,7 @@
 # Architecture
 
+PixelCanvas derives transform-preview availability with the existing tilesetHasLocalId contract, disables its trigger when unavailable and derives expanded/active state from actual visibility. Stored open intent and valid-tile restoration retain the existing policy; canonical authoring admission and picker lifetime/scope guards remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-preview-availability).
+
 TileTransformPicker retains committed document/active-map/tileset/tile identity and current transformation capabilities in a layout-updated ref. Selection requires its existing live lifetime, exact committed owner and a currently permitted transform; same-owner valid refresh remains admitted without remounting or refocusing. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-choice-scope).
 
 TileTransformPicker guards transform publication with its existing active lifetime. Closing or layout cleanup retires selection as well as Close/Escape; same-owner mounted refresh remains valid. Ten choice cases, sixteen close regressions and 29 source checks pass. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-choice-lifetime).

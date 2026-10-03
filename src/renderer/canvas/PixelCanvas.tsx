@@ -546,6 +546,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       ? selectedTileId
       : currentMapTileId;
   const validAuthoringTileId = Number.isSafeInteger(authoringTileId) && authoringTileId >= 0 ? authoringTileId : undefined;
+  const tileTransformPickerAvailable = terrainTileset?.type === 'tileset' && validAuthoringTileId !== undefined && tilesetHasLocalId(terrainTileset, validAuthoringTileId);
+  const tileTransformPickerVisible = tileTransformPickerOpen && tileTransformPickerAvailable && tool !== 'terrain' && Boolean(tilemap);
   const terrainSet = terrainTileset?.type === 'tileset' ? terrainTileset.wangSets.find((set) => set.id === terrainSetId) ?? terrainTileset.wangSets[0] : undefined;
   const terrainColor = terrainSet?.colors.find((color) => color.id === terrainColorId) ?? terrainSet?.colors[0];
   const terrainSourceId = terrainTileset?.type === 'tileset' && validAuthoringTileId !== undefined
@@ -2622,7 +2624,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           <button className={activeTileTransforms.hFlip ? 'is-active' : ''} disabled={!tileTransformFlagsAllowed(tileTransformCandidates.hFlip, terrainTileset.transformations)} onClick={() => setTileTransforms(tileTransformCandidates.hFlip)} title="Toggle the horizontal flag when the resulting transform is permitted"><FlipHorizontal2 size={13} /> Tile H</button>
           <button className={activeTileTransforms.vFlip ? 'is-active' : ''} disabled={!tileTransformFlagsAllowed(tileTransformCandidates.vFlip, terrainTileset.transformations)} onClick={() => setTileTransforms(tileTransformCandidates.vFlip)} title="Toggle the vertical flag when the resulting transform is permitted"><FlipVertical2 size={13} /> Tile V</button>
           <button className={activeTileTransforms.diagonal ? 'is-active' : ''} disabled={!tileTransformFlagsAllowed(tileTransformCandidates.diagonal, terrainTileset.transformations)} onClick={() => setTileTransforms(tileTransformCandidates.diagonal)} title="Toggle Tiled's diagonal-first flag when the resulting transform is permitted"><RotateCw size={13} /> Tile D</button>
-          <button ref={tileTransformToggleRef} className={tileTransformPickerOpen ? 'is-active' : ''} aria-expanded={tileTransformPickerOpen} aria-controls="tile-transform-picker" onClick={() => setTileTransformPickerOpen((open) => !open)} title="Preview and choose all permitted tile transform combinations"><Grid3X3 size={13} /> Transforms</button>
+          <button ref={tileTransformToggleRef} disabled={!tileTransformPickerAvailable} className={tileTransformPickerVisible ? 'is-active' : ''} aria-expanded={tileTransformPickerVisible} aria-controls="tile-transform-picker" onClick={() => setTileTransformPickerOpen((open) => !open)} title="Preview and choose all permitted tile transform combinations"><Grid3X3 size={13} /> Transforms</button>
         </>}
         {tilemap && tool !== 'terrain' && selectedVariantGroup && <TileVariantSeedControl key={`${document.id}:${tilemap.id}:variant-seed`} group={selectedVariantGroup} candidateCount={selectedVariantCount} seed={variantSeed} sourceRevision={tilemap.revision} onSeedBlur={(seed) => changeVariantSeed(seed, 'Change tile variant seed')} onNewStroke={() => changeVariantSeed(nextTileVariantSeed(variantSeed), 'Start new tile-variant stroke seed')} />}
         {tool === 'stamp' && (sprite || tilemap) && <>
@@ -2654,7 +2656,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         {clipboardAvailable && <button onClick={() => void runSelectionCommand(() => pasteLocalSelection())} title={tilemap ? 'Paste the project-local tile selection at the cursor (Ctrl+V)' : 'Paste the private indexed selection or standard PNG at the cursor (Ctrl+V)'}><ClipboardPaste size={13} /> Paste</button>}
         <span>{cursor ? `${cursor.x}, ${cursor.y}` : '—, —'}</span>
       </div>
-      {tileTransformPickerOpen && tilemap && tool !== 'terrain' && terrainTileset?.type === 'tileset' && validAuthoringTileId !== undefined && <TileTransformPicker
+      {tileTransformPickerVisible && tilemap && terrainTileset?.type === 'tileset' && validAuthoringTileId !== undefined && <TileTransformPicker
         document={document}
         sprite={terrainSourceSprite}
         tileset={terrainTileset}
