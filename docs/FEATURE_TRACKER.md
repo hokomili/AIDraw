@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused dialog keyboard maintenance corrects four retired-listener failures after draft editing or unmount. Eight full PixelCanvas tag-editor cases and 51 source checks pass, including seven new cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#dialog-key-listener-lifetime).
+
 Focused timeline maintenance corrects two lost-recovery failures caused by another connected button's retained blur. Six full PixelCanvas removal cases, twenty unchanged pointer regressions and 160 source checks pass, including six new cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-blur-source).
 
 Focused frame maintenance corrects two retired-focus recovery failures after paging and sprite refresh. Ten full PixelCanvas focus cases, ten unchanged pointer regressions and 70 source checks pass, including six new cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-focus-source).

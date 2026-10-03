@@ -30,8 +30,9 @@ export function EditorDialog({
 
   useEffect(() => {
     const surface = surfaceRef.current;
+    let active = true;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (!active || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.key === 'Escape' && !event.shiftKey) {
         event.preventDefault(); event.stopPropagation();
         onClose();
@@ -48,6 +49,7 @@ export function EditorDialog({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      active = false;
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [onClose]);

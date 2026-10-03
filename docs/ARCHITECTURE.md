@@ -1,5 +1,7 @@
 # Architecture
 
+EditorDialog tracks lifetime within each installed window key listener. Cleanup retires that installation before removing it, and the handler checks lifetime before preventing keys or invoking close/focus actions. Composition, modifier, consumed-key, focus-loop and parent close policies remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#dialog-key-listener-lifetime).
+
 Frame and tag strips clear remembered focus on connected blur only when currentTarget equals that remembered source. Their existing source-specific pending-focus cancellation stays intact. Removal recovery continues to preserve current native blur, disconnected-source retirement and newer focus owners. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-blur-source).
 
 SpriteFrameStrip applies its existing lifetime, committed sprite and exact mounted-button checks before recording a focused frame. Recovery after removal still follows a legitimately focused registered source, preserving newer controls and deliberately released focus. Selection, properties editing and keyboard routes retain their existing behavior. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-focus-source).

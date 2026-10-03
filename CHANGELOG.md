@@ -1,5 +1,7 @@
 # Changelog
 
+Editor dialogs now retire each keyboard listener during cleanup. Replaced or unmounted listeners cannot close an edited draft, move focus or claim Escape/Tab; current native keys keep their behavior. Eight dialog cases and 51 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#dialog-key-listener-lifetime).
+
 Frame and tag blur callbacks now retire only their own remembered focus source. A retained blur from another connected button cannot strand focus when the current control is removed. Six removal cases, twenty pointer regressions and 160 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-blur-source).
 
 Sprite-frame focus callbacks now require the current sprite and exact connected registered button. Retired controls cannot make a later sprite refresh reclaim deliberately released focus. Ten focus cases, ten pointer regressions and 70 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-focus-source).

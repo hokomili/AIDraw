@@ -115,3 +115,28 @@ describe('editor dialog backdrop focus ownership', () => {
     expect(onClose).not.toHaveBeenCalled(); expect(event.preventDefault).not.toHaveBeenCalled();
   });
 });
+
+describe('editor dialog key listener lifetime', () => {
+  function listenerFixture(name: string) {
+    const first = { offsetParent: {}, focus: vi.fn() }, last = { offsetParent: {}, focus: vi.fn() };
+    const doc = { activeElement: name === 'ShiftTab' ? first : last }, target = new EventTarget(), listeners: EventListener[] = [], add = target.addEventListener.bind(target);
+    vi.spyOn(target, 'addEventListener').mockImplementation((type, listener, options) => { if (type === 'keydown' && typeof listener === 'function') listeners.push(listener); add(type, listener, options); });
+    state.surface = { contains: () => true, querySelector: () => first, querySelectorAll: () => [first, last] }; vi.stubGlobal('window', target); vi.stubGlobal('document', doc);
+    const before = vi.fn(), after = vi.fn(); EditorDialog({ title: 'Draft', onClose: before, children: null }); const saved = listeners[0];
+    const event = key(name === 'ShiftTab' ? 'Tab' : name, { shiftKey: name === 'ShiftTab' }), stop = vi.spyOn(event, 'stopPropagation');
+    return { first, last, target, before, after, saved, event, stop };
+  }
+  it.each(['Escape', 'Tab', 'ShiftTab'])('leaves %s unclaimed by a replaced listener', (name) => {
+    const f = listenerFixture(name); EditorDialog({ title: 'Draft', onClose: f.after, children: null }); f.saved(f.event);
+    expect(f.before).not.toHaveBeenCalled(); expect(f.after).not.toHaveBeenCalled(); expect(f.event.defaultPrevented).toBe(false); expect(f.stop).not.toHaveBeenCalled(); expect(f.first.focus).not.toHaveBeenCalled(); expect(f.last.focus).not.toHaveBeenCalled();
+  });
+  it.each(['Escape', 'Tab', 'ShiftTab'])('keeps current native %s after listener replacement', (name) => {
+    const f = listenerFixture(name); EditorDialog({ title: 'Draft', onClose: f.after, children: null }); f.target.dispatchEvent(f.event);
+    expect(f.before).not.toHaveBeenCalled(); expect(f.event.defaultPrevented).toBe(true); expect(f.stop).toHaveBeenCalledOnce();
+    if (name === 'Escape') expect(f.after).toHaveBeenCalledOnce(); else { expect(f.after).not.toHaveBeenCalled(); expect(name === 'Tab' ? f.first.focus : f.last.focus).toHaveBeenCalledOnce(); }
+  });
+  it('leaves Escape unclaimed by an unmounted listener', () => {
+    const f = listenerFixture('Escape'); for (const cleanup of state.cleanups.splice(0)) cleanup(); f.saved(f.event);
+    expect(f.before).not.toHaveBeenCalled(); expect(f.event.defaultPrevented).toBe(false); expect(f.stop).not.toHaveBeenCalled(); expect(f.first.focus).not.toHaveBeenCalled(); expect(f.last.focus).not.toHaveBeenCalled();
+  });
+});

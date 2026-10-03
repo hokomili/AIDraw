@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Dialog listener lifetime records four qualified browser failures and four controls at 435042a, plus four new source failures and three controls before runtime edits. All eight browser cases and 51 source checks pass. Seventeen qualified inputs remain identical, with no failed-phase fixture/oracle repair; all 28 prior editor-dialog expect statements and the original test prefix remain identical. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#dialog-key-listener-lifetime).
+
 Timeline blur records two qualified browser failures and four controls at ea982ed, plus two new source failures and four controls before runtime edits. All six removal cases, twenty unchanged pointer regressions and 160 source checks pass. Twenty-eight qualified inputs and all 275 prior frame/tag assertions remain identical; eleven originals preserve the initial native-selection setup diagnostic. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-blur-source).
 
 Frame focus records two qualified browser failures and eight controls at b5ff360, plus four new source failures and two controls before runtime edits. All ten focus cases, ten unchanged pointer regressions and 70 source checks pass. Nineteen qualified inputs remain identical, with no failed-phase fixture/oracle repair; two existing recovery controls gain native ref bindings while all 123 prior assertions remain identical. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-focus-source).
