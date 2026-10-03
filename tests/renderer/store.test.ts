@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { applyTransaction as reduceTransaction, CanvasOperationSchema, CanvasTransactionSchema, HUMAN_ACTOR, IDENTITY_TRANSFORM, createIllustrationDocument, createPixelDocument, nowIso, type AIDrawDocument, type CanvasOperation, type ShapeObject } from '@aidraw/core';
-import type { AIDrawDesktopAPI, EditorBootstrapSnapshot, WorkspaceEvent, WorkspaceSnapshot } from '../../src/common/contracts';
+import { applyTransaction as reduceTransaction, CanvasOperationSchema, CanvasTransactionSchema, HUMAN_ACTOR, IDENTITY_TRANSFORM, createIllustrationDocument, createPixelDocument, createPixelTilemap, nowIso, type AIDrawDocument, type CanvasOperation, type ShapeObject } from '@aidraw/core';
+import type { AIDrawDesktopAPI, ApplyTransactionResponse, EditorBootstrapSnapshot, WorkspaceEvent, WorkspaceSnapshot } from '../../src/common/contracts';
 import { DEFAULT_ONION_SKIN_PREFERENCES, type OnionSkinPreferences } from '../../src/common/onion-skin';
 import { DEFAULT_ORDERED_DITHER_PREFERENCES, type OrderedDitherPreferences } from '../../src/common/ordered-dither-preferences';
 import { DEFAULT_SPRITE_SYMMETRY_PREFERENCES, type SpriteSymmetryPreferences } from '../../src/common/sprite-symmetry';
@@ -48,6 +48,7 @@ const transientState = (current: WorkspaceSnapshot) => ({
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   Reflect.deleteProperty(globalThis, 'window');
 });
 
@@ -590,5 +591,53 @@ describe('renderer workspace ordering and document isolation', () => {
       expectedDocumentRevision: document.revision,
       label: 'Paste standard PNG selection',
     }));
+  });
+});
+
+const applyFeedbackModes = ['pixel', 'illustration'] as const;
+const applyFailureReplies = ['reject', 'conflict', 'busy', 'locked', 'cancelled'] as const;
+type ApplyFailureReply = typeof applyFailureReplies[number];
+function applyFeedbackDeferred<T>() { let resolve!: (value: T) => void, reject!: (error: Error) => void; const promise = new Promise<T>((done, fail) => { resolve = done; reject = fail; }); return { promise, resolve, reject }; }
+function applyFeedbackFixture(mode: typeof applyFeedbackModes[number]) {
+  const document = mode === 'pixel' ? createPixelDocument('project', 'Before') : createIllustrationDocument('Before');
+  if (document.kind === 'pixel') { const map = createPixelTilemap('Other map'); document.assetIds.push(map.id); document.pixelAssets[map.id] = map; }
+  const response = applyFeedbackDeferred<ApplyTransactionResponse>(), bridge = vi.fn<AIDrawDesktopAPI['applyTransaction']>(() => response.promise), timer = vi.fn(), stops: ReturnType<typeof vi.fn>[] = [];
+  const subscribe = useEditorStore.subscribe.bind(useEditorStore);
+  vi.spyOn(useEditorStore, 'subscribe').mockImplementation(listener => { const stop = vi.fn(subscribe(listener)); stops.push(stop); return stop; });
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { aidraw: { applyTransaction: bridge }, setTimeout: timer } });
+  const toast = { id: 'newer-toast', tone: 'success' as const, message: 'Current work confirmed' }; useEditorStore.setState({ snapshot: snapshot(1, document), toast });
+  const pending = useEditorStore.getState().apply('Rename', [{ kind: 'document.rename', name: 'After' }], document.id, document.revision);
+  const retire = (kind: 'other-document' | 'visit-return' | 'absent-document', returning: AIDrawDocument = document) => {
+    let revision = useEditorStore.getState().snapshot!.workspaceRevision;
+    if (kind === 'absent-document') useEditorStore.getState().setSnapshot({ ...snapshot(++revision, document), activeDocument: undefined, activeDocumentId: undefined });
+    else { const other = mode === 'pixel' ? createIllustrationDocument('Other document') : createPixelDocument('sprite', 'Other document'); useEditorStore.getState().setSnapshot(snapshot(++revision, other)); if (kind === 'visit-return') useEditorStore.getState().setSnapshot(snapshot(++revision, returning)); }
+    useEditorStore.setState({ toast });
+  };
+  const fail = (reply: ApplyFailureReply) => { if (reply === 'reject') response.reject(new Error('Lost apply reply')); else response.resolve({ status: reply, message: 'Original document refused' }); };
+  const clean = () => { expect(stops.every(stop => stop.mock.calls.length === 1)).toBe(true); };
+  return { document, response, bridge, timer, pending, toast, retire, fail, clean };
+}
+describe('store apply feedback ownership', () => {
+  it.each(applyFeedbackModes.flatMap(mode => (['other-document', 'visit-return', 'absent-document'] as const).flatMap(retirement => applyFailureReplies.map(reply => ({ mode, retirement, reply })))) )('keeps retired $mode $reply feedback quiet after $retirement', async ({ mode, retirement, reply }) => {
+    const f = applyFeedbackFixture(mode); f.retire(retirement); const before = structuredClone(useEditorStore.getState().snapshot); f.fail(reply); expect(await f.pending).toBe(false);
+    expect(useEditorStore.getState().toast).toEqual(f.toast); expect(f.timer).not.toHaveBeenCalled(); expect(useEditorStore.getState().snapshot).toEqual(before); expect(f.bridge).toHaveBeenCalledOnce(); expect(f.bridge.mock.calls[0][0]).toMatchObject({ documentId: f.document.id, expectedDocumentRevision: f.document.revision, operations: [{ kind: 'document.rename', name: 'After' }] }); f.clean();
+  });
+  it.each(applyFeedbackModes.flatMap(mode => applyFailureReplies.map(reply => ({ mode, reply }))))('retains current $mode $reply feedback after same-document publication', async ({ mode, reply }) => {
+    const f = applyFeedbackFixture(mode), current = structuredClone(f.document); current.revision++; current.name = 'Delivered current work'; if (current.kind === 'pixel') current.activeAssetId = current.assetIds[1]; useEditorStore.getState().setSnapshot(snapshot(2, current));
+    f.fail(reply); expect(await f.pending).toBe(false); expect(useEditorStore.getState().toast).toMatchObject({ tone: reply === 'conflict' ? 'error' : 'warning', message: reply === 'reject' ? 'The edit could not be confirmed. Check the document before trying again.' : 'Original document refused' });
+    expect(f.timer).toHaveBeenCalledOnce(); expect(useEditorStore.getState().snapshot?.activeDocument).toEqual(current); expect(f.bridge).toHaveBeenCalledOnce(); f.clean();
+  });
+  it.each(applyFeedbackModes.flatMap(mode => (['other-document', 'visit-return', 'absent-document'] as const).flatMap(retirement => (['committed', 'duplicate'] as const).map(status => ({ mode, retirement, status })))) )('retains retired $mode $status response after $retirement', async ({ mode, retirement, status }) => {
+    const f = applyFeedbackFixture(mode); f.retire(retirement); const before = structuredClone(useEditorStore.getState().snapshot); f.response.resolve({ status, revision: f.document.revision + 1 }); expect(await f.pending).toBe(true);
+    expect(useEditorStore.getState().toast).toEqual(f.toast); expect(f.timer).not.toHaveBeenCalled(); expect(useEditorStore.getState().snapshot).toEqual(before); expect(f.bridge).toHaveBeenCalledOnce(); f.clean();
+  });
+  it.each(applyFeedbackModes.flatMap(mode => (['other-document', 'visit-return'] as const).map(retirement => ({ mode, retirement }))))('retains the delivered $mode canonical commit after $retirement loses its reply', async ({ mode, retirement }) => {
+    const f = applyFeedbackFixture(mode), applied = reduceTransaction(f.document, f.bridge.mock.calls[0][0]); useEditorStore.getState().setSnapshot(snapshot(2, applied.document)); f.retire(retirement, applied.document); const before = structuredClone(useEditorStore.getState().snapshot); f.fail('reject'); expect(await f.pending).toBe(false);
+    expect(applied.document.name).toBe('After'); expect(applied.document.revision).toBe(f.document.revision + 1); expect(f.document.name).toBe('Before'); expect(useEditorStore.getState().snapshot).toEqual(before); expect(useEditorStore.getState().toast).toEqual(f.toast); expect(f.timer).not.toHaveBeenCalled(); expect(f.bridge).toHaveBeenCalledOnce(); f.clean();
+  });
+  it.each(applyFeedbackModes)('permits a later owned %s request after a retired uncertain result', async (mode) => {
+    const f = applyFeedbackFixture(mode); f.retire('visit-return'); f.fail('reject'); expect(await f.pending).toBe(false); expect(useEditorStore.getState().toast).toEqual(f.toast); expect(f.bridge).toHaveBeenCalledOnce();
+    f.bridge.mockRejectedValueOnce(new Error('New owned reply lost')); expect(await useEditorStore.getState().apply('Explicit retry', [{ kind: 'document.rename', name: 'New intent' }], f.document.id, f.document.revision)).toBe(false);
+    expect(useEditorStore.getState().toast).toMatchObject({ tone: 'warning', message: 'The edit could not be confirmed. Check the document before trying again.' }); expect(f.timer).toHaveBeenCalledOnce(); expect(f.bridge).toHaveBeenCalledTimes(2); expect(f.bridge.mock.calls[0][0].clientOperationId).not.toBe(f.bridge.mock.calls[1][0].clientOperationId); f.clean();
   });
 });

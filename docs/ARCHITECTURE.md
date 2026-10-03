@@ -1,5 +1,7 @@
 # Architecture
 
+Store apply observes active-document ownership while awaiting its bridge reply and latches retirement across departures/returns. Both uncertain and known refusal notifications require that owner; finally removes the observer. Admission, normalized payload, revision/actor/operation IDs and boolean settlement remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#store-apply-feedback-ownership).
+
 Five font-library completion routes share a mounted/current pixel-document predicate. It uses document identity, preserving the library across asset switches. Canonical planning/revision/dispatch, created-choice publication guards and confirmed boolean results remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#bitmap-font-completion-ownership).
 
 Each collision action captures the existing owner object. Release-failure feedback requires that exact object plus the existing mounted/source-key checks. Geometry, action admission, commit and release-promise deduplication remain byte unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-release-visit-ownership).

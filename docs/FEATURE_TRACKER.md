@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused workspace maintenance retires transaction apply warnings with their initiating document visit. All 69 scoped source/store checks pass, including 58 new feedback/result controls; feature and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#store-apply-feedback-ownership).
+
 Focused document-owned font maintenance retires confirmed UI effects with the canvas document. All 67 source/hook/canonical checks pass, including 45 new completion controls; feature and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#bitmap-font-completion-ownership).
 
 Focused collision workspace maintenance binds delayed lock-release feedback to its exact source visit. All 55 component/source cases pass, including 26 new retirement/current controls; feature and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-release-visit-ownership).

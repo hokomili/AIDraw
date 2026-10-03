@@ -274,6 +274,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       ? { ...operation, object: normalizeIllustrationObjectForReplacement(operation.object) }
       : operation);
     let response: ApplyTransactionResponse;
+    let feedbackCurrent = true;
+    const ownsFeedback = () => feedbackCurrent && get().snapshot?.activeDocument?.id === document.id;
+    const stopObserving = useEditorStore.subscribe(() => { if (!ownsFeedback()) feedbackCurrent = false; });
     try {
       response = await window.aidraw.applyTransaction({
         id: createId('tx'),
@@ -287,11 +290,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         playback: { mode: 'instant', speed: 1 },
       });
     } catch {
-      get().notify('The edit could not be confirmed. Check the document before trying again.', 'warning');
+      if (ownsFeedback()) get().notify('The edit could not be confirmed. Check the document before trying again.', 'warning');
       return false;
-    }
+    } finally { stopObserving(); }
     if (response.status !== 'committed' && response.status !== 'duplicate') {
-      get().notify(response.message ?? 'The action could not be applied.', response.status === 'conflict' ? 'error' : 'warning');
+      if (ownsFeedback()) get().notify(response.message ?? 'The action could not be applied.', response.status === 'conflict' ? 'error' : 'warning');
       return false;
     }
     return true;
