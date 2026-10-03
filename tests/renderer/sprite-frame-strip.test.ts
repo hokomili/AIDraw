@@ -28,7 +28,7 @@ function fixture() {
   return { sprite, palette: createPixelDocument().palette, activeFrameId: 'b', memberships: [] as AnimationTagFrameMembership[], onSelect: vi.fn(), onEditProperties: vi.fn(), onAdd: vi.fn() };
 }
 
-type ButtonProps = { ref?(node: any): void; onKeyDown(event: any): void; onFocus(event: any): void; onBlur(event: any): void; onClick(event?: any): void; onDoubleClick(): void; tabIndex: number; 'aria-label': string };
+type ButtonProps = { ref?(node: any): void; onKeyDown(event: any): void; onFocus(event: any): void; onBlur(event: any): void; onClick(event?: any): void; onDoubleClick(event?: any): void; tabIndex: number; 'aria-label': string };
 function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)) return value.flatMap(descendants); return value?.props ? [value, ...descendants(value.props.children)] : []; }
 function render(props: ReturnType<typeof fixture> & { addButtonRef?: { current: HTMLButtonElement | null }; editPending?: boolean }) {
   hooks.cursor = 0; hooks.effects = [];
@@ -39,6 +39,7 @@ function render(props: ReturnType<typeof fixture> & { addButtonRef?: { current: 
     previous: elements.find((child) => child.props['aria-label'] === 'Previous animation frames')?.props,
     next: elements.find((child) => child.props['aria-label'] === 'Next animation frames')?.props };
 }
+function pointer(button: ButtonProps, kind: 'onClick' | 'onDoubleClick') { const source = { isConnected: true }; button.ref?.(source); button[kind]({ currentTarget: source, target: source }); }
 function key(value: string, modifiers = {}) { return { key: value, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...modifiers }; }
 
 describe('sprite frame strip source interactions', () => {
@@ -109,7 +110,7 @@ describe('sprite frame strip source interactions', () => {
     expect(view.add).toMatchObject({ 'aria-disabled': true, 'aria-busy': true });
     expect(view.add).not.toHaveProperty('disabled', true);
     view.add.onClick({ altKey: true }); expect(props.onAdd).not.toHaveBeenCalled();
-    view.frames[0].onClick(); expect(props.onSelect).toHaveBeenCalledExactlyOnceWith('a');
+    pointer(view.frames[0], 'onClick'); expect(props.onSelect).toHaveBeenCalledExactlyOnceWith('a');
     props.editPending = false; const addSource = { isConnected: true }; render(props).add.onClick({ altKey: true, currentTarget: addSource }); expect(props.onAdd).toHaveBeenCalledExactlyOnceWith(true, addSource);
   });
   it('preserves deliberate timeline scrolling through artwork refreshes but reveals a newly selected frame', () => {
@@ -155,7 +156,7 @@ describe('sprite frame strip source interactions', () => {
     }
     expect(props.onSelect).toHaveBeenCalledTimes(1);
     view.frames[1].onKeyDown(key('F2', { currentTarget: source })); expect(props.onEditProperties).toHaveBeenCalledExactlyOnceWith('b');
-    view.frames[0].onClick(); expect(props.onSelect).toHaveBeenLastCalledWith('a');
+    pointer(view.frames[0], 'onClick'); expect(props.onSelect).toHaveBeenLastCalledWith('a');
     const addSource = { isConnected: true }; view.add.onClick({ altKey: true, currentTarget: addSource }); expect(props.onAdd).toHaveBeenCalledExactlyOnceWith(true, addSource);
   });
 
@@ -229,7 +230,7 @@ describe('bounded animation frame pages', () => {
   it('selects neighboring pages and retains global ordinals, properties editing and Add', () => {
     const props = longFixture(); let view = render(props); expect(view.previous['aria-disabled']).toBe(true); expect(view.previous.disabled).not.toBe(true); view.previous.onClick(); expect(props.onSelect).not.toHaveBeenCalled();
     view.next.onClick(); expect(props.activeFrameId).toBe('frame-64'); view = render(props);
-    expect(view.frames[0]['aria-label']).toContain('Frame 65, 164 milliseconds'); view.frames[0].onDoubleClick(); expect(props.onEditProperties).toHaveBeenCalledWith('frame-64');
+    expect(view.frames[0]['aria-label']).toContain('Frame 65, 164 milliseconds'); pointer(view.frames[0], 'onDoubleClick'); expect(props.onEditProperties).toHaveBeenCalledWith('frame-64');
     view.next.onClick(); view = render(props); expect(view.frames).toHaveLength(2); expect(view.next['aria-disabled']).toBe(true); expect(view.next.disabled).not.toBe(true); expect(view.frames[1]['aria-label']).toContain('Frame 130, 229 milliseconds');
     const addSource = { isConnected: true }; view.add.onClick({ altKey: true, currentTarget: addSource }); expect(props.onAdd).toHaveBeenCalledWith(true, addSource); view.previous.onClick(); expect(props.activeFrameId).toBe('frame-64');
   });
@@ -269,9 +270,9 @@ describe('bounded animation frame pages', () => {
   });
 
   it('retires old-source and unmounted navigation, edit, page and Add controls', () => {
-    const props = longFixture(); const first = render(props); hooks.effects.forEach((effect) => effect()); props.sprite = structuredClone(props.sprite);
+    const props = longFixture(); const first = render(props); const source = { isConnected: true, scrollIntoView: vi.fn() }; first.frames[0].ref?.(source); hooks.effects.forEach((effect) => effect()); props.sprite = structuredClone(props.sprite);
     const next = render(props); const cleanups = hooks.effects.map((effect) => effect());
-    first.frames[0].onClick(); first.frames[0].onDoubleClick(); first.next.onClick(); first.add.onClick({ altKey: true });
+    first.frames[0].onClick({ currentTarget: source }); first.frames[0].onDoubleClick({ currentTarget: source }); first.next.onClick(); first.add.onClick({ altKey: true });
     expect(props.onSelect).not.toHaveBeenCalled(); expect(props.onEditProperties).not.toHaveBeenCalled(); expect(props.onAdd).not.toHaveBeenCalled();
     for (const cleanup of cleanups) if (typeof cleanup === 'function') cleanup();
     next.frames[0].onKeyDown(key('End')); next.next.onClick(); next.add.onClick({ altKey: true }); expect(props.onSelect).not.toHaveBeenCalled(); expect(props.onAdd).not.toHaveBeenCalled();
@@ -299,5 +300,24 @@ describe('frame duration deletion focus fallback', () => {
     expect(canvas.includes('addButtonRef={addFrameRef}')).toBe(true);
     const duration = canvas.slice(canvas.indexOf('{propertiesFrame && propertiesDraft && <SpriteFramePropertiesDialog'), canvas.indexOf('{tagDraft && sprite && <EditorDialog'));
     expect(duration.includes('returnFocusRef={addFrameRef}')).toBe(true);
+  });
+});
+
+
+describe('frame pointer exact mounted source', () => {
+  it.each(['disconnected', 'replaced', 'unregistered'].flatMap(condition => ['onClick', 'onDoubleClick'].map(delivery => ({ condition, delivery }))))('refuses $delivery from a $condition frame button', ({ condition, delivery }) => {
+    const props = fixture(), before = structuredClone(props.sprite), view = render(props), source = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() };
+    view.frames[0].ref?.(source); hooks.effects.forEach(effect => effect());
+    if (condition === 'disconnected') source.isConnected = false;
+    else view.frames[0].ref?.(condition === 'replaced' ? { isConnected: true } : null);
+    view.frames[0][delivery as 'onClick' | 'onDoubleClick']({ currentTarget: source, target: source });
+    expect(props.onSelect).not.toHaveBeenCalled(); expect(props.onEditProperties).not.toHaveBeenCalled(); expect(props.onAdd).not.toHaveBeenCalled(); expect(props.sprite).toEqual(before); expect(source.focus).not.toHaveBeenCalled();
+  });
+  it.each(['current', 'surviving'].flatMap(lifetime => ['onClick', 'onDoubleClick'].map(delivery => ({ lifetime, delivery }))))('admits $delivery from the exact $lifetime frame button', ({ lifetime, delivery }) => {
+    const props = fixture(), view = render(props), source = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }, before = structuredClone(props.sprite);
+    view.frames[0].ref?.(source); hooks.effects.forEach(effect => effect());
+    if (lifetime === 'surviving') { props.activeFrameId = 'c'; const current = render(props); current.frames[0].ref?.(source); hooks.effects.forEach(effect => effect()); }
+    view.frames[0][delivery as 'onClick' | 'onDoubleClick']({ currentTarget: source, target: source });
+    expect(delivery === 'onClick' ? props.onSelect : props.onEditProperties).toHaveBeenCalledExactlyOnceWith('a'); expect(delivery === 'onClick' ? props.onEditProperties : props.onSelect).not.toHaveBeenCalled(); expect(props.onAdd).not.toHaveBeenCalled(); expect(props.sprite).toEqual(before); expect(source.focus).not.toHaveBeenCalled();
   });
 });

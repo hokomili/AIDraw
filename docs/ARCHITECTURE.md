@@ -1,5 +1,7 @@
 # Architecture
 
+SpriteFrameStrip adds exact registered-button admission to pointer selection and properties editing, alongside its existing current-sprite/lifetime and keyboard source guards. Native MouseEvent currentTarget supplies the source. Page selection, Add, keyboard focus/navigation and parent frame transactions keep their existing routes. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-pointer-source).
+
 TileTransformPicker uses its existing committed choice scope for Close as well as selection. Close retires its lifetime only for a matching current owner; Escape checks that owner before preventing or stopping the event. Native current-owner and same-owner refreshed closure retain the existing source/focus policy. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-close-scope).
 
 The shared focus hook retires a connected control that matches native :disabled, preserves its no-recipient native blur for layout recovery and consumes recovery before foreground/target checks. PixelCanvas selects the committed Original button while its preview is visible and the current tileset selector after removal. Recovery preserves current scope, newer focus owners and transform flags. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-disabled-focus).
