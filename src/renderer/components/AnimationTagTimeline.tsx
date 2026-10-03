@@ -34,6 +34,7 @@ export function AnimationTagStrip({
   const pendingFocus = useRef<{ id: string; source: HTMLButtonElement; spans: PixelAnimationTagSpan[] } | undefined>(undefined);
   const active = useRef(true);
   const currentSpans = useRef(spans);
+  const currentSelectedTagId = useRef(selectedTagId);
   const [rovingTagId, setRovingTagId] = useState(() => spans.some((span) => span.tag.id === selectedTagId) ? selectedTagId : spans[0]?.tag.id);
   const [pagesUsed, setPagesUsed] = useState(false);
   const search = useRef<MenuTypeaheadState>({ query: '', at: 0 });
@@ -46,7 +47,7 @@ export function AnimationTagStrip({
   const visibleSpans = spans.slice(pageStart, pageStart + MAX_VISIBLE_ANIMATION_TAGS);
 
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; pendingFocus.current = undefined; }; }, []);
-  useLayoutEffect(() => { currentSpans.current = spans; }, [spans]);
+  useLayoutEffect(() => { currentSpans.current = spans; currentSelectedTagId.current = selectedTagId; }, [spans, selectedTagId]);
 
   useLayoutEffect(() => {
     const request = pendingFocus.current;
@@ -137,7 +138,7 @@ export function AnimationTagStrip({
         onFocus={(event) => { if (isCurrent()) { focusedButton.current = event.currentTarget; setRovingTagId(span.tag.id); } }}
         onBlur={(event) => { if (event.currentTarget.isConnected) { focusedButton.current = null; if (pendingFocus.current?.source === event.currentTarget) pendingFocus.current = undefined; } }}
         onKeyDown={(event) => handleKeyDown(event, span.tag.id)}
-        onClick={(event) => { if (isTagButton(span.tag.id, event?.currentTarget)) { search.current = { query: '', at: 0 }; pendingFocus.current = undefined; onSelect(selected ? undefined : span.tag.id); } }}
+        onClick={(event) => { if (isTagButton(span.tag.id, event?.currentTarget)) { search.current = { query: '', at: 0 }; pendingFocus.current = undefined; onSelect(currentSelectedTagId.current === span.tag.id ? undefined : span.tag.id); } }}
         onDoubleClick={(event) => { if (isTagButton(span.tag.id, event?.currentTarget)) edit(span.tag.id); }}
         title={`Select ${accessibleName}. Double-click or press F2 to edit this exact tag.`}
       >

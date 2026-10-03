@@ -1,5 +1,7 @@
 # Architecture
 
+AnimationTagStrip keeps the selected tag ID in a committed layout ref beside its spans ref. Pointer selection reads that current ID after the existing lifetime, spans and exact mounted-button checks. Rendered selection labels and the parent selection/edit routes remain controlled by their existing props. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-selection-state).
+
 AnimationTagStrip adds exact registered-button admission to pointer selection and editing, retaining its existing committed spans/lifetime guard. Native MouseEvent currentTarget supplies the source. Tag browsing, toggling, keyboard focus/navigation and parent edit/admission routes keep their existing behavior. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-pointer-source).
 
 SpriteFrameStrip adds exact registered-button admission to pointer selection and properties editing, alongside its existing current-sprite/lifetime and keyboard source guards. Native MouseEvent currentTarget supplies the source. Page selection, Add, keyboard focus/navigation and parent frame transactions keep their existing routes. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-pointer-source).

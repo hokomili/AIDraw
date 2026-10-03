@@ -243,3 +243,24 @@ describe('tag pointer exact mounted source', () => {
     expect(delivery === 'onClick' ? f.props.onSelect : f.props.onEdit).toHaveBeenCalledExactlyOnceWith('a'); expect(delivery === 'onClick' ? f.props.onEdit : f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.spans).toEqual(before); expect(source.focus).not.toHaveBeenCalled(); expect(f.dom.activeElement).toBe(f.removed);
   });
 });
+
+describe('tag pointer latest committed selection', () => {
+  const changes = [
+    { change: 'selected', initial: undefined, latest: 'a' },
+    { change: 'another tag selected', initial: 'a', latest: 'c' },
+    { change: 'selection cleared', initial: 'a', latest: undefined },
+  ];
+  it.each(changes.flatMap(change => ['retained', 'current'].map(delivery => ({ ...change, delivery }))))('toggles the latest selection after $change through a $delivery callback', ({ initial, latest, delivery }) => {
+    const f = fixture(), source = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }, before = structuredClone(f.props.spans);
+    Object.assign(f.props, { selectedTagId: initial }); const saved = f.render(); saved.buttons[0].ref(source); f.flush();
+    Object.assign(f.props, { selectedTagId: latest }); const current = f.render(); current.buttons[0].ref(source); f.flush();
+    (delivery === 'retained' ? saved : current).buttons[0].onClick({ currentTarget: source, target: source });
+    expect(f.props.onSelect).toHaveBeenCalledExactlyOnceWith(latest === 'a' ? undefined : 'a'); expect(f.props.onEdit).not.toHaveBeenCalled(); expect(f.props.spans).toEqual(before); expect(source.focus).not.toHaveBeenCalled(); expect(f.dom.activeElement).toBe(f.removed);
+  });
+  it.each([undefined, 'a'])('retains the existing toggle when selection remains %s', (selectedTagId) => {
+    const f = fixture(), source = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }, before = structuredClone(f.props.spans);
+    Object.assign(f.props, { selectedTagId }); const saved = f.render(); saved.buttons[0].ref(source); f.flush();
+    const current = f.render(); current.buttons[0].ref(source); f.flush(); saved.buttons[0].onClick({ currentTarget: source, target: source });
+    expect(f.props.onSelect).toHaveBeenCalledExactlyOnceWith(selectedTagId === 'a' ? undefined : 'a'); expect(f.props.onEdit).not.toHaveBeenCalled(); expect(f.props.spans).toEqual(before); expect(source.focus).not.toHaveBeenCalled(); expect(f.dom.activeElement).toBe(f.removed);
+  });
+});
