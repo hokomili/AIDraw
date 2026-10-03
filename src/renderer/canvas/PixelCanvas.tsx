@@ -432,6 +432,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (!activeDocument || activeDocument.id !== document.id || activeDocument.kind !== 'pixel') throw new Error('The active pixel document changed. Reopen Bitmap font assets and try again.');
     return activeDocument;
   }, [document.id]);
+  const bitmapDocumentIsCurrent = useCallback((): boolean => {
+    const current = useEditorStore.getState().snapshot?.activeDocument;
+    return mountedRef.current && current?.kind === 'pixel' && current.id === document.id;
+  }, [document.id]);
   const selectedEntityId = useEditorStore((state) => state.selectedEntityId);
   const setSelectedEntity = useEditorStore((state) => state.setSelectedEntity);
   const setRightPanel = useEditorStore((state) => state.setRightPanel);
@@ -2369,7 +2373,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const creation = createEmptyBitmapFont(current.bitmapFonts, { id: createId('bitmap-font'), ...request });
     const selectCreatedFont = beginBitmapFontCreation(fontLibraryOpen);
     const applied = await apply('Create bitmap font', [{ kind: 'pixel.bitmap-fonts.replace', fonts: creation.fonts }], current.revision);
-    if (applied) {
+    if (applied && bitmapDocumentIsCurrent()) {
       selectCreatedFont(creation.font.id);
       notify(`Created empty bitmap font ${creation.font.name}. Map characters with Glyph or Glyph sheet before painting text.`, 'success');
     }
@@ -2380,7 +2384,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const current = currentBitmapDocument();
     const deletion = deleteBitmapFont(current.bitmapFonts, request.expectedFont);
     const applied = await apply('Delete bitmap font', [{ kind: 'pixel.bitmap-fonts.replace', fonts: deletion.fonts }], current.revision);
-    if (applied) {
+    if (applied && bitmapDocumentIsCurrent()) {
       if (fontLibraryOpen && fontLibraryOpeningRef.current === fontLibraryOpen) setBitmapFontId(deletion.selectedFontId);
       notify(`Deleted bitmap font ${deletion.font.name}. Existing bitmap text remains rasterized in its cels.`, 'success');
     }
@@ -2391,7 +2395,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const current = currentBitmapDocument();
     const renamed = renameBitmapFont(current.bitmapFonts, request.expectedFont, request.name);
     const applied = await apply('Rename bitmap font', [{ kind: 'pixel.bitmap-fonts.replace', fonts: renamed.fonts }], current.revision);
-    if (applied) {
+    if (applied && bitmapDocumentIsCurrent()) {
       notify(`Renamed bitmap font to ${renamed.font.name}.`, 'success');
     }
     return applied;
@@ -2401,7 +2405,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const current = currentBitmapDocument();
     const edited = editBitmapFontGlyph(current.bitmapFonts, request.expectedFont, request.character, request.glyph, request.lineHeight);
     const applied = await apply('Edit bitmap font glyph', [{ kind: 'pixel.bitmap-fonts.replace', fonts: edited.fonts }], current.revision);
-    if (applied) notify(`Updated ${request.character} in ${edited.font.name}.`, 'success');
+    if (applied && bitmapDocumentIsCurrent()) notify(`Updated ${request.character} in ${edited.font.name}.`, 'success');
     return applied;
   };
 
@@ -2409,7 +2413,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const current = currentBitmapDocument();
     const deleted = deleteBitmapFontGlyph(current.bitmapFonts, request.expectedFont, request.character);
     const applied = await apply('Delete bitmap font glyph', [{ kind: 'pixel.bitmap-fonts.replace', fonts: deleted.fonts }], current.revision);
-    if (applied) notify(`Deleted ${request.character} from ${deleted.font.name}. Existing cel pixels remain unchanged.`, 'success');
+    if (applied && bitmapDocumentIsCurrent()) notify(`Deleted ${request.character} from ${deleted.font.name}. Existing cel pixels remain unchanged.`, 'success');
     return applied;
   };
 

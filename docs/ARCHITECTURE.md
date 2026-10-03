@@ -1,5 +1,7 @@
 # Architecture
 
+Five font-library completion routes share a mounted/current pixel-document predicate. It uses document identity, preserving the library across asset switches. Canonical planning/revision/dispatch, created-choice publication guards and confirmed boolean results remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#bitmap-font-completion-ownership).
+
 Each collision action captures the existing owner object. Release-failure feedback requires that exact object plus the existing mounted/source-key checks. Geometry, action admission, commit and release-promise deduplication remain byte unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-release-visit-ownership).
 
 The discrete map-point uncertainty catch checks its existing frame-owner scope before notification. Selection admission, object replacement planning, revision-bound dispatch and the current-command lock/release kernel remain byte unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-point-failure-ownership).
