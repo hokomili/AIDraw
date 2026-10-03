@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused sprite workspace maintenance preserves confirmed Copy availability against older probes. All 98 effect/copy cases and one existing clipboard contract case pass, including 26 new publication controls. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-copy-availability-ownership).
+
 Focused sprite workspace maintenance prevents older clipboard probes from changing current paste availability. All 72 new effect cases and one existing clipboard contract case pass. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-clipboard-refresh-ownership).
 
 Focused sprite/map workspace maintenance prevents retired selection-command listeners from routing edits or clearing current state. All 74 source cases pass, including 54 actual-effect lifetime cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-selection-listener-lifetime).

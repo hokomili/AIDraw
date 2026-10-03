@@ -1,5 +1,7 @@
 # Architecture
 
+PixelCanvas shares its clipboard availability sequence through a component ref. Refreshes increment and compare that ref; successful sprite clipboard publication advances it before enabling paste. Tile-copy, paste and selection-command routing remain byte unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-copy-availability-ownership).
+
 The PixelCanvas clipboard-availability effect numbers each refresh within its installation. Success and failure handlers require both a live installation and the newest number; retirement blocks further reads. Copy/paste bodies and local-map routing remain byte unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-clipboard-refresh-ownership).
 
 Each PixelCanvas selection-command effect owns an active installation flag. Cleanup retires it before removing the listener, and callbacks check it before routing commands or changing local selection state. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-selection-listener-lifetime).

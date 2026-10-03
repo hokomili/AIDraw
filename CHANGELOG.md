@@ -1,5 +1,7 @@
 # Changelog
 
+A confirmed sprite Copy now retires older availability probes, including reads started while publication was pending. Later refreshes remain eligible, and a failed or refused copy preserves the current probe. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-copy-availability-ownership).
+
 Pixel clipboard availability now follows the newest refresh. Older successes or failures cannot overwrite a newer result, and retired focus callbacks cannot start another system read. Current sprite and local-map availability remain covered. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-clipboard-refresh-ownership).
 
 Pixel selection command listeners retire during effect cleanup. Saved callbacks from replaced or unmounted canvases cannot copy, cut, paste, delete, clear or select all; current sprite/map commands remain available. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-selection-listener-lifetime).

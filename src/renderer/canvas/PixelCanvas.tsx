@@ -316,6 +316,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     fontLibraryOpeningChanged(opening); updateFontLibraryOpen(opening);
   }, [fontLibraryOpeningChanged, updateFontLibraryOpen]);
   const [clipboardAvailable, setClipboardAvailable] = useState(Boolean(localSelectionClipboard));
+  const clipboardAvailabilityEpochRef = useRef(0);
   const [mapObjectGesture, setMapObjectGesture, mapObjectGestureRef] = usePointerState<MapObjectGesture | undefined>(undefined);
   const [stampPreview, setStampPreview, stampPreviewRef] = usePointerState<Array<PixelPoint & { index: number }>>([]);
   const stampChoiceIntent = useRef(0);
@@ -598,13 +599,12 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   useEffect(() => {
     if (tilemap) { setClipboardAvailable(Boolean(localSelectionClipboard)); return; }
     let current = true;
-    let refreshEpoch = 0;
     const refreshClipboardAvailability = () => {
       if (!current) return;
-      const epoch = ++refreshEpoch;
+      const epoch = ++clipboardAvailabilityEpochRef.current;
       void window.aidraw.readPixelSelectionClipboard().then(
-        (result) => { if (current && epoch === refreshEpoch) setClipboardAvailable(result.status === 'valid' || result.status === 'png'); },
-        () => { if (current && epoch === refreshEpoch) setClipboardAvailable(false); },
+        (result) => { if (current && epoch === clipboardAvailabilityEpochRef.current) setClipboardAvailable(result.status === 'valid' || result.status === 'png'); },
+        () => { if (current && epoch === clipboardAvailabilityEpochRef.current) setClipboardAvailable(false); },
       );
     };
     refreshClipboardAvailability();
@@ -1353,6 +1353,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     };
     try {
       await window.aidraw.writePixelSelectionClipboard(fragment);
+      clipboardAvailabilityEpochRef.current += 1;
       setClipboardAvailable(true);
       notify(`Copied ${selection.length} selected pixel${selection.length === 1 ? '' : 's'} as private indexed data plus a standard PNG.`, 'success');
       return true;
