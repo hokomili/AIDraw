@@ -1589,7 +1589,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     }
     try {
       const lock = await window.aidraw.acquireHumanLock({ documentId: liveDocument.id, objectIds: [liveMap.id, liveTileset.id] });
-      if (!lock.acquired) { notify(lock.reason ?? 'The complete map is busy. No tile object was created.', 'warning'); return; }
+      if (!lock.acquired) { if (frameActions.isCurrent() && selectionActionCurrent(action)) notify(lock.reason ?? 'The complete map is busy. No tile object was created.', 'warning'); return; }
       try {
         if (!selectionActionCurrent(action)) return;
         const lockedDocument = useEditorStore.getState().snapshot?.activeDocument;
@@ -1607,7 +1607,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       } finally {
         if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId);
       }
-    } catch { notify('Could not confirm tile-object placement. Check the map before trying again.', 'warning'); }
+    } catch { if (frameActions.isCurrent()) notify('Could not confirm tile-object placement. Check the map before trying again.', 'warning'); }
   };
 
   const observeMapTileGesturePlan = (): MapTileAuthoringPlan | undefined => {

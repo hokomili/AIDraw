@@ -1,5 +1,7 @@
 # Architecture
 
+Tile-object lock-refusal feedback requires both the current frame-owner scope and captured selection action. Its uncertainty catch requires the current owner, preserving warnings after a canonical commit or same-map choice change. Planning, dispatch and lock-finally behavior remain byte unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-object-failure-ownership).
+
 Pixel canvas key admission requires the mounted canvas and current frame-owner scope before any command consumes a key. Nudge failure feedback additionally requires the exact pending token; existing identity-checked cleanup preserves a replacement command. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-canvas-key-ownership).
 
 The general selection-command failure reporter requires its current frame-owner scope. Sprite Paste's asynchronous clipboard-read catch additionally requires the captured selection action. Both retain their existing return/error text without replaying the operation or claiming rollback. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-selection-failure-ownership).

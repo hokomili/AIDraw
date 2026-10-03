@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Tile-object failure ownership qualifies twenty unwanted delayed warnings and fourteen controls at a520408 before runtime edits. All 34 final scoped cases pass; six broader service/history cases remain skipped. Eighteen qualified inputs, all 37 old expectations and the prepared original fixture remain exact; seven input preparations precede qualification, with no failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-object-failure-ownership).
+
 Canvas key ownership qualifies seventeen unwanted key claims or warnings and 25 controls at a650166 before runtime edits. All 42 final scoped cases pass; 404 unrelated cases remain skipped. Twenty-eight qualified inputs and all 246 old expectations remain exact. One pre-edit membership assertion is preserved with 38 originals and corrected without changing or repeating qualification. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-canvas-key-ownership).
 
 Selection failure ownership qualifies 21 unwanted warnings and 20 controls at bb24b28 before runtime edits. All 40 scoped source cases and one existing clipboard contract case pass afterward; 116 preceding copy/availability identities stay skipped. Nineteen qualified inputs and all 248 prior expectations remain exact; five fixture preparations precede qualification, with no failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-selection-failure-ownership).
