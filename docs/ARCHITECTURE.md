@@ -1,5 +1,7 @@
 # Architecture
 
+IllustrationAnimationPanel uses its mounted/document/revision owner check for direct FPS/playback changes and capture/delete writes. Bound duration drafts may retain revision drift within the same mounted illustration document, while the submitted settings keep the captured canonical revision guard. Operation payloads remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-animation-write-ownership).
+
 TileAnimationFrameManager checks the initiating button owner document at both confirmation completion and layout follow-up. A background document permanently retires that focus request while preserving the confirmed animation change. Existing source/order/pending/element checks remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-foreground-focus).
 
 The fixed application command fallback admits Shift only for S and Z after its exact Ctrl/Cmd gate. Remappable application matching remains before that fallback, so the assigned inspector chord retains its route. Every command branch remains unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-shift-shortcuts).

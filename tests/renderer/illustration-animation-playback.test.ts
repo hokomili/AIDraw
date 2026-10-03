@@ -42,7 +42,9 @@ function fixture(playback: 'ping-pong' | 'once' | 'loop' = 'ping-pong') {
     const duration = elements.find((element) => element.props.title === 'Duration in seconds' || (element.type === 'input' && element.props.type === 'number'))!;
     const field = descendants(typeof duration.type === 'function' ? (duration.type as (props: any) => ReactElement<any>)(duration.props) : duration);
     const buttons = (className: string) => descendants(elements.find((element) => element.props.className === className)).filter((element) => element.type === 'button');
-    return { keyframes: buttons('animation-keyframe-list'), markers: buttons('illustration-keyframe-markers'), page: (label: string) => elements.find((element) => element.props['aria-label'] === label)?.props, keyframe: buttons('animation-keyframe-list')[0]?.props, marker: buttons('illustration-keyframe-markers')[0]?.props, duration: field.find((element) => element.type === 'input')!.props, error: field.find((element) => element.props.role === 'alert')?.props.children, toggle: elements.find((element) => element.props.className === 'animation-play')!.props, scrub: elements.find((element) => element.props['aria-label'] === 'Illustration animation playhead')!.props };
+    const settings = descendants(elements.find((element) => element.props.className === 'animation-settings-grid')).filter((element) => element.type === 'select');
+    const poses = buttons('animation-keyframe-actions');
+    return { fps: settings[0].props, playback: settings[1].props, capture: poses[0].props, deletePose: poses[1].props, keyframes: buttons('animation-keyframe-list'), markers: buttons('illustration-keyframe-markers'), page: (label: string) => elements.find((element) => element.props['aria-label'] === label)?.props, keyframe: buttons('animation-keyframe-list')[0]?.props, marker: buttons('illustration-keyframe-markers')[0]?.props, duration: field.find((element) => element.type === 'input')!.props, error: field.find((element) => element.props.role === 'alert')?.props.children, toggle: elements.find((element) => element.props.className === 'animation-play')!.props, scrub: elements.find((element) => element.props['aria-label'] === 'Illustration animation playhead')!.props };
   };
   render(); render();
   return { document, props, render, state: () => testState.store.canvasAnimation, advance(ms: number) { vi.advanceTimersByTime(ms); return render(); } };
@@ -234,5 +236,32 @@ describe('illustration duration draft', () => {
   it('does not create history for a seconds draft that rounds to the same millisecond', async () => {
     const f = fixture(); f.render().duration.onChange?.({ currentTarget: { value: '1.0004' } }); f.render().duration.onKeyDown?.(enter()); await flush();
     expect(testState.store.apply).not.toHaveBeenCalled(); expect(f.render().duration.value).toBe(1);
+  });
+});
+
+const animationWrites = ['fps', 'playback', 'capture', 'delete'] as const;
+function writeAnimation(view: ReturnType<ReturnType<typeof fixture>['render']>, route: typeof animationWrites[number]) {
+  if (route === 'fps') return view.fps.onChange({ target: { value: '24' } });
+  if (route === 'playback') return view.playback.onChange({ target: { value: 'loop' } });
+  if (route === 'capture') return view.capture.onClick();
+  return view.deletePose.onClick();
+}
+describe('illustration animation panel write ownership', () => {
+  it.each(animationWrites.flatMap(route => ['document switch', 'source revision', 'unmount'].map(change => ({ route, change }))))('retires $route after $change without applying', async ({ route, change }) => {
+    const f = fixture(); testState.store.selectedEntityIds = ['shape']; const view = f.render();
+    if (change === 'document switch') testState.store.snapshot.activeDocument = createIllustrationDocument('Other');
+    if (change === 'source revision') testState.store.snapshot.activeDocument = { ...f.document, revision: 1 };
+    if (change === 'unmount') for (const value of testState.hooks) value?.cleanup?.();
+    const snapshot = JSON.stringify(testState.store.snapshot), source = JSON.stringify(f.document), selection = [...testState.store.selectedEntityIds], animation = f.state();
+    await writeAnimation(view, route);
+    expect(testState.store.apply).not.toHaveBeenCalled(); expect(JSON.stringify(testState.store.snapshot)).toBe(snapshot); expect(JSON.stringify(f.document)).toBe(source); expect(testState.store.selectedEntityIds).toEqual(selection); expect(f.state()).toBe(animation); expect(testState.store.setSelectedEntities).not.toHaveBeenCalled();
+  });
+  it.each(animationWrites)('keeps the current %s write available with its existing operation', async route => {
+    const f = fixture(); testState.store.selectedEntityIds = ['shape']; const view = f.render(); const source = JSON.stringify(f.document); await writeAnimation(view, route);
+    expect(testState.store.apply).toHaveBeenCalledOnce(); const [label, operations, id, revision] = testState.store.apply.mock.calls[0];
+    expect(id).toBe(f.document.id); expect(revision).toBe(f.document.revision); expect(JSON.stringify(f.document)).toBe(source);
+    if (route === 'fps' || route === 'playback') { expect(label).toBe('Change illustration animation'); expect(operations).toEqual([{ kind: 'illustration.animation.settings.replace', expectedRevision: f.document.revision, settings: { durationMs: 1000, framesPerSecond: route === 'fps' ? 24 : 10, playback: route === 'playback' ? 'loop' : 'ping-pong' } }]); }
+    else if (route === 'delete') { expect(label).toBe('Delete illustration keyframe'); expect(operations).toEqual([{ kind: 'illustration.animation.keyframe.delete', keyframeId: 'pose', expectedRevision: 0 }]); }
+    else { expect(label).toBe('Update illustration keyframe'); expect(operations).toHaveLength(1); expect(operations[0]).toMatchObject({ kind: 'illustration.animation.keyframe.upsert', expectedRevision: 0, keyframe: { id: 'pose', objectId: 'shape', revision: 0, timeMs: 0, transform: f.document.objects.shape.transform, opacity: 1, visible: true, easing: 'ease-in-out' } }); }
   });
 });

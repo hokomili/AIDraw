@@ -2339,6 +2339,20 @@ Only the two foreground admission clauses change TileAnimationEditor; every othe
 
 This is bounded source and isolated localhost browser evidence with controlled foreground truth and confirmation/snapshot ordering. It does not establish native background input/focus, full-App navigation, real service/history/IPC timing, package/vendor/physical keyboard/CU/assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
 
+## Illustration animation write ownership
+
+IllustrationAnimationPanel now checks the mounted illustration document and source revision before direct FPS/playback settings, pose capture and pose deletion. Saved controls cannot request an apply after a document switch, source revision or panel unmount. Ordinary owned controls retain their existing operation payloads and document/revision guards. The duration field remains a bound draft: within the same mounted illustration document it submits the captured settings and revision for canonical refusal, preserving its refusal/retry behavior when a newer revision arrives. Retired panels and other documents remain excluded.
+
+At 8987f04, twelve new unwanted apply calls fail across four direct controls and three retirement causes, while four new current-control cases and all forty earlier playback/draft/canonical-source controls pass. The existing renderer fixture exposes the real control callbacks before qualification; hook effects and the store apply sink are controlled. New cases preserve complete source/store snapshots, selection and the observed playback state with zero apply/selection calls when retired. Current controls request exact settings/delete operations or the existing pose-upsert shape with the same document/revision identity.
+
+The first runtime guard passes 55 cases but blocks the existing duration-draft test that intentionally retains its original settings callback across a newer revision. Eleven originals preserve that runtime, report/log, passing type/lint logs, baseline, frozen inputs and fixtures. The runtime is corrected to distinguish the bound-duration path while keeping its captured canonical revision guard. Every test assertion and qualified fixture remains unchanged. The final checks pass all 56 cases, including sixteen new cases; no fixture, oracle or check-helper repair is used.
+
+All 73 earlier playback/draft and twelve canonical-source expectations remain identical; the prepared playback prefix and complete prepared source fixture are unchanged. Ten qualified test/helper/config inputs remain unchanged. Existing real editor-store/core cases retain current settings/capture/delete transactions, different-document refusal, stale-plan refusal and exact animation/object Undo. The prepared standalone context supplies the actual production owner predicate with an installed mounted binding; it does not claim real DOM mounting.
+
+Runtime edits are limited to write admission, the optional bound-duration revision path and its duration call site; every other panel byte and operation payload is preserved. Root-inclusive before/initial-after/final TypeScript, warning-free initial/final component/test lint, one documentation truth case, 592 literal journal references, 1084 tracked-path portability and whitespace checks pass. The receipt adds the affected panel and two existing suites to 249 selected committed inputs, with no whole-graph claim.
+
+This is bounded source callback/hook/store/core evidence. It does not establish real mounted DOM event timing, native input, full-App inspector switching, service/IPC/history/lease timing, installed package, vendor-client, CU, assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

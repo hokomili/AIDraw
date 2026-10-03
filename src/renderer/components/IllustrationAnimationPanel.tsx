@@ -40,9 +40,9 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
     if (timerRef.current !== undefined) window.clearInterval(timerRef.current);
     timerRef.current = undefined;
   }, []);
-  const sourceCurrent = useCallback(() => {
+  const sourceCurrent = useCallback((allowNewerRevision = false) => {
     const active = useEditorStore.getState().snapshot?.activeDocument;
-    return mounted.current && active?.kind === 'illustration' && active.id === document.id && active.revision === document.revision;
+    return mounted.current && active?.kind === 'illustration' && active.id === document.id && (allowNewerRevision || active.revision === document.revision);
   }, [document.id, document.revision]);
   const publish = useCallback((nextTime: number, nextPlaying: boolean) => {
     if (!sourceCurrent()) return;
@@ -116,14 +116,18 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
     publish(restart ? 0 : currentTime, true);
   };
 
-  const changeSettings = (settings: Partial<IllustrationDocument['animation']>) => apply('Change illustration animation', [{
+  const changeSettings = (settings: Partial<IllustrationDocument['animation']>, allowNewerRevision = false) => {
+    if (!sourceCurrent(allowNewerRevision)) return false;
+    return apply('Change illustration animation', [{
     kind: 'illustration.animation.settings.replace',
     settings: { durationMs: document.animation.durationMs, framesPerSecond: document.animation.framesPerSecond, playback: document.animation.playback, ...settings },
     expectedRevision: document.revision,
-  }], document.id, document.revision);
+    }], document.id, document.revision);
+  };
 
   const keyframesAtPlayhead = selectedObjects.flatMap((object) => illustrationKeyframesForObject(document, object.id).filter((keyframe) => keyframe.timeMs === Math.round(timeMs)));
   const captureKeyframes = async () => {
+    if (!sourceCurrent()) return;
     const timestamp = nowIso(); const operations: CanvasOperation[] = [];
     for (const object of selectedObjects) {
       const existing = illustrationKeyframesForObject(document, object.id).find((keyframe) => keyframe.timeMs === Math.round(timeMs));
@@ -137,7 +141,10 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
     await apply(keyframesAtPlayhead.length ? 'Update illustration keyframe' : 'Add illustration keyframe', operations, document.id, document.revision);
   };
 
-  const deleteAtPlayhead = () => void apply('Delete illustration keyframe', keyframesAtPlayhead.map((keyframe) => ({ kind: 'illustration.animation.keyframe.delete', keyframeId: keyframe.id, expectedRevision: keyframe.revision })), document.id, document.revision);
+  const deleteAtPlayhead = () => {
+    if (!sourceCurrent()) return;
+    void apply('Delete illustration keyframe', keyframesAtPlayhead.map((keyframe) => ({ kind: 'illustration.animation.keyframe.delete', keyframeId: keyframe.id, expectedRevision: keyframe.revision })), document.id, document.revision);
+  };
   const orderedKeyframes = document.animation.keyframeIds.map((id) => document.animation.keyframes[id]).filter((entry) => Boolean(entry)).sort((left, right) => left.timeMs - right.timeMs || left.objectId.localeCompare(right.objectId));
   const lastPageStart = Math.max(0, Math.floor((orderedKeyframes.length - 1) / KEYFRAME_PAGE_SIZE) * KEYFRAME_PAGE_SIZE);
   const pageStart = Math.min(requestedPageStart, lastPageStart);
@@ -160,7 +167,7 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
       </div>
     </div>
     <div className="animation-settings-grid">
-      <label><span>Duration (s)</span><ConfirmedNumberInput key={document.id} aria-label="Illustration animation duration in seconds" title="Duration in seconds" min={0.001} max={600} step={0.1} value={document.animation.durationMs / 1_000} onCommit={(seconds) => { const durationMs = Math.round(seconds * 1_000); return durationMs === document.animation.durationMs ? true : changeSettings({ durationMs }); }} /></label>
+      <label><span>Duration (s)</span><ConfirmedNumberInput key={document.id} aria-label="Illustration animation duration in seconds" title="Duration in seconds" min={0.001} max={600} step={0.1} value={document.animation.durationMs / 1_000} onCommit={(seconds) => { const durationMs = Math.round(seconds * 1_000); return durationMs === document.animation.durationMs ? true : changeSettings({ durationMs }, true); }} /></label>
       <label><span>FPS</span><select value={document.animation.framesPerSecond} onChange={(event) => changeSettings({ framesPerSecond: Number(event.target.value) })}>{[...new Set([6, 8, 12, 15, 24, 30, 60, document.animation.framesPerSecond])].sort((left, right) => left - right).map((fps) => <option key={fps} value={fps}>{fps}</option>)}</select></label>
       <label><span>Playback</span><select value={document.animation.playback} onChange={(event) => changeSettings({ playback: event.target.value as IllustrationDocument['animation']['playback'] })}><option value="once">Once</option><option value="loop">Loop</option><option value="ping-pong">Ping-pong</option></select></label>
     </div>

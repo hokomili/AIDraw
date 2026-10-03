@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused illustration-animation maintenance retires direct settings/pose writes after a document switch, source revision or panel unmount. All 56 source/core checks pass, including sixteen new cases and the prior bound-duration refusal behavior. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-animation-write-ownership).
+
 Focused map-animation maintenance prevents confirmed tile-frame reorders from moving background document focus. Twenty-four controlled browser cases and 116 source checks pass, including ten new source cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-foreground-focus).
 
 Focused application keyboard maintenance aligns shifted fixed commands with the documented Save As and Redo bindings. All 208 source checks pass, including 28 new unassigned/assigned chord cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-shift-shortcuts).
