@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+The checkpoint-225 closeout misread the historical fulfilled pause as fresh. Four originals preserve that erroneous administrative state; current metadata and continuation now follow the existing verified October 2 resumption. Product source checks retain their earlier results without repetition. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#autonomy-pause-context-correction).
+
 Pixel selection listener lifetime qualifies 36 unwanted retired routes and 38 controls at 3c648db before runtime edits. All 74 final source cases pass; seven qualified inputs, all 26 old expectations and both prepared original fixtures remain unchanged. Two raw contexts declare active installation before qualification, with no failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-selection-listener-lifetime).
 
 Two raw illustration application-key fixtures initially fail all 32 cases at 26c600d with an undeclared active binding. Eight originals and that failed report are preserved. Two installation bindings and one unmodified-Escape input correction recheck only those 32 affected cases; all pass with all 66 expectations unchanged. The prior 304-case keyboard result is retained without repetition. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-key-fixture-lifetime).

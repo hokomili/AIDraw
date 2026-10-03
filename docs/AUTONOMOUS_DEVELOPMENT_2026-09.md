@@ -2531,6 +2531,12 @@ Two raw callback contexts declare active installation before qualification. Both
 
 This is bounded actual-effect/setup/cleanup and extracted production callback evidence using a controlled listener set and modeled action/state boundaries. Prior cases retain their distinct production gesture cancellation and failure-reporting scope. These checks do not establish actual DOM/React/native delivery ordering, full-App mount transitions, clipboard bytes/promise completion, canonical transaction/IPC/history, installed/vendor/CU/assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
 
+## Autonomy pause context correction
+
+Checkpoint 225's product change and focused validation complete at 57b2b5a. Its final continuation paragraph incorrectly treated the visible historical pause as a new October 4 user request. That pause was already fulfilled at checkpoint 91 (5d2880c) and superseded by the separately verified direct human October 2 resumption in the designated manager chat. The live manager-owned assignment remains RESUMED. This correction restores that existing authority; it does not create a new user instruction.
+
+Four original observations retain the erroneous paused checkpoint record, completed source receipt, journal and testing document before correction. The source receipt and checkpoint now carry an explicit authority-correction annotation. No manager pause notification, review-schedule mutation, product edit or source-test repetition followed the erroneous record. The 74 source cases, before/after type checks and lint at checkpoint 225 retain their original subject and limits. Only documentation truth and its newly linked journal reference are checked for this correction; 657 journal references, portability and whitespace pass. Selected membership remains 264, with only the two documentation hashes changed.
+
 ## Current continuation
 
-The user requested pausing at the next checkpoint on October 4. Development pauses after the verified local pixel selection listener lifetime checkpoint. Preserve the earlier pause/resumption history and retained evidence; further development awaits user direction. Native and pre-RC acceptance remain deferred.
+The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.
