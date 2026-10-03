@@ -264,3 +264,29 @@ describe('tag pointer latest committed selection', () => {
     expect(f.props.onSelect).toHaveBeenCalledExactlyOnceWith(selectedTagId === 'a' ? undefined : 'a'); expect(f.props.onEdit).not.toHaveBeenCalled(); expect(f.props.spans).toEqual(before); expect(source.focus).not.toHaveBeenCalled(); expect(f.dom.activeElement).toBe(f.removed);
   });
 });
+
+describe('tag focus exact mounted source', () => {
+  it.each(['disconnected', 'replaced', 'unregistered'])('refuses focus from a %s tag button', (condition) => {
+    const f = fixture(), source = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }, before = structuredClone(f.props.spans);
+    f.first.buttons[0].ref(source);
+    if (condition === 'disconnected') source.isConnected = false;
+    else f.first.buttons[0].ref(condition === 'replaced' ? { isConnected: true } : null);
+    f.first.buttons[0].onFocus({ currentTarget: source }); const current = f.render(); f.flush();
+    expect(current.buttons[1].tabIndex).toBe(0); expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.onEdit).not.toHaveBeenCalled(); expect(f.props.spans).toEqual(before); expect(source.focus).not.toHaveBeenCalled(); expect(f.dom.activeElement).toBe(f.removed);
+  });
+  it.each(['current', 'surviving'])('admits focus from the exact %s tag button without selecting', (lifetime) => {
+    const f = fixture(), source = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }, before = structuredClone(f.props.spans);
+    f.first.buttons[0].ref(source);
+    if (lifetime === 'surviving') { f.props.selectedTagId = 'c'; const current = f.render(); current.buttons[0].ref(source); f.flush(); }
+    f.first.buttons[0].onFocus({ currentTarget: source }); const current = f.render(); f.flush();
+    expect(current.buttons[0].tabIndex).toBe(0); expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.onEdit).not.toHaveBeenCalled(); expect(f.props.spans).toEqual(before); expect(source.focus).not.toHaveBeenCalled(); expect(f.dom.activeElement).toBe(f.removed);
+  });
+  it.each(['spans refreshed', 'unmounted'])('retains focus refusal when the strip is %s', (change) => {
+    const f = fixture(), source = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() };
+    f.first.buttons[0].ref(source);
+    if (change === 'spans refreshed') { f.props.spans = structuredClone(f.props.spans); const current = f.render(); current.buttons[0].ref(source); f.flush(); }
+    else hooks.cleanups.forEach(cleanup => cleanup());
+    f.first.buttons[0].onFocus({ currentTarget: source }); const current = f.render(); f.flush();
+    expect(current.buttons[1].tabIndex).toBe(0); expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.onEdit).not.toHaveBeenCalled(); expect(source.focus).not.toHaveBeenCalled(); expect(f.dom.activeElement).toBe(f.removed);
+  });
+});

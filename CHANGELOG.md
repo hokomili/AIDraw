@@ -1,5 +1,7 @@
 # Changelog
 
+Animation-tag focus callbacks now require the exact connected button registered for that tag. Retired pages cannot replace the current keyboard tab stop or return browsing to an older page. Eight focus cases, ten pointer regressions and 84 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-focus-source).
+
 Animation-tag clicks now toggle the latest committed selection when the same button remains mounted after another interaction. Eight full-canvas selection cases, ten pointer regressions and 77 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-selection-state).
 
 Animation-tag click and double-click now require the exact connected button registered for that tag. Page-retired controls cannot change the selected range or open its editor; native and surviving same-page controls remain available. Ten full-canvas cases and 69 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-pointer-source).

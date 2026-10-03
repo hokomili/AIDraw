@@ -135,7 +135,7 @@ export function AnimationTagStrip({
         tabIndex={resolvedRovingTagId === span.tag.id ? 0 : -1}
         className={[selected ? 'is-active' : '', containsActiveFrame ? 'contains-active-frame' : ''].filter(Boolean).join(' ')}
         style={{ '--tag-color': span.tag.color } as CSSProperties}
-        onFocus={(event) => { if (isCurrent()) { focusedButton.current = event.currentTarget; setRovingTagId(span.tag.id); } }}
+        onFocus={(event) => { if (isTagButton(span.tag.id, event?.currentTarget)) { focusedButton.current = event.currentTarget; setRovingTagId(span.tag.id); } }}
         onBlur={(event) => { if (event.currentTarget.isConnected) { focusedButton.current = null; if (pendingFocus.current?.source === event.currentTarget) pendingFocus.current = undefined; } }}
         onKeyDown={(event) => handleKeyDown(event, span.tag.id)}
         onClick={(event) => { if (isTagButton(span.tag.id, event?.currentTarget)) { search.current = { query: '', at: 0 }; pendingFocus.current = undefined; onSelect(currentSelectedTagId.current === span.tag.id ? undefined : span.tag.id); } }}

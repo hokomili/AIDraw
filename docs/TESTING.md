@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Tag focus records two qualified browser failures and six controls at 6d0389a, plus three new source failures and four controls before runtime edits. All eight focus cases, ten unchanged pointer regressions and 84 source checks pass. Nineteen qualified inputs remain identical, with no failed-phase fixture/oracle repair; all 122 prior tag-focus assertions remain identical. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-focus-source).
+
 Tag selection records three qualified browser failures and five controls at f108713, plus three new source failures and five controls before runtime edits. All eight selection cases, ten unchanged pointer regressions and 77 source checks pass. Nineteen qualified inputs remain identical, with no failed-phase fixture/oracle repair; all 112 prior tag-focus assertions remain identical. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-selection-state).
 
 Tag-pointer ownership records four qualified browser failures and six controls at 9f25134, plus six new source failures and four controls before runtime edits. All ten final browser cases and 69 source checks pass. Fifteen qualified inputs remain identical, with no failed-phase fixture/oracle repair; all 102 original tag-focus assertions remain identical. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-pointer-source).
