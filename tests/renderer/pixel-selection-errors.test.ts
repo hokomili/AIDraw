@@ -29,7 +29,7 @@ describe('pixel selection failure reporting (production callbacks)', () => {
     // Observe the mock's promise independently so the predecessor's missing catch
     // is reported as missing user feedback, not a test-runner unhandled rejection.
     const observed = pending.catch(() => undefined); const action = vi.fn(() => pending); const notify = vi.fn();
-    const context: Record<string, unknown> = { [method]: action, notify };
+    const context: Record<string, unknown> = { active: true, [method]: action, notify };
     context.runSelectionCommand = callback('runSelectionCommand', context);
     if (route.startsWith('button:')) callback(route, context)(); else callback('onSelectionCommand', context)({ detail: route });
     expect(action).toHaveBeenCalledOnce(); expect(notify).not.toHaveBeenCalled();

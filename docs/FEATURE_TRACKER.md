@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused sprite/map workspace maintenance prevents retired selection-command listeners from routing edits or clearing current state. All 74 source cases pass, including 54 actual-effect lifetime cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-selection-listener-lifetime).
+
 Focused illustration keyboard evidence adapts its existing Cut/Paste/Delete fixtures to current listener lifetime and Escape ownership. All 32 affected source cases pass with unchanged expectations. Product runtime, feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-key-fixture-lifetime).
 
 Focused workspace keyboard maintenance prevents retired application listeners from routing selection/clipboard/inspector commands. All 304 source cases pass, including 48 actual-effect retirement/current controls. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-key-listener-lifetime).

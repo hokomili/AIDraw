@@ -1,5 +1,7 @@
 # Architecture
 
+Each PixelCanvas selection-command effect owns an active installation flag. Cleanup retires it before removing the listener, and callbacks check it before routing commands or changing local selection state. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-selection-listener-lifetime).
+
 Raw extracted application-key fixtures must supply the installation-local active binding; actual-effect setup supplies it lexically. The illustration clipboard/deletion fixtures now model that contract and unmodified Escape without changing runtime or action implementations. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-key-fixture-lifetime).
 
 The application key effect owns an installation-local active flag. Cleanup clears it before removing the listener and disposing clipboard/delete actions; the callback checks it before any key ownership or routing. All other App bytes and current command behavior remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-key-listener-lifetime).

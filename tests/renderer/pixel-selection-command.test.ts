@@ -29,7 +29,7 @@ function fixture(kind: 'finite' | 'infinite' | 'oversized' = 'finite') {
   const release = vi.fn(async () => undefined);
   const cancelGesture = vi.fn(() => cancelPixelGesture(() => { gestureEpochRef.current += 1; gestureContextRef.current = undefined; previewRef.current = []; }, [pending], release));
   const setSelection = vi.fn((value) => { selectionRef.current = value; }); const pauseFramePlayback = vi.fn(); const supersede = vi.fn(); const notify = vi.fn();
-  const context: Record<string, unknown> = { document: { id: 'document', revision: 0, activeAssetId: 'asset' }, sprite: kind === 'infinite' ? undefined : { id: 'asset', width: kind === 'oversized' ? 1001 : 3, height: kind === 'oversized' ? 1000 : 2 },
+  const context: Record<string, unknown> = { active: true, document: { id: 'document', revision: 0, activeAssetId: 'asset' }, sprite: kind === 'infinite' ? undefined : { id: 'asset', width: kind === 'oversized' ? 1001 : 3, height: kind === 'oversized' ? 1000 : 2 },
     tilemap: kind === 'infinite' ? { id: 'asset', infinite: true, width: 3, height: 2 } : undefined, activeFrameId: 'frame', selectedEntityId: 'layer', tool: 'pencil', selection: previous,
     selectionRef, gestureEpochRef, gestureContextRef, cancelGesture, pauseFramePlayback, frameActions: { supersede }, setSelection, lassoDraftRef: {}, setSelectionOffset: vi.fn(), setLassoPath: vi.fn(), notify,
   };
@@ -57,5 +57,49 @@ describe('new selection commands retire pending drawing intent', () => {
 
   it('gives toolbar Clear the same ownership over pending drawing', async () => {
     const f = fixture(); handler('toolbar-clear', f.context)(); await expectRetired(f); expect(f.selectionRef.current).toEqual([]);
+  });
+});
+
+type SelectionListenerScope = 'sprite' | 'finite-map' | 'infinite-map';
+function selectionListenerFixture() {
+  let expression = '';
+  const visit = (node: ts.Node) => { if (ts.isCallExpression(node) && node.expression.getText(parsed) === 'useEffect' && node.arguments[0]?.getText(parsed).includes("window.addEventListener('aidraw:pixel-selection-command'")) expression = node.arguments[0].getText(parsed); ts.forEachChild(node, visit); };
+  visit(parsed); if (!expression) throw new Error('Missing selection command effect');
+  const listeners = new Set<(event: unknown) => void>(), calls: unknown[][] = [];
+  const state = { selection: [{ x: 9, y: 9 }], offset: { x: 1, y: 1 } as { x: number; y: number } | undefined, lasso: [{ x: 2, y: 2 }], epoch: 4 }, draft = { current: { held: true } as unknown };
+  const data = () => structuredClone({ ...state, draft: draft.current });
+  const record = (name: string) => (...args: unknown[]) => { calls.push([name, ...args]); };
+  const install = (scope: SelectionListenerScope) => {
+    const setup = runInNewContext(`(() => { ${ts.transpileModule(`const setup = (${expression});`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return setup; })()`, {
+      sprite: scope === 'sprite' ? { width: 3, height: 2 } : undefined, tilemap: scope === 'sprite' ? undefined : { width: 3, height: 2, infinite: scope === 'infinite-map' },
+      beginSelectionAction: () => { calls.push(['begin']); state.epoch += 1; }, runSelectionCommand: (work: () => unknown) => { calls.push(['run']); return work(); },
+      copyLocalSelection: record('copy'), cutLocalSelection: record('cut'), pasteLocalSelection: record('paste'), deleteSelection: record('delete'), notify: record('notify'), lassoDraftRef: draft,
+      setSelection: (value: typeof state.selection) => { calls.push(['selection', value]); state.selection = value; },
+      setSelectionOffset: (value: typeof state.offset) => { calls.push(['offset', value]); state.offset = value; }, setLassoPath: (value: typeof state.lasso) => { calls.push(['lasso', value]); state.lasso = value; },
+      window: { addEventListener: (_name: string, listener: (event: unknown) => void) => listeners.add(listener), removeEventListener: (_name: string, listener: (event: unknown) => void) => listeners.delete(listener) },
+    }) as () => () => void;
+    const cleanup = setup(), saved = [...listeners].at(-1)!; return { cleanup, saved };
+  };
+  return { listeners, calls, state, draft, data, install, dispatch: (command: string) => { for (const listener of listeners) listener({ detail: command }); } };
+}
+const selectionListenerScenes = (['sprite', 'finite-map', 'infinite-map'] as const).flatMap(scope => (['copy', 'cut', 'paste', 'delete', 'clear', 'select-all'] as const).map(command => ({ scope, command })));
+describe('pixel installed selection listener lifetime', () => {
+  it.each(selectionListenerScenes.flatMap(scene => (['replacement', 'unmount'] as const).map(retirement => ({ ...scene, retirement }))))('retires $scope $command after $retirement', ({ scope, command, retirement }) => {
+    const f = selectionListenerFixture(), previous = f.install(scope); previous.cleanup(); const current = retirement === 'replacement' ? f.install(scope) : undefined, expected = f.data(); previous.saved({ detail: command });
+    expect(f.listeners.has(previous.saved)).toBe(false); expect(f.listeners.size).toBe(current ? 1 : 0); if (current) expect(f.listeners.has(current.saved)).toBe(true);
+    expect(f.calls).toEqual([]); expect(f.data()).toEqual(expected); current?.cleanup();
+  });
+  it.each(selectionListenerScenes)('keeps current $scope $command available after replacement', ({ scope, command }) => {
+    const f = selectionListenerFixture(), previous = f.install(scope); previous.cleanup(); const current = f.install(scope), expected = f.data(); f.dispatch(command);
+    expect(f.listeners.has(previous.saved)).toBe(false); expect(f.listeners.has(current.saved)).toBe(true); expect(f.listeners.size).toBe(1);
+    if (command === 'clear') {
+      expect(f.calls).toEqual([['begin'], ['selection', []], ['offset', undefined], ['lasso', []]]);
+      expect(f.data()).toEqual({ selection: [], offset: undefined, lasso: [], epoch: 5, draft: undefined });
+    } else if (command === 'select-all') {
+      const selected = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 1 }, { x: 2, y: 1 }];
+      expect(f.calls).toEqual(scope === 'infinite-map' ? [['begin'], ['notify', 'Select All is not finite on an infinite map; drag a bounded selection instead.', 'warning']] : [['begin'], ['selection', selected]]);
+      expect(f.data()).toEqual({ ...expected, epoch: 5, ...(scope === 'infinite-map' ? {} : { selection: selected }) });
+    } else { expect(f.calls).toEqual([['run'], [command]]); expect(f.data()).toEqual(expected); }
+    current.cleanup();
   });
 });

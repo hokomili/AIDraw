@@ -2535,7 +2535,9 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   useEffect(() => {
+    let active = true;
     const onSelectionCommand = (event: Event) => {
+      if (!active) return;
       const command = (event as CustomEvent<PixelSelectionCommand>).detail;
       if (command === 'clear' || command === 'select-all') beginSelectionAction();
       if (command === 'copy') void runSelectionCommand(() => copyLocalSelection());
@@ -2551,7 +2553,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       }
     };
     window.addEventListener('aidraw:pixel-selection-command', onSelectionCommand);
-    return () => window.removeEventListener('aidraw:pixel-selection-command', onSelectionCommand);
+    return () => { active = false; window.removeEventListener('aidraw:pixel-selection-command', onSelectionCommand); };
   });
 
   if (!asset) return <div className="empty-canvas">No pixel asset selected.</div>;

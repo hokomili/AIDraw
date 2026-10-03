@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Pixel selection listener lifetime qualifies 36 unwanted retired routes and 38 controls at 3c648db before runtime edits. All 74 final source cases pass; seven qualified inputs, all 26 old expectations and both prepared original fixtures remain unchanged. Two raw contexts declare active installation before qualification, with no failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-selection-listener-lifetime).
+
 Two raw illustration application-key fixtures initially fail all 32 cases at 26c600d with an undeclared active binding. Eight originals and that failed report are preserved. Two installation bindings and one unmodified-Escape input correction recheck only those 32 affected cases; all pass with all 66 expectations unchanged. The prior 304-case keyboard result is retained without repetition. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-key-fixture-lifetime).
 
 Application listener lifetime qualifies 32 unwanted retired callback traces and 272 controls at c8a0281 before runtime edits. All 304 final source cases pass; eleven qualified inputs, all 94 old expectations and the prepared original fixture prefix remain unchanged. Three active-installation context bindings are prepared before qualification, with no failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-key-listener-lifetime).
