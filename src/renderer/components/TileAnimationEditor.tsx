@@ -165,7 +165,7 @@ export function TileAnimationFrameManager({
     if (!moveFocus.current) return;
     const { button, list, toIndex, direction, before, after } = moveFocus.current;
     const ownsFocus = button.ownerDocument.activeElement === button || (!button.isConnected && button.ownerDocument.activeElement === button.ownerDocument.body);
-    if (!list.isConnected || !ownsFocus) { moveFocus.current = undefined; return; }
+    if (!button.ownerDocument.hasFocus() || !list.isConnected || !ownsFocus) { moveFocus.current = undefined; return; }
     if (!sameAnimation(animation, after)) {
       if (!sameAnimation(animation, before)) moveFocus.current = undefined;
       return;
@@ -225,7 +225,7 @@ export function TileAnimationFrameManager({
     const applied = await onChange(after, label);
     if (!request || !button || moveFocus.current !== request) return;
     const ownsFocus = button.ownerDocument.activeElement === button || (!button.isConnected && button.ownerDocument.activeElement === button.ownerDocument.body);
-    if (!applied || !mounted.current || !list?.isConnected || !ownsFocus
+    if (!applied || !button.ownerDocument.hasFocus() || !mounted.current || !list?.isConnected || !ownsFocus
       || (!sameAnimation(currentAnimation.current, animation) && !sameAnimation(currentAnimation.current, after))) { moveFocus.current = undefined; return; }
     request.confirmed = true;
     setPageStart(Math.floor(Math.max(0, request.toIndex) / MAX_VISIBLE_TILE_ANIMATION_FRAMES) * MAX_VISIBLE_TILE_ANIMATION_FRAMES);

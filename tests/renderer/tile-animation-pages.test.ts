@@ -26,7 +26,7 @@ function key(name: string) { return { key: name, nativeEvent: { isComposing: fal
 function dragEvent() { return { preventDefault: vi.fn(), dataTransfer: { effectAllowed: '', setData: vi.fn() } }; }
 
 function fixture(count = 130) {
-  const managerScope = scope(); const dom = { body: {}, activeElement: {} as unknown }; dom.activeElement = dom.body;
+  const managerScope = scope(); const dom = { body: {}, activeElement: {} as unknown, hasFocus: () => true }; dom.activeElement = dom.body;
   const nodes = new Map<number, any>(); let visible: number[] = []; let navigation = true;
   const add = { isConnected: true, ownerDocument: dom, focus: vi.fn(() => { dom.activeElement = add; }), scrollIntoView: vi.fn() };
   const list = { isConnected: true, querySelectorAll: () => visible.map((index) => nodes.get(index)) };

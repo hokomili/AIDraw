@@ -17,7 +17,7 @@ afterEach(() => { hooks.cleanups.forEach((cleanup) => cleanup()); hooks.values =
 function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)) return value.flatMap(descendants); return value?.props ? [value, ...descendants(value.props.children)] : []; }
 const settle = async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); };
 function fixture() {
-  const dom = { activeElement: {} as unknown }; const onChange = vi.fn();
+  const dom = { activeElement: {} as unknown, foreground: true, hasFocus: () => dom.foreground }; const onChange = vi.fn();
   const props: Parameters<typeof TileAnimationFrameManager>[0] = { tileId: 0, animation: [0, 1, 2, 3].map((tileId) => ({ tileId, durationMs: 100 })), tileCount: 4, preview: null, pending: false,
     canDropFrame: () => false, onDropFrame: vi.fn(), onDraggedFrameIndexChange: vi.fn(), onDropFrameIndexChange: vi.fn(), onChange };
   const node = () => { const value = { isConnected: true, disabled: false, focus: vi.fn(() => { dom.activeElement = value; }), scrollIntoView: vi.fn(), ownerDocument: dom }; return value; };
@@ -80,5 +80,27 @@ describe('confirmed tile-frame reorder focus', () => {
     if (condition === 'different order') f.props.animation = [...before].reverse();
     resolve(condition !== 'refused'); await settle(); f.render(); expect(f.cards[2].down.focus).not.toHaveBeenCalled();
     if (condition === 'different order') { f.props.animation = [before[0], before[2], before[1], before[3]]; f.render(); expect(f.cards[2].down.focus).not.toHaveBeenCalled(); }
+  });
+});
+
+describe('tile-frame reorder foreground ownership', () => {
+  for (const direction of ['up', 'down'] as const) it.each(['render first', 'reply first'] as const)(`retires background ${direction} completion with %s`, async order => {
+    const f = fixture(), from = direction === 'up' ? 2 : 1, to = direction === 'up' ? 1 : 2, before = [...f.props.animation], after = [before[0], before[2], before[1], before[3]]; let reply!: (value: boolean) => void;
+    f.onChange.mockImplementation(() => new Promise<boolean>(resolve => { reply = resolve; })); await f.click(from, direction); const source = f.cards[from][direction]; f.dom.foreground = false;
+    if (order === 'render first') { f.props.animation = after; f.render(); } reply(true); await settle(); f.props.animation = after; f.render();
+    expect(f.onChange).toHaveBeenCalledExactlyOnceWith(after, 'Reorder animated tile frames'); expect(f.props.animation).toEqual(after); expect(f.cards[to][direction].focus).not.toHaveBeenCalled(); expect(f.cards[to][direction].scrollIntoView).not.toHaveBeenCalled(); expect(f.dom.activeElement).toBe(source);
+    f.dom.foreground = true; f.props.pending = true; f.render(); f.props.pending = false; f.render(); expect(f.cards[to][direction].focus).not.toHaveBeenCalled(); expect(f.dom.activeElement).toBe(source);
+  });
+  it.each(['up', 'down'] as const)('retires %s focus when the matching order arrives in background after a foreground reply', async direction => {
+    const f = fixture(), from = direction === 'up' ? 2 : 1, to = direction === 'up' ? 1 : 2, before = [...f.props.animation], after = [before[0], before[2], before[1], before[3]];
+    f.onChange.mockReturnValue(true); await f.click(from, direction); const source = f.cards[from][direction]; expect(f.cards[to][direction].focus).not.toHaveBeenCalled();
+    f.dom.foreground = false; f.props.animation = after; f.render(); expect(f.cards[to][direction].focus).not.toHaveBeenCalled(); expect(f.cards[to][direction].scrollIntoView).not.toHaveBeenCalled(); expect(f.dom.activeElement).toBe(source);
+    f.dom.foreground = true; f.props.pending = true; f.render(); f.props.pending = false; f.render(); expect(f.cards[to][direction].focus).not.toHaveBeenCalled(); expect(f.dom.activeElement).toBe(source);
+  });
+  for (const direction of ['up', 'down'] as const) it.each(['render first', 'reply first'] as const)(`keeps foreground ${direction} completion available with %s`, async order => {
+    const f = fixture(), from = direction === 'up' ? 2 : 1, to = direction === 'up' ? 1 : 2, before = [...f.props.animation], after = [before[0], before[2], before[1], before[3]]; let reply!: (value: boolean) => void;
+    f.onChange.mockImplementation(() => new Promise<boolean>(resolve => { reply = resolve; })); await f.click(from, direction);
+    if (order === 'render first') { f.props.animation = after; f.render(); } reply(true); await settle(); f.props.animation = after; f.render();
+    expect(f.onChange).toHaveBeenCalledExactlyOnceWith(after, 'Reorder animated tile frames'); expect(f.props.animation).toEqual(after); expect(f.cards[to][direction].focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true }); expect(f.cards[to][direction].scrollIntoView).toHaveBeenCalledOnce(); expect(f.dom.activeElement).toBe(f.cards[to][direction]);
   });
 });

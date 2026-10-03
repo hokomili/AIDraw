@@ -1,5 +1,7 @@
 # Changelog
 
+Confirmed tile-animation edits now retire their focus follow-up while the editor document is in the background. The authored reorder still applies; returning later does not revive the old focus request. Foreground behavior remains available. Twenty-four controlled browser cases and 116 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-foreground-focus).
+
 Fixed renderer shortcuts now accept Shift only for Save As and the Shift+Z Redo alias. Unassigned shifted Open, clipboard, Select All and Y commands preserve the key and issue no action. Assigned inspector shortcuts remain available. All 208 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#application-shift-shortcuts).
 
 Tool shortcuts now retire their installed listener when mode, enabled tools or bindings change. Retained callbacks cannot select an old-mode or newly unavailable tool; current shortcuts and unchanged installations remain available. Fifteen browser cases and 180 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tool-key-listener-lifetime).
