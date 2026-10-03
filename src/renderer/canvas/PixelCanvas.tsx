@@ -548,6 +548,9 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const validAuthoringTileId = Number.isSafeInteger(authoringTileId) && authoringTileId >= 0 ? authoringTileId : undefined;
   const tileTransformPickerAvailable = terrainTileset?.type === 'tileset' && validAuthoringTileId !== undefined && tilesetHasLocalId(terrainTileset, validAuthoringTileId);
   const tileTransformPickerVisible = tileTransformPickerOpen && tileTransformPickerAvailable && tool !== 'terrain' && Boolean(tilemap);
+  const tileTransformFallbackRef = useRef<HTMLSelectElement>(null);
+  const registerTileTransformFallback = useCallback((element: HTMLSelectElement | null) => { tileTransformFallbackRef.current = element; }, []);
+  const tileTransformFocus = useRetiredInputFocus(JSON.stringify([document.id, tilemap?.id, tool, terrainTileset?.id]), tileTransformFallbackRef);
   const terrainSet = terrainTileset?.type === 'tileset' ? terrainTileset.wangSets.find((set) => set.id === terrainSetId) ?? terrainTileset.wangSets[0] : undefined;
   const terrainColor = terrainSet?.colors.find((color) => color.id === terrainColorId) ?? terrainSet?.colors[0];
   const terrainSourceId = terrainTileset?.type === 'tileset' && validAuthoringTileId !== undefined
@@ -2598,6 +2601,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           tilesets={authorableMapTileTilesets}
           tilesetId={currentMapTileTileset?.id}
           tileIdDraft={currentMapTileDraftValue}
+          tilesetRef={registerTileTransformFallback}
           onTilesetChange={(tilesetId) => {
             const next = authorableMapTileTilesets.find((entry) => entry.id === tilesetId);
             if (!next) return;
@@ -2614,7 +2618,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           }}
         />}
         {tool === 'tile-object' && tilemap && <>
-          <select key={JSON.stringify([document.id, tilemap.id])} aria-label="Tile object tileset" value={tileObjectTileset?.id ?? ''} onChange={(event) => { const tilesetId = event.target.value; setTileObjectTilesetChoice({ documentId: document.id, mapId: tilemap.id, tilesetId }); setTileObjectTileDraft(undefined); }} title="Exact attached atlas or image-collection tileset for the new tile object"><option value="" disabled>Attached tileset</option>{authorableTileObjectTilesets.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select>
+          <select ref={registerTileTransformFallback} key={JSON.stringify([document.id, tilemap.id])} aria-label="Tile object tileset" value={tileObjectTileset?.id ?? ''} onChange={(event) => { const tilesetId = event.target.value; setTileObjectTilesetChoice({ documentId: document.id, mapId: tilemap.id, tilesetId }); setTileObjectTileDraft(undefined); }} title="Exact attached atlas or image-collection tileset for the new tile object"><option value="" disabled>Attached tileset</option>{authorableTileObjectTilesets.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select>
           <label className="tile-object-tile-control"><span>Tile ID</span>{tileObjectTileset && isImageCollectionTileset(tileObjectTileset)
             ? <CollectionTileChoice key={JSON.stringify([document.id, tilemap.id, tileObjectTileset.id])} aria-label="Tile object local tile ID" availableTileIds={tileObjectCollectionIds} value={tileObjectTileDraftValue} onChange={(value) => { const update = selectScopedMapTileId({ documentId: document.id, mapId: tilemap.id, tilesetId: tileObjectTileset.id }, tileObjectTileset, value); setTileObjectTileDraft(update.draft); if (update.nextPixelIndex !== undefined) setPixelIndex(update.nextPixelIndex); }} />
             : <input key={JSON.stringify([document.id, tilemap.id, tileObjectTileset?.id])} aria-label="Tile object local tile ID" type="number" min={0} max={Math.max(0, (tileObjectTileset?.columns ?? 1) * (tileObjectTileset?.rows ?? 1) - 1)} step={1} value={tileObjectTileDraftValue} onChange={(event) => { if (!tileObjectTileset) return; const update = selectScopedMapTileId({ documentId: document.id, mapId: tilemap.id, tilesetId: tileObjectTileset.id }, tileObjectTileset, event.target.value); setTileObjectTileDraft(update.draft); if (update.nextPixelIndex !== undefined) setPixelIndex(update.nextPixelIndex); }} />}</label>
@@ -2664,6 +2668,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         value={activeTileTransforms}
         onChange={setTileTransforms}
         onClose={closeTileTransformPicker}
+        onControlFocus={tileTransformFocus.onFocus}
+        onControlBlur={tileTransformFocus.onBlur}
       />}
       {symmetrySettingsOpen && sprite && <SpriteSymmetrySettingsPanel
         key={JSON.stringify([document.id, sprite.id, sprite.width, sprite.height])}

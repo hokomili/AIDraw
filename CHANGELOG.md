@@ -1,5 +1,7 @@
 # Changelog
 
+Focus lost when an open tile-transform preview becomes unavailable now returns once to the current tileset selector in the same document/map/tool/tileset context. Outside, background, refresh and normal close ownership remain. Sixteen recovery cases, twelve availability regressions and 59 unique source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-retired-focus).
+
 The Transforms button now requires an existing local tile, and its expanded/active state follows actual picker visibility. Empty, out-of-range, negative and fractional IDs cannot activate an unavailable preview. Twelve availability cases, ten lifetime regressions and 40 existing source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-preview-availability).
 
 Tile-transform selection now checks the latest committed document/map/tileset/tile owner and current transform permissions. Older choices cannot change another owner or introduce newly disallowed flags. Ten scope cases, ten lifetime regressions and 36 source checks pass, including seven new cases. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-choice-scope).

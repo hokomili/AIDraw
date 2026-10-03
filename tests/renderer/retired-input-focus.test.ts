@@ -21,7 +21,7 @@ function fixture() {
   function Harness() { return useRetiredInputFocus(state.scope, fallback); }
   const render = () => { hooks.cursor = 0; const handlers = Harness(); hooks.effects.splice(0).forEach(effect => effect()); return handlers; };
   const initial = render(); dom.activeElement = source;
-  const event = { currentTarget: source as unknown as HTMLInputElement } as Parameters<typeof initial.onFocus>[0];
+  const event = { currentTarget: source as unknown as HTMLInputElement } as unknown as Parameters<typeof initial.onFocus>[0];
   initial.onFocus(event);
   const remove = () => { source.isConnected = false; dom.activeElement = dom.body; };
   return { dom, source, target, fallback, state, initial, event, render, remove };

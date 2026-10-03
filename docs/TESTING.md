@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Transform-preview focus records six renderer failures and ten controls at cd729db, plus seven new source bridge failures before edits. Sixteen final recovery cases, twelve unchanged availability regressions and 59 unique source checks pass. Nineteen qualified inputs remain identical; seventeen originals retain a synthetic event-cast correction with identical erased fixture JavaScript. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-retired-focus).
+
 Transform-preview availability records eight qualified atlas renderer failures and four controls at 47378cd. All twelve final cases, ten lifetime regressions and 40 existing source checks pass. Nineteen qualified inputs stay identical; twelve originals each preserve the partial range-index setup correction and production redundant-condition type correction. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-preview-availability).
 
 Tile-transform committed scope records four qualified browser failures and six controls at d19bf8b, plus five source failures and two new controls before edits. Ten final scope cases, ten unchanged lifetime regressions and all 36 source checks pass. Eighteen qualified inputs stay identical; twelve originals retain a zero-case tile-index setup correction. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-choice-scope).

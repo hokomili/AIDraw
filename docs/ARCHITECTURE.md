@@ -1,5 +1,7 @@
 # Architecture
 
+Transform choices and Close forward native focus/blur ownership to the existing retired-input hook; both map and tile-object contexts register their current native tileset selector as fallback. Hook type declarations now admit focused controls and select targets; generated helper JavaScript and its one-shot ownership policy remain identical. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-retired-focus).
+
 PixelCanvas derives transform-preview availability with the existing tilesetHasLocalId contract, disables its trigger when unavailable and derives expanded/active state from actual visibility. Stored open intent and valid-tile restoration retain the existing policy; canonical authoring admission and picker lifetime/scope guards remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-preview-availability).
 
 TileTransformPicker retains committed document/active-map/tileset/tile identity and current transformation capabilities in a layout-updated ref. Selection requires its existing live lifetime, exact committed owner and a currently permitted transform; same-owner valid refresh remains admitted without remounting or refocusing. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-choice-scope).

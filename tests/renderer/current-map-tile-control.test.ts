@@ -11,7 +11,7 @@ import {
 } from '@aidraw/core';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CurrentMapTileControl } from '../../src/renderer/components/CurrentMapTileControl';
 import {
   resolveCurrentMapTileDraftValue,
@@ -147,4 +147,12 @@ describe('Current map tile control', () => {
     expect(atlasCurrentTileChoice.nextPixelIndex).toBe(2);
     expect(atlasTileObjectChoice.nextPixelIndex).toBe(2);
   });
+});
+
+
+it('forwards the current native tileset reference without selecting or authoring', () => {
+  const f = fixture(), tilesetRef = vi.fn(), onTilesetChange = vi.fn(), onTileIdDraftChange = vi.fn();
+  const props = { document: f.document, map: f.map, tilesets: [f.atlas], tilesetId: f.atlas.id, tileIdDraft: '0', onTilesetChange, onTileIdDraftChange, tilesetRef };
+  const root = CurrentMapTileControl(props), select = root.props.children[0], source = {} as HTMLSelectElement; select.props.ref?.(source); select.props.ref?.(null);
+  expect(tilesetRef.mock.calls).toEqual([[source], [null]]); expect(onTilesetChange).not.toHaveBeenCalled(); expect(onTileIdDraftChange).not.toHaveBeenCalled();
 });

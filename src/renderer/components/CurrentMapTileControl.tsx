@@ -16,6 +16,7 @@ export interface CurrentMapTileControlProps {
   tileIdDraft: string;
   onTilesetChange: (tilesetId: string) => void;
   onTileIdDraftChange: (value: string) => void;
+  tilesetRef?: (element: HTMLSelectElement | null) => void;
 }
 
 export function CurrentMapTileControl({
@@ -26,6 +27,7 @@ export function CurrentMapTileControl({
   tileIdDraft,
   onTilesetChange,
   onTileIdDraftChange,
+  tilesetRef,
 }: CurrentMapTileControlProps) {
   const tileset = tilesets.find((entry) => entry.id === tilesetId);
   const collectionIds = tileset && isImageCollectionTileset(tileset)
@@ -53,6 +55,7 @@ export function CurrentMapTileControl({
 
   return <div className="current-map-tile-control" key={JSON.stringify([document.id, map.id])} role="group" aria-label="Current map tile">
     <select
+      ref={tilesetRef}
       aria-label="Current tile tileset"
       aria-describedby="current-map-tile-summary"
       value={tileset?.id ?? ''}

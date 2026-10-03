@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type FocusEventHandler, type ReactNode } from 'react';
 import { tilesetHasLocalId, type PixelDocument, type PixelSprite, type PixelTileset } from '@aidraw/core';
 import { Check, X } from 'lucide-react';
 import {
@@ -15,12 +15,14 @@ import { drawSpriteRegionThumbnail } from '../canvas/pixel-bitmap';
 
 const TILE_TRANSFORM_PREVIEW_SIDE = 32;
 
-export function TileTransformChoiceControl({ choice, active, disabled, preview, onSelect }: {
+export function TileTransformChoiceControl({ choice, active, disabled, preview, onSelect, onFocus, onBlur }: {
   choice: TileTransformChoice;
   active: boolean;
   disabled: boolean;
   preview?: ReactNode;
   onSelect: (value: TileTransformFlags) => void;
+  onFocus?: FocusEventHandler<HTMLButtonElement>;
+  onBlur?: FocusEventHandler<HTMLButtonElement>;
 }) {
   const visibleState = active
     ? disabled ? 'Selected · unavailable' : 'Selected'
@@ -32,6 +34,8 @@ export function TileTransformChoiceControl({ choice, active, disabled, preview, 
     type="button"
     className={[active ? 'is-active' : '', disabled ? 'is-disabled' : ''].filter(Boolean).join(' ')}
     disabled={disabled}
+    onFocus={onFocus}
+    onBlur={onBlur}
     aria-pressed={active}
     aria-label={`Use ${choice.label.toLocaleLowerCase()} tile transform. ${accessibleState}${active ? ' Currently selected.' : ''}`}
     title={`${choice.label} · ${accessibleState}`}
@@ -49,7 +53,7 @@ export function TileTransformChoiceControl({ choice, active, disabled, preview, 
   </button>;
 }
 
-function TransformSwatch({ palette, sprite, tileset, tileId, choice, active, disabled, onSelect }: {
+function TransformSwatch({ palette, sprite, tileset, tileId, choice, active, disabled, onSelect, onFocus, onBlur }: {
   palette: PixelDocument['palette'];
   sprite?: PixelSprite;
   tileset: PixelTileset;
@@ -58,6 +62,8 @@ function TransformSwatch({ palette, sprite, tileset, tileId, choice, active, dis
   active: boolean;
   disabled: boolean;
   onSelect: (value: TileTransformFlags) => void;
+  onFocus?: FocusEventHandler<HTMLButtonElement>;
+  onBlur?: FocusEventHandler<HTMLButtonElement>;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -101,11 +107,13 @@ function TransformSwatch({ palette, sprite, tileset, tileId, choice, active, dis
     active={active}
     disabled={disabled}
     onSelect={onSelect}
+    onFocus={onFocus}
+    onBlur={onBlur}
     preview={<span className="tile-transform-preview"><canvas ref={canvasRef} /></span>}
   />;
 }
 
-export function TileTransformPicker({ document, sprite, tileset, tileId, value, onChange: publishTransform, onClose }: {
+export function TileTransformPicker({ document, sprite, tileset, tileId, value, onChange: publishTransform, onClose, onControlFocus, onControlBlur }: {
   document: PixelDocument;
   sprite?: PixelSprite;
   tileset: PixelTileset;
@@ -113,6 +121,8 @@ export function TileTransformPicker({ document, sprite, tileset, tileId, value, 
   value: TileTransformFlags;
   onChange: (value: TileTransformFlags) => void;
   onClose: (source?: HTMLElement) => void;
+  onControlFocus?: FocusEventHandler<HTMLButtonElement>;
+  onControlBlur?: FocusEventHandler<HTMLButtonElement>;
 }) {
   const panelRef = useRef<HTMLElement>(null);
   const active = useRef(true);
@@ -143,7 +153,7 @@ export function TileTransformPicker({ document, sprite, tileset, tileId, value, 
   }}>
     <header>
       <span><strong>Tile transform</strong><small>Choose one exact session-local transform for tile ID {tileId}.</small></span>
-      <button type="button" className="tile-transform-close" aria-label="Close tile transform preview" onClick={(event) => close(event?.currentTarget)}><X /><span>Close</span></button>
+      <button type="button" className="tile-transform-close" aria-label="Close tile transform preview" onFocus={onControlFocus} onBlur={onControlBlur} onClick={(event) => close(event?.currentTarget)}><X /><span>Close</span></button>
     </header>
     <div className="tile-transform-review" aria-label="Current tile transform review">
       <div><small>Selected tile source</small><strong>{sprite ? sprite.name : 'Source unavailable'}</strong><span>Tile ID {tileId} · {sprite ? sourceSize : `nominal ${sourceSize}`}</span></div>
@@ -161,6 +171,8 @@ export function TileTransformPicker({ document, sprite, tileset, tileId, value, 
         active={choice.id === activeId}
         disabled={!tileTransformChoiceAllowed(choice, tileset.transformations)}
         onSelect={onChange}
+        onFocus={onControlFocus}
+        onBlur={onControlBlur}
       />)}
     </div>
     <footer><strong>Preview only</strong><span>Each nearest-neighbor sample aspect-fits the complete transformed footprint inside {TILE_TRANSFORM_PREVIEW_SIDE} × {TILE_TRANSFORM_PREVIEW_SIDE}px. Existing GIDs, source pixels, and canonical documents remain unchanged.</span></footer>

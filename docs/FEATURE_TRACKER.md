@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused transform-preview recovery corrects six removed-panel focus failures while retaining ten controls. Sixteen recovery cases, twelve availability regressions and 59 unique source checks pass, including seven new public focus/ref bridge cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-retired-focus).
+
 Focused transform-preview availability corrects eight unavailable-state failures while retaining four valid-tile controls. Twelve atlas availability cases, ten lifetime regressions and 40 existing source checks pass. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-preview-availability).
 
 Focused tile-transform selection corrects four owner/permission failures while retaining six controls. Ten scope cases, ten lifetime regressions and 36 source checks pass, including seven new cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-choice-scope).

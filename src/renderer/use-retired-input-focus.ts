@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, type FocusEvent, type RefObject } from 'react';
 
 /** Recover focus lost with an input only to a current control in its scope. */
-export function useRetiredInputFocus(scope: string, fallback: RefObject<HTMLButtonElement | HTMLInputElement | null>) {
-  const focused = useRef<{ scope: string; element: HTMLInputElement } | undefined>(undefined);
+export function useRetiredInputFocus(scope: string, fallback: RefObject<HTMLButtonElement | HTMLInputElement | HTMLSelectElement | null>) {
+  const focused = useRef<{ scope: string; element: HTMLElement } | undefined>(undefined);
   const currentScope = useRef(scope);
   useLayoutEffect(() => () => { focused.current = undefined; }, []);
   useLayoutEffect(() => {
@@ -18,11 +18,11 @@ export function useRetiredInputFocus(scope: string, fallback: RefObject<HTMLButt
     target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
   return {
-    onFocus: (event: FocusEvent<HTMLInputElement>) => {
+    onFocus: (event: FocusEvent<HTMLElement>) => {
       const element = event.currentTarget;
       if (scope === currentScope.current && element.isConnected && element.ownerDocument.activeElement === element) focused.current = { scope, element };
     },
-    onBlur: (event: FocusEvent<HTMLInputElement>) => {
+    onBlur: (event: FocusEvent<HTMLElement>) => {
       if (focused.current?.element === event.currentTarget && event.currentTarget.isConnected) focused.current = undefined;
     },
   };

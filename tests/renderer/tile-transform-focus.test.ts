@@ -4,7 +4,8 @@ import ts from 'typescript';
 import { focusPanelTriggerOnClose } from '../../src/renderer/disclosure-focus';
 import { createPixelDocument, createPixelTileset, type PixelSprite } from '@aidraw/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TileTransformPicker } from '../../src/renderer/components/TileTransformPicker';
+import { TileTransformChoiceControl, TileTransformPicker } from '../../src/renderer/components/TileTransformPicker';
+import { TILE_TRANSFORM_CHOICES } from '../../src/common/tile-transform-options';
 
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, effects: [] as (() => void | (() => void))[], cleanups: [] as (() => void)[] }));
 vi.mock('react', async (original) => ({ ...await original<typeof import('react')>(),
@@ -129,5 +130,19 @@ describe('tile transform committed choice scope', () => {
   it('admits an older same-owner choice still permitted by current capabilities', () => {
     const f = fixture(); f.flush(); const select = choice(f.root); f.props.tileset = { ...f.props.tileset, transformations: { hFlip: true, vFlip: false, rotate: false } }; f.render(); f.flush(); select({ ...flags });
     expect(f.onChange).toHaveBeenCalledExactlyOnceWith(flags); expect(f.onClose).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('tile transform focus recovery bindings', () => {
+  it.each(['onFocus', 'onBlur'])('forwards native choice %s with the exact event', kind => {
+    const props = { choice: TILE_TRANSFORM_CHOICES[1]!, active: false, disabled: false, onSelect: vi.fn(), onFocus: vi.fn(), onBlur: vi.fn() }, event = { currentTarget: {} };
+    const button = TileTransformChoiceControl(props); button.props[kind]?.(event);
+    expect(props[kind as 'onFocus' | 'onBlur']).toHaveBeenCalledExactlyOnceWith(event); expect(props.onSelect).not.toHaveBeenCalled();
+  });
+  it.each([{ target: 'choice', kind: 'onFocus' }, { target: 'choice', kind: 'onBlur' }, { target: 'close', kind: 'onFocus' }, { target: 'close', kind: 'onBlur' }])('forwards $target $kind to the current recovery owner', ({ target, kind }) => {
+    const f = fixture(), onControlFocus = vi.fn(), onControlBlur = vi.fn(); Object.assign(f.props, { onControlFocus, onControlBlur }); const root = f.render();
+    const props = target === 'choice' ? root.children[3].props.children[0].props : root.children[0].props.children[1].props, event = { currentTarget: {} }; props[kind]?.(event);
+    expect(kind === 'onFocus' ? onControlFocus : onControlBlur).toHaveBeenCalledExactlyOnceWith(event); expect(f.onChange).not.toHaveBeenCalled(); expect(f.onClose).not.toHaveBeenCalled();
   });
 });
