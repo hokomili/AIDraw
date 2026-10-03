@@ -705,7 +705,7 @@ type PreferenceFeedbackFamily = typeof preferenceFeedbackFamilies[number];
 type PreferenceFeedbackReply = { saved: true; preferences: unknown } | { saved: false; message: string };
 function preferenceFeedbackFixture(family: PreferenceFeedbackFamily) {
   const document = createPixelDocument('project', 'Preference artwork'), response = applyFeedbackDeferred<PreferenceFeedbackReply>(), responses = [response], timer = vi.fn(), applyTransaction = vi.fn();
-  const bridge = vi.fn<(value: unknown) => Promise<PreferenceFeedbackReply>>(() => { const current = bridge.mock.calls.length === 1 ? response : applyFeedbackDeferred<PreferenceFeedbackReply>(); if (current !== response) responses.push(current); return current.promise; });
+  const bridge = vi.fn<(value: unknown) => Promise<PreferenceFeedbackReply>>((): Promise<PreferenceFeedbackReply> => { const current = bridge.mock.calls.length === 1 ? response : applyFeedbackDeferred<PreferenceFeedbackReply>(); if (current !== response) responses.push(current); return current.promise; });
   const otherBridge = vi.fn((value: unknown) => Promise.resolve({ saved: true, preferences: value }));
   const api = Object.fromEntries(preferenceFeedbackFamilies.map(entry => [entry.method, entry.method === family.method ? bridge : otherBridge]));
   Object.assign(api, { applyTransaction, bootstrap: vi.fn(async () => ({ ...bootstrapSnapshot(2, document), [family.key]: structuredClone(family.next) })), onEvent: vi.fn(() => vi.fn()) });

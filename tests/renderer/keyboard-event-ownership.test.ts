@@ -26,7 +26,7 @@ function fixture(route: typeof routes[number], pendingCanvasAction = true) {
   let name = 'onKeyDown'; let marker = ''; let path = 'App.tsx'; let key = 'Escape';
   if (route === 'application') { name = 'onKey'; marker = 'aidraw:pixel-selection-command'; key = 'z'; Object.assign(context, { useEditorStore: { getState: () => ({ snapshot: { activeDocument: { kind: 'illustration' } }, undo: action }) }, shortcutActionForEvent: () => undefined, clipboardActions: { cancel: vi.fn() }, deleteActions: { cancel: vi.fn() } }); }
   if (route === 'tool') { name = 'onKey'; marker = 'enabledTools.find'; key = 'b'; Object.assign(context, { active: true, enabledTools: [{ id: 'brush' }], shortcutPreferences: {}, mode: 'illustration', shortcutActionForEvent: () => ({ kind: 'tool', toolId: 'brush' }), setFocusedToolId: vi.fn(), setTool: action }); }
-  if (route === 'help') { name = 'onShortcutHelp'; marker = 'setShortcutReferenceOpen'; key = 'F1'; Object.assign(context, { shortcutHelpRequested, setShortcutReferenceOpen: action }); }
+  if (route === 'help') { name = 'onShortcutHelp'; marker = 'setShortcutReferenceOpen'; key = 'F1'; Object.assign(context, { useEditorStore: { getState: () => ({ loading: false, snapshot: { activeDocument: { kind: 'illustration' } } }) }, shortcutHelpRequested, setShortcutReferenceOpen: action }); }
   if (route === 'new') { marker = 'setCreating'; key = 'n'; Object.assign(context, { setShowAll: vi.fn(), setCreating: action }); }
   if (route === 'documents') { marker = 'allTabsButtonRef'; Object.assign(context, { setShowAll: action, allTabsMenuRef: { current: { contains: () => true } }, allTabsButtonRef: { current: { focus: vi.fn() } } }); }
   if (route === 'export') { marker = 'exportButtonRef'; const exportOpening = {}; Object.assign(context, { exportOpening, exportOpeningRef: { current: exportOpening }, exportWrapRef: { current: { contains: () => true } }, setExportOpening: action, exportButtonRef: { current: { focus: vi.fn() } } }); }
@@ -320,7 +320,7 @@ function helpListenerFixture() {
   class Element { isContentEditable = false; } class Input extends Element {} class TextArea extends Element {} class Select extends Element {}
   const listeners = new Set<(event: HelpInput) => void>(), calls: unknown[][] = [], state = { previous: false, current: false }; let modal = false, queries = 0;
   const install = (owner: keyof typeof state) => {
-    const setup = runInNewContext(compiledHelpEffect, { shortcutHelpRequested, setShortcutReferenceOpen: (open: boolean) => { calls.push([owner, open]); state[owner] = open; },
+    const setup = runInNewContext(compiledHelpEffect, { useEditorStore: { getState: () => ({ loading: false, snapshot: { activeDocument: { kind: 'illustration' } } }) }, shortcutHelpRequested, setShortcutReferenceOpen: (open: boolean) => { calls.push([owner, open]); state[owner] = open; },
       HTMLInputElement: Input, HTMLTextAreaElement: TextArea, HTMLSelectElement: Select, HTMLElement: Element,
       document: { querySelector: () => { queries += 1; return modal ? {} : null; } },
       window: { addEventListener: (_kind: string, callback: (event: HelpInput) => void) => listeners.add(callback), removeEventListener: (_kind: string, callback: (event: HelpInput) => void) => listeners.delete(callback) },

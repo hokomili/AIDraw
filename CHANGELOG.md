@@ -1,5 +1,7 @@
 # Changelog
 
+Application and shortcut-help keys now stay unclaimed while AIDraw shows its loading or workspace-unavailable screen. Save/Open/history, selection/clipboard, inspector and help routes resume on their existing listeners when bootstrap or explicit recovery supplies a ready workspace. [Focused source evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#application-keyboard-readiness) records 180 passing checks and the preserved preference-mock type correction; native keyboard and release acceptance remain separate.
+
 Preference-save warnings now stay with the current settings request: a delayed failure for an older onion, dither, symmetry, workspace-layout or shortcut value cannot replace current feedback after a later save, retry, value return or bootstrap hydration. Current global-setting failures still warn across document changes and independent settings changes. [Focused source evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#store-preference-feedback-ownership) retains 84 passing identities, four earlier persistence controls and the preserved lint correction; native persistence and release acceptance remain separate.
 
 Delayed Undo/Redo feedback now stays with the document visit that initiated the request. Departures and returns preserve the current toast; current uncertainty, confirmed replies and delivered history snapshots retain their behavior. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#store-history-feedback-ownership).

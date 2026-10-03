@@ -7044,6 +7044,8 @@ export function App() {
     const onShortcutHelp = (event: KeyboardEvent) => {
       if (!active || event.defaultPrevented || event.isComposing) return;
       if (!shortcutHelpRequested(event)) return;
+      const state = useEditorStore.getState();
+      if (state.loading || state.initializationError || !state.snapshot?.activeDocument) return;
       if (event.key !== "F1" && (
         event.target instanceof HTMLInputElement ||
         event.target instanceof HTMLTextAreaElement ||
@@ -7095,6 +7097,7 @@ export function App() {
       )
         return;
       const shortcutState = useEditorStore.getState();
+      if (shortcutState.loading || shortcutState.initializationError || !shortcutState.snapshot?.activeDocument) return;
       const shortcutMode = shortcutState.snapshot?.activeDocument?.kind ?? "illustration";
       if (shortcutActionForEvent(shortcutState.shortcutPreferences, event, shortcutMode, "application")?.id === "toggle-inspector") {
         event.preventDefault();
