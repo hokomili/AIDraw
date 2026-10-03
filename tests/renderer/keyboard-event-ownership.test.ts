@@ -28,8 +28,8 @@ function fixture(route: typeof routes[number]) {
   if (route === 'new') { marker = 'setCreating'; key = 'n'; Object.assign(context, { setShowAll: vi.fn(), setCreating: action }); }
   if (route === 'documents') { marker = 'allTabsButtonRef'; Object.assign(context, { setShowAll: action, allTabsMenuRef: { current: { contains: () => true } }, allTabsButtonRef: { current: { focus: vi.fn() } } }); }
   if (route === 'export') { marker = 'exportButtonRef'; const exportOpening = {}; Object.assign(context, { exportOpening, exportOpeningRef: { current: exportOpening }, exportWrapRef: { current: { contains: () => true } }, setExportOpening: action, exportButtonRef: { current: { focus: vi.fn() } } }); }
-  if (route === 'new-dialog') { marker = 'onClose'; Object.assign(context, { surfaceRef: { current: {} }, onClose: action }); }
-  if (route === 'editor-dialog') { path = 'components/EditorDialog.tsx'; marker = 'onClose'; Object.assign(context, { onClose: action }); }
+  if (route === 'new-dialog') { marker = 'onClose'; Object.assign(context, { active: true, surfaceRef: { current: {} }, onClose: action }); }
+  if (route === 'editor-dialog') { path = 'components/EditorDialog.tsx'; marker = 'onClose'; Object.assign(context, { active: true, onClose: action }); }
   if (route === 'pixel-canvas') { path = 'canvas/PixelCanvas.tsx'; name = 'onCanvasKeyDown'; marker = 'cancelGesture'; Object.assign(context, { startRef: { current: {} }, cancelGesture: action }); }
   if (route === 'illustration-canvas') { path = 'canvas/IllustrationCanvas.tsx'; name = 'onCanvasKeyDown'; marker = 'setPathPoints'; Object.assign(context, { pathPointsRef: { current: [{}] }, setPathPoints: action }); }
   const target = {}; const base = { key, ctrlKey: route === 'application' || route === 'new', altKey: false, metaKey: false, shiftKey: false, target, currentTarget: target, preventDefault: vi.fn(), stopPropagation: vi.fn(), stopImmediatePropagation: vi.fn(), defaultPrevented: false, isComposing: false };

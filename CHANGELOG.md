@@ -1,5 +1,7 @@
 # Changelog
 
+The shared keyboard ownership test fixture now supplies the installed lifetime binding for creation and editor dialog callbacks. All twenty existing ownership cases pass with their assertions preserved. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#dialog-keyboard-fixture-binding).
+
 Creation and sprite-sheet dialogs now retire each installed keyboard listener during cleanup. Retained Escape/Tab callbacks cannot close the current draft, move focus or claim keys; current native controls keep their behavior. Twenty-four browser cases and 30 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#modal-shell-key-listener-lifetime).
 
 Creation and sprite-sheet dialogs now set opening focus once for the mounted modal surface. Parent refreshes preserve later body, workspace-control or dialog focus. Twelve actual TopBar cases and 24 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#modal-shell-opening-focus).
