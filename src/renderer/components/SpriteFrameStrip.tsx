@@ -118,7 +118,7 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
         aria-keyshortcuts="ArrowLeft ArrowRight Home End F2"
         tabIndex={id === selectedId ? 0 : -1}
         className={id === selectedId ? 'is-active' : ''}
-        onFocus={(event) => { focusedButton.current = event.currentTarget; }}
+        onFocus={(event) => { if (isFrameButton(id, event?.currentTarget)) focusedButton.current = event.currentTarget; }}
         onBlur={(event) => { if (event.currentTarget.isConnected) { focusedButton.current = null; if (pendingFocus.current?.source === event.currentTarget) pendingFocus.current = undefined; } }}
         onKeyDown={(event) => navigate(event, id)}
         onClick={(event) => { if (isFrameButton(id, event?.currentTarget)) select(id); }}

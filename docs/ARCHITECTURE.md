@@ -1,5 +1,7 @@
 # Architecture
 
+SpriteFrameStrip applies its existing lifetime, committed sprite and exact mounted-button checks before recording a focused frame. Recovery after removal still follows a legitimately focused registered source, preserving newer controls and deliberately released focus. Selection, properties editing and keyboard routes retain their existing behavior. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-focus-source).
+
 AnimationTagStrip applies its existing exact mounted-button admission to focus before recording the focused source or changing its roving tag. Current and surviving registered buttons remain eligible under the committed spans/lifetime guard. Selection, editing and focus recovery retain their existing routes. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-focus-source).
 
 AnimationTagStrip keeps the selected tag ID in a committed layout ref beside its spans ref. Pointer selection reads that current ID after the existing lifetime, spans and exact mounted-button checks. Rendered selection labels and the parent selection/edit routes remain controlled by their existing props. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-selection-state).

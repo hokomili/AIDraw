@@ -1,5 +1,7 @@
 # Changelog
 
+Sprite-frame focus callbacks now require the current sprite and exact connected registered button. Retired controls cannot make a later sprite refresh reclaim deliberately released focus. Ten focus cases, ten pointer regressions and 70 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-focus-source).
+
 Animation-tag focus callbacks now require the exact connected button registered for that tag. Retired pages cannot replace the current keyboard tab stop or return browsing to an older page. Eight focus cases, ten pointer regressions and 84 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-focus-source).
 
 Animation-tag clicks now toggle the latest committed selection when the same button remains mounted after another interaction. Eight full-canvas selection cases, ten pointer regressions and 77 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-selection-state).

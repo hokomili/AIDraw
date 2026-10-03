@@ -173,7 +173,7 @@ describe('sprite frame strip source interactions', () => {
     const props = fixture(); const first = render(props);
     const body = {}; const otherControl = {}; const dom = { body, activeElement: body, hasFocus: () => true };
     vi.stubGlobal('document', dom);
-    const removed = { isConnected: true }; first.frames[1].onFocus({ currentTarget: removed });
+    const removed = { isConnected: true }; first.frames[1].ref?.(removed); first.frames[1].onFocus({ currentTarget: removed });
     removed.isConnected = false;
     props.sprite.frameIds = ['a', 'c']; props.activeFrameId = 'c';
     const next = render(props); const replacement = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() };
@@ -197,7 +197,7 @@ describe('sprite frame strip source interactions', () => {
   });
   it('retires recovery before another control later releases focus', () => {
     const props = fixture(); const first = render(props); const body = {}; const dom = { body, activeElement: {}, hasFocus: () => true }; vi.stubGlobal('document', dom);
-    const removed = { isConnected: true }; first.frames[1].onFocus({ currentTarget: removed }); removed.isConnected = false;
+    const removed = { isConnected: true }; first.frames[1].ref?.(removed); first.frames[1].onFocus({ currentTarget: removed }); removed.isConnected = false;
     props.sprite.frameIds = ['a', 'c']; props.activeFrameId = 'c'; const next = render(props);
     const replacement = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; next.frames[1].ref?.(replacement); hooks.effects.forEach((effect) => effect());
     dom.activeElement = body; props.sprite.frameIds = [...props.sprite.frameIds]; render(props); hooks.effects.forEach((effect) => effect()); expect(replacement.focus).not.toHaveBeenCalled();
@@ -319,5 +319,29 @@ describe('frame pointer exact mounted source', () => {
     if (lifetime === 'surviving') { props.activeFrameId = 'c'; const current = render(props); current.frames[0].ref?.(source); hooks.effects.forEach(effect => effect()); }
     view.frames[0][delivery as 'onClick' | 'onDoubleClick']({ currentTarget: source, target: source });
     expect(delivery === 'onClick' ? props.onSelect : props.onEditProperties).toHaveBeenCalledExactlyOnceWith('a'); expect(delivery === 'onClick' ? props.onEditProperties : props.onSelect).not.toHaveBeenCalled(); expect(props.onAdd).not.toHaveBeenCalled(); expect(props.sprite).toEqual(before); expect(source.focus).not.toHaveBeenCalled();
+  });
+});
+
+describe('frame focus exact mounted source', () => {
+  it.each(['disconnected', 'replaced', 'unregistered', 'sprite refreshed'])('refuses recovery from a %s frame focus callback', (condition) => {
+    const props = fixture(), before = structuredClone(props.sprite), body = {}, dom = { body, activeElement: body, hasFocus: () => true }; vi.stubGlobal('document', dom);
+    const view = render(props), source = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }, target = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() };
+    view.frames[0].ref?.(source); view.frames[1].ref?.(target); hooks.effects.forEach(effect => effect());
+    if (condition === 'disconnected') source.isConnected = false;
+    else if (condition === 'replaced') view.frames[0].ref?.({ isConnected: true });
+    else if (condition === 'unregistered') view.frames[0].ref?.(null);
+    else { props.sprite = structuredClone(props.sprite); const current = render(props); current.frames[0].ref?.(source); current.frames[1].ref?.(target); hooks.effects.forEach(effect => effect()); }
+    view.frames[0].onFocus({ currentTarget: source }); source.isConnected = false;
+    props.sprite = structuredClone(props.sprite); const current = render(props); current.frames[1].ref?.(target); hooks.effects.forEach(effect => effect());
+    expect(target.focus).not.toHaveBeenCalled(); expect(props.onSelect).not.toHaveBeenCalled(); expect(props.onEditProperties).not.toHaveBeenCalled(); expect(props.onAdd).not.toHaveBeenCalled(); expect(props.sprite).toEqual(before); expect(props.activeFrameId).toBe('b'); expect(dom.activeElement).toBe(body);
+  });
+  it.each(['current', 'surviving'])('recovers after the exact %s focused frame is retired', (lifetime) => {
+    const props = fixture(), before = structuredClone(props.sprite), body = {}, dom = { body, activeElement: body as unknown, hasFocus: () => true }; vi.stubGlobal('document', dom);
+    const view = render(props), source = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }, target = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() };
+    view.frames[0].ref?.(source); hooks.effects.forEach(effect => effect());
+    if (lifetime === 'surviving') { props.activeFrameId = 'c'; const current = render(props); current.frames[0].ref?.(source); hooks.effects.forEach(effect => effect()); }
+    dom.activeElement = source; view.frames[0].onFocus({ currentTarget: source }); source.isConnected = false; dom.activeElement = body;
+    props.sprite = structuredClone(props.sprite); const current = render(props); current.frames[lifetime === 'surviving' ? 2 : 1].ref?.(target); hooks.effects.forEach(effect => effect());
+    expect(target.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true }); expect(props.onSelect).not.toHaveBeenCalled(); expect(props.onEditProperties).not.toHaveBeenCalled(); expect(props.onAdd).not.toHaveBeenCalled(); expect(props.sprite).toEqual(before); expect(props.activeFrameId).toBe(lifetime === 'surviving' ? 'c' : 'b');
   });
 });

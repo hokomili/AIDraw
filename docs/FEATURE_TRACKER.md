@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused frame maintenance corrects two retired-focus recovery failures after paging and sprite refresh. Ten full PixelCanvas focus cases, ten unchanged pointer regressions and 70 source checks pass, including six new cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-focus-source).
+
 Focused tag-browsing maintenance corrects two retained-focus failures after paging. Eight full PixelCanvas focus cases, ten unchanged pointer regressions and 84 source checks pass, including seven new cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-focus-source).
 
 Focused tag-selection maintenance corrects three retained-callback failures after selection changes. Eight full PixelCanvas selection cases, ten unchanged pointer regressions and 77 source checks pass, including eight new cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-selection-state).
