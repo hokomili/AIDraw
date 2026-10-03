@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused modal maintenance refuses retired keyboard callbacks across sprite creation and sheet import from pixel/illustration documents. Twenty-four browser cases and 30 source checks pass, including six new source cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#modal-shell-key-listener-lifetime).
+
 Focused modal maintenance corrects eight opening-focus jumps after parent refresh, across sprite creation and sheet import from pixel/illustration documents. Twelve browser cases and 24 source checks pass, including three new cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#modal-shell-opening-focus).
 
 Focused dialog keyboard maintenance corrects four retired-listener failures after draft editing or unmount. Eight full PixelCanvas tag-editor cases and 51 source checks pass, including seven new cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#dialog-key-listener-lifetime).

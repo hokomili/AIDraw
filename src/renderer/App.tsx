@@ -366,10 +366,11 @@ function ModalShell({
   }, [surfaceRef]);
 
   useEffect(() => {
+    let active = true;
     const focusableSelector = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
     const focusableElements = () => [...(surfaceRef.current?.querySelectorAll<HTMLElement>(focusableSelector) ?? [])].filter((element) => element.offsetParent !== null);
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (!active || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
       if (!surfaceRef.current) return;
       if (event.key === "Escape" && !event.shiftKey) {
         event.preventDefault(); event.stopPropagation();
@@ -394,6 +395,7 @@ function ModalShell({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
+      active = false;
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [onClose]);

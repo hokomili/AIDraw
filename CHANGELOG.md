@@ -1,5 +1,7 @@
 # Changelog
 
+Creation and sprite-sheet dialogs now retire each installed keyboard listener during cleanup. Retained Escape/Tab callbacks cannot close the current draft, move focus or claim keys; current native controls keep their behavior. Twenty-four browser cases and 30 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#modal-shell-key-listener-lifetime).
+
 Creation and sprite-sheet dialogs now set opening focus once for the mounted modal surface. Parent refreshes preserve later body, workspace-control or dialog focus. Twelve actual TopBar cases and 24 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#modal-shell-opening-focus).
 
 Editor dialogs now retire each keyboard listener during cleanup. Replaced or unmounted listeners cannot close an edited draft, move focus or claim Escape/Tab; current native keys keep their behavior. Eight dialog cases and 51 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#dialog-key-listener-lifetime).

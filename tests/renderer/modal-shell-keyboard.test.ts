@@ -13,9 +13,11 @@ function fixture(position: 'first' | 'middle' | 'last' | 'outside' | 'empty' = '
   const document = { activeElement: position === 'outside' || position === 'empty' ? {} : controls[{ first: 0, middle: 1, last: 2 }[position]] };
   const surface = { querySelectorAll: () => position === 'empty' ? [] : controls, contains: (value: unknown) => controls.includes(value as typeof first), focus: vi.fn() };
   const listeners = new Map<string, (event: any) => void>(); const cancelAnimationFrame = vi.fn(); const onClose = vi.fn();
-  const environment = { document, surfaceRef: { current: surface }, onClose, window: { requestAnimationFrame: () => 1, cancelAnimationFrame, addEventListener: (key: string, listener: (event: any) => void) => listeners.set(key, listener), removeEventListener: (key: string) => listeners.delete(key) } };
+  const environment = { document, surfaceRef: { current: surface }, onClose, window: { requestAnimationFrame: () => 1, cancelAnimationFrame, addEventListener: (key: string, listener: (event: any) => void) => listeners.set(key, listener), removeEventListener: (key: string, listener: (event: any) => void) => { if (listeners.get(key) === listener) listeners.delete(key); } } };
   const cleanups = compiled.map(code => runInNewContext(code, environment)()); const cleanup = () => { for (const dispose of cleanups) dispose(); };
-  return { key: (value: any) => listeners.get('keydown')?.(value), first, last, controls, surface, onClose, cleanup, cancelAnimationFrame };
+  const retainedKey = listeners.get('keydown')!;
+  const replaceKeyboard = (nextOnClose: () => void) => { cleanups.at(-1)!(); return runInNewContext(compiled.at(-1)!, { ...environment, onClose: nextOnClose })() as () => void; };
+  return { key: (value: any) => listeners.get('keydown')?.(value), retainedKey, replaceKeyboard, first, last, controls, surface, onClose, cleanup, cancelAnimationFrame };
 }
 describe('creation and sprite-sheet modal keyboard ownership', () => {
   it.each(['ctrlKey', 'metaKey', 'altKey', 'shiftKey'])('preserves %s Escape', (flag) => {
@@ -73,5 +75,28 @@ describe('modal shell opening focus lifetime', () => {
     render(vi.fn()); flush(); expect(controls[0].focus).toHaveBeenCalledOnce(); controls.forEach(control => control.focus.mockClear());
     const later = position === 'body' ? body : position === 'outside' ? outside : controls[1]; document.activeElement = later; render(vi.fn()); flush();
     expect(document.activeElement).toBe(later); controls.forEach(control => expect(control.focus).not.toHaveBeenCalled()); installed.forEach(effect => effect.cleanup());
+  });
+});
+
+
+describe('modal shell installed keyboard listener lifetime', () => {
+  it.each([
+    ['Escape', true], ['Tab', true], ['ShiftTab', true],
+    ['Escape', false], ['Tab', false], ['ShiftTab', false],
+  ] as const)('handles %s only through the current listener (retained=%s)', (key, retained) => {
+    const f = fixture(key === 'ShiftTab' ? 'first' : 'last'), nextOnClose = vi.fn(), retireCurrent = f.replaceKeyboard(nextOnClose);
+    const input = event(key === 'ShiftTab' ? 'Tab' : key, { shiftKey: key === 'ShiftTab' });
+    if (retained) {
+      f.retainedKey(input);
+      expect(input.preventDefault).not.toHaveBeenCalled(); expect(input.stopPropagation).not.toHaveBeenCalled();
+      expect(f.onClose).not.toHaveBeenCalled(); expect(nextOnClose).not.toHaveBeenCalled();
+      f.controls.forEach(control => expect(control.focus).not.toHaveBeenCalled()); expect(f.surface.focus).not.toHaveBeenCalled();
+    } else {
+      f.key(input);
+      expect(input.preventDefault).toHaveBeenCalledOnce(); expect(input.stopPropagation).toHaveBeenCalledOnce(); expect(f.onClose).not.toHaveBeenCalled();
+      if (key === 'Escape') expect(nextOnClose).toHaveBeenCalledOnce();
+      else { expect(nextOnClose).not.toHaveBeenCalled(); expect(key === 'ShiftTab' ? f.last.focus : f.first.focus).toHaveBeenCalledOnce(); }
+    }
+    retireCurrent(); f.cleanup();
   });
 });

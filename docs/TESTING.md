@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Modal keyboard lifetime records twelve qualified browser failures and twelve controls at 8c1211d, plus three new source failures and three controls before runtime edits. All 24 browser cases and 30 source checks pass. Thirteen qualified inputs and all 22 prior assertions remain identical, with no fixture/oracle repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#modal-shell-key-listener-lifetime).
+
 Modal opening focus records eight qualified browser failures and four controls at cb4bdef, plus two new source failures and one control before runtime edits. All twelve browser cases and 24 source checks pass. Twelve qualified inputs remain identical; all 19 prior assertions remain identical. Thirty-one originals preserve the fixture-export lint phase, with identical function bodies and emitted JavaScript apart from that export. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#modal-shell-opening-focus).
 
 Dialog listener lifetime records four qualified browser failures and four controls at 435042a, plus four new source failures and three controls before runtime edits. All eight browser cases and 51 source checks pass. Seventeen qualified inputs remain identical, with no failed-phase fixture/oracle repair; all 28 prior editor-dialog expect statements and the original test prefix remain identical. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#dialog-key-listener-lifetime).
