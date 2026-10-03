@@ -15,12 +15,12 @@ function fixture() {
   const props: PaletteControlsProps = { palette: [{ id: 'zero', name: 'Transparent', color: '#00000000' }, { id: 'red', name: 'Red', color: '#ff0000' }, { id: 'blue', name: 'Blue', color: '#0000ff' }], selectedIndex: 2, importMode: 'replace-slots', replacementIndex: 1, selectedUsage: 0, hasCustomOverride: false, onSelect, onImportModeChange: noop, onImport: noop, onExportJson: noop, onExportGpl: noop, onColorChange: noop, onPrevious: noop, onNext: noop, onMoveEarlier: noop, onMoveLater: noop, onAdd: noop, onDeleteUnused: noop, onReplacementChange: noop, onReplaceAndDelete: noop };
   const replacement = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() };
   const grid = { querySelector: vi.fn(() => replacement) };
-  let remapView: any;
-  const render = () => { hooks.cursor = 0; hooks.effects = []; const elements = descendants(PaletteControls(props)); remapView = elements.find((entry) => entry.props.className === 'palette-remap-apply')?.props; const element = elements.find((entry) => entry.props.className === 'palette-grid')!; if (element.props.ref) element.props.ref.current = grid; return element.props; };
+  let remapView: any, colorView: any;
+  const render = () => { hooks.cursor = 0; hooks.effects = []; const elements = descendants(PaletteControls(props)); remapView = elements.find((entry) => entry.props.className === 'palette-remap-apply')?.props; colorView = elements.find((entry) => entry.type === 'input' && entry.props.type === 'color')?.props; const element = elements.find((entry) => entry.props.className === 'palette-grid')!; if (element.props.ref) element.props.ref.current = grid; return element.props; };
   const flush = () => hooks.effects.splice(0).forEach((effect) => effect());
   const first = render(); const old = { isConnected: true }; first.onFocus?.({ target: old }); dom.activeElement = old; flush();
   const remove = () => { old.isConnected = false; dom.activeElement = body; props.palette = props.palette.slice(0, 2); props.selectedIndex = 1; };
-  return { props, onSelect, dom, old, first, replacement, grid, render, flush, remove, get remap() { return remapView; } };
+  return { props, onSelect, dom, old, first, replacement, grid, render, flush, remove, get remap() { return remapView; }, get color() { return colorView; } };
 }
 describe('palette removal focus', () => {
   it('recovers a removed swatch to the current tab stop without changing paint selection', () => {
@@ -48,6 +48,43 @@ describe('palette removal focus', () => {
   });
   it('leaves a surviving swatch alone when only the selected index changes', () => {
     const f = fixture(); f.props.selectedIndex = 1; f.render(); f.flush(); expect(f.replacement.focus).not.toHaveBeenCalled(); expect(f.onSelect).not.toHaveBeenCalled();
+  });
+});
+
+describe('palette color input retirement focus', () => {
+  const colorFixture = () => {
+    const f = fixture(); f.first.onBlur({ target: f.old });
+    const input = { isConnected: true, ownerDocument: f.dom }; f.dom.activeElement = input;
+    const event = { currentTarget: input }; const handlers = f.color; handlers.onFocus?.(event);
+    const remove = () => { input.isConnected = false; f.dom.activeElement = f.dom.body; f.props.palette = f.props.palette.slice(0, 2); f.props.selectedIndex = 1; };
+    return { ...f, input, event, handlers, remove };
+  };
+  it('recovers a removed focused color field to the selected swatch once without selecting paint', () => {
+    const f = colorFixture(); f.remove(); f.render(); f.flush(); f.render(); f.flush();
+    expect(f.replacement.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+    expect(f.replacement.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' }); expect(f.onSelect).not.toHaveBeenCalled();
+  });
+  it('retains a surviving color field through a same-owner palette refresh', () => {
+    const f = colorFixture(); f.props.palette = f.props.palette.map(entry => ({ ...entry, name: entry.name + ' refreshed' })); f.render(); f.flush();
+    expect(f.dom.activeElement).toBe(f.input); expect(f.replacement.focus).not.toHaveBeenCalled(); expect(f.onSelect).not.toHaveBeenCalled();
+  });
+  it('respects deliberate input blur before removal', () => {
+    const f = colorFixture(); f.handlers.onBlur(f.event); f.remove(); f.render(); f.flush(); expect(f.replacement.focus).not.toHaveBeenCalled();
+  });
+  it('consumes recovery when another control owns focus, including its later blur', () => {
+    const f = colorFixture(); f.remove(); f.dom.activeElement = {}; f.render(); f.flush(); f.dom.activeElement = f.dom.body; f.props.palette = [...f.props.palette]; f.render(); f.flush(); expect(f.replacement.focus).not.toHaveBeenCalled();
+  });
+  it('consumes recovery while the document is in the background', () => {
+    const f = colorFixture(); f.remove(); f.dom.hasFocus.mockReturnValue(false); f.render(); f.flush(); f.dom.hasFocus.mockReturnValue(true); f.props.palette = [...f.props.palette]; f.render(); f.flush(); expect(f.replacement.focus).not.toHaveBeenCalled();
+  });
+  it('consumes recovery when the selected swatch is disconnected', () => {
+    const f = colorFixture(); f.remove(); f.replacement.isConnected = false; f.render(); f.flush(); f.replacement.isConnected = true; f.props.palette = [...f.props.palette]; f.render(); f.flush(); expect(f.replacement.focus).not.toHaveBeenCalled();
+  });
+  it('does not arm recovery through a captured disconnected input callback', () => {
+    const f = colorFixture(); f.handlers.onBlur(f.event); f.input.isConnected = false; f.handlers.onFocus(f.event); f.dom.activeElement = f.dom.body; f.props.palette = [...f.props.palette]; f.render(); f.flush(); expect(f.replacement.focus).not.toHaveBeenCalled();
+  });
+  it('does not arm a connected input that does not actually own focus', () => {
+    const f = colorFixture(); f.handlers.onBlur(f.event); f.dom.activeElement = f.dom.body; f.handlers.onFocus(f.event); f.remove(); f.render(); f.flush(); expect(f.replacement.focus).not.toHaveBeenCalled();
   });
 });
 

@@ -253,6 +253,8 @@ export function PaletteControls({
           <span>Selected color</span>
           <input
             key={JSON.stringify([selected.id, selectedIndex])}
+            onFocus={(event) => { if (active.current && event.currentTarget.isConnected && event.currentTarget.ownerDocument.activeElement === event.currentTarget) focusedPaletteControl.current = event.currentTarget; }}
+            onBlur={(event) => { if (focusedPaletteControl.current === event.currentTarget && event.currentTarget.isConnected) focusedPaletteControl.current = null; }}
             aria-label={`Edit selected palette color for index ${selectedIndex}, ${selected.name}`}
             type="color"
             title="Change RGB; existing opacity is preserved"

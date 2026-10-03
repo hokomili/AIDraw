@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Palette-field focus records four failures and ten controls at b256904. All fourteen final full-panel browser cases and 234 focused checks pass, including eight new ownership cases. Fourteen qualified fixture/source/CSS inputs remain identical, with no setup/oracle repair. Complete incoming reorder/removal results and paint state stay exact; captured retired-field events dispatch nothing. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-color-field-focus).
+
 Frame-color focus records six failures and eight controls at 91687ca. All fourteen final full-canvas browser cases and 159 focused checks pass, including twelve new ownership cases. Thirteen qualified fixture/source/CSS inputs remain identical; retained old-input events dispatch nothing. Two first-pass lint issues were preserved and corrected, followed by affected runtime/source/type/lint reruns with unchanged browser oracles. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#frame-palette-color-focus).
 
 Cel/palette action focus records six playback failures and ten paused/confirmed-edit controls at 7b1ee69. All sixteen final actual-canvas browser cases and 152 focused checks pass. Eighteen qualified inputs remain identical, with no executed fixture/oracle repair. First-frame cel linking retains its unavailable cue and dispatches nothing. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-state-action-focus).

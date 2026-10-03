@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused palette-color maintenance corrects four incoming-update focus failures while retaining ten refresh/departure/document controls. Fourteen browser cases and 234 focused checks pass; feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-color-field-focus).
+
 Focused frame-color maintenance corrects six removal-driven focus failures while preserving eight paused, deliberate-departure and scope/refresh controls. Fourteen browser cases and 159 focused checks pass; feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#frame-palette-color-focus).
 
 Focused sprite state-action maintenance corrects six playback-driven cel-link/palette button focus failures, retaining six paused and four confirmed-edit controls. Sixteen browser cases and 152 focused checks pass, including guarded first-frame availability. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-state-action-focus).

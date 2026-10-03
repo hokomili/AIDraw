@@ -1,5 +1,7 @@
 # Changelog
 
+A focused indexed-palette color field now returns to the selected swatch when an incoming palette update replaces it. Fourteen browser cases and 234 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-color-field-focus).
+
 When a focused frame palette color field retires, keyboard focus now returns to the adjacent palette action within the same document and sprite. Fourteen browser cases and 159 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#frame-palette-color-focus).
 
 Sprite cel-link and palette-override buttons now retain focus through playback state and label changes. Unavailable cel linking stays reachable and refuses activation. Sixteen browser cases and 152 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-state-action-focus).

@@ -76,7 +76,7 @@ For a selected polygon or polyline collision or map object, choose a point by nu
 
 Tileset metadata browsing shows up to 256 tiles on the selected tile's page. Previous/Next tiles move between pages; once focused, those buttons stay in place if the tileset later fits on one page. Exact tile ID plus Choose tile or Enter jumps directly to any atlas tile or authored sparse collection ID. Sparse gaps are refused, and Escape resets an unfinished ID.
 
-Map-object rows have named selection buttons reachable with Tab and Enter/Space. Selection remains available for inspecting locked layers. In the indexed palette, arrow keys follow the displayed grid and Home/End select the first/last color; these keys are listed in the shortcut guide.
+Map-object rows have named selection buttons reachable with Tab and Enter/Space. Selection remains available for inspecting locked layers. In the indexed palette, arrow keys follow the displayed grid and Home/End select the first/last color; these keys are listed in the shortcut guide. If an incoming palette update replaces the focused color field, focus returns to the selected swatch.
 
 Map drawing uses the selected visible, unlocked tile layer. Sprite-only fill, color replacement, wand, palette picker, bitmap text, dithering and tonal tools are disabled on maps; map drawing retains pencil, eraser, shapes, stamps, Wang terrain and tile objects.
 
