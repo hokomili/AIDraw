@@ -18,6 +18,7 @@ vi.mock('react', async (original) => ({
 }));
 afterEach(() => { hooks.values = []; hooks.cursor = 0; hooks.effects = []; hooks.cleanups.clear(); vi.unstubAllGlobals(); });
 function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)) return value.flatMap(descendants); return value?.props ? [value, ...descendants(value.props.children)] : []; }
+function pointer(button: any, kind: 'onClick' | 'onDoubleClick', source: any = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }) { button.ref(source); button[kind]({ currentTarget: source, target: source }); }
 function fixture() {
   const body = {}; const dom = { body, activeElement: body as unknown, hasFocus: () => true }; vi.stubGlobal('document', dom);
   const spans: PixelAnimationTagSpan[] = ['a', 'b', 'c'].map((id, order) => ({ tag: { id, name: `Tag ${id}`, fromFrameId: 'frame', toFrameId: 'frame', direction: 'forward', color: '#123456' }, order, fromIndex: 0, toIndex: 0, frameCount: 1 }));
@@ -107,12 +108,12 @@ describe('bounded animation-tag pages', () => {
     expect(view.buttons).toHaveLength(64); expect(view.buttons[0]['aria-label']).toContain('Tag 65, tag 65 of 130');
     expect(view.buttons.filter((button) => button.tabIndex === 0)).toHaveLength(1);
     expect(view.buttons.every((button) => button['aria-pressed'] === false)).toBe(true);
-    view.buttons[0].onDoubleClick(); expect(f.props.onEdit).toHaveBeenLastCalledWith('tag-64');
+    pointer(view.buttons[0], 'onDoubleClick'); expect(f.props.onEdit).toHaveBeenLastCalledWith('tag-64');
     view.next.onClick(); view = f.render(); f.flush(); expect(view.buttons).toHaveLength(2); expect(view.next['aria-disabled']).toBe(true);
     const editSource = node(); view.buttons[1].ref(editSource); view.buttons[1].onKeyDown(key('F2', editSource)); expect(f.props.onEdit).toHaveBeenLastCalledWith('tag-129');
     view.next.onClick(); expect(f.render().buttons).toHaveLength(2); f.flush();
     view.previous.onClick(); view = f.render(); f.flush(); expect(view.buttons[0]['aria-label']).toContain('tag 65 of 130');
-    expect(f.props.onSelect).not.toHaveBeenCalled(); view.buttons[0].onClick(); expect(f.props.onSelect).toHaveBeenCalledExactlyOnceWith('tag-64');
+    expect(f.props.onSelect).not.toHaveBeenCalled(); pointer(view.buttons[0], 'onClick'); expect(f.props.onSelect).toHaveBeenCalledExactlyOnceWith('tag-64');
   });
 
   it.each([{ index: 63, key: 'ArrowRight', target: 64 }, { index: 64, key: 'ArrowLeft', target: 63 }, { index: 64, key: 'Home', target: 0 }, { index: 63, key: 'End', target: 129 }, { index: 0, key: 'ArrowLeft', target: 129 }, { index: 129, key: 'ArrowRight', target: 0 }])('keeps focus without selecting across $key from tag $index', ({ index, key: name, target }) => {
@@ -137,7 +138,7 @@ describe('bounded animation-tag pages', () => {
 
   it('refuses controls retained across a source refresh or unmount', () => {
     const f = longFixture(); f.props.spans = structuredClone(f.props.spans); let view = f.render(); f.flush();
-    const act = (old: typeof view) => { old.next.onClick(); old.buttons[0].onClick(); old.buttons[0].onDoubleClick(); old.buttons[0].onKeyDown(key('End', f.source)); };
+    const act = (old: typeof view) => { old.next.onClick(); old.buttons[0].onClick({ currentTarget: f.source }); old.buttons[0].onDoubleClick({ currentTarget: f.source }); old.buttons[0].onKeyDown(key('End', f.source)); };
     act(f.first); expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.onEdit).not.toHaveBeenCalled();
     expect(f.render().buttons[0]['aria-label']).toContain('tag 1 of 130'); f.flush();
     view = f.render(); f.flush(); hooks.cleanups.forEach((cleanup) => cleanup()); act(view);
@@ -146,7 +147,7 @@ describe('bounded animation-tag pages', () => {
 
   it('omits page controls for a single page and retains selected-tag toggling', () => {
     const f = fixture(); expect(f.first.previous).toBeUndefined(); expect(f.first.next).toBeUndefined();
-    f.first.buttons[1].onClick(); expect(f.props.onSelect).toHaveBeenCalledExactlyOnceWith(undefined);
+    pointer(f.first.buttons[1], 'onClick', f.removed); expect(f.props.onSelect).toHaveBeenCalledExactlyOnceWith(undefined);
   });
 
   it('reveals the exact mounted keyboard target in the horizontal scroller without selecting', () => {
@@ -207,7 +208,7 @@ describe('animation-tag name search', () => {
   it('keeps activation and F2 addressed to the exact typed tag', () => {
     const f = named(); f.first.buttons[1].onKeyDown(key('i', 1000, f.nodes[1]));
     expect(f.nodes[2].focus).toHaveBeenCalledOnce(); expect(f.props.onSelect).not.toHaveBeenCalled();
-    f.first.buttons[2].onClick(); expect(f.props.onSelect).toHaveBeenCalledExactlyOnceWith('c');
+    pointer(f.first.buttons[2], 'onClick', f.nodes[2]); expect(f.props.onSelect).toHaveBeenCalledExactlyOnceWith('c');
     f.first.buttons[2].onKeyDown(key('F2', 1100, f.nodes[2])); expect(f.props.onEdit).toHaveBeenCalledExactlyOnceWith('c');
   });
   it.each([
@@ -221,5 +222,24 @@ describe('animation-tag name search', () => {
     const event = key(name, 1100, f.nodes[0]); f.first.buttons[0].onKeyDown(event);
     expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled(); expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.onEdit).not.toHaveBeenCalled();
     expect(search.current).toEqual(query); expect(f.props.spans).toEqual(before); expect(f.nodes.every((node) => !node.focus.mock.calls.length && !node.scrollIntoView.mock.calls.length)).toBe(true);
+  });
+});
+
+
+describe('tag pointer exact mounted source', () => {
+  it.each(['disconnected', 'replaced', 'unregistered'].flatMap(condition => ['onClick', 'onDoubleClick'].map(delivery => ({ condition, delivery }))))('refuses $delivery from a $condition tag button', ({ condition, delivery }) => {
+    const f = fixture(), source = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }, before = structuredClone(f.props.spans);
+    f.first.buttons[0].ref(source);
+    if (condition === 'disconnected') source.isConnected = false;
+    else f.first.buttons[0].ref(condition === 'replaced' ? { isConnected: true } : null);
+    f.first.buttons[0][delivery]({ currentTarget: source, target: source });
+    expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.onEdit).not.toHaveBeenCalled(); expect(f.props.spans).toEqual(before); expect(source.focus).not.toHaveBeenCalled(); expect(f.dom.activeElement).toBe(f.removed);
+  });
+  it.each(['current', 'surviving'].flatMap(lifetime => ['onClick', 'onDoubleClick'].map(delivery => ({ lifetime, delivery }))))('admits $delivery from the exact $lifetime tag button', ({ lifetime, delivery }) => {
+    const f = fixture(), source = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }, before = structuredClone(f.props.spans);
+    f.first.buttons[0].ref(source);
+    if (lifetime === 'surviving') { f.props.selectedTagId = 'c'; const current = f.render(); current.buttons[0].ref(source); f.flush(); }
+    f.first.buttons[0][delivery]({ currentTarget: source, target: source });
+    expect(delivery === 'onClick' ? f.props.onSelect : f.props.onEdit).toHaveBeenCalledExactlyOnceWith('a'); expect(delivery === 'onClick' ? f.props.onEdit : f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.spans).toEqual(before); expect(source.focus).not.toHaveBeenCalled(); expect(f.dom.activeElement).toBe(f.removed);
   });
 });

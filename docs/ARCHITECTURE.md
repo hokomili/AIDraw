@@ -1,5 +1,7 @@
 # Architecture
 
+AnimationTagStrip adds exact registered-button admission to pointer selection and editing, retaining its existing committed spans/lifetime guard. Native MouseEvent currentTarget supplies the source. Tag browsing, toggling, keyboard focus/navigation and parent edit/admission routes keep their existing behavior. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-pointer-source).
+
 SpriteFrameStrip adds exact registered-button admission to pointer selection and properties editing, alongside its existing current-sprite/lifetime and keyboard source guards. Native MouseEvent currentTarget supplies the source. Page selection, Add, keyboard focus/navigation and parent frame transactions keep their existing routes. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-pointer-source).
 
 TileTransformPicker uses its existing committed choice scope for Close as well as selection. Close retires its lifetime only for a matching current owner; Escape checks that owner before preventing or stopping the event. Native current-owner and same-owner refreshed closure retain the existing source/focus policy. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-close-scope).

@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Tag-pointer ownership records four qualified browser failures and six controls at 9f25134, plus six new source failures and four controls before runtime edits. All ten final browser cases and 69 source checks pass. Fifteen qualified inputs remain identical, with no failed-phase fixture/oracle repair; all 102 original tag-focus assertions remain identical. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-pointer-source).
+
 Frame-pointer ownership records four qualified browser failures and six controls at e77a521, plus six new source failures and four controls before runtime edits. All ten final browser cases and 64 source cases pass. Fourteen qualified inputs remain identical; eleven source-mock and fifteen/five fixture-lint originals are preserved. All 113 original frame-strip assertions and every final fixture function body remain identical. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-pointer-source).
 
 Transform closure records six qualified browser failures and eight controls at 5a424b7, plus eight new source failures and two controls before product edits. Fourteen final owner cases, sixteen unchanged close regressions and 78 unique source cases pass. Nineteen qualified inputs remain identical; eighteen originals preserve one legacy VM owner-binding correction with assertions unchanged and only its affected case rerun. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-close-scope).

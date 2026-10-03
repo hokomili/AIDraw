@@ -70,6 +70,7 @@ export function AnimationTagStrip({
   }, [resolvedRovingTagId, spans, emptyFocusRef]);
 
   const isCurrent = () => active.current && currentSpans.current === spans;
+  const isTagButton = (id: string, source: HTMLButtonElement | undefined) => isCurrent() && Boolean(source?.isConnected) && buttonRefs.current.get(id) === source;
   const edit = (tagId: string) => { if (isCurrent()) { search.current = { query: '', at: 0 }; pendingFocus.current = undefined; onEdit(tagId); } };
   const page = (start: number) => {
     if (!isCurrent() || start < 0 || start >= spans.length) return;
@@ -136,8 +137,8 @@ export function AnimationTagStrip({
         onFocus={(event) => { if (isCurrent()) { focusedButton.current = event.currentTarget; setRovingTagId(span.tag.id); } }}
         onBlur={(event) => { if (event.currentTarget.isConnected) { focusedButton.current = null; if (pendingFocus.current?.source === event.currentTarget) pendingFocus.current = undefined; } }}
         onKeyDown={(event) => handleKeyDown(event, span.tag.id)}
-        onClick={() => { if (isCurrent()) { search.current = { query: '', at: 0 }; pendingFocus.current = undefined; onSelect(selected ? undefined : span.tag.id); } }}
-        onDoubleClick={() => edit(span.tag.id)}
+        onClick={(event) => { if (isTagButton(span.tag.id, event?.currentTarget)) { search.current = { query: '', at: 0 }; pendingFocus.current = undefined; onSelect(selected ? undefined : span.tag.id); } }}
+        onDoubleClick={(event) => { if (isTagButton(span.tag.id, event?.currentTarget)) edit(span.tag.id); }}
         title={`Select ${accessibleName}. Double-click or press F2 to edit this exact tag.`}
       >
         <span className="timeline-tag-name">{span.tag.name}</span>

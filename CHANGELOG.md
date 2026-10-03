@@ -1,5 +1,7 @@
 # Changelog
 
+Animation-tag click and double-click now require the exact connected button registered for that tag. Page-retired controls cannot change the selected range or open its editor; native and surviving same-page controls remain available. Ten full-canvas cases and 69 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-pointer-source).
+
 Sprite-frame click and double-click now require the exact connected button registered for that frame. Page-retired buttons cannot change the selected frame or open its properties; current native and surviving same-page buttons remain available. Ten full-canvas cases and 64 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-pointer-source).
 
 Tile-transform Close/Escape now require the latest committed document/map/tileset/tile owner. Retained callbacks leave a replacement preview open and its keys unclaimed; current native closure and same-owner refresh remain available. Fourteen owner cases, sixteen close regressions and 78 unique source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-close-scope).
