@@ -1,5 +1,7 @@
 # Architecture
 
+Preference feedback compares the exact parsed root object retained by each settings setter with the corresponding live store field before reporting a refused or uncertain save. Every later parsed request, including equal-value retry or returning to an earlier value, owns a fresh root; bootstrap hydration also replaces it. Independent settings families and canonical document publications do not retire a current global preference request. The ten response guards preserve parsing, optimistic local state, endpoint arguments, returned messages, warning tone and main-owned persistence. [Source evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#store-preference-feedback-ownership) cover controlled replies without claiming durable-file ordering or rollback.
+
 Undo/Redo capture their existing optional document ID and share a visit observer for feedback. Retirement latches across departures/returns and finally removes each observer. The apply route and other store bytes remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#store-history-feedback-ownership).
 
 Store apply observes active-document ownership while awaiting its bridge reply and latches retirement across departures/returns. Both uncertain and known refusal notifications require that owner; finally removes the observer. Admission, normalized payload, revision/actor/operation IDs and boolean settlement remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#store-apply-feedback-ownership).

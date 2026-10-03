@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+The current professional workspace/settings follow-up binds save feedback to the latest parsed value for each of the five preference families. Forty-five stale-warning cases qualify, while 39 current, independent-setting, publication and prior persistence controls pass; the retained final run passes all 84 scoped identities with 175 unrelated identities skipped. This is a source-level feedback correction, with native workspace/keyboard/persistence and pre-RC acceptance still deferred. [Evidence, including the preserved lint correction](AUTONOMOUS_DEVELOPMENT_2026-09.md#store-preference-feedback-ownership).
+
 Focused workspace history maintenance binds delayed Undo/Redo feedback to its initiating document visit. All 88 scoped source/store checks pass, including 86 new controls; feature and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#store-history-feedback-ownership).
 
 Focused workspace maintenance retires transaction apply warnings with their initiating document visit. All 69 scoped source/store checks pass, including 58 new feedback/result controls; feature and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#store-apply-feedback-ownership).

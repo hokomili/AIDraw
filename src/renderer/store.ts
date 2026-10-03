@@ -207,37 +207,37 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const orderedDitherPreferences = parseOrderedDitherPreferences(value);
     set({ orderedDitherPreferences });
     void window.aidraw.setOrderedDitherPreferences(orderedDitherPreferences)
-      .then((result) => { if (!result.saved) get().notify(result.message, 'warning'); })
-      .catch(() => get().notify('Ordered dither settings changed in this editor, but AIDraw could not save them. The previous saved preference remains.', 'warning'));
+      .then((result) => { if (get().orderedDitherPreferences === orderedDitherPreferences && !result.saved) get().notify(result.message, 'warning'); })
+      .catch(() => { if (get().orderedDitherPreferences === orderedDitherPreferences) get().notify('Ordered dither settings changed in this editor, but AIDraw could not save them. The previous saved preference remains.', 'warning'); });
   },
   setDitherMixIndex: (ditherMixIndex) => set({ ditherMixIndex: Math.max(0, Math.min(255, Math.trunc(ditherMixIndex))) }),
   setOnionSkinPreferences: (value) => {
     const onionSkinPreferences = parseOnionSkinPreferences(value);
     set({ onionSkinPreferences });
     void window.aidraw.setOnionSkinPreferences(onionSkinPreferences)
-      .then((result) => { if (!result.saved) get().notify(result.message, 'warning'); })
-      .catch(() => get().notify('Onion skin changed in this editor, but AIDraw could not save it. The previous saved preference remains.', 'warning'));
+      .then((result) => { if (get().onionSkinPreferences === onionSkinPreferences && !result.saved) get().notify(result.message, 'warning'); })
+      .catch(() => { if (get().onionSkinPreferences === onionSkinPreferences) get().notify('Onion skin changed in this editor, but AIDraw could not save it. The previous saved preference remains.', 'warning'); });
   },
   setSpriteSymmetryPreferences: (value) => {
     const symmetryPreferences = parseSpriteSymmetryPreferences(value);
     set({ symmetryPreferences });
     void window.aidraw.setSpriteSymmetryPreferences(symmetryPreferences)
-      .then((result) => { if (!result.saved) get().notify(result.message, 'warning'); })
-      .catch(() => get().notify('Sprite symmetry changed in this editor, but AIDraw could not save it. The previous saved preference remains.', 'warning'));
+      .then((result) => { if (get().symmetryPreferences === symmetryPreferences && !result.saved) get().notify(result.message, 'warning'); })
+      .catch(() => { if (get().symmetryPreferences === symmetryPreferences) get().notify('Sprite symmetry changed in this editor, but AIDraw could not save it. The previous saved preference remains.', 'warning'); });
   },
   setWorkspaceLayoutPreferences: (value) => {
     const workspaceLayoutPreferences = parseWorkspaceLayoutPreferences(value);
     set({ workspaceLayoutPreferences, rightPanel: workspaceLayoutPreferences.inspectorPanel });
     void window.aidraw.setWorkspaceLayoutPreferences(workspaceLayoutPreferences)
-      .then((result) => { if (!result.saved) get().notify(result.message, 'warning'); })
-      .catch(() => get().notify('Workspace layout changed in this editor, but AIDraw could not save it. The previous saved layout remains.', 'warning'));
+      .then((result) => { if (get().workspaceLayoutPreferences === workspaceLayoutPreferences && !result.saved) get().notify(result.message, 'warning'); })
+      .catch(() => { if (get().workspaceLayoutPreferences === workspaceLayoutPreferences) get().notify('Workspace layout changed in this editor, but AIDraw could not save it. The previous saved layout remains.', 'warning'); });
   },
   setShortcutPreferences: (value) => {
     const shortcutPreferences = parseShortcutPreferences(value);
     set({ shortcutPreferences });
     void window.aidraw.setShortcutPreferences(shortcutPreferences)
-      .then((result) => { if (!result.saved) get().notify(result.message, 'warning'); })
-      .catch(() => get().notify('Keyboard shortcuts changed in this editor, but AIDraw could not save them. The previous saved mapping remains.', 'warning'));
+      .then((result) => { if (get().shortcutPreferences === shortcutPreferences && !result.saved) get().notify(result.message, 'warning'); })
+      .catch(() => { if (get().shortcutPreferences === shortcutPreferences) get().notify('Keyboard shortcuts changed in this editor, but AIDraw could not save them. The previous saved mapping remains.', 'warning'); });
   },
   setRightPanel: (inspectorPanel) => get().setWorkspaceLayoutPreferences({ ...get().workspaceLayoutPreferences, inspectorPanel }),
   setSelectedEntity: (selectedEntityId) => set({ selectedEntityId, selectedEntityIds: selectedEntityId ? [selectedEntityId] : [] }),

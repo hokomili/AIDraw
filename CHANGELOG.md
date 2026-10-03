@@ -1,5 +1,7 @@
 # Changelog
 
+Preference-save warnings now stay with the current settings request: a delayed failure for an older onion, dither, symmetry, workspace-layout or shortcut value cannot replace current feedback after a later save, retry, value return or bootstrap hydration. Current global-setting failures still warn across document changes and independent settings changes. [Focused source evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#store-preference-feedback-ownership) retains 84 passing identities, four earlier persistence controls and the preserved lint correction; native persistence and release acceptance remain separate.
+
 Delayed Undo/Redo feedback now stays with the document visit that initiated the request. Departures and returns preserve the current toast; current uncertainty, confirmed replies and delivered history snapshots retain their behavior. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#store-history-feedback-ownership).
 
 Delayed transaction warnings now stay with the document visit that initiated apply. Leaving and returning cannot revive old feedback or overwrite a newer toast; current uncertainty and confirmed response semantics remain intact. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#store-apply-feedback-ownership).

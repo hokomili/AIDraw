@@ -693,3 +693,57 @@ describe('store history feedback ownership', () => {
     f.bridge.mockRejectedValueOnce(new Error('New owned reply lost')); await expect(useEditorStore.getState()[action]()).resolves.toBeUndefined(); expect(useEditorStore.getState().toast).toMatchObject({ tone: 'warning', message: `${action === 'undo' ? 'Undo' : 'Redo'} could not be confirmed. Check the document before trying again.` }); expect(f.timer).toHaveBeenCalledOnce(); expect(f.bridge).toHaveBeenCalledTimes(2); expect(f.bridge.mock.calls).toEqual([[f.document.id], [f.document.id]]); f.clean();
   });
 });
+
+const preferenceFeedbackFamilies = [
+  { name: 'onion', key: 'onionSkinPreferences', method: 'setOnionSkinPreferences', first: { ...DEFAULT_ONION_SKIN_PREFERENCES, previousFrames: 2 }, next: { ...DEFAULT_ONION_SKIN_PREFERENCES, nextFrames: 3 }, fallback: 'Onion skin changed in this editor, but AIDraw could not save it. The previous saved preference remains.' },
+  { name: 'dither', key: 'orderedDitherPreferences', method: 'setOrderedDitherPreferences', first: { current: { ...DEFAULT_ORDERED_DITHER_PREFERENCES.current, coverage: 0.25 }, presets: [], activePresetId: null }, next: { current: { ...DEFAULT_ORDERED_DITHER_PREFERENCES.current, coverage: 0.75 }, presets: [], activePresetId: null }, fallback: 'Ordered dither settings changed in this editor, but AIDraw could not save them. The previous saved preference remains.' },
+  { name: 'symmetry', key: 'symmetryPreferences', method: 'setSpriteSymmetryPreferences', first: { mode: 'horizontal', bindings: [] }, next: { mode: 'vertical', bindings: [] }, fallback: 'Sprite symmetry changed in this editor, but AIDraw could not save it. The previous saved preference remains.' },
+  { name: 'layout', key: 'workspaceLayoutPreferences', method: 'setWorkspaceLayoutPreferences', first: { ...DEFAULT_WORKSPACE_LAYOUT_PREFERENCES, inspectorPanel: 'animation', inspectorExpandedWidth: 400 }, next: { ...DEFAULT_WORKSPACE_LAYOUT_PREFERENCES, inspectorPanel: 'activity', inspectorExpandedWidth: 456 }, fallback: 'Workspace layout changed in this editor, but AIDraw could not save it. The previous saved layout remains.' },
+  { name: 'shortcuts', key: 'shortcutPreferences', method: 'setShortcutPreferences', first: defaultShortcutPreferences(), next: (() => { const result = assignShortcut(defaultShortcutPreferences(), 'toggle-inspector', 'Primary+B'); if (!result.accepted) throw new Error('Shortcut fixture rejected'); return result.preferences; })(), fallback: 'Keyboard shortcuts changed in this editor, but AIDraw could not save them. The previous saved mapping remains.' },
+] as const;
+type PreferenceFeedbackFamily = typeof preferenceFeedbackFamilies[number];
+type PreferenceFeedbackReply = { saved: true; preferences: unknown } | { saved: false; message: string };
+function preferenceFeedbackFixture(family: PreferenceFeedbackFamily) {
+  const document = createPixelDocument('project', 'Preference artwork'), response = applyFeedbackDeferred<PreferenceFeedbackReply>(), responses = [response], timer = vi.fn(), applyTransaction = vi.fn();
+  const bridge = vi.fn<(value: unknown) => Promise<PreferenceFeedbackReply>>(() => { const current = bridge.mock.calls.length === 1 ? response : applyFeedbackDeferred<PreferenceFeedbackReply>(); if (current !== response) responses.push(current); return current.promise; });
+  const otherBridge = vi.fn((value: unknown) => Promise.resolve({ saved: true, preferences: value }));
+  const api = Object.fromEntries(preferenceFeedbackFamilies.map(entry => [entry.method, entry.method === family.method ? bridge : otherBridge]));
+  Object.assign(api, { applyTransaction, bootstrap: vi.fn(async () => ({ ...bootstrapSnapshot(2, document), [family.key]: structuredClone(family.next) })), onEvent: vi.fn(() => vi.fn()) });
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { aidraw: api, setTimeout: timer } });
+  const toast = { id: 'current-preference-toast', tone: 'success' as const, message: 'Newer current work confirmed' };
+  useEditorStore.setState({ snapshot: snapshot(1, document), toast, onionSkinPreferences: { ...DEFAULT_ONION_SKIN_PREFERENCES }, orderedDitherPreferences: { current: { ...DEFAULT_ORDERED_DITHER_PREFERENCES.current }, presets: [], activePresetId: null }, symmetryPreferences: { mode: 'none', bindings: [] }, workspaceLayoutPreferences: { ...DEFAULT_WORKSPACE_LAYOUT_PREFERENCES }, shortcutPreferences: defaultShortcutPreferences(), rightPanel: 'layers' });
+  const call = (value: unknown) => useEditorStore.getState()[family.method](value as never);
+  call(family.first); const firstOwned = useEditorStore.getState()[family.key];
+  const settle = async (index: number, reply: 'reject' | 'refused' | 'saved') => { const current = responses[index]; if (!current) throw new Error('Missing preference request'); if (reply === 'reject') current.reject(new Error('Preference reply lost')); else current.resolve(reply === 'refused' ? { saved: false, message: 'Original preference refused' } : { saved: true, preferences: bridge.mock.calls[index][0] }); await current.promise.catch(() => undefined); await Promise.resolve(); await Promise.resolve(); };
+  const assertCalls = (values: unknown[]) => { expect(bridge.mock.calls).toEqual(values.map(value => [value])); expect(applyTransaction).not.toHaveBeenCalled(); };
+  return { family, document, response, responses, timer, applyTransaction, bridge, otherBridge, api, toast, call, firstOwned, settle, assertCalls };
+}
+const preferenceFailures = ['reject', 'refused'] as const;
+describe('store preference feedback ownership', () => {
+  it.each(preferenceFeedbackFamilies.flatMap(family => preferenceFailures.flatMap(reply => (['different-value', 'same-value', 'value-return'] as const).map(retirement => ({ family, reply, retirement })))))('keeps retired $family.name $reply feedback quiet after $retirement', async ({ family, reply, retirement }) => {
+    const f = preferenceFeedbackFixture(family), values: unknown[] = [family.first]; f.call(retirement === 'same-value' ? family.first : family.next); values.push(retirement === 'same-value' ? family.first : family.next);
+    if (retirement === 'value-return') { f.call(family.first); values.push(family.first); }
+    const current = useEditorStore.getState()[family.key]; expect(current).not.toBe(f.firstOwned); for (let index = 1; index < values.length; index++) await f.settle(index, 'saved');
+    const before = structuredClone(useEditorStore.getState().snapshot); await f.settle(0, reply); expect(useEditorStore.getState().toast).toEqual(f.toast); expect(f.timer).not.toHaveBeenCalled(); expect(useEditorStore.getState()[family.key]).toBe(current); expect(current).toEqual(values.at(-1)); expect(useEditorStore.getState().snapshot).toEqual(before); f.assertCalls(values);
+    if (family.key === 'workspaceLayoutPreferences') expect(useEditorStore.getState().rightPanel).toBe((current as WorkspaceLayoutPreferences).inspectorPanel);
+  });
+  it.each(preferenceFeedbackFamilies.flatMap(family => preferenceFailures.map(reply => ({ family, reply }))))('keeps hydrated $family.name $reply feedback quiet without publishing defaults', async ({ family, reply }) => {
+    const f = preferenceFeedbackFixture(family); await useEditorStore.getState().initialize(); const current = useEditorStore.getState()[family.key], before = structuredClone(useEditorStore.getState().snapshot); expect(current).not.toBe(f.firstOwned); expect(current).toEqual(family.next); await f.settle(0, reply);
+    expect(useEditorStore.getState().toast).toEqual(f.toast); expect(f.timer).not.toHaveBeenCalled(); expect(useEditorStore.getState()[family.key]).toBe(current); expect(useEditorStore.getState().snapshot).toEqual(before); expect(f.api.bootstrap).toHaveBeenCalledOnce(); expect(f.api.onEvent).toHaveBeenCalledOnce(); expect(f.otherBridge).not.toHaveBeenCalled(); f.assertCalls([family.first]);
+  });
+  it.each(preferenceFeedbackFamilies.flatMap(family => preferenceFailures.flatMap(reply => (['same-document', 'other-document', 'other-family'] as const).map(publication => ({ family, reply, publication })))))('retains current $family.name $reply warning across $publication', async ({ family, reply, publication }) => {
+    const f = preferenceFeedbackFixture(family);
+    if (publication === 'same-document') { const result = reduceTransaction(f.document, { id: 'preference-publication', clientOperationId: 'preference-publication-op', documentId: f.document.id, actor: HUMAN_ACTOR, label: 'Current artwork', createdAt: nowIso(), expectedDocumentRevision: f.document.revision, operations: [{ kind: 'document.rename', name: 'Current artwork' }] }); useEditorStore.getState().setSnapshot(snapshot(2, result.document)); }
+    else if (publication === 'other-document') useEditorStore.getState().setSnapshot(snapshot(2, createIllustrationDocument('Other active artwork')));
+    else { const other = family.name === 'onion' ? preferenceFeedbackFamilies[3] : preferenceFeedbackFamilies[0]; useEditorStore.getState()[other.method](other.next as never); await Promise.resolve(); }
+    const before = structuredClone(useEditorStore.getState().snapshot); await f.settle(0, reply); expect(useEditorStore.getState().toast).toMatchObject({ tone: 'warning', message: reply === 'reject' ? family.fallback : 'Original preference refused' }); expect(f.timer).toHaveBeenCalledOnce(); expect(useEditorStore.getState()[family.key]).toBe(f.firstOwned); expect(useEditorStore.getState()[family.key]).toEqual(family.first); expect(useEditorStore.getState().snapshot).toEqual(before); f.assertCalls([family.first]); if (publication === 'other-family') expect(f.otherBridge).toHaveBeenCalledOnce();
+  });
+  it.each(preferenceFeedbackFamilies)('retains newer $name uncertainty when an older save succeeds', async family => {
+    const f = preferenceFeedbackFixture(family); f.call(family.next); await f.settle(1, 'reject'); const warning = useEditorStore.getState().toast, current = useEditorStore.getState()[family.key], before = structuredClone(useEditorStore.getState().snapshot); expect(warning).toMatchObject({ tone: 'warning', message: family.fallback }); await f.settle(0, 'saved');
+    expect(useEditorStore.getState().toast).toEqual(warning); expect(f.timer).toHaveBeenCalledOnce(); expect(useEditorStore.getState()[family.key]).toBe(current); expect(current).toEqual(family.next); expect(useEditorStore.getState().snapshot).toEqual(before); f.assertCalls([family.first, family.next]);
+  });
+  it.each(preferenceFeedbackFamilies)('permits a later explicit $name retry after retired uncertainty', async family => {
+    const f = preferenceFeedbackFixture(family); f.call(family.next); await f.settle(1, 'saved'); await f.settle(0, 'reject'); expect(useEditorStore.getState().toast).toEqual(f.toast); expect(f.timer).not.toHaveBeenCalled(); f.assertCalls([family.first, family.next]);
+    f.call(family.next); await f.settle(2, 'reject'); expect(useEditorStore.getState().toast).toMatchObject({ tone: 'warning', message: family.fallback }); expect(f.timer).toHaveBeenCalledOnce(); expect(useEditorStore.getState()[family.key]).toEqual(family.next); expect(useEditorStore.getState().snapshot?.activeDocument).toEqual(f.document); f.assertCalls([family.first, family.next, family.next]);
+  });
+});
