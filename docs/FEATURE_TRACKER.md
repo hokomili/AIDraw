@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused sprite workspace maintenance retires cel-grid focus callbacks that do not own document focus while retaining current cell and both header recovery routes. All 94 source cases pass, including six new outside-focus cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-document-focus-ownership).
+
 Focused indexed-palette workspace maintenance retires replaced or foreign focus sources while preserving current grid, color and remap recovery through palette refreshes. All 108 source cases pass, including 21 new focus cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-focus-source-ownership).
 
 Focused map workspace maintenance retires stale grid and empty-message focus callbacks while preserving current removal recovery. All 105 source checks pass, including 34 new focus cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-chooser-focus-ownership).

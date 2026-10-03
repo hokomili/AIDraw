@@ -117,3 +117,16 @@ describe('cel-grid remembered focus owner', () => {
     expect(f.dom.activeElement).toBe(f.dom.body); expectCellFocusOnly(f, expected);
   });
 });
+
+describe('cel-grid focus document ownership', () => {
+  it.each((['gridcell', 'columnheader', 'rowheader'] as const).flatMap(role => (['body', 'other-control'] as const).map(owner => ({ role, owner }))))('rejects retained $role focus while $owner owns document focus', ({ role, owner }) => {
+    const f = fixture('cells', false), expected = structuredClone({ sprite: f.props.sprite, activeFrameId: f.props.activeFrameId, activeLayerId: f.props.activeLayerId });
+    f.initial.onBlur({ currentTarget: f.source }); const { control, source } = cellFocusControl(f, role), outside = owner === 'body' ? f.dom.body : f.node();
+    f.dom.activeElement = outside; control.onFocus({ currentTarget: source });
+    expect(source.isConnected).toBe(true); expect(f.dom.activeElement).toBe(outside);
+    source.isConnected = false; control.ref(null); const target = cellFocusRecovery(f);
+    expect(target.focus).not.toHaveBeenCalled(); expect(target.scrollIntoView).not.toHaveBeenCalled(); expect(f.dom.activeElement).toBe(f.dom.body); expectCellFocusOnly(f, expected);
+    f.dom.activeElement = f.dom.body; f.refresh(); const view = f.render(); view.buttons.find(button => button.tabIndex === 0).ref(target); f.flush();
+    expect(target.focus).not.toHaveBeenCalled(); expect(target.scrollIntoView).not.toHaveBeenCalled(); expectCellFocusOnly(f, expected);
+  });
+});

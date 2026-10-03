@@ -2471,6 +2471,16 @@ The first after-product root typecheck catches one overly narrow delegated-focus
 
 One separate documentation truth case, 632 literal journal references, 1084 tracked-path portability and whitespace pass. The receipt verifies 256 selected committed inputs without a whole-graph claim. This is bounded production-callback/hook/ref evidence with registered source models and the original declared recovery target. It does not establish real DOM/React unmount ordering, actual CSS/native focus, full-App palette/document transitions, canonical transaction/IPC/history timing, installed/vendor/CU/assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
 
+## Cel grid document focus ownership
+
+CelExposureGrid now remembers a current registered cell, column header or row header only when its connected source actually owns document focus. The new clause extends existing current-sprite/selection and registration admission. A retained callback delivered while the body or another control owns focus cannot arm a later removal recovery. Every other runtime byte, matching blur, pending navigation, foreground recovery, callbacks and paging remain unchanged.
+
+At fbb85af, six new cases demonstrate unwanted recovery across the three source roles while the body or another connected control owns focus. All 88 prior timeline document/foreground recovery, registered focus/blur, cel navigation/pointer/paging and presentation cases pass before runtime edits; their identities match the prior cel-grid focus checkpoint. All 94 final source cases pass. Rejected focus preserves the current document owner, then issues no recovery focus/scroll or parent callback after source removal and a later refresh. Exact sprite/frame/layer data remains unchanged. Prior controls retain ordinary current removal recovery for all three roles and late matching-blur behavior.
+
+All thirty focus, 109 navigation and 38 presentation expectations remain identical. The complete original focus fixture is preserved as a prefix; keyboard and presentation files remain byte unchanged. Ten qualified test/helper/config inputs and nine predecessor snapshots remain unchanged. No fixture preparation or failed-phase fixture/type/lint/runtime/oracle/helper repair occurs.
+
+Root-inclusive before/after TypeScript, warning-free changed component/focus-test lint, one separate documentation truth case, 636 literal journal references, 1084 tracked-path portability and whitespace pass. The receipt verifies 256 selected committed inputs without a whole-graph claim. This is bounded production callback/hook/registered-ref evidence with declared document focus and recovery targets. It does not establish real DOM/React ordering, native focus, full-App document switching, canonical transaction/IPC/history timing, installed/vendor/CU/assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

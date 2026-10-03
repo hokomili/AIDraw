@@ -1,5 +1,7 @@
 # Architecture
 
+CelExposureGrid adds document.activeElement ownership to its existing current-sprite, connected registered-button focus admission. Matching blur, pending navigation, foreground recovery, callbacks and paging remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-document-focus-ownership).
+
 PaletteControls registers its selected-color and remap controls and shares a mounted/connected/document-focus admission helper. Delegated grid focus additionally requires membership in the current swatch list. Existing matching blur, foreground recovery, latest-committed palette actions and pointer/keyboard routing remain byte unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-focus-source-ownership).
 
 TilesetTileChooser shares its committed-source predicate across event routes. Delegated focus requires a connected active element and either an exact registered grid button or the current empty-message ref. Existing pointer/key admission, blur, foreground recovery and selection payloads remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-chooser-focus-ownership).

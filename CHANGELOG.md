@@ -1,5 +1,7 @@
 # Changelog
 
+Cel exposure recovery now remembers a registered cell or frame/layer header only when it actually owns document focus. Retained focus callbacks cannot arm recovery while the body or another control owns focus. All 94 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-document-focus-ownership).
+
 Palette recovery now remembers only a connected registered swatch, color field or remap button that actually owns focus. Replaced and foreign controls cannot arm later recovery; surviving controls remain available through same-owner palette refreshes. All 108 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-focus-source-ownership).
 
 Tile-chooser focus now requires the current source context and a connected registered target that actually owns document focus. Retired grid or empty-message callbacks cannot arm later recovery. Current focus removal still recovers correctly. All 105 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-chooser-focus-ownership).
