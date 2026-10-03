@@ -160,9 +160,9 @@ export function PaletteControls({
     if (!active.current || current.actionPending || current.filePending) return;
     current.onImport();
   };
-  const changeColor = (color: string) => {
+  const changeColor = (source: HTMLInputElement, color: string) => {
     const current = navigation.current;
-    if (!active.current || current.actionPending || current.length === 0 || current.selectedIndex < 0 || current.selectedIndex >= current.length) return;
+    if (!active.current || !source?.isConnected || colorRef.current !== source || current.actionPending || current.length === 0 || current.selectedIndex < 0 || current.selectedIndex >= current.length) return;
     current.onColorChange(color);
   };
   const gridRef = useRef<HTMLDivElement>(null);
@@ -278,7 +278,7 @@ export function PaletteControls({
             title="Change RGB; existing opacity is preserved"
             value={selected.color.slice(0, 7)}
             aria-disabled={actionPending}
-            onChange={(event) => changeColor(event.target.value)}
+            onChange={(event) => changeColor(event.currentTarget, event.target.value)}
           />
         </label>
         <div className="palette-selected-identity" aria-label={`Selected palette entry: ${paletteEntryIdentity(selected, selectedIndex)}`}>

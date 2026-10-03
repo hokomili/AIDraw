@@ -143,7 +143,10 @@ describe("indexed palette controls", () => {
       "Delete selected unused palette color",
       "Replace palette index 2 with index 1 and delete the source",
     ]) (byLabel(label).props.onClick as () => void)();
-    (byLabel("Edit selected palette color for index 2, Color 2").props.onChange as (event: { target: { value: string } }) => void)({ target: { value: "#abcdef" } });
+    const colorControl = byLabel("Edit selected palette color for index 2, Color 2");
+    const colorSource = { isConnected: true };
+    (colorControl.props.ref as { current: unknown }).current = colorSource;
+    (colorControl.props.onChange as (event: { target: { value: string }; currentTarget: unknown }) => void)({ target: { value: "#abcdef" }, currentTarget: colorSource });
     (byLabel("Replacement palette color for source index 2").props.onChange as (event: { target: { value: string } }) => void)({ target: { value: "3" } });
 
     const swatches = descendantElements(tree).filter((element) => element.type === PaletteSwatch) as Array<ReactElement<Parameters<typeof PaletteSwatch>[0]>>;
