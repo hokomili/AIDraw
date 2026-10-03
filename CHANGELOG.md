@@ -1,5 +1,7 @@
 # Changelog
 
+Pixel clipboard availability now follows the newest refresh. Older successes or failures cannot overwrite a newer result, and retired focus callbacks cannot start another system read. Current sprite and local-map availability remain covered. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-clipboard-refresh-ownership).
+
 Pixel selection command listeners retire during effect cleanup. Saved callbacks from replaced or unmounted canvases cannot copy, cut, paste, delete, clear or select all; current sprite/map commands remain available. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-selection-listener-lifetime).
 
 Illustration Cut/Paste/Delete keyboard fixtures now declare an active application-key installation, and their Escape helper models an unmodified key. All 32 affected source cases pass with unchanged assertions. Product runtime bytes remain unchanged. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-key-fixture-lifetime).

@@ -598,10 +598,13 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   useEffect(() => {
     if (tilemap) { setClipboardAvailable(Boolean(localSelectionClipboard)); return; }
     let current = true;
+    let refreshEpoch = 0;
     const refreshClipboardAvailability = () => {
+      if (!current) return;
+      const epoch = ++refreshEpoch;
       void window.aidraw.readPixelSelectionClipboard().then(
-        (result) => { if (current) setClipboardAvailable(result.status === 'valid' || result.status === 'png'); },
-        () => { if (current) setClipboardAvailable(false); },
+        (result) => { if (current && epoch === refreshEpoch) setClipboardAvailable(result.status === 'valid' || result.status === 'png'); },
+        () => { if (current && epoch === refreshEpoch) setClipboardAvailable(false); },
       );
     };
     refreshClipboardAvailability();

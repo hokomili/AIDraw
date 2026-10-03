@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Clipboard availability qualifies 44 unwanted writes or retired read calls and 29 controls at 4e9b6e0 before runtime edits. All 72 new effect cases and one existing clipboard contract case pass afterward. Six qualified inputs and all 148 existing fixture expectations remain unchanged, with no failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-clipboard-refresh-ownership).
+
 The checkpoint-225 closeout misread the historical fulfilled pause as fresh. Four originals preserve that erroneous administrative state; current metadata and continuation now follow the existing verified October 2 resumption. Product source checks retain their earlier results without repetition. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#autonomy-pause-context-correction).
 
 Pixel selection listener lifetime qualifies 36 unwanted retired routes and 38 controls at 3c648db before runtime edits. All 74 final source cases pass; seven qualified inputs, all 26 old expectations and both prepared original fixtures remain unchanged. Two raw contexts declare active installation before qualification, with no failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-selection-listener-lifetime).
