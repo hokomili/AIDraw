@@ -1,5 +1,11 @@
 # AIDraw testing workflow
 
+## Foreground RGB input source ownership
+
+Foreground RGB changes now require a connected input and, when a ref is supplied, its exact currently registered element. Retired palette-slot/frame/atlas fields cannot dispatch old canonical edits; detached illustration fields cannot change the foreground choice. Current document and frame palettes retain RGB-only alpha preservation, slot-zero transparency, revision guards and exact Undo. A document-palette field remains eligible when playback changes frames without creating an override.
+
+All 45 focused component/source cases pass (42 new), correcting 25 genuine predecessor failures, plus one documentation truth case. All 59 prior expectations and complete fixtures remain exact through four event-source preparations (13 occurrences); the earlier six capacity/service cases are not rerun or newly accepted. Nineteen frozen inputs, eight existing parent snapshots and one absent-parent fixture remain bound. Selected input membership grows 298 to 299 for the new fixture, derived before docs. Root types, scoped lint, 729 journal links, portability and pre-commit receipt checks pass. Controlled native-element/ref models and in-memory reducer results establish no mounted/native chooser, persistence, package, assistive or release acceptance. See [checkpoint evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#foreground-rgb-source).
+
 ## Palette RGB field source ownership
 
 Palette RGB changes now require the connected input currently registered for the selected field. Delayed events from a replaced or detached field cannot edit the new selection. Current fields still use the current eligible callback and preserve stored alpha, protected index-zero transparency, pending refusal and canonical Undo.

@@ -17,9 +17,9 @@ describe('foreground color follows indexed paint', () => {
     if (withOverride) sprite.paletteOverrides[frameId] = structuredClone(document.palette);
     (withOverride ? sprite.paletteOverrides[frameId] : document.palette)[1].color = '#11223380';
     const apply = vi.fn<(label: string, operations: CanvasOperation[]) => Promise<boolean>>(async () => true);
-    const input = ForegroundColorInput({ document, pixelIndex: 1, primaryColor: '#ffffff', apply, setColor: vi.fn() }) as ReactElement<{ onChange(event: { target: { value: string } }): void }>;
-    input.props.onChange({ target: { value: '#112233' } }); expect(apply).not.toHaveBeenCalled();
-    input.props.onChange({ target: { value: '#abcdef' } });
+    const input = ForegroundColorInput({ document, pixelIndex: 1, primaryColor: '#ffffff', apply, setColor: vi.fn() }) as ReactElement<{ onChange(event: { target: { value: string }; currentTarget: { isConnected: boolean } }): void }>;
+    input.props.onChange({ currentTarget: { isConnected: true }, target: { value: '#112233' } }); expect(apply).not.toHaveBeenCalled();
+    input.props.onChange({ currentTarget: { isConnected: true }, target: { value: '#abcdef' } });
     const operation = apply.mock.calls[0][1][0];
     const color = operation.kind === 'pixel.palette.replace' ? operation.palette[1].color : operation.kind === 'pixel.frame.palette.replace' ? operation.paletteOverride?.[1].color : undefined;
     expect(color).toBe('#abcdef80');
@@ -27,9 +27,9 @@ describe('foreground color follows indexed paint', () => {
 
   it.each([300, Number.NaN])('uses the first paint color when a retained index is unavailable (%s)', (pixelIndex) => {
     const { document } = fixture(); const apply = vi.fn(async () => true);
-    const input = ForegroundColorInput({ document, pixelIndex, primaryColor: '#ffffff', apply, setColor: vi.fn() }) as ReactElement<{ value: string; disabled: boolean; onChange(event: { target: { value: string } }): void }>;
+    const input = ForegroundColorInput({ document, pixelIndex, primaryColor: '#ffffff', apply, setColor: vi.fn() }) as ReactElement<{ value: string; disabled: boolean; onChange(event: { target: { value: string }; currentTarget: { isConnected: boolean } }): void }>;
     expect(input.props.value).toBe(document.palette[1].color); expect(input.props.disabled).toBe(false);
-    input.props.onChange({ target: { value: '#0080ff' } }); expect(apply).toHaveBeenCalledOnce();
+    input.props.onChange({ currentTarget: { isConnected: true }, target: { value: '#0080ff' } }); expect(apply).toHaveBeenCalledOnce();
   });
   it('uses the painted sprite palette while editing an atlas tileset', () => {
     const { document, sprite } = fixture();
@@ -83,8 +83,8 @@ describe('foreground color follows indexed paint', () => {
     const before = structuredClone(document);
     const apply = vi.fn<(label: string, operations: CanvasOperation[], documentId?: string, documentRevision?: number) => Promise<boolean>>(async () => true);
     const setColor = vi.fn();
-    const input = ForegroundColorInput({ document, pixelIndex: 1, primaryColor: '#ffffff', animation: { activeAssetId: sprite.id, activeFrameId: frameId }, apply, setColor }) as ReactElement<{ onChange(event: { target: { value: string } }): void }>;
-    input.props.onChange({ target: { value: '#0080ff' } });
+    const input = ForegroundColorInput({ document, pixelIndex: 1, primaryColor: '#ffffff', animation: { activeAssetId: sprite.id, activeFrameId: frameId }, apply, setColor }) as ReactElement<{ onChange(event: { target: { value: string }; currentTarget: { isConnected: boolean } }): void }>;
+    input.props.onChange({ currentTarget: { isConnected: true }, target: { value: '#0080ff' } });
     expect(apply).toHaveBeenCalledTimes(1);
     const [, operations, documentId, revision] = apply.mock.calls[0];
     expect([documentId, revision]).toEqual([document.id, document.revision]);
@@ -108,9 +108,9 @@ describe('foreground color follows indexed paint', () => {
   it('keeps illustration RGB choice outside indexed palette transactions', () => {
     const setColor = vi.fn();
     const apply = vi.fn(async () => true);
-    const input = ForegroundColorInput({ document: createIllustrationDocument(), pixelIndex: 1, primaryColor: '#123456', setColor, apply }) as ReactElement<{ value: string; onChange(event: { target: { value: string } }): void }>;
+    const input = ForegroundColorInput({ document: createIllustrationDocument(), pixelIndex: 1, primaryColor: '#123456', setColor, apply }) as ReactElement<{ value: string; onChange(event: { target: { value: string }; currentTarget: { isConnected: boolean } }): void }>;
     expect(input.props.value).toBe('#123456');
-    input.props.onChange({ target: { value: '#0080ff' } });
+    input.props.onChange({ currentTarget: { isConnected: true }, target: { value: '#0080ff' } });
     expect(setColor).toHaveBeenCalledWith('#0080ff');
     expect(apply).not.toHaveBeenCalled();
   });
