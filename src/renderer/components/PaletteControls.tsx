@@ -246,7 +246,7 @@ export function PaletteControls({
 
       <div ref={gridRef} className="palette-grid" role="group" aria-label="Indexed palette colors" aria-description="Use arrow keys to choose a color. Home and End choose the first and last colors."
         onFocus={(event) => { focusedPaletteControl.current = event.target as HTMLElement; }}
-        onBlur={(event) => { if ((event.target as HTMLElement).isConnected) focusedPaletteControl.current = null; }}>
+        onBlur={(event) => { if (focusedPaletteControl.current === event.target && (event.target as HTMLElement).isConnected) focusedPaletteControl.current = null; }}>
         {palette.map((entry, entryIndex) => (
           <PaletteSwatch
             key={entry.id}
@@ -324,7 +324,7 @@ export function PaletteControls({
             aria-label={`Replace palette index ${selectedIndex} with index ${effectiveReplacementIndex} and delete the source`}
             aria-disabled={actionPending}
             onFocus={(event) => { focusedPaletteControl.current = event.currentTarget; }}
-            onBlur={(event) => { if (event.currentTarget.isConnected) focusedPaletteControl.current = null; }}
+            onBlur={(event) => { if (focusedPaletteControl.current === event.currentTarget && event.currentTarget.isConnected) focusedPaletteControl.current = null; }}
             onClick={replaceAndDelete}
           >
             <Trash2 />

@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Chooser/palette blur qualifies seven lost-recovery failures and 67 controls at befe3bc before runtime edits. All 74 final source cases pass; thirteen qualified inputs and all 105 prior expectations remain identical, with complete original fixture prefixes and no fixture preparation or failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#chooser-palette-blur-ownership).
+
 Chooser recovery qualifies four background focus failures and 32 controls at c17659c before runtime edits. All 36 final source cases pass; eleven qualified inputs and all 51 original expectations remain identical. The two controlled DOM fixtures gain a foreground method before qualification; no failed-phase repair occurs. The selected receipt expands from 249 to 256 tracked inputs, adding the affected choosers and existing focused tests/helper/package. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#chooser-foreground-recovery).
 
 Cel-grid focus qualifies nine ownership failures and 79 controls at eda0f71 before runtime edits. All 88 final source cases pass; ten qualified inputs and all eleven original recovery expectations remain identical, with no fixture preparation or failed-phase repair. Controlled hooks and connected refs cover cells and both header kinds. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-focus-ownership).

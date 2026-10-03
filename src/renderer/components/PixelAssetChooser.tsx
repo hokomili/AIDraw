@@ -48,7 +48,7 @@ export function PixelAssetChooser({ assets, activeAssetId, onSelect }: {
     aria-description="Use Up and Down, Home and End, or type an asset name to move focus. Enter or Space opens the focused asset."
     onBlur={(event) => {
       if (!event.currentTarget.contains(event.relatedTarget)) search.current = { query: '', at: 0 };
-      if (event.target.isConnected) focusedButton.current = null;
+      if (focusedButton.current === (event.target as HTMLElement) && event.target.isConnected) focusedButton.current = null;
     }}>
     {assets.map((asset, index) => <button
       key={asset.id} type="button" data-asset-id={asset.id} tabIndex={asset.id === tabStop ? 0 : -1}

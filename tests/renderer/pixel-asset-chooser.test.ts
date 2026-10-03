@@ -126,3 +126,20 @@ describe('project asset recovery foreground owner', () => {
     expect({ assets: f.props.assets, activeAssetId: f.props.activeAssetId }).toEqual(expected);
   });
 });
+
+describe('project asset remembered blur source', () => {
+  it.each(['late', 'own', 'none'] as const)('retains only the current focus owner with %s blur', blur => {
+    const f = fixture(); f.key(0, 'End'); const view = f.render(), previous = view.buttons[3], current = view.buttons[1]; current.focus();
+    if (blur !== 'none') view.root.onBlur({ currentTarget: f.list, target: blur === 'own' ? current : previous, relatedTarget: blur === 'own' ? {} : current });
+    expect(previous.isConnected).toBe(true); current.isConnected = false; f.dom.activeElement = f.body;
+    f.props.assets = f.props.assets.filter(asset => asset.id !== current.props['data-asset-id']);
+    const expected = structuredClone({ assets: f.props.assets, activeAssetId: f.props.activeAssetId }); const target = f.render().buttons[0]; f.flush();
+    if (blur === 'own') { expect(target.focus).not.toHaveBeenCalled(); expect(target.scrollIntoView).not.toHaveBeenCalled(); }
+    else {
+      expect(target.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+      expect(target.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' });
+    }
+    expect(f.dom.activeElement).toBe(blur === 'own' ? f.body : target); expect(f.props.onSelect).not.toHaveBeenCalled();
+    expect({ assets: f.props.assets, activeAssetId: f.props.activeAssetId }).toEqual(expected);
+  });
+});

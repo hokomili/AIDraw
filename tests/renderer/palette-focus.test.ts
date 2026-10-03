@@ -113,3 +113,31 @@ describe('palette remap removal focus', () => {
     const f = remapFixture(); f.props.selectedIndex = 1; f.render(); f.flush(); expect(f.replacement.focus).not.toHaveBeenCalled();
   });
 });
+
+type PaletteFocusKind = 'grid' | 'color' | 'remap';
+describe('palette remembered blur source', () => {
+  const routes: { from: PaletteFocusKind; to: PaletteFocusKind }[] = [
+    { from: 'grid', to: 'grid' }, { from: 'grid', to: 'color' }, { from: 'grid', to: 'remap' },
+    { from: 'remap', to: 'grid' }, { from: 'remap', to: 'color' },
+  ];
+  it.each(routes.flatMap(route => (['late', 'own'] as const).map(blur => ({ ...route, blur }))))('retains $to focus after $from focus with $blur blur', ({ from, to, blur }) => {
+    const f = fixture(); for (const key of Object.keys(f.props) as (keyof PaletteControlsProps)[]) if (key.startsWith('on') && key !== 'onSelect') (f.props as any)[key] = vi.fn();
+    f.render(); f.flush(); const controls = { grid: f.first, color: f.color, remap: f.remap };
+    const previous = from === 'grid' ? f.old : { isConnected: true, ownerDocument: f.dom };
+    if (from === 'remap') { f.dom.activeElement = previous; controls.remap.onFocus({ currentTarget: previous }); }
+    const current = { isConnected: true, ownerDocument: f.dom }; f.dom.activeElement = current;
+    controls[to].onFocus({ target: current, currentTarget: current });
+    const source = blur === 'own' ? current : previous, kind = blur === 'own' ? to : from;
+    controls[kind].onBlur({ target: source, currentTarget: source }); expect(previous.isConnected).toBe(true);
+    current.isConnected = false; f.dom.activeElement = f.dom.body; f.props.palette = f.props.palette.slice(0, 2); f.props.selectedIndex = to === 'remap' ? 0 : 1;
+    const data = () => ({ palette: f.props.palette, selectedIndex: f.props.selectedIndex, replacementIndex: f.props.replacementIndex, selectedUsage: f.props.selectedUsage, hasCustomOverride: f.props.hasCustomOverride, importMode: f.props.importMode }); const expected = structuredClone(data());
+    f.replacement.focus.mockImplementation(() => { f.dom.activeElement = f.replacement; }); f.render(); f.flush();
+    if (blur === 'own') { expect(f.replacement.focus).not.toHaveBeenCalled(); expect(f.replacement.scrollIntoView).not.toHaveBeenCalled(); }
+    else {
+      expect(f.replacement.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+      expect(f.replacement.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' });
+    }
+    expect(f.dom.activeElement).toBe(blur === 'own' ? f.dom.body : f.replacement); expect(data()).toEqual(expected);
+    for (const key of Object.keys(f.props) as (keyof PaletteControlsProps)[]) if (key.startsWith('on')) expect(f.props[key]).not.toHaveBeenCalled();
+  });
+});

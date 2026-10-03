@@ -2399,6 +2399,18 @@ Only one foreground clause changes in each chooser recovery effect; every other 
 
 This is bounded source callback/hook/ref evidence with declared controlled foreground state. Empty-grid transitions exercise chooser presentation props rather than authorizing removal of a final canonical collection source. These checks do not establish real DOM/native background focus, full-App delivery, canonical mutation/IPC/history, installed package, vendor-client, CU, assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
 
+## Chooser palette blur ownership
+
+Project-asset, tile-ID, palette-grid and palette-remap blur handlers now clear focus memory only when their event source matches the remembered control. A delayed connected blur from a previous control preserves a newer owner and the existing recovery if that owner is removed. The current owner's own blur still retires recovery. Asset name-search reset and all focus admission, foreground delivery, selection, keyboard and authored-operation behavior remain unchanged.
+
+At befe3bc, seven delayed-blur cases lose newer removal recovery: one each for the project-asset list and tile-ID grid, plus palette grid-to-grid/color/remap and remap-to-grid/color routes. Seven paired own-blur controls, two ordinary chooser no-blur controls and all 58 earlier chooser/palette focus, keyboard and presentation cases pass. The qualified baseline contains seven failures and 67 controls before runtime edits.
+
+All 74 final source cases pass, including sixteen new cases. Actual production components run through the existing controlled hook/ref fixtures. The previous source stays connected when its delayed blur arrives; the newer source is then removed before recovery. New cases preserve complete authored asset/palette/tile inputs and current selection, issue zero chooser or palette action callbacks, and require exact focus/scroll or body focus after a deliberate blur. Palette cases include movement between grid, color field and remap controls. All 47 asset, 26 tile-focus and 32 palette expectations remain identical, with complete original test prefixes and no fixture preparation. Thirteen qualified test/helper/config inputs are unchanged; no failed-phase fixture, type, lint, runtime, oracle or helper repair occurs.
+
+Only the four matching-source blur clauses change the three components; every other runtime byte is unchanged. Root-inclusive before/after TypeScript, warning-free changed components/tests lint, one documentation truth case, 612 literal journal references, 1084 tracked-path portability and whitespace checks pass. The receipt retains 256 selected committed inputs without a whole-graph claim.
+
+This is bounded source callback/hook/ref/recovery evidence. It does not establish real DOM delayed-blur ordering, native focus, full-App selection timing, canonical mutation/history/IPC, installed package, vendor-client, CU, assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

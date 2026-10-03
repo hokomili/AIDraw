@@ -30,7 +30,7 @@ export function TilesetTileChooser({
   }, [tileIds, selectedTileId]);
   const onFocus = (event: FocusEvent<HTMLElement>) => { focusedTileRef.current = event.target; };
   const onBlur = (event: FocusEvent<HTMLElement>) => {
-    if (event.target.isConnected) focusedTileRef.current = null;
+    if (focusedTileRef.current === event.target && event.target.isConnected) focusedTileRef.current = null;
   };
   const sourceLabel = sourceKind === "image-collection" ? "image-collection" : "atlas";
   if (tileIds.length === 0) {

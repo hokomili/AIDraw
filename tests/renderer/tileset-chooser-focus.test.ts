@@ -95,3 +95,20 @@ function verifyChooserRecovery(transition: 'grid-to-grid' | 'grid-to-empty' | 'e
   expect(f.dom.activeElement).toBe(foreground ? target : f.dom.body); expect(f.onSelect).not.toHaveBeenCalled();
   expect({ sourceKind: f.props.sourceKind, tileIds: f.props.tileIds, selectedTileId: f.props.selectedTileId }).toEqual(expected);
 }
+
+describe('tileset chooser remembered blur source', () => {
+  it.each(['late', 'own', 'none'] as const)('retains only the current focus owner with %s blur', blur => {
+    const f = fixture(), current = { isConnected: true }; f.dom.activeElement = current; f.first.onFocus({ target: current });
+    if (blur !== 'none') f.first.onBlur({ target: blur === 'own' ? current : f.old });
+    expect(f.old.isConnected).toBe(true); current.isConnected = false; f.dom.activeElement = f.dom.body; f.props.tileIds = [0, 1022]; f.props.selectedTileId = 1022;
+    const expected = structuredClone({ sourceKind: f.props.sourceKind, tileIds: f.props.tileIds, selectedTileId: f.props.selectedTileId });
+    f.replacement.focus.mockImplementation(() => { f.dom.activeElement = f.replacement; }); f.render(); f.flush();
+    if (blur === 'own') { expect(f.replacement.focus).not.toHaveBeenCalled(); expect(f.replacement.scrollIntoView).not.toHaveBeenCalled(); }
+    else {
+      expect(f.replacement.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+      expect(f.replacement.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' });
+    }
+    expect(f.dom.activeElement).toBe(blur === 'own' ? f.dom.body : f.replacement); expect(f.onSelect).not.toHaveBeenCalled();
+    expect({ sourceKind: f.props.sourceKind, tileIds: f.props.tileIds, selectedTileId: f.props.selectedTileId }).toEqual(expected);
+  });
+});

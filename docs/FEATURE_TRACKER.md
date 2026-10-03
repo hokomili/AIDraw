@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused sprite/map workspace maintenance preserves newer chooser and palette focus through delayed prior-control blur. All 74 source checks pass, including sixteen new delayed/current/no-blur cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#chooser-palette-blur-ownership).
+
 Focused sprite/map workspace maintenance prevents chooser removal recovery from moving background document focus. All 36 source checks pass, including eight new asset/grid/empty transition cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#chooser-foreground-recovery).
 
 Focused sprite workspace maintenance preserves cel-grid recovery across delayed blur and rejects replaced or disconnected focus sources. All 88 source checks pass, including fifteen new cell/header cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-focus-ownership).

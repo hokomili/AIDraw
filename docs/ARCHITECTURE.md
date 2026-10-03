@@ -1,5 +1,7 @@
 # Architecture
 
+The asset-list, tile-grid, palette-grid and palette-remap blur handlers compare their event source with the remembered focus element before clearing it. Connected-source admission, asset name-search reset, foreground recovery, keyboard and transaction routing remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#chooser-palette-blur-ownership).
+
 PixelAssetChooser and TilesetTileChooser clear their remembered removed source before checking document foreground state. A background document permanently consumes that recovery request; connected current targets retain the existing focus/scroll route. Selection and keyboard routing remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#chooser-foreground-recovery).
 
 CelExposureGrid admits remembered focus only for a connected button in its current cell/frame-header/layer-header maps, within the existing source owner. Blur clears only the matching remembered button. Existing pending navigation, foreground recovery and operation routing remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-focus-ownership).

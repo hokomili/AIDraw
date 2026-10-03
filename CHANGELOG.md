@@ -1,5 +1,7 @@
 # Changelog
 
+Project-asset, tile-ID and palette blur handlers now clear only their own remembered focus source. A delayed blur from a previous control preserves newer focus and its later removal recovery. Deliberate current-control blur retains its behavior. All 74 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#chooser-palette-blur-ownership).
+
 Project-asset and tile-ID choosers now discard removal-focus recovery while their document is in the background. Returning to the foreground does not revive the old request. Ordinary foreground recovery remains available. All 36 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#chooser-foreground-recovery).
 
 Cel-grid focus now remembers only connected registered cells and headers. A delayed blur from the previous control preserves the newer focus owner, allowing recovery if that newer control is removed. All 88 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-focus-ownership).
