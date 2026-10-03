@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Map-point feedback qualifies 24 retired warnings and seventeen controls at 3c72eee, then passes all 41 focused identities. Twenty-four originals preserve a missing-parenthesis load/type failure; one exact fixture correction requalifies the map fixture while retaining the unaffected wiring result. Six in-memory canonical commits retain exact geometry, with two exact Undo controls. The 174 prior expectations and original prefixes remain identical; 49 unrelated identities stay skipped. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-point-failure-ownership).
+
 Gesture source ownership qualifies 48 unwanted entry/state/feedback effects and thirteen controls at fe9a917 before runtime edits. The first new acquisition assertions missed pointer entry's existing cancellation; seventeen originals preserve that failed phase. Requalifying only 27 affected cases retains 34 identities, then all 61 cases pass after the runtime guards. All thirty prior expectations remain exact. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-gesture-source-ownership).
 
 Tile-object failure ownership qualifies twenty unwanted delayed warnings and fourteen controls at a520408 before runtime edits. All 34 final scoped cases pass; six broader service/history cases remain skipped. Eighteen qualified inputs, all 37 old expectations and the prepared original fixture remain exact; seven input preparations precede qualification, with no failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-object-failure-ownership).

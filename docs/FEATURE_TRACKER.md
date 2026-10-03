@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused map workspace maintenance retires insert/delete failure feedback with its canvas while preserving current uncertainty. All 41 focused checks pass, including 36 new source/canonical controls; feature and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-point-failure-ownership).
+
 Focused sprite/map workspace maintenance guards drawing entry and delayed failure effects by source ownership. All 61 source cases pass, including 51 new source/cleanup cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-gesture-source-ownership).
 
 Focused map workspace maintenance keeps retired tile-object failure feedback out of the current view. All 34 scoped source cases pass, including 23 new ownership controls and two in-memory committed-placement/release-failure controls. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-object-failure-ownership).

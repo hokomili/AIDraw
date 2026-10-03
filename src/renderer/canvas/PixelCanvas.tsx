@@ -1721,7 +1721,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         () => applyGuarded(label, [operation], action.context.documentRevision),
         (lockId) => window.aidraw.releaseHumanLock(lockId),
       );
-    } catch { notify('Could not confirm the map-point update. Check the object before trying again.', 'warning'); }
+    } catch { if (frameActions.isCurrent()) notify('Could not confirm the map-point update. Check the object before trying again.', 'warning'); }
   };
 
   const acquireGestureLock = async (request: HumanLockRequest): Promise<{ acquired: boolean; lockId?: string; reason?: string }> => {

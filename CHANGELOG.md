@@ -1,5 +1,7 @@
 # Changelog
 
+Map-point insert/delete failure warnings now stay with their current canvas. Current lost acquisition, commit and cleanup replies still warn, including after a committed edit or newer same-map choice. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-point-failure-ownership).
+
 Retired pixel/map gesture owners can no longer start wrapped pointer work or cancel and warn on delayed failures. Current uncertainty remains visible after a newer same-source gesture; successful old lock replies still reach explicit cleanup. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-gesture-source-ownership).
 
 Retired tile-object placements no longer show delayed lock-refusal or uncertainty warnings. Current refusal reasons and acquire/commit/release uncertainty remain available, including a lost release reply after a committed placement. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-object-failure-ownership).

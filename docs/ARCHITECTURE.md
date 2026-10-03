@@ -1,5 +1,7 @@
 # Architecture
 
+The discrete map-point uncertainty catch checks its existing frame-owner scope before notification. Selection admission, object replacement planning, revision-bound dispatch and the current-command lock/release kernel remain byte unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-point-failure-ownership).
+
 Pixel gesture entry requires the mounted canvas and current frame-owner scope. Delayed gesture and lock-failure feedback/cancellation also require that owner; the existing epoch rule still preserves newer same-source drafts. Successful lock reply and release-kernel behavior remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-gesture-source-ownership).
 
 Tile-object lock-refusal feedback requires both the current frame-owner scope and captured selection action. Its uncertainty catch requires the current owner, preserving warnings after a canonical commit or same-map choice change. Planning, dispatch and lock-finally behavior remain byte unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-object-failure-ownership).
