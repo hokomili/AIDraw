@@ -1,5 +1,7 @@
 # Changelog
 
+Creation and sprite-sheet dialogs now set opening focus once for the mounted modal surface. Parent refreshes preserve later body, workspace-control or dialog focus. Twelve actual TopBar cases and 24 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#modal-shell-opening-focus).
+
 Editor dialogs now retire each keyboard listener during cleanup. Replaced or unmounted listeners cannot close an edited draft, move focus or claim Escape/Tab; current native keys keep their behavior. Eight dialog cases and 51 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#dialog-key-listener-lifetime).
 
 Frame and tag blur callbacks now retire only their own remembered focus source. A retained blur from another connected button cannot strand focus when the current control is removed. Six removal cases, twenty pointer regressions and 160 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-blur-source).

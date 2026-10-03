@@ -362,6 +362,12 @@ function ModalShell({
     const focusFrame = window.requestAnimationFrame(() => {
       if (!surfaceRef.current?.contains(document.activeElement)) focusableElements()[0]?.focus();
     });
+    return () => window.cancelAnimationFrame(focusFrame);
+  }, [surfaceRef]);
+
+  useEffect(() => {
+    const focusableSelector = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+    const focusableElements = () => [...(surfaceRef.current?.querySelectorAll<HTMLElement>(focusableSelector) ?? [])].filter((element) => element.offsetParent !== null);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
       if (!surfaceRef.current) return;
@@ -388,7 +394,6 @@ function ModalShell({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      window.cancelAnimationFrame(focusFrame);
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [onClose]);

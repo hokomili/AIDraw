@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Modal opening focus records eight qualified browser failures and four controls at cb4bdef, plus two new source failures and one control before runtime edits. All twelve browser cases and 24 source checks pass. Twelve qualified inputs remain identical; all 19 prior assertions remain identical. Thirty-one originals preserve the fixture-export lint phase, with identical function bodies and emitted JavaScript apart from that export. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#modal-shell-opening-focus).
+
 Dialog listener lifetime records four qualified browser failures and four controls at 435042a, plus four new source failures and three controls before runtime edits. All eight browser cases and 51 source checks pass. Seventeen qualified inputs remain identical, with no failed-phase fixture/oracle repair; all 28 prior editor-dialog expect statements and the original test prefix remain identical. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#dialog-key-listener-lifetime).
 
 Timeline blur records two qualified browser failures and four controls at ea982ed, plus two new source failures and four controls before runtime edits. All six removal cases, twenty unchanged pointer regressions and 160 source checks pass. Twenty-eight qualified inputs and all 275 prior frame/tag assertions remain identical; eleven originals preserve the initial native-selection setup diagnostic. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-blur-source).

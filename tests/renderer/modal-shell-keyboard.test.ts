@@ -4,17 +4,17 @@ import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'); const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-const modal = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'ModalShell')!; let effect = '';
-const visit = (node: ts.Node) => { if (ts.isCallExpression(node) && node.expression.getText(parsed) === 'useEffect') effect = node.arguments[0].getText(parsed); ts.forEachChild(node, visit); }; visit(modal);
-const compiled = ts.transpileModule(`(${effect})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+const modal = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'ModalShell')!; const effects: Array<{ setup: string; dependencies: string }> = [];
+const visit = (node: ts.Node) => { if (ts.isCallExpression(node) && node.expression.getText(parsed) === 'useEffect') effects.push({ setup: node.arguments[0].getText(parsed), dependencies: node.arguments[1].getText(parsed) }); ts.forEachChild(node, visit); }; visit(modal);
+const compiled = effects.map(effect => ts.transpileModule(`(${effect.setup})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText);
 const event = (key: string, flags: Record<string, unknown> = {}) => ({ key, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...flags });
 function fixture(position: 'first' | 'middle' | 'last' | 'outside' | 'empty' = 'last') {
   const controls = Array.from({ length: 3 }, () => ({ offsetParent: {}, focus: vi.fn() })); const first = controls[0]; const last = controls[2];
   const document = { activeElement: position === 'outside' || position === 'empty' ? {} : controls[{ first: 0, middle: 1, last: 2 }[position]] };
   const surface = { querySelectorAll: () => position === 'empty' ? [] : controls, contains: (value: unknown) => controls.includes(value as typeof first), focus: vi.fn() };
   const listeners = new Map<string, (event: any) => void>(); const cancelAnimationFrame = vi.fn(); const onClose = vi.fn();
-  const setup = runInNewContext(compiled, { document, surfaceRef: { current: surface }, onClose, window: { requestAnimationFrame: () => 1, cancelAnimationFrame, addEventListener: (key: string, listener: (event: any) => void) => listeners.set(key, listener), removeEventListener: (key: string) => listeners.delete(key) } });
-  const cleanup = setup();
+  const environment = { document, surfaceRef: { current: surface }, onClose, window: { requestAnimationFrame: () => 1, cancelAnimationFrame, addEventListener: (key: string, listener: (event: any) => void) => listeners.set(key, listener), removeEventListener: (key: string) => listeners.delete(key) } };
+  const cleanups = compiled.map(code => runInNewContext(code, environment)()); const cleanup = () => { for (const dispose of cleanups) dispose(); };
   return { key: (value: any) => listeners.get('keydown')?.(value), first, last, controls, surface, onClose, cleanup, cancelAnimationFrame };
 }
 describe('creation and sprite-sheet modal keyboard ownership', () => {
@@ -54,5 +54,24 @@ describe('creation and sprite-sheet backdrop focus ownership', () => {
   it('preserves native inner control and label mouse actions without closing', () => {
     const onClose = vi.fn(), event = { target: {}, currentTarget: {}, preventDefault: vi.fn() }; handler(onClose)(event);
     expect(event.preventDefault).not.toHaveBeenCalled(); expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe('modal shell opening focus lifetime', () => {
+  it.each(['body', 'outside', 'inside'] as const)('preserves later %s focus when the close callback changes', (position) => {
+    const body = {}, outside = {}, controls = Array.from({ length: 3 }, () => ({ offsetParent: {}, focus: vi.fn() })), document = { activeElement: body as unknown };
+    controls.forEach(control => control.focus.mockImplementation(() => { document.activeElement = control; }));
+    const surfaceRef = { current: { contains: (node: unknown) => controls.includes(node as typeof controls[number]), querySelectorAll: () => controls } }, frames = new Map<number, () => void>(); let frameId = 0;
+    const window = { requestAnimationFrame: (callback: () => void) => { frames.set(++frameId, callback); return frameId; }, cancelAnimationFrame: (id: number) => frames.delete(id), addEventListener: vi.fn(), removeEventListener: vi.fn() };
+    const installed: Array<{ dependencies: unknown[]; cleanup: () => void }> = [];
+    const render = (onClose: () => void) => effects.forEach((effect, index) => {
+      const environment = { document, surfaceRef, onClose, window }, dependencies = runInNewContext(effect.dependencies, environment) as unknown[], previous = installed[index];
+      if (previous && dependencies.every((value, offset) => Object.is(value, previous.dependencies[offset]))) return;
+      previous?.cleanup(); installed[index] = { dependencies, cleanup: runInNewContext(compiled[index], environment)() };
+    });
+    const flush = () => { const work = [...frames.values()]; frames.clear(); work.forEach(callback => callback()); };
+    render(vi.fn()); flush(); expect(controls[0].focus).toHaveBeenCalledOnce(); controls.forEach(control => control.focus.mockClear());
+    const later = position === 'body' ? body : position === 'outside' ? outside : controls[1]; document.activeElement = later; render(vi.fn()); flush();
+    expect(document.activeElement).toBe(later); controls.forEach(control => expect(control.focus).not.toHaveBeenCalled()); installed.forEach(effect => effect.cleanup());
   });
 });

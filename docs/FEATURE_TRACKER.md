@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused modal maintenance corrects eight opening-focus jumps after parent refresh, across sprite creation and sheet import from pixel/illustration documents. Twelve browser cases and 24 source checks pass, including three new cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#modal-shell-opening-focus).
+
 Focused dialog keyboard maintenance corrects four retired-listener failures after draft editing or unmount. Eight full PixelCanvas tag-editor cases and 51 source checks pass, including seven new cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#dialog-key-listener-lifetime).
 
 Focused timeline maintenance corrects two lost-recovery failures caused by another connected button's retained blur. Six full PixelCanvas removal cases, twenty unchanged pointer regressions and 160 source checks pass, including six new cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-blur-source).

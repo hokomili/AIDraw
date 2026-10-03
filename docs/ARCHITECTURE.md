@@ -1,5 +1,7 @@
 # Architecture
 
+ModalShell separates its opening animation-frame focus effect, keyed to the stable surface ref, from the window keyboard effect keyed to onClose. Each resource retains its cleanup. Current keyboard containment, native backdrop handling and parent creation/import ownership remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#modal-shell-opening-focus).
+
 EditorDialog tracks lifetime within each installed window key listener. Cleanup retires that installation before removing it, and the handler checks lifetime before preventing keys or invoking close/focus actions. Composition, modifier, consumed-key, focus-loop and parent close policies remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#dialog-key-listener-lifetime).
 
 Frame and tag strips clear remembered focus on connected blur only when currentTarget equals that remembered source. Their existing source-specific pending-focus cancellation stays intact. Removal recovery continues to preserve current native blur, disconnected-source retirement and newer focus owners. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-blur-source).
