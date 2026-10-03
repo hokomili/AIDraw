@@ -15,7 +15,7 @@ import { drawSpriteRegionThumbnail } from '../canvas/pixel-bitmap';
 
 const TILE_TRANSFORM_PREVIEW_SIDE = 32;
 
-export function TileTransformChoiceControl({ choice, active, disabled, preview, onSelect, onFocus, onBlur }: {
+export function TileTransformChoiceControl({ choice, active, disabled, preview, onSelect, onFocus, onBlur, buttonRef }: {
   choice: TileTransformChoice;
   active: boolean;
   disabled: boolean;
@@ -23,6 +23,7 @@ export function TileTransformChoiceControl({ choice, active, disabled, preview, 
   onSelect: (value: TileTransformFlags) => void;
   onFocus?: FocusEventHandler<HTMLButtonElement>;
   onBlur?: FocusEventHandler<HTMLButtonElement>;
+  buttonRef?: (element: HTMLButtonElement | null) => void;
 }) {
   const visibleState = active
     ? disabled ? 'Selected · unavailable' : 'Selected'
@@ -31,6 +32,7 @@ export function TileTransformChoiceControl({ choice, active, disabled, preview, 
     ? 'Unavailable under this tileset’s capabilities.'
     : 'Available under this tileset’s capabilities.';
   return <button
+    ref={buttonRef}
     type="button"
     className={[active ? 'is-active' : '', disabled ? 'is-disabled' : ''].filter(Boolean).join(' ')}
     disabled={disabled}
@@ -53,7 +55,7 @@ export function TileTransformChoiceControl({ choice, active, disabled, preview, 
   </button>;
 }
 
-function TransformSwatch({ palette, sprite, tileset, tileId, choice, active, disabled, onSelect, onFocus, onBlur }: {
+function TransformSwatch({ palette, sprite, tileset, tileId, choice, active, disabled, onSelect, onFocus, onBlur, buttonRef }: {
   palette: PixelDocument['palette'];
   sprite?: PixelSprite;
   tileset: PixelTileset;
@@ -64,6 +66,7 @@ function TransformSwatch({ palette, sprite, tileset, tileId, choice, active, dis
   onSelect: (value: TileTransformFlags) => void;
   onFocus?: FocusEventHandler<HTMLButtonElement>;
   onBlur?: FocusEventHandler<HTMLButtonElement>;
+  buttonRef?: (element: HTMLButtonElement | null) => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -109,11 +112,12 @@ function TransformSwatch({ palette, sprite, tileset, tileId, choice, active, dis
     onSelect={onSelect}
     onFocus={onFocus}
     onBlur={onBlur}
+    buttonRef={buttonRef}
     preview={<span className="tile-transform-preview"><canvas ref={canvasRef} /></span>}
   />;
 }
 
-export function TileTransformPicker({ document, sprite, tileset, tileId, value, onChange: publishTransform, onClose, onControlFocus, onControlBlur }: {
+export function TileTransformPicker({ document, sprite, tileset, tileId, value, onChange: publishTransform, onClose, onControlFocus, onControlBlur, defaultChoiceRef }: {
   document: PixelDocument;
   sprite?: PixelSprite;
   tileset: PixelTileset;
@@ -123,6 +127,7 @@ export function TileTransformPicker({ document, sprite, tileset, tileId, value, 
   onClose: (source?: HTMLElement) => void;
   onControlFocus?: FocusEventHandler<HTMLButtonElement>;
   onControlBlur?: FocusEventHandler<HTMLButtonElement>;
+  defaultChoiceRef?: (element: HTMLButtonElement | null) => void;
 }) {
   const panelRef = useRef<HTMLElement>(null);
   const active = useRef(true);
@@ -173,6 +178,7 @@ export function TileTransformPicker({ document, sprite, tileset, tileId, value, 
         onSelect={onChange}
         onFocus={onControlFocus}
         onBlur={onControlBlur}
+        buttonRef={choice.id === 'identity' ? defaultChoiceRef : undefined}
       />)}
     </div>
     <footer><strong>Preview only</strong><span>Each nearest-neighbor sample aspect-fits the complete transformed footprint inside {TILE_TRANSFORM_PREVIEW_SIDE} × {TILE_TRANSFORM_PREVIEW_SIDE}px. Existing GIDs, source pixels, and canonical documents remain unchanged.</span></footer>

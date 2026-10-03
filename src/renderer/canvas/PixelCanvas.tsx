@@ -548,8 +548,12 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const validAuthoringTileId = Number.isSafeInteger(authoringTileId) && authoringTileId >= 0 ? authoringTileId : undefined;
   const tileTransformPickerAvailable = terrainTileset?.type === 'tileset' && validAuthoringTileId !== undefined && tilesetHasLocalId(terrainTileset, validAuthoringTileId);
   const tileTransformPickerVisible = tileTransformPickerOpen && tileTransformPickerAvailable && tool !== 'terrain' && Boolean(tilemap);
-  const tileTransformFallbackRef = useRef<HTMLSelectElement>(null);
-  const registerTileTransformFallback = useCallback((element: HTMLSelectElement | null) => { tileTransformFallbackRef.current = element; }, []);
+  const tileTransformTilesetRef = useRef<HTMLSelectElement>(null);
+  const tileTransformOriginalRef = useRef<HTMLButtonElement>(null);
+  const tileTransformFallbackRef = useRef<HTMLButtonElement | HTMLSelectElement | null>(null);
+  const registerTileTransformFallback = useCallback((element: HTMLSelectElement | null) => { tileTransformTilesetRef.current = element; }, []);
+  const registerTileTransformOriginal = useCallback((element: HTMLButtonElement | null) => { tileTransformOriginalRef.current = element; }, []);
+  useLayoutEffect(() => { tileTransformFallbackRef.current = tileTransformPickerVisible ? tileTransformOriginalRef.current : tileTransformTilesetRef.current; });
   const tileTransformFocus = useRetiredInputFocus(JSON.stringify([document.id, tilemap?.id, tool, terrainTileset?.id]), tileTransformFallbackRef);
   const terrainSet = terrainTileset?.type === 'tileset' ? terrainTileset.wangSets.find((set) => set.id === terrainSetId) ?? terrainTileset.wangSets[0] : undefined;
   const terrainColor = terrainSet?.colors.find((color) => color.id === terrainColorId) ?? terrainSet?.colors[0];
@@ -2670,6 +2674,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         onClose={closeTileTransformPicker}
         onControlFocus={tileTransformFocus.onFocus}
         onControlBlur={tileTransformFocus.onBlur}
+        defaultChoiceRef={registerTileTransformOriginal}
       />}
       {symmetrySettingsOpen && sprite && <SpriteSymmetrySettingsPanel
         key={JSON.stringify([document.id, sprite.id, sprite.width, sprite.height])}

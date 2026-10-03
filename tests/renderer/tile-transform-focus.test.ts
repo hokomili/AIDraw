@@ -146,3 +146,20 @@ describe('tile transform focus recovery bindings', () => {
     expect(kind === 'onFocus' ? onControlFocus : onControlBlur).toHaveBeenCalledExactlyOnceWith(event); expect(f.onChange).not.toHaveBeenCalled(); expect(f.onClose).not.toHaveBeenCalled();
   });
 });
+
+
+describe('tile transform available recovery target', () => {
+  it('passes the exact native choice ref without selecting or focusing the choice', () => {
+    const buttonRef = vi.fn(), onSelect = vi.fn(), element = { focus: vi.fn() };
+    const button = TileTransformChoiceControl({ choice: TILE_TRANSFORM_CHOICES[0]!, active: false, disabled: false, onSelect, buttonRef } as Parameters<typeof TileTransformChoiceControl>[0]);
+    button.props.ref?.(element); button.props.ref?.(null);
+    expect(buttonRef.mock.calls).toEqual([[element], [null]]); expect(element.focus).not.toHaveBeenCalled(); expect(onSelect).not.toHaveBeenCalled();
+  });
+  it('registers only the always-available Original choice as the open picker recovery target', () => {
+    const f = fixture(), defaultChoiceRef = vi.fn(); Object.assign(f.props, { defaultChoiceRef });
+    const choices = f.render().children[3].props.children;
+    expect(choices.find((node: any) => node.props.choice.id === 'identity').props.buttonRef).toBe(defaultChoiceRef);
+    expect(choices.filter((node: any) => node.props.choice.id !== 'identity').every((node: any) => node.props.buttonRef === undefined)).toBe(true);
+    expect(f.onChange).not.toHaveBeenCalled(); expect(f.onClose).not.toHaveBeenCalled();
+  });
+});

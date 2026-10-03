@@ -14,14 +14,14 @@ afterEach(() => { for (const value of hooks.values) value?.cleanup?.(); hooks.va
 
 function fixture() {
   const dom = { body: {}, activeElement: undefined as unknown, hasFocus: vi.fn(() => true) };
-  const source = { isConnected: true, ownerDocument: dom };
-  const target = { isConnected: true, disabled: false, ownerDocument: dom, focus: vi.fn(() => { dom.activeElement = target; }), scrollIntoView: vi.fn() };
+  const source = { isConnected: true, disabled: false, parentDisabled: false, ownerDocument: dom, matches: (selector: string) => selector === ':disabled' && (source.disabled || source.parentDisabled) };
+  const target = { isConnected: true, disabled: false, parentDisabled: false, ownerDocument: dom, matches: (selector: string) => selector === ':disabled' && (target.disabled || target.parentDisabled), focus: vi.fn(() => { dom.activeElement = target; }), scrollIntoView: vi.fn() };
   const fallback = { current: target as unknown as HTMLButtonElement | null };
   const state = { scope: 'document/sprite' };
   function Harness() { return useRetiredInputFocus(state.scope, fallback); }
   const render = () => { hooks.cursor = 0; const handlers = Harness(); hooks.effects.splice(0).forEach(effect => effect()); return handlers; };
   const initial = render(); dom.activeElement = source;
-  const event = { currentTarget: source as unknown as HTMLInputElement } as unknown as Parameters<typeof initial.onFocus>[0];
+  const event = { relatedTarget: null, currentTarget: source as unknown as HTMLInputElement } as unknown as Parameters<typeof initial.onFocus>[0];
   initial.onFocus(event);
   const remove = () => { source.isConnected = false; dom.activeElement = dom.body; };
   return { dom, source, target, fallback, state, initial, event, render, remove };
@@ -64,5 +64,34 @@ describe('retired input focus ownership', () => {
   });
   it('clears the remembered input when the hook unmounts', () => {
     const f = fixture(); for (const value of hooks.values) value?.cleanup?.(); f.remove(); f.render(); expect(f.target.focus).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('disabled control focus ownership', () => {
+  it.each([false, true])('recovers a disabled focused control once with native blur %s', blur => {
+    const f = fixture(); f.source.disabled = true; f.dom.activeElement = f.dom.body;
+    if (blur) f.initial.onBlur(f.event);
+    f.render(); f.render();
+    expect(f.target.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+    expect(f.target.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' });
+    expect(f.source.isConnected).toBe(true);
+  });
+  it('recovers a still-active control disabled by its fieldset without reclaiming on refresh', () => {
+    const f = fixture(); f.source.parentDisabled = true; f.render(); f.render();
+    expect(f.source.disabled).toBe(false); expect(f.target.focus).toHaveBeenCalledOnce(); expect(f.dom.activeElement).toBe(f.target);
+  });
+  it('consumes a disabled control in a background document before later removal', () => {
+    const f = fixture(); f.source.disabled = true; f.dom.activeElement = f.dom.body; f.dom.hasFocus.mockReturnValue(false); f.render();
+    f.dom.hasFocus.mockReturnValue(true); f.source.disabled = false; f.remove(); f.render(); expect(f.target.focus).not.toHaveBeenCalled();
+  });
+  it('consumes a disabled control when another owner takes focus before later removal', () => {
+    const f = fixture(); f.source.disabled = true; f.dom.activeElement = {}; f.render(); f.remove(); f.render(); expect(f.target.focus).not.toHaveBeenCalled();
+  });
+  it('respects an explicit new blur recipient even when the old source becomes disabled', () => {
+    const f = fixture(); f.source.disabled = true; f.initial.onBlur({ ...f.event, relatedTarget: {} } as typeof f.event); f.dom.activeElement = f.dom.body; f.render(); f.remove(); f.render(); expect(f.target.focus).not.toHaveBeenCalled();
+  });
+  it('consumes a fallback disabled by its fieldset without retrying after re-enabling', () => {
+    const f = fixture(); f.remove(); f.target.parentDisabled = true; f.render(); f.target.parentDisabled = false; f.render(); expect(f.target.disabled).toBe(false); expect(f.target.focus).not.toHaveBeenCalled();
   });
 });

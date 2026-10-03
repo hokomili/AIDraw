@@ -1,5 +1,7 @@
 # Architecture
 
+The shared focus hook retires a connected control that matches native :disabled, preserves its no-recipient native blur for layout recovery and consumes recovery before foreground/target checks. PixelCanvas selects the committed Original button while its preview is visible and the current tileset selector after removal. Recovery preserves current scope, newer focus owners and transform flags. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-disabled-focus).
+
 Transform choices and Close forward native focus/blur ownership to the existing retired-input hook; both map and tile-object contexts register their current native tileset selector as fallback. Hook type declarations now admit focused controls and select targets; generated helper JavaScript and its one-shot ownership policy remain identical. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-retired-focus).
 
 PixelCanvas derives transform-preview availability with the existing tilesetHasLocalId contract, disables its trigger when unavailable and derives expanded/active state from actual visibility. Stored open intent and valid-tile restoration retain the existing policy; canonical authoring admission and picker lifetime/scope guards remain. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-preview-availability).
