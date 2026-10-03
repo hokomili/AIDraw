@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused tile-transform closure corrects four focus-return, one repeated-close and two retired-key failures while retaining nine controls. Sixteen renderer cases and 24 unique source checks pass, including six new cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-close-focus).
+
 Focused settings-panel maintenance corrects eight focus-return and two retired-key consumption failures while retaining eighteen controls. Twenty-eight settings cases, fourteen cel close regressions and 216 unique source checks pass, including eight new source cases. Native/pre-RC and feature-status gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#canvas-settings-close-focus).
 
 Focused cel-grid close maintenance corrects four focus-return ownership failures while retaining ten ordinary-close and retired-owner controls. Fourteen full-canvas renderer cases and 163 source checks pass, including two new close-source bridge cases. Controlled document-focus evidence does not promote native or pre-RC gates. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-close-focus).

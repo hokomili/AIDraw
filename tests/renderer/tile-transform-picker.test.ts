@@ -1,4 +1,6 @@
 import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
+import ts from 'typescript';
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createPixelDocument, createPixelTileset, type PixelSprite } from '@aidraw/core';
@@ -249,7 +251,21 @@ describe('tile transform picker', () => {
     expect(pickerSource).toContain('source.width = 1');
     expect(pickerSource).toContain('onClick={() => onSelect({ ...choice.flags })}');
     expect(pickerSource).toContain('onSelect={onChange}');
-    expect(pickerSource).toContain('onClick={onClose}');
+    const file = ts.createSourceFile('TileTransformPicker.tsx', pickerSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    let close: ts.Expression | undefined; const clickBindings: ts.Expression[] = [];
+    const visit = (node: ts.Node) => {
+      if (ts.isVariableDeclaration(node) && node.name.getText(file) === 'close') close = node.initializer;
+      if (ts.isJsxOpeningElement(node) && node.tagName.getText(file) === 'button'
+        && node.attributes.properties.some(attr => ts.isJsxAttribute(attr) && attr.name.getText(file) === 'aria-label' && ts.isStringLiteral(attr.initializer!) && attr.initializer.text === 'Close tile transform preview')) {
+        for (const attr of node.attributes.properties) if (ts.isJsxAttribute(attr) && attr.name.getText(file) === 'onClick' && attr.initializer && ts.isJsxExpression(attr.initializer) && attr.initializer.expression) clickBindings.push(attr.initializer.expression);
+      }
+      ts.forEachChild(node, visit);
+    }; visit(file);
+    expect(clickBindings).toHaveLength(1); if (!close) throw new Error('Missing transform close action');
+    const origin = {}, calls: unknown[] = [], active = { current: true };
+    const compiled = ts.transpileModule(`const close = ${close.getText(file)}; const click = ${clickBindings[0].getText(file)}; click({ currentTarget: origin }); click({ currentTarget: origin });`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+    runInNewContext(compiled, { active, origin, onClose: (source: unknown) => calls.push(source) });
+    expect(calls).toEqual([origin]); expect(active.current).toBe(false);
   });
 
   it('keeps literal project truth bounded to the earned presentation checkpoint', async () => {

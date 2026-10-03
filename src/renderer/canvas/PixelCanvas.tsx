@@ -362,7 +362,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const [tileTransforms, setTileTransforms] = useState({ hFlip: false, vFlip: false, diagonal: false });
   const [tileTransformPickerOpen, setTileTransformPickerOpen] = useState(false);
   const tileTransformToggleRef = useRef<HTMLButtonElement>(null);
-  const closeTileTransformPicker = () => { setTileTransformPickerOpen(false); tileTransformToggleRef.current?.focus({ preventScroll: true }); };
+  const closeTileTransformPicker = (source?: HTMLElement) => { setTileTransformPickerOpen(false); focusPanelTriggerOnClose(source, tileTransformToggleRef.current); };
   const [currentMapTileChoice, setCurrentMapTileChoice] = useState<CurrentMapTileScope>();
   const [currentMapTileDraft, setCurrentMapTileDraft] = useState<CurrentMapTileDraft>();
   const mapTileGesturePlanRef = useRef<MapTileAuthoringPlan | undefined>(undefined);

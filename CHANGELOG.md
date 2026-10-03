@@ -1,5 +1,7 @@
 # Changelog
 
+Tile-transform preview closure now preserves the closing control’s focus ownership and retires Close/Escape callbacks after closing or unmounting. Sixteen map renderer cases and 24 unique source checks pass, including six new source cases. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-close-focus).
+
 Onion and Symmetry panel closure now preserves focus ownership, and retired panel Escape callbacks leave keys unclaimed. Forty-two full-canvas renderer cases and 216 unique source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#canvas-settings-close-focus).
 
 Closing the cel grid now returns focus only while the closing source owns focus in a focused document. Fourteen full-canvas renderer cases and 163 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-close-focus).

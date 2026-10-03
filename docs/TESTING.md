@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Tile-transform closure records seven renderer failures and nine controls at 9f35a2c, with six new source failures before runtime edits. Sixteen final browser cases and 24 unique source checks pass. Thirteen qualified inputs remain identical; fixture type and obsolete direct-close matcher originals are preserved. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-close-focus).
+
 Settings closure records ten renderer failures and eighteen controls at d936db3, plus eight new source failures before runtime edits. Twenty-eight final settings cases, fourteen unchanged cel close regressions and 216 unique source checks pass. Twenty-five qualified inputs remain identical; fifteen originals preserve one pre-existing map wiring matcher repair. Controlled document-focus truth retains its source/browser limits. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#canvas-settings-close-focus).
 
 Cel-grid close focus records four renderer failures and ten controls at 5b435cd, with two source-origin failures before runtime edits. All fourteen final full PixelCanvas cases and 163 focused source checks pass; sixteen qualified inputs remain identical, with no fixture/oracle repair. The probe captures public returned close/key props and controls document.hasFocus explicitly; actual headless focus remains true. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-close-focus).

@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import ts from 'typescript';
+import { focusPanelTriggerOnClose } from '../../src/renderer/disclosure-focus';
 import { createPixelDocument, createPixelTileset, type PixelSprite } from '@aidraw/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TileTransformPicker } from '../../src/renderer/components/TileTransformPicker';
 
-const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, effects: [] as (() => void)[] }));
+const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, effects: [] as (() => void | (() => void))[], cleanups: [] as (() => void)[] }));
 vi.mock('react', async (original) => ({ ...await original<typeof import('react')>(),
   useRef: (value: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: value }); },
   useLayoutEffect: (effect: () => void, deps: unknown[]) => {
@@ -13,7 +15,7 @@ vi.mock('react', async (original) => ({ ...await original<typeof import('react')
     hooks.values[index] = deps;
   },
 }));
-afterEach(() => { hooks.values = []; hooks.cursor = 0; hooks.effects = []; });
+afterEach(() => { hooks.values = []; hooks.cursor = 0; hooks.effects = []; hooks.cleanups = []; });
 
 function fixture(selectedAvailable = true) {
   const document = createPixelDocument('sprite', 'Transforms');
@@ -24,13 +26,14 @@ function fixture(selectedAvailable = true) {
   const panel = { querySelector: vi.fn((selector: string) => selector.includes('[aria-pressed="true"]') ? selectedAvailable ? selected : null : first) };
   const props = { document, sprite, tileset, tileId: 0, value: { hFlip: false, vFlip: false, diagonal: false }, onChange, onClose };
   const render = () => { hooks.cursor = 0; const tree = TileTransformPicker(props); if (tree.props.ref) tree.props.ref.current = panel; return tree.props; };
-  const flush = () => hooks.effects.splice(0).forEach((effect) => effect());
+  const close = (root: any, event?: unknown) => root.children[0].props.children[1].props.onClick(event);
+  const flush = () => hooks.effects.splice(0).forEach((effect) => { const cleanup = effect(); if (cleanup) hooks.cleanups.push(cleanup); });
   const root = render();
   const key = (key: string, overrides: Record<string, unknown> = {}) => {
     const event = { key, defaultPrevented: false, nativeEvent: { isComposing: false }, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides };
     root.onKeyDown?.(event); return event;
   };
-  return { props, selected, first, onChange, onClose, render, flush, key };
+  return { props, selected, first, onChange, onClose, render, flush, key, root, close: (event?: unknown) => close(root, event), unmount: () => hooks.cleanups.splice(0).forEach(cleanup => cleanup()) };
 }
 describe('tile transform popup keyboard focus', () => {
   it('focuses the selected available choice once on opening without changing it', () => {
@@ -56,11 +59,33 @@ describe('tile transform popup keyboard focus', () => {
   });
   it('wires explicit close to the original toolbar trigger', () => {
     const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
-    const callback = source.match(/const closeTileTransformPicker = (\(\) => \{[^\n]+\});/)?.[1];
+    const file = ts.createSourceFile('PixelCanvas.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX); let callback: ts.Expression | undefined;
+    const visit = (node: ts.Node) => { if (ts.isVariableDeclaration(node) && node.name.getText(file) === 'closeTileTransformPicker') callback = node.initializer; ts.forEachChild(node, visit); }; visit(file);
     if (!callback) throw new Error('Missing transform close callback');
     const setTileTransformPickerOpen = vi.fn(); const focus = vi.fn();
-    runInNewContext(`(${callback})()`, { setTileTransformPickerOpen, tileTransformToggleRef: { current: { focus } } });
+    const dom = { hasFocus: () => true, activeElement: {} }; const origin = { isConnected: true, ownerDocument: dom, contains: (element: unknown) => element === dom.activeElement };
+    const compiled = ts.transpileModule(`const callback = ${callback.getText(file)}; callback(origin);`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+    runInNewContext(compiled, { origin, setTileTransformPickerOpen, tileTransformToggleRef: { current: { isConnected: true, ownerDocument: dom, disabled: false, focus } }, focusPanelTriggerOnClose });
     expect(setTileTransformPickerOpen).toHaveBeenCalledExactlyOnceWith(false); expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
     expect(source.includes('ref={tileTransformToggleRef}')).toBe(true); expect(source.includes('onClose={closeTileTransformPicker}')).toBe(true);
+  });
+});
+
+
+describe('tile transform close source and retired key ownership', () => {
+  it.each(['button', 'panel'])('forwards the %s close source to its parent', kind => {
+    const f = fixture(), source = { isConnected: true };
+    if (kind === 'button') f.close({ currentTarget: source }); else f.key('Escape', { currentTarget: source });
+    expect(f.onClose).toHaveBeenCalledExactlyOnceWith(source); expect(f.onChange).not.toHaveBeenCalled();
+  });
+  it.each(['close', 'unmount'])('leaves a retained Escape unclaimed after %s', retirement => {
+    const f = fixture(); f.flush(); if (retirement === 'close') f.close(); else f.unmount();
+    const before = f.onClose.mock.calls.length, event = f.key('Escape');
+    expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled(); expect(f.onClose).toHaveBeenCalledTimes(before); expect(f.onChange).not.toHaveBeenCalled();
+  });
+  it.each(['close', 'unmount'])('refuses a retained close callback after %s', retirement => {
+    const f = fixture(); f.flush(); if (retirement === 'close') f.close(); else f.unmount();
+    const before = f.onClose.mock.calls.length; f.close({ currentTarget: { isConnected: false } });
+    expect(f.onClose).toHaveBeenCalledTimes(before); expect(f.onChange).not.toHaveBeenCalled();
   });
 });
