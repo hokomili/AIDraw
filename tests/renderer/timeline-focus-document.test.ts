@@ -52,3 +52,68 @@ describe('timeline recovery document focus', () => {
     expect(f.props.onSelect).toHaveBeenCalledTimes(pending && family !== 'tags' ? 1 : 0); expect(f.props.onEdit).not.toHaveBeenCalled(); expect(f.props.onEditProperties).not.toHaveBeenCalled(); expect(f.props.onToggleLink).not.toHaveBeenCalled(); expect(f.props.onAdd).not.toHaveBeenCalled();
   });
 });
+
+type CellFocusRole = 'gridcell' | 'columnheader' | 'rowheader';
+function cellFocusControl(f: ReturnType<typeof fixture>, role: CellFocusRole) {
+  const controls = elements(f.view.root).filter(entry => entry.type === 'button' && entry.props.role === role);
+  const control = controls[role === 'gridcell' ? 2 : role === 'columnheader' ? 1 : 0].props;
+  const source = f.node(); control.ref(source);
+  return { control, source };
+}
+function cellFocusRecovery(f: ReturnType<typeof fixture>) {
+  f.dom.activeElement = f.dom.body; f.refresh();
+  const view = f.render(), target = f.node(); view.buttons.find(button => button.tabIndex === 0).ref(target); f.flush();
+  return target;
+}
+function expectCellFocusOnly(f: ReturnType<typeof fixture>, expected: unknown) {
+  expect({ sprite: f.props.sprite, activeFrameId: f.props.activeFrameId, activeLayerId: f.props.activeLayerId }).toEqual(expected);
+  for (const action of ['onSelect', 'onEdit', 'onEditProperties', 'onAdd', 'onToggleLink', 'onClose']) expect(f.props[action]).not.toHaveBeenCalled();
+}
+
+describe('cel-grid remembered focus owner', () => {
+  it.each(['gridcell', 'columnheader', 'rowheader'] as const)('preserves newer %s focus through a late blur from the previous cell', role => {
+    const f = fixture('cells', false), expected = structuredClone({ sprite: f.props.sprite, activeFrameId: f.props.activeFrameId, activeLayerId: f.props.activeLayerId });
+    const { control, source } = cellFocusControl(f, role);
+    f.dom.activeElement = source; control.onFocus({ currentTarget: source });
+    f.initial.onBlur({ currentTarget: f.source });
+    source.isConnected = false; control.ref(null); const target = cellFocusRecovery(f);
+    expect(target.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+    expect(target.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' });
+    expect(f.dom.activeElement).toBe(target); expectCellFocusOnly(f, expected);
+  });
+
+  it.each(['gridcell', 'columnheader', 'rowheader'] as const)('ignores connected %s focus after its ref is replaced', role => {
+    const f = fixture('cells', false), expected = structuredClone({ sprite: f.props.sprite, activeFrameId: f.props.activeFrameId, activeLayerId: f.props.activeLayerId });
+    f.initial.onBlur({ currentTarget: f.source }); const { control, source } = cellFocusControl(f, role), replacement = f.node(); control.ref(replacement);
+    f.dom.activeElement = source; control.onFocus({ currentTarget: source }); source.isConnected = false;
+    const target = cellFocusRecovery(f);
+    expect(replacement.isConnected).toBe(true); expect(replacement.focus).not.toHaveBeenCalled();
+    expect(target.focus).not.toHaveBeenCalled(); expect(target.scrollIntoView).not.toHaveBeenCalled();
+    expect(f.dom.activeElement).toBe(f.dom.body); expectCellFocusOnly(f, expected);
+  });
+
+  it.each(['gridcell', 'columnheader', 'rowheader'] as const)('ignores disconnected registered %s focus', role => {
+    const f = fixture('cells', false), expected = structuredClone({ sprite: f.props.sprite, activeFrameId: f.props.activeFrameId, activeLayerId: f.props.activeLayerId });
+    f.initial.onBlur({ currentTarget: f.source }); const { control, source } = cellFocusControl(f, role); source.isConnected = false;
+    control.onFocus({ currentTarget: source }); control.ref(null); const target = cellFocusRecovery(f);
+    expect(target.focus).not.toHaveBeenCalled(); expect(target.scrollIntoView).not.toHaveBeenCalled();
+    expect(f.dom.activeElement).toBe(f.dom.body); expectCellFocusOnly(f, expected);
+  });
+
+  it.each(['gridcell', 'columnheader', 'rowheader'] as const)('recovers removed current registered %s focus', role => {
+    const f = fixture('cells', false), expected = structuredClone({ sprite: f.props.sprite, activeFrameId: f.props.activeFrameId, activeLayerId: f.props.activeLayerId });
+    const { control, source } = cellFocusControl(f, role); f.dom.activeElement = source; control.onFocus({ currentTarget: source });
+    source.isConnected = false; control.ref(null); const target = cellFocusRecovery(f);
+    expect(target.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+    expect(target.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' });
+    expect(f.dom.activeElement).toBe(target); expectCellFocusOnly(f, expected);
+  });
+
+  it.each(['gridcell', 'columnheader', 'rowheader'] as const)('retires current registered %s focus on its own blur', role => {
+    const f = fixture('cells', false), expected = structuredClone({ sprite: f.props.sprite, activeFrameId: f.props.activeFrameId, activeLayerId: f.props.activeLayerId });
+    const { control, source } = cellFocusControl(f, role); f.dom.activeElement = source; control.onFocus({ currentTarget: source }); control.onBlur({ currentTarget: source });
+    source.isConnected = false; control.ref(null); const target = cellFocusRecovery(f);
+    expect(target.focus).not.toHaveBeenCalled(); expect(target.scrollIntoView).not.toHaveBeenCalled();
+    expect(f.dom.activeElement).toBe(f.dom.body); expectCellFocusOnly(f, expected);
+  });
+});

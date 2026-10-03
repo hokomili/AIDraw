@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Cel-grid focus qualifies nine ownership failures and 79 controls at eda0f71 before runtime edits. All 88 final source cases pass; ten qualified inputs and all eleven original recovery expectations remain identical, with no fixture preparation or failed-phase repair. Controlled hooks and connected refs cover cells and both header kinds. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-focus-ownership).
+
 A broader timeline ownership check at 2d7cdc5 finds one synthetic click missing its registered currentTarget and seven passing controls. Only that affected case is rerun after the fixture repair; the composed receipt contains eight existing qualified cases with all 29 expectations unchanged. Nine originals and ten unchanged production/helper/config inputs are retained. The receipt retains 249 selected inputs, including this existing timeline suite. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-keyboard-fixture-binding).
 
 Tile drag cleanup qualifies three stale target-clearing failures and 119 controls at 3eddbd6 before runtime edits. All 122 final source cases pass; ten qualified inputs and all 55 prior drag expectations remain identical, with no fixture preparation or failed-phase repair. Controlled production editor/manager hooks and DataTransfer retain the successor target and exact current reorder request. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drag-cleanup-ownership).

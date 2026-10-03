@@ -99,10 +99,13 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
   };
   const linkError = linkFailure?.sprite === sprite && linkFailure.frameId === activeFrameId && linkFailure.layerId === activeLayerId ? linkFailure.message : undefined;
   const focusHandlers = {
-    onFocus: (event: FocusEvent<HTMLButtonElement>) => { if (isCurrent()) focusedButton.current = event.currentTarget; },
+    onFocus: (event: FocusEvent<HTMLButtonElement>) => {
+      if (isCurrent() && event.currentTarget.isConnected
+        && [...cells.current.values(), ...frameHeaders.current.values(), ...layerHeaders.current.values()].includes(event.currentTarget)) focusedButton.current = event.currentTarget;
+    },
     onBlur: (event: FocusEvent<HTMLButtonElement>) => {
       if (event.currentTarget.isConnected) {
-        focusedButton.current = null;
+        if (focusedButton.current === event.currentTarget) focusedButton.current = null;
         if (pendingFocus.current?.source === event.currentTarget) pendingFocus.current = undefined;
       }
     },

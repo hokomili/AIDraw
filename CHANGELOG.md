@@ -1,5 +1,7 @@
 # Changelog
 
+Cel-grid focus now remembers only connected registered cells and headers. A delayed blur from the previous control preserves the newer focus owner, allowing recovery if that newer control is removed. All 88 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-focus-ownership).
+
 The maintainer timeline ownership fixture now supplies the registered currentTarget for tag clicks. The one affected source case passes with its assertions preserved; seven earlier controls are retained without repetition. Product behavior is unchanged. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-keyboard-fixture-binding).
 
 Tile-animation drag cleanup now checks the current animation projection. Retained drag-end, drag-leave and refused-drop callbacks cannot clear a newer drag or its target after a refresh. Current cleanup and reorder behavior remain available. All 122 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drag-cleanup-ownership).

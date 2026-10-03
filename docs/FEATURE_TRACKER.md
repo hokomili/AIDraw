@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused sprite workspace maintenance preserves cel-grid recovery across delayed blur and rejects replaced or disconnected focus sources. All 88 source checks pass, including fifteen new cell/header cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-focus-ownership).
+
 Maintainer timeline ownership coverage is qualified again after repairing one missing click-target fixture binding. All eight existing source cases are qualified, using seven retained controls and one affected-case rerun. Product behavior, feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-keyboard-fixture-binding).
 
 Focused map-animation maintenance preserves a successor drag across retained cleanup callbacks after an animation projection refresh. All 122 source checks pass, including six new cleanup cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drag-cleanup-ownership).

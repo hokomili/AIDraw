@@ -2375,6 +2375,18 @@ Ten production/helper/config inputs are unchanged and the tracked inputs are ver
 
 The only code change is the synthetic click binding. No product code or test predicate changes, new test cases, fixture-data changes or passing product campaign repetition occur. This is standalone source-element callback evidence with controlled hooks and connected button refs; it does not establish actual DOM/native dispatch, full-App focus/navigation, package/vendor/CU/assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
 
+## Cel grid focus ownership
+
+CelExposureGrid now remembers focus only from a connected button registered in its current cell, frame-header or layer-header maps, with the existing mounted/source owner. A connected blur clears only its own remembered button. A delayed blur from a previous cell therefore preserves a newer owner, while focus callbacks from replaced or disconnected refs cannot create removal recovery. Current removal recovery and own-blur retirement remain available.
+
+At eda0f71, nine new ownership cases fail across grid cells, column headers and row headers: late prior blur loses the newer owner, connected replaced refs become remembered owners, and disconnected registered refs become remembered owners. Six new ordinary recovery/own-blur controls and all 73 existing document-focus/navigation/presentation cases pass. The baseline contains nine failures and 79 controls before runtime edits.
+
+All 88 final source cases pass, including fifteen new cases. The actual grid runs through the existing controlled persistent-hook renderer and registered connected refs. New cases preserve the complete sprite and active frame/layer selection, issue zero select/edit/link/add/close callbacks, and require exact focus/scroll arguments or no recovery as appropriate. All eleven original document-focus expectations and the complete original fixture prefix remain identical; ten qualified test/helper/config inputs are unchanged. No fixture preparation or failed-phase fixture, type, lint, runtime, oracle or helper repair occurs.
+
+Only the connected/registered focus admission and matching remembered-source blur guard change CelExposureGrid; every other runtime byte is unchanged. Root-inclusive before/after TypeScript, warning-free changed component/test lint, one documentation truth case, 604 literal journal references, 1084 tracked-path portability and whitespace checks pass. The receipt verifies the same 249 selected committed inputs without a whole-graph claim.
+
+This is bounded source callback/hook/ref/recovery evidence. It does not establish real DOM blur delivery order, native focus, full-App selection timing, installed package, vendor-client, CU, assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.
