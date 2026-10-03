@@ -2,12 +2,13 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
-import { applyTransaction, createId, createPixelDocument, HUMAN_ACTOR, nowIso, pixelCelForFrame, readPixel, readTileAt, writePixels, writeTiles, type CanvasOperation, type PixelDocument } from '@aidraw/core';
+import { applyTransaction, createId, createPixelDocument, createPixelTilemap, HUMAN_ACTOR, nowIso, pixelCelForFrame, readPixel, readTileAt, writePixels, writeTiles, type CanvasOperation, type PixelDocument } from '@aidraw/core';
 import { pixelSelectionNudgeOffset, shortcutSections } from '../../src/renderer/shortcuts';
 import { pixelSelectionActionMatches, type PixelSelectionAction } from '../../src/common/pixel-selection-action';
 import { pixelSelectionBounds, transformPixelSelection } from '../../src/common/pixel-selection';
 import { transformGridSelection } from '../../src/common/grid-selection';
 import { editableSpriteLayer } from '../../src/renderer/canvas/pixel-bitmap';
+import { createSpriteFrameActionGuard } from '../../src/renderer/sprite-frame-action';
 
 const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('PixelCanvas.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -26,7 +27,7 @@ function deferred() { let resolve!: () => void; let reject!: (error: Error) => v
 const flush = async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); };
 function fixture() {
   const pendingRef = { current: undefined as object | undefined }; const transformSelection = vi.fn(async (): Promise<void> => undefined); const notify = vi.fn();
-  const context: Record<string, unknown> = { selectionNudgePendingRef: pendingRef, selectionRef: { current: [{ x: 1, y: 1 }] }, startRef: {}, mapObjectGestureRef: {}, lockPromiseRef: {}, selectionOffsetRef: {}, sprite: {}, tilemap: undefined,
+  const context: Record<string, unknown> = { mountedRef: { current: true }, frameActions: { isCurrent: () => true }, selectionNudgePendingRef: pendingRef, selectionRef: { current: [{ x: 1, y: 1 }] }, startRef: {}, mapObjectGestureRef: {}, lockPromiseRef: {}, selectionOffsetRef: {}, sprite: {}, tilemap: undefined,
     pixelSelectionNudgeOffset, transformSelection, notify, cancelGesture: vi.fn(() => { pendingRef.current = undefined; }),
   };
   return { context, pendingRef, transformSelection, notify, run: () => handler('onCanvasKeyDown', context) };
@@ -78,9 +79,9 @@ describe('focused canvas selection nudging (source callbacks, not native deliver
     const pendingRef = { current: undefined as object | undefined }; const gestureEpochRef = { current: 1 }; const notify = vi.fn(); const releaseHumanLock = vi.fn(async () => undefined);
     const readContext = () => ({ documentId: live.id, documentRevision: live.revision, activeAssetId: document.activeAssetId, assetId: asset.id, frameId, entityId: layerId, tool: 'select' });
     const context: Record<string, unknown> = { document, sprite, tilemap, selection, selectionRef, activeFrameId: frameId, selectedEntityId: layerId, tool: 'select', activeTileLayerEntry: tilemap ? { layer: tilemap.layers[layerId] } : undefined,
-      selectionNudgePendingRef: pendingRef, gestureEpochRef, startRef: {}, mapObjectGestureRef: {}, lockPromiseRef: {}, selectionOffsetRef: {},
+      mountedRef: { current: true }, selectionNudgePendingRef: pendingRef, gestureEpochRef, startRef: {}, mapObjectGestureRef: {}, lockPromiseRef: {}, selectionOffsetRef: {},
       pixelSelectionNudgeOffset, pixelSelectionBounds, transformPixelSelection, transformGridSelection, readPixel, readTileAt, editableSpriteLayer, celFor: pixelCelForFrame,
-      cancelGesture: () => { pendingRef.current = undefined; gestureEpochRef.current += 1; }, pauseFramePlayback: vi.fn(), frameActions: { supersede: vi.fn() }, notify,
+      cancelGesture: () => { pendingRef.current = undefined; gestureEpochRef.current += 1; }, pauseFramePlayback: vi.fn(), frameActions: { supersede: vi.fn(), isCurrent: () => true }, notify,
       window: { aidraw: { acquireHumanLock: async () => ({ acquired: true, lockId: 'move-lock' }), releaseHumanLock } },
       selectionActionCurrent: (action: PixelSelectionAction, committed = false) => pixelSelectionActionMatches(action, { context: readContext(), selection: selectionRef.current, epoch: gestureEpochRef.current }, committed),
       applyGuarded: async (label: string, operations: CanvasOperation[], expectedDocumentRevision: number) => { applied = applyTransaction(live, { id: createId('tx'), clientOperationId: createId('op'), documentId: document.id, actor: HUMAN_ACTOR, createdAt: nowIso(), label, operations, expectedDocumentRevision }); live = applied.document as PixelDocument; return true; },
@@ -99,5 +100,46 @@ describe('focused canvas selection nudging (source callbacks, not native deliver
     const find = (mode: 'pixel' | 'illustration') => shortcutSections(mode).flatMap((section) => section.entries).find((entry) => entry.id === 'move-pixel-selection');
     expect(find('pixel')).toMatchObject({ keys: ['Arrow keys', 'Shift + Arrow keys'] }); expect(find('illustration')).toBeUndefined();
     expect(source.includes('onKeyDown={onCanvasKeyDown}')).toBe(true); expect(source.includes('Shift+ArrowUp Shift+ArrowDown')).toBe(true);
+  });
+});
+
+function ownedFixture() {
+  const f = fixture(), document = createPixelDocument('project'), sprite = document.pixelAssets[document.activeAssetId];
+  if (sprite.type !== 'sprite') throw new Error('Expected sprite');
+  let live: PixelDocument | undefined = document; const mountedRef = { current: true };
+  Object.assign(f.context, { document, sprite, mountedRef, useEditorStore: { getState: () => ({ snapshot: { activeDocument: live } }) } });
+  const predicates: string[] = [];
+  const visit = (node: ts.Node) => { if (ts.isCallExpression(node) && node.expression.getText(parsed) === 'createSpriteFrameActionGuard') predicates.push(node.arguments[0].getText(parsed)); ts.forEachChild(node, visit); };
+  visit(parsed); if (predicates.length !== 1) throw new Error('Expected one pixel frame owner predicate');
+  const current = runInNewContext(ts.transpileModule(`(${predicates[0]})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, f.context) as () => boolean;
+  const frameActions = createSpriteFrameActionGuard(current); frameActions.attach(); f.context.frameActions = frameActions;
+  const retire = (reason: 'unmounted' | 'detached' | 'other-document' | 'other-asset') => {
+    if (reason === 'unmounted') mountedRef.current = false;
+    else if (reason === 'detached') frameActions.detach();
+    else if (reason === 'other-document') live = createPixelDocument('sprite');
+    else { const map = createPixelTilemap('Other map'); live = { ...document, activeAssetId: map.id, assetIds: [...document.assetIds, map.id], pixelAssets: { ...document.pixelAssets, [map.id]: map } }; }
+  };
+  return { ...f, document, mountedRef, frameActions, retire };
+}
+const sourceRetirements = ['unmounted', 'detached', 'other-document', 'other-asset'] as const;
+describe('pixel canvas key source ownership', () => {
+  it.each(sourceRetirements.flatMap(reason => ['Escape', 'ArrowLeft', 'ArrowDown'].map(key => ({ reason, key }))))('leaves $key untouched after $reason', ({ reason, key }) => {
+    const f = ownedFixture(), before = structuredClone(f.document), token = {}; f.pendingRef.current = token; const run = f.run(); f.retire(reason); const keyEvent = event(key); run(keyEvent);
+    expect(f.frameActions.isCurrent()).toBe(false); expect(keyEvent.preventDefault).not.toHaveBeenCalled(); expect(keyEvent.stopPropagation).not.toHaveBeenCalled();
+    expect(f.context.cancelGesture).not.toHaveBeenCalled(); expect(f.transformSelection).not.toHaveBeenCalled(); expect(f.pendingRef.current).toBe(token); expect(f.notify).not.toHaveBeenCalled(); expect(f.document).toEqual(before);
+  });
+  it.each(['escape', 'replacement-token', 'unmounted', 'detached', 'other-asset'] as const)('keeps an old nudge failure quiet after %s', async (reason) => {
+    const f = ownedFixture(), old = deferred(), next = deferred(), before = structuredClone(f.document); f.transformSelection.mockImplementationOnce(() => old.promise).mockImplementationOnce(() => next.promise);
+    const run = f.run(); run(event('ArrowLeft')); const token = f.pendingRef.current;
+    if (reason === 'escape' || reason === 'replacement-token') run(event('Escape')); else f.retire(reason);
+    if (reason === 'replacement-token') run(event('ArrowDown')); const replacement = f.pendingRef.current;
+    old.reject(new Error('Old lock or transaction reply lost')); await flush();
+    expect(f.notify).not.toHaveBeenCalled(); expect(f.pendingRef.current).toBe(replacement === token ? undefined : replacement); expect(f.document).toEqual(before);
+    expect(f.transformSelection).toHaveBeenCalledTimes(reason === 'replacement-token' ? 2 : 1);
+    if (reason === 'replacement-token') { next.reject(new Error('Current result uncertain')); await flush(); expect(f.notify).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('Could not confirm'), 'warning'); expect(f.pendingRef.current).toBeUndefined(); expect(f.transformSelection).toHaveBeenCalledTimes(2); }
+  });
+  it('retains current nudge uncertainty after same-source supersession', async () => {
+    const f = ownedFixture(), pending = deferred(); f.transformSelection.mockImplementationOnce(() => pending.promise); f.run()(event('ArrowLeft')); f.frameActions.supersede(); expect(f.frameActions.isCurrent()).toBe(true);
+    pending.reject(new Error('Current result uncertain')); await flush(); expect(f.notify).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('Could not confirm'), 'warning'); expect(f.pendingRef.current).toBeUndefined(); expect(f.transformSelection).toHaveBeenCalledOnce();
   });
 });

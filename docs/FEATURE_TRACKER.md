@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused sprite/map keyboard maintenance prevents retired canvas key consumption and late canceled-nudge warnings. All 42 scoped source cases pass, including 18 new ownership cases and existing exact sprite/map moves with canonical Undo. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-canvas-key-ownership).
+
 Focused sprite/map workspace maintenance keeps retired selection failures from warning in a replacement view. All 40 scoped error/read cases and one existing clipboard contract case pass, including 25 new ownership controls. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-selection-failure-ownership).
 
 Focused sprite/map workspace maintenance keeps retired Copy completion from overwriting a replacement asset's availability or feedback. All 116 effect/copy cases and one existing clipboard contract case pass, including 18 new ownership controls. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-copy-source-ownership).

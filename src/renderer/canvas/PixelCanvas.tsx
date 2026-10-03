@@ -2096,7 +2096,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   useCanvasWheel(canvasRef, onWheel);
 
   const onCanvasKeyDown = (event: ReactKeyboardEvent<HTMLCanvasElement>) => {
-    if (event.defaultPrevented || event.nativeEvent.isComposing || event.target !== event.currentTarget) return;
+    if (!mountedRef.current || !frameActions.isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.target !== event.currentTarget) return;
     if (event.key === 'Escape' && (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)) return;
     if ((event.key === 'PageUp' || event.key === 'PageDown') && hasTimeline && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
       const current = currentTimelineSprite();
@@ -2117,7 +2117,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     // Starting the transform cancels the previous gesture before this command owns the pending slot.
     const pending = transformSelection('move', offset); const token = {};
     selectionNudgePendingRef.current = token;
-    void pending.catch(() => notify('Could not confirm the selection move. Check the canvas before trying again.', 'warning'))
+    void pending.catch(() => { if (frameActions.isCurrent() && selectionNudgePendingRef.current === token) notify('Could not confirm the selection move. Check the canvas before trying again.', 'warning'); })
       .finally(() => { if (selectionNudgePendingRef.current === token) selectionNudgePendingRef.current = undefined; });
   };
 
