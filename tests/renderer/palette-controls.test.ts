@@ -148,7 +148,12 @@ describe("indexed palette controls", () => {
 
     const swatches = descendantElements(tree).filter((element) => element.type === PaletteSwatch) as Array<ReactElement<Parameters<typeof PaletteSwatch>[0]>>;
     const exactSwatch = PaletteSwatch(swatches[3].props) as ReactElement<Record<string, unknown>>;
-    (exactSwatch.props.onClick as () => void)();
+    const swatchButtons: Array<{ isConnected: boolean; closest: () => unknown }> = [];
+    const grid = { querySelectorAll: () => swatchButtons };
+    swatches.forEach(() => swatchButtons.push({ isConnected: true, closest: () => grid }));
+    const gridProps = (descendantElements(tree).find(element => (element.props as Record<string, unknown>).className === 'palette-grid')!.props as Record<string, unknown>);
+    (gridProps.ref as { current: unknown }).current = grid;
+    (exactSwatch.props.onClick as (event: { currentTarget: typeof swatchButtons[number] }) => void)({ currentTarget: swatchButtons[3] });
 
     expect(routed).toEqual([
       "mode:append-unique", "import", "json", "gpl", "previous", "next", "earlier", "later", "add", "delete-unused", "replace-delete", "color:#abcdef", "select:3:#140303",

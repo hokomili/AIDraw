@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEventHandler, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEventHandler, type KeyboardEvent, type MouseEvent } from "react";
 import type { PaletteEntry } from "@aidraw/core";
 import {
   ArrowDown,
@@ -71,7 +71,7 @@ export function PaletteSwatch({
   entry: PaletteEntry;
   index: number;
   selected: boolean;
-  onSelect: () => void;
+  onSelect: (event: MouseEvent<HTMLButtonElement>) => void;
   tabIndex?: number;
   onKeyDown?: KeyboardEventHandler<HTMLButtonElement>;
 }) {
@@ -194,12 +194,23 @@ export function PaletteControls({
     ? "A frame-specific palette override has a custom value in this source slot; replacement normalizes it before removal."
     : "No frame-specific palette override has a custom value in this source slot.";
 
-  const onPaletteKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const grid = event.currentTarget.closest(".palette-grid");
+  const paletteSourceButtons = (source: HTMLButtonElement, index: number, entryId: string | undefined) => {
+    const grid = source.closest(".palette-grid");
     const buttons = Array.from(grid?.querySelectorAll<HTMLButtonElement>("button[data-palette-index]") ?? []);
     const current = navigation.current;
-    if (!active.current || !event.currentTarget.isConnected || grid !== gridRef.current || buttons[index] !== event.currentTarget || current.palette[index]?.id !== palette[index]?.id) return;
+    if (!active.current || !source.isConnected || grid !== gridRef.current || buttons[index] !== source || current.palette[index]?.id !== entryId) return;
+    return buttons;
+  };
+  const choosePaletteColor = (source: HTMLButtonElement, index: number, entryId: string) => {
+    if (!paletteSourceButtons(source, index, entryId)) return;
+    const current = navigation.current;
+    current.onSelect(index, current.palette[index].color);
+  };
+  const onPaletteKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const buttons = paletteSourceButtons(event.currentTarget, index, palette[index]?.id);
+    if (!buttons) return;
+    const current = navigation.current;
     const nextRow = buttons.findIndex((button) => button.offsetTop !== buttons[0].offsetTop);
     const columns = nextRow > 0 ? nextRow : buttons.length;
     const next = paletteNavigationIndex(event.key, index, current.palette.length, columns);
@@ -243,7 +254,7 @@ export function PaletteControls({
             index={entryIndex}
             selected={entryIndex === selectedIndex}
             tabIndex={entryIndex === selectedIndex ? 0 : -1}
-            onSelect={() => onSelect(entryIndex, entry.color)}
+            onSelect={(event) => choosePaletteColor(event.currentTarget, entryIndex, entry.id)}
             onKeyDown={(event) => onPaletteKeyDown(event, entryIndex)}
           />
         ))}

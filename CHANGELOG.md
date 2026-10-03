@@ -1,5 +1,7 @@
 # Changelog
 
+Palette swatch click callbacks now refuse moved or retired sources and read current colors for surviving sources. Thirty-two click/keyboard browser cases and 256 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-pointer-source-ownership).
+
 Palette key callbacks now refuse moved or retired swatch sources and use current RGB values for surviving sources. Sixteen browser cases and 245 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-keyboard-source-ownership).
 
 A focused indexed-palette color field now returns to the selected swatch when an incoming palette update replaces it. Fourteen browser cases and 234 focused checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-color-field-focus).

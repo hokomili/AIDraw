@@ -65,7 +65,7 @@ describe('palette keyboard navigation', () => {
     const f = fixture(); const event = f.key(2, key); expect(event.preventDefault).not.toHaveBeenCalled(); expect(f.onSelect).not.toHaveBeenCalled();
   });
   it('keeps pointer/native button activation and unavailable-index fallback exact', () => {
-    const f = fixture(8, 16, 300); expect(f.buttons[1].props.tabIndex).toBe(0); f.buttons[0].props.onClick(); expect(f.onSelect).toHaveBeenCalledWith(0, '#00000000');
+    const f = fixture(8, 16, 300); expect(f.buttons[1].props.tabIndex).toBe(0); f.buttons[0].props.onClick({ currentTarget: f.buttons[0] }); expect(f.onSelect).toHaveBeenCalledWith(0, '#00000000');
   });
   it('declines invalid grid inputs and never leaves the palette bounds', () => {
     expect(paletteNavigationIndex('ArrowDown', 1, 0, 8)).toBeUndefined(); expect(paletteNavigationIndex('ArrowDown', -1, 16, 8)).toBeUndefined(); expect(paletteNavigationIndex('ArrowDown', 1, 16, 0)).toBeUndefined();
@@ -117,5 +117,43 @@ describe('palette keyboard source ownership', () => {
   });
   it('still leaves a modified retained key alone after palette publication', () => {
     const f = fixture(), source = f.buttons[2], handler = source.props.onKeyDown; f.props.palette = [...f.props.palette]; f.render(); const event = f.savedKey(handler, source, 'ArrowRight', { ctrlKey: true }); expect(event.preventDefault).not.toHaveBeenCalled(); expect(f.onSelect).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('palette pointer source ownership', () => {
+  const savedClick = (handler: (event: any) => void, source: any, extra = {}) => { const event = { currentTarget: source, ctrlKey: false, defaultPrevented: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...extra }; handler(event); return event; };
+  it('declines a disconnected captured click without selecting or consuming', () => {
+    const f = fixture(), source = f.buttons[2], handler = source.props.onClick; source.isConnected = false; const event = savedClick(handler, source); expect(f.onSelect).not.toHaveBeenCalled(); expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled();
+  });
+  it('declines a connected foreign button outside the registered slot', () => {
+    const f = fixture(), source = f.buttons[2]; savedClick(source.props.onClick, { ...source }); expect(f.onSelect).not.toHaveBeenCalled();
+  });
+  it('declines a source that resolves to another grid', () => {
+    const f = fixture(), source = f.buttons[2], handler = source.props.onClick; source.closest = () => ({ querySelectorAll: () => f.buttons }); savedClick(handler, source); expect(f.onSelect).not.toHaveBeenCalled();
+  });
+  it('declines a captured old position after reorder but accepts its current click', () => {
+    const f = fixture(), source = f.buttons[2], handler = source.props.onClick, original = [...f.props.palette]; f.props.palette = [original[0], original[1], original[3], original[2], ...original.slice(4)]; f.render(); expect(f.buttons[3]).toBe(source); savedClick(handler, source); expect(f.onSelect).not.toHaveBeenCalled(); savedClick(source.props.onClick, source); expect(f.onSelect).toHaveBeenCalledExactlyOnceWith(3, original[2].color);
+  });
+  it('declines a removed tail through its captured click', () => {
+    const f = fixture(), source = f.buttons[15], handler = source.props.onClick; f.props.palette = f.props.palette.slice(0, -1); source.isConnected = false; source.closest = () => null; f.render(); savedClick(handler, source); expect(f.onSelect).not.toHaveBeenCalled();
+  });
+  it('declines a click from an unmounted reachable subtree', () => {
+    const f = fixture(), source = f.buttons[2], handler = source.props.onClick; f.unmount(); savedClick(handler, source); expect(f.onSelect).not.toHaveBeenCalled();
+  });
+  it('selects the latest committed same-owner RGB through a retained click', () => {
+    const f = fixture(), source = f.buttons[2], handler = source.props.onClick; f.props.palette = f.props.palette.map((entry, index) => index === 2 ? { ...entry, color: '#0099dd80' } : entry); f.render(); savedClick(handler, source); expect(f.onSelect).toHaveBeenCalledExactlyOnceWith(2, '#0099dd80');
+  });
+  it('uses the latest selection callback for a surviving pointer source', () => {
+    const f = fixture(), source = f.buttons[2], handler = source.props.onClick, latest = vi.fn(); f.props.onSelect = latest; f.render(); savedClick(handler, source); expect(f.onSelect).not.toHaveBeenCalled(); expect(latest).toHaveBeenCalledExactlyOnceWith(2, f.props.palette[2].color);
+  });
+  it('keeps same-entry name refresh selectable through its retained click', () => {
+    const f = fixture(), source = f.buttons[2], handler = source.props.onClick; f.props.palette = f.props.palette.map(entry => ({ ...entry, name: entry.name + ' refreshed' })); f.render(); savedClick(handler, source); expect(f.onSelect).toHaveBeenCalledExactlyOnceWith(2, f.props.palette[2].color);
+  });
+  it('keeps a surviving source selectable after palette append', () => {
+    const f = fixture(), source = f.buttons[2], handler = source.props.onClick; f.props.palette = [...f.props.palette, { id: 'extra', name: 'Extra', color: '#aabbcc80' }]; f.render(); savedClick(handler, source); expect(f.onSelect).toHaveBeenCalledExactlyOnceWith(2, f.props.palette[2].color);
+  });
+  it('retains modified current click selection without extra consumption', () => {
+    const f = fixture(), source = f.buttons[2]; const event = savedClick(source.props.onClick, source, { ctrlKey: true }); expect(f.onSelect).toHaveBeenCalledExactlyOnceWith(2, f.props.palette[2].color); expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled();
   });
 });
