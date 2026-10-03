@@ -1,5 +1,7 @@
 # Architecture
 
+The canvas text-opening route admits only unmodified Enter before its existing Select-tool, single-selection and actual text-editability checks. The separate inline commit callback retains Ctrl/Cmd+Enter. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-open-modifiers).
+
 The inline text keyboard callback admits unmodified Escape and one Ctrl/Cmd modifier for Enter, preserving handled/composing keys and native multiline Enter. Existing commit ownership, style replacement, blur submission and focus behavior remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-key-modifiers).
 
 PixelCanvas and IllustrationCanvas refuse modified Escape before their pending gesture/path cancellation route. Existing handled/composing guards, pixel target ownership, frame browsing and ordinary cancellation remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#canvas-escape-modifiers).

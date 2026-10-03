@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused illustration keyboard maintenance preserves canvas work for modified text-opening Enter. All forty source/core checks pass, including twelve new opening/eligibility cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-open-modifiers).
+
 Focused inline text maintenance preserves drafts for foreign cancellation/submission modifiers. All 28 source/core checks pass, including fourteen new keyboard cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-key-modifiers).
 
 Focused canvas keyboard maintenance preserves pending work for modified Escape. All 166 source checks pass, including sixteen new pending/inactive/control cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#canvas-escape-modifiers).

@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Canvas text opening qualifies four unwanted modified Enter openings and 36 controls at 68c23b9 before runtime edits. All forty final source/core cases pass; six qualified inputs and all 56 prior expectations remain identical, with no fixture/oracle repair. New controls use the actual text-editability predicate and production opening callback. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-open-modifiers).
+
 Inline text keyboard modifiers qualify nine unwanted draft cancellation/submission failures and nineteen controls at e0e6b73. All 28 final source/core cases pass; six qualified inputs and all 29 original expectations remain identical. Thirteen originals retain a two-control asynchronous timing repair that awaits the actual commit promise with all 56 qualified expectations unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-key-modifiers).
 
 Canvas Escape modifiers qualify eight unwanted cancellation failures and 158 controls at 456afe7 before runtime edits. All 166 final source cases pass; seven qualified inputs and all 24 prior expectations remain identical, with no fixture/oracle repair. Pending/inactive refs and cancellation sinks are controlled source fixtures. The final receipt adds IllustrationCanvas to 245 selected inputs; thirty-two originals retain an initial metadata failure, and validation timing is recorded after commit. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#canvas-escape-modifiers).

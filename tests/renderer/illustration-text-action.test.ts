@@ -3,6 +3,7 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { applyTransaction, createId, createIllustrationDocument, HUMAN_ACTOR, IDENTITY_TRANSFORM, nowIso, replaceStyledText, type TextObject } from '@aidraw/core';
 import { describe, expect, it, vi } from 'vitest';
+import { illustrationTextObjectIsEditable } from '../../src/renderer/canvas/illustration-text-editor';
 
 const source = readFileSync(new URL('../../src/renderer/canvas/IllustrationCanvas.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('IllustrationCanvas.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -127,5 +128,32 @@ describe('inline illustration text keyboard modifier ownership', () => {
     if (!submission) throw new Error('The keyboard callback did not start its commit'); await submission;
     expect(apply).toHaveBeenCalledOnce(); expect((result!.document as typeof f.document).objects[f.object.id]).toMatchObject({ text: 'Changed text' }); expect(f.current.current).toBeUndefined(); expect(f.closing.current).toBe(false); expect(f.focus).toHaveBeenCalledOnce(); expect(input.preventDefault).toHaveBeenCalledOnce(); expect(input.stopPropagation).toHaveBeenCalledOnce();
     const undone = applyTransaction(result!.document, result!.inverse).document as typeof f.document, restored = undone.objects[f.object.id]; expect(restored).toEqual({ ...before, revision: restored.revision, updatedAt: restored.updatedAt });
+  });
+});
+
+
+function canvasTextOpeningFixture() {
+  const f = fixture(); f.current.current = undefined; f.context.textEdit = undefined;
+  Object.assign(f.context, { pathPointsRef: { current: [] }, tool: 'select', selectedIds: [f.object.id], illustrationTextObjectIsEditable });
+  return { ...f, run: handler('onCanvasKeyDown', f.context) };
+}
+describe('canvas illustration text opening modifier ownership', () => {
+  it.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])('preserves %s Enter without opening or canceling canvas work', flag => {
+    const f = canvasTextOpeningFixture(), before = JSON.stringify(f.document), input = textKey('Enter', { [flag]: true }); f.run(input);
+    expect(f.current.current).toBeUndefined(); expect(f.context.setGesture).not.toHaveBeenCalled(); expect(f.context.setSelectedId).not.toHaveBeenCalled(); expect(f.apply).not.toHaveBeenCalled(); expect(JSON.stringify(f.document)).toBe(before); expect(input.preventDefault).not.toHaveBeenCalled(); expect(input.stopPropagation).not.toHaveBeenCalled();
+  });
+  it('opens the selected editable text through ordinary Enter without applying', () => {
+    const f = canvasTextOpeningFixture(), before = JSON.stringify(f.document), input = textKey('Enter'); f.run(input);
+    expect(f.current.current?.draft).toBe(f.object.text); expect(f.current.current?.object).toEqual(f.object); expect(f.context.setGesture).toHaveBeenCalledExactlyOnceWith(undefined); expect(f.context.setSelectedId).toHaveBeenCalledExactlyOnceWith(f.object.id); expect(f.apply).not.toHaveBeenCalled(); expect(JSON.stringify(f.document)).toBe(before); expect(input.preventDefault).toHaveBeenCalledOnce(); expect(input.stopPropagation).not.toHaveBeenCalled();
+  });
+  it.each(['tool', 'empty', 'multiple', 'locked', 'hidden'] as const)('retains Enter when the text-opening gate is %s', gate => {
+    const f = canvasTextOpeningFixture();
+    if (gate === 'tool') f.context.tool = 'brush'; else if (gate === 'empty') f.context.selectedIds = []; else if (gate === 'multiple') f.context.selectedIds = [f.object.id, 'another-selection']; else if (gate === 'locked') f.object.locked = true; else f.object.visible = false;
+    const before = JSON.stringify(f.document), input = textKey('Enter'); f.run(input);
+    expect(f.current.current).toBeUndefined(); expect(f.context.setGesture).not.toHaveBeenCalled(); expect(f.context.setSelectedId).not.toHaveBeenCalled(); expect(f.apply).not.toHaveBeenCalled(); expect(JSON.stringify(f.document)).toBe(before); expect(input.preventDefault).not.toHaveBeenCalled(); expect(input.stopPropagation).not.toHaveBeenCalled();
+  });
+  it.each(['defaultPrevented', 'isComposing'] as const)('preserves %s Enter', flag => {
+    const f = canvasTextOpeningFixture(), input = textKey('Enter', flag === 'defaultPrevented' ? { defaultPrevented: true } : { nativeEvent: { isComposing: true } }); f.run(input);
+    expect(f.current.current).toBeUndefined(); expect(f.context.setGesture).not.toHaveBeenCalled(); expect(f.context.setSelectedId).not.toHaveBeenCalled(); expect(f.apply).not.toHaveBeenCalled(); expect(input.preventDefault).not.toHaveBeenCalled(); expect(input.stopPropagation).not.toHaveBeenCalled();
   });
 });
