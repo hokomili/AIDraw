@@ -5,6 +5,7 @@ import {
   TILE_TRANSFORM_CHOICES,
   tileTransformChoiceAllowed,
   tileTransformChoiceId,
+  tileTransformFlagsAllowed,
   tileTransformPreviewGeometry,
   type TileTransformChoice,
   type TileTransformFlags,
@@ -115,7 +116,12 @@ export function TileTransformPicker({ document, sprite, tileset, tileId, value, 
 }) {
   const panelRef = useRef<HTMLElement>(null);
   const active = useRef(true);
-  const onChange = (value: TileTransformFlags) => { if (active.current) publishTransform(value); };
+  const scope = JSON.stringify([document.id, document.activeAssetId, tileset.id, tileId]);
+  const currentChoice = useRef({ scope, transformations: tileset.transformations });
+  useLayoutEffect(() => { currentChoice.current = { scope, transformations: tileset.transformations }; }, [scope, tileset.transformations]);
+  const onChange = (value: TileTransformFlags) => {
+    if (active.current && currentChoice.current.scope === scope && tileTransformFlagsAllowed(value, currentChoice.current.transformations)) publishTransform(value);
+  };
   const close = (source?: HTMLElement) => { if (active.current) { active.current = false; onClose(source); } };
   useLayoutEffect(() => {
     active.current = true;

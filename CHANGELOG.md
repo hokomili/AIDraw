@@ -1,5 +1,7 @@
 # Changelog
 
+Tile-transform selection now checks the latest committed document/map/tileset/tile owner and current transform permissions. Older choices cannot change another owner or introduce newly disallowed flags. Ten scope cases, ten lifetime regressions and 36 source checks pass, including seven new cases. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-choice-scope).
+
 Tile-transform choices now refuse callbacks after the picker closes or unmounts, preserving the session transform used by later tile painting. Ten choice cases, sixteen close regressions and 29 source checks pass, including five new source cases. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-choice-lifetime).
 
 Tile-transform preview closure now preserves the closing control’s focus ownership and retires Close/Escape callbacks after closing or unmounting. Sixteen map renderer cases and 24 unique source checks pass, including six new source cases. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-close-focus).

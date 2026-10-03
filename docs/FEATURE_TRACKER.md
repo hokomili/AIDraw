@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused tile-transform selection corrects four owner/permission failures while retaining six controls. Ten scope cases, ten lifetime regressions and 36 source checks pass, including seven new cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-choice-scope).
+
 Focused tile-transform lifetime maintenance corrects four retired-choice failures while retaining six controls. Ten choice cases, sixteen close regressions and 29 source checks pass, including five new lifetime/control cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-choice-lifetime).
 
 Focused tile-transform closure corrects four focus-return, one repeated-close and two retired-key failures while retaining nine controls. Sixteen renderer cases and 24 unique source checks pass, including six new cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-close-focus).

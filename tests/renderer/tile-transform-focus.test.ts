@@ -108,3 +108,26 @@ describe('tile transform choice lifetime', () => {
     expect(f.onChange).toHaveBeenCalledExactlyOnceWith(flags); expect(f.onClose).not.toHaveBeenCalled(); expect(f.selected.focus).toHaveBeenCalledOnce();
   });
 });
+
+
+describe('tile transform committed choice scope', () => {
+  const flags = { hFlip: true, vFlip: false, diagonal: false };
+  const choice = (root: any) => root.children[3].props.children.find((node: any) => node.props.choice.id === 'h').props.onSelect as (value: typeof flags) => void;
+  it.each(['document', 'map', 'tileset', 'tile', 'capabilities'])('refuses a retained choice after committed %s change', change => {
+    const f = fixture(); f.flush(); const select = choice(f.root);
+    if (change === 'document') f.props.document = { ...f.props.document, id: 'other-document' };
+    else if (change === 'map') f.props.document = { ...f.props.document, activeAssetId: 'other-map' };
+    else if (change === 'tileset') f.props.tileset = { ...f.props.tileset, id: 'other-tileset' };
+    else if (change === 'tile') f.props.tileId = 1;
+    else f.props.tileset = { ...f.props.tileset, transformations: { hFlip: false, vFlip: false, rotate: false } };
+    f.render(); f.flush(); select({ ...flags }); expect(f.onChange).not.toHaveBeenCalled(); expect(f.onClose).not.toHaveBeenCalled();
+  });
+  it('admits the refreshed current owner without refocusing', () => {
+    const f = fixture(); f.flush(); f.props.tileId = 1; const current = f.render(); f.flush(); choice(current)({ ...flags });
+    expect(f.onChange).toHaveBeenCalledExactlyOnceWith(flags); expect(f.onClose).not.toHaveBeenCalled(); expect(f.selected.focus).toHaveBeenCalledOnce();
+  });
+  it('admits an older same-owner choice still permitted by current capabilities', () => {
+    const f = fixture(); f.flush(); const select = choice(f.root); f.props.tileset = { ...f.props.tileset, transformations: { hFlip: true, vFlip: false, rotate: false } }; f.render(); f.flush(); select({ ...flags });
+    expect(f.onChange).toHaveBeenCalledExactlyOnceWith(flags); expect(f.onClose).not.toHaveBeenCalled();
+  });
+});
