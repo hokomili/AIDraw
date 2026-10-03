@@ -7149,8 +7149,9 @@ export function App() {
         void useEditorStore.getState().redo();
       }
       if (event.key.toLowerCase() === "c" || event.key.toLowerCase() === "x") {
-        deleteActions.cancel();
         event.preventDefault();
+        if (event.repeat) return;
+        deleteActions.cancel();
         const state = useEditorStore.getState();
         const active = state.snapshot?.activeDocument;
         if (active?.kind === "pixel") {
@@ -7160,9 +7161,10 @@ export function App() {
         if (!event.repeat) void clipboardActions.copy(event.key.toLowerCase() === "x");
       }
       if (event.key.toLowerCase() === "v") {
+        event.preventDefault();
+        if (event.repeat) return;
         deleteActions.cancel();
         clipboardActions.cancel();
-        event.preventDefault();
         if (useEditorStore.getState().snapshot?.activeDocument?.kind === "pixel") {
           window.dispatchEvent(new CustomEvent("aidraw:pixel-selection-command", { detail: "paste" }));
           return;

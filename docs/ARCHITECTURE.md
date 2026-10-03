@@ -1,5 +1,7 @@
 # Architecture
 
+The application clipboard key routes prevent default and return on auto-repeat before cancellation, pixel dispatch or illustration clipboard calls. Initial-key behavior, modifier/input/modal ownership and all other application commands remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-clipboard-key-repeat).
+
 CelExposureGrid adds document.activeElement ownership to its existing current-sprite, connected registered-button focus admission. Matching blur, pending navigation, foreground recovery, callbacks and paging remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-document-focus-ownership).
 
 PaletteControls registers its selected-color and remap controls and shares a mounted/connected/document-focus admission helper. Delegated grid focus additionally requires membership in the current swatch list. Existing matching blur, foreground recovery, latest-committed palette actions and pointer/keyboard routing remain byte unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-focus-source-ownership).

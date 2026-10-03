@@ -211,3 +211,16 @@ describe('fixed application Shift shortcut ownership', () => {
     expect(f.calls).toEqual([['cancelResize'], ['toggleInspector']]); expect(input.preventDefault).toHaveBeenCalledOnce(); expect(input.stopPropagation).not.toHaveBeenCalled();
   });
 });
+const clipboardRepeatCases = applicationModes.flatMap(mode => (['c', 'x', 'v'] as const).flatMap(key => primaryChords.map(chord => ({ mode, key, chord, name: chord.name }))));
+describe('application clipboard key repeat', () => {
+  it.each(clipboardRepeatCases)('$mode $name+$key consumes a repeat without dispatching or canceling clipboard work', ({ mode, key, chord }) => {
+    const f = applicationFixture(mode), input = { ...f.input(key, chord), repeat: true }; f.run(input);
+    expect(f.calls).toEqual([]); expect(input.preventDefault).toHaveBeenCalledOnce(); expect(input.stopPropagation).not.toHaveBeenCalled();
+  });
+  it.each(clipboardRepeatCases)('$mode held $name+$key keeps only the first command and cancellation', ({ mode, key, chord }) => {
+    const f = applicationFixture(mode), initial = f.input(key, chord), expected = expectedApplicationCalls(mode, key); f.run(initial);
+    const repeats = [f.input(key, chord), f.input(key, chord)].map(input => ({ ...input, repeat: true })); repeats.forEach(f.run);
+    expect(f.calls).toEqual(expected); expect(initial.preventDefault).toHaveBeenCalledOnce(); expect(initial.stopPropagation).not.toHaveBeenCalled();
+    for (const input of repeats) { expect(input.preventDefault).toHaveBeenCalledOnce(); expect(input.stopPropagation).not.toHaveBeenCalled(); }
+  });
+});

@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Application clipboard auto-repeat qualifies 24 unwanted invocation/cancellation traces and 208 prior controls at 3a8bc46 before runtime edits. All 232 final source cases pass; ten qualified inputs, all 68 old expectations and the complete original keyboard fixture prefix remain unchanged. No fixture preparation or failed-phase repair occurs. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-clipboard-key-repeat).
+
 Cel-grid document-focus ownership qualifies six unwanted recoveries and 88 prior controls at fbb85af before runtime edits. All 94 final source cases pass; ten qualified inputs and all 177 old expectations remain unchanged. Existing fixture bodies require no preparation or failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-document-focus-ownership).
 
 Palette focus ownership qualifies ten unwanted recoveries and 98 controls at 72e253f before product edits. Five fixture failures are preserved with eleven original inputs; restoring the existing designated recovery target rechecks 53 affected focus cases and retains 55 unaffected controls. All 108 final source cases pass. Thirteen type-phase originals preserve one later erased-type diagnostic; identical emitted JavaScript retains the behavior result without repeating it. All 210 old expectations and ten qualified inputs remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-focus-source-ownership).
