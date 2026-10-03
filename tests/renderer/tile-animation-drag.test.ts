@@ -138,3 +138,24 @@ describe('tile animation incoming structural admission', () => {
     expect(await old.change(f.animation, 'Old edit')).toBe(false); expect(f.onChange).not.toHaveBeenCalled(); expect(await current.change(f.animation, 'Fresh edit')).toBe(true); expect(f.onChange).toHaveBeenCalledExactlyOnceWith(f.animation, 'Fresh edit');
   });
 });
+
+describe('tile-animation drag cleanup owner', () => {
+  it.each(['drag end', 'drag leave', 'refused drop'] as const)('retires saved %s cleanup after the animation projection refreshes', async cleanup => {
+    const f = fixture(), old = f.render(); old.handles[0].onDragStart(f.event());
+    const tile = { ...f.props.tile, animation: f.props.tile.animation.map(frame => ({ ...frame })) }; f.props.tile = tile; f.props.tileset = { ...f.props.tileset, tiles: { ...f.props.tileset.tiles, [tile.id]: tile } };
+    const current = f.render(); current.handles[0].onDragEnd(); current.handles[1].onDragStart(f.event()); current.cards[2].onDragOver(f.event());
+    expect(f.render().cards[2].className).toContain('is-drop-target'); const source = JSON.stringify(f.props), indexed = JSON.stringify(f.animation), payload = f.values.get('text/plain'); const retiredDrop = f.event();
+    if (cleanup === 'drag end') old.handles[0].onDragEnd(); else if (cleanup === 'drag leave') old.cards[2].onDragLeave(); else old.cards[2].onDrop(retiredDrop);
+    const after = f.render(); expect(after.cards[2].className).toContain('is-drop-target'); expect(f.onChange).not.toHaveBeenCalled(); expect(JSON.stringify(f.props)).toBe(source); expect(JSON.stringify(f.animation)).toBe(indexed); expect(f.values.get('text/plain')).toBe(payload); expect(retiredDrop.preventDefault).not.toHaveBeenCalled();
+    after.cards[2].onDrop(f.event()); await flush(); expect(f.onChange).toHaveBeenCalledExactlyOnceWith([f.animation[0], f.animation[2], f.animation[1]], 'Reorder animated tile frames'); expect(f.render().cards[2].className).not.toContain('is-drop-target');
+  });
+  it.each(['drag end', 'drag leave', 'drop'] as const)('keeps current %s cleanup available', async cleanup => {
+    const f = fixture(), view = f.render(); view.handles[1].onDragStart(f.event()); view.cards[2].onDragOver(f.event()); expect(f.render().cards[2].className).toContain('is-drop-target');
+    const current = f.render(); if (cleanup === 'drag end') current.handles[1].onDragEnd(); else if (cleanup === 'drag leave') current.cards[2].onDragLeave(); else current.cards[2].onDrop(f.event()); await flush();
+    expect(f.render().cards[2].className).not.toContain('is-drop-target');
+    if (cleanup === 'drag end') { f.render().cards[2].onDrop(f.event()); expect(f.onChange).not.toHaveBeenCalled(); }
+    else if (cleanup === 'drag leave') { expect(f.onChange).not.toHaveBeenCalled(); f.render().cards[2].onDrop(f.event()); await flush(); expect(f.onChange).toHaveBeenCalledExactlyOnceWith([f.animation[0], f.animation[2], f.animation[1]], 'Reorder animated tile frames'); }
+    else expect(f.onChange).toHaveBeenCalledExactlyOnceWith([f.animation[0], f.animation[2], f.animation[1]], 'Reorder animated tile frames');
+    expect(f.animation.map(frame => frame.tileId)).toEqual([0, 1, 2]);
+  });
+});

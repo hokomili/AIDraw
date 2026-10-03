@@ -202,6 +202,7 @@ export function TileAnimationFrameManager({
     return confirmStructuralEdit(after, 'Reorder animated tile frames', toIndex, button, button.closest('.tile-animation-frame-list'), toIndex < fromIndex ? 'up' : 'down');
   };
   const endDrag = () => {
+    if (!isCurrent()) return;
     onDraggedFrameIndexChange(undefined);
     onDropFrameIndexChange(undefined);
   };
@@ -267,7 +268,7 @@ export function TileAnimationFrameManager({
               event.dataTransfer.dropEffect = 'move';
               onDropFrameIndexChange(frameIndex);
             }}
-            onDragLeave={() => onDropFrameIndexChange(dropFrameIndex === frameIndex ? undefined : dropFrameIndex)}
+            onDragLeave={() => { if (isCurrent()) onDropFrameIndexChange(dropFrameIndex === frameIndex ? undefined : dropFrameIndex); }}
             onDrop={(event) => dropFrame(event, frameIndex)}
           >
             <header className="tile-animation-frame-header">

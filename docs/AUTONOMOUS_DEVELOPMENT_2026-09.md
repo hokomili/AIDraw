@@ -2353,6 +2353,18 @@ Runtime edits are limited to write admission, the optional bound-duration revisi
 
 This is bounded source callback/hook/store/core evidence. It does not establish real mounted DOM event timing, native input, full-App inspector switching, service/IPC/history/lease timing, installed package, vendor-client, CU, assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
 
+## Tile animation drag cleanup ownership
+
+TileAnimationFrameManager now checks its mounted/current-animation-array owner before drag-end and drag-leave cleanup. A refused stale drop uses the same guarded cleanup. Saved handlers from an earlier animation projection cannot clear a newer drag or its target under unchanged document/tileset revision identity. The parent drag snapshot, exact initiating index/callback, pending serialization, current cleanup and reorder operation remain unchanged.
+
+At 3eddbd6, three retained cleanup routes fail after a same-revision animation-array refresh: drag-end, drag-leave and refused drop clear the successor target. Each source case starts the prior drag, refreshes the projection, completes that prior drag through current controls, starts a fresh drag and marks its target before delivering the saved callback. Three current cleanup controls and all 116 prior tile focus/page/edit/drag cases pass. The baseline therefore contains three failures and 119 controls.
+
+All 122 final source cases pass, including six new cases. The actual editor and manager run through the existing controlled hook renderer and DataTransfer fixture; no fixture preparation is needed. Retired callbacks preserve the successor target, complete input props/animation/payload and zero change requests, after which the current drop emits exactly one expected reorder. Current drag-end cancels, current drag-leave clears only the target while leaving the drag usable, and current drop consumes its drag once. All 55 original drag expectations and the complete original test prefix remain identical; ten qualified test/helper/config inputs remain unchanged. No failed-phase fixture, type, lint, runtime, oracle or check-helper repair occurs.
+
+Only the two cleanup admission guards change TileAnimationEditor; every other runtime byte is unchanged. Root-inclusive before/after TypeScript, warning-free changed component/test lint, one documentation truth case, 596 literal journal references, 1084 tracked-path portability and whitespace checks pass. The receipt verifies 249 selected committed inputs without a whole-graph claim.
+
+This is bounded source callback/projection/hook/DataTransfer evidence. It does not establish real DOM drag sequencing, physical pointer input, full-App snapshot delivery, service/canonical commit/history/lease timing, installed package, native/vendor/CU/assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.
