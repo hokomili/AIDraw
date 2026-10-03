@@ -1,5 +1,7 @@
 # Architecture
 
+The application inspector shortcut prevents default and returns on repeat before resize cancellation and toggleInspectorAndMoveFocus. It uses the existing committed shortcut preferences and mode matcher; every other App byte and command route remains unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#inspector-shortcut-key-repeat).
+
 The application clipboard key routes prevent default and return on auto-repeat before cancellation, pixel dispatch or illustration clipboard calls. Initial-key behavior, modifier/input/modal ownership and all other application commands remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-clipboard-key-repeat).
 
 CelExposureGrid adds document.activeElement ownership to its existing current-sprite, connected registered-button focus admission. Matching blur, pending navigation, foreground recovery, callbacks and paging remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-document-focus-ownership).

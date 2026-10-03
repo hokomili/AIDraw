@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Inspector shortcut auto-repeat qualifies sixteen unwanted toggle/resize traces and 240 controls at 721dd8f before runtime edits. All 256 final source cases pass; ten qualified inputs, all 76 old expectations and the complete original keyboard fixture prefix remain unchanged. No fixture preparation or failed-phase repair occurs. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#inspector-shortcut-key-repeat).
+
 Application clipboard auto-repeat qualifies 24 unwanted invocation/cancellation traces and 208 prior controls at 3a8bc46 before runtime edits. All 232 final source cases pass; ten qualified inputs, all 68 old expectations and the complete original keyboard fixture prefix remain unchanged. No fixture preparation or failed-phase repair occurs. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-clipboard-key-repeat).
 
 Cel-grid document-focus ownership qualifies six unwanted recoveries and 88 prior controls at fbb85af before runtime edits. All 94 final source cases pass; ten qualified inputs and all 177 old expectations remain unchanged. Existing fixture bodies require no preparation or failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-document-focus-ownership).

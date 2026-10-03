@@ -224,3 +224,40 @@ describe('application clipboard key repeat', () => {
     for (const input of repeats) { expect(input.preventDefault).toHaveBeenCalledOnce(); expect(input.stopPropagation).not.toHaveBeenCalled(); }
   });
 });
+
+function inspectorRepeatFixture(mode: ApplicationMode, remapped = false) {
+  const calls: unknown[][] = []; class Element {}
+  const assigned = assignShortcut(defaultShortcutPreferences(), 'toggle-inspector', 'Primary+Shift+J');
+  if (!assigned.accepted) throw new Error('Expected available inspector binding');
+  const preferences = remapped ? assigned.preferences : defaultShortcutPreferences(), before = structuredClone(preferences);
+  const record = (name: string) => () => { calls.push([name]); };
+  const run = handler('App.tsx', 'onKey', 'aidraw:pixel-selection-command', {
+    document: { querySelector: () => null }, HTMLInputElement: Element, HTMLTextAreaElement: Element, HTMLSelectElement: Element, HTMLElement: Element,
+    useEditorStore: { getState: () => ({ snapshot: { activeDocument: { kind: mode } }, shortcutPreferences: preferences }) }, shortcutActionForEvent,
+    cancelInspectorResize: record('cancelResize'), toggleInspectorAndMoveFocus: record('toggleInspector'),
+    clipboardActions: { cancel: record('clipboard.cancel') }, deleteActions: { cancel: record('delete.cancel') },
+  });
+  const input = (chord: typeof primaryChords[number], key = remapped ? 'j' : 'i', repeat = false) => ({ key, ...chord, shiftKey: true, repeat, target: {}, defaultPrevented: false, isComposing: false, preventDefault: vi.fn(), stopPropagation: vi.fn() });
+  return { calls, run, input, preferences, before };
+}
+const inspectorRepeatCases = applicationModes.flatMap(mode => [false, true].flatMap(remapped => primaryChords.map(chord => ({ mode, remapped, binding: remapped ? 'remapped' : 'default', chord, name: chord.name }))));
+describe('application inspector key repeat', () => {
+  it.each(inspectorRepeatCases)('$mode $binding $name shortcut consumes a repeat without toggling or canceling resize', ({ mode, remapped, chord }) => {
+    const f = inspectorRepeatFixture(mode, remapped), input = f.input(chord, undefined, true); f.run(input);
+    expect(f.calls).toEqual([]); expect(input.preventDefault).toHaveBeenCalledOnce(); expect(input.stopPropagation).not.toHaveBeenCalled(); expect(f.preferences).toEqual(f.before);
+  });
+  it.each(inspectorRepeatCases)('$mode held $binding $name shortcut toggles only on its first press', ({ mode, remapped, chord }) => {
+    const f = inspectorRepeatFixture(mode, remapped), initial = f.input(chord); f.run(initial);
+    const repeats = [f.input(chord, undefined, true), f.input(chord, undefined, true)]; repeats.forEach(f.run);
+    expect(f.calls).toEqual([['cancelResize'], ['toggleInspector']]); expect(initial.preventDefault).toHaveBeenCalledOnce(); expect(initial.stopPropagation).not.toHaveBeenCalled();
+    for (const input of repeats) { expect(input.preventDefault).toHaveBeenCalledOnce(); expect(input.stopPropagation).not.toHaveBeenCalled(); } expect(f.preferences).toEqual(f.before);
+  });
+  it.each(applicationModes.flatMap(mode => primaryChords.map(chord => ({ mode, chord, name: chord.name }))))('$mode remapped $name shortcut still toggles on an ordinary first press', ({ mode, chord }) => {
+    const f = inspectorRepeatFixture(mode, true), input = f.input(chord); f.run(input);
+    expect(f.calls).toEqual([['cancelResize'], ['toggleInspector']]); expect(input.preventDefault).toHaveBeenCalledOnce(); expect(input.stopPropagation).not.toHaveBeenCalled(); expect(f.preferences).toEqual(f.before);
+  });
+  it.each(applicationModes.flatMap(mode => primaryChords.map(chord => ({ mode, chord, name: chord.name }))))('$mode remapped shortcut leaves a repeated old $name binding untouched', ({ mode, chord }) => {
+    const f = inspectorRepeatFixture(mode, true), input = f.input(chord, 'i', true); f.run(input);
+    expect(f.calls).toEqual([]); expect(input.preventDefault).not.toHaveBeenCalled(); expect(input.stopPropagation).not.toHaveBeenCalled(); expect(f.preferences).toEqual(f.before);
+  });
+});

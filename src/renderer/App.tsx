@@ -7096,6 +7096,7 @@ export function App() {
       const shortcutMode = shortcutState.snapshot?.activeDocument?.kind ?? "illustration";
       if (shortcutActionForEvent(shortcutState.shortcutPreferences, event, shortcutMode, "application")?.id === "toggle-inspector") {
         event.preventDefault();
+        if (event.repeat) return;
         cancelInspectorResize();
         toggleInspectorAndMoveFocus();
         return;

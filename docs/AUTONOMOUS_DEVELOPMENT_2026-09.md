@@ -2491,6 +2491,16 @@ All 68 old expectations and the complete original keyboard fixture prefix remain
 
 These checks execute extracted production key callbacks against deterministic invocation traces and explicit repeat flags. They do not establish actual OS key-repeat timing, native menu dispatch, full-App input ordering, clipboard bytes/provider delivery, pending clipboard promise completion, canonical transactions/IPC/history, installed/vendor/CU/assistive or release acceptance. Existing canonical action guards remain separate. P1, out/, feature and native/pre-RC gates remain unchanged.
 
+## Inspector shortcut key repeat
+
+The renderer application inspector shortcut now consumes auto-repeat before canceling an inspector resize or invoking the visibility/focus toggle. The first press retains one resize cancellation and one toggle. One runtime clause changes; every other App byte remains unchanged, including the committed preference/mode matcher, clipboard repeat policy, modifiers and text/modal ownership.
+
+At 721dd8f, sixteen new cases demonstrate repeated unwanted toggle/resize traces across pixel/illustration modes, Ctrl/Cmd and default Ctrl/Cmd+Shift+I versus an assigned Ctrl/Cmd+Shift+J binding. Eight repeat-only cases require zero action/cancellation calls with one prevented key; eight held sequences require only the first callback pair after two repeated events. Four remapped ordinary-first controls and four repeated-old-binding controls pass before runtime edits, as do all 232 prior keyboard ownership/clipboard-repeat cases with their preceding checkpoint identities. All 256 final source cases pass. Matched repeats are prevented once without propagation claims; an old binding after remapping remains untouched. Complete shortcut preferences remain unchanged.
+
+All 76 old expectations and the complete original fixture prefix remain unchanged. Ten qualified test/helper/config inputs and seven predecessor snapshots are retained. No fixture preparation or failed-phase fixture/type/lint/runtime/oracle/helper repair occurs. Root-inclusive before/after TypeScript, warning-free changed App/test lint, one separate documentation truth case, 644 literal journal references, 1084 tracked-path portability and whitespace pass. The receipt verifies the same 258 selected committed inputs without a whole-graph claim.
+
+These checks execute extracted production key callbacks with the actual shortcut assignment/matcher, deterministic invocation traces and explicit repeat flags. They do not establish actual OS/native menu key repeat, real sidebar visibility/resize/focus geometry, persisted remapping, full-App input ordering, canonical transactions/IPC/history, installed/vendor/CU/assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

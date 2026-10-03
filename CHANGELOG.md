@@ -1,5 +1,7 @@
 # Changelog
 
+The renderer inspector shortcut now consumes auto-repeat without repeatedly canceling resize or toggling sidebar visibility and focus. Default and remapped Ctrl/Cmd bindings retain their first-press behavior. All 256 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#inspector-shortcut-key-repeat).
+
 Renderer copy, cut and paste shortcuts now consume repeated Ctrl/Cmd keys without restarting or canceling clipboard work. The first press retains its exact pixel or illustration command. All 232 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#application-clipboard-key-repeat).
 
 Cel exposure recovery now remembers a registered cell or frame/layer header only when it actually owns document focus. Retained focus callbacks cannot arm recovery while the body or another control owns focus. All 94 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-document-focus-ownership).

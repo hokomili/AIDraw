@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused workspace keyboard maintenance prevents inspector shortcut repeats from reissuing visibility/focus callbacks. All 256 source cases pass, including 24 new default/remapped repeat and binding controls. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#inspector-shortcut-key-repeat).
+
 Focused workspace keyboard maintenance prevents held clipboard shortcuts from issuing repeated pixel commands or canceling an illustration paste through a repeat. All 232 source cases pass, including 24 new repeat cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-clipboard-key-repeat).
 
 Focused sprite workspace maintenance retires cel-grid focus callbacks that do not own document focus while retaining current cell and both header recovery routes. All 94 source cases pass, including six new outside-focus cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-document-focus-ownership).
