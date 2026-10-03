@@ -854,12 +854,12 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     };
 
     if (sprite && activeFrameId) {
-      const paletteColor = (index: number) => {
+      const paletteColor = (index: number, targetFrame = activeFrameId) => {
         if (!index) return document.palette[0]?.color ?? '#00000000';
         const cycled = paletteCycling && document.palette.length > 1
           ? activePaletteCycle ? cycledPaletteIndex(index, activePaletteCycle, paletteOffset) : 1 + ((index - 1 + paletteOffset) % (document.palette.length - 1))
           : index;
-        return (pixelFramePaletteOverride(sprite, activeFrameId) ?? document.palette)[cycled]?.color ?? '#ff00ff';
+        return (pixelFramePaletteOverride(sprite, targetFrame) ?? document.palette)[cycled]?.color ?? '#ff00ff';
       };
       const drawFrame = (targetFrame: string, alpha: number, tint?: string, source = baseRasterViewportRegion!) => {
         context.save();
@@ -867,7 +867,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           const options: DrawPixelSpriteRegionOptions = {
             invalidChunk: 'skip',
             opacityMultiplier: alpha,
-            colorForIndex: (index) => tint ?? paletteColor(index),
+            colorForIndex: (index) => tint === undefined ? paletteColor(index, targetFrame) : tint + paletteColor(index, targetFrame).slice(7),
             skipPixel: (cel, x, y) => replayMasks.celPixels.get(cel.id)?.has(replayPointKey(x, y)) ?? false,
           };
           if (view.scale < 1) {
