@@ -2313,6 +2313,18 @@ All twelve qualified fixture/test/helper/CSS/config inputs remain unchanged afte
 
 This is bounded source and isolated localhost headless maintainer evidence. Controlled context replacement is not full-App navigation or persisted settings acceptance; retained callback delivery is not native desktop dispatch. It does not establish installed package, vendor-client, physical keyboard, assistive, CU or release readiness. P1, out/, feature and native/pre-RC gates are unchanged.
 
+## Application Shift shortcuts
+
+The fixed renderer application fallback now admits Shift only for S and Z, matching the guide's existing Save As and Shift+Z Redo aliases. Shifted Open, Y, Copy, Cut, Paste and pixel Select All leave the key unclaimed and issue no fixed command. Ordinary fixed commands and their existing cancellation ordering remain unchanged. Remappable application matching still runs before the fallback, preserving the assigned Ctrl/Cmd+Shift+I inspector route.
+
+At 0a270a1, 24 new shifted fixed-command cases cover six keys in pixel/illustration modes with Ctrl and Cmd. Twenty-two unwanted command cases fail; the two illustration Shift+Select All cases already remain inactive. Four additional assigned inspector cases pass with the actual shared matcher. All 180 prior keyboard cases pass before runtime edits, including ordinary file/history/clipboard behavior, Save As/Redo, handled/composing and foreign-modifier controls, canvas cancellation and installed ToolRail lifetime. The qualified baseline therefore contains 22 failures and 186 controls.
+
+All 208 final source cases pass, including 28 new cases. The application fixture is prepared with controlled inspector-resize cancellation and focus-toggle sinks before qualification. All 62 original expectations and the prepared prefix remain identical; eight qualified test/helper/config inputs remain unchanged. No failed-phase fixture, type, lint or oracle correction is needed. Only one admission line changes App; every other byte and all fixed command branches remain unchanged.
+
+Root-inclusive before/after TypeScript, warning-free changed App/test lint, one documentation truth case, 584 literal journal references, 1084 tracked-path portability and whitespace checks pass. The receipt verifies 246 selected committed inputs without claiming whole-graph coverage.
+
+Production callback extraction, actual preference matching and controlled file/history/clipboard/pixel-command/inspector sinks establish bounded source behavior. This does not establish Electron native-menu accelerators, browser/desktop key delivery, real chooser/clipboard/history or inspector focus, installed package, CU, assistive, vendor-client or release acceptance. P1, out/, feature and native/pre-RC gates are unchanged.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

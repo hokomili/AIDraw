@@ -7125,6 +7125,7 @@ export function App() {
         return;
       }
       if (event.altKey || event.ctrlKey === event.metaKey) return;
+      if (event.shiftKey && !["s", "z"].includes(event.key.toLowerCase())) return;
       if (event.key.toLowerCase() === "s") {
         event.preventDefault();
         void useEditorStore.getState().save(event.shiftKey);

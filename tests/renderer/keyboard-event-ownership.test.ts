@@ -64,6 +64,7 @@ function applicationFixture(mode: ApplicationMode) {
   const run = handler('App.tsx', 'onKey', 'aidraw:pixel-selection-command', {
     document: { querySelector: () => null }, HTMLInputElement: Element, HTMLTextAreaElement: Element, HTMLSelectElement: Element, HTMLElement: Element,
     useEditorStore: { getState: () => state }, shortcutActionForEvent, CustomEvent: CommandEvent,
+    cancelInspectorResize: record('cancelResize'), toggleInspectorAndMoveFocus: record('toggleInspector'),
     window: { dispatchEvent: (event: CommandEvent) => { calls.push(['pixel', event.detail]); } },
     clipboardActions: { cancel: record('clipboard.cancel'), copy: record('copy'), paste: record('paste') }, deleteActions: { cancel: record('delete.cancel'), run: record('delete.run') },
   });
@@ -197,5 +198,16 @@ describe('ToolRail installed keyboard listener lifetime (actual effect setup and
   it.each(applicationModes)('retains a saved %s callback while the same installation is active', mode => {
     const f = toolListenerFixture(), scene = f.install(mode), event = f.input('b'); scene.saved(event);
     expect(f.listeners.has(scene.saved)).toBe(true); expect(f.calls).toEqual([['focus', mode === 'pixel' ? 'pencil' : 'brush'], ['tool', mode === 'pixel' ? 'pencil' : 'brush']]); expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled();
+  });
+});
+
+describe('fixed application Shift shortcut ownership', () => {
+  it.each(applicationModes.flatMap(mode => (['o', 'y', 'c', 'x', 'v', 'a'] as const).flatMap(key => primaryChords.map(chord => ({ mode, key, chord, name: chord.name })))))('$mode $name+Shift+$key leaves unassigned commands and keys untouched', ({ mode, key, chord }) => {
+    const f = applicationFixture(mode), input = f.input(key, chord, true); f.run(input);
+    expect(f.calls).toEqual([]); expect(input.preventDefault).not.toHaveBeenCalled(); expect(input.stopPropagation).not.toHaveBeenCalled();
+  });
+  it.each(applicationModes.flatMap(mode => primaryChords.map(chord => ({ mode, chord, name: chord.name }))))('$mode $name+Shift+I retains the assigned inspector shortcut', ({ mode, chord }) => {
+    const f = applicationFixture(mode), input = { ...f.input('o', chord, true), key: 'i' }; f.run(input);
+    expect(f.calls).toEqual([['cancelResize'], ['toggleInspector']]); expect(input.preventDefault).toHaveBeenCalledOnce(); expect(input.stopPropagation).not.toHaveBeenCalled();
   });
 });

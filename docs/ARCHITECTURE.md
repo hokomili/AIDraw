@@ -1,5 +1,7 @@
 # Architecture
 
+The fixed application command fallback admits Shift only for S and Z after its exact Ctrl/Cmd gate. Remappable application matching remains before that fallback, so the assigned inspector chord retains its route. Every command branch remains unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-shift-shortcuts).
+
 ToolRail owns keyboard callbacks per effect installation. Cleanup clears the installation flag before removing its listener; mode, map availability and shortcut preferences retain their existing dependencies. Roving focus and current shortcut admission remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tool-key-listener-lifetime).
 
 The canvas text-opening route admits only unmodified Enter before its existing Select-tool, single-selection and actual text-editability checks. The separate inline commit callback retains Ctrl/Cmd+Enter. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-open-modifiers).

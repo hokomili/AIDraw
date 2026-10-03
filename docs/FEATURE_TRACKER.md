@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused application keyboard maintenance aligns shifted fixed commands with the documented Save As and Redo bindings. All 208 source checks pass, including 28 new unassigned/assigned chord cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-shift-shortcuts).
+
 Focused tool keyboard maintenance retires stale callbacks across mode, map availability, binding changes and unmounting. Fifteen browser cases and 180 source checks pass, including fourteen new source cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tool-key-listener-lifetime).
 
 Focused illustration keyboard maintenance preserves canvas work for modified text-opening Enter. All forty source/core checks pass, including twelve new opening/eligibility cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-open-modifiers).
