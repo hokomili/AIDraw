@@ -345,3 +345,15 @@ describe('frame focus exact mounted source', () => {
     expect(target.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true }); expect(props.onSelect).not.toHaveBeenCalled(); expect(props.onEditProperties).not.toHaveBeenCalled(); expect(props.onAdd).not.toHaveBeenCalled(); expect(props.sprite).toEqual(before); expect(props.activeFrameId).toBe(lifetime === 'surviving' ? 'c' : 'b');
   });
 });
+
+describe('frame blur remembered source', () => {
+  it.each(['different connected source', 'current source', 'different disconnected source'])('preserves removal recovery after blur from the %s', (condition) => {
+    const props = fixture(), body = {}, dom = { body, activeElement: body, hasFocus: () => true }; vi.stubGlobal('document', dom);
+    const view = render(props), source = { isConnected: true, scrollIntoView: vi.fn() }, other = { isConnected: condition !== 'different disconnected source' }; view.frames[0].ref?.(other); view.frames[1].ref?.(source); hooks.effects.forEach(effect => effect()); view.frames[1].onFocus({ currentTarget: source });
+    view.frames[condition === 'current source' ? 1 : 0].onBlur({ currentTarget: condition === 'current source' ? source : other }); source.isConnected = false; view.frames[1].ref?.(null);
+    props.sprite = structuredClone(props.sprite); props.sprite.frameIds = ['a', 'c']; props.activeFrameId = 'c';
+    const current = render(props), target = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; current.frames[1].ref?.(target); hooks.effects.forEach(effect => effect());
+    if (condition === 'current source') expect(target.focus).not.toHaveBeenCalled(); else expect(target.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+    expect(props.onSelect).not.toHaveBeenCalled(); expect(props.onEditProperties).not.toHaveBeenCalled(); expect(props.onAdd).not.toHaveBeenCalled(); expect(dom.activeElement).toBe(body);
+  });
+});

@@ -1,5 +1,7 @@
 # Changelog
 
+Frame and tag blur callbacks now retire only their own remembered focus source. A retained blur from another connected button cannot strand focus when the current control is removed. Six removal cases, twenty pointer regressions and 160 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-blur-source).
+
 Sprite-frame focus callbacks now require the current sprite and exact connected registered button. Retired controls cannot make a later sprite refresh reclaim deliberately released focus. Ten focus cases, ten pointer regressions and 70 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-focus-source).
 
 Animation-tag focus callbacks now require the exact connected button registered for that tag. Retired pages cannot replace the current keyboard tab stop or return browsing to an older page. Eight focus cases, ten pointer regressions and 84 source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-focus-source).

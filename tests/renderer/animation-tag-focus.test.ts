@@ -290,3 +290,14 @@ describe('tag focus exact mounted source', () => {
     expect(current.buttons[1].tabIndex).toBe(0); expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.onEdit).not.toHaveBeenCalled(); expect(source.focus).not.toHaveBeenCalled(); expect(f.dom.activeElement).toBe(f.removed);
   });
 });
+
+describe('tag blur remembered source', () => {
+  it.each(['different connected source', 'current source', 'different disconnected source'])('preserves removal recovery after blur from the %s', (condition) => {
+    const f = fixture(), other = { isConnected: condition !== 'different disconnected source' }; f.first.buttons[0].ref(other);
+    f.first.buttons[condition === 'current source' ? 1 : 0].onBlur({ currentTarget: condition === 'current source' ? f.removed : other });
+    f.remove(); f.props.spans = f.props.spans.filter(span => span.tag.id !== 'b'); f.props.selectedTagId = 'c';
+    const current = f.render(), target = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; current.buttons[1].ref(target); f.flush();
+    if (condition === 'current source') expect(target.focus).not.toHaveBeenCalled(); else expect(target.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+    expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.onEdit).not.toHaveBeenCalled(); expect(f.dom.activeElement).toBe(f.dom.body);
+  });
+});

@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Timeline blur records two qualified browser failures and four controls at ea982ed, plus two new source failures and four controls before runtime edits. All six removal cases, twenty unchanged pointer regressions and 160 source checks pass. Twenty-eight qualified inputs and all 275 prior frame/tag assertions remain identical; eleven originals preserve the initial native-selection setup diagnostic. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-blur-source).
+
 Frame focus records two qualified browser failures and eight controls at b5ff360, plus four new source failures and two controls before runtime edits. All ten focus cases, ten unchanged pointer regressions and 70 source checks pass. Nineteen qualified inputs remain identical, with no failed-phase fixture/oracle repair; two existing recovery controls gain native ref bindings while all 123 prior assertions remain identical. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-focus-source).
 
 Tag focus records two qualified browser failures and six controls at 6d0389a, plus three new source failures and four controls before runtime edits. All eight focus cases, ten unchanged pointer regressions and 84 source checks pass. Nineteen qualified inputs remain identical, with no failed-phase fixture/oracle repair; all 122 prior tag-focus assertions remain identical. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-focus-source).
