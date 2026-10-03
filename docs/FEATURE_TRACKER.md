@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused map workspace maintenance retires stale atlas and sparse tile-ID pointer controls while preserving current activation after source refresh. All 49 source checks pass, including 22 new pointer cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-chooser-pointer-ownership).
+
 Focused sprite/map workspace maintenance retires stale project-asset control callbacks while preserving current focus, navigation and activation after refresh. All 43 source checks pass, including 28 new ownership cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#asset-chooser-source-ownership).
 
 Focused sprite/map workspace maintenance preserves newer chooser and palette focus through delayed prior-control blur. All 74 source checks pass, including sixteen new delayed/current/no-blur cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#chooser-palette-blur-ownership).

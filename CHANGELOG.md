@@ -1,5 +1,7 @@
 # Changelog
 
+Tile-ID pointer activation now requires the current source props and exact connected grid button. Saved atlas or sparse-collection clicks retire after context changes, replacement, disconnection or grid release. Current activation keeps its exact tile ID and parent callback. All 49 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-chooser-pointer-ownership).
+
 Project-asset focus, navigation and activation now require the current source context and exact connected list button. Saved controls retire after asset, selection or parent-callback changes, replacement, disconnection or list release. Current controls retain their behavior. All 43 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#asset-chooser-source-ownership).
 
 Project-asset, tile-ID and palette blur handlers now clear only their own remembered focus source. A delayed blur from a previous control preserves newer focus and its later removal recovery. Deliberate current-control blur retains its behavior. All 74 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#chooser-palette-blur-ownership).

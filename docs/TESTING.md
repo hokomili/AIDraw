@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Tile pointer ownership qualifies fourteen unwanted selection calls and 35 controls at 7a6fb7f before runtime edits. All 49 final source cases pass; ten qualified inputs and all 120 prior expectations remain identical. Registered connected button/click bindings are prepared in three fixtures before qualification, with no failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-chooser-pointer-ownership).
+
 Asset callback ownership qualifies nineteen unwanted focus/navigation/activation failures and 24 controls at 504d7cc before runtime edits. All 43 final source cases pass; seven qualified inputs and all 55 prior expectations remain identical. Keyboard and click currentTarget bindings are prepared before qualification, with no failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#asset-chooser-source-ownership).
 
 Chooser/palette blur qualifies seven lost-recovery failures and 67 controls at befe3bc before runtime edits. All 74 final source cases pass; thirteen qualified inputs and all 105 prior expectations remain identical, with complete original fixture prefixes and no fixture preparation or failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#chooser-palette-blur-ownership).

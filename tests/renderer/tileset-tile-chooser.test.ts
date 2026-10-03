@@ -70,7 +70,9 @@ describe("selected-tileset exact-ID chooser", () => {
     expect(buttons.map((button) => button.props["aria-pressed"])).toEqual([false, true, false]);
     expect(buttons.every((button) => button.props.type === "button")).toBe(true);
     expect(buttons.map((button) => button.props.tabIndex)).toEqual([-1, 0, -1]);
-    (buttons[2].props.onClick as () => void)();
+    const sources = buttons.map(() => ({ isConnected: true }));
+    (tree.props.ref as { current: unknown }).current = { querySelectorAll: () => sources };
+    (buttons[2].props.onClick as (event: { currentTarget: unknown }) => void)({ currentTarget: sources[2] });
     expect(selected).toEqual([1022]);
     expect(tileIds).toEqual(before);
 

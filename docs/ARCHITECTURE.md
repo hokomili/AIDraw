@@ -1,5 +1,7 @@
 # Architecture
 
+TilesetTileChooser records committed source kind, displayed ID array, selected ID and parent callback for pointer admission. A click must retain that context and the connected button at its current grid index. The selection payload, explicit activation, keyboard and recovery paths remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-chooser-pointer-ownership).
+
 PixelAssetChooser records its committed assets, active asset and selection callback. Focus, key and click admission require that exact context plus the connected button at its current list index; focus additionally requires actual document ownership. Selection payloads and parent canonical routing remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#asset-chooser-source-ownership).
 
 The asset-list, tile-grid, palette-grid and palette-remap blur handlers compare their event source with the remembered focus element before clearing it. Connected-source admission, asset name-search reset, foreground recovery, keyboard and transaction routing remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#chooser-palette-blur-ownership).

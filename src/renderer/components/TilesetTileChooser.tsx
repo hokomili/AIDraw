@@ -18,6 +18,12 @@ export function TilesetTileChooser({
   const gridRef = useRef<HTMLDivElement>(null);
   const emptyRef = useRef<HTMLParagraphElement>(null);
   const focusedTileRef = useRef<HTMLElement | null>(null);
+  const currentSource = useRef({ sourceKind, tileIds, selectedTileId, onSelect });
+  useLayoutEffect(() => { currentSource.current = { sourceKind, tileIds, selectedTileId, onSelect }; }, [sourceKind, tileIds, selectedTileId, onSelect]);
+  const ownsSource = (source: HTMLButtonElement, index: number) => Boolean(source?.isConnected
+    && currentSource.current.sourceKind === sourceKind && currentSource.current.tileIds === tileIds
+    && currentSource.current.selectedTileId === selectedTileId && currentSource.current.onSelect === onSelect
+    && gridRef.current?.querySelectorAll<HTMLButtonElement>('button[data-tile-id]')[index] === source);
   useLayoutEffect(() => {
     const previous = focusedTileRef.current;
     if (!previous || previous.isConnected) return;
@@ -69,7 +75,7 @@ export function TilesetTileChooser({
             aria-pressed={selected}
             data-tile-id={tileId}
             tabIndex={index === selectedIndex ? 0 : -1}
-            onClick={() => onSelect(tileId)}
+            onClick={(event) => { if (ownsSource(event.currentTarget, index)) onSelect(tileId); }}
             onKeyDown={(event) => onTileKeyDown(event, index)}
           >
             {selected && <span className="tile-definition-state" aria-hidden="true"><Check /></span>}
