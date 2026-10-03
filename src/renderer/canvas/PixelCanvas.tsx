@@ -371,6 +371,14 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const [bitmapTextPoint, setBitmapTextPoint, bitmapTextPointRef] = usePointerState<PixelPoint | undefined>(undefined);
   const [exposureGridOpen, setExposureGridOpen] = useState(false);
   const exposureGridToggleRef = useRef<HTMLButtonElement>(null);
+  const closeExposureGrid = (source?: HTMLElement) => {
+    setExposureGridOpen(false);
+    const target = exposureGridToggleRef.current;
+    if (!source?.isConnected || !target?.isConnected || target.disabled) return;
+    const dom = source.ownerDocument;
+    if (!dom.hasFocus() || !source.contains(dom.activeElement) || target.ownerDocument !== dom) return;
+    target.focus({ preventScroll: true });
+  };
   const addAnimationTagRef = useRef<HTMLButtonElement>(null);
   const addFrameRef = useRef<HTMLButtonElement>(null);
   const framePaletteButtonRef = useRef<HTMLButtonElement>(null);
@@ -2705,7 +2713,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           />
         </section>
       )}
-      {exposureGridOpen && sprite && activeFrameId && <CelExposureGrid key={`${document.id}:${sprite.id}`} sprite={sprite} activeFrameId={activeFrameId} activeLayerId={selectedEntityId} onSelect={(nextFrameId, layerId) => { selectFrame(nextFrameId); setSelectedEntity(layerId); }} onToggleLink={(layerId, nextFrameId) => toggleCelExposureLink(layerId, nextFrameId)} onClose={() => { setExposureGridOpen(false); exposureGridToggleRef.current?.focus(); }} />}
+      {exposureGridOpen && sprite && activeFrameId && <CelExposureGrid key={`${document.id}:${sprite.id}`} sprite={sprite} activeFrameId={activeFrameId} activeLayerId={selectedEntityId} onSelect={(nextFrameId, layerId) => { selectFrame(nextFrameId); setSelectedEntity(layerId); }} onToggleLink={(layerId, nextFrameId) => toggleCelExposureLink(layerId, nextFrameId)} onClose={closeExposureGrid} />}
       {onionSettingsOpen && hasTimeline && sprite && <OnionSkinSettingsPanel settings={onionSettings} onChange={updateOnionSkinSettings} onClose={closeOnionSettings} />}
       {fontLibraryOpen && <BitmapFontLibraryDialog
         key={fontLibraryOpen}

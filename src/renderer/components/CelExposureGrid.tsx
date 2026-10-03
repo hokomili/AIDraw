@@ -16,7 +16,7 @@ interface CelExposureGridProps {
   activeLayerId?: string;
   onSelect(frameId: string, layerId: string): void;
   onToggleLink(layerId: string, frameId: string): Promise<boolean | void> | boolean | void;
-  onClose(): void;
+  onClose(source?: HTMLElement): void;
 }
 
 export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect, onToggleLink, onClose }: CelExposureGridProps) {
@@ -83,7 +83,7 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
   const select = (event: MouseEvent<HTMLButtonElement>, frameId: string, layerId: string, sourceKind: ExposureSourceKind) => {
     if (isCurrent() && ownsSource(event.currentTarget, frameId, layerId, sourceKind)) { pendingFocus.current = undefined; onSelect(frameId, layerId); }
   };
-  const close = () => { if (isCurrent()) { active.current = false; pendingFocus.current = undefined; focusedButton.current = null; onClose(); } };
+  const close = (source?: HTMLElement) => { if (isCurrent()) { active.current = false; pendingFocus.current = undefined; focusedButton.current = null; onClose(source); } };
   const browseFrames = (page: number) => { if (isCurrent() && page >= 0 && page < framePageCount && page !== boundedFramePage) { pendingFocus.current = undefined; setFramePage(page); } };
   const browseLayers = (page: number) => { if (isCurrent() && page >= 0 && page < layerPageCount && page !== boundedLayerPage) { pendingFocus.current = undefined; setLayerPage(page); } };
   const toggleLink = async () => {
@@ -143,7 +143,7 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
 
   return <section className="cel-exposure-panel" aria-label="Cel exposure grid" aria-busy={linkPending} onKeyDown={(event) => {
     if (!isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    event.preventDefault(); event.stopPropagation(); close();
+    event.preventDefault(); event.stopPropagation(); close(event.currentTarget);
   }}>
     <header>
       <span><strong>Cel exposure</strong><small>{layers.length} pixel layer{layers.length === 1 ? '' : 's'} × {sprite.frameIds.length} frame{sprite.frameIds.length === 1 ? '' : 's'}</small></span>
@@ -155,7 +155,7 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
         <small>Frames {frameStart + 1}–{Math.min(sprite.frameIds.length, frameStart + frames.length)}</small>
         <button aria-label="Next frame page" aria-disabled={boundedFramePage >= framePageCount - 1} onClick={() => browseFrames(Math.min(framePageCount - 1, boundedFramePage + 1))}><ChevronRight size={EDITOR_DENSITY.secondaryIcon} /></button>
       </span>
-      <button className="cel-exposure-close" aria-label="Close cel exposure grid" onClick={close}><X size={EDITOR_DENSITY.secondaryIcon} /></button>
+      <button className="cel-exposure-close" aria-label="Close cel exposure grid" onClick={(event) => close(event?.currentTarget)}><X size={EDITOR_DENSITY.secondaryIcon} /></button>
     </header>
     <span id={helpId} className="visually-hidden">Arrow keys select a cel across frames and layers. Home and End select the first or last frame in the layer. Control or Command with Home or End selects the first or last cel in the sprite. Selecting a cel pauses preview.</span>
     <div className="cel-exposure-grid" role="grid" aria-label="Layer and frame cel exposures" aria-describedby={helpId} aria-rowcount={layers.length + 1} aria-colcount={sprite.frameIds.length + 1}>

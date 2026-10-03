@@ -1,5 +1,7 @@
 # Changelog
 
+Closing the cel grid now returns focus only while the closing source owns focus in a focused document. Fourteen full-canvas renderer cases and 163 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-close-focus).
+
 Cel-grid clicks now refuse retired, foreign or replaced buttons while preserving current and surviving header selection. Thirty-five click/keyboard renderer cases and 161 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-pointer-source).
 
 Cel-grid keyboard navigation now refuses retired, foreign or replaced buttons and header callbacks that retain an address from an old page. Sixteen renderer cases and 148 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-key-source).

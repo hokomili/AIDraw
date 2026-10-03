@@ -303,6 +303,14 @@ describe('cel grid source navigation and focus', () => {
     control.onClick({ currentTarget: source }); f.render(); expect(f.props.onSelect).toHaveBeenCalledExactlyOnceWith(...expected); expect([f.props.activeFrameId, f.props.activeLayerId]).toEqual(expected);
   });
 
+  it.each(['button', 'panel'])('forwards the %s close source for parent focus ownership', family => {
+    const f = harness(), source = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }, event = key('Escape', { currentTarget: source });
+    if (family === 'button') f.button('Close cel exposure grid').onClick(event); else f.panelKey(event);
+    expect(f.props.onClose).toHaveBeenCalledExactlyOnceWith(source); expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.onToggleLink).not.toHaveBeenCalled();
+    if (family === 'panel') { expect(event.preventDefault).toHaveBeenCalledOnce(); expect(event.stopPropagation).toHaveBeenCalledOnce(); }
+    f.button('Close cel exposure grid').onClick(event); f.panelKey(event); expect(f.props.onClose).toHaveBeenCalledOnce();
+  });
+
   it('clamps the full matrix and refuses navigation for an empty dimension', () => {
     expect(exposureNavigationTarget('ArrowLeft', { frame: 0, layer: 0 }, 14, 8)).toEqual({ frame: 0, layer: 0 });
     expect(exposureNavigationTarget('ArrowDown', { frame: 13, layer: 7 }, 14, 8)).toEqual({ frame: 13, layer: 7 });
