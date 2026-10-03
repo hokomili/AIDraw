@@ -1,5 +1,7 @@
 # Changelog
 
+Tile-chooser focus now requires the current source context and a connected registered target that actually owns document focus. Retired grid or empty-message callbacks cannot arm later recovery. Current focus removal still recovers correctly. All 105 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-chooser-focus-ownership).
+
 Tile-ID keyboard navigation now requires the current source props and exact connected grid button. Retained atlas or sparse-collection handlers leave selection, focus and the key untouched after retirement. Current navigation remains available. All 71 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-chooser-keyboard-ownership).
 
 Tile-ID pointer activation now requires the current source props and exact connected grid button. Saved atlas or sparse-collection clicks retire after context changes, replacement, disconnection or grid release. Current activation keeps its exact tile ID and parent callback. All 49 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-chooser-pointer-ownership).

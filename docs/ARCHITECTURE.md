@@ -1,5 +1,7 @@
 # Architecture
 
+TilesetTileChooser shares its committed-source predicate across event routes. Delegated focus requires a connected active element and either an exact registered grid button or the current empty-message ref. Existing pointer/key admission, blur, foreground recovery and selection payloads remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-chooser-focus-ownership).
+
 TilesetTileChooser applies its existing committed-source and connected registered-button predicate before keyboard navigation. The grid row calculation, sparse-ID lookup, boundary handling, modifiers, parent selection payload and focus/scroll route remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-chooser-keyboard-ownership).
 
 TilesetTileChooser records committed source kind, displayed ID array, selected ID and parent callback for pointer admission. A click must retain that context and the connected button at its current grid index. The selection payload, explicit activation, keyboard and recovery paths remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-chooser-pointer-ownership).

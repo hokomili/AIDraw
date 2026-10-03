@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Tile focus ownership qualifies 24 unwanted recoveries and 81 controls at edd5beb before runtime edits. All 105 final source cases pass; ten qualified inputs and all 152 prior expectations remain identical. The focus fixture establishes registered remembered buttons and document ownership before callbacks; keyboard/presentation fixtures remain unchanged. No failed-phase repair occurs. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-chooser-focus-ownership).
+
 Tile keyboard ownership qualifies fourteen unwanted navigation effects and 57 controls at 8c96dfd before runtime edits. All 71 final source cases pass; ten qualified inputs and all 136 prior expectations remain identical. Registered key targets, closest grid, declared three-column geometry and focus observation are prepared before qualification, with no failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-chooser-keyboard-ownership).
 
 Tile pointer ownership qualifies fourteen unwanted selection calls and 35 controls at 7a6fb7f before runtime edits. All 49 final source cases pass; ten qualified inputs and all 120 prior expectations remain identical. Registered connected button/click bindings are prepared in three fixtures before qualification, with no failed-phase repair. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-chooser-pointer-ownership).

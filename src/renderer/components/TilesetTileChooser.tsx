@@ -20,9 +20,9 @@ export function TilesetTileChooser({
   const focusedTileRef = useRef<HTMLElement | null>(null);
   const currentSource = useRef({ sourceKind, tileIds, selectedTileId, onSelect });
   useLayoutEffect(() => { currentSource.current = { sourceKind, tileIds, selectedTileId, onSelect }; }, [sourceKind, tileIds, selectedTileId, onSelect]);
-  const ownsSource = (source: HTMLButtonElement, index: number) => Boolean(source?.isConnected
-    && currentSource.current.sourceKind === sourceKind && currentSource.current.tileIds === tileIds
-    && currentSource.current.selectedTileId === selectedTileId && currentSource.current.onSelect === onSelect
+  const isCurrent = () => currentSource.current.sourceKind === sourceKind && currentSource.current.tileIds === tileIds
+    && currentSource.current.selectedTileId === selectedTileId && currentSource.current.onSelect === onSelect;
+  const ownsSource = (source: HTMLButtonElement, index: number) => Boolean(source?.isConnected && isCurrent()
     && gridRef.current?.querySelectorAll<HTMLButtonElement>('button[data-tile-id]')[index] === source);
   useLayoutEffect(() => {
     const previous = focusedTileRef.current;
@@ -34,7 +34,12 @@ export function TilesetTileChooser({
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [tileIds, selectedTileId]);
-  const onFocus = (event: FocusEvent<HTMLElement>) => { focusedTileRef.current = event.target; };
+  const onFocus = (event: FocusEvent<HTMLElement>) => {
+    const source = event.target;
+    if (!source?.isConnected || document.activeElement !== source || !isCurrent()) return;
+    const index = Array.from(gridRef.current?.querySelectorAll<HTMLButtonElement>('button[data-tile-id]') ?? []).indexOf(source as HTMLButtonElement);
+    if (tileIds.length ? ownsSource(source as HTMLButtonElement, index) : emptyRef.current === source) focusedTileRef.current = source;
+  };
   const onBlur = (event: FocusEvent<HTMLElement>) => {
     if (focusedTileRef.current === event.target && event.target.isConnected) focusedTileRef.current = null;
   };
