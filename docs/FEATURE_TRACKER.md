@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused canvas keyboard maintenance preserves pending work for modified Escape. All 166 source checks pass, including sixteen new pending/inactive/control cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#canvas-escape-modifiers).
+
 Focused application keyboard maintenance prevents modified selection/cancellation keys from acting through the global fallback. All 150 source checks pass, including 42 new cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-selection-modifiers).
 
 Focused application keyboard maintenance prevents extra modifiers from issuing fixed renderer file/history/clipboard/pixel Select All commands. All 108 source checks pass, including 88 new modifier cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-shortcut-modifiers).

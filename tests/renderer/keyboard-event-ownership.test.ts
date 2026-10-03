@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
-import { shortcutHelpRequested } from '../../src/renderer/shortcuts';
+import { shortcutHelpRequested, pixelSelectionNudgeOffset } from '../../src/renderer/shortcuts';
 import { defaultShortcutPreferences, shortcutActionForEvent } from '../../src/common/shortcut-preferences';
 
 function handler(path: string, name: string, marker: string, context: Record<string, unknown>): (event: unknown) => void {
@@ -17,7 +17,7 @@ function handler(path: string, name: string, marker: string, context: Record<str
   return runInNewContext(`(() => { ${ts.transpileModule(`const callback = (${expression});`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return callback; })()`, context);
 }
 const routes = ['application', 'tool', 'help', 'new', 'documents', 'export', 'new-dialog', 'editor-dialog', 'pixel-canvas', 'illustration-canvas'] as const;
-function fixture(route: typeof routes[number]) {
+function fixture(route: typeof routes[number], pendingCanvasAction = true) {
   const action = vi.fn(); class Element {}
   const context: Record<string, unknown> = {
     document: { querySelector: () => null }, HTMLInputElement: Element, HTMLTextAreaElement: Element, HTMLSelectElement: Element, HTMLElement: Element,
@@ -31,8 +31,8 @@ function fixture(route: typeof routes[number]) {
   if (route === 'export') { marker = 'exportButtonRef'; const exportOpening = {}; Object.assign(context, { exportOpening, exportOpeningRef: { current: exportOpening }, exportWrapRef: { current: { contains: () => true } }, setExportOpening: action, exportButtonRef: { current: { focus: vi.fn() } } }); }
   if (route === 'new-dialog') { marker = 'onClose'; Object.assign(context, { active: true, surfaceRef: { current: {} }, onClose: action }); }
   if (route === 'editor-dialog') { path = 'components/EditorDialog.tsx'; marker = 'onClose'; Object.assign(context, { active: true, onClose: action }); }
-  if (route === 'pixel-canvas') { path = 'canvas/PixelCanvas.tsx'; name = 'onCanvasKeyDown'; marker = 'cancelGesture'; Object.assign(context, { startRef: { current: {} }, cancelGesture: action }); }
-  if (route === 'illustration-canvas') { path = 'canvas/IllustrationCanvas.tsx'; name = 'onCanvasKeyDown'; marker = 'setPathPoints'; Object.assign(context, { pathPointsRef: { current: [{}] }, setPathPoints: action }); }
+  if (route === 'pixel-canvas') { path = 'canvas/PixelCanvas.tsx'; name = 'onCanvasKeyDown'; marker = 'cancelGesture'; Object.assign(context, { startRef: { current: pendingCanvasAction ? {} : undefined }, mapObjectGestureRef: { current: undefined }, lockPromiseRef: { current: undefined }, selectionOffsetRef: { current: undefined }, selectionNudgePendingRef: { current: undefined }, pixelSelectionNudgeOffset, cancelGesture: action }); }
+  if (route === 'illustration-canvas') { path = 'canvas/IllustrationCanvas.tsx'; name = 'onCanvasKeyDown'; marker = 'setPathPoints'; Object.assign(context, { pathPointsRef: { current: pendingCanvasAction ? [{}] : [] }, setPathPoints: action }); }
   const target = {}; const base = { key, ctrlKey: route === 'application' || route === 'new', altKey: false, metaKey: false, shiftKey: false, target, currentTarget: target, preventDefault: vi.fn(), stopPropagation: vi.fn(), stopImmediatePropagation: vi.fn(), defaultPrevented: false, isComposing: false };
   const event = (flag?: 'defaultPrevented' | 'isComposing') => ({ ...base, ...(flag ? { [flag]: true } : {}), nativeEvent: { isComposing: flag === 'isComposing' } });
   return { action, run: handler(path, name, marker, context), event };
@@ -114,5 +114,26 @@ describe('application Delete Backspace and Escape modifier ownership', () => {
   it.each(selectionKeyCases.flatMap(scene => ['defaultPrevented', 'isComposing'].map(flag => ({ ...scene, flag }))))('$mode $key preserves $flag ownership', ({ mode, key, flag }) => {
     const f = applicationFixture(mode), input = { ...f.input(key, unmodifiedChord), [flag]: true }; f.run(input);
     expect(f.calls).toEqual([]); expect(input.preventDefault).not.toHaveBeenCalled(); expect(input.stopPropagation).not.toHaveBeenCalled();
+  });
+});
+
+
+const canvasRoutes = ['pixel-canvas', 'illustration-canvas'] as const;
+describe('canvas pending gesture and path Escape modifier ownership', () => {
+  it.each(canvasRoutes.flatMap(route => ['altKey', 'ctrlKey', 'metaKey', 'shiftKey'].map(flag => ({ route, flag }))))('$route preserves $flag Escape without canceling pending canvas work', ({ route, flag }) => {
+    const f = fixture(route), input = { ...f.event(), [flag]: true }; f.run(input);
+    expect(f.action).not.toHaveBeenCalled(); expect(input.preventDefault).not.toHaveBeenCalled(); expect(input.stopPropagation).not.toHaveBeenCalled();
+  });
+  it.each(canvasRoutes)('%s retains ordinary pending-work Escape', route => {
+    const f = fixture(route), input = f.event(); f.run(input);
+    expect(f.action).toHaveBeenCalledOnce(); expect(input.preventDefault).toHaveBeenCalledOnce(); expect(input.stopPropagation).toHaveBeenCalledOnce();
+  });
+  it.each(canvasRoutes.flatMap(route => ['defaultPrevented', 'isComposing'].map(flag => ({ route, flag: flag as 'defaultPrevented' | 'isComposing' }))))('$route preserves $flag Escape and pending work', ({ route, flag }) => {
+    const f = fixture(route), input = f.event(flag); f.run(input);
+    expect(f.action).not.toHaveBeenCalled(); expect(input.preventDefault).not.toHaveBeenCalled(); expect(input.stopPropagation).not.toHaveBeenCalled();
+  });
+  it.each(canvasRoutes)('%s leaves Escape native when no pending canvas work exists', route => {
+    const f = fixture(route, false), input = f.event(); f.run(input);
+    expect(f.action).not.toHaveBeenCalled(); expect(input.preventDefault).not.toHaveBeenCalled(); expect(input.stopPropagation).not.toHaveBeenCalled();
   });
 });

@@ -672,6 +672,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
 
   const onCanvasKeyDown = (event: ReactKeyboardEvent<HTMLCanvasElement>) => {
     if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+    if (event.key === 'Escape' && (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)) return;
     if (event.key === 'Escape' && pathPointsRef.current.length) {
       event.preventDefault();
       event.stopPropagation();

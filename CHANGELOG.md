@@ -1,5 +1,7 @@
 # Changelog
 
+Canvas Escape now preserves Alt, Ctrl, Cmd and Shift variants while a pixel gesture or illustration path is pending. Unmodified Escape keeps its cancellation behavior. All 166 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#canvas-escape-modifiers).
+
 Application Delete, Backspace and Escape now preserve keys carrying Alt, Ctrl, Cmd or Shift. Those modified keys cannot delete selection or cancel pending application work through the global fallback. Ordinary behavior remains. All 150 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#application-selection-modifiers).
 
 Fixed application shortcuts now require exactly one Ctrl/Cmd modifier and no Alt. Extra modifiers cannot trigger renderer file, history, clipboard or pixel Select All commands. Ordinary commands, Save As and Redo retain their behavior. All 108 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#application-shortcut-modifiers).
