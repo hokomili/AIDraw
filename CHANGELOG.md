@@ -1,5 +1,7 @@
 # Changelog
 
+A sprite Copy that completes after its source asset or canvas retires no longer changes the current paste availability or shows success/failure feedback. A replacement sprite's availability probe stays eligible. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-copy-source-ownership).
+
 Shortcut-help listeners retire during effect cleanup. Saved callbacks from replaced or unmounted roots cannot consume F1 or question-mark keys; current help, typing and modal routes remain available. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#shortcut-help-listener-lifetime).
 
 A confirmed sprite Copy now retires older availability probes, including reads started while publication was pending. Later refreshes remain eligible, and a failed or refused copy preserves the current probe. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-copy-availability-ownership).

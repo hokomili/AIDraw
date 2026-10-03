@@ -1353,12 +1353,13 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     };
     try {
       await window.aidraw.writePixelSelectionClipboard(fragment);
+      if (!frameActions.isCurrent()) return true;
       clipboardAvailabilityEpochRef.current += 1;
       setClipboardAvailable(true);
       notify(`Copied ${selection.length} selected pixel${selection.length === 1 ? '' : 's'} as private indexed data plus a standard PNG.`, 'success');
       return true;
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'The indexed pixel selection and standard PNG could not be written to the system clipboard.', 'warning');
+      if (frameActions.isCurrent()) notify(error instanceof Error ? error.message : 'The indexed pixel selection and standard PNG could not be written to the system clipboard.', 'warning');
       return false;
     }
   };

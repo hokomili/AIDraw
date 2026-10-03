@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
-import { createPixelDocument, pixelCelForFrame, pixelFramePaletteOverride, readPixel } from '@aidraw/core';
+import { createPixelDocument, createPixelSprite, createPixelTilemap, pixelCelForFrame, pixelFramePaletteOverride, readPixel, type AIDrawDocument } from '@aidraw/core';
 import { captureGridSelection } from '../../src/common/grid-selection';
 import { editableSpriteLayer } from '../../src/renderer/canvas/pixel-bitmap';
+import { createSpriteFrameActionGuard } from '../../src/renderer/sprite-frame-action';
 import type { PixelSelectionClipboardReadResult } from '../../src/common/contracts';
 
 const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
@@ -74,18 +75,24 @@ let copyExpression = '';
 const visitCopy = (node: ts.Node) => { if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === 'copyLocalSelection' && node.initializer) copyExpression = node.initializer.getText(parsed); ts.forEachChild(node, visitCopy); };
 visitCopy(parsed); if (!copyExpression) throw new Error('Missing production pixel copy callback');
 const compiledCopy = ts.transpileModule(`(${copyExpression})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-function copyFixture() {
-  const f = fixture(), document = createPixelDocument('sprite'), sprite = document.pixelAssets[document.activeAssetId];
+const ownerScopes: string[] = [];
+const visitOwner = (node: ts.Node) => { if (ts.isCallExpression(node) && node.expression.getText(parsed) === 'createSpriteFrameActionGuard') ownerScopes.push(node.arguments[0].getText(parsed)); ts.forEachChild(node, visitOwner); };
+visitOwner(parsed); if (ownerScopes.length !== 1) throw new Error('Expected one pixel frame owner predicate');
+const compiledOwner = ts.transpileModule(`(${ownerScopes[0]})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+function copyFixture(mode: 'sprite' | 'project' = 'sprite') {
+  const f = fixture(), document = createPixelDocument(mode), sprite = document.pixelAssets[document.activeAssetId];
   if (sprite.type !== 'sprite') throw new Error('Expected sprite fixture');
+  const mountedRef = { current: true }; let liveDocument: AIDrawDocument | undefined = document;
   const publicationRequests: Array<{ fragment: unknown; resolve: () => void; reject: (error: Error) => void }> = [], notify = vi.fn();
   const context: Record<string, unknown> = {
     document, sprite, tilemap: undefined, selection: [{ x: 0, y: 0 }], activeFrameId: sprite.frameIds[0], selectedEntityId: sprite.layerIds[0],
     editableSpriteLayer, celFor: pixelCelForFrame, pixelFramePaletteOverride, captureGridSelection, readPixel,
-    setClipboardAvailable: f.setClipboardAvailable, clipboardAvailabilityEpochRef: f.clipboardAvailabilityEpochRef, notify, Error,
+    setClipboardAvailable: f.setClipboardAvailable, clipboardAvailabilityEpochRef: f.clipboardAvailabilityEpochRef, mountedRef, useEditorStore: { getState: () => ({ snapshot: { activeDocument: liveDocument } }) }, notify, Error,
     window: { aidraw: { writePixelSelectionClipboard: (fragment: unknown) => new Promise<void>((resolve, reject) => { publicationRequests.push({ fragment, resolve: () => resolve(), reject }); }) } },
   };
+  const frameActions = createSpriteFrameActionGuard(runInNewContext(compiledOwner, context) as () => boolean); frameActions.attach(); context.frameActions = frameActions;
   const copy = runInNewContext(compiledCopy, context) as () => Promise<boolean>;
-  return { ...f, document, context, copy, publicationRequests, notify };
+  return { ...f, document, context, copy, publicationRequests, notify, frameActions, mountedRef, setLiveDocument: (current: AIDrawDocument | undefined) => { liveDocument = current; } };
 }
 describe('pixel copy publication availability ownership', () => {
   it.each(answers)('retires the earlier %s probe after confirmed Copy', async (answer) => {
@@ -109,5 +116,46 @@ describe('pixel copy publication availability ownership', () => {
   it.each(['empty-selection', 'missing-sprite'] as const)('preserves current availability after %s Copy refusal', async (reason) => {
     const f = copyFixture(), current = f.install(); if (reason === 'empty-selection') f.context.selection = []; else f.context.sprite = undefined;
     expect(await f.copy()).toBe(false); expect(f.publicationRequests).toEqual([]); expect(f.writes).toEqual([]); await f.settle(0, 'png'); expect(f.writes).toEqual([true]); current.cleanup();
+  });
+});
+
+const retirements = ['unmounted', 'missing-document', 'other-document', 'other-sprite', 'tilemap'] as const;
+type Retirement = typeof retirements[number];
+function retireCopySource(f: ReturnType<typeof copyFixture>, reason: Retirement) {
+  if (reason === 'unmounted') { f.mountedRef.current = false; return undefined; }
+  if (reason === 'missing-document') { f.setLiveDocument(undefined); return undefined; }
+  if (reason === 'other-document') { f.setLiveDocument(createPixelDocument('sprite')); return f.install(); }
+  const asset = reason === 'other-sprite' ? createPixelSprite('Other sprite', 2, 2) : createPixelTilemap('Other map');
+  f.setLiveDocument({ ...f.document, activeAssetId: asset.id, assetIds: [...f.document.assetIds, asset.id], pixelAssets: { ...f.document.pixelAssets, [asset.id]: asset } });
+  return f.install(reason === 'tilemap' ? 'finite-map' : 'sprite');
+}
+describe('pixel copy source completion ownership', () => {
+  it.each(retirements)('ignores confirmed publication feedback after %s', async (reason) => {
+    const f = copyFixture('project'), previous = f.install(), before = structuredClone(f.document), copying = f.copy();
+    previous.cleanup(); const current = retireCopySource(f, reason), writes = [...f.writes], value = f.value(), epoch = f.clipboardAvailabilityEpochRef.current;
+    expect(f.frameActions.isCurrent()).toBe(false); expect(f.publicationRequests).toHaveLength(1); f.publicationRequests[0].resolve();
+    expect(await copying).toBe(true); expect(f.writes).toEqual(writes); expect(f.value()).toBe(value); expect(f.clipboardAvailabilityEpochRef.current).toBe(epoch);
+    expect(f.notify).not.toHaveBeenCalled(); expect(f.document).toEqual(before); expect(f.publicationRequests).toHaveLength(1); current?.cleanup();
+  });
+  it.each(retirements)('ignores failed publication feedback after %s', async (reason) => {
+    const f = copyFixture('project'), previous = f.install(), before = structuredClone(f.document), copying = f.copy();
+    previous.cleanup(); const current = retireCopySource(f, reason), writes = [...f.writes], value = f.value(), epoch = f.clipboardAvailabilityEpochRef.current;
+    expect(f.frameActions.isCurrent()).toBe(false); expect(f.publicationRequests).toHaveLength(1); f.publicationRequests[0].reject(new Error('Clipboard publication failed'));
+    expect(await copying).toBe(false); expect(f.writes).toEqual(writes); expect(f.value()).toBe(value); expect(f.clipboardAvailabilityEpochRef.current).toBe(epoch);
+    expect(f.notify).not.toHaveBeenCalled(); expect(f.document).toEqual(before); expect(f.publicationRequests).toHaveLength(1); current?.cleanup();
+  });
+  it.each(answers)('keeps the replacement sprite %s probe eligible after retired Copy', async (answer) => {
+    const f = copyFixture('project'), previous = f.install(), copying = f.copy(); previous.cleanup(); const current = retireCopySource(f, 'other-sprite');
+    const epoch = f.clipboardAvailabilityEpochRef.current; expect(f.frameActions.isCurrent()).toBe(false); expect(f.reads).toHaveLength(2); f.publicationRequests[0].resolve();
+    expect(await copying).toBe(true); expect(f.writes).toEqual([]); expect(f.notify).not.toHaveBeenCalled(); expect(f.clipboardAvailabilityEpochRef.current).toBe(epoch);
+    await f.settle(1, answer); expect(f.writes).toEqual([available(answer)]); expect(f.value()).toBe(available(answer)); expect(f.publicationRequests).toHaveLength(1); current?.cleanup();
+  });
+  it.each(['confirmed', 'failed'] as const)('retains current %s Copy after same-source action supersession', async (result) => {
+    const f = copyFixture('project'), current = f.install(), before = structuredClone(f.document), copying = f.copy(); f.frameActions.supersede();
+    expect(f.frameActions.isCurrent()).toBe(true); expect(f.publicationRequests).toHaveLength(1);
+    if (result === 'confirmed') f.publicationRequests[0].resolve(); else f.publicationRequests[0].reject(new Error('Clipboard publication failed'));
+    expect(await copying).toBe(result === 'confirmed'); expect(f.writes).toEqual(result === 'confirmed' ? [true] : []);
+    expect(f.notify).toHaveBeenCalledTimes(1); expect(f.notify).toHaveBeenCalledWith(expect.any(String), result === 'confirmed' ? 'success' : 'warning');
+    await f.settle(0, 'png'); expect(f.writes).toEqual([true]); expect(f.value()).toBe(true); expect(f.document).toEqual(before); current.cleanup();
   });
 });

@@ -1,5 +1,7 @@
 # Architecture
 
+Sprite Copy completion uses the existing frame-owner scope predicate before advancing the shared availability sequence or writing UI feedback. A confirmed publication still returns success after retirement; failure still returns false. Cut retains its separate current-selection deletion guard. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-copy-source-ownership).
+
 The application shortcut-help effect owns an active installation flag. Cleanup clears it before removing the listener, and the callback checks it before matching keys, querying modal ownership, preventing default or requesting help. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#shortcut-help-listener-lifetime).
 
 PixelCanvas shares its clipboard availability sequence through a component ref. Refreshes increment and compare that ref; successful sprite clipboard publication advances it before enabling paste. Tile-copy, paste and selection-command routing remain byte unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-copy-availability-ownership).
