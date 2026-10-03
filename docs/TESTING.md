@@ -1,6 +1,6 @@
 # AIDraw testing workflow
 
-Canvas Escape modifiers qualify eight unwanted cancellation failures and 158 controls at 456afe7 before runtime edits. All 166 final source cases pass; seven qualified inputs and all 24 prior expectations remain identical, with no fixture/oracle repair. Pending/inactive refs and cancellation sinks are controlled source fixtures. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#canvas-escape-modifiers).
+Canvas Escape modifiers qualify eight unwanted cancellation failures and 158 controls at 456afe7 before runtime edits. All 166 final source cases pass; seven qualified inputs and all 24 prior expectations remain identical, with no fixture/oracle repair. Pending/inactive refs and cancellation sinks are controlled source fixtures. The final receipt adds IllustrationCanvas to 245 selected inputs; thirty-two originals retain an initial metadata failure, and validation timing is recorded after commit. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#canvas-escape-modifiers).
 
 Application selection modifiers qualify 24 unwanted deletion/cancellation failures and 126 controls at 9bf2520 before runtime edits. All 150 final source cases pass; eight qualified inputs and all fifteen prior expectations remain identical, with no fixture/oracle repair. Controlled command sinks establish callback behavior only. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#application-selection-modifiers).
 
