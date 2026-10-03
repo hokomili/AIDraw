@@ -163,3 +163,25 @@ describe('tile transform available recovery target', () => {
     expect(f.onChange).not.toHaveBeenCalled(); expect(f.onClose).not.toHaveBeenCalled();
   });
 });
+
+
+describe('tile transform close committed scope', () => {
+  it.each(['document', 'map', 'tileset', 'tile'].flatMap(owner => ['button', 'Escape'].map(delivery => ({ owner, delivery }))))('refuses retained $delivery after committed $owner replacement', ({ owner, delivery }) => {
+    const f = fixture(), source = { isConnected: true }; f.flush();
+    if (owner === 'document') f.props.document = { ...f.props.document, id: 'other-document' };
+    else if (owner === 'map') f.props.document = { ...f.props.document, activeAssetId: 'other-map' };
+    else if (owner === 'tileset') f.props.tileset = { ...f.props.tileset, id: 'other-tileset' };
+    else f.props.tileId = 1;
+    f.render(); f.flush();
+    if (delivery === 'button') f.close({ currentTarget: source });
+    else { const event = f.key('Escape', { currentTarget: source }); expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled(); }
+    expect(f.onClose).not.toHaveBeenCalled(); expect(f.onChange).not.toHaveBeenCalled(); expect(f.selected.focus).toHaveBeenCalledOnce();
+  });
+  it.each(['button', 'Escape'])('admits retained %s after a same-owner capability refresh', delivery => {
+    const f = fixture(), source = { isConnected: true }; f.flush();
+    f.props.tileset = { ...f.props.tileset, transformations: { hFlip: false, vFlip: false, rotate: false } }; f.render(); f.flush();
+    if (delivery === 'button') f.close({ currentTarget: source });
+    else { const event = f.key('Escape', { currentTarget: source }); expect(event.preventDefault).toHaveBeenCalledOnce(); expect(event.stopPropagation).toHaveBeenCalledOnce(); }
+    expect(f.onClose).toHaveBeenCalledExactlyOnceWith(source); expect(f.onChange).not.toHaveBeenCalled(); expect(f.selected.focus).toHaveBeenCalledOnce();
+  });
+});

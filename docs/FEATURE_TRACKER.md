@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused tile-transform close ownership corrects six retained-owner renderer failures while retaining eight current/same-owner controls. Fourteen owner cases, sixteen unchanged close regressions and 78 unique source checks pass, including ten new cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-close-scope).
+
 Focused tile-transform permission maintenance corrects four disabled-choice focus failures while retaining ten controls. Fourteen permission cases, 44 unchanged focus regressions and 68 unique source checks pass, including nine new cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-disabled-focus).
 
 Focused transform-preview recovery corrects six removed-panel focus failures while retaining ten controls. Sixteen recovery cases, twelve availability regressions and 59 unique source checks pass, including seven new public focus/ref bridge cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-retired-focus).

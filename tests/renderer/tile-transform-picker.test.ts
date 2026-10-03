@@ -264,7 +264,7 @@ describe('tile transform picker', () => {
     expect(clickBindings).toHaveLength(1); if (!close) throw new Error('Missing transform close action');
     const origin = {}, calls: unknown[] = [], active = { current: true };
     const compiled = ts.transpileModule(`const close = ${close.getText(file)}; const click = ${clickBindings[0].getText(file)}; click({ currentTarget: origin }); click({ currentTarget: origin });`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-    runInNewContext(compiled, { active, origin, onClose: (source: unknown) => calls.push(source) });
+    runInNewContext(compiled, { active, origin, scope: 'current-owner', currentChoice: { current: { scope: 'current-owner' } }, onClose: (source: unknown) => calls.push(source) });
     expect(calls).toEqual([origin]); expect(active.current).toBe(false);
   });
 

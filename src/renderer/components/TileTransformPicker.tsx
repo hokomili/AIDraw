@@ -137,7 +137,7 @@ export function TileTransformPicker({ document, sprite, tileset, tileId, value, 
   const onChange = (value: TileTransformFlags) => {
     if (active.current && currentChoice.current.scope === scope && tileTransformFlagsAllowed(value, currentChoice.current.transformations)) publishTransform(value);
   };
-  const close = (source?: HTMLElement) => { if (active.current) { active.current = false; onClose(source); } };
+  const close = (source?: HTMLElement) => { if (active.current && currentChoice.current.scope === scope) { active.current = false; onClose(source); } };
   useLayoutEffect(() => {
     active.current = true;
     const panel = panelRef.current;
@@ -153,7 +153,7 @@ export function TileTransformPicker({ document, sprite, tileset, tileId, value, 
   let sourceSize = `${tileset.tileWidth} × ${tileset.tileHeight}px`;
   try { if (sprite && tilesetHasLocalId(tileset, tileId)) { const rect = tilesetTileSourceRect(tileset, tileId, sprite); sourceSize = `${rect.width} × ${rect.height}px`; } } catch { /* Keep the nominal fallback label. */ }
   return <section ref={panelRef} id="tile-transform-picker" className="tile-transform-picker" aria-label="Tile transform preview" onKeyDown={(event) => {
-    if (!active.current || event.defaultPrevented || event.nativeEvent.isComposing || event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!active.current || currentChoice.current.scope !== scope || event.defaultPrevented || event.nativeEvent.isComposing || event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault(); event.stopPropagation(); close(event.currentTarget);
   }}>
     <header>

@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Transform closure records six qualified browser failures and eight controls at 5a424b7, plus eight new source failures and two controls before product edits. Fourteen final owner cases, sixteen unchanged close regressions and 78 unique source cases pass. Nineteen qualified inputs remain identical; eighteen originals preserve one legacy VM owner-binding correction with assertions unchanged and only its affected case rerun. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-close-scope).
+
 Disabled transform focus records four qualified map renderer failures and ten controls at 45fff81, plus eight new source failures and one control before runtime edits. Fourteen final permission cases, 44 serial focus regressions and all 68 unique source cases pass. Twenty-eight qualified inputs remain identical; background body-identity and unused fixture-import originals are preserved, with identical emitted fixture JavaScript after import cleanup. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-disabled-focus).
 
 Transform-preview focus records six renderer failures and ten controls at cd729db, plus seven new source bridge failures before edits. Sixteen final recovery cases, twelve unchanged availability regressions and 59 unique source checks pass. Nineteen qualified inputs remain identical; seventeen originals retain a synthetic event-cast correction with identical erased fixture JavaScript. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-retired-focus).

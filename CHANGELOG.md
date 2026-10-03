@@ -1,5 +1,7 @@
 # Changelog
 
+Tile-transform Close/Escape now require the latest committed document/map/tileset/tile owner. Retained callbacks leave a replacement preview open and its keys unclaimed; current native closure and same-owner refresh remain available. Fourteen owner cases, sixteen close regressions and 78 unique source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-close-scope).
+
 When permissions disable the focused tile-transform choice, keyboard focus now returns once to the available Original button in the same open preview. Session flags remain unchanged. Fourteen permission cases, 44 focus regressions and 68 unique source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-disabled-focus).
 
 Focus lost when an open tile-transform preview becomes unavailable now returns once to the current tileset selector in the same document/map/tool/tileset context. Outside, background, refresh and normal close ownership remain. Sixteen recovery cases, twelve availability regressions and 59 unique source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-transform-retired-focus).
