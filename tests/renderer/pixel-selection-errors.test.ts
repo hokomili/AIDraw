@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
+import { createSpriteFrameActionGuard } from '../../src/renderer/sprite-frame-action';
 
 const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('PixelCanvas.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -29,7 +30,7 @@ describe('pixel selection failure reporting (production callbacks)', () => {
     // Observe the mock's promise independently so the predecessor's missing catch
     // is reported as missing user feedback, not a test-runner unhandled rejection.
     const observed = pending.catch(() => undefined); const action = vi.fn(() => pending); const notify = vi.fn();
-    const context: Record<string, unknown> = { active: true, [method]: action, notify };
+    const context: Record<string, unknown> = { active: true, [method]: action, notify, frameActions: { isCurrent: () => true } };
     context.runSelectionCommand = callback('runSelectionCommand', context);
     if (route.startsWith('button:')) callback(route, context)(); else callback('onSelectionCommand', context)({ detail: route });
     expect(action).toHaveBeenCalledOnce(); expect(notify).not.toHaveBeenCalled();
@@ -37,13 +38,13 @@ describe('pixel selection failure reporting (production callbacks)', () => {
   });
 
   it('starts intent synchronously and preserves deliberate false/no-op results without extra warnings', async () => {
-    const notify = vi.fn(); const run = callback('runSelectionCommand', { notify }); let started = false;
+    const notify = vi.fn(); const run = callback('runSelectionCommand', { notify, frameActions: { isCurrent: () => true } }); let started = false;
     const pending = run(async () => { started = true; return false; }); expect(started).toBe(true); await pending; expect(notify).not.toHaveBeenCalled();
     await run(async () => true); expect(notify).not.toHaveBeenCalled();
   });
 
   it('contains a synchronous planning exception and a late cleanup failure without claiming rollback', async () => {
-    const notify = vi.fn(); const run = callback('runSelectionCommand', { notify });
+    const notify = vi.fn(); const run = callback('runSelectionCommand', { notify, frameActions: { isCurrent: () => true } });
     await run(() => { throw new Error('Invalid plan'); }); expect(notify).toHaveBeenCalledOnce();
     let committed = false; await run(async () => { committed = true; throw new Error('Lock release reply lost'); });
     expect(committed).toBe(true); expect(notify).toHaveBeenCalledTimes(2); expect(notify.mock.calls.every(([message]) => !String(message).includes('Nothing was applied'))).toBe(true);
@@ -51,5 +52,23 @@ describe('pixel selection failure reporting (production callbacks)', () => {
 
   it('gives pointer selection movement the same failure reporter', () => {
     expect(source.includes("await runSelectionCommand(() => transformSelection('move', offset))")).toBe(true);
+  });
+});
+
+describe('pixel selection failure source ownership', () => {
+  it.each(routes)('%s keeps a detached source quiet when its uncertain result arrives', async (route, method) => {
+    let reject!: (error: Error) => void; const pending = new Promise<void>((_resolve, fail) => { reject = fail; });
+    const action = vi.fn(() => pending), notify = vi.fn(), frameActions = createSpriteFrameActionGuard(() => true); frameActions.attach();
+    const context: Record<string, unknown> = { active: true, [method]: action, notify, frameActions }; context.runSelectionCommand = callback('runSelectionCommand', context);
+    if (route.startsWith('button:')) callback(route, context)(); else callback('onSelectionCommand', context)({ detail: route });
+    expect(action).toHaveBeenCalledOnce(); frameActions.detach(); expect(frameActions.isCurrent()).toBe(false); reject(new Error('Lost lock or transaction reply')); await flush();
+    expect(action).toHaveBeenCalledOnce(); expect(notify).not.toHaveBeenCalled();
+  });
+  it('keeps current uncertainty feedback after same-source supersession', async () => {
+    let reject!: (error: Error) => void; const pending = new Promise<void>((_resolve, fail) => { reject = fail; });
+    const action = vi.fn(() => pending), notify = vi.fn(), frameActions = createSpriteFrameActionGuard(() => true); frameActions.attach();
+    const run = callback('runSelectionCommand', { notify, frameActions }), running = run(action); frameActions.supersede(); expect(frameActions.isCurrent()).toBe(true);
+    reject(new Error('Lock release reply lost')); await running; expect(action).toHaveBeenCalledOnce(); expect(notify).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('Could not confirm'), 'warning');
+    expect(notify.mock.calls.every(([message]) => !String(message).includes('Nothing was applied'))).toBe(true);
   });
 });

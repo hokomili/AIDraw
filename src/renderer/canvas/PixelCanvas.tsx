@@ -1260,7 +1260,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
 
   const runSelectionCommand = async (action: () => Promise<unknown>): Promise<void> => {
     try { await action(); }
-    catch { notify('Could not confirm the selection action. Check the canvas before trying again.', 'warning'); }
+    catch { if (frameActions.isCurrent()) notify('Could not confirm the selection action. Check the canvas before trying again.', 'warning'); }
   };
 
   const beginStampAction = () => {
@@ -1402,7 +1402,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         origin: cursor ?? { x: 0, y: 0 },
       });
     }
-    catch { notify('The system clipboard could not be read safely.', 'warning'); return; }
+    catch { if (frameActions.isCurrent() && selectionActionCurrent(action)) notify('The system clipboard could not be read safely.', 'warning'); return; }
     if (!selectionActionCurrent(action)) return;
     let plan: ReturnType<typeof planPixelSelectionPaste>;
     const standardPng = clipboard.status === 'png';

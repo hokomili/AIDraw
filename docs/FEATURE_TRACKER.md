@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Focused sprite/map workspace maintenance keeps retired selection failures from warning in a replacement view. All 40 scoped error/read cases and one existing clipboard contract case pass, including 25 new ownership controls. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-selection-failure-ownership).
+
 Focused sprite/map workspace maintenance keeps retired Copy completion from overwriting a replacement asset's availability or feedback. All 116 effect/copy cases and one existing clipboard contract case pass, including 18 new ownership controls. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-copy-source-ownership).
 
 Focused workspace keyboard maintenance prevents retired help listeners from consuming current keys. All 40 scoped source cases pass, including 38 new lifetime/current/ownership controls. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#shortcut-help-listener-lifetime).

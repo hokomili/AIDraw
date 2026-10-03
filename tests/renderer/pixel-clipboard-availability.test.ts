@@ -6,6 +6,7 @@ import { createPixelDocument, createPixelSprite, createPixelTilemap, pixelCelFor
 import { captureGridSelection } from '../../src/common/grid-selection';
 import { editableSpriteLayer } from '../../src/renderer/canvas/pixel-bitmap';
 import { createSpriteFrameActionGuard } from '../../src/renderer/sprite-frame-action';
+import { pixelSelectionActionMatches } from '../../src/common/pixel-selection-action';
 import type { PixelSelectionClipboardReadResult } from '../../src/common/contracts';
 
 const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
@@ -157,5 +158,51 @@ describe('pixel copy source completion ownership', () => {
     expect(await copying).toBe(result === 'confirmed'); expect(f.writes).toEqual(result === 'confirmed' ? [true] : []);
     expect(f.notify).toHaveBeenCalledTimes(1); expect(f.notify).toHaveBeenCalledWith(expect.any(String), result === 'confirmed' ? 'success' : 'warning');
     await f.settle(0, 'png'); expect(f.writes).toEqual([true]); expect(f.value()).toBe(true); expect(f.document).toEqual(before); current.cleanup();
+  });
+});
+
+function selectionCallback(name: string, context: Record<string, unknown>): (...args: any[]) => any {
+  let expression = '';
+  const visit = (node: ts.Node) => { if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === name && node.initializer) expression = node.initializer.getText(parsed); ts.forEachChild(node, visit); };
+  visit(parsed); if (!expression) throw new Error('Missing production selection callback ' + name);
+  return runInNewContext(ts.transpileModule(`(${expression})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, context);
+}
+function pasteReadFixture() {
+  const f = copyFixture('project'), context = f.context, gestureEpochRef = { current: 4 }, selectionRef = { current: context.selection as { x: number; y: number }[] };
+  const choices = { selectedEntityId: context.selectedEntityId, selectedTool: 'select' }, store = context.useEditorStore as { getState(): { snapshot: { activeDocument: AIDrawDocument | undefined } } };
+  const acquireHumanLock = vi.fn(), applySelectionAction = vi.fn(), setSelection = vi.fn(), read = vi.fn();
+  let resolve!: (result: PixelSelectionClipboardReadResult) => void, reject!: (error: Error) => void;
+  const pending = new Promise<PixelSelectionClipboardReadResult>((yes, no) => { resolve = yes; reject = no; }); read.mockReturnValue(pending);
+  Object.assign(context, { tool: 'select', gestureEpochRef, selectionRef, pixelSelectionActionMatches, cursor: undefined, acquireHumanLock, applySelectionAction, setSelection,
+    pauseFramePlayback: vi.fn(), cancelGesture: () => { gestureEpochRef.current += 1; return Promise.resolve(); },
+    useEditorStore: { getState: () => ({ ...store.getState(), ...choices }) },
+    window: { aidraw: { readPixelSelectionClipboard: read, acquireHumanLock, releaseHumanLock: vi.fn() } },
+  });
+  context.readGestureContext = selectionCallback('readGestureContext', context);
+  context.beginSelectionAction = selectionCallback('beginSelectionAction', context);
+  context.selectionActionCurrent = selectionCallback('selectionActionCurrent', context);
+  const paste = selectionCallback('pasteLocalSelection', context) as () => Promise<void>;
+  return { ...f, gestureEpochRef, selectionRef, choices, read, resolve, reject, paste, acquireHumanLock, applySelectionAction, setSelection };
+}
+const readRetirements = [...retirements, 'new-selection', 'new-gesture', 'new-revision', 'new-tool'] as const;
+describe('pixel paste read failure ownership', () => {
+  it.each(readRetirements)('keeps a retired %s read failure quiet', async (reason) => {
+    const f = pasteReadFixture(), before = structuredClone(f.document), pasting = f.paste(); expect(f.read).toHaveBeenCalledOnce();
+    if (reason === 'new-selection') f.selectionRef.current = [{ x: 1, y: 1 }];
+    else if (reason === 'new-gesture') f.gestureEpochRef.current += 1;
+    else if (reason === 'new-revision') f.setLiveDocument({ ...f.document, revision: f.document.revision + 1 });
+    else if (reason === 'new-tool') f.choices.selectedTool = 'pencil';
+    else retireCopySource(f, reason)?.cleanup();
+    f.reject(new Error('Unavailable clipboard')); await pasting;
+    expect(f.notify).not.toHaveBeenCalled(); expect(f.acquireHumanLock).not.toHaveBeenCalled(); expect(f.applySelectionAction).not.toHaveBeenCalled(); expect(f.setSelection).not.toHaveBeenCalled(); expect(f.document).toEqual(before);
+  });
+  it.each(['current', 'same-source-supersession'] as const)('reports a %s read failure once without mutation or retry', async (scope) => {
+    const f = pasteReadFixture(), before = structuredClone(f.document), pasting = f.paste(); if (scope === 'same-source-supersession') f.frameActions.supersede();
+    f.reject(new Error('Unavailable clipboard')); await pasting; expect(f.read).toHaveBeenCalledExactlyOnceWith({ documentId: f.document.id, expectedDocumentRevision: f.document.revision, spriteId: f.document.activeAssetId, frameId: f.context.activeFrameId, celId: pixelCelForFrame(f.document.pixelAssets[f.document.activeAssetId] as Parameters<typeof pixelCelForFrame>[0], f.context.selectedEntityId as string, f.context.activeFrameId as string)!.id, origin: { x: 0, y: 0 } });
+    expect(f.notify).toHaveBeenCalledExactlyOnceWith('The system clipboard could not be read safely.', 'warning'); expect(f.acquireHumanLock).not.toHaveBeenCalled(); expect(f.applySelectionAction).not.toHaveBeenCalled(); expect(f.setSelection).not.toHaveBeenCalled(); expect(f.document).toEqual(before);
+  });
+  it('retains current absent-clipboard feedback without locking or mutation', async () => {
+    const f = pasteReadFixture(), pasting = f.paste(); f.resolve({ status: 'absent', message: 'Empty system clipboard' }); await pasting;
+    expect(f.read).toHaveBeenCalledOnce(); expect(f.notify).toHaveBeenCalledExactlyOnceWith('Empty system clipboard', 'warning'); expect(f.acquireHumanLock).not.toHaveBeenCalled(); expect(f.applySelectionAction).not.toHaveBeenCalled(); expect(f.setSelection).not.toHaveBeenCalled();
   });
 });
