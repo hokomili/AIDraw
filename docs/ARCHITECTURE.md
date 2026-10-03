@@ -1,5 +1,7 @@
 # Architecture
 
+The standalone timeline fixture binds synthetic clicks to the same registered connected button used by keyboard events. Production tag/frame/cel ownership and navigation remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-keyboard-fixture-binding).
+
 TileAnimationFrameManager applies its mounted/current-array owner check to endDrag and drag-leave cleanup. Refused stale drops use the guarded cleanup, preserving a successor drag under unchanged document/tileset revision identity. Existing parent admission, pending serialization and captured animation payload remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drag-cleanup-ownership).
 
 IllustrationAnimationPanel uses its mounted/document/revision owner check for direct FPS/playback changes and capture/delete writes. Bound duration drafts may retain revision drift within the same mounted illustration document, while the submitted settings keep the captured canonical revision guard. Operation payloads remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-animation-write-ownership).

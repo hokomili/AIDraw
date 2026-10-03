@@ -2365,6 +2365,16 @@ Only the two cleanup admission guards change TileAnimationEditor; every other ru
 
 This is bounded source callback/projection/hook/DataTransfer evidence. It does not establish real DOM drag sequencing, physical pointer input, full-App snapshot delivery, service/canonical commit/history/lease timing, installed package, native/vendor/CU/assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
 
+## Timeline keyboard fixture binding
+
+A broader existing timeline ownership check at 2d7cdc5 records seven passing controls and one fixture failure: its tag navigation/edit case invokes the click callback without currentTarget, while production admits only the exact registered connected button. This does not expose a product defect. The standalone binder now supplies the registered source to synthetic clicks, following its existing keyboard binding. The production components remain unchanged.
+
+Nine originals retain the failed report/log, original test, three production components, two navigation helpers and package input. All 29 existing expectations and eight case identities remain unchanged. Only the affected navigation/edit/click case is rerun and passes; the seven original handled/composing/modifier/native-activation/grid controls are not repeated. The eight-case qualified report explicitly composes those two reports rather than claiming a fresh eight-case execution.
+
+Ten production/helper/config inputs are unchanged and the tracked inputs are verified against the predecessor. Root-inclusive before/after TypeScript, warning-free changed-test lint, one documentation truth case, 600 literal journal references, 1084 tracked-path portability and whitespace checks pass. The receipt verifies the same 249 selected committed inputs, including the existing timeline ownership suite; this is not a whole-graph certificate.
+
+The only code change is the synthetic click binding. No product code or test predicate changes, new test cases, fixture-data changes or passing product campaign repetition occur. This is standalone source-element callback evidence with controlled hooks and connected button refs; it does not establish actual DOM/native dispatch, full-App focus/navigation, package/vendor/CU/assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

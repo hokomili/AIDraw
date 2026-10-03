@@ -30,6 +30,7 @@ function bindSource(button: ReactElement<Record<string, any>>): ReactElement<Rec
   props.ref?.(source);
   return { ...button, props: { ...props,
     ref: (node: any) => { source = node; props.ref?.(node); },
+    onClick: props.onClick ? (event: Record<string, any> = {}) => props.onClick({ ...event, currentTarget: event.currentTarget ?? source }) : undefined,
     onKeyDown: (event: Record<string, any>) => props.onKeyDown({ ...event, currentTarget: event.currentTarget ?? source }),
   } };
 }

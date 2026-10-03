@@ -1,5 +1,7 @@
 # Changelog
 
+The maintainer timeline ownership fixture now supplies the registered currentTarget for tag clicks. The one affected source case passes with its assertions preserved; seven earlier controls are retained without repetition. Product behavior is unchanged. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-keyboard-fixture-binding).
+
 Tile-animation drag cleanup now checks the current animation projection. Retained drag-end, drag-leave and refused-drop callbacks cannot clear a newer drag or its target after a refresh. Current cleanup and reorder behavior remain available. All 122 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drag-cleanup-ownership).
 
 Illustration-animation settings and pose controls now check their mounted document/source owner before writing. Retired controls issue no apply request. Duration drafts keep their captured revision for canonical refusal after a newer revision. All 56 focused source/core checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-animation-write-ownership).

@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Maintainer timeline ownership coverage is qualified again after repairing one missing click-target fixture binding. All eight existing source cases are qualified, using seven retained controls and one affected-case rerun. Product behavior, feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-keyboard-fixture-binding).
+
 Focused map-animation maintenance preserves a successor drag across retained cleanup callbacks after an animation projection refresh. All 122 source checks pass, including six new cleanup cases. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drag-cleanup-ownership).
 
 Focused illustration-animation maintenance retires direct settings/pose writes after a document switch, source revision or panel unmount. All 56 source/core checks pass, including sixteen new cases and the prior bound-duration refusal behavior. Feature statuses and native/pre-RC gates remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-animation-write-ownership).
