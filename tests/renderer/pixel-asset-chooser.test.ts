@@ -16,7 +16,7 @@ function fixture() {
   const sprite = createPixelSprite('Brick', 16, 12); const second = createPixelSprite('Berry', 8, 8);
   const tileset = createPixelTileset('Blade', sprite.id, 8, 6, 2, 2); const map = createPixelTilemap('World');
   const props = { assets: [sprite, second, tileset, map], activeAssetId: sprite.id, onSelect: vi.fn() };
-  const body = {}; const dom = { body, activeElement: body as unknown }; vi.stubGlobal('document', dom);
+  const body = {}; const dom = { body, activeElement: body as unknown, hasFocus: vi.fn(() => true) }; vi.stubGlobal('document', dom);
   const nodes = new Map<string, any>(); let buttons: any[] = [];
   const list = { contains: (target: unknown) => buttons.includes(target), querySelectorAll: () => buttons, querySelector: () => buttons.find((button) => button.props.tabIndex === 0) };
   const render = () => {
@@ -104,5 +104,25 @@ describe('project asset keyboard chooser', () => {
     expect(panel.includes('<PixelAssetChooser key={document.id} assets={assets} activeAssetId={document.activeAssetId}')).toBe(true);
     expect(panel.includes('void apply("Select project asset", [{ kind: "pixel.active-asset.set", assetId }])')).toBe(true);
     expect(panel.includes('expectedDocumentRevision = document.revision')).toBe(true);
+  });
+});
+
+describe('project asset recovery foreground owner', () => {
+  it.each([{ foreground: false }, { foreground: true }])('consumes removed-asset recovery with foreground=$foreground', ({ foreground }) => {
+    const f = fixture(); f.key(0, 'End'); const removed = f.render().buttons[3];
+    removed.isConnected = false; f.dom.activeElement = f.body; f.props.assets = f.props.assets.slice(0, 3); f.dom.hasFocus.mockReturnValue(foreground);
+    const expected = structuredClone({ assets: f.props.assets, activeAssetId: f.props.activeAssetId });
+    const result = f.render(), target = result.buttons[0]; f.flush();
+    if (foreground) {
+      expect(target.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+      expect(target.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' });
+      expect(f.dom.activeElement).toBe(target);
+    } else {
+      expect(target.focus).not.toHaveBeenCalled(); expect(target.scrollIntoView).not.toHaveBeenCalled(); expect(f.dom.activeElement).toBe(f.body);
+    }
+    f.dom.hasFocus.mockReturnValue(true); f.props.assets = [...f.props.assets]; f.render(); f.flush();
+    expect(target.focus).toHaveBeenCalledTimes(foreground ? 1 : 0); expect(target.scrollIntoView).toHaveBeenCalledTimes(foreground ? 1 : 0);
+    expect(f.dom.activeElement).toBe(foreground ? target : f.body); expect(f.props.onSelect).not.toHaveBeenCalled();
+    expect({ assets: f.props.assets, activeAssetId: f.props.activeAssetId }).toEqual(expected);
   });
 });

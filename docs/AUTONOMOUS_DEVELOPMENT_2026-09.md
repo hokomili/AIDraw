@@ -2387,6 +2387,18 @@ Only the connected/registered focus admission and matching remembered-source blu
 
 This is bounded source callback/hook/ref/recovery evidence. It does not establish real DOM blur delivery order, native focus, full-App selection timing, installed package, vendor-client, CU, assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
 
+## Chooser foreground recovery
+
+PixelAssetChooser and TilesetTileChooser now require the document to have focus before recovering a removed control. Their existing recovery effects clear the remembered source before admission, so background recovery is permanently consumed. A later foreground return and input refresh cannot revive it. Ordinary foreground recovery keeps its exact focus and scroll arguments, and no chooser selection callback is issued.
+
+At c17659c, four new unwanted background focus moves fail: removed project asset to its active survivor, tile grid to surviving grid, tile grid to empty message, and focused empty message to an available grid. Four paired foreground controls and all 28 earlier asset/tile focus, keyboard and presentation cases pass. The qualified baseline contains four failures and 32 controls before runtime edits.
+
+All 36 final source cases pass, including eight new cases. The existing controlled DOM fixtures gain a hasFocus method before qualification; their complete prepared prefixes and all 36 asset plus fifteen tile-focus expectations remain identical. New cases record exact authored input/selection snapshots and zero selection callbacks, and require either exact foreground focus/scroll or unchanged body focus. Foreground return plus an equivalent input-array refresh confirms consumed background requests remain inactive. Eleven qualified test/helper/config inputs remain unchanged. No failed-phase fixture, type, lint, runtime, oracle or helper correction is needed.
+
+Only one foreground clause changes in each chooser recovery effect; every other runtime byte is unchanged. Root-inclusive before/after TypeScript, warning-free changed components/tests lint, one documentation truth case, 608 literal journal references, 1084 tracked-path portability and whitespace checks pass. The selected receipt expands from 249 to 256 tracked inputs: both affected chooser components, the existing tile-focus/keyboard/presentation suites, palette-navigation helper and package input are newly selected. This does not certify the whole graph.
+
+This is bounded source callback/hook/ref evidence with declared controlled foreground state. Empty-grid transitions exercise chooser presentation props rather than authorizing removal of a final canonical collection source. These checks do not establish real DOM/native background focus, full-App delivery, canonical mutation/IPC/history, installed package, vendor-client, CU, assistive or release acceptance. P1, out/, feature and native/pre-RC gates remain unchanged.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

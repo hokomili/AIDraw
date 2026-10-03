@@ -22,7 +22,7 @@ export function TilesetTileChooser({
     const previous = focusedTileRef.current;
     if (!previous || previous.isConnected) return;
     focusedTileRef.current = null;
-    if (document.activeElement !== document.body) return;
+    if (!document.hasFocus() || document.activeElement !== document.body) return;
     const target = gridRef.current?.querySelector<HTMLButtonElement>('button[data-tile-id][tabindex="0"]') ?? emptyRef.current;
     if (!target?.isConnected) return;
     target.focus({ preventScroll: true });

@@ -10,7 +10,7 @@ vi.mock('react', async (original) => ({ ...await original<typeof import('react')
 afterEach(() => { hooks.values = []; hooks.cursor = 0; hooks.effects = []; vi.unstubAllGlobals(); });
 
 function fixture() {
-  const body = {}; const dom = { body, activeElement: body as unknown }; vi.stubGlobal('document', dom);
+  const body = {}; const dom = { body, activeElement: body as unknown, hasFocus: vi.fn(() => true) }; vi.stubGlobal('document', dom);
   const onSelect = vi.fn();
   const props: TilesetTileChooserProps = { sourceKind: 'image-collection', tileIds: [0, 300, 1022], selectedTileId: 1022, onSelect };
   const replacement = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() };
@@ -65,3 +65,33 @@ describe('tileset chooser removal focus', () => {
     const f = fixture(); f.props.selectedTileId = 0; f.render(); f.flush(); expect(f.replacement.focus).not.toHaveBeenCalled(); expect(f.onSelect).not.toHaveBeenCalled();
   });
 });
+
+describe('tileset chooser recovery foreground owner', () => {
+  it.each(['grid-to-grid', 'grid-to-empty', 'empty-to-grid'] as const)('consumes background %s recovery before a later foreground return', transition => {
+    verifyChooserRecovery(transition, false);
+  });
+  it.each(['grid-to-grid', 'grid-to-empty', 'empty-to-grid'] as const)('keeps foreground %s recovery available', transition => {
+    verifyChooserRecovery(transition, true);
+  });
+});
+
+function verifyChooserRecovery(transition: 'grid-to-grid' | 'grid-to-empty' | 'empty-to-grid', foreground: boolean) {
+  const f = fixture();
+  if (transition === 'empty-to-grid') {
+    f.props.tileIds = []; f.props.selectedTileId = 0; const emptyProps = f.render(); f.flush(); emptyProps.onFocus({ target: f.empty }); f.dom.activeElement = f.empty;
+    f.empty.isConnected = false; f.dom.activeElement = f.dom.body; f.props.tileIds = [300]; f.props.selectedTileId = 300;
+  } else f.remove(transition === 'grid-to-empty' ? [] : [0, 300]);
+  f.dom.hasFocus.mockReturnValue(foreground);
+  const target = transition === 'grid-to-empty' ? f.empty : f.replacement; target.focus.mockImplementation(() => { f.dom.activeElement = target; });
+  const expected = structuredClone({ sourceKind: f.props.sourceKind, tileIds: f.props.tileIds, selectedTileId: f.props.selectedTileId }); f.render(); f.flush();
+  if (foreground) {
+    expect(target.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+    expect(target.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' }); expect(f.dom.activeElement).toBe(target);
+  } else {
+    expect(target.focus).not.toHaveBeenCalled(); expect(target.scrollIntoView).not.toHaveBeenCalled(); expect(f.dom.activeElement).toBe(f.dom.body);
+  }
+  f.dom.hasFocus.mockReturnValue(true); f.props.tileIds = [...f.props.tileIds]; f.render(); f.flush();
+  expect(target.focus).toHaveBeenCalledTimes(foreground ? 1 : 0); expect(target.scrollIntoView).toHaveBeenCalledTimes(foreground ? 1 : 0);
+  expect(f.dom.activeElement).toBe(foreground ? target : f.dom.body); expect(f.onSelect).not.toHaveBeenCalled();
+  expect({ sourceKind: f.props.sourceKind, tileIds: f.props.tileIds, selectedTileId: f.props.selectedTileId }).toEqual(expected);
+}

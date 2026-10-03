@@ -1,5 +1,7 @@
 # Architecture
 
+PixelAssetChooser and TilesetTileChooser clear their remembered removed source before checking document foreground state. A background document permanently consumes that recovery request; connected current targets retain the existing focus/scroll route. Selection and keyboard routing remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#chooser-foreground-recovery).
+
 CelExposureGrid admits remembered focus only for a connected button in its current cell/frame-header/layer-header maps, within the existing source owner. Blur clears only the matching remembered button. Existing pending navigation, foreground recovery and operation routing remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-focus-ownership).
 
 The standalone timeline fixture binds synthetic clicks to the same registered connected button used by keyboard events. Production tag/frame/cel ownership and navigation remain unchanged. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-keyboard-fixture-binding).

@@ -1,5 +1,7 @@
 # Changelog
 
+Project-asset and tile-ID choosers now discard removal-focus recovery while their document is in the background. Returning to the foreground does not revive the old request. Ordinary foreground recovery remains available. All 36 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#chooser-foreground-recovery).
+
 Cel-grid focus now remembers only connected registered cells and headers. A delayed blur from the previous control preserves the newer focus owner, allowing recovery if that newer control is removed. All 88 focused source checks pass. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-grid-focus-ownership).
 
 The maintainer timeline ownership fixture now supplies the registered currentTarget for tag clicks. The one affected source case passes with its assertions preserved; seven earlier controls are retained without repetition. Product behavior is unchanged. [Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#timeline-keyboard-fixture-binding).

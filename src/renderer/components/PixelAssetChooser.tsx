@@ -18,7 +18,7 @@ export function PixelAssetChooser({ assets, activeAssetId, onSelect }: {
     const previous = focusedButton.current;
     if (!previous || previous.isConnected) return;
     focusedButton.current = null;
-    if (document.activeElement !== document.body) return;
+    if (!document.hasFocus() || document.activeElement !== document.body) return;
     const target = listRef.current?.querySelector<HTMLButtonElement>('button[tabindex="0"]');
     if (!target?.isConnected) return;
     target.focus({ preventScroll: true });
