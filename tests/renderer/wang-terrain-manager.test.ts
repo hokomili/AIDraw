@@ -128,7 +128,7 @@ describe('Wang terrain set and color manager', () => {
       onChangeColor: (index, patch, label) => { events.push(['color', index, patch, label]); return true; },
       onDeleteColor: (id, button) => events.push(['delete', id, button]),
     });
-    const controls = descendantElements(editor).filter((element) => element.type === 'input' || element.type === 'select' || element.type === 'button' || typeof (element.props as Record<string, unknown>).onCommit === 'function') as Array<ReactElement<Record<string, unknown>>>;
+    const controls = descendantElements(editor).filter((element) => (element.type === 'input' || element.type === 'select' || element.type === 'button' || typeof (element.props as Record<string, unknown>).onCommit === 'function') && (element.props as Record<string, unknown>).className !== 'wang-color-browse') as Array<ReactElement<Record<string, unknown>>>;
     expect(controls).toHaveLength(10);
     expect(controls.every((control) => control.props.disabled !== true && control.props.tabIndex !== -1)).toBe(true);
 

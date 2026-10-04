@@ -1,5 +1,7 @@
 # AIDraw
 
+Browse colors focuses the first Wang color card. Up/Down and Home/End browse cards; Tab reaches their color, name, probability, and Delete controls.
+
 Use Up/Down and Home/End to browse named color cycles without editing them. Enter/Space opens the focused cycle; Tab reaches its Delete control.
 
 Named color cycles can be shown or hidden in the palette. A live count stays visible, the workspace remembers your choice, and the cycle editor and image-conversion controls remain available.

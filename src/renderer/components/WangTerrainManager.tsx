@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import type { WangSet } from "@aidraw/core";
 import { Trash2 } from "lucide-react";
 import { colorWithRgb } from "../../common/palette-color";
@@ -116,6 +116,37 @@ export function WangTerrainSetEditor({
   onDeleteColor,
   pending = false,
 }: WangTerrainSetEditorProps) {
+  const colorList = useRef<HTMLDivElement>(null);
+  const browseButton = useRef<HTMLButtonElement>(null);
+  const colorOwner = useRef<{ set: WangSet; onRename: WangTerrainSetEditorProps['onRename']; onChangeType: WangTerrainSetEditorProps['onChangeType']; onChangeColor: WangTerrainSetEditorProps['onChangeColor']; onDeleteColor: WangTerrainSetEditorProps['onDeleteColor'] } | undefined>(undefined);
+  useLayoutEffect(() => {
+    const owner = { set, onRename, onChangeType, onChangeColor, onDeleteColor };
+    colorOwner.current = owner;
+    return () => { if (colorOwner.current === owner) colorOwner.current = undefined; };
+  }, [set, onRename, onChangeType, onChangeColor, onDeleteColor]);
+  const colorsAreCurrent = () => colorOwner.current?.set === set && colorOwner.current.onRename === onRename
+    && colorOwner.current.onChangeType === onChangeType && colorOwner.current.onChangeColor === onChangeColor && colorOwner.current.onDeleteColor === onDeleteColor;
+  const browseColors = (event: MouseEvent<HTMLButtonElement>) => {
+    const source = event.currentTarget, list = colorList.current, dom = source.ownerDocument;
+    if (!colorsAreCurrent() || !source.isConnected || source.disabled || source !== browseButton.current || !dom.hasFocus() || dom.activeElement !== source
+      || !list?.isConnected || list.ownerDocument !== dom || list.closest('[hidden]') || set.colors.length === 0) return;
+    const cards = list.querySelectorAll<HTMLFieldSetElement>('.wang-color-card'), target = cards[0];
+    if (cards.length !== set.colors.length || !target?.isConnected || target.disabled || target.ownerDocument !== dom || target.dataset.wangColorId !== String(set.colors[0].id)) return;
+    target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
+  const navigateColor = (event: KeyboardEvent<HTMLFieldSetElement>, index: number) => {
+    const source = event.currentTarget, list = colorList.current, dom = source.ownerDocument;
+    if (!colorsAreCurrent() || !source.isConnected || source.disabled || event.target !== source || !dom.hasFocus() || dom.activeElement !== source
+      || !list?.isConnected || list.ownerDocument !== dom || list.closest('[hidden]') || event.defaultPrevented || event.nativeEvent.isComposing || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+    const cards = list.querySelectorAll<HTMLFieldSetElement>('.wang-color-card');
+    if (index < 0 || index >= set.colors.length || cards.length !== set.colors.length || cards[index] !== source || source.dataset.wangColorId !== String(set.colors[index].id)) return;
+    const next = menuFocusIndex(event.key, index, cards.length);
+    if (next === undefined) return;
+    const target = cards[next];
+    if (!target?.isConnected || target.disabled || target.ownerDocument !== dom || target.dataset.wangColorId !== String(set.colors[next].id)) return;
+    event.preventDefault(); event.stopPropagation();
+    if (next !== index) { target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  };
   const typeLabel = wangSetTypeLabel(set.type);
   return (
     <div className="wang-editor">
@@ -151,10 +182,12 @@ export function WangTerrainSetEditor({
           </select>
         </label>
       </div>
-      <div className="wang-color-list" role="group" aria-label={`Colors in Wang set ${set.name}, ID ${set.id}`}>
+      <div className="wang-color-heading"><strong>Wang colors</strong><button ref={browseButton} type="button" className="wang-color-browse" aria-label="Browse Wang colors" aria-disabled={set.colors.length === 0 || undefined} onClick={browseColors}>Browse colors</button></div>
+      <p className="wang-color-keyboard-note">Browse colors focuses the first card. Up/Down and Home/End browse cards; Tab reaches their controls.</p>
+      <div className="wang-color-list" role="group" aria-label={`Colors in Wang set ${set.name}, ID ${set.id}`} ref={colorList} aria-description="Browse colors focuses the first card. Up/Down and Home/End browse cards; Tab reaches their controls.">
         {set.colors.map((color, colorIndex) => {
           let colorInput: HTMLInputElement | null = null;
-          return <fieldset className="wang-color-card" key={color.id}>
+          return <fieldset className="wang-color-card" key={color.id} tabIndex={-1} data-wang-color-id={String(color.id)} onKeyDown={(event) => navigateColor(event, colorIndex)}>
             <legend>
               <strong>{color.name}</strong>
               <small>Color ID {color.id}</small>

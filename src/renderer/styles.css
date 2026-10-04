@@ -711,6 +711,12 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .wang-set-fields .field { min-width: 0; margin-bottom: 0; }
 .wang-set-fields .field input, .wang-set-fields .field select { height: var(--ui-hit-secondary); font-size: var(--ui-type-label); }
 .wang-color-list { display: grid; gap: 7px; margin-top: 8px; }
+.wang-color-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; margin-top: 8px; }
+.wang-color-heading strong { font-size: var(--ui-type-label); }
+.wang-color-browse { min-height: var(--ui-hit-secondary); padding: 3px 7px; border-radius: 6px; background: var(--teal-soft); color: var(--ink); font-size: var(--ui-type-caption); cursor: pointer; }
+.wang-color-browse[aria-disabled="true"] { opacity: .6; }
+.wang-color-keyboard-note { margin: 6px 0 0; color: var(--muted); font-size: var(--ui-type-caption); line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
+.wang-color-card:focus-visible { outline: 2px solid var(--lavender); outline-offset: -2px; }
 .wang-color-card { min-width: 0; margin: 0; padding: 7px; border: 1px solid var(--border-soft); border-radius: 8px; background: #fff; }
 .wang-color-card legend { max-width: 100%; padding: 0 4px; }
 .wang-color-card legend strong, .wang-color-card legend small { display: block; min-width: 0; white-space: normal; overflow-wrap: anywhere; }

@@ -1,7 +1,12 @@
 import type { ReactElement } from 'react';
 import { HUMAN_ACTOR, applyTransaction, createId, createPixelDocument, createPixelTileset, nowIso, type CanvasTransaction, type PixelDocument, type PixelTileset } from '@aidraw/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { WangTerrainSetEditor } from '../../src/renderer/components/WangTerrainManager';
+
+vi.mock('react', async original => ({ ...await original<typeof import('react')>(),
+  useRef: (initial: unknown) => ({ current: initial }),
+  useLayoutEffect: () => undefined,
+}));
 
 function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)) return value.flatMap(descendants); return value?.props ? [value, ...descendants(value.props.children)] : []; }
 type Source = { isConnected: boolean; value: string };
