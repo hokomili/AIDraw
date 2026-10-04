@@ -3,6 +3,11 @@ import type { CollisionShape } from '@aidraw/core';
 import { describe, expect, it, vi } from 'vitest';
 import { CollisionShapeManager } from '../../src/renderer/components/CollisionShapeManager';
 
+vi.mock('react', async original => ({ ...await original<typeof import('react')>(),
+  useRef: (initial: unknown) => ({ current: initial }),
+  useLayoutEffect: () => undefined,
+}));
+
 function elements(node: ReactNode): ReactElement<Record<string, any>>[] {
   if (!isValidElement(node)) return [];
   const element = node as ReactElement<Record<string, any>>;

@@ -1,9 +1,14 @@
 import { Children, createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFile } from "node:fs/promises";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { CollisionShape } from "@aidraw/core";
 import { CollisionShapeManager } from "../../src/renderer/components/CollisionShapeManager";
+
+vi.mock('react', async original => ({ ...await original<typeof import('react')>(),
+  useRef: (initial: unknown) => ({ current: initial }),
+  useLayoutEffect: () => undefined,
+}));
 import { MapObjectTypeSelect } from "../../src/renderer/components/MapObjectTypeSelect";
 
 const longShapeId = "collision-main-doorway-with-an-exact-long-authored-identity";
@@ -126,7 +131,7 @@ describe("tile collision shape manager", () => {
       onDeleteSelected: (shapeIds) => bulkDeletions.push(shapeIds),
     });
     const elements = descendantElements(tree);
-    const controls = elements.filter((element) => element.type === "input" || element.type === "select" || element.type === "button" || typeof (element.props as Record<string, unknown>).onCommit === "function") as Array<ReactElement<Record<string, unknown>>>;
+    const controls = elements.filter((element) => (element.type === "input" || element.type === "select" || element.type === "button" || typeof (element.props as Record<string, unknown>).onCommit === "function") && (element.props as Record<string, unknown>).className !== "collision-card-browse") as Array<ReactElement<Record<string, unknown>>>;
     expect(controls).toHaveLength(17);
     expect(controls.every((control) => control.props.disabled !== true && control.props.tabIndex !== -1)).toBe(true);
 

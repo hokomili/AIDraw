@@ -1,5 +1,7 @@
 # AIDraw
 
+Browse shapes focuses the first collision card. Up/Down and Home/End browse cards; Tab reaches selection, geometry, and Delete controls.
+
 Browse colors focuses the first Wang color card. Up/Down and Home/End browse cards; Tab reaches their color, name, probability, and Delete controls.
 
 Use Up/Down and Home/End to browse named color cycles without editing them. Enter/Space opens the focused cycle; Tab reaches its Delete control.

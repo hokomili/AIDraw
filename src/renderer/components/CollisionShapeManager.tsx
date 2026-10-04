@@ -1,8 +1,9 @@
 import type { CollisionShape } from "@aidraw/core";
 import { Trash2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { MapObjectTypeSelect } from "./MapObjectTypeSelect";
 import { ConfirmedNumberInput } from "./ConfirmedNumberInput";
+import { menuFocusIndex } from "../popover-navigation";
 
 type CollisionShapePatch = Partial<
   Pick<CollisionShape, "type" | "x" | "y" | "width" | "height">
@@ -47,6 +48,38 @@ export function CollisionShapeManager({
   onDelete,
   onDeleteSelected,
 }: CollisionShapeManagerProps) {
+  const shapeList = useRef<HTMLDivElement>(null);
+  const browseButton = useRef<HTMLButtonElement>(null);
+  const shapeOwner = useRef<Pick<CollisionShapeManagerProps, "tileId" | "shapes" | "selectedIds" | "onSelect" | "onChange" | "onInvalid" | "onDelete" | "onDeleteSelected"> | undefined>(undefined);
+  useLayoutEffect(() => {
+    const owner = { tileId, shapes, selectedIds, onSelect, onChange, onInvalid, onDelete, onDeleteSelected };
+    shapeOwner.current = owner;
+    return () => { if (shapeOwner.current === owner) shapeOwner.current = undefined; };
+  }, [tileId, shapes, selectedIds, onSelect, onChange, onInvalid, onDelete, onDeleteSelected]);
+  const shapesAreCurrent = () => shapeOwner.current?.tileId === tileId && shapeOwner.current.shapes === shapes && shapeOwner.current.selectedIds === selectedIds
+    && shapeOwner.current.onSelect === onSelect && shapeOwner.current.onChange === onChange && shapeOwner.current.onInvalid === onInvalid
+    && shapeOwner.current.onDelete === onDelete && shapeOwner.current.onDeleteSelected === onDeleteSelected;
+  const browseShapes = (event: MouseEvent<HTMLButtonElement>) => {
+    const source = event.currentTarget, list = shapeList.current, dom = source.ownerDocument;
+    if (!shapesAreCurrent() || !source.isConnected || source.disabled || source !== browseButton.current || !dom.hasFocus() || dom.activeElement !== source
+      || !list?.isConnected || list.ownerDocument !== dom || list.closest('[hidden]') || shapes.length === 0) return;
+    const cards = list.querySelectorAll<HTMLFieldSetElement>('.tile-collision-card'), target = cards[0];
+    if (cards.length !== shapes.length || !target?.isConnected || target.disabled || target.ownerDocument !== dom || target.dataset.collisionShapeId !== shapes[0].id) return;
+    target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
+  const navigateShape = (event: KeyboardEvent<HTMLFieldSetElement>, index: number) => {
+    const source = event.currentTarget, list = shapeList.current, dom = source.ownerDocument;
+    if (!shapesAreCurrent() || !source.isConnected || source.disabled || event.target !== source || !dom.hasFocus() || dom.activeElement !== source
+      || !list?.isConnected || list.ownerDocument !== dom || list.closest('[hidden]') || event.defaultPrevented || event.nativeEvent.isComposing || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+    const cards = list.querySelectorAll<HTMLFieldSetElement>('.tile-collision-card');
+    if (index < 0 || index >= shapes.length || cards.length !== shapes.length || cards[index] !== source || source.dataset.collisionShapeId !== shapes[index].id) return;
+    const next = menuFocusIndex(event.key, index, cards.length);
+    if (next === undefined) return;
+    const target = cards[next];
+    if (!target?.isConnected || target.disabled || target.ownerDocument !== dom || target.dataset.collisionShapeId !== shapes[next].id) return;
+    event.preventDefault(); event.stopPropagation();
+    if (next !== index) { target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  };
   const shapeIdSet = new Set(shapes.map((shape) => shape.id));
   const activeSelectedIds = selectedIds.filter((id) => shapeIdSet.has(id));
   const noSelection = activeSelectedIds.length === 0;
@@ -102,10 +135,14 @@ export function CollisionShapeManager({
       </div>
       {children}
       <small className="collision-selection-note">Changing type uses existing geometry. Use + Shape to create a new shape when a conversion is unavailable.</small>
+      <div className="collision-card-heading"><strong>Collision shapes</strong><button ref={browseButton} type="button" className="collision-card-browse" aria-label={`Browse collision shapes for tile ${tileId}`} aria-disabled={shapes.length === 0 || undefined} onClick={browseShapes}>Browse shapes</button></div>
+      <p className="collision-card-keyboard-note">Browse shapes focuses the first card. Up/Down and Home/End browse cards; Tab reaches selection and geometry controls.</p>
       <div
         className="tile-collision-list"
         role="group"
         aria-label={`Collision shapes for tile ${tileId}`}
+        ref={shapeList}
+        aria-description="Browse shapes focuses the first card. Up/Down and Home/End browse cards; Tab reaches selection and geometry controls."
       >
         {shapes.map((shape, shapeIndex) => {
           const shapeNumber = shapeIndex + 1;
@@ -116,6 +153,9 @@ export function CollisionShapeManager({
               className={`tile-collision-card${selected ? " is-selected" : ""}`}
               aria-label={`Collision shape ${shapeNumber}, ID ${shape.id}, ${typeLabel}`}
               key={shape.id}
+              tabIndex={-1}
+              data-collision-shape-id={shape.id}
+              onKeyDown={(event) => navigateShape(event, shapeIndex)}
               onClick={(event) => {
                 const target = event.target as { closest?: (selector: string) => Element | null };
                 if (target.closest?.("input, select, button, label")) return;
