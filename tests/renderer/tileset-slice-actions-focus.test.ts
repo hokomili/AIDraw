@@ -2,6 +2,8 @@ import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { TilesetSliceReview, type TilesetSliceReviewProps } from '../../src/renderer/components/TilesetSliceEditor';
 
+vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useRef: (initial: unknown) => ({ current: initial }), useLayoutEffect: (setup: () => void | (() => void)) => { setup(); } }));
+
 function fixture(patch: Partial<TilesetSliceReviewProps> = {}) {
   const props: TilesetSliceReviewProps = {
     result: { kind: 'plan', columns: 4, rows: 1, impact: { metadataTiles: 0, preservedMetadataTiles: 0, reframedMetadataTiles: 0, remappedMetadataTileIds: 0, droppedMetadataTiles: 0, droppedAnimationFrames: 0, droppedCollisionShapes: 0, droppedCustomProperties: 0, droppedWangColors: 0, droppedWangTiles: 0 } },

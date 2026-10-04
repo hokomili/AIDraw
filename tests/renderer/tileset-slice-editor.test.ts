@@ -2,7 +2,7 @@ import { Children, createElement, isValidElement, type ReactElement, type ReactN
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFile } from 'node:fs/promises';
 import { createPixelSprite, createPixelTileset } from '@aidraw/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   TilesetSliceEditor,
@@ -13,9 +13,12 @@ import {
 import { tilesetSliceReviewIdentity } from '../../src/renderer/components/tileset-slice-review';
 import type { TilesetResliceImpact } from '../../src/common/tileset-reslice';
 
+vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useRef: (initial: unknown) => ({ current: initial }), useLayoutEffect: (setup: () => void | (() => void)) => { setup(); } }));
+
 function descendantElements(node: ReactNode): ReactElement[] {
   if (!isValidElement(node)) return [];
-  const element = node as ReactElement<{ children?: ReactNode }>;
+  let element = node as ReactElement<any>;
+  if (element.type === 'input') { const props = element.props, source = { isConnected: true, checked: Boolean(props.checked) }; props.ref?.(source); element = { ...element, props: { ...props, onChange: (event?: any) => { if (event?.target) source.checked = event.target.checked; props.onChange?.({ ...event, currentTarget: source }); } } }; }
   return [element, ...Children.toArray(element.props.children).flatMap(descendantElements)];
 }
 
