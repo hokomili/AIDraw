@@ -59,7 +59,7 @@ export interface BitmapFontGlyphCreationRequest {
   character: string;
 }
 
-type FontMetadataSourceKey = 'new-name' | 'new-line-height' | 'rename-name' | 'create-form' | 'rename-form' | 'glyph-width' | 'glyph-height' | 'glyph-advance' | 'glyph-line-height' | 'glyph-form';
+type FontMetadataSourceKey = 'new-name' | 'new-line-height' | 'rename-name' | 'create-form' | 'rename-form' | 'glyph-width' | 'glyph-height' | 'glyph-advance' | 'glyph-line-height' | 'glyph-form' | 'font-choice' | 'glyph-choice';
 
 function characterLabel(character: string): string {
   const codePoint = character.codePointAt(0) ?? 0;
@@ -112,10 +112,10 @@ export function BitmapFontLibraryDialog({
   const [name, setName, nameRef] = usePointerState(`Font ${fonts.length + 1}`);
   const [lineHeight, setLineHeight, lineHeightRef] = usePointerState('8');
   const [renameName, setRenameName, renameNameRef] = usePointerState(font?.name ?? '');
-  const fontMetadataSourcesRef = useRef<Partial<Record<FontMetadataSourceKey, { source: HTMLInputElement | HTMLFormElement; lease: object }>>>({});
+  const fontMetadataSourcesRef = useRef<Partial<Record<FontMetadataSourceKey, { source: HTMLInputElement | HTMLFormElement | HTMLSelectElement; lease: object }>>>({});
   const fontMetadataLease = {};
-  const bindFontMetadataSource = (key: FontMetadataSourceKey) => (source: HTMLInputElement | HTMLFormElement | null) => { if (source) fontMetadataSourcesRef.current[key] = { source, lease: fontMetadataLease }; else if (fontMetadataSourcesRef.current[key]?.lease === fontMetadataLease) fontMetadataSourcesRef.current[key] = undefined; };
-  const ownsFontMetadataSource = (key: FontMetadataSourceKey, source: HTMLInputElement | HTMLFormElement) => source.isConnected && fontMetadataSourcesRef.current[key]?.source === source && fontMetadataSourcesRef.current[key]?.lease === fontMetadataLease;
+  const bindFontMetadataSource = (key: FontMetadataSourceKey) => (source: HTMLInputElement | HTMLFormElement | HTMLSelectElement | null) => { if (source) fontMetadataSourcesRef.current[key] = { source, lease: fontMetadataLease }; else if (fontMetadataSourcesRef.current[key]?.lease === fontMetadataLease) fontMetadataSourcesRef.current[key] = undefined; };
+  const ownsFontMetadataSource = (key: FontMetadataSourceKey, source: HTMLInputElement | HTMLFormElement | HTMLSelectElement) => source.isConnected && fontMetadataSourcesRef.current[key]?.source === source && fontMetadataSourcesRef.current[key]?.lease === fontMetadataLease;
   const [selectedCharacter, setSelectedCharacter] = useState(initialCharacter);
   const [glyphEdit, setGlyphEdit, glyphEditRef] = usePointerState<BitmapGlyphDimensionDraftState | undefined>(initialGlyph ? createBitmapGlyphDimensionDraft(initialGlyph) : undefined);
   const [glyphAdvance, setGlyphAdvance, glyphAdvanceRef] = usePointerState(initialGlyph ? String(initialGlyph.advance) : '');
@@ -128,6 +128,11 @@ export function BitmapFontLibraryDialog({
   const glyphCellFocusRegistry = useRef(createBitmapGlyphCellFocusRegistry<HTMLButtonElement>());
   const [busy, setBusy] = useState<'create' | 'delete-font' | 'rename' | 'edit-glyph' | 'delete-glyph' | 'create-glyph'>();
   const fontSelectRef = useRef<HTMLSelectElement>(null);
+  const bindBitmapFontChoice = (source: HTMLSelectElement | null) => {
+    const ownsTarget = fontMetadataSourcesRef.current['font-choice']?.lease === fontMetadataLease;
+    bindFontMetadataSource('font-choice')(source);
+    if (source || ownsTarget) fontSelectRef.current = source;
+  };
   const draftVersion = useRef({ version: 0 });
   const pending = useRef(false);
   const active = useRef(true);
@@ -375,11 +380,11 @@ export function BitmapFontLibraryDialog({
           </div>
           <label className="dialog-field">
             <span>Selected font asset</span>
-            <select ref={fontSelectRef} aria-label="Selected bitmap font asset" value={resolvedFontId} disabled={Boolean(busy)} onChange={(event) => changeSelected(() => {
-              const next = event.target.value;
+            <select ref={bindBitmapFontChoice} aria-label="Selected bitmap font asset" value={resolvedFontId} disabled={Boolean(busy)} onChange={(event) => { if (!ownsFontMetadataSource('font-choice', event.currentTarget)) return; changeSelected(() => {
+              const next = event.currentTarget.value;
               if (next === resolvedFontId || !fonts.some((entry) => entry.id === next)) return;
               selectionOwner.current = undefined; onSelectedFontChange(next);
-            })}>
+            }); }}>
               {fonts.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
             </select>
           </label>
@@ -426,11 +431,11 @@ export function BitmapFontLibraryDialog({
             {newGlyphCharacter && newGlyphError && <p className="entry-dialog-error" role="alert">{newGlyphError}</p>}
           </form>}
           {!font || !characters.length || !glyph || !glyphDraft ? <div className="bitmap-font-empty-glyphs"><strong>This font has no mapped glyphs.</strong><span>Use Glyph or Glyph sheet on a sprite selection to add the first mapping.</span></div> : <>
-            <label className="dialog-field bitmap-font-character-field"><span>Mapped character</span><select aria-label="Selected mapped Unicode character" value={resolvedCharacter} disabled={Boolean(busy)} onChange={(event) => changeSelected(() => {
-              const next = event.target.value;
+            <label className="dialog-field bitmap-font-character-field"><span>Mapped character</span><select ref={bindFontMetadataSource('glyph-choice')} aria-label="Selected mapped Unicode character" value={resolvedCharacter} disabled={Boolean(busy)} onChange={(event) => { if (!ownsFontMetadataSource('glyph-choice', event.currentTarget)) return; changeSelected(() => {
+              const next = event.currentTarget.value;
               if (next === resolvedCharacter || !font || !Object.hasOwn(font.glyphs, next)) return;
               selectionOwner.current = undefined; setSelectedCharacter(next);
-            })}>{characters.map((character) => <option key={character} value={character}>{characterLabel(character)}</option>)}</select></label>
+            }); }}>{characters.map((character) => <option key={character} value={character}>{characterLabel(character)}</option>)}</select></label>
             <form key={resolvedCharacter} className="bitmap-font-glyph-form" ref={bindFontMetadataSource('glyph-form')} onSubmit={(event) => void editGlyph(event)}>
               <div className="bitmap-font-glyph-metrics">
                 <label><span>Width</span><input ref={bindFontMetadataSource('glyph-width')} aria-label="Bitmap glyph width" type="number" min={1} max={64} value={glyphWidth} readOnly={Boolean(busy)} onChange={(event) => { if (!ownsFontMetadataSource('glyph-width', event.currentTarget)) return; updateDimension('width', event.currentTarget.value); }} onBlur={(event) => { if (!ownsFontMetadataSource('glyph-width', event.currentTarget)) return; commitDimension('width'); }} onKeyDown={(event) => { if (!ownsFontMetadataSource('glyph-width', event.currentTarget)) return; handleDimensionKeyDown(event, 'width'); }} /></label>

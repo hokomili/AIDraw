@@ -38,16 +38,16 @@ function render(props: Parameters<typeof BitmapFontLibraryDialog>[0]) {
   const visit = (value: any) => { if (Array.isArray(value)) value.forEach(visit); else if (value?.props) { elements.push(value); visit(value.props.children); } };
   visit(BitmapFontLibraryDialog(props));
   const glyphMetadataLabels = ['Bitmap glyph width', 'Bitmap glyph height', 'Bitmap glyph advance', 'Bitmap font line height'];
-  const metadataLabels = ['New bitmap font name', 'New bitmap font line height', 'Rename selected bitmap font', ...glyphMetadataLabels];
+  const metadataLabels = ['New bitmap font name', 'New bitmap font line height', 'Rename selected bitmap font', 'Selected bitmap font asset', 'Selected mapped Unicode character', ...glyphMetadataLabels];
   const metadataForms = ['bitmap-font-create-form', 'bitmap-font-rename-form', 'bitmap-font-glyph-form'];
   const glyphFormKey = elements.find(entry => entry.type === 'form' && entry.props.className === 'bitmap-font-glyph-form')?.key ?? '';
   const sourceFor = (entry: ReactElement<any>) => {
-    const key = entry.type === 'form' ? entry.props.className + (entry.props.className === 'bitmap-font-glyph-form' ? props.selectedFontId : '') + (entry.key ?? '') : entry.props['aria-label'] + (entry.props['aria-label'] === 'Rename selected bitmap font' ? props.selectedFontId : glyphMetadataLabels.includes(entry.props['aria-label']) ? props.selectedFontId + glyphFormKey : '');
+    const key = entry.type === 'form' ? entry.props.className + (entry.props.className === 'bitmap-font-glyph-form' ? props.selectedFontId : '') + (entry.key ?? '') : entry.props['aria-label'] + (entry.props['aria-label'] === 'Rename selected bitmap font' || entry.props['aria-label'] === 'Selected mapped Unicode character' ? props.selectedFontId : glyphMetadataLabels.includes(entry.props['aria-label']) ? props.selectedFontId + glyphFormKey : '');
     let source = metadataSources.get(key); if (!source) { source = { isConnected: true, value: String(entry.props.value ?? '') }; metadataSources.set(key, source); }
     return source;
   };
   for (const entry of elements) if (metadataLabels.includes(entry.props['aria-label']) || (entry.type === 'form' && metadataForms.includes(entry.props.className))) {
-    const ref = entry.props.ref; if (typeof ref === 'function') ref(sourceFor(entry));
+    const ref = entry.props.ref; if (typeof ref === 'function') ref(sourceFor(entry)); else if (ref) ref.current = sourceFor(entry);
   }
   const find = (predicate: (entry: ReactElement<any>) => boolean) => elements.find(predicate)!.props;
   const field = (label: string) => { const entry = elements.find(entry => entry.props['aria-label'] === label)!; if (!metadataLabels.includes(label)) return entry.props; const source = sourceFor(entry); const forwarded = { ...entry.props, onChange: (inputEvent: any) => { source.value = inputEvent.currentTarget?.value ?? inputEvent.target.value; entry.props.onChange({ ...inputEvent, currentTarget: source }); } }; if (entry.props.onBlur) forwarded.onBlur = (inputEvent: any = {}) => entry.props.onBlur({ ...inputEvent, currentTarget: source }); if (entry.props.onKeyDown) forwarded.onKeyDown = (inputEvent: any) => entry.props.onKeyDown({ ...inputEvent, currentTarget: source }); return forwarded; };
