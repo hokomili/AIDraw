@@ -3,12 +3,12 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { createPixelDocument } from '@aidraw/core';
 import { describe, expect, it, vi } from 'vitest';
-import { menuFocusIndex } from '../../src/renderer/popover-navigation';
+import { menuFocusIndex, menuTypeahead } from '../../src/renderer/popover-navigation';
 
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const panel = parsed.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'PalettePanel')!;
-const guide = 'Up/Down and Home/End browse cycles; Enter/Space edits. Tab reaches Delete.';
+const guide = 'Up/Down and Home/End browse cycles; type a cycle name to find it. Enter/Space edits. Tab reaches Delete.';
 function nodes(root: ts.Node, predicate: (node: ts.Node) => boolean) { const found: ts.Node[] = []; const visit = (node: ts.Node) => { if (predicate(node)) found.push(node); ts.forEachChild(node, visit); }; visit(root); return found; }
 const opening = (className: string) => nodes(panel, node => ts.isJsxOpeningElement(node) && node.attributes.properties.some(attribute => ts.isJsxAttribute(attribute) && attribute.name.getText(parsed) === 'className' && attribute.initializer && ts.isStringLiteral(attribute.initializer) && attribute.initializer.text === className))[0] as ts.JsxOpeningElement;
 const main = opening('palette-cycle-main'), list = opening('palette-cycle-list');
@@ -25,7 +25,7 @@ function fixture(count = 5) {
   let hiddenAncestor = false, queried = rows;
   const root: any = { isConnected: true, ownerDocument: dom, querySelectorAll: vi.fn(() => queried), closest: vi.fn(() => hiddenAncestor ? {} : null) };
   const state: any = { snapshot: { activeDocument: document }, workspaceLayoutPreferences: {}, apply, setWorkspaceLayoutPreferences };
-  const context: Record<string, any> = { document, paletteCyclesExpanded: true, paletteMountedRef: { current: true }, paletteSelectionScopeRef: { current: new AbortController() }, paletteCycleListRef: { current: null }, paletteCycleKeyboardOwnerRef: { current: undefined }, useEditorStore: { getState: () => state }, menuFocusIndex, openCycle, deletePaletteCycle, apply, setCycleDraft, paletteActionPending: false, paletteActionPendingRef: { current: false }, cycleSourceRef: { current: undefined } };
+  const context: Record<string, any> = { document, paletteCyclesExpanded: true, paletteMountedRef: { current: true }, paletteSelectionScopeRef: { current: new AbortController() }, paletteCycleListRef: { current: null }, paletteCycleKeyboardOwnerRef: { current: undefined }, paletteCycleSearchRef: { current: { query: "", at: 0 } }, useEditorStore: { getState: () => state }, menuFocusIndex, menuTypeahead, openCycle, deletePaletteCycle, apply, setCycleDraft, paletteActionPending: false, paletteActionPendingRef: { current: false }, cycleSourceRef: { current: undefined } };
   let dependencies: unknown[] | undefined, cleanup: (() => void) | undefined;
   context.useLayoutEffect = (setup: () => (() => void), next: unknown[]) => { if (dependencies?.length === next.length && dependencies.every((value, index) => Object.is(value, next[index]))) return; cleanup?.(); dependencies = [...next]; cleanup = setup(); };
   const render = () => {
