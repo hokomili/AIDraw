@@ -25,7 +25,11 @@ function fixture() {
     if (kind !== undefined && kind !== actual.type) { physical.isConnected = false; physical = { isConnected: true, value: '' }; } kind = actual.type;
     const captured = physical, change = actual.props.onChange; if (typeof actual.props.ref === 'function') { dispose = actual.props.ref; actual.props.ref(captured); }
     const release = dispose; nativeInputCleanups.push(() => { captured.isConnected = false; release?.(null); });
-    const control = cloneElement(actual, { onChange: (event: any) => { captured.value = event.currentTarget.value; change({ ...event, target: captured, currentTarget: captured }); } });
+    const forwarded: any = { onChange: (event: any) => { captured.value = event.currentTarget.value; change({ ...event, target: captured, currentTarget: captured }); } };
+    if (actual.props.onFocus) forwarded.onFocus = (event: any = {}) => actual.props.onFocus({ ...event, currentTarget: captured });
+    if (actual.props.onBlur) forwarded.onBlur = (event: any = {}) => actual.props.onBlur({ ...event, currentTarget: captured });
+    if (actual.props.onKeyDown) forwarded.onKeyDown = (event: any) => actual.props.onKeyDown({ ...event, currentTarget: captured });
+    const control = cloneElement(actual, forwarded);
     return { control, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
   };
   const change = (value: string) => { render().control.props.onChange({ currentTarget: { value } }); return render().control.props; };

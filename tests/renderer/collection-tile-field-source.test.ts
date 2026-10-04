@@ -24,7 +24,7 @@ function fixture(mode: Mode) {
     dispose?.(null); dispose = undefined; hooks.cursor = 0; const elements = descendants(CollectionTileIdInput(props)), element = elements.find(entry => entry.type === 'input' || entry.type === 'select')!, captured = physical;
     if (typeof element.props.ref === 'function') { dispose = element.props.ref; element.props.ref(captured); }
     return { source: captured, value: element.props.value, error: elements.find(entry => entry.props.role === 'alert')?.props.children,
-      change: (value: string, eventSource = captured, target = eventSource) => { eventSource.value = value; element.props.onChange({ currentTarget: eventSource, target }); }, finish: () => element.props.onBlur?.(), release: () => element.props.ref?.(null),
+      change: (value: string, eventSource = captured, target = eventSource) => { eventSource.value = value; element.props.onChange({ currentTarget: eventSource, target }); }, finish: () => element.props.onBlur?.({ currentTarget: captured, target: captured }), release: () => element.props.ref?.(null),
     };
   };
   return { props, onCommit, render, replace: () => { physical.isConnected = false; physical = { isConnected: true, value: '' }; }, dispose: () => dispose?.(null) };

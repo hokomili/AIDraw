@@ -32,6 +32,7 @@ export function CollectionTileIdInput({ value, availableTileIds, disabled = fals
   const blocksActivation = () => ownsControl() && liveControl.current?.pending;
   const controlSourceRef = useRef<{ source: HTMLInputElement | HTMLSelectElement; lease: object } | undefined>(undefined);
   const fieldLease = {};
+  const ownsInputSource = (source: HTMLInputElement) => source.isConnected && controlSourceRef.current?.source === source;
   if (select) return <select {...labels} ref={(source) => { if (source) controlSourceRef.current = { source, lease: fieldLease }; else if (controlSourceRef.current?.lease === fieldLease) controlSourceRef.current = undefined; }} disabled={disabled} aria-disabled={pending || disabled} aria-busy={pending} value={value}
     onPointerDown={(event) => { if (blocksActivation()) event.preventDefault(); }}
     onKeyDown={(event) => { if (blocksActivation() && event.key !== 'Tab') event.preventDefault(); }}
@@ -40,9 +41,9 @@ export function CollectionTileIdInput({ value, availableTileIds, disabled = fals
   </select>;
   return <><input {...labels} type="text" inputMode="numeric" maxLength={20} disabled={disabled} {...field.input} ref={(source) => { if (source) controlSourceRef.current = { source, lease: fieldLease }; else if (controlSourceRef.current?.lease === fieldLease) controlSourceRef.current = undefined; }}
     readOnly={pending || field.input.readOnly} aria-busy={pending || field.input['aria-busy']}
-    onFocus={() => { if (ownsControl() && field.canEdit()) setKeepNumeric(true); }}
+    onFocus={(event) => { if (!ownsInputSource(event.currentTarget)) return; if (ownsControl() && field.canEdit()) setKeepNumeric(true); }}
     onChange={(event) => { if (!event.currentTarget.isConnected || controlSourceRef.current?.source !== event.currentTarget || controlSourceRef.current?.lease !== fieldLease) return; if (ownsControl() && field.canEdit()) { setKeepNumeric(true); field.input.onChange(event); } }}
-    onBlur={() => { if (ownsControl()) field.input.onBlur(); }}
-    onKeyDown={(event) => { if (ownsControl()) field.input.onKeyDown(event); }}
+    onBlur={(event) => { if (!ownsInputSource(event.currentTarget)) return; if (ownsControl()) field.input.onBlur(); }}
+    onKeyDown={(event) => { if (!ownsInputSource(event.currentTarget)) return; if (ownsControl()) field.input.onKeyDown(event); }}
   /><small>Enter an existing tile ID; gaps are unavailable.</small>{field.error && <small role="alert">{field.error}</small>}</>;
 }
