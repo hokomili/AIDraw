@@ -1,5 +1,7 @@
 # AIDraw
 
+Weighted tile variants use one Tab stop. Arrow keys browse the two-column preview; Home/End reach its edges, and Enter/Space selects the focused tile. Browsing preserves the current tile choice and painted map.
+
 **Fonts → Add blank glyph** starts a new Unicode mapping with one clear cell. Set its size, metrics and ink in the existing grid; Undo restores the prior font library.
 
 Agent edits can add, replace or delete collisions on large atlas tiles while retaining other tile metadata and artwork. Collision and map-shape properties preserve exact scalar keys and values.

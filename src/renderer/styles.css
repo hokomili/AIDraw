@@ -909,6 +909,7 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .tile-variant-strip button > .tile-variant-selection-state { position: absolute; top: 1px; left: 1px; z-index: 1; width: 22px; height: 22px; margin: 0; display: grid; place-items: center; border: 1px solid currentColor; border-radius: 999px; background: #fff; color: #237d77; box-shadow: 0 0 0 2px #fff; }
 .tile-variant-selection-state svg { width: var(--ui-icon-secondary); height: var(--ui-icon-secondary); }
 .tile-variant-overflow { margin: 6px 0 0; color: var(--muted); font-size: var(--ui-type-caption); line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
+.tile-variant-keyboard-note { display: block; margin: 6px 0 0; color: var(--muted); font-size: var(--ui-type-caption); line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
 .variant-seed-control { width: 460px; min-width: 460px; min-height: calc(var(--ui-hit-secondary) + 12px); height: auto; flex: 0 0 auto; display: grid; grid-template-columns: minmax(126px, 1fr) 104px 146px; align-items: center; gap: 7px; padding: 6px 7px; font-size: inherit; }
 .variant-seed-feedback { grid-column: 1 / -1; white-space: normal; overflow-wrap: anywhere; font-size: var(--ui-type-caption); }
 .variant-seed-summary { min-width: 0; padding: 0; display: grid; gap: 1px; }
