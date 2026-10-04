@@ -59,7 +59,7 @@ export interface BitmapFontGlyphCreationRequest {
   character: string;
 }
 
-type FontMetadataSourceKey = 'new-name' | 'new-line-height' | 'rename-name' | 'create-form' | 'rename-form';
+type FontMetadataSourceKey = 'new-name' | 'new-line-height' | 'rename-name' | 'create-form' | 'rename-form' | 'glyph-width' | 'glyph-height' | 'glyph-advance' | 'glyph-line-height' | 'glyph-form';
 
 function characterLabel(character: string): string {
   const codePoint = character.codePointAt(0) ?? 0;
@@ -246,9 +246,9 @@ export function BitmapFontLibraryDialog({
     } finally { pending.current = false; if (active.current) setBusy(undefined); }
   };
 
-  const editGlyph = async (event: FormEvent) => {
+  const editGlyph = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!font || !resolvedCharacter || pending.current || !ownsSelection()) return;
+    if (!ownsFontMetadataSource('glyph-form', event.currentTarget) || !font || !resolvedCharacter || pending.current || !ownsSelection()) return;
     const candidate = prepareGlyphEdit(font, resolvedCharacter, glyphEditRef.current, glyphAdvanceRef.current, glyphLineHeightRef.current, conflict);
     if (candidate.error) { setActionError(candidate.error); return; }
     if (!candidate.glyph || candidate.lineHeight === undefined) return;
@@ -431,12 +431,12 @@ export function BitmapFontLibraryDialog({
               if (next === resolvedCharacter || !font || !Object.hasOwn(font.glyphs, next)) return;
               selectionOwner.current = undefined; setSelectedCharacter(next);
             })}>{characters.map((character) => <option key={character} value={character}>{characterLabel(character)}</option>)}</select></label>
-            <form key={resolvedCharacter} className="bitmap-font-glyph-form" onSubmit={(event) => void editGlyph(event)}>
+            <form key={resolvedCharacter} className="bitmap-font-glyph-form" ref={bindFontMetadataSource('glyph-form')} onSubmit={(event) => void editGlyph(event)}>
               <div className="bitmap-font-glyph-metrics">
-                <label><span>Width</span><input aria-label="Bitmap glyph width" type="number" min={1} max={64} value={glyphWidth} readOnly={Boolean(busy)} onChange={(event) => updateDimension('width', event.target.value)} onBlur={() => commitDimension('width')} onKeyDown={(event) => handleDimensionKeyDown(event, 'width')} /></label>
-                <label><span>Height</span><input aria-label="Bitmap glyph height" type="number" min={1} max={64} value={glyphHeight} readOnly={Boolean(busy)} onChange={(event) => updateDimension('height', event.target.value)} onBlur={() => commitDimension('height')} onKeyDown={(event) => handleDimensionKeyDown(event, 'height')} /></label>
-                <label><span>Advance</span><input aria-label="Bitmap glyph advance" type="number" min={1} max={128} value={glyphAdvance} readOnly={Boolean(busy)} onChange={(event) => changeSelected(() => setGlyphAdvance(event.target.value))} /></label>
-                <label><span>Line height</span><input aria-label="Bitmap font line height" type="number" min={1} max={128} value={glyphLineHeight} readOnly={Boolean(busy)} onChange={(event) => changeSelected(() => setGlyphLineHeight(event.target.value))} /></label>
+                <label><span>Width</span><input ref={bindFontMetadataSource('glyph-width')} aria-label="Bitmap glyph width" type="number" min={1} max={64} value={glyphWidth} readOnly={Boolean(busy)} onChange={(event) => { if (!ownsFontMetadataSource('glyph-width', event.currentTarget)) return; updateDimension('width', event.currentTarget.value); }} onBlur={(event) => { if (!ownsFontMetadataSource('glyph-width', event.currentTarget)) return; commitDimension('width'); }} onKeyDown={(event) => { if (!ownsFontMetadataSource('glyph-width', event.currentTarget)) return; handleDimensionKeyDown(event, 'width'); }} /></label>
+                <label><span>Height</span><input ref={bindFontMetadataSource('glyph-height')} aria-label="Bitmap glyph height" type="number" min={1} max={64} value={glyphHeight} readOnly={Boolean(busy)} onChange={(event) => { if (!ownsFontMetadataSource('glyph-height', event.currentTarget)) return; updateDimension('height', event.currentTarget.value); }} onBlur={(event) => { if (!ownsFontMetadataSource('glyph-height', event.currentTarget)) return; commitDimension('height'); }} onKeyDown={(event) => { if (!ownsFontMetadataSource('glyph-height', event.currentTarget)) return; handleDimensionKeyDown(event, 'height'); }} /></label>
+                <label><span>Advance</span><input ref={bindFontMetadataSource('glyph-advance')} aria-label="Bitmap glyph advance" type="number" min={1} max={128} value={glyphAdvance} readOnly={Boolean(busy)} onChange={(event) => { if (!ownsFontMetadataSource('glyph-advance', event.currentTarget)) return; changeSelected(() => setGlyphAdvance(event.currentTarget.value)); }} /></label>
+                <label><span>Line height</span><input ref={bindFontMetadataSource('glyph-line-height')} aria-label="Bitmap font line height" type="number" min={1} max={128} value={glyphLineHeight} readOnly={Boolean(busy)} onChange={(event) => { if (!ownsFontMetadataSource('glyph-line-height', event.currentTarget)) return; changeSelected(() => setGlyphLineHeight(event.currentTarget.value)); }} /></label>
               </div>
               <p className="bitmap-font-glyph-resize-note">Press Enter or leave a width or height field to resize from the top-left; Escape cancels that draft. Expansion adds clear cells; shrinking clips right or bottom cells.</p>
               <div className="bitmap-font-glyph-grid-scroll">
