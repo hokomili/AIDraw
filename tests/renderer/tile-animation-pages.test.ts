@@ -23,6 +23,18 @@ function flush(scope: Scope) { scope.effects.splice(0).forEach((effect) => effec
 function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)) return value.flatMap(descendants); return value?.props ? [value, ...descendants(value.props.children)] : []; }
 async function settle() { for (let i = 0; i < 8; i++) await Promise.resolve(); }
 function key(name: string) { return { key: name, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn() }; }
+const fieldSources = new WeakMap<Scope, any>();
+function connectedFieldProps(scope: Scope, props: any) {
+  let source = fieldSources.get(scope);
+  if (!source) { source = { isConnected: true, value: '', focus: vi.fn(), select: vi.fn() }; fieldSources.set(scope, source); }
+  source.value = String(props.value ?? '');
+  if (typeof props.ref === 'function') props.ref(source); else if (props.ref) props.ref.current = source;
+  return { ...props,
+    onChange: (event: any) => { source.value = event.currentTarget.value; props.onChange({ ...event, currentTarget: source, target: source }); },
+    onBlur: (event: any = {}) => props.onBlur({ ...event, currentTarget: source, target: source }),
+    onKeyDown: (event: any) => props.onKeyDown({ ...event, currentTarget: source, target: source }),
+  };
+}
 function dragEvent() { return { preventDefault: vi.fn(), dataTransfer: { effectAllowed: '', setData: vi.fn() } }; }
 
 function fixture(count = 130) {
@@ -84,7 +96,7 @@ describe('tile-animation frame pages', () => {
     const f = fixture(); const fieldScope = scope();
     if (title === 'Existing collection tile ID') f.props.availableTileIds = Array.from({ length: 130 }, (_, id) => id);
     let view = f.view();
-    const field = () => { const element = view.field(1, title); const nodes = descendants(render(fieldScope, () => (element.type as any)(element.props))); flush(fieldScope); return nodes.find((entry) => entry.type === 'input')!.props; };
+    const field = () => { const element = view.field(1, title); const nodes = descendants(render(fieldScope, () => (element.type as any)(element.props))); flush(fieldScope); return connectedFieldProps(fieldScope, nodes.find((entry) => entry.type === 'input')!.props); };
     const value = title === 'Duration (ms)' ? '250' : '2';
     let resolve!: (value: boolean) => void; f.onChange.mockImplementationOnce(() => new Promise<boolean>((done) => { resolve = done; }));
     field().onChange({ currentTarget: { value } }); field().onKeyDown(key('Enter'));
@@ -137,7 +149,7 @@ describe('tile-animation frame pages', () => {
     const f = fixture(); const fieldScope = scope();
     if (title === 'Existing collection tile ID') f.props.availableTileIds = Array.from({ length: 130 }, (_, id) => id);
     let view = f.view();
-    const field = () => { const element = view.field(1, title); const nodes = descendants(render(fieldScope, () => (element.type as any)(element.props))); flush(fieldScope); return nodes.find((entry) => entry.type === 'input')!.props; };
+    const field = () => { const element = view.field(1, title); const nodes = descendants(render(fieldScope, () => (element.type as any)(element.props))); flush(fieldScope); return connectedFieldProps(fieldScope, nodes.find((entry) => entry.type === 'input')!.props); };
     const value = title === 'Duration (ms)' ? '250' : '2';
     f.onChange.mockReturnValueOnce(false);
     field().onChange({ currentTarget: { value } }); field().onBlur(); await settle();
@@ -153,7 +165,7 @@ describe('tile-animation frame pages', () => {
   it('keeps an invalid collection ID draft after blur before Add frame', () => {
     const f = fixture(); const fieldScope = scope(); f.props.availableTileIds = Array.from({ length: 130 }, (_, id) => id);
     const view = f.view(); const element = view.field(1, 'Existing collection tile ID');
-    const field = () => { const nodes = descendants(render(fieldScope, () => (element.type as any)(element.props))); flush(fieldScope); return nodes.find((entry) => entry.type === 'input')!.props; };
+    const field = () => { const nodes = descendants(render(fieldScope, () => (element.type as any)(element.props))); flush(fieldScope); return connectedFieldProps(fieldScope, nodes.find((entry) => entry.type === 'input')!.props); };
     field().onChange({ currentTarget: { value: '999' } }); field().onBlur();
     view.button('Add animation frame for tile 0').onClick();
     expect(f.onChange).not.toHaveBeenCalled(); expect(field().value).toBe('999'); expect(f.view().warning).toContain('Finish or reset');
@@ -215,7 +227,7 @@ describe('tile-animation frame pages', () => {
     const f = fixture(); const fieldScope = scope();
     if (title === 'Existing collection tile ID') f.props.availableTileIds = Array.from({ length: 130 }, (_, id) => id);
     let view = f.view();
-    const field = () => { const element = view.field(1, title); const nodes = descendants(render(fieldScope, () => (element.type as any)(element.props))); flush(fieldScope); return nodes.find((entry) => entry.type === 'input')!.props; };
+    const field = () => { const element = view.field(1, title); const nodes = descendants(render(fieldScope, () => (element.type as any)(element.props))); flush(fieldScope); return connectedFieldProps(fieldScope, nodes.find((entry) => entry.type === 'input')!.props); };
     field().onChange({ currentTarget: { value: '' } });
     const drag = dragEvent(); view.button('Drag animation frame 1').onDragStart(drag);
     expect.soft(drag.preventDefault).toHaveBeenCalledOnce(); expect.soft(f.props.onDraggedFrameIndexChange).not.toHaveBeenCalled();
@@ -228,7 +240,7 @@ describe('tile-animation frame pages', () => {
   it('rechecks drafts at drop and keeps ordinary drag available after reset', () => {
     const f = fixture(); const fieldScope = scope(); f.props.canDropFrame = () => true;
     const view = f.view(); const element = view.field(0, 'Duration (ms)');
-    const input = descendants(render(fieldScope, () => (element.type as any)(element.props))).find((entry) => entry.type === 'input')!.props; flush(fieldScope);
+    const input = connectedFieldProps(fieldScope, descendants(render(fieldScope, () => (element.type as any)(element.props))).find((entry) => entry.type === 'input')!.props); flush(fieldScope);
     const start = dragEvent(); view.button('Drag animation frame 1').onDragStart(start); expect(start.preventDefault).not.toHaveBeenCalled(); expect(start.dataTransfer.setData).toHaveBeenCalledWith('text/plain', '0');
     input.onChange({ currentTarget: { value: '' } });
     const over = dragEvent(); view.cards[1].props.onDragOver(over); expect(over.preventDefault).not.toHaveBeenCalled();
@@ -239,7 +251,7 @@ describe('tile-animation frame pages', () => {
 
   it('holds drag/delete while confirmation is pending or refused and releases on reset', async () => {
     const f = fixture(); const fieldScope = scope(); const view = f.view(); const element = view.field(0, 'Duration (ms)');
-    const input = descendants(render(fieldScope, () => (element.type as any)(element.props))).find((entry) => entry.type === 'input')!.props; flush(fieldScope);
+    const input = connectedFieldProps(fieldScope, descendants(render(fieldScope, () => (element.type as any)(element.props))).find((entry) => entry.type === 'input')!.props); flush(fieldScope);
     let resolve!: (value: boolean) => void; f.onChange.mockImplementationOnce(() => new Promise<boolean>((yes) => { resolve = yes; }));
     input.onChange({ currentTarget: { value: '250' } }); input.onBlur();
     const blocked = () => { view.button('Delete animation frame 1, tile 0').onClick({ currentTarget: f.node(0).delete }); view.button('Drag animation frame 1').onDragStart(dragEvent()); expect(f.onChange).toHaveBeenCalledTimes(1); expect(f.props.onDraggedFrameIndexChange).not.toHaveBeenCalled(); };
@@ -285,7 +297,7 @@ describe('tile-animation frame pages', () => {
     const f = fixture(); const fieldScope = scope(); let view = f.view();
     if (title === 'Existing collection tile ID') { f.props.availableTileIds = Array.from({ length: 130 }, (_, id) => id); view = f.view(); }
     const value = title === 'Duration (ms)' ? '250' : '129';
-    const field = () => { const element = view.field(0, title); const nodes = descendants(render(fieldScope, () => (element.type as any)(element.props))); flush(fieldScope); return nodes.find((entry) => entry.type === 'input')!.props; };
+    const field = () => { const element = view.field(0, title); const nodes = descendants(render(fieldScope, () => (element.type as any)(element.props))); flush(fieldScope); return connectedFieldProps(fieldScope, nodes.find((entry) => entry.type === 'input')!.props); };
     field().onChange({ currentTarget: { value } }); view.button('Next tile animation page').onClick(); view = f.view(); expect(view.cards[0].key).toBe('0'); expect(view.warning).toContain('Finish or reset'); expect(field().value).toBe(value);
     let resolve!: (value: boolean) => void; f.onChange.mockImplementationOnce(() => new Promise<boolean>((yes) => { resolve = yes; }));
     field().onBlur(); view.button('Next tile animation page').onClick(); view = f.view(); expect(view.cards[0].key).toBe('0');
@@ -302,7 +314,7 @@ describe('tile-animation frame pages', () => {
 
   it('releases the page gate after a confirmed field commit without losing that edit', async () => {
     const f = fixture(); const view = f.view(); const fieldScope = scope(); const element = view.field(0, 'Duration (ms)');
-    const input = descendants(render(fieldScope, () => (element.type as any)(element.props))).find((entry) => entry.type === 'input')!.props; flush(fieldScope);
+    const input = connectedFieldProps(fieldScope, descendants(render(fieldScope, () => (element.type as any)(element.props))).find((entry) => entry.type === 'input')!.props); flush(fieldScope);
     input.onChange({ currentTarget: { value: '250' } }); input.onBlur(); await settle();
     f.view().button('Next tile animation page').onClick(); expect(f.view().cards[0].key).toBe('64'); expect(f.props.animation[0].durationMs).toBe(250);
   });

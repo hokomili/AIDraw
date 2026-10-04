@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, GripVertical, Pause, Play, Plus, Trash2 } from 'lucide-react';
 import type { PixelDocument, PixelTileset, TileDefinition } from '@aidraw/core';
 
@@ -7,6 +7,7 @@ import { drawSpriteRegionThumbnail } from '../canvas/pixel-bitmap';
 import { usePointerState } from '../canvas/use-pointer-state';
 import { ConfirmedNumberInput } from './ConfirmedNumberInput';
 import { CollectionTileIdInput } from './CollectionTileIdInput';
+import { menuFocusIndex } from '../popover-navigation';
 
 const MAX_VISIBLE_TILE_ANIMATION_FRAMES = 64;
 function sameAnimation(left: TileAnimationFrame[], right: TileAnimationFrame[]) {
@@ -150,6 +151,7 @@ export function TileAnimationFrameManager({
   const currentAnimation = useRef(animation);
   const addFrameButton = useRef<HTMLButtonElement>(null);
   const frameList = useRef<HTMLDivElement>(null);
+  const browseFramesButton = useRef<HTMLButtonElement>(null);
   const draftReaders = useRef(new Map<string, () => boolean>());
   const [requestedPageStart, setPageStart] = useState(0);
   const [pagesUsed, setPagesUsed] = useState(false);
@@ -179,6 +181,23 @@ export function TileAnimationFrameManager({
     target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [animation, focusVersion, pageStart, pending]);
   const isCurrent = () => mounted.current && currentAnimation.current === animation;
+  const browseFrames = (event: MouseEvent<HTMLButtonElement>) => {
+    const source = event.currentTarget, list = frameList.current, dom = source.ownerDocument;
+    if (!isCurrent() || !source.isConnected || source !== browseFramesButton.current || !dom.hasFocus() || dom.activeElement !== source || !list?.isConnected || list.ownerDocument !== dom || visibleFrames.length === 0) return;
+    const target = list.querySelectorAll<HTMLElement>('.tile-animation-frame-card')[0];
+    if (!target?.isConnected || target.ownerDocument !== dom || target.dataset.frameIndex !== String(pageStart)) return;
+    target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
+  const navigateFrame = (event: KeyboardEvent<HTMLElement>, pageIndex: number) => {
+    const source = event.currentTarget, list = frameList.current, dom = source.ownerDocument;
+    if (!isCurrent() || !source.isConnected || event.target !== source || !dom.hasFocus() || dom.activeElement !== source || !list?.isConnected || list.ownerDocument !== dom || source.dataset.frameIndex !== String(pageStart + pageIndex) || list.querySelectorAll<HTMLElement>('.tile-animation-frame-card')[pageIndex] !== source || event.defaultPrevented || event.nativeEvent.isComposing || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+    const next = menuFocusIndex(event.key, pageIndex, visibleFrames.length);
+    if (next === undefined) return;
+    const target = list.querySelectorAll<HTMLElement>('.tile-animation-frame-card')[next];
+    if (!target?.isConnected || target.ownerDocument !== dom || target.dataset.frameIndex !== String(pageStart + next)) return;
+    event.preventDefault(); event.stopPropagation();
+    if (target !== source) { target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  };
   const hasActiveDraft = () => [...draftReaders.current.values()].some((read) => read());
   const fieldsAreClear = () => {
     if (!hasActiveDraft()) { setPageWarning(undefined); return true; }
@@ -243,6 +262,7 @@ export function TileAnimationFrameManager({
       <div className="section-heading tile-animation-heading">
         <span>Animation</span>
         <button ref={addFrameButton} type="button" className="tile-animation-add" aria-label={`Add animation frame for tile ${tileId}`} aria-disabled={pending} onBlur={(event) => { if (event.currentTarget.isConnected && moveFocus.current?.button === event.currentTarget) moveFocus.current = undefined; }} onClick={addFrame}><Plus aria-hidden="true" /><span>Add frame</span></button>
+        <button ref={browseFramesButton} type="button" className="tile-animation-add" aria-label={`Browse animation frames for tile ${tileId}`} aria-disabled={visibleFrames.length === 0 || undefined} onClick={browseFrames}>Browse frames</button>
       </div>
       {preview}
       {error && <p className="entry-dialog-error" role="alert">{error}</p>}
@@ -254,7 +274,8 @@ export function TileAnimationFrameManager({
         <button type="button" aria-label="Last tile animation page" aria-disabled={pending || pageStart === lastPageStart} onClick={() => changePage(lastPageStart)}>Last</button></span>
       </div>}
       {pageWarning && <p className="entry-dialog-error" role="alert">{pageWarning}</p>}
-      <div ref={frameList} className="tile-animation-frame-list" role="list" aria-label={`Animation frames for tile ${tileId}`}>
+      <p className="tile-animation-keyboard-note">Browse frames focuses the first frame on this page. Up/Down and Home/End browse frames; Tab reaches their controls.</p>
+      <div ref={frameList} className="tile-animation-frame-list" role="list" aria-label={`Animation frames for tile ${tileId}`} aria-description="Browse frames focuses the first frame on this page. Up/Down and Home/End browse frames; Tab reaches their controls.">
         {visibleFrames.map((frame, pageIndex) => { const frameIndex = pageStart + pageIndex; return (
           <article
             className={`tile-animation-frame-card${dropFrameIndex === frameIndex ? ' is-drop-target' : ''}`}
@@ -270,6 +291,8 @@ export function TileAnimationFrameManager({
             }}
             onDragLeave={() => { if (isCurrent()) onDropFrameIndexChange(dropFrameIndex === frameIndex ? undefined : dropFrameIndex); }}
             onDrop={(event) => dropFrame(event, frameIndex)}
+            data-frame-index={frameIndex}
+            onKeyDown={(event) => navigateFrame(event, pageIndex)}
           >
             <header className="tile-animation-frame-header">
               <span className="tile-animation-frame-identity"><strong>Frame {frameIndex + 1}</strong><small>Tile ID {frame.tileId} · {frame.durationMs} ms</small></span>

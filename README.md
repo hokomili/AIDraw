@@ -1,5 +1,7 @@
 # AIDraw
 
+Tile animation offers Browse frames for quick keyboard access to the current page. Up/Down and Home/End move between frame cards; Tab reaches their editing controls. Browsing preserves the animation and current page.
+
 If a focused Wang terrain disappears, the list keeps focus on the selected available terrain, the first available terrain, or the empty-state message. Focus in another control stays where it is.
 
 The Wang terrain list accepts Up/Down and Home/End to browse rows, or a typed terrain name to find one. Browsing moves focus; Enter/Space selects the focused terrain.

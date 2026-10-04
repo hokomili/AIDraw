@@ -768,6 +768,8 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 /* Selected-tile animation controls retain exact frame meaning at the shared inspector density floor. */
 .tile-animation-editor { min-width: 0; }
 .tile-animation-heading { padding: 2px 0 7px; }
+.tile-animation-heading { flex-wrap: wrap; gap: 7px; }
+.tile-animation-keyboard-note { margin: 0 0 7px; color: var(--muted); font-size: var(--ui-type-caption); line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
 .tile-animation-heading .tile-animation-add { min-height: var(--ui-hit-secondary); padding: 0 9px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border-radius: 7px; background: var(--teal-soft); color: #267f79; font-size: var(--ui-type-caption); font-weight: 700; cursor: pointer; }
 .tile-animation-heading .tile-animation-add[aria-disabled="true"] { opacity: .4; cursor: default; }
 .tile-animation-heading .tile-animation-add svg, .tile-animation-preview > button svg, .tile-animation-drag-handle svg, .tile-animation-frame-actions svg { width: var(--ui-icon-secondary); height: var(--ui-icon-secondary); flex: 0 0 auto; }
