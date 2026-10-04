@@ -1,5 +1,11 @@
 # AIDraw feature tracker
 
+## Sprite frame ref cleanup ownership
+
+Sprite frame buttons now retain their current registration when an older ref's null cleanup arrives for the same frame ID. Cleanup clears only the render lease that registered that slot. Current click/double-click, F2, arrow navigation and selected-frame focus recovery remain available across selection refreshes, canonical changes and sprite replacements with shared frame IDs. Current cleanup still retires its own registration; other frame slots and all existing event, navigation, focus and timeline behavior remain unchanged.
+
+All 85 selected source cases pass (29 new) in one fresh final report, plus one documentation truth case. The genuine predecessor has 60 passes (four new controls and 56 prior controls) and 25 ref-cleanup assertion failures across the same 85 literal rows, with no skips. All 366 assertions across five complete prior fixtures and all 30 new assertion nodes remain unchanged; no fixture preparation, correction or repeated behavior campaign occurs. Twenty-five frozen inputs, eleven exact parents, one absent fixture and one exact whole-file runtime transform bind. Independent AST projection verifies the two private lease declarations/frame-ref callback and every other runtime byte. Selected membership derives 399 to 400 before documentation. Actual frame-strip/navigation code executes with controlled refs, hooks, document focus and callbacks, without a full App. Root types, warning-free scoped lint, journal links, portability and pre-commit receipt checks pass. Mounted/native ref/input/focus timing, persistence, package/CU/assistive and release acceptance remain deferred. See [checkpoint evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-ref-cleanup).
+
 ## Collection dropdown activation source ownership
 
 Pending collection tile-ID dropdowns now prevent pointer/key activation only from their connected, currently registered native select. Detached, unregistered, replaced or disposed selects leave events untouched. Saved callbacks remain live on the same dropdown across repaint and committed pending changes; Tab remains available. Existing numeric boundaries, dropdown lifetime, value/ref leases, activation policy, native attributes and draft/commit behavior remain unchanged.

@@ -23,6 +23,8 @@ interface SpriteFrameStripProps {
 export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, addButtonRef, editPending = false, onSelect, onEditProperties, onAdd }: SpriteFrameStripProps) {
   const helpId = useId();
   const buttons = useRef(new Map<string, HTMLButtonElement>());
+  const buttonRefLeases = useRef(new Map<string, object>());
+  const buttonRefLease = {};
   const focusedButton = useRef<HTMLButtonElement | null>(null);
   const pendingFocus = useRef<{ id: string; source: HTMLButtonElement; sprite: PixelSprite } | undefined>(undefined);
   const active = useRef(true);
@@ -111,7 +113,7 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
       const label = name && name !== ordinal ? `${ordinal}: ${name}` : ordinal;
       return <button
         key={id}
-        ref={(node) => { if (node) buttons.current.set(id, node); else buttons.current.delete(id); }}
+        ref={(node) => { if (node) { buttonRefLeases.current.set(id, buttonRefLease); buttons.current.set(id, node); } else if (buttonRefLeases.current.get(id) === buttonRefLease) { buttonRefLeases.current.delete(id); buttons.current.delete(id); } }}
         type="button"
         aria-label={`${label}, ${sprite.frames[id]?.durationMs ?? 100} milliseconds. ${summary}`}
         aria-current={id === selectedId ? 'true' : undefined}
