@@ -33,9 +33,10 @@ export function CollectionTileIdInput({ value, availableTileIds, disabled = fals
   const controlSourceRef = useRef<{ source: HTMLInputElement | HTMLSelectElement; lease: object } | undefined>(undefined);
   const fieldLease = {};
   const ownsInputSource = (source: HTMLInputElement) => source.isConnected && controlSourceRef.current?.source === source;
+  const ownsSelectSource = (source: HTMLSelectElement) => source.isConnected && controlSourceRef.current?.source === source;
   if (select) return <select {...labels} ref={(source) => { if (source) controlSourceRef.current = { source, lease: fieldLease }; else if (controlSourceRef.current?.lease === fieldLease) controlSourceRef.current = undefined; }} disabled={disabled} aria-disabled={pending || disabled} aria-busy={pending} value={value}
-    onPointerDown={(event) => { if (blocksActivation()) event.preventDefault(); }}
-    onKeyDown={(event) => { if (blocksActivation() && event.key !== 'Tab') event.preventDefault(); }}
+    onPointerDown={(event) => { if (!ownsSelectSource(event.currentTarget)) return; if (blocksActivation()) event.preventDefault(); }}
+    onKeyDown={(event) => { if (!ownsSelectSource(event.currentTarget)) return; if (blocksActivation() && event.key !== 'Tab') event.preventDefault(); }}
     onChange={(event) => { if (!event.currentTarget.isConnected || controlSourceRef.current?.source !== event.currentTarget || controlSourceRef.current?.lease !== fieldLease) return; if (ownsControl() && field.canEdit()) void onCommit(Number(event.currentTarget.value)); }}>
     {availableTileIds.map((tileId) => <option key={tileId} value={tileId}>{tileId}</option>)}
   </select>;
