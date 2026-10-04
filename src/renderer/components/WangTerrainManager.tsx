@@ -34,10 +34,23 @@ export function WangTerrainSetList({ sets, activeSetId, onSelect }: WangTerrainS
   const listRef = useRef<HTMLDivElement>(null);
   const currentSource = useRef({ sets, activeSetId, onSelect, active: true });
   const search = useRef<MenuTypeaheadState>({ query: "", at: 0 });
+  const focusedRow = useRef<HTMLButtonElement | null>(null);
   useLayoutEffect(() => { currentSource.current = { sets, activeSetId, onSelect, active: true }; search.current = { query: "", at: 0 }; }, [sets, activeSetId, onSelect]);
   useLayoutEffect(() => () => { currentSource.current.active = false; search.current = { query: "", at: 0 }; }, []);
   const isCurrent = () => currentSource.current.active && currentSource.current.sets === sets && currentSource.current.activeSetId === activeSetId && currentSource.current.onSelect === onSelect;
   const ownsSource = (source: HTMLButtonElement, index: number) => Boolean(source?.isConnected && !source.disabled && isCurrent() && listRef.current?.isConnected && source.dataset.wangSetId === sets[index]?.id && listRef.current.querySelectorAll<HTMLButtonElement>("button[data-wang-set-id]")[index] === source);
+  useLayoutEffect(() => () => { focusedRow.current = null; }, []);
+  useLayoutEffect(() => {
+    const previous = focusedRow.current;
+    if (!previous || previous.isConnected) return;
+    focusedRow.current = null;
+    const dom = previous.ownerDocument, list = listRef.current;
+    if (!isCurrent() || !dom.hasFocus() || dom.activeElement !== dom.body || !list?.isConnected || list.ownerDocument !== dom) return;
+    const candidates = Array.from(list.querySelectorAll<HTMLButtonElement>("button[data-wang-set-id]")).filter(source => source.isConnected && !source.disabled && source.ownerDocument === dom && sets.some(set => set.id === source.dataset.wangSetId));
+    const target = candidates.find(source => source.dataset.wangSetId === activeSetId) ?? candidates[0] ?? (sets.length === 0 ? list : undefined);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  });
   const navigate = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (!ownsSource(event.currentTarget, index) || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
     const match = menuTypeahead(event.key, index, sets.map(set => set.name), search.current, event.timeStamp);
@@ -53,10 +66,16 @@ export function WangTerrainSetList({ sets, activeSetId, onSelect }: WangTerrainS
     }
   };
   return (
-    <div className="wang-set-list" role="group" aria-label="Wang terrain sets" aria-description="Up/Down and Home/End move focus. Type a terrain name to find it; Enter/Space selects." ref={listRef} onBlur={event => {
+    <div className="wang-set-list" role="group" aria-label="Wang terrain sets" aria-description="Up/Down and Home/End move focus. Type a terrain name to find it; Enter/Space selects." ref={listRef} tabIndex={sets.length === 0 ? -1 : undefined} onFocus={event => {
+      if (!isCurrent() || event.currentTarget !== listRef.current || !event.currentTarget.isConnected) return;
+      const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button[data-wang-set-id]"));
+      const source = buttons.find(button => button === (event.target as EventTarget));
+      if (source && ownsSource(source, buttons.indexOf(source)) && source.ownerDocument === event.currentTarget.ownerDocument && source.ownerDocument.activeElement === source) focusedRow.current = source;
+    }} onBlur={event => {
       if (isCurrent() && event.currentTarget === listRef.current && event.currentTarget.isConnected && !event.currentTarget.contains(event.relatedTarget)) search.current = { query: "", at: 0 };
+      if (isCurrent() && event.currentTarget === listRef.current && focusedRow.current === (event.target as EventTarget) && event.target.isConnected) focusedRow.current = null;
     }}>
-      {sets.length > 0 && <p className="wang-set-keyboard-note">Up/Down and Home/End move focus. Type a terrain name to find it; Enter/Space selects.</p>}
+      {sets.length > 0 ? <p className="wang-set-keyboard-note">Up/Down and Home/End move focus. Type a terrain name to find it; Enter/Space selects.</p> : <p className="wang-set-keyboard-note" role="status">No Wang terrain sets.</p>}
       {sets.map((set, index) => {
         const selected = activeSetId === set.id;
         const typeLabel = wangSetTypeLabel(set.type);

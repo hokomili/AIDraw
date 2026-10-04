@@ -1,5 +1,7 @@
 # AIDraw
 
+If a focused Wang terrain disappears, the list keeps focus on the selected available terrain, the first available terrain, or the empty-state message. Focus in another control stays where it is.
+
 The Wang terrain list accepts Up/Down and Home/End to browse rows, or a typed terrain name to find one. Browsing moves focus; Enter/Space selects the focused terrain.
 
 The tile transform preview uses one Tab stop. Left/Right browse available transforms; Home/End reach the first/last choice, and Enter/Space applies the focused transform. Browsing preserves the current transform.
