@@ -18,9 +18,12 @@ function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)
 const key = (value: string, flags: Record<string, unknown> = {}) => ({ key: value, defaultPrevented: false, nativeEvent: { isComposing: false }, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...flags });
 function fixture(overrides: Partial<TilesetTileBrowserProps> = {}) {
   const onSelect = vi.fn(); const props: TilesetTileBrowserProps = { sourceKey: 'document/atlas/revision-0/tile-0', sourceKind: 'atlas', tileCount: 600, selectedTileId: 0, onSelect, ...overrides };
+  const inputSource = { isConnected: true, value: '' };
   const render = () => {
-    hooks.cursor = 0; const elements = descendants(TilesetTileBrowser(props));
-    return { elements, chooser: elements.find((entry) => entry.type === TilesetTileChooser)!.props, input: elements.find((entry) => entry.type === 'input')?.props,
+    hooks.cursor = 0; const elements = descendants(TilesetTileBrowser(props)), input = elements.find((entry) => entry.type === 'input')?.props;
+    input?.ref?.(inputSource);
+    const nativeInput = input ? { ...input, onChange: (event: any) => { inputSource.value = event.currentTarget.value; input.onChange({ ...event, currentTarget: inputSource }); }, onKeyDown: (event: any) => input.onKeyDown({ ...event, currentTarget: inputSource }) } : undefined;
+    return { elements, chooser: elements.find((entry) => entry.type === TilesetTileChooser)!.props, input: nativeInput,
       button: (label: string) => elements.find((entry) => entry.type === 'button' && entry.props.children === label)!.props,
       error: elements.find((entry) => entry.props.role === 'alert')?.props.children,
     };
