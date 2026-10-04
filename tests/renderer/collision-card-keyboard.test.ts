@@ -9,7 +9,7 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
 }));
 afterEach(() => { hooks.values.forEach(value => value?.cleanup?.()); hooks.values = []; hooks.cursor = 0; hooks.effects = []; });
 const elements = (value: any): ReactElement<any>[] => Array.isArray(value) ? value.flatMap(elements) : value?.props ? [value, ...elements(value.props.children)] : [];
-const ids = ['shape,left', 'doorway-long-exact-shape-identity', 'a,b', '尾', 'tail'], guide = 'Browse shapes focuses the first card. Up/Down and Home/End browse cards; Tab reaches selection and geometry controls.';
+const ids = ['shape,left', 'doorway-long-exact-shape-identity', 'a,b', '尾', 'tail'], guide = 'Browse shapes focuses the first card. Up/Down and Home/End browse cards; type a shape type to find it. Tab reaches selection and geometry controls.';
 function fixture(count = 5, pending = false) {
   const callbacks = { onSelect: vi.fn(), onChange: vi.fn(() => true), onInvalid: vi.fn(), onDelete: vi.fn(), onDeleteSelected: vi.fn() };
   const props: Parameters<typeof CollisionShapeManager>[0] = { tileId: 300, shapes: ids.slice(0, count).map(id => ({ id, type: 'rectangle', x: -3, y: 7, width: 8, height: 9, properties: { material: 'stone' } })), selectedIds: ids.slice(0, count).filter((_, index) => index === 0 || index === 2), pending, fallbackWidth: 16, fallbackHeight: 16, children: 'Collision canvas remains adjacent', ...callbacks };

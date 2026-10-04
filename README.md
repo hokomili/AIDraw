@@ -1,5 +1,7 @@
 # AIDraw
 
+Use Browse shapes, then type Rectangle, Ellipse, Polygon, or Polyline to focus a matching collision card. Repeat a letter to cycle matching types; Tab reaches selection and geometry controls.
+
 On a focused named color cycle, type a cycle name to move focus. Repeat a letter to cycle matching names; Enter/Space opens the cycle editor and Tab reaches Delete.
 
 On a focused Wang color card, type a color name to move focus. Repeat a letter to cycle matching names; Tab reaches the color’s controls.
