@@ -10,6 +10,7 @@ import { TILE_TRANSFORM_CHOICES } from '../../src/common/tile-transform-options'
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, effects: [] as (() => void | (() => void))[], cleanups: [] as (() => void)[] }));
 vi.mock('react', async (original) => ({ ...await original<typeof import('react')>(),
   useRef: (value: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: value }); },
+  useState: (initial: any) => { const index = hooks.cursor++; if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial; return [hooks.values[index], (value: any) => { hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }]; },
   useLayoutEffect: (effect: () => void, deps: unknown[]) => {
     const index = hooks.cursor++; const previous = hooks.values[index];
     if (!previous || deps.some((value, i) => value !== previous[i])) hooks.effects.push(effect);

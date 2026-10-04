@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type FocusEventHandler, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FocusEventHandler, type ReactNode } from 'react';
 import { tilesetHasLocalId, type PixelDocument, type PixelSprite, type PixelTileset } from '@aidraw/core';
 import { Check, X } from 'lucide-react';
 import {
@@ -12,10 +12,11 @@ import {
 } from '../../common/tile-transform-options';
 import { tilesetTileSourceRect } from '../../common/tile-animation';
 import { drawSpriteRegionThumbnail } from '../canvas/pixel-bitmap';
+import { paletteNavigationIndex } from '../palette-navigation';
 
 const TILE_TRANSFORM_PREVIEW_SIDE = 32;
 
-export function TileTransformChoiceControl({ choice, active, disabled, preview, onSelect, onFocus, onBlur, buttonRef }: {
+export function TileTransformChoiceControl({ choice, active, disabled, preview, onSelect, onFocus, onBlur, buttonRef, tabIndex }: {
   choice: TileTransformChoice;
   active: boolean;
   disabled: boolean;
@@ -24,6 +25,7 @@ export function TileTransformChoiceControl({ choice, active, disabled, preview, 
   onFocus?: FocusEventHandler<HTMLButtonElement>;
   onBlur?: FocusEventHandler<HTMLButtonElement>;
   buttonRef?: (element: HTMLButtonElement | null) => void;
+  tabIndex?: number;
 }) {
   const visibleState = active
     ? disabled ? 'Selected · unavailable' : 'Selected'
@@ -42,6 +44,8 @@ export function TileTransformChoiceControl({ choice, active, disabled, preview, 
     aria-label={`Use ${choice.label.toLocaleLowerCase()} tile transform. ${accessibleState}${active ? ' Currently selected.' : ''}`}
     title={`${choice.label} · ${accessibleState}`}
     onClick={() => onSelect({ ...choice.flags })}
+    tabIndex={tabIndex}
+    data-tile-transform-choice={choice.id}
   >
     {preview}
     <span className="tile-transform-choice-copy">
@@ -55,7 +59,7 @@ export function TileTransformChoiceControl({ choice, active, disabled, preview, 
   </button>;
 }
 
-function TransformSwatch({ palette, sprite, tileset, tileId, choice, active, disabled, onSelect, onFocus, onBlur, buttonRef }: {
+function TransformSwatch({ palette, sprite, tileset, tileId, choice, active, disabled, onSelect, onFocus, onBlur, buttonRef, tabIndex }: {
   palette: PixelDocument['palette'];
   sprite?: PixelSprite;
   tileset: PixelTileset;
@@ -67,6 +71,7 @@ function TransformSwatch({ palette, sprite, tileset, tileId, choice, active, dis
   onFocus?: FocusEventHandler<HTMLButtonElement>;
   onBlur?: FocusEventHandler<HTMLButtonElement>;
   buttonRef?: (element: HTMLButtonElement | null) => void;
+  tabIndex?: number;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -113,6 +118,7 @@ function TransformSwatch({ palette, sprite, tileset, tileId, choice, active, dis
     onFocus={onFocus}
     onBlur={onBlur}
     buttonRef={buttonRef}
+    tabIndex={tabIndex}
     preview={<span className="tile-transform-preview"><canvas ref={canvasRef} /></span>}
   />;
 }
@@ -130,6 +136,8 @@ export function TileTransformPicker({ document, sprite, tileset, tileId, value, 
   defaultChoiceRef?: (element: HTMLButtonElement | null) => void;
 }) {
   const panelRef = useRef<HTMLElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [focusedChoice, setFocusedChoice] = useState<{ scope: string; id: TileTransformChoice['id'] }>();
   const active = useRef(true);
   const scope = JSON.stringify([document.id, document.activeAssetId, tileset.id, tileId]);
   const currentChoice = useRef({ scope, transformations: tileset.transformations });
@@ -150,6 +158,13 @@ export function TileTransformPicker({ document, sprite, tileset, tileId, value, 
   const activeId = tileTransformChoiceId(value);
   const activeChoice = TILE_TRANSFORM_CHOICES.find((choice) => choice.id === activeId) ?? TILE_TRANSFORM_CHOICES[0]!;
   const activeAllowed = tileTransformChoiceAllowed(activeChoice, tileset.transformations);
+  const focusedAllowed = focusedChoice?.scope === scope && TILE_TRANSFORM_CHOICES.some(choice => choice.id === focusedChoice.id && tileTransformChoiceAllowed(choice, tileset.transformations));
+  const entryChoice = focusedAllowed ? focusedChoice!.id : activeAllowed ? activeId : 'identity';
+  const ownsGrid = (grid: HTMLDivElement) => Boolean(active.current && currentChoice.current.scope === scope && grid?.isConnected && gridRef.current === grid);
+  const availableChoiceButtons = (grid: HTMLDivElement) => Array.from(grid.querySelectorAll<HTMLButtonElement>('button[data-tile-transform-choice]')).filter(button => {
+    const choice = TILE_TRANSFORM_CHOICES.find(choice => choice.id === button.dataset.tileTransformChoice);
+    return button.isConnected && !button.disabled && choice && tileTransformChoiceAllowed(choice, currentChoice.current.transformations);
+  });
   let sourceSize = `${tileset.tileWidth} × ${tileset.tileHeight}px`;
   try { if (sprite && tilesetHasLocalId(tileset, tileId)) { const rect = tilesetTileSourceRect(tileset, tileId, sprite); sourceSize = `${rect.width} × ${rect.height}px`; } } catch { /* Keep the nominal fallback label. */ }
   return <section ref={panelRef} id="tile-transform-picker" className="tile-transform-picker" aria-label="Tile transform preview" onKeyDown={(event) => {
@@ -165,7 +180,27 @@ export function TileTransformPicker({ document, sprite, tileset, tileId, value, 
       <div><small>Current transform</small><strong>{activeChoice.shortLabel} · {activeChoice.label}</strong><span>{activeAllowed ? 'Available under this tileset’s capabilities' : 'Unavailable under this tileset’s capabilities'}</span></div>
     </div>
     <p className="tile-transform-order-note"><strong>Tiled transform order</strong><span>Diagonal is applied first, then horizontal and vertical. A diagonal rectangular preview therefore swaps the visible footprint axes.</span></p>
-    <div className="tile-transform-grid" aria-label="Eight tile transform choices">
+    <div ref={gridRef} className="tile-transform-grid" aria-label="Eight tile transform choices" aria-describedby="tile-transform-picker-keys" onFocus={event => {
+      if (!ownsGrid(event.currentTarget)) return;
+      const button = availableChoiceButtons(event.currentTarget).find(button => button === (event.target as EventTarget));
+      if (button) setFocusedChoice({ scope, id: button.dataset.tileTransformChoice as TileTransformChoice['id'] });
+    }} onBlur={event => {
+      if (!ownsGrid(event.currentTarget)) return;
+      const buttons = availableChoiceButtons(event.currentTarget);
+      if (buttons.some(button => button === (event.target as EventTarget)) && !buttons.some(button => button === event.relatedTarget)) setFocusedChoice(undefined);
+    }} onKeyDown={event => {
+      if (!ownsGrid(event.currentTarget) || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      const buttons = availableChoiceButtons(event.currentTarget), index = buttons.findIndex(button => button === event.target);
+      const next = paletteNavigationIndex(event.key, index, buttons.length, 1), target = next === undefined ? undefined : buttons[next];
+      if (!target) return;
+      event.preventDefault(); event.stopPropagation();
+      if (next !== index) {
+        setFocusedChoice({ scope, id: target.dataset.tileTransformChoice as TileTransformChoice['id'] });
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    }}>
       {TILE_TRANSFORM_CHOICES.map((choice) => <TransformSwatch
         key={choice.id}
         palette={document.palette}
@@ -179,8 +214,10 @@ export function TileTransformPicker({ document, sprite, tileset, tileId, value, 
         onFocus={onControlFocus}
         onBlur={onControlBlur}
         buttonRef={choice.id === 'identity' ? defaultChoiceRef : undefined}
+        tabIndex={choice.id === entryChoice ? 0 : -1}
       />)}
     </div>
+    <p id="tile-transform-picker-keys" className="tile-transform-keyboard-note">Left/Right and Home/End browse available transforms. Enter/Space selects; Escape closes.</p>
     <footer><strong>Preview only</strong><span>Each nearest-neighbor sample aspect-fits the complete transformed footprint inside {TILE_TRANSFORM_PREVIEW_SIDE} × {TILE_TRANSFORM_PREVIEW_SIDE}px. Existing GIDs, source pixels, and canonical documents remain unchanged.</span></footer>
   </section>;
 }

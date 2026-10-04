@@ -469,6 +469,7 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .tile-transform-choice-state svg { width: var(--ui-icon-secondary); height: var(--ui-icon-secondary); flex: 0 0 auto; }
 .tile-transform-choice-state.is-selected { color: #237c77; font-weight: 760; }
 .tile-transform-choice-state.is-disabled { color: #5f5865; font-weight: 720; }
+.tile-transform-keyboard-note { margin: 6px 0 0; color: var(--muted); font-size: var(--ui-type-caption); line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
 .tile-transform-picker > footer { padding-top: 7px; border-top: 1px solid var(--border-soft); }
 .tile-transform-picker > footer strong { color: var(--ink); font-size: var(--ui-type-label); }
 .tile-transform-picker > footer span { margin-top: 2px; color: var(--muted); font-size: var(--ui-type-caption); line-height: 1.4; overflow-wrap: anywhere; }
