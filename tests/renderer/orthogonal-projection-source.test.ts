@@ -64,7 +64,7 @@ describe('map projection source parity', () => {
     expect(interactive).toContain('mapTileAuthoringPlansMatch(observed, current)');
     expect(interactive).toContain('selectCurrentMapTileset({ documentId: document.id, mapId: tilemap.id }, next, selectedTileId)');
     expect(interactive).toContain('selectScopedMapTileId({ documentId: document.id, mapId: tilemap.id, tilesetId: currentMapTileTileset.id }, currentMapTileTileset, value)');
-    expect(interactive).toContain('selectScopedMapTileId({ documentId: document.id, mapId: tilemap.id, tilesetId: tileObjectTileset.id }, tileObjectTileset, event.target.value)');
+    expect(interactive).toContain('selectScopedMapTileId({ documentId: document.id, mapId: tilemap.id, tilesetId: tileObjectTileset.id }, tileObjectTileset, event.currentTarget.value)');
     expect(interactive).toContain("applyGuarded('Place Current tile stamp', operations, pendingMapTilePlan.expectedDocumentRevision)");
     expect(interactive).toContain('await applyGuarded(label, operations, pendingMapTilePlan.expectedDocumentRevision)');
     expect(interactive).toContain('const activeTileStamp = resolveReusableStamp(document.tileStamps, tileStampChoice)');
