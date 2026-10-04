@@ -30,6 +30,8 @@ export function AnimationTagStrip({
 }) {
   const helpId = useId();
   const buttonRefs = useRef(new Map<string, HTMLButtonElement>());
+  const buttonRefLeases = useRef(new Map<string, object>());
+  const buttonRefLease = {};
   const focusedButton = useRef<HTMLButtonElement | null>(null);
   const pendingFocus = useRef<{ id: string; source: HTMLButtonElement; spans: PixelAnimationTagSpan[] } | undefined>(undefined);
   const active = useRef(true);
@@ -127,7 +129,7 @@ export function AnimationTagStrip({
       const accessibleName = `${span.tag.name}, tag ${span.order + 1} of ${spans.length}, ${range}, ${direction}${containsActiveFrame ? ', includes the active frame' : ''}`;
       return <button
         key={span.tag.id}
-        ref={(node) => { if (node) buttonRefs.current.set(span.tag.id, node); else buttonRefs.current.delete(span.tag.id); }}
+        ref={(node) => { if (node) { buttonRefLeases.current.set(span.tag.id, buttonRefLease); buttonRefs.current.set(span.tag.id, node); } else if (buttonRefLeases.current.get(span.tag.id) === buttonRefLease) { buttonRefLeases.current.delete(span.tag.id); buttonRefs.current.delete(span.tag.id); } }}
         type="button"
         aria-label={accessibleName}
         aria-pressed={selected}
