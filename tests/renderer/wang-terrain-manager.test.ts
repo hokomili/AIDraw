@@ -1,12 +1,17 @@
 import { Children, createElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFile } from 'node:fs/promises';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { WangSet } from '@aidraw/core';
 import {
   WangTerrainSetEditor,
   WangTerrainSetList,
 } from '../../src/renderer/components/WangTerrainManager';
+
+vi.mock('react', async original => ({ ...await original<typeof import('react')>(),
+  useRef: (initial: unknown) => ({ current: initial }),
+  useLayoutEffect: () => undefined,
+}));
 
 const longSetName = 'Mountain foothills and rain-darkened courtyard transition terrain';
 const longColorName = 'Ancient moss-covered upper courtyard transition with rain-darkened stone';

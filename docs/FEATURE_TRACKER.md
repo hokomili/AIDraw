@@ -1,5 +1,13 @@
 # AIDraw feature tracker
 
+## Wang terrain keyboard browsing
+
+Wang terrain rows now support Up/Down and Home/End focus browsing, plus prefix and repeated-letter name matching in authored order. Browsing leaves the selected terrain unchanged; native Enter/Space or a pointer click selects the focused set. Existing native Tab access, exact IDs, full names, selected meaning and every color/metadata action remain. A visible wrapping caption and group description explain the keys. Unmatched printable names stay within the list; shortcut-help, horizontal arrows, Tab and native activation retain their owners.
+
+All 77 selected source cases pass in one fresh final report: 66 new keyboard/ref/event cases and 11 prior manager controls. One historical documentation row remains deliberately unselected. The genuine predecessor has 42 passing controls and 35 planned-feature AssertionErrors. All 226 assertions across six complete older fixtures and 76 new assertions bind with 28 frozen inputs, fourteen exact parents and two whole-file runtime pairs. One old direct-construction fixture receives ref/layout mocks before qualification; all its props, callbacks and assertions remain exact. No fixture/runtime/check/oracle correction or repeated qualification occurs. AST reversal restores every other component and stylesheet byte. Membership derives 425 to 426 before documentation, adding only the new fixture. Baseline/final root types, scoped lint, current documentation, links, portability and the pre-commit receipt bind. Controlled refs/layout/native key/focus/scroll and static markup do not establish mounted React/native input, actual visuals, full App/canvas/canonical service/persistence, package/CU/assistive or release acceptance.
+
+This bounded source route advances UX-08 and Wang authoring; UX-08 remains Partial and all native/assistive criteria remain open. See [checkpoint evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-set-keyboard).
+
 ## Tile transform keyboard browsing
 
 The tile transform preview uses one selected-or-Original Tab stop. Left/Right browse the available choices in their authored order, and Home/End focus the first/last available transform. Browsing preserves the current transform; native Enter/Space and pointer activation select the exact focused flags. Leaving the chooser restores the selected available entry or Original. A wrapping caption explains the keys below the responsive four-to-two-column grid. Up/Down and Tab retain native behavior. Existing opening focus, Close/Escape and Original recovery registration remain intact.

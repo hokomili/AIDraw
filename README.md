@@ -1,5 +1,7 @@
 # AIDraw
 
+The Wang terrain list accepts Up/Down and Home/End to browse rows, or a typed terrain name to find one. Browsing moves focus; Enter/Space selects the focused terrain.
+
 The tile transform preview uses one Tab stop. Left/Right browse available transforms; Home/End reach the first/last choice, and Enter/Space applies the focused transform. Browsing preserves the current transform.
 
 Weighted tile variants use one Tab stop. Arrow keys browse the two-column preview; Home/End reach its edges, and Enter/Space selects the focused tile. Browsing preserves the current tile choice and painted map.

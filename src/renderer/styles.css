@@ -690,6 +690,7 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 
 /* Wang set and color management retains exact IDs while meeting the shared inspector density floor. */
 .wang-set-list { display: grid; gap: 6px; padding: 0 12px 2px; }
+.wang-set-keyboard-note { margin: 0; color: var(--muted); font-size: var(--ui-type-caption); line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
 .wang-set-row { width: 100%; min-width: 0; min-height: var(--ui-hit-primary); padding: 7px; display: grid; grid-template-columns: var(--ui-hit-secondary) minmax(0, 1fr) auto; align-items: center; gap: 8px; border: 1px solid transparent; border-radius: 8px; background: #f5f2f1; color: var(--ink); text-align: left; cursor: pointer; }
 .wang-set-row.is-active { border-color: #75beb8; background: var(--teal-soft); }
 .wang-set-swatch { width: var(--ui-hit-secondary); height: var(--ui-hit-secondary); border-radius: 7px; background: var(--terrain); box-shadow: inset 0 0 0 1px rgba(35, 28, 43, .25); }

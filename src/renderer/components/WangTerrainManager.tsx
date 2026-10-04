@@ -1,9 +1,10 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import type { WangSet } from "@aidraw/core";
 import { Trash2 } from "lucide-react";
 import { colorWithRgb } from "../../common/palette-color";
 import { ConfirmedNumberInput } from "./ConfirmedNumberInput";
 import { ConfirmedTextInput } from "./ConfirmedTextInput";
+import { menuFocusIndex, menuTypeahead, type MenuTypeaheadState } from "../popover-navigation";
 
 interface WangTerrainSetListProps {
   sets: WangSet[];
@@ -30,9 +31,33 @@ function wangSetTypeLabel(type: WangSet["type"]): string {
 }
 
 export function WangTerrainSetList({ sets, activeSetId, onSelect }: WangTerrainSetListProps) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const currentSource = useRef({ sets, activeSetId, onSelect, active: true });
+  const search = useRef<MenuTypeaheadState>({ query: "", at: 0 });
+  useLayoutEffect(() => { currentSource.current = { sets, activeSetId, onSelect, active: true }; search.current = { query: "", at: 0 }; }, [sets, activeSetId, onSelect]);
+  useLayoutEffect(() => () => { currentSource.current.active = false; search.current = { query: "", at: 0 }; }, []);
+  const isCurrent = () => currentSource.current.active && currentSource.current.sets === sets && currentSource.current.activeSetId === activeSetId && currentSource.current.onSelect === onSelect;
+  const ownsSource = (source: HTMLButtonElement, index: number) => Boolean(source?.isConnected && !source.disabled && isCurrent() && listRef.current?.isConnected && source.dataset.wangSetId === sets[index]?.id && listRef.current.querySelectorAll<HTMLButtonElement>("button[data-wang-set-id]")[index] === source);
+  const navigate = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (!ownsSource(event.currentTarget, index) || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    const match = menuTypeahead(event.key, index, sets.map(set => set.name), search.current, event.timeStamp);
+    const next = match ? match.index : event.shiftKey ? undefined : menuFocusIndex(event.key, index, sets.length);
+    if (!match && next === undefined) { search.current = { query: "", at: 0 }; return; }
+    const target = next === undefined ? undefined : listRef.current?.querySelectorAll<HTMLButtonElement>("button[data-wang-set-id]")[next];
+    if (next !== undefined && (!target?.isConnected || target.disabled || target.dataset.wangSetId !== sets[next].id)) return;
+    search.current = match?.state ?? { query: "", at: 0 };
+    event.preventDefault(); event.stopPropagation();
+    if (target && next !== index) {
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  };
   return (
-    <div className="wang-set-list" role="group" aria-label="Wang terrain sets">
-      {sets.map((set) => {
+    <div className="wang-set-list" role="group" aria-label="Wang terrain sets" aria-description="Up/Down and Home/End move focus. Type a terrain name to find it; Enter/Space selects." ref={listRef} onBlur={event => {
+      if (isCurrent() && event.currentTarget === listRef.current && event.currentTarget.isConnected && !event.currentTarget.contains(event.relatedTarget)) search.current = { query: "", at: 0 };
+    }}>
+      {sets.length > 0 && <p className="wang-set-keyboard-note">Up/Down and Home/End move focus. Type a terrain name to find it; Enter/Space selects.</p>}
+      {sets.map((set, index) => {
         const selected = activeSetId === set.id;
         const typeLabel = wangSetTypeLabel(set.type);
         return (
@@ -43,6 +68,8 @@ export function WangTerrainSetList({ sets, activeSetId, onSelect }: WangTerrainS
             aria-label={`Select Wang terrain set ${set.name}, ID ${set.id}, ${typeLabel} mode`}
             aria-pressed={selected}
             onClick={() => onSelect(set.id)}
+            data-wang-set-id={set.id}
+            onKeyDown={(event) => navigate(event, index)}
           >
             <span
               aria-hidden="true"
