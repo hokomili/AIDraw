@@ -42,6 +42,10 @@ export function TileVariantSeedControl({ group, candidateCount, seed, sourceRevi
     }
   };
   const field = useConfirmedFieldDraft(seed, (raw) => ({ value: parseTileVariantSeedDraft(raw) }), (value) => run(() => onSeedBlur(value)));
+  const fieldSourceRef = useRef<{ source: HTMLInputElement; lease: object } | undefined>(undefined);
+  const fieldLease = {};
+  const bindFieldSource = (source: HTMLInputElement | null) => { if (source) fieldSourceRef.current = { source, lease: fieldLease }; else if (fieldSourceRef.current?.lease === fieldLease) fieldSourceRef.current = undefined; };
+  const ownsFieldSource = (source: HTMLInputElement) => Boolean(source?.isConnected && fieldSourceRef.current?.source === source);
   const newStroke = async () => {
     if (!active.current || busyRef.current || field.hasActiveDraft()) return;
     try {
@@ -61,9 +65,10 @@ export function TileVariantSeedControl({ group, candidateCount, seed, sourceRevi
     <label className="variant-seed-field">
       <span>Signed seed</span>
       <input aria-label={`Signed tile variant seed for group ${group}`} type="number" step={1} {...field.input} readOnly={busy || field.input.readOnly}
-        onChange={(event) => { if (active.current && !busyRef.current) { setError(undefined); field.input.onChange(event); } }}
-        onBlur={() => { if (active.current && !busyRef.current) field.input.onBlur(); }}
-        onKeyDown={(event) => { if (active.current && !busyRef.current) field.input.onKeyDown(event); }} />
+        ref={bindFieldSource}
+        onChange={(event) => { if (!ownsFieldSource(event.currentTarget)) return; if (active.current && !busyRef.current) { setError(undefined); field.input.onChange(event); } }}
+        onBlur={(event) => { if (!ownsFieldSource(event.currentTarget)) return; if (active.current && !busyRef.current) field.input.onBlur(); }}
+        onKeyDown={(event) => { if (!ownsFieldSource(event.currentTarget)) return; if (active.current && !busyRef.current) field.input.onKeyDown(event); }} />
     </label>
     <button type="button" aria-disabled={busy || field.hasDraft} onClick={() => void newStroke()} aria-label={`Start a new weighted tile variant stroke for group ${group}`} title="Persist the deterministic next seed for subsequent variant strokes; existing painted tiles do not change">
       <Dices aria-hidden="true" />
