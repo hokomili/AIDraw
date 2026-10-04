@@ -1,5 +1,7 @@
 # AIDraw
 
+Use Up/Down and Home/End to browse named color cycles without editing them. Enter/Space opens the focused cycle; Tab reaches its Delete control.
+
 Named color cycles can be shown or hidden in the palette. A live count stays visible, the workspace remembers your choice, and the cycle editor and image-conversion controls remain available.
 
 Tile animation offers Browse frames for quick keyboard access to the current page. Up/Down and Home/End move between frame cards; Tab reaches their editing controls. Browsing preserves the animation and current page.

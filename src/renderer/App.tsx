@@ -5577,6 +5577,13 @@ function FramePaletteAlphaControl({ document, target, pending, playing, onCommit
 
 function PalettePanel({ document }: { document: PixelDocument }) {
   const paletteCyclesExpanded = useEditorStore((state) => state.workspaceLayoutPreferences.paletteCyclesExpanded ?? true);
+  const paletteCycleListRef = useRef<HTMLDivElement | null>(null);
+  const paletteCycleKeyboardOwnerRef = useRef<{ document: PixelDocument; expanded: boolean } | undefined>(undefined);
+  useLayoutEffect(() => {
+    const current = { document, expanded: paletteCyclesExpanded };
+    paletteCycleKeyboardOwnerRef.current = current;
+    return () => { if (paletteCycleKeyboardOwnerRef.current === current) paletteCycleKeyboardOwnerRef.current = undefined; };
+  }, [document, paletteCyclesExpanded]);
   const storedIndex = useEditorStore((state) => state.pixelIndex);
   const index = paletteSelectionIndex(storedIndex, document.palette.length);
   const canvasAnimation = useEditorStore((state) => state.canvasAnimation);
@@ -5606,6 +5613,22 @@ function PalettePanel({ document }: { document: PixelDocument }) {
   const [paletteActionPending, setPaletteActionPending, paletteActionPendingRef] = usePointerState(false);
   const [cyclePending, setCyclePending] = useState(false);
   const [cycleActionError, setCycleActionError] = useState<string>();
+  const navigatePaletteCycle = (event: React.KeyboardEvent<HTMLButtonElement>, cycleId: string) => {
+    const owner = paletteCycleKeyboardOwnerRef.current, source = event.currentTarget, list = paletteCycleListRef.current, dom = source.ownerDocument;
+    const state = useEditorStore.getState(), live = state.snapshot?.activeDocument;
+    if (owner?.document !== document || !owner.expanded || !paletteMountedRef.current || paletteSelectionScopeRef.current.signal.aborted
+      || state.workspaceLayoutPreferences.paletteCyclesExpanded === false || live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || live.paletteCycles !== document.paletteCycles
+      || !list?.isConnected || list.ownerDocument !== dom || list.closest('[hidden]') || !source.isConnected || source.disabled || event.target !== source || !dom.hasFocus() || dom.activeElement !== source
+      || event.defaultPrevented || event.nativeEvent.isComposing || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+    const index = document.paletteCycles.findIndex((cycle) => cycle.id === cycleId), buttons = list.querySelectorAll<HTMLButtonElement>('.palette-cycle-main');
+    if (index < 0 || buttons.length !== document.paletteCycles.length || buttons[index] !== source || source.dataset.paletteCycleId !== cycleId) return;
+    const next = menuFocusIndex(event.key, index, buttons.length);
+    if (next === undefined) return;
+    const target = buttons[next];
+    if (!target?.isConnected || target.disabled || target.ownerDocument !== dom || target.dataset.paletteCycleId !== document.paletteCycles[next].id) return;
+    event.preventDefault(); event.stopPropagation();
+    if (next !== index) { target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  };
   useEffect(() => {
     paletteMountedRef.current = true;
     if (paletteSelectionScopeRef.current.signal.aborted) paletteSelectionScopeRef.current = new AbortController();
@@ -6009,7 +6032,8 @@ function PalettePanel({ document }: { document: PixelDocument }) {
         }}
       ><div className="palette-cycle-editor">
         <div className="section-heading"><span>Cycle actions</span><button ref={addPaletteCycleButtonRef} disabled={document.palette.length < 3} onClick={openNewCycle}>+ Cycle</button></div>
-        {document.paletteCycles.length === 0 ? <small>No ranges yet. Cycling preview currently rotates every non-transparent color.</small> : <div className="palette-cycle-list">{document.paletteCycles.map((cycle) => <div className="palette-cycle-row" key={cycle.id}><button className="palette-cycle-main" onClick={() => openCycle(cycle, cycle)}><Repeat2 size={12} /><span><strong>{cycle.name}</strong><small>{cycle.fromIndex}–{cycle.toIndex} · {cycle.direction} · {cycle.stepMs}ms</small></span></button><button title="Delete palette cycle" aria-disabled={paletteActionPending} onClick={(event) => void deletePaletteCycle(cycle.id, event.currentTarget)}><Trash2 size={12} /></button></div>)}</div>}
+        {document.paletteCycles.length > 0 && <small className="palette-cycle-keyboard-note">Up/Down and Home/End browse cycles; Enter/Space edits. Tab reaches Delete.</small>}
+        {document.paletteCycles.length === 0 ? <small>No ranges yet. Cycling preview currently rotates every non-transparent color.</small> : <div className="palette-cycle-list" ref={paletteCycleListRef} role="group" aria-label="Named color cycles" aria-description="Up/Down and Home/End browse cycles; Enter/Space edits. Tab reaches Delete.">{document.paletteCycles.map((cycle) => <div className="palette-cycle-row" key={cycle.id}><button className="palette-cycle-main" data-palette-cycle-id={cycle.id} aria-keyshortcuts="ArrowUp ArrowDown Home End" onKeyDown={(event) => navigatePaletteCycle(event, cycle.id)} onClick={() => openCycle(cycle, cycle)}><Repeat2 size={12} /><span><strong>{cycle.name}</strong><small>{cycle.fromIndex}–{cycle.toIndex} · {cycle.direction} · {cycle.stepMs}ms</small></span></button><button title="Delete palette cycle" aria-disabled={paletteActionPending} onClick={(event) => void deletePaletteCycle(cycle.id, event.currentTarget)}><Trash2 size={12} /></button></div>)}</div>}
       </div>
       </MapSetupDisclosure>
       <div className="conversion-editor" aria-busy={paletteActionPending}>

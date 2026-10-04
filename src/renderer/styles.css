@@ -525,6 +525,7 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .animation-transport button,
 .animation-keyframe-actions button { min-height: var(--ui-hit-secondary); font-size: var(--ui-type-caption); }
 .animation-transport button, .palette-cycle-row > button:last-child { min-width: var(--ui-hit-secondary); }
+.palette-cycle-editor > .palette-cycle-keyboard-note { margin: 0 0 6px; font-size: var(--ui-type-caption); line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
 .object-row { min-height: 40px; border-radius: 8px; }
 .object-main { height: var(--ui-hit-primary); gap: 8px; }
 .object-type-icon { width: 28px; height: 28px; border-radius: 7px; }
