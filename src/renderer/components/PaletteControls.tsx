@@ -250,8 +250,9 @@ export function PaletteControls({
           </select>
         </label>
         <button type="button" aria-disabled={filePending || actionPending} onClick={importCurrentPalette} title="Import AIDraw JSON or GIMP GPL palette" aria-label="Import AIDraw JSON or GIMP GPL palette"><Upload /><span>Import</span></button>
-        <button type="button" aria-disabled={filePending} onClick={onExportJson} title="Export portable AIDraw palette JSON" aria-label="Export portable AIDraw palette JSON"><Download /><span>JSON</span></button>
-        <button type="button" aria-disabled={filePending} onClick={onExportGpl} title="Export GIMP palette; transparent index 0 is omitted" aria-label="Export GIMP GPL palette; transparent index 0 is omitted"><Download /><span>GPL</span></button>
+        <button type="button" aria-disabled={filePending} onClick={onExportJson} title="Export portable AIDraw palette JSON; preserves RGB and alpha" aria-label="Export portable AIDraw palette JSON" aria-description="Preserves RGB and alpha for every palette entry."><Download /><span>JSON</span></button>
+        <button type="button" aria-disabled={filePending} onClick={onExportGpl} title="Export GIMP palette; RGB only, transparent index 0 is omitted" aria-label="Export GIMP GPL palette; transparent index 0 is omitted" aria-description="Exports RGB only; nonzero slots become opaque. Transparent index 0 is omitted."><Download /><span>GPL</span></button>
+        <small className="palette-export-note">JSON keeps RGB and alpha. GPL stores RGB only and omits transparent index 0.</small>
       </div>
 
       <div ref={gridRef} className="palette-grid" role="group" aria-label="Indexed palette colors" aria-description="Use arrow keys to choose a color. Home and End choose the first and last colors."

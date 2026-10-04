@@ -1,5 +1,11 @@
 # Architecture
 
+## Palette export alpha guidance
+
+Palette export controls now explain that JSON preserves RGB and alpha, and GPL exports RGB only while omitting transparent slot zero. The visible note, button titles and accessible descriptions let users choose a format that retains their authored opacity. Existing export labels, callbacks and pending availability remain exact.
+
+Five existing format and route cases pass unchanged before and after, plus one documentation truth case. No new tests are added for this wording change. Actual frozen-formatter observations retain nonzero 00/80/FF colors in JSON and show their opaque RGB values after GPL import. Three complete prior fixtures and all 138 assertions remain byte-identical, with zero preparations or corrections. Four exact transforms bind two runtime files; eighteen inputs and ten parent snapshots stay bound. Selected membership grows 303 to 305 for two unchanged parent-bound fixtures, derived before docs. Root types, scoped lint, 741 journal links, portability and complete pre-commit receipt checks pass. Source observations establish no mounted/assistive/visual/native-file/package or release acceptance. See [checkpoint evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-export-alpha-notice).
+
 ## Document palette alpha authoring
 
 The document-palette inspector now offers an exact Alpha (0–255) field for the selected entry. RGB bytes, entry identity and other slots remain intact; transparent slot zero is protected. Enter or blur confirms a valid whole byte, Escape resets the draft, and invalid or refused values remain visible. Pending palette actions block overlap. Connected registered inputs own their events, and removal recovers focus through the existing selected-swatch route.
