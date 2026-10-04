@@ -31,20 +31,33 @@ vi.mock('react', async (original) => ({
 afterEach(() => { hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; });
 
 const event = () => ({ preventDefault: vi.fn() });
+const metadataSources = new Map<string, { isConnected: boolean; value: string }>();
+afterEach(() => { metadataSources.forEach(source => { source.isConnected = false; }); metadataSources.clear(); });
 function render(props: Parameters<typeof BitmapFontLibraryDialog>[0]) {
   hooks.cursor = 0; const elements: ReactElement<any>[] = [];
   const visit = (value: any) => { if (Array.isArray(value)) value.forEach(visit); else if (value?.props) { elements.push(value); visit(value.props.children); } };
   visit(BitmapFontLibraryDialog(props));
+  const metadataLabels = ['New bitmap font name', 'New bitmap font line height', 'Rename selected bitmap font'];
+  const metadataForms = ['bitmap-font-create-form', 'bitmap-font-rename-form'];
+  const sourceFor = (entry: ReactElement<any>) => {
+    const key = entry.type === 'form' ? entry.props.className + (entry.key ?? '') : entry.props['aria-label'] + (entry.props['aria-label'] === 'Rename selected bitmap font' ? props.selectedFontId : '');
+    let source = metadataSources.get(key); if (!source) { source = { isConnected: true, value: String(entry.props.value ?? '') }; metadataSources.set(key, source); }
+    return source;
+  };
+  for (const entry of elements) if (metadataLabels.includes(entry.props['aria-label']) || (entry.type === 'form' && metadataForms.includes(entry.props.className))) {
+    const ref = entry.props.ref; if (typeof ref === 'function') ref(sourceFor(entry));
+  }
   const find = (predicate: (entry: ReactElement<any>) => boolean) => elements.find(predicate)!.props;
-  const field = (label: string) => find((entry) => entry.props['aria-label'] === label);
+  const field = (label: string) => { const entry = elements.find(entry => entry.props['aria-label'] === label)!; if (!metadataLabels.includes(label)) return entry.props; const source = sourceFor(entry); return { ...entry.props, onChange: (inputEvent: any) => { source.value = inputEvent.currentTarget?.value ?? inputEvent.target.value; entry.props.onChange({ ...inputEvent, currentTarget: source }); } }; };
   const form = (name: string) => find((entry) => entry.type === 'form' && entry.props.className === `bitmap-font-${name}-form`);
+  const metadataSubmit = (name: 'create' | 'rename') => { const entry = elements.find(entry => entry.type === 'form' && entry.props.className === `bitmap-font-${name}-form`)!; return entry.props.onSubmit({ ...event(), currentTarget: sourceFor(entry) }); };
   const actionButton = (name: string) => {
     let button: ReactElement<any> | undefined;
     const search = (value: any) => { if (Array.isArray(value)) value.forEach(search); else if (value?.props) { if (value.type === 'button' && value.props.type === 'submit') button = value; else search(value.props.children); } };
     search(form(name).children); return button!.props;
   };
   const deleteButtons = elements.filter((entry) => entry.type === 'button' && entry.props.className === 'bitmap-font-delete-button').map((entry) => entry.props);
-  return { field, actionButton, create: () => form('create').onSubmit(event()), rename: () => form('rename').onSubmit(event()), glyph: () => form('glyph').onSubmit(event()),
+  return { field, actionButton, create: () => metadataSubmit('create'), rename: () => metadataSubmit('rename'), glyph: () => form('glyph').onSubmit(event()),
     deleteFontButton: deleteButtons[0], deleteGlyphButton: deleteButtons[1],
     deleteFont: () => deleteButtons[0].onClick(), deleteGlyph: (button?: HTMLButtonElement) => deleteButtons[1].onClick({ currentTarget: button }),
     close: () => find((entry) => entry.type === 'button' && entry.props.children === 'Close').onClick(),

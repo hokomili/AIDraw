@@ -59,6 +59,8 @@ export interface BitmapFontGlyphCreationRequest {
   character: string;
 }
 
+type FontMetadataSourceKey = 'new-name' | 'new-line-height' | 'rename-name' | 'create-form' | 'rename-form';
+
 function characterLabel(character: string): string {
   const codePoint = character.codePointAt(0) ?? 0;
   const code = `U+${codePoint.toString(16).toUpperCase().padStart(codePoint <= 0xffff ? 4 : 6, '0')}`;
@@ -110,6 +112,10 @@ export function BitmapFontLibraryDialog({
   const [name, setName, nameRef] = usePointerState(`Font ${fonts.length + 1}`);
   const [lineHeight, setLineHeight, lineHeightRef] = usePointerState('8');
   const [renameName, setRenameName, renameNameRef] = usePointerState(font?.name ?? '');
+  const fontMetadataSourcesRef = useRef<Partial<Record<FontMetadataSourceKey, { source: HTMLInputElement | HTMLFormElement; lease: object }>>>({});
+  const fontMetadataLease = {};
+  const bindFontMetadataSource = (key: FontMetadataSourceKey) => (source: HTMLInputElement | HTMLFormElement | null) => { if (source) fontMetadataSourcesRef.current[key] = { source, lease: fontMetadataLease }; else if (fontMetadataSourcesRef.current[key]?.lease === fontMetadataLease) fontMetadataSourcesRef.current[key] = undefined; };
+  const ownsFontMetadataSource = (key: FontMetadataSourceKey, source: HTMLInputElement | HTMLFormElement) => source.isConnected && fontMetadataSourcesRef.current[key]?.source === source && fontMetadataSourcesRef.current[key]?.lease === fontMetadataLease;
   const [selectedCharacter, setSelectedCharacter] = useState(initialCharacter);
   const [glyphEdit, setGlyphEdit, glyphEditRef] = usePointerState<BitmapGlyphDimensionDraftState | undefined>(initialGlyph ? createBitmapGlyphDimensionDraft(initialGlyph) : undefined);
   const [glyphAdvance, setGlyphAdvance, glyphAdvanceRef] = usePointerState(initialGlyph ? String(initialGlyph.advance) : '');
@@ -192,9 +198,9 @@ export function BitmapFontLibraryDialog({
     setGlyphFocus({ x: 0, y: 0 }); setDeleteFontArmed(false); setDeleteGlyphArmed(false);
   });
 
-  const create = async (event: FormEvent) => {
+  const create = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (pending.current || !active.current) return;
+    if (!ownsFontMetadataSource('create-form', event.currentTarget) || pending.current || !active.current) return;
     const request = { name: nameRef.current.trim(), lineHeight: Number(lineHeightRef.current) };
     const error = bitmapFontCreationError(fonts, request.name, request.lineHeight);
     if (error) { setActionError(error); return; }
@@ -223,9 +229,9 @@ export function BitmapFontLibraryDialog({
     } finally { pending.current = false; if (active.current) setBusy(undefined); }
   };
 
-  const rename = async (event: FormEvent) => {
+  const rename = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!font || pending.current || !ownsSelection()) return;
+    if (!ownsFontMetadataSource('rename-form', event.currentTarget) || !font || pending.current || !ownsSelection()) return;
     const nextName = renameNameRef.current.trim();
     const error = conflict ?? bitmapFontRenameError(font, nextName);
     if (error) { setActionError(error); return; }
@@ -381,8 +387,8 @@ export function BitmapFontLibraryDialog({
             <strong>{font.name}</strong>
             <small>{Object.keys(font.glyphs).length} glyphs · {font.lineHeight}px line height</small>
           </div>}
-          {font && <form key={JSON.stringify([font.id, 'rename-font'])} className="bitmap-font-rename-form" onSubmit={(event) => void rename(event)}>
-            <label className="dialog-field"><span>Font name</span><input aria-label="Rename selected bitmap font" maxLength={200} value={renameName} readOnly={Boolean(busy)} onChange={(event) => changeSelected(() => setRenameName(event.target.value))} /></label>
+          {font && <form key={JSON.stringify([font.id, 'rename-font'])} className="bitmap-font-rename-form" ref={bindFontMetadataSource('rename-form')} onSubmit={(event) => void rename(event)}>
+            <label className="dialog-field"><span>Font name</span><input ref={bindFontMetadataSource('rename-name')} aria-label="Rename selected bitmap font" maxLength={200} value={renameName} readOnly={Boolean(busy)} onChange={(event) => { if (!ownsFontMetadataSource('rename-name', event.currentTarget)) return; changeSelected(() => setRenameName(event.currentTarget.value)); }} /></label>
             <button type="submit" className="secondary-modal-button" aria-disabled={Boolean(renameError) || Boolean(busy)}>{busy === 'rename' ? 'Renaming…' : 'Apply font name'}</button>
           </form>}
           <p>Deleting this asset does not change text already painted into cels; those pixels are rasterized and have no live font reference.</p>
@@ -393,14 +399,14 @@ export function BitmapFontLibraryDialog({
           {deleteError && <p className="bitmap-font-library-guidance">{deleteError}</p>}
         </section>
 
-        <form className="bitmap-font-create-form" onSubmit={(event) => void create(event)}>
+        <form className="bitmap-font-create-form" ref={bindFontMetadataSource('create-form')} onSubmit={(event) => void create(event)}>
           <div className="bitmap-font-create-heading">
             <strong>Create empty font</strong>
             <small>No bundled glyphs are copied. Map characters with Glyph or Glyph sheet afterward.</small>
           </div>
           <div className="bitmap-font-create-fields">
-            <label className="dialog-field"><span>Font name</span><input aria-label="New bitmap font name" maxLength={200} value={name} readOnly={Boolean(busy)} onChange={(event) => change(() => setName(event.target.value))} /></label>
-            <label className="dialog-field"><span>Line height</span><input aria-label="New bitmap font line height" type="number" min={1} max={128} value={lineHeight} readOnly={Boolean(busy)} onChange={(event) => change(() => setLineHeight(event.target.value))} /></label>
+            <label className="dialog-field"><span>Font name</span><input ref={bindFontMetadataSource('new-name')} aria-label="New bitmap font name" maxLength={200} value={name} readOnly={Boolean(busy)} onChange={(event) => { if (!ownsFontMetadataSource('new-name', event.currentTarget)) return; change(() => setName(event.currentTarget.value)); }} /></label>
+            <label className="dialog-field"><span>Line height</span><input ref={bindFontMetadataSource('new-line-height')} aria-label="New bitmap font line height" type="number" min={1} max={128} value={lineHeight} readOnly={Boolean(busy)} onChange={(event) => { if (!ownsFontMetadataSource('new-line-height', event.currentTarget)) return; change(() => setLineHeight(event.currentTarget.value)); }} /></label>
           </div>
           {createError && <p className="entry-dialog-error" role="alert">{createError}</p>}
           <button type="submit" className="primary-modal-button" aria-disabled={Boolean(createError) || Boolean(busy)}>{busy === 'create' ? 'Creating…' : 'Create empty font'}</button>
