@@ -36,19 +36,25 @@ interface OrderedDitherPhaseInputProps {
 
 /** A text-backed field so blank/sign-only and unfinished multi-digit drafts survive until commit. */
 export function OrderedDitherPhaseInput({ axis, draft, onDraftChange, onCommit, onCancel }: OrderedDitherPhaseInputProps) {
+  const phaseSourceRef = useRef<{ source: HTMLInputElement; lease: object } | undefined>(undefined);
+  const phaseLease = {};
+  const bindPhaseSource = (source: HTMLInputElement | null) => { if (source) phaseSourceRef.current = { source, lease: phaseLease }; else if (phaseSourceRef.current?.lease === phaseLease) phaseSourceRef.current = undefined; };
+  const ownsPhaseSource = (source: HTMLInputElement) => source.isConnected && phaseSourceRef.current?.source === source && phaseSourceRef.current?.lease === phaseLease;
   return (
     <label className="compact-field">
       <span>Phase {axis}</span>
       <input
+        ref={bindPhaseSource}
         aria-label={`Ordered dither matrix-local phase ${axis}`}
         type="text"
         inputMode="numeric"
         pattern="[+-]?[0-9]*"
         value={draft}
         title="Enter a signed whole-cell value; press Enter or leave the field to normalize and apply."
-        onChange={(event) => onDraftChange(event.target.value)}
-        onBlur={onCommit}
+        onChange={(event) => { if (!ownsPhaseSource(event.currentTarget)) return; onDraftChange(event.currentTarget.value); }}
+        onBlur={(event) => { if (!ownsPhaseSource(event.currentTarget)) return; onCommit(); }}
         onKeyDown={(event) => {
+          if (!ownsPhaseSource(event.currentTarget)) return;
           if (event.defaultPrevented || event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
           if (event.key === 'Enter') {
             event.preventDefault(); event.stopPropagation();

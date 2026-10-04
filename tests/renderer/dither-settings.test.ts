@@ -5,6 +5,18 @@ import { describe, expect, it, vi } from 'vitest';
 import type { OrderedDitherPreferences } from '../../src/common/ordered-dither-preferences';
 import { DitherPresetDialog, OrderedDitherPhaseInput } from '../../src/renderer/components/DitherPresetDialog';
 
+vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useRef: (initial: unknown) => ({ current: initial }) }));
+function bindPhaseInput<T>(input: ReactElement<T>): ReactElement<T> {
+  const props = input.props as any;
+  const native = { isConnected: true, value: String(props.value ?? ''), blur: () => undefined as void };
+  props.ref?.(native);
+  return { ...input, props: { ...props,
+    onChange: (event: any) => { native.value = event.currentTarget?.value ?? event.target.value; props.onChange({ ...event, currentTarget: native }); },
+    onBlur: () => props.onBlur({ currentTarget: native }),
+    onKeyDown: (event: any) => { native.blur = () => event.currentTarget.blur(); props.onKeyDown({ ...event, currentTarget: native }); },
+  } } as ReactElement<T>;
+}
+
 const preferences: OrderedDitherPreferences = {
   current: { matrixSize: 8, coverage: 0.375, phaseX: 7, phaseY: 2 },
   presets: [{ id: 'fine-shade', name: 'Fine shade', matrixSize: 8, coverage: 0.375, phaseX: 7, phaseY: 2 }],
@@ -29,9 +41,9 @@ describe('ordered dither settings', () => {
       onBlur(): void;
       onKeyDown(event: { key: string; nativeEvent: { isComposing: boolean }; preventDefault(): void; stopPropagation(): void; currentTarget: { blur(): void } }): void;
     };
-    const input = Children.toArray(field.props.children).find(
+    const input = bindPhaseInput(Children.toArray(field.props.children).find(
       (child) => isValidElement(child) && child.type === 'input',
-    ) as ReactElement<InputProps>;
+    ) as ReactElement<InputProps>);
 
     expect(input.props.type).toBe('text');
     expect(input.props.value).toBe('-13');
@@ -103,7 +115,7 @@ describe('ordered dither settings', () => {
 
 it('keeps handled, composing and modified phase keys with their owner while consuming plain actions', () => {
   const commit = vi.fn(); const cancel = vi.fn(); const field = OrderedDitherPhaseInput({ axis: 'X', draft: '-13', onDraftChange: vi.fn(), onCommit: commit, onCancel: cancel });
-  const input = Children.toArray(field.props.children).find((child) => isValidElement(child) && child.type === 'input') as ReactElement<any>;
+  const input = bindPhaseInput(Children.toArray(field.props.children).find((child) => isValidElement(child) && child.type === 'input') as ReactElement<any>);
   const key = (name: string, flags: Record<string, unknown> = {}) => ({ key: name, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn(), currentTarget: { blur: vi.fn() }, ...flags });
   for (const name of ['Enter', 'Escape']) for (const flags of [{ defaultPrevented: true }, { nativeEvent: { isComposing: true } }, { ctrlKey: true }, { metaKey: true }, { altKey: true }, { shiftKey: true }]) { const event = key(name, flags); input.props.onKeyDown(event); expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.currentTarget.blur).not.toHaveBeenCalled(); expect(cancel).not.toHaveBeenCalled(); }
   const enter = key('Enter'); input.props.onKeyDown(enter); expect(enter.stopPropagation).toHaveBeenCalledOnce(); expect(enter.currentTarget.blur).toHaveBeenCalledOnce(); expect(commit).not.toHaveBeenCalled(); input.props.onBlur(); expect(commit).toHaveBeenCalledOnce();
