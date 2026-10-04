@@ -17,19 +17,23 @@ function callback(name: string, context: Record<string, unknown>) {
   return runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return action; })()`, { ...context });
 }
 function fieldChange(name: string, context: Record<string, unknown>) {
-  let expression = '';
+  let expression = '', refExpression = '';
   const visit = (node: ts.Node) => {
     if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(parsed) === 'input') {
       const attributes = node.attributes.properties.filter(ts.isJsxAttribute);
       if (attributes.some((entry) => entry.name.getText(parsed) === 'value' && ts.isJsxExpression(entry.initializer!) && entry.initializer.expression?.getText(parsed) === `cycleDraft.${name}`)) {
         const change = attributes.find((entry) => entry.name.getText(parsed) === 'onChange')!;
         expression = (change.initializer as ts.JsxExpression).expression!.getText(parsed);
+        const ref = attributes.find((entry) => entry.name.getText(parsed) === 'ref'); if (ref) refExpression = (ref.initializer as ts.JsxExpression).expression!.getText(parsed);
       }
     }
     ts.forEachChild(node, visit);
   };
   visit(panel); if (!expression) throw new Error(`Missing cycle field ${name}`);
-  return runInNewContext(ts.transpileModule(`(${expression})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, { ...context });
+  const native = { isConnected: true, value: '' }, change = runInNewContext(ts.transpileModule(`(${expression})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, { ...context });
+  const register = refExpression && runInNewContext(ts.transpileModule(`(${refExpression})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, { ...context }); if (register) register(native);
+  cycleCleanups.push(() => { native.isConnected = false; if (register) register(null); });
+  return (event: { target: { value: string } }) => { native.value = event.target.value; change({ target: native, currentTarget: native }); };
 }
 const cycleCleanups: (() => void)[] = [];
 afterEach(() => { cycleCleanups.splice(0).forEach(cleanup => cleanup()); });
@@ -38,6 +42,7 @@ function fixture() {
   let resolve!: (value: boolean) => void; let reject!: (error: Error) => void; const pending = new Promise<boolean>((done, fail) => { resolve = done; reject = fail; }); const apply = vi.fn<(...args: unknown[]) => Promise<boolean>>(() => pending);
   const state: Record<string, any> = { snapshot: { activeDocumentId: document.id, activeDocument: document }, pixelIndex: 2, primaryColor: '#123456', selectedTool: 'pencil', apply, notify: vi.fn() }, listeners = new Set<() => void>(), scope = new AbortController(), busy = { current: false };
   const context: Record<string, any> = { document, cycleDraft: draft, cycleDraftRef: { current: draft }, cycleSourceRef: { current: { id: 'opening', original: undefined, paletteEntryIds: document.palette.map((entry) => entry.id), pending: false } }, paletteMountedRef: { current: true }, apply, applyTransaction: apply, setCycleDraft: vi.fn(), setCyclePending: vi.fn(), setCycleActionError: vi.fn(), useEditorStore: { getState: () => state, subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; } }, structuredClone };
+  Object.assign(context, { cycleFieldLease: {}, cycleNameSourceRef: { current: undefined }, cycleFromSourceRef: { current: undefined }, cycleToSourceRef: { current: undefined }, cycleDirectionSourceRef: { current: undefined }, cycleStepSourceRef: { current: undefined } });
   Object.assign(context, { paletteActionPendingRef: busy, setPaletteActionPending: vi.fn((value: boolean) => { busy.current = value; }), paletteDocumentRef: { current: document }, paletteAwaitingRevisionRef: { current: undefined }, paletteSelectionScopeRef: { current: scope }, index: 2, storedIndex: 2, setColor: vi.fn(), paletteColorWithRgb, applyPaletteSelectionEdit });
   context.applyPaletteSelection = callback('applyPaletteSelection', context);
   const retire = () => { context.paletteMountedRef.current = false; scope.abort(); }; cycleCleanups.push(() => { retire(); resolve(false); });
