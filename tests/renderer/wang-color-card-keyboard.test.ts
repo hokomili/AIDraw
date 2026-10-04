@@ -9,7 +9,7 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
 }));
 afterEach(() => { hooks.values.forEach(value => value?.cleanup?.()); hooks.values = []; hooks.cursor = 0; hooks.effects = []; });
 const elements = (value: any): ReactElement<any>[] => Array.isArray(value) ? value.flatMap(elements) : value?.props ? [value, ...elements(value.props.children)] : [];
-const ids = [7, 12, 254, 3, 99], guide = 'Browse colors focuses the first card. Up/Down and Home/End browse cards; Tab reaches their controls.';
+const ids = [7, 12, 254, 3, 99], guide = 'Browse colors focuses the first card. Up/Down and Home/End browse cards; type a color name to find it. Tab reaches their controls.';
 function fixture(count = 5, pending = false) {
   const callbacks = { onRename: vi.fn(() => true), onChangeType: vi.fn(), onChangeColor: vi.fn(() => true), onDeleteColor: vi.fn() };
   const props: Parameters<typeof WangTerrainSetEditor>[0] = { set: { id: 'land', name: 'Long named land terrain', type: 'mixed', colors: ids.slice(0, count).map(id => ({ id, name: `Color ${id}`, color: '#12345680', tileId: 0, probability: 1 })), tiles: [] }, pending, children: 'Signature remains adjacent', ...callbacks };

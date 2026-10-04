@@ -1,5 +1,7 @@
 # AIDraw
 
+On a focused Wang color card, type a color name to move focus. Repeat a letter to cycle matching names; Tab reaches the color’s controls.
+
 Browse shapes focuses the first collision card. Up/Down and Home/End browse cards; Tab reaches selection, geometry, and Delete controls.
 
 Browse colors focuses the first Wang color card. Up/Down and Home/End browse cards; Tab reaches their color, name, probability, and Delete controls.

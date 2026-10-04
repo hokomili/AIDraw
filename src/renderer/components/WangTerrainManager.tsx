@@ -118,11 +118,13 @@ export function WangTerrainSetEditor({
 }: WangTerrainSetEditorProps) {
   const colorList = useRef<HTMLDivElement>(null);
   const browseButton = useRef<HTMLButtonElement>(null);
+  const colorSearch = useRef<MenuTypeaheadState>({ query: "", at: 0 });
   const colorOwner = useRef<{ set: WangSet; onRename: WangTerrainSetEditorProps['onRename']; onChangeType: WangTerrainSetEditorProps['onChangeType']; onChangeColor: WangTerrainSetEditorProps['onChangeColor']; onDeleteColor: WangTerrainSetEditorProps['onDeleteColor'] } | undefined>(undefined);
   useLayoutEffect(() => {
     const owner = { set, onRename, onChangeType, onChangeColor, onDeleteColor };
     colorOwner.current = owner;
-    return () => { if (colorOwner.current === owner) colorOwner.current = undefined; };
+    colorSearch.current = { query: "", at: 0 };
+    return () => { if (colorOwner.current === owner) { colorOwner.current = undefined; colorSearch.current = { query: "", at: 0 }; } };
   }, [set, onRename, onChangeType, onChangeColor, onDeleteColor]);
   const colorsAreCurrent = () => colorOwner.current?.set === set && colorOwner.current.onRename === onRename
     && colorOwner.current.onChangeType === onChangeType && colorOwner.current.onChangeColor === onChangeColor && colorOwner.current.onDeleteColor === onDeleteColor;
@@ -132,20 +134,23 @@ export function WangTerrainSetEditor({
       || !list?.isConnected || list.ownerDocument !== dom || list.closest('[hidden]') || set.colors.length === 0) return;
     const cards = list.querySelectorAll<HTMLFieldSetElement>('.wang-color-card'), target = cards[0];
     if (cards.length !== set.colors.length || !target?.isConnected || target.disabled || target.ownerDocument !== dom || target.dataset.wangColorId !== String(set.colors[0].id)) return;
+    colorSearch.current = { query: "", at: 0 };
     target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
   const navigateColor = (event: KeyboardEvent<HTMLFieldSetElement>, index: number) => {
     const source = event.currentTarget, list = colorList.current, dom = source.ownerDocument;
     if (!colorsAreCurrent() || !source.isConnected || source.disabled || event.target !== source || !dom.hasFocus() || dom.activeElement !== source
-      || !list?.isConnected || list.ownerDocument !== dom || list.closest('[hidden]') || event.defaultPrevented || event.nativeEvent.isComposing || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+      || !list?.isConnected || list.ownerDocument !== dom || list.closest('[hidden]') || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
     const cards = list.querySelectorAll<HTMLFieldSetElement>('.wang-color-card');
     if (index < 0 || index >= set.colors.length || cards.length !== set.colors.length || cards[index] !== source || source.dataset.wangColorId !== String(set.colors[index].id)) return;
-    const next = menuFocusIndex(event.key, index, cards.length);
-    if (next === undefined) return;
-    const target = cards[next];
-    if (!target?.isConnected || target.disabled || target.ownerDocument !== dom || target.dataset.wangColorId !== String(set.colors[next].id)) return;
+    const match = menuTypeahead(event.key, index, set.colors.map(color => color.name), colorSearch.current, event.timeStamp);
+    const next = match ? match.index : event.shiftKey ? undefined : menuFocusIndex(event.key, index, cards.length);
+    if (!match && next === undefined) { colorSearch.current = { query: "", at: 0 }; return; }
+    const target = next === undefined ? undefined : cards[next];
+    if (next !== undefined && (!target?.isConnected || target.disabled || target.ownerDocument !== dom || target.dataset.wangColorId !== String(set.colors[next].id))) return;
+    colorSearch.current = match?.state ?? { query: "", at: 0 };
     event.preventDefault(); event.stopPropagation();
-    if (next !== index) { target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    if (target && next !== index) { target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   };
   const typeLabel = wangSetTypeLabel(set.type);
   return (
@@ -183,8 +188,8 @@ export function WangTerrainSetEditor({
         </label>
       </div>
       <div className="wang-color-heading"><strong>Wang colors</strong><button ref={browseButton} type="button" className="wang-color-browse" aria-label="Browse Wang colors" aria-disabled={set.colors.length === 0 || undefined} onClick={browseColors}>Browse colors</button></div>
-      <p className="wang-color-keyboard-note">Browse colors focuses the first card. Up/Down and Home/End browse cards; Tab reaches their controls.</p>
-      <div className="wang-color-list" role="group" aria-label={`Colors in Wang set ${set.name}, ID ${set.id}`} ref={colorList} aria-description="Browse colors focuses the first card. Up/Down and Home/End browse cards; Tab reaches their controls.">
+      <p className="wang-color-keyboard-note">Browse colors focuses the first card. Up/Down and Home/End browse cards; type a color name to find it. Tab reaches their controls.</p>
+      <div className="wang-color-list" role="group" aria-label={`Colors in Wang set ${set.name}, ID ${set.id}`} ref={colorList} aria-description="Browse colors focuses the first card. Up/Down and Home/End browse cards; type a color name to find it. Tab reaches their controls." onBlur={(event) => { if (colorsAreCurrent() && event.currentTarget === colorList.current && event.currentTarget.isConnected && !event.currentTarget.contains(event.relatedTarget)) colorSearch.current = { query: "", at: 0 }; }}>
         {set.colors.map((color, colorIndex) => {
           let colorInput: HTMLInputElement | null = null;
           return <fieldset className="wang-color-card" key={color.id} tabIndex={-1} data-wang-color-id={String(color.id)} onKeyDown={(event) => navigateColor(event, colorIndex)}>
