@@ -12,7 +12,9 @@ vi.mock('react', async (original) => ({
   useState: (initial: unknown) => { const index = hooks.cursor++; if (!(index in hooks.values)) hooks.values[index] = typeof initial === 'function' ? initial() : initial; return [hooks.values[index], (value: any) => { hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value; }]; },
   useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
 }));
-afterEach(() => { hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; });
+const nativeInputSources: { isConnected: boolean; value: string }[] = [];
+const nativeInputDisposals: ((source: unknown) => void)[] = [];
+afterEach(() => { nativeInputDisposals.splice(0).forEach((dispose) => dispose(null)); nativeInputSources.forEach((source) => { source.isConnected = false; }); nativeInputSources.length = 0; hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; });
 function fixture() {
   const sprite = createPixelSprite('Walk', 2, 2); const frame = sprite.frames[sprite.frameIds[0]];
   for (let i = 1; i < 4; i++) { const id = `frame-${i}`; sprite.frameIds.push(id); sprite.frames[id] = { ...frame, id, durationMs: 100 + i * 50 }; }
@@ -23,8 +25,14 @@ function render(props: Parameters<typeof SpriteFrameRangeTimingDialog>[0]) {
   const visit = (value: any) => { if (Array.isArray(value)) value.forEach(visit); else if (value?.props) { elements.push(value); visit(value.props.children); } };
   visit(SpriteFrameRangeTimingDialog(props));
   const inputs = elements.filter((entry) => entry.type === 'input').map((entry) => entry.props);
+  nativeInputDisposals.splice(0).forEach((dispose) => dispose(null));
+  const nativeInputs = inputs.map((input, index) => {
+    const source = nativeInputSources[index] ??= { isConnected: true, value: String(input.value) };
+    if (typeof input.ref === 'function') { input.ref(source); nativeInputDisposals.push(input.ref); }
+    return { ...input, onChange: (event: { target: { value: string } }) => { source.value = event.target.value; input.onChange({ target: source, currentTarget: source }); } };
+  });
   const buttons = elements.filter((entry) => entry.type === 'button').map((entry) => entry.props);
-  return { surface: elements[0].props, from: inputs[0], to: inputs[1], duration: inputs[2], all: buttons[0], cancel: buttons[1], save: buttons[2], form: elements.find((entry) => entry.type === 'form')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children, preview: elements.find((entry) => entry.props.className === 'entry-dialog-preview tag-range-preview')!.props.children };
+  return { surface: elements[0].props, from: nativeInputs[0], to: nativeInputs[1], duration: nativeInputs[2], all: buttons[0], cancel: buttons[1], save: buttons[2], form: elements.find((entry) => entry.type === 'form')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children, preview: elements.find((entry) => entry.props.className === 'entry-dialog-preview tag-range-preview')!.props.children };
 }
 const event = () => ({ preventDefault: vi.fn() });
 const change = (value: string) => ({ target: { value } });

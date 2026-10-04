@@ -1,5 +1,11 @@
 # Changelog
 
+## Frame range timing native input source ownership
+
+Frame range timing First, Last and Duration fields now accept changes only from connected native inputs registered to the current render, and read currentTarget values. Ref disposal, replacement and props refresh retire the old handler. Numeric validation, pending/settled/active refusal, All frames, preview, confirmation, close behavior and duration autofocus remain intact.
+
+All 30 focused source cases pass (27 new), plus one documentation truth case. The genuine predecessor has six passed controls and 24 field/value ownership failures; seven unrelated dialog rows remain skipped. The actual dialog and pointer-draft hook execute with controlled hooks/refs and an onSubmit adapter through the unchanged compact timing planner and real reducer/inverse. Current/refreshed edits retain other raw fields, names, tags, linked/nonempty indexed cels and palette overrides; exact duration/cel Undo/Redo passes. Incomplete text remains without canonical writes. Three native-route preparations preserve all 160 assertions across three complete prior fixtures. Four runtime transforms, 23 frozen inputs, ten parent snapshots and one absent-parent fixture remain bound, with zero corrections, requalification or synthetic unions. Selected membership grows 331 to 336 before docs. Before/final root types, scoped lint, 773 journal links, portability and full pre-commit receipt checks pass. Controlled source evidence establishes no private PixelCanvas admission/follow-up, mounted/native input/focus, durable persistence or release acceptance. See [checkpoint evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#frame-range-field-source).
+
 ## Frame properties native input source ownership
 
 Frame name and duration controls now accept changes only from connected native inputs registered to the current render, and read currentTarget values. Ref disposal, replacement and props refresh retire the old handler. Existing draft validation, pending/settled/active refusal, confirmation, close behavior and duration autofocus remain intact.
