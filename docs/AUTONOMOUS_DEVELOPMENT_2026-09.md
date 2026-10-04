@@ -3349,6 +3349,12 @@ Root baseline/final types, scoped lint, one distinct current documentation truth
 
 Evidence: `test-results/autonomous-development-20260930/tile-transform-keyboard-{before,focused,inputs,parents,fixture-transforms,runtime-transforms,type-originals,type-failure,type-transforms,assertion-audit,selected-membership,doc-transforms,doc-truth,journal-links,focused-status}.json`, 59 original copies, phase logs and checked assertion/membership/journal/receipt helpers. Full receipt validation precedes staging; finalization binds committed selected inputs and the clean checkout. This ordinary keyboard checkpoint stays local under manager frequency policy. October 2 continuation, P1/out/protected evidence, deferred native acceptance and external Git/release boundaries remain unchanged.
 
+## Tile transform tracker status
+
+The preceding tile-transform keyboard paragraph incorrectly grouped UX-08 and MAP-12 as Working. The unchanged tracker rows already record UX-08 as Partial and MAP-12 as Working. One sentence now names those exact statuses separately; no feature status, source, fixture, qualification or acceptance claim changes. The original committed paragraph and both exact document snapshots remain preserved. The complete previous keyboard receipt remains immutable evidence for its own scope, including 122 source cases, its failed/corrected typecheck phases and native limitations.
+
+This documentation-only follow-up retains all 425 selected contract inputs, preserves every other tracker byte and the journal continuation tail, and runs only the existing current-documentation truth case plus literal status, links, portability and whitespace/receipt checks. No source/type/lint behavior campaign repeats. Native/assistive/pre-RC acceptance remains deferred. Detailed bindings stay in `test-results/autonomous-development-20260930/tile-transform-tracker-status-{inputs,parents,doc-transforms,selected-membership,doc-truth,journal-links,focused-status}.json` and its checked helpers. Work continues under October 2 authority and the manager frequency policy.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.
