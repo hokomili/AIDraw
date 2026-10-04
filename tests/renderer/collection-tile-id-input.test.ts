@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { cloneElement, type ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CollectionTileIdInput } from '../../src/renderer/components/CollectionTileIdInput';
 
@@ -11,14 +11,23 @@ vi.mock('react', async (original) => ({
   useCallback: (callback: unknown) => callback,
   useLayoutEffect: (setup: () => (() => void) | undefined, deps: unknown[]) => { const index = hooks.cursor++; const previous = hooks.values[index]; if (previous?.deps.length === deps.length && previous.deps.every((value: unknown, i: number) => Object.is(value, deps[i]))) return; previous?.cleanup?.(); const cleanup = setup(); hooks.values[index] = { deps: [...deps], cleanup }; if (cleanup) hooks.cleanups.push(cleanup); },
 }));
-afterEach(() => { hooks.cleanups.forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.cleanups = []; hooks.updates = 0; });
+const nativeInputCleanups: (() => void)[] = [];
+afterEach(() => { nativeInputCleanups.splice(0).forEach(cleanup => cleanup()); hooks.cleanups.forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.cleanups = []; hooks.updates = 0; });
 function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)) return value.flatMap(descendants); return value?.props ? [value, ...descendants(value.props.children)] : []; }
 function key(name: string, flags = {}) { return { key: name, defaultPrevented: false, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...flags }; }
 async function settle() { for (let i = 0; i < 6; i++) await Promise.resolve(); }
 function fixture() {
   let resolve!: (result: boolean) => void;
   const props = { value: 0, availableTileIds: Array.from({ length: 100 }, (_, index) => index * 3), disabled: false, pending: false, 'aria-label': 'Exact tile ID', onCommit: vi.fn(() => new Promise<boolean>((yes) => { resolve = yes; })) };
-  const render = () => { hooks.cursor = 0; const elements = descendants(CollectionTileIdInput(props)); return { control: elements.find((entry) => entry.type === 'input' || entry.type === 'select')!, error: elements.find((entry) => entry.props.role === 'alert')?.props.children }; };
+  let physical = { isConnected: true, value: '' }, kind: unknown, dispose: ((source: typeof physical | null) => void) | undefined;
+  const render = () => {
+    dispose?.(null); dispose = undefined; hooks.cursor = 0; const elements = descendants(CollectionTileIdInput(props)), actual = elements.find((entry) => entry.type === 'input' || entry.type === 'select')!;
+    if (kind !== undefined && kind !== actual.type) { physical.isConnected = false; physical = { isConnected: true, value: '' }; } kind = actual.type;
+    const captured = physical, change = actual.props.onChange; if (typeof actual.props.ref === 'function') { dispose = actual.props.ref; actual.props.ref(captured); }
+    const release = dispose; nativeInputCleanups.push(() => { captured.isConnected = false; release?.(null); });
+    const control = cloneElement(actual, { onChange: (event: any) => { captured.value = event.currentTarget.value; change({ ...event, target: captured, currentTarget: captured }); } });
+    return { control, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
+  };
   const change = (value: string) => { render().control.props.onChange({ currentTarget: { value } }); return render().control.props; };
   return { props, render, change, resolve: (value: boolean) => resolve(value) };
 }

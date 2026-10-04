@@ -1,5 +1,11 @@
 # AIDraw testing workflow
 
+## Collection tile-ID native value ownership
+
+Collection tile-ID dropdown and numeric value edits require their own connected native control registered to the current render. An actual useRef holder and per-render ownership refuse detached/unregistered, replaced, refreshed or disposed value callbacks. Existing confirmed raw drafts, sparse-ID normalization and initiating callback, mode identity and pending activation guards, focus/blur/keyboard routes and native choices/labels remain unchanged.
+
+All 18 focused source cases pass (15 new), plus one documentation truth case. The genuine predecessor has eight passed controls and ten ownership failures; 39 unrelated old rows stay skipped. Actual exported component and confirmed/pointer-draft hooks execute with controlled React hooks/refs. Current/refreshed edits retain exact currentTarget payload and raw numeric confirmation even after older ref cleanup; minus text stays without a commit. Existing controls retain sparse confirmation/refusal/overlap, original callback across a collection shrink and pending dropdown keyboard access. Three native-route preparations preserve all 192 assertions across three complete prior fixtures. Five runtime transforms, 24 frozen inputs, nine parent snapshots and one absent-parent fixture remain bound, with zero corrections, requalification or synthetic unions. Selected membership grows 341 to 343 before docs. Before/after root types, scoped lint, 781 journal references, portability and full pre-commit receipt checks pass. This establishes modeled field/draft/callback evidence; full parent admission/canonical edits, mounted/native delivery, persistence and release acceptance remain deferred. See [checkpoint evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-tile-field-source).
+
 ## Palette cycle native input source ownership
 
 Palette cycle Name, First index, Last index, Direction and Step fields accept changes only from their own connected native source registered to the current render. Stable useRef holders and per-render ownership refuse detached/unregistered, replaced, refreshed, disposed or other-field callbacks, and handlers read currentTarget. Existing raw drafts, cycle validation, pending/source admission, Save/Cancel, direction options and native field bounds stay unchanged.

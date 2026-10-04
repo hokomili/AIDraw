@@ -30,16 +30,18 @@ export function CollectionTileIdInput({ value, availableTileIds, disabled = fals
   }, [identity, pending]);
   const ownsControl = () => liveControl.current?.identity === identity;
   const blocksActivation = () => ownsControl() && liveControl.current?.pending;
-  if (select) return <select {...labels} disabled={disabled} aria-disabled={pending || disabled} aria-busy={pending} value={value}
+  const controlSourceRef = useRef<{ source: HTMLInputElement | HTMLSelectElement; lease: object } | undefined>(undefined);
+  const fieldLease = {};
+  if (select) return <select {...labels} ref={(source) => { if (source) controlSourceRef.current = { source, lease: fieldLease }; else if (controlSourceRef.current?.lease === fieldLease) controlSourceRef.current = undefined; }} disabled={disabled} aria-disabled={pending || disabled} aria-busy={pending} value={value}
     onPointerDown={(event) => { if (blocksActivation()) event.preventDefault(); }}
     onKeyDown={(event) => { if (blocksActivation() && event.key !== 'Tab') event.preventDefault(); }}
-    onChange={(event) => { if (ownsControl() && field.canEdit()) void onCommit(Number(event.currentTarget.value)); }}>
+    onChange={(event) => { if (!event.currentTarget.isConnected || controlSourceRef.current?.source !== event.currentTarget || controlSourceRef.current?.lease !== fieldLease) return; if (ownsControl() && field.canEdit()) void onCommit(Number(event.currentTarget.value)); }}>
     {availableTileIds.map((tileId) => <option key={tileId} value={tileId}>{tileId}</option>)}
   </select>;
-  return <><input {...labels} type="text" inputMode="numeric" maxLength={20} disabled={disabled} {...field.input}
+  return <><input {...labels} type="text" inputMode="numeric" maxLength={20} disabled={disabled} {...field.input} ref={(source) => { if (source) controlSourceRef.current = { source, lease: fieldLease }; else if (controlSourceRef.current?.lease === fieldLease) controlSourceRef.current = undefined; }}
     readOnly={pending || field.input.readOnly} aria-busy={pending || field.input['aria-busy']}
     onFocus={() => { if (ownsControl() && field.canEdit()) setKeepNumeric(true); }}
-    onChange={(event) => { if (ownsControl() && field.canEdit()) { setKeepNumeric(true); field.input.onChange(event); } }}
+    onChange={(event) => { if (!event.currentTarget.isConnected || controlSourceRef.current?.source !== event.currentTarget || controlSourceRef.current?.lease !== fieldLease) return; if (ownsControl() && field.canEdit()) { setKeepNumeric(true); field.input.onChange(event); } }}
     onBlur={() => { if (ownsControl()) field.input.onBlur(); }}
     onKeyDown={(event) => { if (ownsControl()) field.input.onKeyDown(event); }}
   /><small>Enter an existing tile ID; gaps are unavailable.</small>{field.error && <small role="alert">{field.error}</small>}</>;
