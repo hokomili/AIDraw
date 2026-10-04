@@ -24,6 +24,8 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
   const cells = useRef(new Map<string, HTMLButtonElement>());
   const frameHeaders = useRef(new Map<string, HTMLButtonElement>());
   const layerHeaders = useRef(new Map<string, HTMLButtonElement>());
+  const refLeases = useRef({ cells: new Map<string, object>(), frameHeaders: new Map<string, object>(), layerHeaders: new Map<string, object>() });
+  const refLease = {};
   const focusedButton = useRef<HTMLButtonElement | null>(null);
   const pendingFocus = useRef<{ key: string; source: HTMLButtonElement; sprite: PixelSprite } | undefined>(undefined);
   const active = useRef(true);
@@ -164,17 +166,17 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
     <div className="cel-exposure-grid" role="grid" aria-label="Layer and frame cel exposures" aria-describedby={helpId} aria-rowcount={layers.length + 1} aria-colcount={sprite.frameIds.length + 1}>
       <div className="cel-exposure-row cel-exposure-head" role="row" aria-rowindex={1} style={gridStyle}>
         <span role="columnheader" aria-colindex={1}>Layer / frame</span>
-        {frames.map((frameId) => <button key={frameId} role="columnheader" aria-colindex={sprite.frameIds.indexOf(frameId) + 2} tabIndex={-1} {...focusHandlers} ref={(node) => { if (node) frameHeaders.current.set(frameId, node); else frameHeaders.current.delete(frameId); }} className={frameId === activeFrameId ? 'is-active' : ''} onClick={(event) => resolvedLayerId && select(event, frameId, resolvedLayerId, 'frame')} onKeyDown={(event) => entryLayerId && navigate(event, frameId, entryLayerId, 'frame')} aria-label={`Select frame ${sprite.frameIds.indexOf(frameId) + 1}`}>{sprite.frameIds.indexOf(frameId) + 1}</button>)}
+        {frames.map((frameId) => <button key={frameId} role="columnheader" aria-colindex={sprite.frameIds.indexOf(frameId) + 2} tabIndex={-1} {...focusHandlers} ref={(node) => { if (node) { refLeases.current.frameHeaders.set(frameId, refLease); frameHeaders.current.set(frameId, node); } else if (refLeases.current.frameHeaders.get(frameId) === refLease) { refLeases.current.frameHeaders.delete(frameId); frameHeaders.current.delete(frameId); } }} className={frameId === activeFrameId ? 'is-active' : ''} onClick={(event) => resolvedLayerId && select(event, frameId, resolvedLayerId, 'frame')} onKeyDown={(event) => entryLayerId && navigate(event, frameId, entryLayerId, 'frame')} aria-label={`Select frame ${sprite.frameIds.indexOf(frameId) + 1}`}>{sprite.frameIds.indexOf(frameId) + 1}</button>)}
       </div>
       {shownLayers.map((layer, index) => <div className="cel-exposure-row" role="row" aria-rowindex={layerStart + index + 2} style={gridStyle} key={layer.id}>
-        <button role="rowheader" aria-colindex={1} tabIndex={-1} {...focusHandlers} ref={(node) => { if (node) layerHeaders.current.set(layer.id, node); else layerHeaders.current.delete(layer.id); }} className={layer.id === resolvedLayerId ? 'is-active' : ''} onClick={(event) => select(event, activeFrameId, layer.id, 'layer')} onKeyDown={(event) => entryFrameId && navigate(event, entryFrameId, layer.id, 'layer')} title={layer.name}><span>{layer.name}</span>{layer.locked ? <small>locked</small> : !layer.visible ? <small>hidden</small> : null}</button>
+        <button role="rowheader" aria-colindex={1} tabIndex={-1} {...focusHandlers} ref={(node) => { if (node) { refLeases.current.layerHeaders.set(layer.id, refLease); layerHeaders.current.set(layer.id, node); } else if (refLeases.current.layerHeaders.get(layer.id) === refLease) { refLeases.current.layerHeaders.delete(layer.id); layerHeaders.current.delete(layer.id); } }} className={layer.id === resolvedLayerId ? 'is-active' : ''} onClick={(event) => select(event, activeFrameId, layer.id, 'layer')} onKeyDown={(event) => entryFrameId && navigate(event, entryFrameId, layer.id, 'layer')} title={layer.name}><span>{layer.name}</span>{layer.locked ? <small>locked</small> : !layer.visible ? <small>hidden</small> : null}</button>
         {frames.map((frameId) => {
           const raw = pixelRawCelForFrame(sprite, layer.id, frameId);
           const status = raw?.linkedToCelId ? 'linked' : raw && Object.keys(raw.chunks).length ? 'painted' : raw ? 'blank' : 'missing';
           const selected = layer.id === resolvedLayerId && frameId === activeFrameId;
           return <button role="gridcell" aria-colindex={sprite.frameIds.indexOf(frameId) + 2} aria-selected={selected} aria-label={`${layer.name}, frame ${sprite.frameIds.indexOf(frameId) + 1}: ${status}`} title={`${layer.name} · frame ${sprite.frameIds.indexOf(frameId) + 1} · ${status}`} className={`${selected ? 'is-active ' : ''}is-${status}`} key={frameId}
             tabIndex={frameId === entryFrameId && layer.id === entryLayerId ? 0 : -1}
-            ref={(node) => { const key = cellKey(frameId, layer.id); if (node) cells.current.set(key, node); else cells.current.delete(key); }}
+            ref={(node) => { const key = cellKey(frameId, layer.id); if (node) { refLeases.current.cells.set(key, refLease); cells.current.set(key, node); } else if (refLeases.current.cells.get(key) === refLease) { refLeases.current.cells.delete(key); cells.current.delete(key); } }}
             {...focusHandlers}
             onKeyDown={(event) => navigate(event, frameId, layer.id, 'cell')}
             onClick={(event) => select(event, frameId, layer.id, 'cell')}>{status === 'linked' ? '↗' : status === 'painted' ? '●' : status === 'blank' ? '○' : '–'}</button>;
