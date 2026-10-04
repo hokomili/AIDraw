@@ -1,5 +1,11 @@
 # Changelog
 
+## Onion-skin native field source ownership
+
+Onion-skin count, tint and opacity fields now accept only connected inputs registered to the current render. A stable ref binds each native field to its input and render identity; old callbacks and old ref cleanup cannot take ownership of refreshed controls. Values come from currentTarget. Existing panel close, Escape, Reset, latest independent preferences and global local-settings behavior remain intact.
+
+All 50 focused source cases pass in a fresh corrected run (36 new), plus one documentation truth case. Corrected predecessor qualification combines 36 rechecked new cases with 14 retained prior controls: 30 source failures and 20 passed controls. This before union is explicit, not a fresh 50-case report. Real preference-store/parser calls and stubbed persistence cover all six fields, retired input sources and current same-node refresh with exact independent preferences. One legacy registration preparation leaves all 26 prior assertions exact. React compiler lint rejected the initial local Map; 34 originals are preserved, two runtime representation changes and three hook-model changes are bound, and all original reports retain their identities. Ten exact runtime transforms, 14 frozen inputs, eight parent snapshots and one absent-parent fixture remain bound. Selected membership grows 308 to 310, derived before docs. Current root types, scoped lint, 749 journal links, portability and full pre-commit receipt checks pass. Controlled hooks/ref timing, source callbacks and persistence stubs establish no mounted/native, durable preference or release acceptance. See [checkpoint evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#onion-field-source).
+
 ## Wang RGB input source ownership
 
 Wang RGB controls now accept only the connected input registered to the current render. Each field is keyed by its set and color IDs, and replacing or clearing its actual callback ref retires the previous handler. Current edits retain the latest color index, alpha byte, no-op behavior, pending refusal and existing callback route.

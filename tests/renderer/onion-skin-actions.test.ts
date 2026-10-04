@@ -45,7 +45,11 @@ function fixture() {
   const context = { onionSettings: settings, onionSkin: settings.enabled, useEditorStore, readPlaying: () => currentVisit ? false : undefined, setOnionSkinPreferences: useEditorStore.getState().setOnionSkinPreferences };
   const view = OnionSkinSettingsPanel({ settings, onChange: evaluate(changeSource, context), onClose: close }); const elements = descendants(view);
   return { close, view, toggle: evaluate(toggleSource, context), retireVisit: () => { currentVisit = false; },
-    input: (label: string, value: string) => elements.find((entry) => entry.props['aria-label'] === label)!.props.onChange({ target: { value } }),
+    input: (label: string, value: string) => {
+      const input = elements.find((entry) => entry.props['aria-label'] === label)!, source = { isConnected: true, value };
+      if (typeof input.props.ref === 'function') input.props.ref(source);
+      input.props.onChange({ target: source, currentTarget: source });
+    },
     reset: () => elements.find((entry) => entry.type === 'button' && !entry.props['aria-label'])!.props.onClick(),
     closePanel: () => elements.find((entry) => entry.props['aria-label'] === 'Close onion skin settings')!.props.onClick(),
   };
