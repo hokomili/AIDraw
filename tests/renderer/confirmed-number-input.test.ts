@@ -29,6 +29,17 @@ function descendants(value: any): ReactElement<any>[] {
 }
 const key = (value: string, overrides: Record<string, unknown> = {}) => ({ key: value, defaultPrevented: false, nativeEvent: { isComposing: false }, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides });
 const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
+const confirmedSources = new Map<string, { isConnected: boolean; value: string }>();
+afterEach(() => { confirmedSources.forEach(source => { source.isConnected = false; }); confirmedSources.clear(); });
+function bindConfirmedInput(props: any) {
+  const label = String(props['aria-label'] ?? 'Confirmed input');
+  const source = confirmedSources.get(label) ?? { isConnected: true, value: String(props.value ?? '') }; confirmedSources.set(label, source);
+  if (typeof props.ref === 'function') props.ref(source); else if (props.ref) props.ref.current = source;
+  const forwarded = { ...props, onChange: (event: any) => { source.value = String(event.currentTarget?.value ?? event.target?.value ?? source.value); props.onChange({ ...event, currentTarget: source }); } };
+  if (props.onBlur) forwarded.onBlur = (event: any = {}) => props.onBlur({ ...event, currentTarget: source });
+  if (props.onKeyDown) forwarded.onKeyDown = (event: any) => props.onKeyDown({ ...event, currentTarget: source });
+  return forwarded;
+}
 function fixture(kind: 'animation' | 'collision-x' | 'collision-y' | 'collision-width' | 'collision-height' | 'wang-probability' = 'animation') {
   let resolve!: (value: boolean) => void; let reject!: (error: Error) => void;
   const onChange = vi.fn(() => new Promise<boolean>((yes, no) => { resolve = yes; reject = no; }));
@@ -42,7 +53,7 @@ function fixture(kind: 'animation' | 'collision-x' | 'collision-y' | 'collision-
     hooks.values = fieldValues;
     const field = descendants(manager).find((entry) => kind === 'animation' ? typeof entry.type === 'function' && entry.props.title === 'Duration (ms)' : entry.props['aria-label'] === (kind === 'wang-probability' ? 'Wang color 7 probability' : `Collision shape 1, ID hit-box, ${kind === 'collision-x' ? 'X' : kind === 'collision-y' ? 'Y' : kind === 'collision-height' ? 'height' : 'width'}`))!;
     hooks.cursor = 0; const tree = typeof field.type === 'function' ? (field.type as (props: any) => ReactElement<any>)(field.props) : field; const elements = descendants(tree);
-    return { input: elements.find((entry) => entry.type === 'input')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
+    return { input: bindConfirmedInput(elements.find((entry) => entry.type === 'input')!.props), error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
   };
   return { onChange, render, resolve: (value: boolean) => resolve(value), reject: () => reject(new Error('Reply lost')) };
 }

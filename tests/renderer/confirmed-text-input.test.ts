@@ -27,6 +27,17 @@ function descendants(value: any): ReactElement<any>[] {
 }
 const key = (value: string, overrides: Record<string, unknown> = {}) => ({ key: value, defaultPrevented: false, nativeEvent: { isComposing: false }, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides });
 const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
+const confirmedSources = new Map<string, { isConnected: boolean; value: string }>();
+afterEach(() => { confirmedSources.forEach(source => { source.isConnected = false; }); confirmedSources.clear(); });
+function bindConfirmedInput(props: any) {
+  const label = String(props['aria-label'] ?? 'Confirmed input');
+  const source = confirmedSources.get(label) ?? { isConnected: true, value: String(props.value ?? '') }; confirmedSources.set(label, source);
+  if (typeof props.ref === 'function') props.ref(source); else if (props.ref) props.ref.current = source;
+  const forwarded = { ...props, onChange: (event: any) => { source.value = String(event.currentTarget?.value ?? event.target?.value ?? source.value); props.onChange({ ...event, currentTarget: source }); } };
+  if (props.onBlur) forwarded.onBlur = (event: any = {}) => props.onBlur({ ...event, currentTarget: source });
+  if (props.onKeyDown) forwarded.onKeyDown = (event: any) => props.onKeyDown({ ...event, currentTarget: source });
+  return forwarded;
+}
 function fixture(kind: 'color' | 'set' = 'color') {
   let resolve!: (value: boolean) => void;
   const commit = vi.fn(() => new Promise<boolean>((yes) => { resolve = yes; }));
@@ -35,7 +46,7 @@ function fixture(kind: 'color' | 'set' = 'color') {
     const field = descendants(manager).find((element) => element.props['aria-label'] === (kind === 'color' ? 'Wang color 7 name' : 'Wang set terrain name'))!;
     hooks.cursor = 0;
     const elements = descendants(typeof field.type === 'function' ? (field.type as (props: any) => ReactElement<any>)(field.props) : field);
-    return { input: elements.find((element) => element.type === 'input')!.props, error: elements.find((element) => element.props.role === 'alert')?.props.children };
+    return { input: bindConfirmedInput(elements.find((element) => element.type === 'input')!.props), error: elements.find((element) => element.props.role === 'alert')?.props.children };
   };
   return { commit, render, resolve: (value: boolean) => resolve(value) };
 }
@@ -99,7 +110,7 @@ describe('confirmed illustration layer names', () => {
     const render = (name: string, replace = original) => {
       const field = layerField(name, replace); hooks.cursor = 0;
       const elements = descendants(typeof field.type === 'function' ? (field.type as (props: any) => ReactElement<any>)(field.props) : field);
-      return { input: elements.find((element) => element.type === 'input')!.props, error: elements.find((element) => element.props.role === 'alert')?.props.children };
+      return { input: bindConfirmedInput(elements.find((element) => element.type === 'input')!.props), error: elements.find((element) => element.props.role === 'alert')?.props.children };
     };
     render('Original').input.onChange?.({ currentTarget: { value: 'Authored' } });
     const changed = render('Concurrent', newer); changed.input.onBlur({ target: { value: 'Authored' } }); await flush();

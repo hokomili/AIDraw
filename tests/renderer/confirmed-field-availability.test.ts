@@ -18,10 +18,21 @@ function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)
 const key = (value: string) => ({ key: value, defaultPrevented: false, nativeEvent: { isComposing: false }, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn() });
 const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
 type Kind = 'number' | 'text' | 'collection-input' | 'collection-select';
+const confirmedSources = new Map<string, { isConnected: boolean; value: string }>();
+afterEach(() => { confirmedSources.forEach(source => { source.isConnected = false; }); confirmedSources.clear(); });
+function bindConfirmedInput(props: any) {
+  const label = String(props['aria-label'] ?? 'Confirmed input');
+  const source = confirmedSources.get(label) ?? { isConnected: true, value: String(props.value ?? '') }; confirmedSources.set(label, source);
+  if (typeof props.ref === 'function') props.ref(source); else if (props.ref) props.ref.current = source;
+  const forwarded = { ...props, onChange: (event: any) => { source.value = String(event.currentTarget?.value ?? event.target?.value ?? source.value); props.onChange({ ...event, currentTarget: source }); } };
+  if (props.onBlur) forwarded.onBlur = (event: any = {}) => props.onBlur({ ...event, currentTarget: source });
+  if (props.onKeyDown) forwarded.onKeyDown = (event: any) => props.onKeyDown({ ...event, currentTarget: source });
+  return forwarded;
+}
 function fixture(kind: Kind) {
   let resolve!: (confirmed: boolean) => void; const onCommit = vi.fn(() => new Promise<boolean>((yes) => { resolve = yes; }));
   const props = { 'aria-label': 'Owned field', value: kind === 'text' ? 'Original' : 0, disabled: false, pending: false, onCommit, maxLength: 80, availableTileIds: Array.from({ length: kind === 'collection-select' ? 4 : 70 }, (_, index) => index) };
-  const render = () => { hooks.cursor = 0; const tree = kind === 'number' ? ConfirmedNumberInput(props as any) : kind === 'text' ? ConfirmedTextInput(props as any) : CollectionTileIdInput(props as any); const elements = descendants(tree); return { control: elements.find((entry) => entry.type === 'input' || entry.type === 'select')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children }; };
+  const render = () => { hooks.cursor = 0; const tree = kind === 'number' ? ConfirmedNumberInput(props as any) : kind === 'text' ? ConfirmedTextInput(props as any) : CollectionTileIdInput(props as any); const elements = descendants(tree); return { control: bindConfirmedInput(elements.find((entry) => entry.type === 'input' || entry.type === 'select')!.props), error: elements.find((entry) => entry.props.role === 'alert')?.props.children }; };
   return { props, render, onCommit, resolve: (confirmed: boolean) => resolve(confirmed) };
 }
 
