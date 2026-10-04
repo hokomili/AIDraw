@@ -5,6 +5,7 @@ import {
   type PixelTilemap,
   type PixelTileset,
 } from '@aidraw/core';
+import { useRef } from 'react';
 import { imageCollectionAuthoringTileIds } from '../../common/map-tile-authoring';
 import { CollectionTileChoice } from './CollectionTileChoice';
 
@@ -29,6 +30,13 @@ export function CurrentMapTileControl({
   onTileIdDraftChange,
   tilesetRef,
 }: CurrentMapTileControlProps) {
+  const tilesetFieldSourceRef = useRef<{ source: HTMLSelectElement; lease: object } | undefined>(undefined);
+  const tileIdFieldSourceRef = useRef<{ source: HTMLInputElement; lease: object } | undefined>(undefined);
+  const fieldLease = {};
+  const bindTilesetSource = (source: HTMLSelectElement | null) => {
+    if (source) { tilesetFieldSourceRef.current = { source, lease: fieldLease }; tilesetRef?.(source); }
+    else if (tilesetFieldSourceRef.current?.lease === fieldLease) { tilesetFieldSourceRef.current = undefined; tilesetRef?.(null); }
+  };
   const tileset = tilesets.find((entry) => entry.id === tilesetId);
   const collectionIds = tileset && isImageCollectionTileset(tileset)
     ? imageCollectionAuthoringTileIds(tileset)
@@ -55,11 +63,11 @@ export function CurrentMapTileControl({
 
   return <div className="current-map-tile-control" key={JSON.stringify([document.id, map.id])} role="group" aria-label="Current map tile">
     <select
-      ref={tilesetRef}
+      ref={bindTilesetSource}
       aria-label="Current tile tileset"
       aria-describedby="current-map-tile-summary"
       value={tileset?.id ?? ''}
-      onChange={(event) => onTilesetChange(event.target.value)}
+      onChange={(event) => { if (event.currentTarget.isConnected && tilesetFieldSourceRef.current?.source === event.currentTarget && tilesetFieldSourceRef.current?.lease === fieldLease) onTilesetChange(event.currentTarget.value); }}
       title="Exact attached tileset used by ordinary tile painting and the built-in Current tile stamp"
     >
       <option value="" disabled>Attached tileset</option>
@@ -92,7 +100,8 @@ export function CurrentMapTileControl({
             max={Math.max(0, tileset ? tilesetLocalIdSpan(tileset) - 1 : 0)}
             step={1}
             value={tileIdDraft}
-            onChange={(event) => onTileIdDraftChange(event.target.value)}
+            ref={(source) => { if (source) tileIdFieldSourceRef.current = { source, lease: fieldLease }; else if (tileIdFieldSourceRef.current?.lease === fieldLease) tileIdFieldSourceRef.current = undefined; }}
+            onChange={(event) => { if (event.currentTarget.isConnected && tileIdFieldSourceRef.current?.source === event.currentTarget && tileIdFieldSourceRef.current?.lease === fieldLease) onTileIdDraftChange(event.currentTarget.value); }}
           />}
     </label>
     <small id="current-map-tile-summary" aria-live="polite">{map.name}: {summary}</small>

@@ -153,6 +153,9 @@ describe('Current map tile control', () => {
 it('forwards the current native tileset reference without selecting or authoring', () => {
   const f = fixture(), tilesetRef = vi.fn(), onTilesetChange = vi.fn(), onTileIdDraftChange = vi.fn();
   const props = { document: f.document, map: f.map, tilesets: [f.atlas], tilesetId: f.atlas.id, tileIdDraft: '0', onTilesetChange, onTileIdDraftChange, tilesetRef };
-  const root = CurrentMapTileControl(props), select = root.props.children[0], source = {} as HTMLSelectElement; select.props.ref?.(source); select.props.ref?.(null);
+  let select: any;
+  function Probe() { const root = CurrentMapTileControl(props); select = root.props.children[0]; return root; }
+  renderToStaticMarkup(createElement(Probe));
+  const source = {} as HTMLSelectElement; select.props.ref?.(source); select.props.ref?.(null);
   expect(tilesetRef.mock.calls).toEqual([[source], [null]]); expect(onTilesetChange).not.toHaveBeenCalled(); expect(onTileIdDraftChange).not.toHaveBeenCalled();
 });
