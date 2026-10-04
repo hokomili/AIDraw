@@ -3,6 +3,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { AnimationTagRangeFields } from '../../src/renderer/components/AnimationTagRangeFields';
 import { animationTagRangeView } from '../../src/renderer/animation-tag-range';
 
+vi.mock('react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react')>();
+  return { ...actual, useRef: (initial: unknown) => ({ current: initial }) };
+});
+
 function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)) return value.flatMap(descendants); return value?.props ? [value, ...descendants(value.props.children)] : []; }
 describe('animation-tag range Reset keyboard stop', () => {
   it.each([

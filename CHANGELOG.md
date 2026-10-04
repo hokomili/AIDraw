@@ -1,5 +1,11 @@
 # Changelog
 
+## Animation tag range input source ownership
+
+Animation tag Start and End fields now accept changes only from connected inputs registered to the current render, and read currentTarget values. Busy fields refuse dispatch before the parent route. Incomplete range text, native form submission, Reset, session refusal and compact tag submission remain intact.
+
+All 27 focused source cases pass (24 new), plus one documentation truth case. Genuine original and corrected-fixture predecessors each have nine passed controls and 18 range field/value/busy failures; 21 unrelated rows remain skipped. The actual range component, controlled hook/ref lifecycles, private parent callbacks and real compact transactions cover current/refreshed raw ranges, incomplete-text retention and exact tag Undo/Redo. Four complete prior fixtures retain all 146 assertions; all 19 new assertion expressions also stay exact. Initial lint rejects local mutable registrations, preserving 59 originals before four stable-ref runtime corrections, four legacy hook declarations and three new hook-model preparations. A nonunique preparation anchor preserves 64 helper-phase originals before one exact correction. All 27 affected cases are freshly requalified; no synthetic union is used. Seven total runtime transforms, 31 frozen inputs, eleven parent snapshots and one absent-parent fixture stay bound. Selected membership grows 322 to 325 before docs. Corrected before/final root types, scoped lint, 765 journal links, portability and full pre-commit receipt checks pass. Controlled source evidence establishes no mounted/native input/focus, durable persistence or release acceptance. See [checkpoint evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tag-range-field-source).
+
 ## Animation tag name and direction source ownership
 
 Animation tag name and direction fields now accept only connected inputs registered to the current render, and read the value from their currentTarget. Ref disposal, replacement and same-session refresh retire the old handler. Draft session/busy refusal, range validation, compact submission, the RGB field, name readability and direction options remain intact.

@@ -1,9 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AnimationTagRangeFields } from '../../src/renderer/components/AnimationTagRangeFields';
 import { animationTagRangeView } from '../../src/renderer/animation-tag-range';
+
+vi.mock('react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react')>();
+  return { ...actual, useRef: (initial: unknown) => ({ current: initial }) };
+});
 
 const parsed = ts.createSourceFile('PixelCanvas.tsx', readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const expressions: Record<string, string> = {};

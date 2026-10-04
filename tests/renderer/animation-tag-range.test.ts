@@ -6,6 +6,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { animationTagRangeView, createAnimationTagRangeDraft, resolveAnimationTagRange } from '../../src/renderer/animation-tag-range';
 import { AnimationTagRangeFields } from '../../src/renderer/components/AnimationTagRangeFields';
 
+vi.mock('react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react')>();
+  return { ...actual, useRef: (initial: unknown) => ({ current: initial }) };
+});
+
 const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('PixelCanvas.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const controls: string[] = [];
@@ -68,7 +73,7 @@ describe('animation-tag frame-range fields', () => {
     const value = animationTagRangeView(['a', 'b'], { fromFrameId: 'a', toFrameId: 'b' }, { frameIds: ['a', 'b'], from: '', to: '2' });
     const elements = descendants(AnimationTagRangeFields({ value, count: 2, canReset: true, onChange, onReset }));
     const inputs = elements.filter((entry) => entry.type === 'input'); expect(inputs).toHaveLength(2);
-    inputs[0].props.onChange({ target: { value: '1' } }); inputs[1].props.onChange({ target: { value: '2' } });
+    inputs.forEach((input, index) => { const source = { isConnected: true, value: String(index + 1) }; if (typeof input.props.ref === 'function') input.props.ref(source); input.props.onChange({ target: source, currentTarget: source }); });
     expect(onChange.mock.calls).toEqual([['from', '1'], ['to', '2']]); expect(inputs.every((input) => !input.props.onKeyDown && input.props['aria-invalid'])).toBe(true);
     const reset = elements.find((entry) => entry.type === 'button')!; expect(reset.props.type).toBe('button'); reset.props.onClick(); expect(onReset).toHaveBeenCalledOnce();
     const disabled = descendants(AnimationTagRangeFields({ value, count: 2, busy: true, canReset: true, onChange, onReset })).filter((entry) => ['input', 'button'].includes(entry.type as string));
