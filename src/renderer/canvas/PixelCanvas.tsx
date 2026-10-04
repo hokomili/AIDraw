@@ -383,6 +383,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const framePaletteColorRef = useRef<HTMLInputElement>(null);
   const framePaletteColorFocus = useRetiredInputFocus(JSON.stringify([document.id, sprite?.id]), framePaletteButtonRef);
   const [tagDraftState, setTagDraftState, tagDraftStateRef] = usePointerState<ScopedTagDraft | undefined>(undefined);
+  const tagColorSourceRef = useRef<{ source: HTMLInputElement; lease: object } | undefined>(undefined);
+  const tagColorLease = {};
   const tagSubmissions = useRef(new WeakSet<object>());
   const [selectedTagSelection, setSelectedTagSelection] = useState<ScopedAnimationTagSelection>();
   const setCanvasViewport = useEditorStore((state) => state.setCanvasViewport);
@@ -2876,7 +2878,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
             <label className="dialog-field tag-name-field"><span>Name</span><input autoFocus readOnly={tagDraftState?.busy} maxLength={120} value={tagDraft.name} onChange={(event) => changeTagDraft({ name: event.target.value })} aria-invalid={!tagDraft.name.trim()} /></label>
             <AnimationTagRangeFields value={tagRange!} count={sprite.frameIds.length} busy={tagDraftState?.busy} canReset={Boolean(tagDraftState?.range)} retainReset={Boolean(tagDraftState?.rangeResetUsed)} onChange={changeTagRange} onReset={resetTagRange} />
             <label className="dialog-field"><span>Direction</span><select disabled={tagDraftState?.busy} value={tagDraft.direction} onChange={(event) => changeTagDraft({ direction: event.target.value as TagDraft['direction'] })}><option value="forward">Forward</option><option value="reverse">Reverse</option><option value="ping-pong">Ping-pong</option></select></label>
-            <label className="dialog-field"><span>Label color</span><input disabled={tagDraftState?.busy} type="color" value={tagDraft.color.slice(0, 7)} onChange={(event) => changeTagDraft({ color: colorWithRgb(tagDraft.color, event.target.value) })} /></label>
+            <label className="dialog-field"><span>Label color</span><input ref={(source) => { if (source) tagColorSourceRef.current = { source, lease: tagColorLease }; else if (tagColorSourceRef.current?.lease === tagColorLease) tagColorSourceRef.current = undefined; }} disabled={tagDraftState?.busy} type="color" value={tagDraft.color.slice(0, 7)} onChange={(event) => { if (!event.currentTarget.isConnected || tagColorSourceRef.current?.source !== event.currentTarget || tagColorSourceRef.current?.lease !== tagColorLease) return; changeTagDraft({ color: colorWithRgb(tagDraft.color, event.currentTarget.value) }); }} /></label>
             <div className="entry-dialog-preview tag-range-preview"><strong>Tagged range</strong><span>{tagError ?? `${tagRange!.toIndex - tagRange!.fromIndex + 1} frames · ${tagDraft.direction}`}</span></div>
             {tagError && <p className="entry-dialog-error" role="alert">{tagError}</p>}
           </div>

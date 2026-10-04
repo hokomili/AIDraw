@@ -1,5 +1,11 @@
 # Changelog
 
+## Animation tag RGB input source ownership
+
+Animation tag RGB controls now accept only connected inputs registered to the current render. Ref disposal, replacement and same-session refresh retire the old handler. Current edits retain the stored alpha and the existing draft session, busy refusal, range validation and compact submission route.
+
+All 29 focused source cases pass (22 new), plus one documentation truth case. The genuine predecessor has 14 passed controls and 15 retired-source failures; 35 unrelated cases remain skipped. Actual private native-field, draft and submission expressions execute under controlled source/ref and store models with real compact tag transactions. Current ordinary/refreshed edits preserve alpha, siblings, artwork and palette, with exact tag Undo/Redo. Two native-route preparations preserve all 185 assertions across three complete prior fixtures. Two runtime transforms, 25 frozen inputs, nine parent snapshots and one absent-parent fixture remain bound, with zero corrections or synthetic unions. Selected membership grows 313 to 319, derived before docs. Before/final root types, scoped lint, 757 journal links, portability and full pre-commit receipt checks pass. These controlled private projections establish no full mounted PixelCanvas, native chooser timing, persistence or release acceptance. See [checkpoint evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tag-rgb-source).
+
 ## Symmetry field and key source ownership
 
 Symmetry mode and axis fields now accept only connected inputs registered to the current render. Enter/Escape must also belong to the registered axis field before they can claim a key or confirm/reset a draft. Old ref cleanup cannot clear a newer owner. Deliberate confirmation keeps its captured draft callback; validation, refusal/error text, source-refresh drafts, Center, Reset, close and global mode semantics remain intact.

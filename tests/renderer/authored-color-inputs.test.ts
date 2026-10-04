@@ -41,8 +41,9 @@ describe('RGB edits retain authored alpha', () => {
     const tagDraft = { id: 'tag', name: 'Walk', fromFrameId: sprite.frameIds[0], toFrameId: sprite.frameIds[0], direction: 'forward' as const, color: '#123456' + alpha };
     sprite.tags = [tagDraft]; let draft = { ...tagDraft }; let input!: ts.JsxSelfClosingElement;
     const visit = (node: ts.Node) => { if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(pixel) === 'input' && node.getText(pixel).includes('value={tagDraft.color')) input = node; ts.forEachChild(node, visit); }; visit(pixel);
-    const element = evaluate(input.getText(pixel), { tagDraft, tagDraftState: { busy: false }, changeTagDraft: (patch: object) => { draft = { ...draft, ...patch }; } }) as ReactElement<any>;
-    element.props.onChange({ target: { value: '#abcdef' } });
+    const element = evaluate(input.getText(pixel), { tagDraft, tagDraftState: { busy: false }, tagColorSourceRef: { current: undefined }, tagColorLease: {}, changeTagDraft: (patch: object) => { draft = { ...draft, ...patch }; } }) as ReactElement<any>;
+    const source = { isConnected: true, value: '#abcdef' }; if (typeof element.props.ref === 'function') element.props.ref(source);
+    element.props.onChange({ target: source, currentTarget: source });
     expect(draft.color).toBe('#abcdef' + alpha); expect(element.props.value).toBe('#123456');
     const result = apply(document, [planAnimationTagEdit(sprite, draft, tagDraft)!]);
     const restored = applyTransaction(result.document, result.inverse).document;
