@@ -10,6 +10,8 @@ export interface BitmapGlyphMappingRequest {
   lineHeight: number;
 }
 
+type GlyphMappingSourceKey = 'font' | 'character' | 'advance' | 'line-height' | 'form';
+
 function mappingError(font: BitmapFont | undefined, capture: BitmapGlyphCapture | undefined, captureError: string | undefined, character: string, advance: string, lineHeight: string): string | undefined {
   const minimumLineHeight = font ? minimumBitmapFontLineHeight(font, capture?.glyph) : capture?.glyph.rows.length ?? 1;
   if (captureError) return captureError;
@@ -51,6 +53,10 @@ export function BitmapGlyphMapperDialog({
   const pending = useRef(false);
   const active = useRef(true);
   const fontChoice = useRef(resolvedFontId);
+  const mappingSourcesRef = useRef<Partial<Record<GlyphMappingSourceKey, { source: HTMLInputElement | HTMLSelectElement | HTMLFormElement; lease: object }>>>({});
+  const mappingLease = {};
+  const bindMappingSource = (key: GlyphMappingSourceKey) => (source: HTMLInputElement | HTMLSelectElement | HTMLFormElement | null) => { if (source) mappingSourcesRef.current[key] = { source, lease: mappingLease }; else if (mappingSourcesRef.current[key]?.lease === mappingLease) mappingSourcesRef.current[key] = undefined; };
+  const ownsMappingSource = (key: GlyphMappingSourceKey, source: HTMLInputElement | HTMLSelectElement | HTMLFormElement) => source.isConnected && mappingSourcesRef.current[key]?.source === source && mappingSourcesRef.current[key]?.lease === mappingLease;
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   useLayoutEffect(() => { fontChoice.current = resolvedFontId; }, [resolvedFontId]);
   const close = (manage = false) => { if (active.current) { active.current = false; if (manage) onManageFonts?.(); else onClose(); } };
@@ -68,8 +74,9 @@ export function BitmapGlyphMapperDialog({
 
   const validationError = useMemo(() => mappingError(font, capture, captureError, character, advance, lineHeight), [advance, capture, captureError, character, font, lineHeight]);
 
-  const submit = async (event: FormEvent) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!ownsMappingSource('form', event.currentTarget)) return;
     if (!active.current || !font || !capture || pending.current || fontChoice.current !== font.id) return;
     const latest = { character: characterRef.current, advance: advanceRef.current ?? defaultAdvance, lineHeight: lineHeightRef.current ?? defaultLineHeight };
     const error = mappingError(font, capture, captureError, latest.character, latest.advance, latest.lineHeight);
@@ -97,13 +104,13 @@ export function BitmapGlyphMapperDialog({
       className="bitmap-glyph-mapper-dialog"
       onClose={() => close()}
     >
-      <form aria-busy={busy} onSubmit={(event) => void submit(event)}>
+      <form ref={bindMappingSource('form')} aria-busy={busy} onSubmit={(event) => void submit(event)}>
         <div className="entry-dialog-body bitmap-glyph-mapper-body">
           <div className="bitmap-glyph-map-fields">
-            <label className="dialog-field"><span>Font asset</span><select autoFocus value={font?.id ?? ''} disabled={busy} onChange={(event) => change(() => { fontChoice.current = event.target.value; onSelectedFontChange?.(event.target.value); })}>{fonts.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
-            <label className="dialog-field"><span>Character</span><input aria-label="Bitmap glyph character" value={character} maxLength={4} readOnly={busy} onChange={(event) => change(() => setCharacter(event.target.value))} aria-invalid={Boolean(bitmapFontCharacterError(character))} /></label>
-            <label className="dialog-field"><span>Advance</span><input aria-label="Bitmap glyph advance" type="number" min={1} max={128} value={advance} readOnly={busy} onChange={(event) => change(() => setAdvance(event.target.value))} /></label>
-            <label className="dialog-field"><span>Line height</span><input aria-label="Bitmap font line height" type="number" min={minimumLineHeight} max={128} value={lineHeight} readOnly={busy} onChange={(event) => change(() => setLineHeight(event.target.value))} /></label>
+            <label className="dialog-field"><span>Font asset</span><select ref={bindMappingSource('font')} autoFocus value={font?.id ?? ''} disabled={busy} onChange={(event) => { if (!ownsMappingSource('font', event.currentTarget)) return; change(() => { fontChoice.current = event.currentTarget.value; onSelectedFontChange?.(event.currentTarget.value); }); }}>{fonts.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
+            <label className="dialog-field"><span>Character</span><input ref={bindMappingSource('character')} aria-label="Bitmap glyph character" value={character} maxLength={4} readOnly={busy} onChange={(event) => { if (!ownsMappingSource('character', event.currentTarget)) return; change(() => setCharacter(event.currentTarget.value)); }} aria-invalid={Boolean(bitmapFontCharacterError(character))} /></label>
+            <label className="dialog-field"><span>Advance</span><input ref={bindMappingSource('advance')} aria-label="Bitmap glyph advance" type="number" min={1} max={128} value={advance} readOnly={busy} onChange={(event) => { if (!ownsMappingSource('advance', event.currentTarget)) return; change(() => setAdvance(event.currentTarget.value)); }} /></label>
+            <label className="dialog-field"><span>Line height</span><input ref={bindMappingSource('line-height')} aria-label="Bitmap font line height" type="number" min={minimumLineHeight} max={128} value={lineHeight} readOnly={busy} onChange={(event) => { if (!ownsMappingSource('line-height', event.currentTarget)) return; change(() => setLineHeight(event.currentTarget.value)); }} /></label>
           </div>
           {capture && <div className="bitmap-glyph-capture-preview">
             <svg role="img" aria-label={`Captured glyph preview, ${capture.glyph.width} by ${capture.glyph.rows.length} pixels`} viewBox={`0 0 ${capture.glyph.width} ${capture.glyph.rows.length}`} shapeRendering="crispEdges">

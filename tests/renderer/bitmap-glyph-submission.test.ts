@@ -18,18 +18,32 @@ vi.mock('react', async (original) => ({
 }));
 afterEach(() => { hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.writes = 0; });
 
+const mapperSources = new Map<string, { isConnected: boolean; value: string }>();
+afterEach(() => { mapperSources.forEach(source => { source.isConnected = false; }); mapperSources.clear(); });
 function render(component: (props: any) => ReactElement, props: any) {
   hooks.cursor = 0; const elements: ReactElement<any>[] = [];
   const visit = (value: any) => { if (Array.isArray(value)) value.forEach(visit); else if (value?.props) { elements.push(value); visit(value.props.children); } };
   visit(component(props));
+  const nativeProps = (entry: ReactElement<any>) => {
+    if (component !== BitmapGlyphMapperDialog) return entry.props;
+    const key = entry.type === 'form' ? 'form' : entry.type === 'select' ? 'font' : entry.props['aria-label'];
+    let source = mapperSources.get(key); if (!source) { source = { isConnected: true, value: String(entry.props.value ?? '') }; mapperSources.set(key, source); }
+    const forwarded = { ...entry.props };
+    if (entry.props.onChange) forwarded.onChange = (event: any) => { source!.value = event.currentTarget?.value ?? event.target.value; entry.props.onChange({ ...event, currentTarget: source }); };
+    if (entry.props.onSubmit) forwarded.onSubmit = (event: any) => entry.props.onSubmit({ ...event, currentTarget: source });
+    if (typeof entry.props.ref === 'function') entry.props.ref(source);
+    return forwarded;
+  };
+  const native = new Map(elements.filter(entry => ['form', 'input', 'select'].includes(String(entry.type))).map(entry => [entry, nativeProps(entry)]));
+  const propsFor = (entry: ReactElement<any>) => native.get(entry) ?? entry.props;
   return {
-    form: elements.find((entry) => entry.type === 'form')!.props,
+    form: propsFor(elements.find((entry) => entry.type === 'form')!),
     submit: elements.find((entry) => entry.type === 'button' && entry.props.type === 'submit')!.props,
-    field: elements.find((entry) => entry.props['aria-label'] === 'Bitmap glyph character' || entry.props['aria-label'] === 'Bitmap glyph sheet character order')!.props,
-    font: elements.find((entry) => entry.type === 'select')!.props,
+    field: propsFor(elements.find((entry) => entry.props['aria-label'] === 'Bitmap glyph character' || entry.props['aria-label'] === 'Bitmap glyph sheet character order')!),
+    font: propsFor(elements.find((entry) => entry.type === 'select')!),
     reset: elements.find((entry) => entry.type === 'button' && entry.props.children === 'Reset metrics')?.props,
     manage: elements.find((entry) => entry.type === 'button' && entry.props.children === 'Manage fonts')?.props,
-    input: (label: string) => elements.find((entry) => entry.props['aria-label'] === label)!.props,
+    input: (label: string) => propsFor(elements.find((entry) => entry.props['aria-label'] === label)!),
     cancel: elements.find((entry) => entry.type === 'button' && entry.props.children === 'Cancel')!.props,
     error: elements.find((entry) => entry.props.role === 'alert')?.props.children,
   };
