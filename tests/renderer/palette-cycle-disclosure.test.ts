@@ -28,7 +28,7 @@ function disclosure(expanded: boolean) {
   const trigger = { isConnected: true, focus: vi.fn(() => { trace.push('focus'); dom.activeElement = trigger; }) }, content = { isConnected: true, contains: (target: unknown) => target === inside };
   vi.stubGlobal('document', dom);
   const props = { expanded, onExpandedChange: (value: boolean) => { trace.push(value); changes(value); }, summary: '3 named color cycles', label: 'Named color cycles', idPrefix: 'palette-named-color-cycles', children: child };
-  const render = () => { hooks.cursor = 0; const tree = MapSetupDisclosure(props), all = elements(tree), button = all.find(element => element.type === 'button')!, region = all.find(element => element.type === 'div' && element.props.ref)!; button.props.ref.current = trigger; region.props.ref.current = content; hooks.effects.splice(0).forEach(effect => effect()); return { tree, all, button: button.props, region: region.props }; };
+  const render = () => { hooks.cursor = 0; const tree = MapSetupDisclosure(props), all = elements(tree), button = all.find(element => element.type === 'button')!, region = all.find(element => element.type === 'div' && element.props.ref)!; button.props.ref.current = trigger; region.props.ref.current = content; hooks.effects.splice(0).forEach(effect => effect()); const click = button.props.onClick; return { tree, all, button: { ...button.props, onClick: () => click({ currentTarget: trigger, defaultPrevented: false }) }, region: region.props }; };
   return { props, child, inside, body, dom, trigger, content, changes, trace, render, first: render() };
 }
 function renderer(expanded?: boolean, refused = false) {

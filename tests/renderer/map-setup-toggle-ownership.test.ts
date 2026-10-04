@@ -20,13 +20,13 @@ afterEach(() => {
 });
 function descendants(value: any): ReactElement<any>[] { return Array.isArray(value) ? value.flatMap(descendants) : value?.props ? [value, ...descendants(value.props.children)] : []; }
 function fixture(expanded = false) {
-  const inside = {}; const active = { activeElement: {} as unknown }; const focus = vi.fn();
+  const inside = {}; const active = { activeElement: {} as unknown }; const focus = vi.fn(); const trigger = { isConnected: true, focus };
   Object.defineProperty(globalThis, 'document', { configurable: true, value: active });
   let props: ComponentProps<typeof MapSetupDisclosure> = { expanded, onExpandedChange: vi.fn(), summary: 'Finite map', children: 'Map controls' };
   const render = (patch: Partial<typeof props> = {}) => {
     props = { ...props, ...patch }; hooks.cursor = 0; const nodes = descendants(MapSetupDisclosure(props)); const button = nodes.find((node) => node.type === 'button')!; const content = nodes.find((node) => node.props.id === 'tilemap-map-setup-controls')!;
-    button.props.ref.current = { focus }; content.props.ref.current = { contains: (target: unknown) => target === inside };
-    return button.props;
+    button.props.ref.current = trigger; content.props.ref.current = { contains: (target: unknown) => target === inside };
+    const click = button.props.onClick; return { ...button.props, onClick: () => click({ currentTarget: trigger, defaultPrevented: false }) };
   };
   return { render, props: () => props, focus, inside, active };
 }

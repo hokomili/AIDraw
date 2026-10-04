@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { focusDisclosureTriggerBeforeCollapse } from '../disclosure-focus';
 
@@ -27,9 +27,10 @@ export function MapSetupDisclosure({
   const contentId = `${idPrefix}-controls`;
   const summaryId = `${idPrefix}-summary`;
 
-  const toggle = () => {
+  const toggle = (event: MouseEvent<HTMLButtonElement>) => {
+    const source = event.currentTarget;
     const current = committed.current;
-    if (!current) return;
+    if (event.defaultPrevented || !current || !source.isConnected || source !== triggerRef.current) return;
     if (current.expanded) {
       focusDisclosureTriggerBeforeCollapse(
         current.expanded,
