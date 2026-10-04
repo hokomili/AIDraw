@@ -25,7 +25,7 @@ function render(component: (props: any) => ReactElement, props: any) {
   const visit = (value: any) => { if (Array.isArray(value)) value.forEach(visit); else if (value?.props) { elements.push(value); visit(value.props.children); } };
   visit(component(props));
   const nativeProps = (entry: ReactElement<any>) => {
-    if (component !== BitmapGlyphMapperDialog) return entry.props;
+    if (component !== BitmapGlyphMapperDialog && component !== BitmapGlyphSheetMapperDialog) return entry.props;
     const key = entry.type === 'form' ? 'form' : entry.type === 'select' ? 'font' : entry.props['aria-label'];
     let source = mapperSources.get(key); if (!source) { source = { isConnected: true, value: String(entry.props.value ?? '') }; mapperSources.set(key, source); }
     const forwarded = { ...entry.props };
@@ -34,7 +34,7 @@ function render(component: (props: any) => ReactElement, props: any) {
     if (typeof entry.props.ref === 'function') entry.props.ref(source);
     return forwarded;
   };
-  const native = new Map(elements.filter(entry => ['form', 'input', 'select'].includes(String(entry.type))).map(entry => [entry, nativeProps(entry)]));
+  const native = new Map(elements.filter(entry => ['form', 'input', 'select', 'textarea'].includes(String(entry.type))).map(entry => [entry, nativeProps(entry)]));
   const propsFor = (entry: ReactElement<any>) => native.get(entry) ?? entry.props;
   return {
     form: propsFor(elements.find((entry) => entry.type === 'form')!),

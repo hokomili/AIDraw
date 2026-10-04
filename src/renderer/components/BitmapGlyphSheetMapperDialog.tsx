@@ -11,6 +11,8 @@ export interface BitmapGlyphSheetMappingRequest {
   lineHeight?: number;
 }
 
+type GlyphSheetMappingSourceKey = 'font' | 'characters' | 'columns' | 'advance' | 'line-height' | 'form';
+
 function displayCharacter(character: string): string {
   if (character === ' ') return 'Space';
   if (character === '\t') return 'Tab';
@@ -64,6 +66,10 @@ export function BitmapGlyphSheetMapperDialog({
   const pending = useRef(false);
   const active = useRef(true);
   const fontChoice = useRef(resolvedFontId);
+  const mappingSourcesRef = useRef<Partial<Record<GlyphSheetMappingSourceKey, { source: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLFormElement; lease: object }>>>({});
+  const mappingLease = {};
+  const bindMappingSource = (key: GlyphSheetMappingSourceKey) => (source: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLFormElement | null) => { if (source) mappingSourcesRef.current[key] = { source, lease: mappingLease }; else if (mappingSourcesRef.current[key]?.lease === mappingLease) mappingSourcesRef.current[key] = undefined; };
+  const ownsMappingSource = (key: GlyphSheetMappingSourceKey, source: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLFormElement) => source.isConnected && mappingSourcesRef.current[key]?.source === source && mappingSourcesRef.current[key]?.lease === mappingLease;
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   useLayoutEffect(() => { fontChoice.current = resolvedFontId; }, [resolvedFontId]);
   const close = (manage = false) => { if (active.current) { active.current = false; if (manage) onManageFonts?.(); else onClose(); } };
@@ -75,8 +81,9 @@ export function BitmapGlyphSheetMapperDialog({
   }, [onSelectedFontChange, resolvedFontId, selectedFontId]);
   const result = useMemo(() => prepareMapping(font, points, readIndex, characters, columns, advance, lineHeight), [advance, characters, columns, font, lineHeight, points, readIndex]);
 
-  const submit = async (event: FormEvent) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!ownsMappingSource('form', event.currentTarget)) return;
     if (!active.current || !font || pending.current || fontChoice.current !== font.id) return;
     const latest = { characters: charactersRef.current, columns: columnsRef.current, advance: advanceRef.current, lineHeight: lineHeightRef.current };
     const currentResult = latest.characters === characters && latest.columns === columns && latest.advance === advance && latest.lineHeight === lineHeight
@@ -106,14 +113,14 @@ export function BitmapGlyphSheetMapperDialog({
       className="bitmap-glyph-mapper-dialog bitmap-glyph-sheet-mapper-dialog"
       onClose={() => close()}
     >
-      <form aria-busy={busy} onSubmit={(event) => void submit(event)}>
+      <form ref={bindMappingSource('form')} aria-busy={busy} onSubmit={(event) => void submit(event)}>
         <div className="entry-dialog-body bitmap-glyph-mapper-body">
           <div className="bitmap-glyph-map-fields">
-            <label className="dialog-field"><span>Font asset</span><select autoFocus value={font?.id ?? ''} disabled={busy} onChange={(event) => change(() => { fontChoice.current = event.target.value; onSelectedFontChange?.(event.target.value); })}>{fonts.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
-            <label className="dialog-field"><span>Columns</span><input aria-label="Bitmap glyph sheet columns" type="number" min={1} max={Math.max(1, [...characters].length)} value={columns} readOnly={busy} onChange={(event) => change(() => setColumns(event.target.value))} /></label>
-            <label className="dialog-field bitmap-glyph-sheet-order"><span>Characters in row-major order</span><textarea aria-label="Bitmap glyph sheet character order" rows={2} maxLength={512} value={characters} readOnly={busy} onChange={(event) => change(() => setCharacters(event.target.value))} /></label>
-            <label className="dialog-field"><span>Shared advance <small>blank = cell width</small></span><input aria-label="Bitmap glyph sheet advance" type="number" min={1} max={128} placeholder="Cell width" value={advance} readOnly={busy} onChange={(event) => change(() => setAdvance(event.target.value))} /></label>
-            <label className="dialog-field"><span>Line height <small>blank = safe minimum</small></span><input aria-label="Bitmap glyph sheet line height" type="number" min={1} max={128} placeholder="Font/cell minimum" value={lineHeight} readOnly={busy} onChange={(event) => change(() => setLineHeight(event.target.value))} /></label>
+            <label className="dialog-field"><span>Font asset</span><select ref={bindMappingSource('font')} autoFocus value={font?.id ?? ''} disabled={busy} onChange={(event) => { if (!ownsMappingSource('font', event.currentTarget)) return; change(() => { fontChoice.current = event.currentTarget.value; onSelectedFontChange?.(event.currentTarget.value); }); }}>{fonts.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
+            <label className="dialog-field"><span>Columns</span><input ref={bindMappingSource('columns')} aria-label="Bitmap glyph sheet columns" type="number" min={1} max={Math.max(1, [...characters].length)} value={columns} readOnly={busy} onChange={(event) => { if (!ownsMappingSource('columns', event.currentTarget)) return; change(() => setColumns(event.currentTarget.value)); }} /></label>
+            <label className="dialog-field bitmap-glyph-sheet-order"><span>Characters in row-major order</span><textarea ref={bindMappingSource('characters')} aria-label="Bitmap glyph sheet character order" rows={2} maxLength={512} value={characters} readOnly={busy} onChange={(event) => { if (!ownsMappingSource('characters', event.currentTarget)) return; change(() => setCharacters(event.currentTarget.value)); }} /></label>
+            <label className="dialog-field"><span>Shared advance <small>blank = cell width</small></span><input ref={bindMappingSource('advance')} aria-label="Bitmap glyph sheet advance" type="number" min={1} max={128} placeholder="Cell width" value={advance} readOnly={busy} onChange={(event) => { if (!ownsMappingSource('advance', event.currentTarget)) return; change(() => setAdvance(event.currentTarget.value)); }} /></label>
+            <label className="dialog-field"><span>Line height <small>blank = safe minimum</small></span><input ref={bindMappingSource('line-height')} aria-label="Bitmap glyph sheet line height" type="number" min={1} max={128} placeholder="Font/cell minimum" value={lineHeight} readOnly={busy} onChange={(event) => { if (!ownsMappingSource('line-height', event.currentTarget)) return; change(() => setLineHeight(event.currentTarget.value)); }} /></label>
           </div>
           {result.mapping && <>
             <div className="bitmap-glyph-sheet-summary">
