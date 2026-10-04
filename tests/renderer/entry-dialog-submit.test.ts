@@ -14,9 +14,11 @@ vi.mock('react', async (original) => ({
   },
   useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
 }));
-afterEach(() => { hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; });
+let nativeInputSource: { isConnected: boolean; value: string } | undefined, nativeInputDispose: ((source: { isConnected: boolean; value: string } | null) => void) | undefined;
+afterEach(() => { if (nativeInputSource) nativeInputSource.isConnected = false; nativeInputDispose?.(null); nativeInputSource = undefined; nativeInputDispose = undefined; hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; });
 
 function render(props: Parameters<typeof EntryDialog>[0]) {
+  nativeInputDispose?.(null); nativeInputDispose = undefined;
   hooks.cursor = 0;
   const elements: ReactElement<any>[] = [];
   const visit = (value: any) => {
@@ -25,7 +27,9 @@ function render(props: Parameters<typeof EntryDialog>[0]) {
   };
   visit(EntryDialog(props));
   const form = elements.find((entry) => entry.type === 'form')!.props;
-  const input = elements.find((entry) => entry.type === 'input')!.props;
+  const actualInput = elements.find((entry) => entry.type === 'input')!.props, source = nativeInputSource ?? (nativeInputSource = { isConnected: true, value: '' }), change = actualInput.onChange;
+  if (typeof actualInput.ref === 'function') { nativeInputDispose = actualInput.ref; actualInput.ref(source); }
+  const input = { ...actualInput, onChange: (event: { target: { value: string } }) => { source.value = event.target.value; change({ target: source, currentTarget: source }); } };
   const submit = elements.find((entry) => entry.type === 'button' && entry.props.type === 'submit')!.props;
   const cancel = elements.find((entry) => entry.type === 'button' && entry.props.type === 'button')!.props;
   const error = elements.find((entry) => entry.props.role === 'alert')?.props.children;

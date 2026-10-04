@@ -1,5 +1,11 @@
 # Architecture
 
+## Entry dialog native input source ownership
+
+Reusable EntryDialog name and number fields accept changes only from their connected native input registered to the current render. An actual useRef holder and per-render ownership refuse detached/unregistered, replaced, refreshed or ref-disposed callbacks, and each admitted edit reads currentTarget. Existing latest-value pointer drafts, validation, active/pending submission, confirmation/feedback/Cancel and dialog focus/keyboard behavior remain unchanged.
+
+All 19 focused source cases pass (16 new), plus one documentation truth case. The genuine predecessor has five passed controls and fourteen input/value failures; ten unrelated prior rows stay skipped. Actual exported entry dialog and pointer-state hook execute with controlled React hooks/refs and submit callbacks. Current/refreshed fields retain exact names and raw numeric text through submission before repaint, including after older ref cleanup; invalid text stays without submission. Prior controls retain latest values, validation/failure/retry and fixed pending values with explicit Cancel. Three native-route preparations preserve all 190 assertions across three complete prior fixtures. Two runtime transforms, 23 frozen inputs, nine parent snapshots and one absent-parent fixture remain bound, with zero corrections, requalification or synthetic unions. Selected membership grows 343 to 345 before docs. Before/after root types, scoped lint, 785 journal references, portability and full pre-commit receipt checks pass. This is controlled source field/draft/callback evidence; whole parent/canonical behavior, mounted/native input/focus/form delivery, persistence and release acceptance remain deferred. See [checkpoint evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#entry-field-source).
+
 ## Collection tile-ID native value ownership
 
 Collection tile-ID dropdown and numeric value edits require their own connected native control registered to the current render. An actual useRef holder and per-render ownership refuse detached/unregistered, replaced, refreshed or disposed value callbacks. Existing confirmed raw drafts, sparse-ID normalization and initiating callback, mode identity and pending activation guards, focus/blur/keyboard routes and native choices/labels remain unchanged.
