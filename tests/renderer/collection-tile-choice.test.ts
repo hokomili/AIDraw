@@ -14,7 +14,15 @@ function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)
 function fixture() {
   const props = { availableTileIds: Array.from({ length: 100 }, (_, index) => index * 3), value: '297', onChange: vi.fn(), label: (id: number) => `Tile ${id}`, 'aria-label': 'Local tile ID', 'aria-describedby': 'tile-summary' };
   props.onChange.mockImplementation((value: string) => { props.value = value; });
-  const render = () => { hooks.cursor = 0; return CollectionTileChoice(props); };
+  let native: { type: unknown; source: HTMLInputElement | HTMLSelectElement; ref?: (source: any) => void } | undefined;
+  const render = () => {
+    hooks.cursor = 0; const node = CollectionTileChoice(props), captured = node.props;
+    if (native && native.type !== node.type) { native.ref?.(null); native = undefined; }
+    const source = native?.source ?? ({ isConnected: true, value: '' } as HTMLInputElement | HTMLSelectElement);
+    source.value = String(captured.value ?? ''); captured.ref?.(source); native = { type: node.type, source, ref: captured.ref };
+    const event = (input: any = {}) => { if (input.currentTarget?.value !== undefined) source.value = input.currentTarget.value; return { ...input, currentTarget: source, target: input.target ?? source }; };
+    return { ...node, props: { ...captured, onChange: (input: any) => captured.onChange(event(input)), ...(captured.onFocus ? { onFocus: (input: any) => captured.onFocus(event(input)) } : {}) } };
+  };
   return { props, render };
 }
 
