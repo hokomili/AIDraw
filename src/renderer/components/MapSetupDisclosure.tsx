@@ -7,11 +7,15 @@ export function MapSetupDisclosure({
   expanded,
   onExpandedChange,
   summary,
+  label = 'Map setup',
+  idPrefix = 'tilemap-map-setup',
 }: {
   children: ReactNode;
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
   summary: string;
+  label?: string;
+  idPrefix?: string;
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -20,8 +24,8 @@ export function MapSetupDisclosure({
     committed.current = { expanded, onExpandedChange };
     return () => { committed.current = undefined; };
   }, [expanded, onExpandedChange]);
-  const contentId = 'tilemap-map-setup-controls';
-  const summaryId = 'tilemap-map-setup-summary';
+  const contentId = `${idPrefix}-controls`;
+  const summaryId = `${idPrefix}-summary`;
 
   const toggle = () => {
     const current = committed.current;
@@ -47,11 +51,11 @@ export function MapSetupDisclosure({
         aria-controls={contentId}
         aria-describedby={summaryId}
         aria-expanded={expanded}
-        aria-label={expanded ? 'Hide map setup' : 'Show map setup'}
+        aria-label={`${expanded ? 'Hide' : 'Show'} ${label.toLowerCase()}`}
         onClick={toggle}
       >
         <span className="map-setup-disclosure-copy">
-          <strong>Map setup</strong>
+          <strong>{label}</strong>
           <small id={summaryId}>{summary}</small>
         </span>
         {expanded ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}

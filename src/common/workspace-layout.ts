@@ -12,6 +12,8 @@ export interface WorkspaceLayoutPreferences {
   inspectorExpandedWidth: number;
   mapSetupExpanded: boolean;
   inspectorPanel: InspectorPanel;
+  /** Legacy values omit this field and keep named color cycles expanded. */
+  paletteCyclesExpanded?: boolean;
 }
 
 export const DEFAULT_WORKSPACE_LAYOUT_PREFERENCES: Readonly<WorkspaceLayoutPreferences> = Object.freeze({
@@ -25,7 +27,7 @@ export const MINIMUM_EDITOR_CANVAS_WIDTH = EDITOR_CONTENT_VIEWPORT.minimumWidth
   - EDITOR_DENSITY.toolRailWidth
   - EDITOR_DENSITY.compactSidebarWidth;
 
-const WORKSPACE_LAYOUT_PREFERENCE_KEYS = new Set(['inspectorCollapsed', 'inspectorExpandedWidth', 'mapSetupExpanded', 'inspectorPanel']);
+const WORKSPACE_LAYOUT_PREFERENCE_KEYS = new Set(['inspectorCollapsed', 'inspectorExpandedWidth', 'mapSetupExpanded', 'inspectorPanel', 'paletteCyclesExpanded']);
 const INSPECTOR_PANELS = new Set<string>(['layers', 'assets', 'animation', 'activity']);
 
 /** Strictly admit one complete renderer-independent human workspace layout value. */
@@ -33,8 +35,10 @@ export function parseWorkspaceLayoutPreferences(value: unknown): WorkspaceLayout
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid workspace layout preferences.');
   const source = value as Record<string, unknown>;
   const keys = Object.keys(source);
-  if (keys.length !== WORKSPACE_LAYOUT_PREFERENCE_KEYS.size
+  const hasCycleChoice = keys.includes('paletteCyclesExpanded');
+  if (keys.length !== (hasCycleChoice ? 5 : 4)
     || keys.some((key) => !WORKSPACE_LAYOUT_PREFERENCE_KEYS.has(key))
+    || (hasCycleChoice && typeof source.paletteCyclesExpanded !== 'boolean')
     || typeof source.inspectorCollapsed !== 'boolean'
     || typeof source.mapSetupExpanded !== 'boolean'
     || typeof source.inspectorPanel !== 'string' || !INSPECTOR_PANELS.has(source.inspectorPanel)
@@ -48,7 +52,18 @@ export function parseWorkspaceLayoutPreferences(value: unknown): WorkspaceLayout
     inspectorExpandedWidth: source.inspectorExpandedWidth as number,
     mapSetupExpanded: source.mapSetupExpanded,
     inspectorPanel: source.inspectorPanel as InspectorPanel,
+    ...(hasCycleChoice ? { paletteCyclesExpanded: source.paletteCyclesExpanded as boolean } : {}),
   };
+}
+
+/** A legacy layout intent cannot erase an already chosen cycle disclosure. */
+export function preservePaletteCycleDisclosurePreference(
+  preferences: WorkspaceLayoutPreferences,
+  current: WorkspaceLayoutPreferences,
+): WorkspaceLayoutPreferences {
+  return preferences.paletteCyclesExpanded === undefined && typeof current.paletteCyclesExpanded === 'boolean'
+    ? { ...preferences, paletteCyclesExpanded: current.paletteCyclesExpanded }
+    : preferences;
 }
 
 export function clampInspectorExpandedWidth(value: number): number {

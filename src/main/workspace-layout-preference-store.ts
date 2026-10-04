@@ -1,6 +1,7 @@
 import {
   DEFAULT_WORKSPACE_LAYOUT_PREFERENCES,
   parseWorkspaceLayoutPreferences,
+  preservePaletteCycleDisclosurePreference,
   type WorkspaceLayoutPreferences,
 } from '../common/workspace-layout';
 import { readBoundedRegularFile } from './bounded-file-read';
@@ -9,8 +10,8 @@ import { replacePrivateJsonFile, type PrivateJsonFileReplacer } from './private-
 export const MAX_WORKSPACE_LAYOUT_PREFERENCE_FILE_BYTES = 2_048;
 export const INVALID_WORKSPACE_LAYOUT_PREFERENCE_WARNING = 'Workspace layout preferences were invalid and were ignored; the default workspace layout is active. Change the workspace layout to replace the invalid local file.';
 
-interface PersistedWorkspaceLayoutPreferencesV3 {
-  version: 3;
+interface PersistedWorkspaceLayoutPreferences {
+  version: 3 | 4;
   preferences: WorkspaceLayoutPreferences;
 }
 
@@ -66,7 +67,16 @@ function parsePersisted(value: unknown): WorkspaceLayoutPreferences {
   }
   if (source.version === 1) return parseVersionOnePreferences(source.preferences);
   if (source.version === 2) return parseVersionTwoPreferences(source.preferences);
-  if (source.version === 3) return parseWorkspaceLayoutPreferences(source.preferences);
+  if (source.version === 3) {
+    const preferences = parseWorkspaceLayoutPreferences(source.preferences);
+    if (preferences.paletteCyclesExpanded !== undefined) throw new Error('Invalid workspace layout preference file.');
+    return preferences;
+  }
+  if (source.version === 4) {
+    const preferences = parseWorkspaceLayoutPreferences(source.preferences);
+    if (preferences.paletteCyclesExpanded === undefined) throw new Error('Invalid workspace layout preference file.');
+    return preferences;
+  }
   throw new Error('Invalid workspace layout preference file.');
 }
 
@@ -101,8 +111,8 @@ export class WorkspaceLayoutPreferenceStore {
   save(value: unknown): Promise<WorkspaceLayoutPreferences> {
     return this.exclusive(async () => {
       await this.loadOnce();
-      const preferences = parseWorkspaceLayoutPreferences(value);
-      const persisted: PersistedWorkspaceLayoutPreferencesV3 = { version: 3, preferences };
+      const preferences = preservePaletteCycleDisclosurePreference(parseWorkspaceLayoutPreferences(value), this.preferences);
+      const persisted: PersistedWorkspaceLayoutPreferences = { version: preferences.paletteCyclesExpanded === undefined ? 3 : 4, preferences };
       await replacePrivateJsonFile(this.filePath, persisted, this.options.replaceFile);
       this.preferences = preferences;
       return structuredClone(preferences);

@@ -5,7 +5,7 @@ import type { ApplyTransactionResponse, NewDocumentOptions, WorkspaceSnapshot } 
 import { DEFAULT_ONION_SKIN_PREFERENCES, parseOnionSkinPreferences, type OnionSkinPreferences } from '../common/onion-skin';
 import { DEFAULT_ORDERED_DITHER_PREFERENCES, parseOrderedDitherPreferences, type OrderedDitherPreferences } from '../common/ordered-dither-preferences';
 import { DEFAULT_SPRITE_SYMMETRY_PREFERENCES, parseSpriteSymmetryPreferences, type SpriteSymmetryPreferences } from '../common/sprite-symmetry';
-import { DEFAULT_WORKSPACE_LAYOUT_PREFERENCES, parseWorkspaceLayoutPreferences, type WorkspaceLayoutPreferences } from '../common/workspace-layout';
+import { DEFAULT_WORKSPACE_LAYOUT_PREFERENCES, parseWorkspaceLayoutPreferences, preservePaletteCycleDisclosurePreference, type WorkspaceLayoutPreferences } from '../common/workspace-layout';
 import { defaultShortcutPreferences, parseShortcutPreferences, type ShortcutPreferences } from '../common/shortcut-preferences';
 import type { ReplaySource } from './replay';
 
@@ -226,7 +226,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       .catch(() => { if (get().symmetryPreferences === symmetryPreferences) get().notify('Sprite symmetry changed in this editor, but AIDraw could not save it. The previous saved preference remains.', 'warning'); });
   },
   setWorkspaceLayoutPreferences: (value) => {
-    const workspaceLayoutPreferences = parseWorkspaceLayoutPreferences(value);
+    const workspaceLayoutPreferences = preservePaletteCycleDisclosurePreference(parseWorkspaceLayoutPreferences(value), get().workspaceLayoutPreferences);
     set({ workspaceLayoutPreferences, rightPanel: workspaceLayoutPreferences.inspectorPanel });
     void window.aidraw.setWorkspaceLayoutPreferences(workspaceLayoutPreferences)
       .then((result) => { if (get().workspaceLayoutPreferences === workspaceLayoutPreferences && !result.saved) get().notify(result.message, 'warning'); })

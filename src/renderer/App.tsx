@@ -5576,6 +5576,7 @@ function FramePaletteAlphaControl({ document, target, pending, playing, onCommit
 }
 
 function PalettePanel({ document }: { document: PixelDocument }) {
+  const paletteCyclesExpanded = useEditorStore((state) => state.workspaceLayoutPreferences.paletteCyclesExpanded ?? true);
   const storedIndex = useEditorStore((state) => state.pixelIndex);
   const index = paletteSelectionIndex(storedIndex, document.palette.length);
   const canvasAnimation = useEditorStore((state) => state.canvasAnimation);
@@ -5997,10 +5998,20 @@ function PalettePanel({ document }: { document: PixelDocument }) {
         onCommit={updateSelectedFrameAlpha}
         sectionRef={paletteSectionRef}
       />
-      <div className="palette-cycle-editor">
-        <div className="section-heading"><span>Named color cycles</span><button ref={addPaletteCycleButtonRef} disabled={document.palette.length < 3} onClick={openNewCycle}>+ Cycle</button></div>
+      <MapSetupDisclosure
+        label="Named color cycles"
+        idPrefix="palette-named-color-cycles"
+        expanded={paletteCyclesExpanded}
+        summary={`${document.paletteCycles.length} named color cycle${document.paletteCycles.length === 1 ? "" : "s"}`}
+        onExpandedChange={(expanded) => {
+          const state = useEditorStore.getState();
+          state.setWorkspaceLayoutPreferences({ ...state.workspaceLayoutPreferences, paletteCyclesExpanded: expanded });
+        }}
+      ><div className="palette-cycle-editor">
+        <div className="section-heading"><span>Cycle actions</span><button ref={addPaletteCycleButtonRef} disabled={document.palette.length < 3} onClick={openNewCycle}>+ Cycle</button></div>
         {document.paletteCycles.length === 0 ? <small>No ranges yet. Cycling preview currently rotates every non-transparent color.</small> : <div className="palette-cycle-list">{document.paletteCycles.map((cycle) => <div className="palette-cycle-row" key={cycle.id}><button className="palette-cycle-main" onClick={() => openCycle(cycle, cycle)}><Repeat2 size={12} /><span><strong>{cycle.name}</strong><small>{cycle.fromIndex}–{cycle.toIndex} · {cycle.direction} · {cycle.stepMs}ms</small></span></button><button title="Delete palette cycle" aria-disabled={paletteActionPending} onClick={(event) => void deletePaletteCycle(cycle.id, event.currentTarget)}><Trash2 size={12} /></button></div>)}</div>}
       </div>
+      </MapSetupDisclosure>
       <div className="conversion-editor" aria-busy={paletteActionPending}>
         <div className="section-heading">
           <span>Image conversion</span>
