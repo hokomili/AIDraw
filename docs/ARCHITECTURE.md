@@ -1,5 +1,11 @@
 # Architecture
 
+## Frame properties native input source ownership
+
+Frame name and duration controls now accept changes only from connected native inputs registered to the current render, and read currentTarget values. Ref disposal, replacement and props refresh retire the old handler. Existing draft validation, pending/settled/active refusal, confirmation, close behavior and duration autofocus remain intact.
+
+All 21 focused source cases pass (18 new), plus one documentation truth case. The genuine predecessor has five passed controls and 16 field/value ownership failures; seven unrelated dialog rows remain skipped. The actual dialog and pointer-draft hook execute with controlled hooks/refs and an onSubmit adapter through the unchanged frame planner and real reducer/inverse. Current/refreshed edits preserve other frame metadata, sibling frames, artwork and palette through Undo/Redo; invalid raw text remains without canonical writes. Three native-route preparations preserve all 166 assertions across three complete prior fixtures. Three runtime transforms, 24 frozen inputs, ten parent snapshots and one absent-parent fixture remain bound. A membership helper misses the newly selected runtime hash, preserving 54 originals before one lookup correction; source, fixtures, types, lint and qualification reports are retained without requalification or synthetic union. Corrected membership grows 325 to 331 before docs. Before/final root types, scoped lint, 769 journal links, portability and full pre-commit receipt checks pass. Controlled source evidence establishes no private PixelCanvas admission/follow-up, mounted/native input/focus, durable persistence or release acceptance. See [checkpoint evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#frame-properties-field-source).
+
 ## Animation tag range input source ownership
 
 Animation tag Start and End fields now accept changes only from connected inputs registered to the current render, and read currentTarget values. Busy fields refuse dispatch before the parent route. Incomplete range text, native form submission, Reset, session refusal and compact tag submission remain intact.

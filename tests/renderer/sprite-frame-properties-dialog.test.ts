@@ -15,7 +15,9 @@ vi.mock('react', async (original) => ({
   },
   useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
 }));
-afterEach(() => { hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; });
+const nativeInputSources: { isConnected: boolean; value: string }[] = [];
+const nativeInputDisposals: ((source: unknown) => void)[] = [];
+afterEach(() => { nativeInputDisposals.splice(0).forEach((dispose) => dispose(null)); nativeInputSources.forEach((source) => { source.isConnected = false; }); nativeInputSources.length = 0; hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; });
 
 function render(props: Parameters<typeof SpriteFramePropertiesDialog>[0]) {
   hooks.cursor = 0;
@@ -26,8 +28,14 @@ function render(props: Parameters<typeof SpriteFramePropertiesDialog>[0]) {
   };
   visit(SpriteFramePropertiesDialog(props));
   const inputs = elements.filter((entry) => entry.type === 'input').map((entry) => entry.props);
+  nativeInputDisposals.splice(0).forEach((dispose) => dispose(null));
+  const nativeInputs = inputs.map((input, index) => {
+    const source = nativeInputSources[index] ??= { isConnected: true, value: String(input.value) };
+    if (typeof input.ref === 'function') { input.ref(source); nativeInputDisposals.push(input.ref); }
+    return { ...input, onChange: (event: { target: { value: string } }) => { source.value = event.target.value; input.onChange({ target: source, currentTarget: source }); } };
+  });
   return {
-    surface: elements[0].props, name: inputs[0], duration: inputs[1],
+    surface: elements[0].props, name: nativeInputs[0], duration: nativeInputs[1],
     form: elements.find((entry) => entry.type === 'form')!.props,
     submit: elements.find((entry) => entry.type === 'button' && entry.props.type === 'submit')!.props,
     cancel: elements.find((entry) => entry.type === 'button' && entry.props.type === 'button')!.props,
