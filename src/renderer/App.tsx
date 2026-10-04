@@ -20,7 +20,7 @@ import { usePaletteCycleDeletionFocus } from "./use-palette-cycle-deletion-focus
 import { useCollisionDeletionFocus } from "./use-collision-deletion-focus";
 import { applyPaletteSelectionEdit } from "./palette-selection-action";
 import { paletteSelectionIndex } from "../common/palette-selection-index";
-import { colorWithRgb, paletteColorWithRgb } from "../common/palette-color";
+import { colorWithRgb, paletteColorWithAlpha, paletteColorWithRgb } from "../common/palette-color";
 import { colorWithOpacity } from "../common/color";
 import { applyPixelDeletionSelection } from "./pixel-deletion-selection";
 import { planIllustrationObjectDuplicate } from "../common/illustration-duplicate";
@@ -5595,30 +5595,54 @@ function PalettePanel({ document }: { document: PixelDocument }) {
   }, [document, setPaletteActionPending]);
   const selectedUsage = useMemo(() => countPaletteIndexUsage(document, index, PALETTE_USAGE_REVIEW_LIMIT), [document, index]);
   const customOverride = index > 0 && Object.values(document.pixelAssets).some((asset) => asset.type === "sprite" && Object.values(asset.paletteOverrides).some((override) => override[index] && JSON.stringify(override[index]) !== JSON.stringify(document.palette[index])));
-  const updateSelectedColor = async (color: string) => {
+  const updateSelectedColor = async (color: string, alpha?: number) => {
     const state = useEditorStore.getState(), live = state.snapshot?.activeDocument;
-    if (!paletteMountedRef.current || paletteActionPendingRef.current || paletteDocumentRef.current !== document || live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || !Object.is(state.pixelIndex, storedIndex)) return;
-    const nextColor = paletteColorWithRgb(document.palette[index].color, color, index);
-    if (nextColor.toLowerCase() === document.palette[index].color.toLowerCase()) return;
+    if (!paletteMountedRef.current || paletteActionPendingRef.current || paletteDocumentRef.current !== document || live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || !Object.is(state.pixelIndex, storedIndex)) return false;
+    const nextColor = alpha === undefined ? paletteColorWithRgb(document.palette[index].color, color, index) : paletteColorWithAlpha(document.palette[index].color, alpha, index);
+    if (nextColor.toLowerCase() === document.palette[index].color.toLowerCase()) return true;
     const palette = structuredClone(document.palette);
     palette[index] = { ...palette[index], color: nextColor };
     const signal = paletteSelectionScopeRef.current.signal;
     let awaitingSource = false;
     setPaletteActionPending(true);
     try {
-      const committed = await applyPaletteSelection("Update palette color", [
+      const committed = await applyPaletteSelection(alpha === undefined ? "Update palette color" : "Update palette alpha", [
         { kind: "pixel.palette.replace", palette },
       ], () => setColor(nextColor));
       if (committed && paletteMountedRef.current && !signal.aborted && paletteDocumentRef.current.revision === document.revision) {
         paletteAwaitingRevisionRef.current = document.revision;
         awaitingSource = true;
       }
+      return committed;
     } finally {
       if (!awaitingSource) {
         paletteActionPendingRef.current = false;
         if (paletteMountedRef.current && !signal.aborted) setPaletteActionPending(false);
       }
     }
+  };
+  const updateSelectedAlpha = async (alpha: number) => {
+    if (index === 0 || !Number.isInteger(alpha) || alpha < 0 || alpha > 255) return false;
+    const color = document.palette[index].color;
+    if (paletteColorWithAlpha(color, alpha, index).toLowerCase() === color.toLowerCase()) return updateSelectedColor(color.slice(0, 7), alpha);
+    const signal = paletteSelectionScopeRef.current.signal;
+    let dispose = () => {};
+    const publication = new Promise<boolean>((resolve) => {
+      const inspect = () => {
+        const live = useEditorStore.getState().snapshot?.activeDocument;
+        if (signal.aborted || !paletteMountedRef.current || live?.kind !== "pixel" || live.id !== document.id) resolve(false);
+        else if (live.revision > document.revision) resolve(true);
+      };
+      const unsubscribe = useEditorStore.subscribe(inspect);
+      signal.addEventListener("abort", inspect, { once: true });
+      dispose = () => { unsubscribe(); signal.removeEventListener("abort", inspect); };
+      inspect();
+    });
+    try {
+      const committed = await updateSelectedColor(color.slice(0, 7), alpha);
+      if (!committed || signal.aborted || !paletteMountedRef.current) return false;
+      return await publication;
+    } finally { dispose(); }
   };
   const updateConversionDefaults = async (label: string, patch: Partial<PixelDocument["conversionDefaults"]>) => {
     const live = useEditorStore.getState().snapshot?.activeDocument;
@@ -5851,6 +5875,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
           setColor(color.slice(0, 7));
         }}
         onColorChange={(color) => void updateSelectedColor(color)}
+        onAlphaChange={updateSelectedAlpha}
         onPrevious={() => setIndex(index - 1)}
         onNext={() => setIndex(index + 1)}
         onMoveEarlier={() => void movePaletteEntry(-1)}

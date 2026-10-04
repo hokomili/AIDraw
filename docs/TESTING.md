@@ -1,5 +1,11 @@
 # AIDraw testing workflow
 
+## Document palette alpha authoring
+
+The document-palette inspector now offers an exact Alpha (0–255) field for the selected entry. RGB bytes, entry identity and other slots remain intact; transparent slot zero is protected. Enter or blur confirms a valid whole byte, Escape resets the draft, and invalid or refused values remain visible. Pending palette actions block overlap. Connected registered inputs own their events, and removal recovers focus through the existing selected-swatch route.
+
+All 88 focused source cases pass (71 new), plus one documentation truth case. The 71 predecessor failures explicitly qualify planned feature absence; 17 existing RGB controls pass before and after. Actual component/draft callbacks and palette-panel wiring, controlled source/reply/publication order and real core reducer/inverse cover exact alpha requests, current-source refusal, pending/retired drafts, foreground ownership and palette/artwork/frame-override Undo/Redo. Four complete prior fixtures and all 328 assertions remain unchanged; 106 unrelated cases are skipped. Twenty-four qualification inputs, thirteen parent snapshots and two absent-parent files stay bound. Membership initially grows 300 to 302 before the original docs; corrected membership adds the unchanged actual portability script, reaching 303 before corrected docs. Before/final root types, scoped lint, 737 journal links, portability and full pre-commit receipt checks pass. A pre-qualification inventory correction and a CSS-token review retain three originals apiece. The failed .cjs portability invocation and failed receipt-input assertion retain 55 original inputs and both observations; only portability and corrected documentation checks are repeated. These controlled source checks establish no mounted/native input, layout, durable persistence, package, assistive or release acceptance. See [checkpoint evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-alpha-authoring).
+
 ## Frame palette RGB input source ownership
 
 The active frame palette field now admits RGB changes only from its connected, registered input. Retired slots, remounted or removed fields and unregistered elements cannot reach the unchanged canonical callback. Current fields preserve stored alpha, transparent slot zero, exact Undo, pending/source/frame/scope refusal and focus recovery.

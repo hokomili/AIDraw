@@ -15,6 +15,9 @@ import {
 import type { PaletteImportMode } from "../../common/palette-interchange";
 import { paletteSelectionIndex } from "../../common/palette-selection-index";
 import { paletteNavigationIndex } from "../palette-navigation";
+import { paletteAlphaByte } from "../../common/palette-color";
+import type { FieldCommit } from "../use-confirmed-field-draft";
+import { PaletteAlphaInput } from "./PaletteAlphaInput";
 
 export const PALETTE_USAGE_REVIEW_LIMIT = 10_000;
 
@@ -33,6 +36,7 @@ export interface PaletteControlsProps {
   onExportGpl: () => void;
   onSelect: (index: number, color: string) => void;
   onColorChange: (color: string) => void;
+  onAlphaChange?: FieldCommit<number>;
   onPrevious: () => void;
   onNext: () => void;
   onMoveEarlier: () => void;
@@ -111,6 +115,7 @@ export function PaletteControls({
   onExportGpl,
   onSelect,
   onColorChange,
+  onAlphaChange,
   onPrevious,
   onNext,
   onMoveEarlier,
@@ -281,6 +286,24 @@ export function PaletteControls({
             onChange={(event) => changeColor(event.currentTarget, event.target.value)}
           />
         </label>
+        {onAlphaChange && <label className="palette-alpha-field">
+          <span>Alpha (0–255)</span>
+          <PaletteAlphaInput
+            key={JSON.stringify([selected.id, selectedIndex])}
+            label={`Edit selected palette alpha for index ${selectedIndex}, ${selected.name}`}
+            title={selectedIndex === 0 ? "Transparent index 0 always has alpha 0" : "Alpha from 0 (transparent) to 255 (opaque)"}
+            value={paletteAlphaByte(selected.color, selectedIndex)}
+            disabled={selectedIndex === 0}
+            pending={actionPending}
+            onCommit={(alpha) => {
+              const current = navigation.current;
+              if (!active.current || current.actionPending || selectedIndex === 0 || current.selectedIndex !== selectedIndex || current.palette[selectedIndex]?.id !== selected.id) return false;
+              return onAlphaChange(alpha);
+            }}
+            onFocusSource={(source) => rememberFocus(source, true)}
+            onBlurSource={(source) => { if (focusedPaletteControl.current === source && source.isConnected) focusedPaletteControl.current = null; }}
+          />
+        </label>}
         <div className="palette-selected-identity" aria-label={`Selected palette entry: ${paletteEntryIdentity(selected, selectedIndex)}`}>
           <strong>{selected.name}</strong>
           <small>{paletteEntryIdentity(selected, selectedIndex)}</small>

@@ -347,6 +347,9 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .palette-color-field { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) var(--ui-hit-secondary); align-items: center; gap: 8px; color: var(--muted); font-size: var(--ui-type-caption); }
 .palette-color-field input { width: var(--ui-hit-secondary); height: var(--ui-hit-secondary); padding: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 7px; background: transparent; }
 .palette-color-field input:focus-visible { outline: 2px solid var(--lavender); outline-offset: 2px; }
+.palette-alpha-field { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(72px, 5.5em); align-items: center; gap: 8px; color: var(--muted); font-size: var(--ui-type-caption); }
+.palette-alpha-field input { min-width: 0; width: 100%; min-height: var(--ui-hit-secondary); }
+.palette-alpha-field small { grid-column: 1 / -1; color: var(--coral); }
 .palette-selected-identity { min-width: 0; padding: 7px 8px; border: 1px solid var(--border-soft); border-radius: 8px; background: #faf7f5; }
 .palette-selected-identity strong, .palette-selected-identity small { display: block; overflow-wrap: anywhere; }
 .palette-selected-identity strong { color: var(--ink); font-size: var(--ui-type-label); }

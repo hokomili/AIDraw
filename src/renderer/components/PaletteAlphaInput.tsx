@@ -1,0 +1,39 @@
+import { useRef } from 'react';
+import { useConfirmedFieldDraft, type FieldCommit } from '../use-confirmed-field-draft';
+
+interface PaletteAlphaInputProps {
+  label: string;
+  title: string;
+  value: number;
+  disabled: boolean;
+  pending: boolean;
+  onCommit: FieldCommit<number>;
+  onFocusSource: (source: HTMLInputElement) => void;
+  onBlurSource: (source: HTMLInputElement) => void;
+}
+
+export function PaletteAlphaInput({ label, title, value, disabled, pending, onCommit, onFocusSource, onBlurSource }: PaletteAlphaInputProps) {
+  const sourceRef = useRef<HTMLInputElement>(null);
+  const { input, error } = useConfirmedFieldDraft(value, (raw, original) => {
+    if (!raw.trim()) return { value: original };
+    const alpha = Number(raw);
+    return Number.isInteger(alpha) && alpha >= 0 && alpha <= 255
+      ? { value: alpha }
+      : { error: 'Enter a whole alpha value from 0 to 255.' };
+  }, onCommit, disabled || pending);
+  const ownsSource = (source: HTMLInputElement) => source?.isConnected && sourceRef.current === source;
+  return <>
+    <input ref={sourceRef} aria-label={label} title={title} type="number" min={0} max={255} step={1} disabled={disabled} {...input}
+      readOnly={pending || input.readOnly} aria-busy={pending || input['aria-busy']}
+      onChange={(event) => { if (ownsSource(event.currentTarget) && !disabled && !pending) input.onChange(event); }}
+      onKeyDown={(event) => { if (ownsSource(event.currentTarget) && !disabled && !pending) input.onKeyDown(event); }}
+      onFocus={(event) => { if (ownsSource(event.currentTarget)) onFocusSource(event.currentTarget); }}
+      onBlur={(event) => {
+        if (!ownsSource(event.currentTarget)) return;
+        onBlurSource(event.currentTarget);
+        if (!disabled && !pending) input.onBlur();
+      }}
+    />
+    {error && <small role="alert">{error}</small>}
+  </>;
+}
