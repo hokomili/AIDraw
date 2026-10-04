@@ -11,10 +11,16 @@ vi.mock('react', async (original) => ({
   useLayoutEffect: (setup: () => (() => void) | undefined, dependencies?: unknown[]) => { const index = hooks.cursor++; const previous = hooks.values[index]; if (previous && dependencies && dependencies.every((value, i) => Object.is(value, previous.dependencies?.[i]))) return; hooks.values[index] = { dependencies }; const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup); },
 }));
 afterEach(() => { hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; });
+let presetNameSource: { isConnected: boolean; value: string } | undefined;
+afterEach(() => { if (presetNameSource) presetNameSource.isConnected = false; presetNameSource = undefined; });
 function render(props: Parameters<typeof DitherPresetDialog>[0]) {
   hooks.cursor = 0; const elements: ReactElement<any>[] = [];
   const visit = (value: any) => { if (Array.isArray(value)) value.forEach(visit); else if (value?.props) { elements.push(value); visit(value.props.children); } }; visit(DitherPresetDialog(props));
-  return { submit: elements.find((entry) => entry.type === 'button' && entry.props.type === 'submit')!.props, preset: (name: string) => elements.find((entry) => entry.type === 'button' && (entry.props['aria-label'] === 'Apply dither preset ' + name || entry.props['aria-label'] === 'Current dither preset ' + name))!.props, input: elements.find((entry) => entry.type === 'input')!.props, form: elements.find((entry) => entry.type === 'form')!.props, close: elements.find((entry) => entry.type === 'button' && entry.props.children === 'Close')!.props, apply: elements.find((entry) => entry.props['aria-label'] === 'Apply dither preset Fine')?.props, remove: elements.find((entry) => entry.props['aria-label'] === 'Delete dither preset Fine')?.props };
+  const name = elements.find((entry) => entry.type === 'input')!.props;
+  const source = presetNameSource ?? (presetNameSource = { isConnected: true, value: String(name.value ?? '') });
+  if (typeof name.ref === 'function') name.ref(source); else if (name.ref) name.ref.current = source;
+  const input = { ...name, onChange: (event: any) => { source.value = event.currentTarget?.value ?? event.target.value; name.onChange({ ...event, currentTarget: source }); } };
+  return { submit: elements.find((entry) => entry.type === 'button' && entry.props.type === 'submit')!.props, preset: (name: string) => elements.find((entry) => entry.type === 'button' && (entry.props['aria-label'] === 'Apply dither preset ' + name || entry.props['aria-label'] === 'Current dither preset ' + name))!.props, input, form: elements.find((entry) => entry.type === 'form')!.props, close: elements.find((entry) => entry.type === 'button' && entry.props.children === 'Close')!.props, apply: elements.find((entry) => entry.props['aria-label'] === 'Apply dither preset Fine')?.props, remove: elements.find((entry) => entry.props['aria-label'] === 'Delete dither preset Fine')?.props };
 }
 const event = () => ({ preventDefault: vi.fn() });
 function props() { const current = { matrixSize: 4 as const, coverage: 0.5, phaseX: 0, phaseY: 0 }; const preferences: OrderedDitherPreferences = { current, presets: [{ ...current, id: 'fine', name: 'Fine' }], activePresetId: null }; return { preferences, onSave: vi.fn(() => true), onApply: vi.fn(), onDelete: vi.fn(), onClose: vi.fn() }; }

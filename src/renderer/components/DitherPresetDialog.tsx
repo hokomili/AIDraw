@@ -74,6 +74,14 @@ export function DitherPresetDialog({ preferences, onSave, onApply, onDelete, onC
   const alive = useRef(true);
   const currentPreferences = useRef(preferences);
   const nameInput = useRef<HTMLInputElement>(null);
+  const presetNameSourceRef = useRef<{ source: HTMLInputElement; lease: object } | undefined>(undefined);
+  const presetNameLease = {};
+  const bindPresetNameSource = (source: HTMLInputElement | null) => {
+    const ownsDestination = presetNameSourceRef.current?.lease === presetNameLease;
+    if (source) presetNameSourceRef.current = { source, lease: presetNameLease }; else if (ownsDestination) presetNameSourceRef.current = undefined;
+    if (source || ownsDestination) nameInput.current = source;
+  };
+  const ownsPresetNameSource = (source: HTMLInputElement) => source.isConnected && presetNameSourceRef.current?.source === source && presetNameSourceRef.current?.lease === presetNameLease;
   const deletionFocus = useRef<DitherDeletionFocus | undefined>(undefined);
   const [deletionVersion, setDeletionVersion] = useState(0);
   useLayoutEffect(() => { alive.current = true; return () => { alive.current = false; deletionFocus.current?.retire(); }; }, []);
@@ -160,7 +168,7 @@ export function DitherPresetDialog({ preferences, onSave, onApply, onDelete, onC
           })}
         </div>
         <form className="save-dither-preset" onSubmit={save}>
-          <label className="dialog-field"><span>Preset name</span><input ref={nameInput} aria-label="New dither preset name" maxLength={MAX_ORDERED_DITHER_PRESET_NAME_LENGTH} value={name} onChange={(event) => { if (alive.current) setName(event.target.value); }} placeholder="Crosshatch 50" /></label>
+          <label className="dialog-field"><span>Preset name</span><input ref={bindPresetNameSource} aria-label="New dither preset name" maxLength={MAX_ORDERED_DITHER_PRESET_NAME_LENGTH} value={name} onChange={(event) => { if (!ownsPresetNameSource(event.currentTarget)) return; if (alive.current) setName(event.currentTarget.value); }} placeholder="Crosshatch 50" /></label>
           <button type="submit" aria-disabled={Boolean(nameError) || preferences.presets.length >= MAX_ORDERED_DITHER_PRESETS}>Save current settings</button>
         </form>
         {name && nameError && <p className="entry-dialog-error" role="alert">{nameError}</p>}
