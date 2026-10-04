@@ -1,5 +1,11 @@
 # AIDraw feature tracker
 
+## Wang RGB input source ownership
+
+Wang RGB controls now accept only the connected input registered to the current render. Each field is keyed by its set and color IDs, and replacing or clearing its actual callback ref retires the previous handler. Current edits retain the latest color index, alpha byte, no-op behavior, pending refusal and existing callback route.
+
+All 39 focused source cases pass (32 new), plus one documentation truth case. Twenty-one predecessor failures qualify retired-source dispatch, while 18 controls pass before and after; five unrelated cases retain their skipped identities. Controlled callback/ref lifecycles and real core metadata transactions cover current edits, alpha refresh, color reorder, unchanged siblings/signatures/artwork and exact Wang-set Undo/Redo. Three legacy fixture preparations cover four source registrations; all 72 prior assertions stay exact. Two new-fixture declaration corrections preserve 36 original inputs, identical assertions and a sole emitted-JavaScript change from a never-reassigned array binding to const. Raw behavior reports retain their original qualified fixture identity without requalification or synthetic union; current types and lint are rechecked. Four exact runtime transforms, 24 frozen inputs, eight parent snapshots and one absent-parent fixture remain bound. Selected membership grows 305 to 308, derived before docs. Root types, scoped lint, 745 journal links, portability and full pre-commit receipt checks pass. The controlled parent model does not establish the private App replacement route, mounted/native input or release acceptance. The initial receipt validator mistook the new file's ordinary Git difference status for a whitespace failure; 65 original inputs remain preserved, and only the validator and corrected documentation checks are repeated. See [checkpoint evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-rgb-source).
+
 ## Palette export alpha guidance
 
 Palette export controls now explain that JSON preserves RGB and alpha, and GPL exports RGB only while omitting transparent slot zero. The visible note, button titles and accessible descriptions let users choose a format that retains their authored opacity. Existing export labels, callbacks and pending availability remain exact.

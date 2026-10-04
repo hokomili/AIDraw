@@ -36,13 +36,20 @@ function descendantElements(node: ReactNode): ReactElement[] {
   return [element, ...Children.toArray(element.props.children).flatMap(descendantElements)];
 }
 
+function changeRegisteredColor(input: ReactElement<any>, value: string) {
+  const source = { isConnected: true, value };
+  const ref = input.props.ref;
+  if (typeof ref === 'function') ref(source);
+  input.props.onChange({ currentTarget: source });
+}
+
 describe('Wang terrain set and color manager', () => {
   it.each(['', '00', '80', 'ff'])('preserves stored alpha %j when the RGB picker edits a Wang color', (alpha) => {
     const set = structuredClone(sets[0]); set.colors[0].color = `#123456${alpha}`;
     const changes: unknown[] = [];
     const tree = WangTerrainSetEditor({ set, children: null, onRename: () => undefined, onChangeType: () => undefined, onChangeColor: (...args) => { changes.push(args); return true; }, onDeleteColor: () => undefined });
     const input = descendantElements(tree).find((element) => element.type === 'input' && (element.props as Record<string, unknown>)['aria-label'] === `Wang color ${set.colors[0].id} value`) as ReactElement<{ onChange(event: { currentTarget: { value: string } }): void }>;
-    input.props.onChange({ currentTarget: { value: '#abcdef' } });
+    changeRegisteredColor(input, '#abcdef');
     expect(changes).toEqual([[0, { color: `#abcdef${alpha}` }, 'Change Wang color']]);
   });
 
@@ -50,7 +57,7 @@ describe('Wang terrain set and color manager', () => {
     const set = structuredClone(sets[0]); set.colors[0].color = '#ABCDEF80'; const changes: unknown[] = [];
     const tree = WangTerrainSetEditor({ set, children: null, onRename: () => undefined, onChangeType: () => undefined, onChangeColor: (...args) => { changes.push(args); return true; }, onDeleteColor: () => undefined });
     const input = descendantElements(tree).find((element) => element.type === 'input' && (element.props as Record<string, unknown>)['aria-label'] === `Wang color ${set.colors[0].id} value`) as ReactElement<{ onChange(event: { currentTarget: { value: string } }): void }>;
-    input.props.onChange({ currentTarget: { value: '#abcdef' } }); expect(changes).toEqual([]);
+    changeRegisteredColor(input, '#abcdef'); expect(changes).toEqual([]);
   });
   it('shows authored-order sets with exact IDs, full names, and non-color-only selected meaning', () => {
     const markup = renderToStaticMarkup(createElement(WangTerrainSetList, {
@@ -123,7 +130,7 @@ describe('Wang terrain set and color manager', () => {
     const byLabel = (label: string) => controls.find((control) => control.props['aria-label'] === label)!;
     (byLabel(`Wang set ${sets[0].id} name`).props.onCommit as (value: string) => void)('Renamed set');
     (byLabel(`Wang set ${sets[0].id} mode`).props.onChange as (event: { currentTarget: { value: string } }) => void)({ currentTarget: { value: 'corner' } });
-    (byLabel('Wang color 7 value').props.onChange as (event: { currentTarget: { value: string } }) => void)({ currentTarget: { value: '#abcdef' } });
+    changeRegisteredColor(byLabel('Wang color 7 value'), '#abcdef');
     (byLabel('Wang color 7 name').props.onCommit as (value: string) => void)('New color name');
     (byLabel('Wang color 7 probability').props.onCommit as (value: number) => void)(0);
     const deleteButton = {} as HTMLButtonElement;

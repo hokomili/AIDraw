@@ -106,8 +106,9 @@ export function WangTerrainSetEditor({
         </label>
       </div>
       <div className="wang-color-list" role="group" aria-label={`Colors in Wang set ${set.name}, ID ${set.id}`}>
-        {set.colors.map((color, colorIndex) => (
-          <fieldset className="wang-color-card" key={color.id}>
+        {set.colors.map((color, colorIndex) => {
+          let colorInput: HTMLInputElement | null = null;
+          return <fieldset className="wang-color-card" key={color.id}>
             <legend>
               <strong>{color.name}</strong>
               <small>Color ID {color.id}</small>
@@ -116,12 +117,14 @@ export function WangTerrainSetEditor({
               <label className="wang-color-field is-color">
                 <span>Color</span>
                 <input
+                  key={JSON.stringify([set.id, color.id])}
+                  ref={(source) => { colorInput = source; }}
                   aria-label={`Wang color ${color.id} value`}
                   type="color"
                   value={color.color.slice(0, 7)}
                   aria-disabled={pending}
                   onChange={(event) => {
-                    if (pending) return;
+                    if (pending || !event.currentTarget.isConnected || colorInput !== event.currentTarget) return;
                     const rgb = event.currentTarget.value;
                     if (rgb.toLowerCase() === color.color.slice(0, 7).toLowerCase()) return;
                     onChangeColor(colorIndex, { color: colorWithRgb(color.color, rgb) }, "Change Wang color");
@@ -161,8 +164,8 @@ export function WangTerrainSetEditor({
                 <span>Delete color {color.id}</span>
               </button>
             </div>
-          </fieldset>
-        ))}
+          </fieldset>;
+        })}
       </div>
       {children}
     </div>
