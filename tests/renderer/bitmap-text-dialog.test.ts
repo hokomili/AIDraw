@@ -27,19 +27,34 @@ vi.mock('react', async (original) => ({
 }));
 afterEach(() => { hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; });
 
+const textSources = new Map<number, { isConnected: boolean; value: string; files?: any[] }>();
+afterEach(() => { textSources.forEach(source => { source.isConnected = false; }); textSources.clear(); });
 function render(props: Parameters<typeof BitmapTextDialog>[0]) {
   hooks.cursor = 0; const elements: ReactElement<any>[] = [];
   const visit = (value: any) => { if (Array.isArray(value)) value.forEach(visit); else if (value?.props) { elements.push(value); visit(value.props.children); } };
   visit(BitmapTextDialog(props));
+  const nativeElements = elements.filter(entry => ['input', 'select', 'textarea'].includes(String(entry.type)));
+  const native = new Map(nativeElements.map((entry, index) => {
+    let source = textSources.get(index); if (!source) { source = { isConnected: true, value: String(entry.props.value ?? '') }; textSources.set(index, source); }
+    const forwarded = { ...entry.props, onChange: (event: any) => {
+      source!.value = event.currentTarget?.value ?? event.target.value;
+      if (entry.props.type === 'file') source!.files = event.currentTarget?.files ?? event.target.files;
+      entry.props.onChange({ ...event, currentTarget: source });
+    } };
+    if (entry.props.onBlur) forwarded.onBlur = (event: any = {}) => entry.props.onBlur({ ...event, currentTarget: source });
+    if (typeof entry.props.ref === 'function') entry.props.ref(source);
+    return [entry, forwarded] as const;
+  }));
+  const propsFor = (entry: ReactElement<any>) => native.get(entry) ?? entry.props;
   return {
     paint: elements.find((entry) => entry.type === 'button' && entry.props.className === 'primary-modal-button')!.props,
     cancel: elements.find((entry) => entry.type === 'button' && entry.props.children === 'Cancel')!.props,
-    text: elements.find((entry) => entry.type === 'textarea')!.props,
-    file: elements.find((entry) => entry.type === 'input' && entry.props.type === 'file')!.props,
-    font: elements.find((entry) => entry.type === 'select')!.props,
-    scale: elements.find((entry) => entry.type === 'input' && entry.props.type === 'number')!.props,
-    numbers: elements.filter((entry) => entry.type === 'input' && entry.props.type === 'number').map((entry) => entry.props),
-    align: elements.filter((entry) => entry.type === 'select')[1].props,
+    text: propsFor(elements.find((entry) => entry.type === 'textarea')!),
+    file: propsFor(elements.find((entry) => entry.type === 'input' && entry.props.type === 'file')!),
+    font: propsFor(elements.find((entry) => entry.type === 'select')!),
+    scale: propsFor(elements.find((entry) => entry.type === 'input' && entry.props.type === 'number')!),
+    numbers: elements.filter((entry) => entry.type === 'input' && entry.props.type === 'number').map(propsFor),
+    align: propsFor(elements.filter((entry) => entry.type === 'select')[1]),
     error: elements.find((entry) => entry.props.role === 'alert')?.props.children,
   };
 }

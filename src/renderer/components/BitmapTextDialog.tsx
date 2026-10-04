@@ -8,6 +8,7 @@ import { CopyTextButton } from './CopyTextButton';
 export interface BitmapTextRequest { text: string; fontId: string; letterSpacing: number; lineSpacing: number; scale: number; align: 'left' | 'center' | 'right' }
 
 type NumericField = 'scale' | 'letterSpacing' | 'lineSpacing';
+type BitmapTextSourceKey = 'text' | 'font' | 'scale' | 'letterSpacing' | 'lineSpacing' | 'align' | 'import';
 type BitmapTextDraft = Omit<BitmapTextRequest, 'fontId' | NumericField> & Record<NumericField, string>;
 const numberLimits = { scale: { min: 1, max: 16, label: 'scale' }, letterSpacing: { min: 0, max: 32, label: 'letter gap' }, lineSpacing: { min: 0, max: 64, label: 'line gap' } };
 
@@ -39,6 +40,10 @@ export function BitmapTextDialog({ fonts, selectedFontId, origin, spriteSize, pa
   const [error, setError] = useState<string>();
   const pending = useRef(false);
   const active = useRef(true);
+  const textSourcesRef = useRef<Partial<Record<BitmapTextSourceKey, { source: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement; lease: object }>>>({});
+  const textLease = {};
+  const bindBitmapTextSource = (key: BitmapTextSourceKey) => (source: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null) => { if (source) textSourcesRef.current[key] = { source, lease: textLease }; else if (textSourcesRef.current[key]?.lease === textLease) textSourcesRef.current[key] = undefined; };
+  const ownsBitmapTextSource = (key: BitmapTextSourceKey, source: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => source.isConnected && textSourcesRef.current[key]?.source === source && textSourcesRef.current[key]?.lease === textLease;
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const close = (callback: () => void) => { if (!active.current) return; active.current = false; callback(); };
   const change = (callback: () => void) => { if (!pending.current && active.current) { setError(undefined); callback(); } };
@@ -93,19 +98,19 @@ export function BitmapTextDialog({ fonts, selectedFontId, origin, spriteSize, pa
   };
   return <EditorDialog title="Add bitmap text" description="Document-owned glyphs render identically in the editor, headless MCP, replay, and export." className="bitmap-text-dialog" onClose={() => close(onClose)}>
     <div className="bitmap-text-body" aria-busy={busy}>
-      <label className="dialog-field"><span>Text</span><textarea autoFocus rows={3} maxLength={2_000} value={text} readOnly={busy} onChange={(event) => change(() => setDraft((current) => ({ ...current, text: event.target.value })))} /></label>
+      <label className="dialog-field"><span>Text</span><textarea ref={bindBitmapTextSource('text')} autoFocus rows={3} maxLength={2_000} value={text} readOnly={busy} onChange={(event) => { if (!ownsBitmapTextSource('text', event.currentTarget)) return; change(() => setDraft((current) => ({ ...current, text: event.currentTarget.value }))); }} /></label>
       <div className="bitmap-font-row">
-        <label className="dialog-field"><span>Bitmap font asset</span><select value={font?.id ?? ''} disabled={busy} onChange={(event) => change(() => { setImportedFontId(undefined); fontChoice.current = event.target.value; onSelectedFontChange(event.target.value); })}>{fonts.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
+        <label className="dialog-field"><span>Bitmap font asset</span><select ref={bindBitmapTextSource('font')} value={font?.id ?? ''} disabled={busy} onChange={(event) => { if (!ownsBitmapTextSource('font', event.currentTarget)) return; change(() => { setImportedFontId(undefined); fontChoice.current = event.currentTarget.value; onSelectedFontChange(event.currentTarget.value); }); }}>{fonts.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
         <button type="button" onClick={() => close(onManageFonts)}>Manage fonts</button>
         <CopyTextButton text={JSON.stringify({ version: 1, font }, null, 2)} label="Copy font JSON" disabled={!font} />
-        <label className="bitmap-font-import">Import JSON<input type="file" disabled={busy} accept="application/json,.json" onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ''; if (file) void importFont(file); }} /></label>
+        <label className="bitmap-font-import">Import JSON<input ref={bindBitmapTextSource('import')} type="file" disabled={busy} accept="application/json,.json" onChange={(event) => { if (!ownsBitmapTextSource('import', event.currentTarget)) return; const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (file) void importFont(file); }} /></label>
       </div>
       {(preview.error || error) && <p className="entry-dialog-error" role="alert">{preview.error ?? error}</p>}
       <div className="bitmap-text-options">
-        <label><span>Scale</span><input type="number" min="1" max="16" value={scale} readOnly={busy} onBlur={() => normalizeNumber('scale')} onChange={(event) => change(() => setDraft((current) => ({ ...current, scale: event.target.value })))} /></label>
-        <label><span>Letter gap</span><input type="number" min="0" max="32" value={letterSpacing} readOnly={busy} onBlur={() => normalizeNumber('letterSpacing')} onChange={(event) => change(() => setDraft((current) => ({ ...current, letterSpacing: event.target.value })))} /></label>
-        <label><span>Line gap</span><input type="number" min="0" max="64" value={lineSpacing} readOnly={busy} onBlur={() => normalizeNumber('lineSpacing')} onChange={(event) => change(() => setDraft((current) => ({ ...current, lineSpacing: event.target.value })))} /></label>
-        <label><span>Anchor</span><select value={align} disabled={busy} onChange={(event) => change(() => setDraft((current) => ({ ...current, align: event.target.value as BitmapTextRequest['align'] })))}><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+        <label><span>Scale</span><input ref={bindBitmapTextSource('scale')} type="number" min="1" max="16" value={scale} readOnly={busy} onBlur={(event) => { if (!ownsBitmapTextSource('scale', event.currentTarget)) return; normalizeNumber('scale'); }} onChange={(event) => { if (!ownsBitmapTextSource('scale', event.currentTarget)) return; change(() => setDraft((current) => ({ ...current, scale: event.currentTarget.value }))); }} /></label>
+        <label><span>Letter gap</span><input ref={bindBitmapTextSource('letterSpacing')} type="number" min="0" max="32" value={letterSpacing} readOnly={busy} onBlur={(event) => { if (!ownsBitmapTextSource('letterSpacing', event.currentTarget)) return; normalizeNumber('letterSpacing'); }} onChange={(event) => { if (!ownsBitmapTextSource('letterSpacing', event.currentTarget)) return; change(() => setDraft((current) => ({ ...current, letterSpacing: event.currentTarget.value }))); }} /></label>
+        <label><span>Line gap</span><input ref={bindBitmapTextSource('lineSpacing')} type="number" min="0" max="64" value={lineSpacing} readOnly={busy} onBlur={(event) => { if (!ownsBitmapTextSource('lineSpacing', event.currentTarget)) return; normalizeNumber('lineSpacing'); }} onChange={(event) => { if (!ownsBitmapTextSource('lineSpacing', event.currentTarget)) return; change(() => setDraft((current) => ({ ...current, lineSpacing: event.currentTarget.value }))); }} /></label>
+        <label><span>Anchor</span><select ref={bindBitmapTextSource('align')} value={align} disabled={busy} onChange={(event) => { if (!ownsBitmapTextSource('align', event.currentTarget)) return; change(() => setDraft((current) => ({ ...current, align: event.currentTarget.value as BitmapTextRequest['align'] }))); }}><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
       </div>
       <div className="bitmap-glyph-preview"><svg viewBox={`${local.minX} ${local.minY} ${Math.max(1, local.maxX - local.minX + 1)} ${Math.max(1, local.maxY - local.minY + 1)}`} preserveAspectRatio="xMidYMid meet" aria-label="Bitmap text glyph preview">{points.slice(0, 20_000).map((point) => <rect key={`${point.x},${point.y}`} x={point.x} y={point.y} width="1" height="1" />)}</svg><span><strong>{footprint.width} × {footprint.height}px</strong><small>palette index {paletteIndex} · anchor {origin.x}, {origin.y}</small></span></div>
       {!preview.error && (!hasInk ? <div className="entry-dialog-error">The selected font has no mapped ink for this text. Use Glyph or Glyph sheet to add characters.</div> : !visible && <div className="entry-dialog-error">The text falls completely outside the sprite.</div>)}
