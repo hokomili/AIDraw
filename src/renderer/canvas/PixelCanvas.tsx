@@ -566,8 +566,16 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const tileTransformTilesetRef = useRef<HTMLSelectElement>(null);
   const tileTransformOriginalRef = useRef<HTMLButtonElement>(null);
   const tileTransformFallbackRef = useRef<HTMLButtonElement | HTMLSelectElement | null>(null);
-  const registerTileTransformFallback = useCallback((element: HTMLSelectElement | null) => { tileTransformTilesetRef.current = element; }, []);
-  const registerTileTransformOriginal = useCallback((element: HTMLButtonElement | null) => { tileTransformOriginalRef.current = element; }, []);
+  const tileTransformRegistrationLeasesRef = useRef<Partial<Record<'tileset' | 'original', object>>>({});
+  const tileTransformRegistrationLease = {};
+  const registerTileTransformFallback = (element: HTMLSelectElement | null) => {
+    if (element) { tileTransformRegistrationLeasesRef.current.tileset = tileTransformRegistrationLease; tileTransformTilesetRef.current = element; }
+    else if (tileTransformRegistrationLeasesRef.current.tileset === tileTransformRegistrationLease) { tileTransformRegistrationLeasesRef.current.tileset = undefined; tileTransformTilesetRef.current = null; }
+  };
+  const registerTileTransformOriginal = (element: HTMLButtonElement | null) => {
+    if (element) { tileTransformRegistrationLeasesRef.current.original = tileTransformRegistrationLease; tileTransformOriginalRef.current = element; }
+    else if (tileTransformRegistrationLeasesRef.current.original === tileTransformRegistrationLease) { tileTransformRegistrationLeasesRef.current.original = undefined; tileTransformOriginalRef.current = null; }
+  };
   useLayoutEffect(() => { tileTransformFallbackRef.current = tileTransformPickerVisible ? tileTransformOriginalRef.current : tileTransformTilesetRef.current; });
   const tileTransformFocus = useRetiredInputFocus(JSON.stringify([document.id, tilemap?.id, tool, terrainTileset?.id]), tileTransformFallbackRef);
   const terrainSet = terrainTileset?.type === 'tileset' ? terrainTileset.wangSets.find((set) => set.id === terrainSetId) ?? terrainTileset.wangSets[0] : undefined;
