@@ -250,6 +250,16 @@ export function bitmapFontGlyphEditError(font: BitmapFont, character: string, gl
   return undefined;
 }
 
+/** Add one explicit clear cell without replacing an existing character mapping. */
+export function createBlankBitmapFontGlyph(fonts: ReadonlyArray<BitmapFont>, expectedFont: BitmapFont, character: string): BitmapFontLibraryEdit {
+  const current = requireCurrentBitmapFont(fonts, expectedFont);
+  const characterError = bitmapFontCharacterError(character);
+  if (characterError) throw new Error(characterError);
+  if (Object.hasOwn(current.glyphs, character)) throw new Error('This character is already mapped. Select its existing glyph to edit it.');
+  const created = upsertBitmapFontGlyph(current, character, { width: 1, advance: 1, rows: ['.'] }, current.lineHeight);
+  return replaceBitmapFont(fonts, created, character);
+}
+
 /** Plan one exact existing glyph edit against the observed selected font. */
 export function editBitmapFontGlyph(
   fonts: ReadonlyArray<BitmapFont>,

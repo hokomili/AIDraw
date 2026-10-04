@@ -33,6 +33,7 @@ import {
   captureBitmapGlyph,
   captureTileStamp,
   bitmapTextCells,
+  createBlankBitmapFontGlyph,
   createEmptyBitmapFont,
   createPixelCelReader,
   cycledPaletteIndex,
@@ -94,6 +95,7 @@ import {
   type BitmapFontDeleteRequest,
   type BitmapFontGlyphDeleteRequest,
   type BitmapFontGlyphEditRequest,
+  type BitmapFontGlyphCreationRequest,
   type BitmapFontRenameRequest,
 } from '../components/BitmapFontLibraryDialog';
 import { OnionSkinSettingsPanel } from '../components/OnionSkinSettingsPanel';
@@ -2438,6 +2440,14 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     return applied;
   };
 
+  const createSelectedBitmapGlyph = async (request: BitmapFontGlyphCreationRequest): Promise<boolean> => {
+    const current = currentBitmapDocument();
+    const created = createBlankBitmapFontGlyph(current.bitmapFonts, request.expectedFont, request.character);
+    const applied = await apply('Add blank bitmap glyph', [{ kind: 'pixel.bitmap-fonts.replace', fonts: created.fonts }], current.revision);
+    if (applied && bitmapDocumentIsCurrent()) notify(`Added blank ${request.character} to ${created.font.name}. Edit its size and ink in Fonts.`, 'success');
+    return applied;
+  };
+
   const removeSelectedBitmapGlyph = async (request: BitmapFontGlyphDeleteRequest): Promise<boolean> => {
     const current = currentBitmapDocument();
     const deleted = deleteBitmapFontGlyph(current.bitmapFonts, request.expectedFont, request.character);
@@ -2777,6 +2787,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         onDelete={removeBitmapFont}
         onRename={renameSelectedBitmapFont}
         onEditGlyph={editSelectedBitmapGlyph}
+        onCreateGlyph={createSelectedBitmapGlyph}
         onDeleteGlyph={removeSelectedBitmapGlyph}
         onClose={() => setFontLibraryOpen(undefined)}
       />}

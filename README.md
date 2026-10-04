@@ -1,5 +1,7 @@
 # AIDraw
 
+**Fonts → Add blank glyph** starts a new Unicode mapping with one clear cell. Set its size, metrics and ink in the existing grid; Undo restores the prior font library.
+
 Agent edits can add, replace or delete collisions on large atlas tiles while retaining other tile metadata and artwork. Collision and map-shape properties preserve exact scalar keys and values.
 
 Wang terrain, color and signature edits work on large atlases while retaining unrelated tile metadata and source artwork through Undo/Redo.

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
   bitmapFontCreationError,
+  bitmapFontCharacterError,
   bitmapFontDeletionError,
   bitmapFontGlyphEditError,
   bitmapFontRenameError,
@@ -53,6 +54,11 @@ export interface BitmapFontGlyphDeleteRequest {
   character: string;
 }
 
+export interface BitmapFontGlyphCreationRequest {
+  expectedFont: BitmapFont;
+  character: string;
+}
+
 function characterLabel(character: string): string {
   const codePoint = character.codePointAt(0) ?? 0;
   const code = `U+${codePoint.toString(16).toUpperCase().padStart(codePoint <= 0xffff ? 4 : 6, '0')}`;
@@ -80,6 +86,7 @@ export function BitmapFontLibraryDialog({
   onDelete,
   onRename,
   onEditGlyph,
+  onCreateGlyph,
   onDeleteGlyph,
   onClose,
 }: {
@@ -90,6 +97,7 @@ export function BitmapFontLibraryDialog({
   onDelete: (request: BitmapFontDeleteRequest) => boolean | Promise<boolean>;
   onRename: (request: BitmapFontRenameRequest) => boolean | Promise<boolean>;
   onEditGlyph: (request: BitmapFontGlyphEditRequest) => boolean | Promise<boolean>;
+  onCreateGlyph?: (request: BitmapFontGlyphCreationRequest) => boolean | Promise<boolean>;
   onDeleteGlyph: (request: BitmapFontGlyphDeleteRequest) => boolean | Promise<boolean>;
   onClose: () => void;
 }) {
@@ -106,9 +114,13 @@ export function BitmapFontLibraryDialog({
   const [glyphEdit, setGlyphEdit, glyphEditRef] = usePointerState<BitmapGlyphDimensionDraftState | undefined>(initialGlyph ? createBitmapGlyphDimensionDraft(initialGlyph) : undefined);
   const [glyphAdvance, setGlyphAdvance, glyphAdvanceRef] = usePointerState(initialGlyph ? String(initialGlyph.advance) : '');
   const [glyphLineHeight, setGlyphLineHeight, glyphLineHeightRef] = usePointerState(font ? String(font.lineHeight) : '');
+  const [newGlyphCharacter, setNewGlyphCharacter, newGlyphCharacterRef] = usePointerState('');
+  const newGlyphCharacterSourceRef = useRef<{ source: HTMLInputElement; lease: object } | undefined>(undefined);
+  const newGlyphFormSourceRef = useRef<{ source: HTMLFormElement; lease: object } | undefined>(undefined);
+  const glyphCreationLease = {};
   const [glyphFocus, setGlyphFocus] = useState({ x: 0, y: 0 });
   const glyphCellFocusRegistry = useRef(createBitmapGlyphCellFocusRegistry<HTMLButtonElement>());
-  const [busy, setBusy] = useState<'create' | 'delete-font' | 'rename' | 'edit-glyph' | 'delete-glyph'>();
+  const [busy, setBusy] = useState<'create' | 'delete-font' | 'rename' | 'edit-glyph' | 'delete-glyph' | 'create-glyph'>();
   const fontSelectRef = useRef<HTMLSelectElement>(null);
   const draftVersion = useRef({ version: 0 });
   const pending = useRef(false);
@@ -139,6 +151,7 @@ export function BitmapFontLibraryDialog({
   const currentFontId = font?.id;
   const currentFontName = font?.name ?? '';
   const currentFontLineHeight = font?.lineHeight;
+  const newGlyphError = conflict ?? (!font ? 'Choose a bitmap font.' : bitmapFontCharacterError(newGlyphCharacter) ?? (Object.hasOwn(font.glyphs, newGlyphCharacter) ? 'This character is already mapped. Select its existing glyph to edit it.' : undefined));
   const glyphDraft = glyphEdit?.glyph;
   const glyphWidth = glyphEdit?.width ?? '';
   const glyphHeight = glyphEdit?.height ?? '';
@@ -155,6 +168,7 @@ export function BitmapFontLibraryDialog({
     setActionError(undefined);
     setRenameName(currentFontName);
   }, [currentFontId, currentFontName, setRenameName]);
+  useLayoutEffect(() => { setNewGlyphCharacter(''); }, [currentFontId, setNewGlyphCharacter]);
 
   useLayoutEffect(() => {
     setSelectedCharacter(resolvedCharacter);
@@ -240,6 +254,27 @@ export function BitmapFontLibraryDialog({
       else setActionError('The bitmap glyph was not changed. Review the current mapping and try again.');
     } catch (error) {
       if (ownsSelection()) setActionError(error instanceof Error ? error.message : 'The bitmap glyph could not be changed.');
+    } finally { pending.current = false; if (active.current) setBusy(undefined); }
+  };
+
+  const createGlyph = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!event.currentTarget.isConnected || newGlyphFormSourceRef.current?.source !== event.currentTarget || newGlyphFormSourceRef.current?.lease !== glyphCreationLease || !font || !onCreateGlyph || pending.current || !ownsSelection()) return;
+    const character = newGlyphCharacterRef.current;
+    const error = conflict ?? bitmapFontCharacterError(character) ?? (Object.hasOwn(font.glyphs, character) ? 'This character is already mapped. Select its existing glyph to edit it.' : undefined);
+    if (error) { setActionError(error); return; }
+    pending.current = true; setBusy('create-glyph'); setActionError(undefined);
+    try {
+      const applied = await onCreateGlyph({ expectedFont: structuredClone(font), character });
+      if (!ownsSelection()) return;
+      if (applied) {
+        acceptFont(upsertBitmapFontGlyph(font, character, { width: 1, advance: 1, rows: ['.'] }, font.lineHeight));
+        setSelectedCharacter(character);
+        setNewGlyphCharacter('');
+        draftVersion.current.version++;
+      } else setActionError('The blank glyph was not added. Review the current font and try again.');
+    } catch (error) {
+      if (ownsSelection()) setActionError(error instanceof Error ? error.message : 'The blank glyph could not be added.');
     } finally { pending.current = false; if (active.current) setBusy(undefined); }
   };
 
@@ -376,6 +411,14 @@ export function BitmapFontLibraryDialog({
             <div><strong id="bitmap-font-glyph-editor-title">Mapped glyph editor</strong><small>Choose one existing Unicode mapping. Ink cells are dark; clear cells are light.</small></div>
             {font && <span>{characters.length} mapped</span>}
           </div>
+          {font && onCreateGlyph && <form key={JSON.stringify([font.id, 'create-glyph'])} className="bitmap-font-create-glyph-form" ref={(source) => { if (source) newGlyphFormSourceRef.current = { source, lease: glyphCreationLease }; else if (newGlyphFormSourceRef.current?.lease === glyphCreationLease) newGlyphFormSourceRef.current = undefined; }} onSubmit={(event) => void createGlyph(event)}>
+            <div className="bitmap-font-rename-form">
+              <label className="dialog-field"><span>New character</span><input ref={(source) => { if (source) newGlyphCharacterSourceRef.current = { source, lease: glyphCreationLease }; else if (newGlyphCharacterSourceRef.current?.lease === glyphCreationLease) newGlyphCharacterSourceRef.current = undefined; }} aria-label="New bitmap glyph character" type="text" maxLength={2} value={newGlyphCharacter} readOnly={Boolean(busy)} onChange={(event) => { if (!event.currentTarget.isConnected || newGlyphCharacterSourceRef.current?.source !== event.currentTarget || newGlyphCharacterSourceRef.current?.lease !== glyphCreationLease) return; changeSelected(() => setNewGlyphCharacter(event.currentTarget.value)); }} /></label>
+              <button type="submit" className="secondary-modal-button" aria-disabled={Boolean(busy) || Boolean(newGlyphError)}>{busy === 'create-glyph' ? 'Adding…' : 'Add blank glyph'}</button>
+            </div>
+            <p className="bitmap-font-library-guidance">Starts with one clear cell and advance 1. Edit its size, metrics and ink below.</p>
+            {newGlyphCharacter && newGlyphError && <p className="entry-dialog-error" role="alert">{newGlyphError}</p>}
+          </form>}
           {!font || !characters.length || !glyph || !glyphDraft ? <div className="bitmap-font-empty-glyphs"><strong>This font has no mapped glyphs.</strong><span>Use Glyph or Glyph sheet on a sprite selection to add the first mapping.</span></div> : <>
             <label className="dialog-field bitmap-font-character-field"><span>Mapped character</span><select aria-label="Selected mapped Unicode character" value={resolvedCharacter} disabled={Boolean(busy)} onChange={(event) => changeSelected(() => {
               const next = event.target.value;
