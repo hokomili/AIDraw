@@ -4851,6 +4851,7 @@ function TilesetPanel({
   document: PixelDocument;
   tileset: PixelTileset;
 }) {
+  const tilesetSetupExpanded = useEditorStore((state) => state.workspaceLayoutPreferences.tilesetSetupExpanded ?? true);
   const apply = useEditorStore((state) => state.apply);
   const notify = useEditorStore((state) => state.notify);
   const tilesetActionLifetime = useRef({ mounted: true, pending: false, choice: 0, retire: undefined as (() => void) | undefined });
@@ -5440,6 +5441,16 @@ function TilesetPanel({
         properties={selectedCollision.properties}
         onChange={(properties, action) => updateTile({ collisions: selectedTile.collisions.map((entry) => entry.id === selectedCollision.id ? { ...entry, properties } : entry) }, action === "set" ? "Set collision property" : "Delete collision property")}
       />}
+      <MapSetupDisclosure
+        label="Tileset setup"
+        idPrefix="tileset-setup"
+        expanded={tilesetSetupExpanded}
+        summary={`Drawing offset ${tileset.tileOffset.x}, ${tileset.tileOffset.y}${imageCollection ? "" : ` · ${tileset.objectAlignment} object anchor`}`}
+        onExpandedChange={(expanded) => {
+          const state = useEditorStore.getState();
+          state.setWorkspaceLayoutPreferences({ ...state.workspaceLayoutPreferences, paletteCyclesExpanded: state.workspaceLayoutPreferences.paletteCyclesExpanded ?? true, tilesetSetupExpanded: expanded });
+        }}
+      >
       <div className="section-heading"><span>Drawing offset</span><small>map pixels</small></div>
       <div className="two-fields" aria-busy={drawingOffsetPending}>
         {(["x", "y"] as const).map((axis) => (
@@ -5514,6 +5525,7 @@ function TilesetPanel({
         animation, drawing offset, properties, and collision data export through Tiled.
       </p>
       </>}
+      </MapSetupDisclosure>
       {imageCollection && <p className="fine-print">Probability, ordered animation, typed properties, collision metadata, drawing offset, append, exact-ID source replacement, reviewed gap movement, and proven-unused exact-ID removal use guarded canonical transactions and supported Tiled export. Moving preserves the span while rewriting only proven direct references; removal never cascades, compacts IDs, rewrites GIDs, or deletes a source sprite.</p>}
       {imageCollection && sourceOpening && <ImageCollectionSourceDialog
         opening={sourceOpening}

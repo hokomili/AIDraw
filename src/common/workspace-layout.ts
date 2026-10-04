@@ -14,6 +14,8 @@ export interface WorkspaceLayoutPreferences {
   inspectorPanel: InspectorPanel;
   /** Legacy values omit this field and keep named color cycles expanded. */
   paletteCyclesExpanded?: boolean;
+  /** Explicit tileset setup choices include the current cycle choice too. */
+  tilesetSetupExpanded?: boolean;
 }
 
 export const DEFAULT_WORKSPACE_LAYOUT_PREFERENCES: Readonly<WorkspaceLayoutPreferences> = Object.freeze({
@@ -27,7 +29,7 @@ export const MINIMUM_EDITOR_CANVAS_WIDTH = EDITOR_CONTENT_VIEWPORT.minimumWidth
   - EDITOR_DENSITY.toolRailWidth
   - EDITOR_DENSITY.compactSidebarWidth;
 
-const WORKSPACE_LAYOUT_PREFERENCE_KEYS = new Set(['inspectorCollapsed', 'inspectorExpandedWidth', 'mapSetupExpanded', 'inspectorPanel', 'paletteCyclesExpanded']);
+const WORKSPACE_LAYOUT_PREFERENCE_KEYS = new Set(['inspectorCollapsed', 'inspectorExpandedWidth', 'mapSetupExpanded', 'inspectorPanel', 'paletteCyclesExpanded', 'tilesetSetupExpanded']);
 const INSPECTOR_PANELS = new Set<string>(['layers', 'assets', 'animation', 'activity']);
 
 /** Strictly admit one complete renderer-independent human workspace layout value. */
@@ -36,8 +38,10 @@ export function parseWorkspaceLayoutPreferences(value: unknown): WorkspaceLayout
   const source = value as Record<string, unknown>;
   const keys = Object.keys(source);
   const hasCycleChoice = keys.includes('paletteCyclesExpanded');
-  if (keys.length !== (hasCycleChoice ? 5 : 4)
+  const hasTilesetChoice = keys.includes('tilesetSetupExpanded');
+  if (keys.length !== (hasTilesetChoice ? 6 : hasCycleChoice ? 5 : 4)
     || keys.some((key) => !WORKSPACE_LAYOUT_PREFERENCE_KEYS.has(key))
+    || (hasTilesetChoice && (!hasCycleChoice || typeof source.tilesetSetupExpanded !== 'boolean'))
     || (hasCycleChoice && typeof source.paletteCyclesExpanded !== 'boolean')
     || typeof source.inspectorCollapsed !== 'boolean'
     || typeof source.mapSetupExpanded !== 'boolean'
@@ -53,6 +57,7 @@ export function parseWorkspaceLayoutPreferences(value: unknown): WorkspaceLayout
     mapSetupExpanded: source.mapSetupExpanded,
     inspectorPanel: source.inspectorPanel as InspectorPanel,
     ...(hasCycleChoice ? { paletteCyclesExpanded: source.paletteCyclesExpanded as boolean } : {}),
+    ...(hasTilesetChoice ? { tilesetSetupExpanded: source.tilesetSetupExpanded as boolean } : {}),
   };
 }
 
@@ -64,6 +69,17 @@ export function preservePaletteCycleDisclosurePreference(
   return preferences.paletteCyclesExpanded === undefined && typeof current.paletteCyclesExpanded === 'boolean'
     ? { ...preferences, paletteCyclesExpanded: current.paletteCyclesExpanded }
     : preferences;
+}
+
+/** Legacy layout intents cannot erase either chosen disclosure. */
+export function preserveWorkspaceDisclosurePreferences(
+  preferences: WorkspaceLayoutPreferences,
+  current: WorkspaceLayoutPreferences,
+): WorkspaceLayoutPreferences {
+  const withCycles = preservePaletteCycleDisclosurePreference(preferences, current);
+  return withCycles.tilesetSetupExpanded === undefined && typeof current.tilesetSetupExpanded === 'boolean'
+    ? { ...withCycles, tilesetSetupExpanded: current.tilesetSetupExpanded }
+    : withCycles;
 }
 
 export function clampInspectorExpandedWidth(value: number): number {

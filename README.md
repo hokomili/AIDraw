@@ -1,5 +1,7 @@
 # AIDraw
 
+Use Tileset setup to show or hide drawing offset, atlas object alignment, and transformations. The choice persists, and collapsing keeps an unfinished offset draft.
+
 Use Browse shapes, then type Rectangle, Ellipse, Polygon, or Polyline to focus a matching collision card. Repeat a letter to cycle matching types; Tab reaches selection and geometry controls.
 
 On a focused named color cycle, type a cycle name to move focus. Repeat a letter to cycle matching names; Enter/Space opens the cycle editor and Tab reaches Delete.
