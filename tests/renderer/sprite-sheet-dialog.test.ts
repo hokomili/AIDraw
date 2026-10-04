@@ -13,7 +13,8 @@ vi.mock('react', async (original) => ({
   useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
   useLayoutEffect: (setup: () => (() => void) | undefined) => { const index = hooks.cursor++; if (hooks.values[index]) return; hooks.values[index] = true; const cleanup = setup(); if (cleanup) hooks.cleanups.push(cleanup); },
 }));
-afterEach(() => { hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.writes = 0; });
+const nativeCleanups: (() => void)[] = [];
+afterEach(() => { nativeCleanups.splice(0).forEach((cleanup) => cleanup()); hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.writes = 0; });
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const component = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'SpriteSheetImportDialog')!;
@@ -27,8 +28,16 @@ function fixture() {
   let resolve!: (value: { imported: boolean; warnings: string[]; cancelled?: boolean }) => void;
   const importSpriteSheet = vi.fn(() => new Promise<{ imported: boolean; warnings: string[]; cancelled?: boolean }>((done) => { resolve = done; })); const onClose = vi.fn(); const notify = vi.fn();
   const panel = evaluate(component.getText(parsed), { useEditorStore: (select: (state: any) => any) => select({ notify }), window: { aidraw: { importSpriteSheet } } });
-  const render = () => { hooks.cursor = 0; const elements = descendants(panel({ selection, onClose }));
-    const input = (label: string) => descendants(elements.find((element) => element.type === 'label' && descendants(element).some((child) => (child.type === 'span' || child.type === 'strong') && child.props.children === label))).find((element) => element.type === 'input' || element.type === 'select')!.props;
+  const physical = new Map<string, { isConnected: boolean; value: string; checked: boolean }>(), disposers: ((source: { isConnected: boolean; value: string; checked: boolean } | null) => void)[] = [];
+  nativeCleanups.push(() => { disposers.splice(0).forEach(dispose => dispose(null)); });
+  const render = () => { disposers.splice(0).forEach(dispose => dispose(null)); hooks.cursor = 0; const elements = descendants(panel({ selection, onClose }));
+    const inputs = new Map<string, any>();
+    for (const label of elements.filter(element => element.type === 'label')) {
+      const name = descendants(label).find(element => element.type === 'strong' || (element.type === 'span' && typeof element.props.children === 'string'))?.props.children, element = descendants(label).find(element => element.type === 'input' || element.type === 'select'); if (typeof name !== 'string' || !element) continue;
+      const captured = physical.get(name) ?? { isConnected: true, value: '', checked: false }; physical.set(name, captured); if (typeof element.props.ref === 'function') { disposers.push(element.props.ref); element.props.ref(captured); }
+      inputs.set(name, { ...element.props, onChange: (event: any) => { if (typeof event.target.checked === 'boolean') captured.checked = event.target.checked; else captured.value = event.target.value; element.props.onChange({ ...event, target: captured, currentTarget: captured }); } });
+    }
+    const input = (label: string) => inputs.get(label);
     return { input, form: elements.find((entry) => entry.type === 'form')!.props, close: elements.find((entry) => entry.type === 'button' && entry.props.children === 'Cancel')!.props, submit: elements.find((entry) => entry.type === 'button' && entry.props.type === 'submit')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children, rectangles: elements.filter((entry) => entry.type === 'rect').map((entry) => entry.props) };
   };
   return { selection, render, importSpriteSheet, onClose, notify, resolve: (value: { imported: boolean; warnings: string[]; cancelled?: boolean }) => resolve(value) };
@@ -58,8 +67,8 @@ describe('sprite-sheet slicing draft and submission ownership', () => {
     const old = evaluate(expression, context) as ReactElement<any>; current = second; old.props.onClose(); expect(current).toBe(second); expect(old.key).toBe('first');
   });
   it('clears the optional frame count back to the complete preview and rejects fractional dimensions', () => {
-    const f = fixture(); const view = f.render(); view.input('Frame count').onChange(inputEvent('2')); expect(f.render().rectangles).toHaveLength(2); view.input('Frame count').onChange(inputEvent('')); expect(f.render().rectangles).toHaveLength(8);
-    view.input('Frame width').onChange(inputEvent('8.5')); view.form.onSubmit(submitEvent()); expect(f.importSpriteSheet).not.toHaveBeenCalled(); expect(f.render().error).toMatch(/integer/); view.input('Frame width').onChange(inputEvent('8')); view.form.onSubmit(submitEvent()); expect(f.importSpriteSheet).toHaveBeenCalledExactlyOnceWith('sheet-one', expect.objectContaining({ frameWidth: 8, frameCount: undefined }));
+    const f = fixture(); const view = f.render(); view.input('Frame count').onChange(inputEvent('2')); expect(f.render().rectangles).toHaveLength(2); f.render().input('Frame count').onChange(inputEvent('')); expect(f.render().rectangles).toHaveLength(8);
+    f.render().input('Frame width').onChange(inputEvent('8.5')); view.form.onSubmit(submitEvent()); expect(f.importSpriteSheet).not.toHaveBeenCalled(); expect(f.render().error).toMatch(/integer/); f.render().input('Frame width').onChange(inputEvent('8')); view.form.onSubmit(submitEvent()); expect(f.importSpriteSheet).toHaveBeenCalledExactlyOnceWith('sheet-one', expect.objectContaining({ frameWidth: 8, frameCount: undefined }));
   });
   it('contains uncertain confirmation, preserves settings and ignores completion after Cancel', async () => {
     const f = fixture(); f.importSpriteSheet.mockRejectedValueOnce(new Error('Reply lost')); const view = f.render(); view.input('Frame duration').onChange(inputEvent('125')); view.form.onSubmit(submitEvent()); await flush(); expect(f.render().error).toMatch(/could not be confirmed/); expect(f.render().input('Frame duration').value).toBe('125');
