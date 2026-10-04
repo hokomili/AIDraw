@@ -20,7 +20,7 @@ import { usePaletteCycleDeletionFocus } from "./use-palette-cycle-deletion-focus
 import { useCollisionDeletionFocus } from "./use-collision-deletion-focus";
 import { applyPaletteSelectionEdit } from "./palette-selection-action";
 import { paletteSelectionIndex } from "../common/palette-selection-index";
-import { colorWithRgb, paletteColorWithAlpha, paletteColorWithRgb } from "../common/palette-color";
+import { colorWithRgb, paletteAlphaByte, paletteColorWithAlpha, paletteColorWithRgb } from "../common/palette-color";
 import { colorWithOpacity } from "../common/color";
 import { applyPixelDeletionSelection } from "./pixel-deletion-selection";
 import { planIllustrationObjectDuplicate } from "../common/illustration-duplicate";
@@ -182,6 +182,8 @@ import { ImageCropFields } from "./components/ImageCropFields";
 import { InspectorNumberInput } from "./components/InspectorNumberInput";
 import { MapSetupDisclosure } from "./components/MapSetupDisclosure";
 import { PaletteControls, PALETTE_USAGE_REVIEW_LIMIT } from "./components/PaletteControls";
+import { PaletteAlphaInput } from "./components/PaletteAlphaInput";
+import type { FieldCommit } from "./use-confirmed-field-draft";
 import {
   PixelCanvasSizeEditor,
   PixelCreationSizeReview,
@@ -5532,9 +5534,53 @@ function TilesetPanel({
   );
 }
 
+function framePaletteAlphaTarget(document: PixelDocument, animation: ReturnType<typeof useEditorStore.getState>["canvasAnimation"], index: number) {
+  if (!animation?.activeFrameId) return undefined;
+  const asset = document.pixelAssets[document.activeAssetId];
+  const sprite = asset?.type === "sprite" ? asset : asset?.type === "tileset" && asset.spriteAssetId ? document.pixelAssets[asset.spriteAssetId] : undefined;
+  if (sprite?.type !== "sprite" || animation.activeAssetId !== sprite.id || !sprite.frameIds.includes(animation.activeFrameId)) return undefined;
+  const frameId = animation.activeFrameId, palette = sprite.paletteOverrides[frameId];
+  if (!palette || !Number.isInteger(index) || index < 0 || index >= palette.length) return undefined;
+  return { sprite, frameId, frameName: sprite.frames[frameId].name, palette, index, entry: palette[index] };
+}
+
+function FramePaletteAlphaControl({ document, target, pending, playing, onCommit, sectionRef }: {
+  document: PixelDocument;
+  target: ReturnType<typeof framePaletteAlphaTarget>;
+  pending: boolean;
+  playing: boolean;
+  onCommit: FieldCommit<number>;
+  sectionRef: RefObject<HTMLElement | null>;
+}) {
+  const fallbackRef = useRef<HTMLButtonElement | null>(null);
+  useLayoutEffect(() => { fallbackRef.current = sectionRef.current?.querySelector<HTMLButtonElement>(target ? `button[data-palette-index="${target.index}"]` : 'button[data-palette-index][tabindex="0"]') ?? null; });
+  const focus = useRetiredInputFocus(JSON.stringify([document.id, document.activeAssetId]), fallbackRef);
+  if (!target) return null;
+  return <div className="palette-editor-row" role="group" aria-label={`Frame palette for ${target.frameName}`}>
+    <label className="palette-alpha-field">
+      <span>Frame alpha (0–255)</span>
+      <PaletteAlphaInput
+        key={JSON.stringify([document.id, target.sprite.id, target.frameId, target.entry.id, target.index])}
+        label={`Edit frame ${target.frameName} alpha for index ${target.index}, ${target.entry.name}`}
+        title={target.index === 0 ? "Transparent index 0 always has alpha 0" : playing ? "Pause playback to edit frame alpha" : "Alpha for this frame only, from 0 (transparent) to 255 (opaque)"}
+        value={paletteAlphaByte(target.entry.color, target.index)}
+        disabled={target.index === 0 || playing}
+        pending={pending}
+        onCommit={onCommit}
+        onFocusSource={(_source, event) => focus.onFocus(event)}
+        onBlurSource={(_source, event) => focus.onBlur(event)}
+      />
+    </label>
+    <small>{target.frameName} · Index {target.index} · {target.entry.name}</small>
+  </div>;
+}
+
 function PalettePanel({ document }: { document: PixelDocument }) {
   const storedIndex = useEditorStore((state) => state.pixelIndex);
   const index = paletteSelectionIndex(storedIndex, document.palette.length);
+  const canvasAnimation = useEditorStore((state) => state.canvasAnimation);
+  const frameAlphaTarget = framePaletteAlphaTarget(document, canvasAnimation, index);
+  const paletteSectionRef = useRef<HTMLElement | null>(null);
   const setIndex = useEditorStore((state) => state.setPixelIndex);
   const setColor = useEditorStore((state) => state.setColor);
   const applyTransaction = useEditorStore((state) => state.apply);
@@ -5664,6 +5710,43 @@ function PalettePanel({ document }: { document: PixelDocument }) {
       if (!committed || signal.aborted || !paletteMountedRef.current) return false;
       return await publication;
     } finally { dispose(); }
+  };
+  const updateSelectedFrameAlpha = async (alpha: number) => {
+    const state = useEditorStore.getState(), live = state.snapshot?.activeDocument;
+    if (!paletteMountedRef.current || paletteActionPendingRef.current || paletteFilePendingRef.current || paletteDocumentRef.current !== document || live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || live.activeAssetId !== document.activeAssetId || !Object.is(state.pixelIndex, storedIndex) || state.canvasAnimation?.playing || index === 0 || !Number.isInteger(alpha) || alpha < 0 || alpha > 255 || !frameAlphaTarget) return false;
+    const target = frameAlphaTarget, current = framePaletteAlphaTarget(live, state.canvasAnimation, index);
+    if (!current || current.sprite.id !== target.sprite.id || current.sprite.revision !== target.sprite.revision || current.frameId !== target.frameId || current.entry.id !== target.entry.id || JSON.stringify(current.palette) !== JSON.stringify(target.palette)) return false;
+    const nextColor = paletteColorWithAlpha(target.entry.color, alpha, index);
+    if (nextColor.toLowerCase() === target.entry.color.toLowerCase()) return true;
+    const palette = structuredClone(target.palette);
+    palette[index] = { ...palette[index], color: nextColor };
+    const signal = paletteSelectionScopeRef.current.signal;
+    let awaitingSource = false, confirmed = false;
+    setPaletteActionPending(true);
+    try {
+      const committed = await applyPaletteSelectionEdit({
+        getState: useEditorStore.getState, subscribe: useEditorStore.subscribe, signal,
+        isCurrent: () => paletteMountedRef.current && useEditorStore.getState().canvasAnimation?.activeAssetId === target.sprite.id && !useEditorStore.getState().canvasAnimation?.playing,
+      }, document, storedIndex, "Update frame palette alpha", [
+        { kind: "pixel.frame.palette.replace", spriteId: target.sprite.id, frameId: target.frameId, paletteOverride: palette, expectedRevision: target.sprite.revision },
+      ], () => {
+        const published = useEditorStore.getState(), adopted = published.snapshot?.activeDocument;
+        const actual = adopted?.kind === "pixel" && framePaletteAlphaTarget(adopted, published.canvasAnimation, index);
+        if (!actual || actual.sprite.id !== target.sprite.id || actual.frameId !== target.frameId || actual.entry.id !== target.entry.id || JSON.stringify(actual.palette) !== JSON.stringify(palette)) return;
+        confirmed = true;
+        setColor(nextColor);
+      });
+      if (committed && paletteMountedRef.current && !signal.aborted && paletteDocumentRef.current.revision === document.revision) {
+        paletteAwaitingRevisionRef.current = document.revision;
+        awaitingSource = true;
+      }
+      return committed && confirmed && paletteMountedRef.current && !signal.aborted;
+    } finally {
+      if (!awaitingSource) {
+        paletteActionPendingRef.current = false;
+        if (paletteMountedRef.current && !signal.aborted) setPaletteActionPending(false);
+      }
+    }
   };
   const updateConversionDefaults = async (label: string, patch: Partial<PixelDocument["conversionDefaults"]>) => {
     const live = useEditorStore.getState().snapshot?.activeDocument;
@@ -5873,7 +5956,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
   const cycleError = cycleReview?.error;
   return (
     <>
-    <section className="palette-section">
+    <section ref={paletteSectionRef} className="palette-section">
       <div className="section-heading">
         <span>Indexed palette</span>
         <small>{document.palette.length}/256</small>
@@ -5905,6 +5988,14 @@ function PalettePanel({ document }: { document: PixelDocument }) {
         onDeleteUnused={() => void deletePaletteEntry()}
         onReplacementChange={chooseReplacementIndex}
         onReplaceAndDelete={() => void replaceAndDeletePaletteEntry()}
+      />
+      <FramePaletteAlphaControl
+        document={document}
+        target={frameAlphaTarget}
+        pending={paletteActionPending || paletteFilePending}
+        playing={Boolean(canvasAnimation?.playing)}
+        onCommit={updateSelectedFrameAlpha}
+        sectionRef={paletteSectionRef}
       />
       <div className="palette-cycle-editor">
         <div className="section-heading"><span>Named color cycles</span><button ref={addPaletteCycleButtonRef} disabled={document.palette.length < 3} onClick={openNewCycle}>+ Cycle</button></div>

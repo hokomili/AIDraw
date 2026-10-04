@@ -18,7 +18,7 @@ Map width, height and tile-size controls use compact geometry transactions, pres
 
 Map-level custom properties use compact transactions, preserving exact keys and string/number/boolean values through Undo/Redo without resending tile artwork.
 
-Foreground RGB edits of a frame palette override use compact transactions on sprites and atlas tilesets, preserving existing opacity and Undo/Redo without resending artwork.
+Foreground RGB edits of a frame palette override use compact transactions on sprites and atlas tilesets, preserving existing opacity and Undo/Redo without resending artwork. The indexed-palette sidebar also edits alpha from 0 to 255 for an existing override on the paused selected frame; document-palette alpha remains separate.
 
 Linking one cel exposure or all cels in a frame uses compact content transactions, so unrelated large artwork no longer prevents the edit. Unlinking retains the resolved source pixels, and Undo/Redo preserves the addressed chunks and links.
 

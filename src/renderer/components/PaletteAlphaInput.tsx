@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type FocusEvent } from 'react';
 import { useConfirmedFieldDraft, type FieldCommit } from '../use-confirmed-field-draft';
 
 interface PaletteAlphaInputProps {
@@ -8,8 +8,8 @@ interface PaletteAlphaInputProps {
   disabled: boolean;
   pending: boolean;
   onCommit: FieldCommit<number>;
-  onFocusSource: (source: HTMLInputElement) => void;
-  onBlurSource: (source: HTMLInputElement) => void;
+  onFocusSource: (source: HTMLInputElement, event: FocusEvent<HTMLInputElement>) => void;
+  onBlurSource: (source: HTMLInputElement, event: FocusEvent<HTMLInputElement>) => void;
 }
 
 export function PaletteAlphaInput({ label, title, value, disabled, pending, onCommit, onFocusSource, onBlurSource }: PaletteAlphaInputProps) {
@@ -27,10 +27,10 @@ export function PaletteAlphaInput({ label, title, value, disabled, pending, onCo
       readOnly={pending || input.readOnly} aria-busy={pending || input['aria-busy']}
       onChange={(event) => { if (ownsSource(event.currentTarget) && !disabled && !pending) input.onChange(event); }}
       onKeyDown={(event) => { if (ownsSource(event.currentTarget) && !disabled && !pending) input.onKeyDown(event); }}
-      onFocus={(event) => { if (ownsSource(event.currentTarget)) onFocusSource(event.currentTarget); }}
+      onFocus={(event) => { if (ownsSource(event.currentTarget)) onFocusSource(event.currentTarget, event); }}
       onBlur={(event) => {
         if (!ownsSource(event.currentTarget)) return;
-        onBlurSource(event.currentTarget);
+        onBlurSource(event.currentTarget, event);
         if (!disabled && !pending) input.onBlur();
       }}
     />
