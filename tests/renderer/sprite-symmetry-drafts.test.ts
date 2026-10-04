@@ -15,9 +15,25 @@ const inputEvent = (value: string) => ({ target: { value }, currentTarget: { val
 const keyEvent = (key: string, override: Record<string, unknown> = {}) => ({ key, nativeEvent: { isComposing: false }, defaultPrevented: false, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...override });
 function fixture() {
   const props = { mode: 'both' as const, horizontalAxis: 3.5, verticalAxis: 2, width: 8, height: 6, source: 'saved' as const, onModeChange: vi.fn(), onAxesChange: vi.fn(() => true), onClose: vi.fn() };
+  const nodes = new Map<'X' | 'Y', { isConnected: boolean; value: string }>(), registeredRefs: Array<(source: any) => void> = [];
+  const currentInputs = new Map<'X' | 'Y', any>();
   const render = () => {
+    registeredRefs.splice(0).forEach(ref => ref(null));
     hooks.cursor = 0; const elements = descendants(SpriteSymmetrySettingsPanel(props));
-    const input = (axis: 'X' | 'Y') => elements.find((entry) => entry.type === 'input' && entry.props['aria-label'] === (axis === 'X' ? 'Horizontal symmetry axis X' : 'Vertical symmetry axis Y'))!.props;
+    for (const axis of ['X', 'Y'] as const) {
+      const input = elements.find((entry) => entry.type === 'input' && entry.props['aria-label'] === (axis === 'X' ? 'Horizontal symmetry axis X' : 'Vertical symmetry axis Y'))!.props;
+      const source = nodes.get(axis) ?? { isConnected: true, value: '' }; nodes.set(axis, source); currentInputs.set(axis, input);
+      if (typeof input.ref === 'function') { input.ref(source); registeredRefs.push(input.ref); }
+    }
+    const input = (axis: 'X' | 'Y') => {
+      const displayed = elements.find((entry) => entry.type === 'input' && entry.props['aria-label'] === (axis === 'X' ? 'Horizontal symmetry axis X' : 'Vertical symmetry axis Y'))!.props;
+      return { ...displayed, onChange: (event: ReturnType<typeof inputEvent>) => {
+        const source = nodes.get(axis)!; source.value = event.currentTarget.value;
+        currentInputs.get(axis).onChange({ ...event, target: source, currentTarget: source });
+      }, onKeyDown: (event: ReturnType<typeof keyEvent>) => {
+        const source = nodes.get(axis)!; currentInputs.get(axis).onKeyDown({ ...event, target: source, currentTarget: source });
+      } };
+    };
     const button = (name: string) => elements.find((entry) => entry.type === 'button' && (entry.props.children === name || entry.props['aria-label'] === name))?.props;
     return { input, button, error: elements.find((entry) => entry.props.role === 'alert')?.props.children, panel: elements[0].props };
   };

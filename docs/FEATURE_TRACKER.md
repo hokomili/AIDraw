@@ -1,5 +1,11 @@
 # AIDraw feature tracker
 
+## Symmetry field and key source ownership
+
+Symmetry mode and axis fields now accept only connected inputs registered to the current render. Enter/Escape must also belong to the registered axis field before they can claim a key or confirm/reset a draft. Old ref cleanup cannot clear a newer owner. Deliberate confirmation keeps its captured draft callback; validation, refusal/error text, source-refresh drafts, Center, Reset, close and global mode semantics remain intact.
+
+All 80 focused source cases pass (47 new), plus one documentation truth case. The genuine predecessor has 38 passed controls and 42 field/key ownership failures; one unrelated wiring case remains skipped. Actual panel callbacks and usePointerState with controlled hooks/ref timing cover three field edits, two axis key routes, other-field sources and same-node refresh. Current Enter retains the captured draft provider and current mode uses its latest callback. Three legacy preparations model attached native registrations/current dispatch; all 115 assertions across three complete prior fixtures remain exact. Six runtime transforms, 19 frozen inputs, ten parent snapshots and one absent-parent fixture remain bound, with zero fixture corrections or synthetic unions. Selected membership grows 310 to 313, derived before docs. Before/final root types, scoped lint, 753 journal links, portability and full pre-commit receipt checks pass. These controlled source observations establish no native React timing, mounted keyboard/focus, durable preference or release acceptance. The wrong-path portability invocation retains 56 original inputs; only corrected portability and amended documentation checks are repeated. Source behavior, types, lint and selected membership remain unchanged. See [checkpoint evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#symmetry-field-source).
+
 ## Onion-skin native field source ownership
 
 Onion-skin count, tint and opacity fields now accept only connected inputs registered to the current render. A stable ref binds each native field to its input and render identity; old callbacks and old ref cleanup cannot take ownership of refreshed controls. Values come from currentTarget. Existing panel close, Escape, Reset, latest independent preferences and global local-settings behavior remain intact.
