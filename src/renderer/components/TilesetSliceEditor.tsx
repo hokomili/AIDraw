@@ -122,6 +122,10 @@ export function TilesetSliceEditor({ palette, tileset, sourceSprite, selectedTil
   const sourceRef = useRef(sourceKey);
   useLayoutEffect(() => { sourceRef.current = sourceKey; }, [sourceKey]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fieldSources = useRef(new Map<keyof SliceDraft, HTMLInputElement>());
+  const fieldRefLeases = useRef(new Map<keyof SliceDraft, object>());
+  const fieldRefLease = {};
+  const ownsFieldSource = (source: HTMLInputElement, field: keyof SliceDraft) => Boolean(source?.isConnected && fieldSources.current.get(field) === source);
   const patternId = useId().replaceAll(':', '');
   const legendId = `${patternId}-legend`;
 
@@ -206,10 +210,10 @@ export function TilesetSliceEditor({ palette, tileset, sourceSprite, selectedTil
       <TilesetSliceLegend id={legendId} />
     </>}
     <div className="tileset-slice-grid">
-      <label className="field"><span>Tile width</span><input type="number" min="1" step="1" readOnly={pending} value={draft.tileWidth} onChange={(event) => setField('tileWidth', event.target.value)} /></label>
-      <label className="field"><span>Tile height</span><input type="number" min="1" step="1" readOnly={pending} value={draft.tileHeight} onChange={(event) => setField('tileHeight', event.target.value)} /></label>
-      <label className="field"><span>Margin</span><input type="number" min="0" step="1" readOnly={pending} value={draft.margin} onChange={(event) => setField('margin', event.target.value)} /></label>
-      <label className="field"><span>Spacing</span><input type="number" min="0" step="1" readOnly={pending} value={draft.spacing} onChange={(event) => setField('spacing', event.target.value)} /></label>
+      <label className="field"><span>Tile width</span><input type="number" min="1" step="1" readOnly={pending} value={draft.tileWidth} ref={(node) => { if (node) { fieldRefLeases.current.set('tileWidth', fieldRefLease); fieldSources.current.set('tileWidth', node); } else if (fieldRefLeases.current.get('tileWidth') === fieldRefLease) { fieldRefLeases.current.delete('tileWidth'); fieldSources.current.delete('tileWidth'); } }} onChange={(event) => { if (!ownsFieldSource(event.currentTarget, 'tileWidth')) return; setField('tileWidth', event.currentTarget.value); }} /></label>
+      <label className="field"><span>Tile height</span><input type="number" min="1" step="1" readOnly={pending} value={draft.tileHeight} ref={(node) => { if (node) { fieldRefLeases.current.set('tileHeight', fieldRefLease); fieldSources.current.set('tileHeight', node); } else if (fieldRefLeases.current.get('tileHeight') === fieldRefLease) { fieldRefLeases.current.delete('tileHeight'); fieldSources.current.delete('tileHeight'); } }} onChange={(event) => { if (!ownsFieldSource(event.currentTarget, 'tileHeight')) return; setField('tileHeight', event.currentTarget.value); }} /></label>
+      <label className="field"><span>Margin</span><input type="number" min="0" step="1" readOnly={pending} value={draft.margin} ref={(node) => { if (node) { fieldRefLeases.current.set('margin', fieldRefLease); fieldSources.current.set('margin', node); } else if (fieldRefLeases.current.get('margin') === fieldRefLease) { fieldRefLeases.current.delete('margin'); fieldSources.current.delete('margin'); } }} onChange={(event) => { if (!ownsFieldSource(event.currentTarget, 'margin')) return; setField('margin', event.currentTarget.value); }} /></label>
+      <label className="field"><span>Spacing</span><input type="number" min="0" step="1" readOnly={pending} value={draft.spacing} ref={(node) => { if (node) { fieldRefLeases.current.set('spacing', fieldRefLease); fieldSources.current.set('spacing', node); } else if (fieldRefLeases.current.get('spacing') === fieldRefLease) { fieldRefLeases.current.delete('spacing'); fieldSources.current.delete('spacing'); } }} onChange={(event) => { if (!ownsFieldSource(event.currentTarget, 'spacing')) return; setField('spacing', event.currentTarget.value); }} /></label>
     </div>
     <TilesetSliceReview
       result={'error' in planned

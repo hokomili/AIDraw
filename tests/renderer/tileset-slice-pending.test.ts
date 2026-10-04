@@ -43,10 +43,11 @@ function fixture(prepareDraft = true) {
   let resolve!: (value: boolean) => void; let reject!: (error: Error) => void;
   const onCommit = vi.fn<Parameters<typeof TilesetSliceEditor>[0]['onCommit']>(() => new Promise<boolean>((yes, no) => { resolve = yes; reject = no; }));
   const props = { palette: [], tileset, sourceSprite, selectedTileId: 0, onCommit };
+  const fieldSources = Array.from({ length: 4 }, () => ({ isConnected: true, value: "" }));
   const render = () => {
     hooks.cursor = 0;
     const tree = TilesetSliceEditor(props); const elements = descendants(tree);
-    const fields = elements.filter((entry) => entry.type === 'input').map((entry) => entry.props);
+    const fields = elements.filter((entry) => entry.type === 'input').map((entry, index) => { const field = entry.props, source = fieldSources[index]; field.ref?.(source); return { ...field, onChange: (event: any) => { source.value = event.target.value; field.onChange({ ...event, currentTarget: source }); } }; });
     const review = elements.find((entry) => entry.type === TilesetSliceReview)!.props;
     return { tree, fields, review, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
   };
