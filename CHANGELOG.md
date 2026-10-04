@@ -1,5 +1,11 @@
 # Changelog
 
+## Animation tag name and direction source ownership
+
+Animation tag name and direction fields now accept only connected inputs registered to the current render, and read the value from their currentTarget. Ref disposal, replacement and same-session refresh retire the old handler. Draft session/busy refusal, range validation, compact submission, the RGB field, name readability and direction options remain intact.
+
+All 27 focused source cases pass (20 new), plus one documentation truth case. The genuine predecessor has 11 passed controls and 16 field/value ownership failures; two unrelated range-stop cases remain skipped. Actual private native metadata, draft and submission expressions execute under controlled source/ref and store models with real compact tag transactions. Current ordinary/refreshed edits preserve other metadata, alpha, siblings, artwork and palette, with exact tag Undo/Redo. Three complete prior fixtures and all 128 assertions remain byte-identical; the prior RGB fixture is bound without repeating its tests. Three runtime transforms, 28 frozen inputs, nine parent snapshots and one absent-parent fixture remain bound, with zero preparations, corrections or synthetic unions. Selected membership grows 319 to 322, derived before docs. Before/final root types, scoped lint, 761 journal links, portability and full pre-commit receipt checks pass. These controlled private projections establish no full mounted PixelCanvas, native input/focus timing, persistence or release acceptance. See [checkpoint evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tag-metadata-source).
+
 ## Animation tag RGB input source ownership
 
 Animation tag RGB controls now accept only connected inputs registered to the current render. Ref disposal, replacement and same-session refresh retire the old handler. Current edits retain the stored alpha and the existing draft session, busy refusal, range validation and compact submission route.
