@@ -17,7 +17,8 @@ vi.mock('react', async (original) => {
     useRef: (initial: unknown) => { const index = hooks.cursor++; return hooks.values[index] ?? (hooks.values[index] = { current: initial }); },
   };
 });
-afterEach(() => { hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.writes = 0; });
+const nativeCleanups: (() => void)[] = [];
+afterEach(() => { nativeCleanups.splice(0).forEach((cleanup) => cleanup()); hooks.cleanups.splice(0).forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.writes = 0; });
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const component = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'BatchExportDialog')!;
@@ -31,8 +32,16 @@ function fixture() {
   const opener = new FixtureElement(); const document = { activeElement: opener };
   const panel = runInNewContext(ts.transpileModule(`(${component.getText(parsed)})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { React: { createElement }, useState, useRef, useEffect, useLayoutEffect, usePointerState, document, HTMLElement: FixtureElement, EditorDialog: 'dialog', BatchResultDialog: 'result', Download: 'icon', window: { aidraw: { batchExportDocuments } } });
   const surface = () => { hooks.cursor = 0; return panel(props); };
-  const render = () => { const elements = descendants(surface());
-    const input = (label: string) => descendants(elements.find((element) => element.type === 'label' && descendants(element).some((child) => child.type === 'span' && child.props.children === label))).find((element) => element.type === 'input' || element.type === 'select')!.props;
+  const physical = new Map<string, { isConnected: boolean; value: string }>(), disposers: ((source: { isConnected: boolean; value: string } | null) => void)[] = [];
+  nativeCleanups.push(() => { disposers.splice(0).forEach(dispose => dispose(null)); });
+  const render = () => { disposers.splice(0).forEach(dispose => dispose(null)); const elements = descendants(surface());
+    const inputs = new Map<string, any>();
+    for (const label of elements.filter(element => element.type === 'label')) {
+      const name = descendants(label).find(element => element.type === 'span')?.props.children, element = descendants(label).find(element => element.type === 'input' || element.type === 'select'); if (typeof name !== 'string' || !element) continue;
+      const captured = physical.get(name) ?? { isConnected: true, value: '' }; physical.set(name, captured); if (typeof element.props.ref === 'function') { disposers.push(element.props.ref); element.props.ref(captured); }
+      inputs.set(name, { ...element.props, onChange: (event: any) => { captured.value = event.target.value; element.props.onChange({ ...event, target: captured, currentTarget: captured }); } });
+    }
+    const input = (label: string) => inputs.get(label);
     return { input, submit: elements.find((entry) => entry.type === 'button' && entry.props.className === 'primary-modal-button')!.props, close: elements.find((entry) => entry.type === 'button' && entry.props.className === 'secondary-modal-button')!.props, error: elements.find((entry) => entry.props.role === 'alert')?.props.children };
   };
   return { props, render, surface, opener, document, batchExportDocuments, onClose, resolve: (value: { cancelled?: boolean; items: [] }) => resolve(value) };
