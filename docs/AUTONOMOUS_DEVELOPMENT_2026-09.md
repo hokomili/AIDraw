@@ -3971,6 +3971,24 @@ Full App, mounted/native React, physical pointer delivery, focus/capture lifecyc
 
 Evidence: initial read-only scope and actual-wrapper refinement, parent/proposal observations, frozen inputs/parents, two exact Canvas pairs, unchanged fixture assertion AST/byte audit, genuine parent/fresh final cases, types/lint, pre-documentation membership and the complete pre-staging receipt in the ignored autonomous directory. This ordinary local checkpoint continues for scheduled manager review.
 
+## Canvas pan current source
+
+### Canvas pan current source behavior
+
+Hand and the existing middle-button pan shortcuts now share the Zoom admission boundary: the event must be unhandled and come from the connected current canvas, with the captured tool still selected. Illustration retains its middle-button-state shortcut and additionally requires its mounted owner and current Illustration document. Pixel retains its existing registered runGestureAction wrapper for mounted/current document, active asset and rendered sprite scope. Refusal precedes unfinished-gesture cancellation, transient-plan clearing, preview pause, focus/capture or point conversion. Accepted pan origin/delta math, visit-bound setters, Zoom priority/factors/clamping and all canonical editing bytes remain unchanged.
+
+### Canvas pan current source evidence
+
+Actual parent and proposed registered pointer routes each execute 77 separate source observations over sprite, map, atlas and Illustration. Thirty-seven admission outcomes change and 40 retained controls remain exact. All thirteen accepted Hand/middle-button pan controls and eight accepted/handled Zoom controls match the parent; all 56 proposed pan refusals attempt no transient effects or pan draft. The eight Zoom controls retain four accepted clicks and four handled-event refusals. Same-document artwork refresh remains accepted. Actual Pixel wrapper, frame-action scope/choice primitives, pointer callbacks and store zoom clamp execute with real Zustand state; canvas connectivity, capture/focus, point conversion, cancellation, React refs, pan drafts and snapshots are controlled. These observations add no test cases.
+
+The genuine parent and fresh final each pass 46 existing source cases: pan visit state 8, sprite zoom 18 and wheel navigation 20. Literal identities/order remain exact. Root TypeScript and warning-free scoped lint pass; one distinct documentation case brings the checkpoint to 47. No repository test fixture or case is added. All 2794 original assertion ASTs and complete bytes across 63 fixtures remain exact; 128 frozen inputs, 71 exact parents, two runtime roots and two exact Canvas pairs bind all other bytes. Membership is derived before documentation from 507 to 507 with no added input or private file. No preparation, qualification, fixture, runtime or oracle repair is required.
+
+### Canvas pan current source limits
+
+Full App, mounted/native React, physical pointer/middle-button delivery, focus/capture lifecycle, visual/assistive, canonical-engine history, durable persistence, package, CU and release acceptance remain deferred. Source observations establish the bounded admission behavior without claiming native callback retention, drag continuation or lifecycle acceptance. UX-01 remains Working and UX-08 remains Partial. October 2 continuation, sole-writer ownership, twelve-hour manager oversight, immutable P1, the single development slot, protected evidence and external-action boundaries continue.
+
+Evidence: read-only pan scope and actual registered routes, parent/proposal observations, frozen inputs/parents, two exact Canvas pairs, unchanged fixture assertion AST/byte audit, genuine parent/fresh final cases, types/lint, pre-documentation membership and the complete pre-staging receipt in the ignored autonomous directory. This ordinary local checkpoint continues for scheduled manager review.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

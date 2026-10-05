@@ -1,5 +1,7 @@
 # AIDraw
 
+Hand and middle-button pan starts check their current connected canvas, tool and document scope before transient effects.
+
 Canvas Zoom clicks check their current connected canvas, tool and document scope before transient effects.
 
 Canvas Zoom tool clicks accumulate from the current zoom before repaint.
