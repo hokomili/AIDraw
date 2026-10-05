@@ -4171,6 +4171,26 @@ The direct shared-opener and actual ancestry predicate execute with controlled m
 
 Evidence: read-only current target/ancestry scope and the actual shared opener/predicate, parent/proposal observations, frozen inputs/parents, one exact shared text-opening pair, one declared qualified fixture setup pair, unchanged fixture assertion AST/byte audit, genuine parent/fresh final cases, types/lint, pre-documentation membership and the complete pre-staging receipt in the ignored autonomous directory. This ordinary local checkpoint continues for scheduled manager review.
 
+## Illustration canvas key current document
+
+### Illustration canvas key current document behavior
+
+Illustration canvas keyboard callbacks now require a mounted component and the same active Illustration document before consuming Enter or Escape, clearing pending path points or opening selected text. Callbacks retained after a missing snapshot/document, wrong document kind/id or unmount preserve path and text drafts and leave the key untouched. Harmless document refresh and return remain usable. Existing handled/composition, target/connectivity, modifiers, rendered tool/selection and text editability gates remain in force.
+
+### Illustration canvas key current document evidence
+
+Actual parent and proposed canvas keyboard callbacks execute 44 separate source observations with the actual shared text opener and ancestry predicate, using real Zustand current-document state. Twelve stale document/unmount outcomes change; all 32 controls remain exact. All 34 proposed refusals attempt zero effects and preserve paths, sessions and closing state. Ten admitted Enter/Escape controls include current and refreshed documents, return, pending openings and unknown-connectivity source facades. Partial documents/objects, mount, events and setters are controlled; documents remain unchanged. These observations add no test cases.
+
+The genuine original parent, prepared parent and fresh final each pass the same 22 selected existing cases: ten Illustration canvas ownership/Escape cases and twelve text-opening Enter cases. Literal identities, statuses and order remain exact across all 380 discovered rows, with 358 unselected; qualification runs add no distinct final cases. TypeScript and scoped warning-free lint pass. One distinct documentation case brings the checkpoint to 23. All 3057 original assertion ASTs and complete test-call syntax across 66 fixtures remain exact, and all 65 unprepared fixture bytes remain exact. One setup-only keyboard fixture pair supplies mounted/current document identity; its original bytes, 132 assertions and 66 complete test-call ASTs remain retained. The audit binds 135 unprepared immutable inputs, 73 exact parent snapshots and one runtime source pair. Membership is derived before documentation from 508 to 508.
+
+One private observer preparation check failed before fixture/runtime edits or freeze because strict comparison encountered a VM-created empty array. Its original helper and failed output remain preserved; two private comparison expressions now normalize the same observed values. This is separate from the planned fixture qualification. Two prequalification original copies are retained. No post-freeze qualification, fixture, runtime, oracle, check or receipt preparation correction occurs. Earlier canonical text commit/Undo and failed evidence retain their original subjects and counts.
+
+### Illustration canvas key current document limits
+
+The observer executes actual canvas keyboard, shared opening and editability code with controlled partial document/event/mount/setter fixtures. Full App, mounted/native React, physical Enter/Escape delivery, focus lifecycle, pointer/double-click routes, visuals/assistive, live canonical history, persistence, package/vendor/CU and release acceptance remain deferred. This document/mount gate preserves the existing rendered selection/tool contract. UX-01 remains Working and UX-08 remains Partial. Verified October 2 continuation, sole-writer ownership, twelve-hour oversight, immutable P1, one development slot, protected evidence and external-action boundaries continue.
+
+Evidence: original/prepared-parent and fresh final reports, qualified fixture/setup and assertion AST/byte audit, original observer failure/helper and correction, actual callback/shared opener/predicate observations, frozen parents/inputs, exact source pair, type/lint, pre-documentation membership and the complete pre-staging receipt in the ignored autonomous directory. This routine local checkpoint remains available for scheduled manager review.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

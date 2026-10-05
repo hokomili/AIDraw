@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration canvas Enter and Escape act only in their mounted, active document.
+
 Text editing opens from the latest visible, unlocked object in the active document.
 
 An inline text edit opens only while its Illustration document remains active.

@@ -683,6 +683,8 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
 
   const onCanvasKeyDown = (event: ReactKeyboardEvent<HTMLCanvasElement>) => {
     if (event.defaultPrevented || event.nativeEvent.isComposing || event.target !== event.currentTarget || event.currentTarget?.isConnected === false) return;
+    const currentDocument = useEditorStore.getState().snapshot?.activeDocument;
+    if (!mountedRef.current || currentDocument?.kind !== 'illustration' || currentDocument.id !== document.id) return;
     if (event.key === 'Escape' && (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)) return;
     if (event.key === 'Enter' && (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)) return;
     if (event.key === 'Escape' && pathPointsRef.current.length) {
