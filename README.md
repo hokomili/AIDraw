@@ -1,5 +1,7 @@
 # AIDraw
 
+The inline text editor refuses disconnected textarea events before changing or confirming the current draft.
+
 Canvas keyboard actions refuse known disconnected sources; Illustration also keeps keys on the canvas itself.
 
 Wheel navigation attaches when a Pixel canvas appears or returns from an empty-asset placeholder.
