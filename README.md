@@ -1,5 +1,7 @@
 # AIDraw
 
+Fill a connected pixel region or replace a frame color from a typed seed, with a preview before applying.
+
 Clear one map tile from a typed logical coordinate, with a preview before applying.
 
 Draw sprite lines, rectangle outlines and ellipses from typed start/end pixel coordinates, with a preview before applying.

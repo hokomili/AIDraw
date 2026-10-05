@@ -193,6 +193,12 @@ interface BrushPlacementOpening {
   size: { width: number; height: number }; colors: string[]; wrap: boolean; symmetry: ReturnType<typeof effectiveSpriteSymmetry>;
   configurationEpoch: number; ownsAction(): boolean; retired: boolean; pending: boolean; unsubscribe?: () => void;
 }
+interface RegionPlacementOpening {
+  id: string; action: PixelSelectionAction; tool: 'fill' | 'replace'; paletteIndex: number; colors: string[];
+  size: { width: number; height: number }; read(x: number, y: number): number; celId: string; celRevision: number;
+  wrap: boolean; configurationEpoch: number; ownsAction(): boolean; retired: boolean; pending: boolean; unsubscribe?: () => void;
+  cached?: { value: string; plan: { seed: PixelPoint; sourceIndex: number; cellCount: number; runs: Array<{ x: number; y: number; length: number; index: number }>; bounds: { x: number; y: number; width: number; height: number } } };
+}
 interface CurrentTilePlacementOpening extends TileStampPlacementOpening {
   plan?: MapTileAuthoringPlan; erase: boolean; configurationEpoch: number; unsubscribe?: () => void;
 }
@@ -342,6 +348,15 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const setFontLibraryOpen = useCallback((opening: string | undefined) => {
     fontLibraryOpeningChanged(opening); updateFontLibraryOpen(opening);
   }, [fontLibraryOpeningChanged, updateFontLibraryOpen]);
+  const [regionPlacementOpen, setRegionPlacementOpen, regionPlacementOpeningRef] = usePointerState<RegionPlacementOpening | undefined>(undefined);
+  const regionPlacementButtonRef = useRef<HTMLButtonElement | null>(null);
+  const regionPlacementSourceRef = useRef<{ source: HTMLButtonElement; lease: object } | undefined>(undefined);
+  const regionPlacementSourceLease = {};
+  const bindRegionPlacementSource = (source: HTMLButtonElement | null) => {
+    if (source) { regionPlacementSourceRef.current = { source, lease: regionPlacementSourceLease }; regionPlacementButtonRef.current = source; }
+    else if (regionPlacementSourceRef.current?.lease === regionPlacementSourceLease) { regionPlacementSourceRef.current = undefined; regionPlacementButtonRef.current = null; }
+  };
+  useEffect(() => () => { regionPlacementOpeningRef.current?.unsubscribe?.(); }, [regionPlacementOpeningRef]);
   const [brushPlacementOpen, setBrushPlacementOpen, brushPlacementOpeningRef] = usePointerState<BrushPlacementOpening | undefined>(undefined);
   const brushPlacementButtonRef = useRef<HTMLButtonElement | null>(null);
   const brushPlacementSourceRef = useRef<{ source: HTMLButtonElement; lease: object } | undefined>(undefined);
@@ -1459,6 +1474,77 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     } finally {
       opening.pending = false;
       if (lock?.lockId) await window.aidraw.releaseHumanLock(lock.lockId);
+    }
+  };
+  const regionPlacementCurrent = (opening: RegionPlacementOpening, committed = false) => {
+    if (!mountedRef.current || regionPlacementOpeningRef.current !== opening || opening.retired || !opening.ownsAction() || frameEditRef.current?.owner === frameActions
+      || opening.configurationEpoch !== stampPlacementConfigurationEpochRef.current || opening.wrap !== wrapEditingRef.current || readFrameId() !== opening.action.context.frameId || !selectionActionCurrent(opening.action, committed)) return false;
+    const live = currentTimelineSprite(); const layer = live && editableSpriteLayer(live, opening.action.context.entityId);
+    const cel = live && layer && opening.action.context.frameId ? pixelRawCelForFrame(live, layer.id, opening.action.context.frameId) : undefined;
+    return Boolean(live && live.width === opening.size.width && live.height === opening.size.height && cel?.id === opening.celId && !cel.linkedToCelId && cel.revision === opening.celRevision + (committed ? 1 : 0));
+  };
+  const closeRegionPlacement = (opening: RegionPlacementOpening) => {
+    if (regionPlacementOpeningRef.current !== opening) return;
+    opening.unsubscribe?.(); opening.retired = true; setRegionPlacementOpen(undefined);
+  };
+  const openRegionPlacement = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    const source = event.currentTarget;
+    if (event.defaultPrevented || !source.isConnected || regionPlacementSourceRef.current?.source !== source || regionPlacementSourceRef.current?.lease !== regionPlacementSourceLease
+      || !mountedRef.current || !sprite || (tool !== 'fill' && tool !== 'replace') || !isCurrentFrameSource() || frameEditRef.current?.owner === frameActions
+      || regionPlacementOpeningRef.current || brushPlacementOpeningRef.current || stampPlacementOpeningRef.current || tileStampPlacementOpeningRef.current || currentTilePlacementOpeningRef.current) return;
+    const context = { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: sprite.id, frameId: activeFrameId, entityId: selectedEntityId, tool };
+    const layerId = editableSpriteLayer(sprite, selectedEntityId)?.id; const cel = layerId && activeFrameId ? pixelRawCelForFrame(sprite, layerId, activeFrameId) : undefined;
+    if (!cel || cel.linkedToCelId || !pixelGestureContextMatches(context, readGestureContext()) || wrapEditing !== wrapEditingRef.current || paletteSelectionIndex(useEditorStore.getState().pixelIndex, document.palette.length) !== pixelIndex) return;
+    const action = beginSelectionAction();
+    const opening: RegionPlacementOpening = { id: createId('region-placement'), action, tool, paletteIndex: pixelIndex, colors: (activePaletteOverride ?? document.palette).map(entry => entry.color),
+      size: { width: sprite.width, height: sprite.height }, read: compositePixelReader(sprite, activeFrameId!), celId: cel.id, celRevision: cel.revision,
+      wrap: wrapEditingRef.current, configurationEpoch: stampPlacementConfigurationEpochRef.current, ownsAction: frameActions.captureCurrentAction(), retired: false, pending: false };
+    opening.unsubscribe = useEditorStore.subscribe(state => { if (paletteSelectionIndex(state.pixelIndex, document.palette.length) !== opening.paletteIndex) opening.retired = true; });
+    setRegionPlacementOpen(opening);
+  };
+  const regionPlacementPlan = (opening: RegionPlacementOpening, value: string) => {
+    if (opening.cached?.value === value) return opening.cached.plan;
+    const entered = parsePixelStampAnchor(value); if (!entered) throw new Error('Enter whole X, Y pixel coordinates between -16777216 and 16777216.');
+    const seed = opening.wrap ? wrapPixelPoint(entered, opening.size.width, opening.size.height) : entered;
+    if (seed.x < 0 || seed.y < 0 || seed.x >= opening.size.width || seed.y >= opening.size.height) throw new Error('The seed is outside the sprite. Change the coordinate or reopen with Wrap edit.');
+    const sourceIndex = opening.read(seed.x, seed.y);
+    if (sourceIndex === opening.paletteIndex) throw new Error('The source and replacement palette indices are identical. Choose another palette index and reopen.');
+    const result = opening.tool === 'fill' ? floodPixelRegion({ ...opening.size, start: seed, read: opening.read }) : replacePixelRegion({ ...opening.size, matchIndex: sourceIndex, read: opening.read });
+    if (!result.ok) throw new Error(pixelToolLimitMessage(opening.tool === 'fill' ? 'Pixel flood fill' : 'Pixel color replacement', result));
+    if (!result.runs.length) throw new Error('The pixel operation would not change any cells.');
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const run of result.runs) { minX = Math.min(minX, run.x); minY = Math.min(minY, run.y); maxX = Math.max(maxX, run.x + run.length - 1); maxY = Math.max(maxY, run.y); }
+    const plan = { seed, sourceIndex, cellCount: result.cellCount, runs: result.runs.map(run => ({ ...run, index: opening.paletteIndex })), bounds: { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 } };
+    opening.cached = { value, plan }; return plan;
+  };
+  const regionPlacementError = (opening: RegionPlacementOpening, value: string): string | undefined => {
+    if (!regionPlacementCurrent(opening)) return 'The target, palette or Wrap setting changed. Reopen the coordinate action.';
+    try { regionPlacementPlan(opening, value); }
+    catch (error) { return error instanceof Error ? error.message : 'The pixel region could not be planned.'; }
+  };
+  const previewRegionPlacement = (opening: RegionPlacementOpening, value: string) => {
+    let plan: ReturnType<typeof regionPlacementPlan>;
+    try { plan = regionPlacementPlan(opening, value); }
+    catch { return <span>Enter an X, Y seed to preview the captured pixel region.</span>; }
+    return <><strong>{opening.tool === 'fill' ? 'Connected fill region' : 'Matching color across the frame'}</strong><span>Seed {plan.seed.x}, {plan.seed.y} · index {plan.sourceIndex} → {opening.paletteIndex} · {plan.cellCount} addressed cells · {plan.runs.length} row runs</span>
+      {plan.runs.length <= 20_000 && <svg role="img" aria-label="Pixel region placement preview" viewBox={`${plan.bounds.x} ${plan.bounds.y} ${plan.bounds.width} ${plan.bounds.height}`} width="240" height="160" style={{ imageRendering: 'pixelated' }}>{plan.runs.map((run, i) => <rect key={i} x={run.x} y={run.y} width={run.length} height="1" fill={opening.paletteIndex === 0 ? '#ffffff80' : opening.colors[opening.paletteIndex] ?? '#ff00ff'} />)}</svg>}
+      <small>{plan.runs.length > 20_000 ? 'Large region: cell and run counts shown. ' : ''}Regions read the captured visible composite and write only the selected cel.{opening.paletteIndex === 0 ? ' Index zero erases existing pixels.' : ''}</small></>;
+  };
+  const paintRegionPlacement = async (opening: RegionPlacementOpening, value: string) => {
+    if (opening.pending) return;
+    const error = regionPlacementError(opening, value); if (error) throw new Error(error);
+    const plan = regionPlacementPlan(opening, value); opening.pending = true;
+    let lock: Awaited<ReturnType<typeof window.aidraw.acquireHumanLock>> | undefined;
+    try {
+      lock = await window.aidraw.acquireHumanLock({ documentId: opening.action.context.documentId, region: { kind: 'pixel', assetId: opening.action.context.assetId, ...plan.bounds } });
+      if (!regionPlacementCurrent(opening)) throw new Error('The target, palette or Wrap setting changed. Reopen the coordinate action.');
+      if (!lock.acquired) throw new Error(lock.reason ?? 'The addressed pixels are busy. The region was not applied.');
+      const committed = await applySelectionAction(opening.action, opening.tool === 'fill' ? 'Fill at coordinates' : 'Replace color at coordinates', [{ kind: 'pixel.cel.region', spriteId: opening.action.context.assetId, celId: opening.celId, runs: plan.runs, expectedRevision: opening.celRevision }]);
+      if (committed && regionPlacementCurrent(opening, true)) closeRegionPlacement(opening);
+      else if (regionPlacementCurrent(opening)) throw new Error('The pixel region was not applied. Check the canvas before trying again.');
+    } finally {
+      try { if (lock?.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
+      finally { opening.pending = false; }
     }
   };
   const brushPlacementCurrent = (opening: BrushPlacementOpening, committed = false) =>
@@ -3051,6 +3137,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         <button className={fontLibraryOpen ? 'is-active' : ''} aria-expanded={Boolean(fontLibraryOpen)} onClick={() => { setFontLibraryOpen(createId('font-dialog')); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setBitmapTextPoint(undefined); }} title="Manage document-owned bitmap fonts and mapped glyphs"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Fonts</button>
         {sprite && <button ref={bindBitmapTextButton} type="button" aria-label="Add bitmap text" aria-expanded={Boolean(bitmapTextPoint)} aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || undefined} onClick={openBitmapText} title="Place bitmap text at exact pixel coordinates"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Add bitmap text</button>}
         {sprite && (tool === 'pencil' || tool === 'eraser' || tool === 'line' || tool === 'rectangle' || tool === 'ellipse') && <button ref={bindBrushPlacementSource} type="button" aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || Boolean(brushPlacementOpen) || undefined} onClick={openBrushPlacement} title="Preview a captured footprint from typed pixel coordinates">{tool === 'eraser' ? 'Erase at coordinates' : ['line', 'rectangle', 'ellipse'].includes(tool) ? `Draw ${tool} at coordinates` : 'Paint at coordinates'}</button>}
+        {sprite && (tool === 'fill' || tool === 'replace') && <button ref={bindRegionPlacementSource} type="button" aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || Boolean(regionPlacementOpen) || undefined} onClick={openRegionPlacement} title="Preview a captured region from a typed seed pixel">{tool === 'fill' ? 'Fill at coordinates' : 'Replace color at coordinates'}</button>}
         {tilemap && tool === 'eraser' && <button ref={bindCurrentTilePlacementSource} type="button" aria-disabled={!activeTileLayerEntry || Boolean(currentTilePlacementOpen) || undefined} onClick={openCurrentTilePlacement} title="Preview clearing one logical map tile from a typed X, Y coordinate">Erase tile at coordinates</button>}
         {hasTimeline && <button className={onionSkin ? 'is-active' : ''} aria-pressed={onionSkin} onClick={toggleOnionSkin} title="Onion skin"><Eye size={14} /> Onion</button>}
         {hasTimeline && <button ref={onionSettingsToggleRef} className={onionSettingsOpen ? 'is-active' : ''} aria-expanded={onionSettingsOpen} aria-controls="onion-skin-settings" onClick={() => { setOnionSettingsOpen((open) => !open); setExposureGridOpen(false); }} title="Configure bounded onion skin frames, tint, and opacity"><SlidersHorizontal size={13} /> Onion setup</button>}
@@ -3245,6 +3332,20 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         onClose={() => setGlyphSheetMapperOpen(undefined)}
       />}
       {bitmapTextPoint && sprite && <BitmapTextDialog fonts={document.bitmapFonts} selectedFontId={selectedBitmapFontId} origin={bitmapTextPoint} spriteSize={{ width: sprite.width, height: sprite.height }} paletteIndex={pixelIndex} wrap={wrapEditing} onSelectedFontChange={setBitmapFontId} onManageFonts={() => { setBitmapTextPoint(undefined); setFontLibraryOpen(createId('font-dialog')); }} onSubmit={addBitmapText} onFontsReplace={(fonts) => apply('Replace bitmap font library', [{ kind: 'pixel.bitmap-fonts.replace', fonts }])} onClose={() => setBitmapTextPoint(undefined)} />}
+      {regionPlacementOpen && <EntryDialog
+        key={regionPlacementOpen.id}
+        title={regionPlacementOpen.tool === 'fill' ? 'Fill at coordinates' : 'Replace color at coordinates'}
+        description={regionPlacementOpen.tool === 'fill' ? 'Preview the four-connected region from a typed seed in the captured visible composite, then fill the selected cel. Palette and Wrap stay fixed until you reopen.' : 'Preview every matching visible-composite color across the captured frame, then replace it in the selected cel. Palette and Wrap stay fixed until you reopen.'}
+        label="Seed (X, Y)"
+        initialValue="0, 0"
+        submitLabel={regionPlacementOpen.tool === 'fill' ? 'Fill pixels' : 'Replace pixels'}
+        maxLength={48}
+        returnFocusRef={regionPlacementButtonRef}
+        validate={(value) => regionPlacementError(regionPlacementOpen, value)}
+        preview={(value) => previewRegionPlacement(regionPlacementOpen, value)}
+        onSubmit={(value) => paintRegionPlacement(regionPlacementOpen, value)}
+        onClose={() => closeRegionPlacement(regionPlacementOpen)}
+      />}
       {brushPlacementOpen && <EntryDialog
         key={brushPlacementOpen.id}
         title={brushPlacementOpen.tool === 'eraser' ? 'Erase at coordinates' : ['line', 'rectangle', 'ellipse'].includes(brushPlacementOpen.tool) ? `Draw ${brushPlacementOpen.tool} at coordinates` : 'Paint at coordinates'}
