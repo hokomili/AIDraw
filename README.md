@@ -1,5 +1,7 @@
 # AIDraw
 
+Draw map line, rectangle and ellipse outlines from typed logical tile endpoints.
+
 Repeated lasso vertices preview the same polygon used for grid selection.
 
 Select a bounded grid lasso from typed polygon vertices on sprites and finite or infinite maps.
