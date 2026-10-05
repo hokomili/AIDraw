@@ -1,5 +1,17 @@
 # AIDraw testing workflow
 
+## Pixel sample keyboard placement
+
+Sprite and atlas-source Eyedropper expose Sample color at coordinates. A native button opens a captured EntryDialog at 0, 0 for a strict whole signed X, Y within ±16,777,216. It previews one pixel from the captured visible composite and its actual frame palette color, including transparent index zero. Locked source layers remain readable. Finite outside and invalid coordinates stay editable; captured Wrap normalizes coordinates into the sprite. Unavailable source indices or colors refuse rather than silently choosing a different slot.
+
+Explicit Use palette index matches pointer sampling by selecting the exact captured index and its shared RGB paint color, dropping alpha only from the shared RGB field. It changes local palette choices without a canonical document operation or human lock. Source leases, current frame, permanent target/action ownership, captured document revision and Wrap epochs protect admission/confirmation. Current palette and brush choices do not affect the read. Checks between synchronous index/color publications prevent a retired opening from applying a stale second choice or closing a replacement. Pending/replay and setter-failure handling retain the current draft safely. Existing region/brush/shape/map coordinate commands, pointer sampling and canonical document/MCP/file contracts remain intact beyond five recorded Canvas pairs.
+
+The genuine parent passes 326 controls with 48 planned AssertionErrors. Complete fresh final behavior passes 374 selected source cases (51 new and 323 existing), root types and warning-free scoped lint. One distinct current documentation case brings the checkpoint to 375. All 1697 original assertion ASTs and complete bytes across 38 older fixtures remain exact; 71 new assertions, 98 frozen inputs, 45 exact parents and five Canvas pairs bind. Eleven older fixtures execute the 323 cases; twenty-seven are audited only. No fixture, runtime, oracle, preparation or audit correction follows qualification. Membership derives 491 to 492 before documentation, adding only the absent-parent fixture.
+
+Controlled Canvas callback/ref/JSX projections execute the actual composite reader, coordinate/Wrap, selection and permanent choice guards. Real pixel storage supplies sampled values; palette-choice checks preserve the entire source document exactly and invoke no document mutation or lock route. No core transaction handoff, full App, canonical engine or mounted native React executes. Independent pair reversal restores every other Canvas byte. UX-01 remains Working and UX-08 remains Partial; native delivery/focus, visuals/assistive/package/vendor/CU/pre-RC and release acceptance remain deferred.
+
+[Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-sample-keyboard-placement).
+
 ## Pixel region keyboard placement
 
 Sprite and atlas-source Fill and Replace expose Fill at coordinates and Replace color at coordinates. A native button opens a captured EntryDialog at 0, 0 for one strict whole signed seed X, Y within ±16,777,216. As with pointer tools, Fill finds one four-connected region in the visible composite; Replace finds every matching visible-composite color across the finite frame. Both write only the selected writable raw cel. Linked exposures refuse before admission. Wrap normalizes the seed into the sprite; it does not connect regions across opposite edges. Invalid or outside finite seeds and identical source/replacement indices remain editable refusals.

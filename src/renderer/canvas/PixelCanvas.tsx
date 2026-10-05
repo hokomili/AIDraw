@@ -193,6 +193,10 @@ interface BrushPlacementOpening {
   size: { width: number; height: number }; colors: string[]; wrap: boolean; symmetry: ReturnType<typeof effectiveSpriteSymmetry>;
   configurationEpoch: number; ownsAction(): boolean; retired: boolean; pending: boolean; unsubscribe?: () => void;
 }
+interface PixelSampleOpening {
+  id: string; action: PixelSelectionAction; size: { width: number; height: number }; read(x: number, y: number): number;
+  colors: string[]; paletteLength: number; wrap: boolean; configurationEpoch: number; ownsAction(): boolean; retired: boolean; pending: boolean;
+}
 interface RegionPlacementOpening {
   id: string; action: PixelSelectionAction; tool: 'fill' | 'replace'; paletteIndex: number; colors: string[];
   size: { width: number; height: number }; read(x: number, y: number): number; celId: string; celRevision: number;
@@ -348,6 +352,14 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const setFontLibraryOpen = useCallback((opening: string | undefined) => {
     fontLibraryOpeningChanged(opening); updateFontLibraryOpen(opening);
   }, [fontLibraryOpeningChanged, updateFontLibraryOpen]);
+  const [pixelSampleOpen, setPixelSampleOpen, pixelSampleOpeningRef] = usePointerState<PixelSampleOpening | undefined>(undefined);
+  const pixelSampleButtonRef = useRef<HTMLButtonElement | null>(null);
+  const pixelSampleSourceRef = useRef<{ source: HTMLButtonElement; lease: object } | undefined>(undefined);
+  const pixelSampleSourceLease = {};
+  const bindPixelSampleSource = (source: HTMLButtonElement | null) => {
+    if (source) { pixelSampleSourceRef.current = { source, lease: pixelSampleSourceLease }; pixelSampleButtonRef.current = source; }
+    else if (pixelSampleSourceRef.current?.lease === pixelSampleSourceLease) { pixelSampleSourceRef.current = undefined; pixelSampleButtonRef.current = null; }
+  };
   const [regionPlacementOpen, setRegionPlacementOpen, regionPlacementOpeningRef] = usePointerState<RegionPlacementOpening | undefined>(undefined);
   const regionPlacementButtonRef = useRef<HTMLButtonElement | null>(null);
   const regionPlacementSourceRef = useRef<{ source: HTMLButtonElement; lease: object } | undefined>(undefined);
@@ -1475,6 +1487,55 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       opening.pending = false;
       if (lock?.lockId) await window.aidraw.releaseHumanLock(lock.lockId);
     }
+  };
+  const pixelSampleCurrent = (opening: PixelSampleOpening) => mountedRef.current && pixelSampleOpeningRef.current === opening && !opening.retired && opening.ownsAction()
+    && frameEditRef.current?.owner !== frameActions && opening.configurationEpoch === stampPlacementConfigurationEpochRef.current && opening.wrap === wrapEditingRef.current
+    && readFrameId() === opening.action.context.frameId && selectionActionCurrent(opening.action);
+  const closePixelSample = (opening: PixelSampleOpening) => {
+    if (pixelSampleOpeningRef.current !== opening) return;
+    opening.retired = true; setPixelSampleOpen(undefined);
+  };
+  const openPixelSample = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    const source = event.currentTarget;
+    if (event.defaultPrevented || !source.isConnected || pixelSampleSourceRef.current?.source !== source || pixelSampleSourceRef.current?.lease !== pixelSampleSourceLease
+      || !mountedRef.current || !sprite || tool !== 'eyedropper' || !activeFrameId || !isCurrentFrameSource() || frameEditRef.current?.owner === frameActions
+      || pixelSampleOpeningRef.current || regionPlacementOpeningRef.current || brushPlacementOpeningRef.current || stampPlacementOpeningRef.current || tileStampPlacementOpeningRef.current || currentTilePlacementOpeningRef.current) return;
+    const context = { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: sprite.id, frameId: activeFrameId, entityId: selectedEntityId, tool };
+    if (!pixelGestureContextMatches(context, readGestureContext()) || wrapEditing !== wrapEditingRef.current) return;
+    const action = beginSelectionAction();
+    setPixelSampleOpen({ id: createId('pixel-sample'), action, size: { width: sprite.width, height: sprite.height }, read: compositePixelReader(sprite, activeFrameId),
+      colors: (activePaletteOverride ?? document.palette).map(entry => entry.color), paletteLength: document.palette.length, wrap: wrapEditingRef.current,
+      configurationEpoch: stampPlacementConfigurationEpochRef.current, ownsAction: frameActions.captureCurrentAction(), retired: false, pending: false });
+  };
+  const pixelSampleValue = (opening: PixelSampleOpening, value: string) => {
+    const entered = parsePixelStampAnchor(value); if (!entered) throw new Error('Enter whole X, Y pixel coordinates between -16777216 and 16777216.');
+    const point = opening.wrap ? wrapPixelPoint(entered, opening.size.width, opening.size.height) : entered;
+    if (point.x < 0 || point.y < 0 || point.x >= opening.size.width || point.y >= opening.size.height) throw new Error('The sample is outside the sprite. Change the coordinate or reopen with Wrap edit.');
+    const index = opening.read(point.x, point.y);
+    if (!Number.isInteger(index) || index < 0 || index >= opening.paletteLength) throw new Error('The sampled palette index is unavailable. Inspect the source before reopening.');
+    const color = opening.colors[index]; if (!color) throw new Error('The sampled palette color is unavailable. Inspect the source before reopening.');
+    return { point, index, color };
+  };
+  const pixelSampleError = (opening: PixelSampleOpening, value: string): string | undefined => {
+    if (!pixelSampleCurrent(opening)) return 'The sampled frame, target or Wrap setting changed. Reopen Sample color at coordinates.';
+    try { pixelSampleValue(opening, value); }
+    catch (error) { return error instanceof Error ? error.message : 'The pixel could not be sampled.'; }
+  };
+  const previewPixelSample = (opening: PixelSampleOpening, value: string) => {
+    try { const sample = pixelSampleValue(opening, value); return <><span>Pixel {sample.point.x}, {sample.point.y} · palette index {sample.index}</span><span className="palette-swatch" style={{ background: sample.color }} aria-label={`Sampled color ${sample.color}`} /><small>{sample.index === 0 ? 'Transparent palette index zero.' : sample.color} Use palette index changes the chosen paint color.</small></>; }
+    catch { return <span>Enter X, Y to preview one pixel from the captured visible frame.</span>; }
+  };
+  const confirmPixelSample = async (opening: PixelSampleOpening, value: string) => {
+    if (opening.pending) return;
+    const error = pixelSampleError(opening, value); if (error) throw new Error(error);
+    const sample = pixelSampleValue(opening, value); opening.pending = true;
+    try {
+      setPixelIndex(sample.index);
+      if (!pixelSampleCurrent(opening)) return;
+      useEditorStore.getState().setColor(sample.color.slice(0, 7));
+      if (pixelSampleCurrent(opening)) closePixelSample(opening);
+    }
+    finally { opening.pending = false; }
   };
   const regionPlacementCurrent = (opening: RegionPlacementOpening, committed = false) => {
     if (!mountedRef.current || regionPlacementOpeningRef.current !== opening || opening.retired || !opening.ownsAction() || frameEditRef.current?.owner === frameActions
@@ -3137,6 +3198,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         <button className={fontLibraryOpen ? 'is-active' : ''} aria-expanded={Boolean(fontLibraryOpen)} onClick={() => { setFontLibraryOpen(createId('font-dialog')); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setBitmapTextPoint(undefined); }} title="Manage document-owned bitmap fonts and mapped glyphs"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Fonts</button>
         {sprite && <button ref={bindBitmapTextButton} type="button" aria-label="Add bitmap text" aria-expanded={Boolean(bitmapTextPoint)} aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || undefined} onClick={openBitmapText} title="Place bitmap text at exact pixel coordinates"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Add bitmap text</button>}
         {sprite && (tool === 'pencil' || tool === 'eraser' || tool === 'line' || tool === 'rectangle' || tool === 'ellipse') && <button ref={bindBrushPlacementSource} type="button" aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || Boolean(brushPlacementOpen) || undefined} onClick={openBrushPlacement} title="Preview a captured footprint from typed pixel coordinates">{tool === 'eraser' ? 'Erase at coordinates' : ['line', 'rectangle', 'ellipse'].includes(tool) ? `Draw ${tool} at coordinates` : 'Paint at coordinates'}</button>}
+        {sprite && tool === 'eyedropper' && <button ref={bindPixelSampleSource} type="button" aria-disabled={frameEditPending || Boolean(pixelSampleOpen) || undefined} onClick={openPixelSample} title="Preview a palette index from one typed coordinate in the visible frame">Sample color at coordinates</button>}
         {sprite && (tool === 'fill' || tool === 'replace') && <button ref={bindRegionPlacementSource} type="button" aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || Boolean(regionPlacementOpen) || undefined} onClick={openRegionPlacement} title="Preview a captured region from a typed seed pixel">{tool === 'fill' ? 'Fill at coordinates' : 'Replace color at coordinates'}</button>}
         {tilemap && tool === 'eraser' && <button ref={bindCurrentTilePlacementSource} type="button" aria-disabled={!activeTileLayerEntry || Boolean(currentTilePlacementOpen) || undefined} onClick={openCurrentTilePlacement} title="Preview clearing one logical map tile from a typed X, Y coordinate">Erase tile at coordinates</button>}
         {hasTimeline && <button className={onionSkin ? 'is-active' : ''} aria-pressed={onionSkin} onClick={toggleOnionSkin} title="Onion skin"><Eye size={14} /> Onion</button>}
@@ -3332,6 +3394,20 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         onClose={() => setGlyphSheetMapperOpen(undefined)}
       />}
       {bitmapTextPoint && sprite && <BitmapTextDialog fonts={document.bitmapFonts} selectedFontId={selectedBitmapFontId} origin={bitmapTextPoint} spriteSize={{ width: sprite.width, height: sprite.height }} paletteIndex={pixelIndex} wrap={wrapEditing} onSelectedFontChange={setBitmapFontId} onManageFonts={() => { setBitmapTextPoint(undefined); setFontLibraryOpen(createId('font-dialog')); }} onSubmit={addBitmapText} onFontsReplace={(fonts) => apply('Replace bitmap font library', [{ kind: 'pixel.bitmap-fonts.replace', fonts }])} onClose={() => setBitmapTextPoint(undefined)} />}
+      {pixelSampleOpen && <EntryDialog
+        key={pixelSampleOpen.id}
+        title="Sample color at coordinates"
+        description="Preview one pixel from the captured visible frame, then choose its palette index for painting. Locked layers can be sampled; Wrap stays fixed until you reopen."
+        label="Pixel (X, Y)"
+        initialValue="0, 0"
+        submitLabel="Use palette index"
+        maxLength={48}
+        returnFocusRef={pixelSampleButtonRef}
+        validate={(value) => pixelSampleError(pixelSampleOpen, value)}
+        preview={(value) => previewPixelSample(pixelSampleOpen, value)}
+        onSubmit={(value) => confirmPixelSample(pixelSampleOpen, value)}
+        onClose={() => closePixelSample(pixelSampleOpen)}
+      />}
       {regionPlacementOpen && <EntryDialog
         key={regionPlacementOpen.id}
         title={regionPlacementOpen.tool === 'fill' ? 'Fill at coordinates' : 'Replace color at coordinates'}
