@@ -1,5 +1,19 @@
 # Changelog
 
+## Statusbar zoom current source
+
+Repeated status bar Zoom in/out commands now read the live store zoom. Two Pixel Art zoom-in clicks before repaint compound from 1× to 4× instead of stopping at 2×; Illustration keeps its 1.25× step. An intervening slider or other zoom command also becomes the next click's starting value. The existing store clamp remains authoritative.
+
+All three native controls register their source for the current render. Handled, disconnected, foreign, cleaned-up, older-render and different-document/kind/active-pixel-asset callbacks leave zoom unchanged. The slider reads currentTarget and rejects empty, nonfinite or out-of-range percentages against its existing native bounds. An old ref cleanup cannot retire a newer registration; harmless document revision refreshes remain usable. Control names, displayed percentage, native range bounds, global zoom clamp, artwork and canonical history stay unchanged.
+
+Read-only parent and proposed source projections each record 31 observations. They execute the actual private StatusBar component/control props, source registration/callbacks and store zoom clamp through real Zustand state, with controlled React hooks and document snapshots. Twenty-nine outcomes change and two controls remain unchanged; these are separate observations, not repository test cases. Both versions preserve document serialization.
+
+The genuine parent and fresh final each pass 44 existing source cases: sprite zoom 18, wheel navigation 20 and wheel listener ownership 6. Literal case identities/order remain exact. Root TypeScript and warning-free scoped lint pass; one distinct documentation case brings the checkpoint to 45. No repository test fixture or case is added for this reversible view fix. All 2794 original assertion ASTs and complete bytes across 63 fixtures remain exact; 128 frozen inputs, 70 exact parent snapshots and five App pairs bind all other source bytes. Membership is derived before documentation from 507 to 507 with no added input or private file. No preparation, qualification, fixture, runtime or oracle repair is required.
+
+Full App, mounted/native React, physical click/range delivery, focus, visual/assistive, persistence, package, CU and release acceptance remain deferred. UX-01 remains Working and UX-08 remains Partial. October 2 continuation, sole-writer ownership, twelve-hour manager oversight, immutable P1, the single development slot, protected evidence and external-action boundaries continue.
+
+[Exact status bar zoom evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#statusbar-zoom-current-source).
+
 ## Canvas coordinate navigation
 
 The Hand toolbar offers Go to coordinates for sprites, tileset-source sprites and maps. Its existing EntryDialog starts at 0, 0 and accepts signed whole X, Y within ±16,777,216 in a 48-character draft. Sprites use pixels; maps use global grid tiles in either projection, independently of layer offsets or parallax. Coordinates outside finite bounds and negative infinite-map coordinates are allowed. Preview is read-only; Go centers the requested pixel or tile on the current canvas visit while preserving zoom, selection and artwork.

@@ -3897,6 +3897,26 @@ Full App, mounted/native React, native delivery/focus, visuals, assistive, packa
 
 Evidence: parent/proposed source observations, retained preparation originals and failed outputs, frozen inputs/parents, six Canvas pairs, unchanged fixture assertion AST/byte audit, genuine parent and fresh final cases, types/lint, pre-documentation membership and the complete pre-staging receipt in the ignored autonomous directory. This ordinary local checkpoint continues for scheduled manager review.
 
+## Statusbar zoom current source
+
+### Statusbar zoom behavior
+
+Repeated status bar Zoom in/out commands now read the live store zoom. Two Pixel Art zoom-in clicks before repaint compound from 1× to 4× instead of stopping at 2×; Illustration keeps its 1.25× step. An intervening slider or other zoom command also becomes the next click's starting value. The existing store clamp remains authoritative.
+
+All three native controls register their source for the current render. Handled, disconnected, foreign, cleaned-up, older-render and different-document/kind/active-pixel-asset callbacks leave zoom unchanged. The slider reads currentTarget and rejects empty, nonfinite or out-of-range percentages against its existing native bounds. An old ref cleanup cannot retire a newer registration; harmless document revision refreshes remain usable. Control names, displayed percentage, native range bounds, global zoom clamp, artwork and canonical history stay unchanged.
+
+### Statusbar zoom source evidence
+
+Read-only parent and proposed source projections each record 31 observations. They execute the actual private StatusBar component/control props, source registration/callbacks and store zoom clamp through real Zustand state, with controlled React hooks and document snapshots. Twenty-nine outcomes change and two controls remain unchanged; these are separate observations, not repository test cases. Both versions preserve document serialization.
+
+The genuine parent and fresh final each pass 44 existing source cases: sprite zoom 18, wheel navigation 20 and wheel listener ownership 6. Literal case identities/order remain exact. Root TypeScript and warning-free scoped lint pass; one distinct documentation case brings the checkpoint to 45. No repository test fixture or case is added for this reversible view fix. All 2794 original assertion ASTs and complete bytes across 63 fixtures remain exact; 128 frozen inputs, 70 exact parent snapshots and five App pairs bind all other source bytes. Membership is derived before documentation from 507 to 507 with no added input or private file. No preparation, qualification, fixture, runtime or oracle repair is required.
+
+### Statusbar zoom limits
+
+Full App, mounted/native React, physical click/range delivery, focus, visual/assistive, persistence, package, CU and release acceptance remain deferred. UX-01 remains Working and UX-08 remains Partial. October 2 continuation, sole-writer ownership, twelve-hour manager oversight, immutable P1, the single development slot, protected evidence and external-action boundaries continue.
+
+Evidence: parent/proposed source observations, frozen inputs/parents, five exact App pairs, unchanged fixture assertion AST/byte audit, genuine parent and fresh final cases, types/lint, pre-documentation membership and the complete pre-staging receipt in the ignored autonomous directory. This ordinary local checkpoint continues for scheduled manager review.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

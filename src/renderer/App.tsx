@@ -7084,6 +7084,20 @@ function StatusBar({ document }: { document: AIDrawDocument }) {
   const zoom = useEditorStore((state) => state.zoom);
   const setZoom = useEditorStore((state) => state.setZoom);
   const agents = useEditorStore((state) => state.snapshot?.mcp.sessions ?? []);
+  const zoomSources = useRef<Partial<Record<'out' | 'in' | 'range', { source: HTMLElement; lease: object }>>>({});
+  const zoomLease = {};
+  const bindZoomSource = (key: 'out' | 'in' | 'range') => (source: HTMLElement | null) => {
+    if (source) zoomSources.current[key] = { source, lease: zoomLease };
+    else if (zoomSources.current[key]?.lease === zoomLease) delete zoomSources.current[key];
+  };
+  const readZoomSource = (key: 'out' | 'in' | 'range', source: HTMLElement, handled: boolean) => {
+    if (handled || !source.isConnected || zoomSources.current[key]?.source !== source || zoomSources.current[key]?.lease !== zoomLease) return;
+    const state = useEditorStore.getState(), current = state.snapshot?.activeDocument;
+    if (!current || current.id !== document.id || current.kind !== document.kind
+      || (current.kind === 'pixel' && document.kind === 'pixel' && current.activeAssetId !== document.activeAssetId)
+      || !Number.isFinite(state.zoom) || state.zoom <= 0) return;
+    return state.zoom;
+  };
   return (
     <footer className="statusbar" aria-label="Document status and canvas zoom">
       <div className="status-mode">
@@ -7137,21 +7151,29 @@ function StatusBar({ document }: { document: AIDrawDocument }) {
       <div className="zoom-control">
         <button
           aria-label="Zoom out"
-          onClick={() => setZoom(zoom / (document.kind === "pixel" ? 2 : 1.25))}
+          ref={bindZoomSource('out')}
+          onClick={(event) => { const current = readZoomSource('out', event.currentTarget, event.defaultPrevented); if (current !== undefined) setZoom(current / (document.kind === "pixel" ? 2 : 1.25)); }}
         >
           −
         </button>
         <input
           aria-label="Canvas zoom"
+          ref={bindZoomSource('range')}
           type="range"
           min={document.kind === "pixel" ? 1 : 5}
           max={document.kind === "pixel" ? 6400 : 800}
           value={Math.round(zoom * 100)}
-          onChange={(event) => setZoom(Number(event.target.value) / 100)}
+          onChange={(event) => {
+            if (readZoomSource('range', event.currentTarget, event.defaultPrevented) === undefined || !event.currentTarget.value.trim()) return;
+            const percent = Number(event.currentTarget.value);
+            if (!Number.isFinite(percent) || percent < (document.kind === "pixel" ? 1 : 5) || percent > (document.kind === "pixel" ? 6400 : 800)) return;
+            setZoom(percent / 100);
+          }}
         />
         <button
           aria-label="Zoom in"
-          onClick={() => setZoom(zoom * (document.kind === "pixel" ? 2 : 1.25))}
+          ref={bindZoomSource('in')}
+          onClick={(event) => { const current = readZoomSource('in', event.currentTarget, event.defaultPrevented); if (current !== undefined) setZoom(current * (document.kind === "pixel" ? 2 : 1.25)); }}
         >
           +
         </button>
