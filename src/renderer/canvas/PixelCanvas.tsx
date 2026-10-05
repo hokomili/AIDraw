@@ -2916,7 +2916,9 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (!start) { setCursor(point); return; }
     if (panGestureRef.current) {
       const gesture = panGestureRef.current;
-      setPan({ x: gesture.origin.x + event.clientX - gesture.clientX, y: gesture.origin.y + event.clientY - gesture.clientY });
+      const deltaX = event.clientX - gesture.clientX; const deltaY = event.clientY - gesture.clientY;
+      setPan((current) => ({ x: current.x + deltaX, y: current.y + deltaY }));
+      if (panGestureRef.current === gesture) panGestureRef.current = { ...gesture, clientX: event.clientX, clientY: event.clientY };
     } else if (selectionOffset && tool === 'select') setSelectionOffset({ x: point.x - start.x, y: point.y - start.y });
     else if (tool === 'lasso') {
       try {

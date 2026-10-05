@@ -865,8 +865,9 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     if (!gesture) return;
     const point = toWorld(event);
     if (gesture.kind === 'pan' && gesture.panOrigin && gesture.panClientStart) {
-      setPan({ x: gesture.panOrigin.x + event.clientX - gesture.panClientStart.x, y: gesture.panOrigin.y + event.clientY - gesture.panClientStart.y });
-      setGesture({ ...gesture, end: point });
+      const deltaX = event.clientX - gesture.panClientStart.x; const deltaY = event.clientY - gesture.panClientStart.y;
+      setPan((current) => ({ x: current.x + deltaX, y: current.y + deltaY }));
+      if (gestureRef.current === gesture) setGesture({ ...gesture, end: point, panClientStart: { x: event.clientX, y: event.clientY } });
     } else {
       const previous = gesture.points.at(-1);
       const releasing = event.type === 'pointerup';

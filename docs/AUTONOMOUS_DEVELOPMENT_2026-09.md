@@ -4007,6 +4007,24 @@ This checkpoint covers active-pan move and pointer-up ownership only; existing p
 
 Evidence: read-only move/up scope and actual registered routes, parent/proposal observations, frozen inputs/parents, ten exact Canvas pairs, unchanged fixture assertion AST/byte audit, genuine parent/fresh final cases, types/lint, pre-documentation membership and the complete pre-staging receipt in the ignored autonomous directory. This ordinary local checkpoint continues for scheduled manager review.
 
+## Canvas pan current value
+
+### Canvas pan current value behavior
+
+Active Hand and middle-button drags now add each displacement from the preceding owned pointer event to the current pan through functional state updates. A wheel, Center, coordinate/reveal positioning or other view change during a held drag remains the starting value for its next movement or pointer-up. Ordinary and repeated drags retain their result. Only the still-current pan draft advances its client position after the setter, so a synchronous replacement remains owned by its successor. Pointer/source/document/visit guards, start admission, Zoom, pointer-cancel/lock cleanup and every non-Pan editing byte stay unchanged.
+
+### Canvas pan current value evidence
+
+Actual parent and proposed registered down/move/up routes each execute 76 separate source observations over sprite, map, atlas and Illustration with controlled immediate and queued pan state. Forty intervening-pan outcomes improve: wheel before/between movement, Center/positioning before movement and wheel before pointer-up. Four controlled setter-replacement cases preserve their successor on the proposal; Illustration changes from overwriting it while the three Pixel controls remain exact. Overall 41 view/draft outcomes change and 35 controls remain exact, including all sixteen ordinary/repeated drag controls and sixteen handled/other-pointer refusals. Actual Pixel wrapper, frame-action scope/choice primitives, pointer-state/cancellation/map policy kernels, callbacks and real Zustand state execute; pan setter/visit identity, immediate/queued scheduling, reentrant draft replacement, geometry and DOM/lock outcomes are controlled. Documents remain exact, with no canonical editing or lock release, and these observations add no test cases.
+
+The genuine parent and fresh final each pass 46 existing source cases: pan visit state 8, sprite zoom 18 and wheel navigation 20. Literal identities/order remain exact. Root TypeScript and warning-free scoped lint pass; one distinct documentation case brings the checkpoint to 47. No repository test fixture or case is added. All 2794 original assertion ASTs and complete bytes across 63 fixtures remain exact; 129 frozen inputs, 71 exact parents, two runtime roots and two exact Canvas pairs bind all other bytes. Membership is derived before documentation from 507 to 507 with no added input or private file. No preparation, qualification, fixture, runtime or oracle repair is required. The prior 61 gesture-failure controls remain unchanged inputs and retain their prior evidence; they are not claimed as newly run here.
+
+### Canvas pan current value limits
+
+Queued state and synchronous setter replacement are explicit controlled models, not mounted React scheduler or native input acceptance. Full App, mounted/native React, physical pointer/middle-button delivery, multi-pointer hardware, focus/capture lifecycle, visuals/assistive, canonical-engine history, durable persistence, package, CU and release acceptance remain deferred. This changes current-pan accumulation while retaining existing ownership/cancellation boundaries. UX-01 remains Working and UX-08 remains Partial. October 2 continuation, sole-writer ownership, twelve-hour manager oversight, immutable P1, the single development slot, protected evidence and external-action boundaries continue.
+
+Evidence: read-only current-pan scope and actual registered routes, parent/proposal observations, frozen inputs/parents, two exact Canvas pairs, unchanged fixture assertion AST/byte audit, genuine parent/fresh final cases, types/lint, pre-documentation membership and the complete pre-staging receipt in the ignored autonomous directory. This ordinary local checkpoint continues for scheduled manager review.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.
