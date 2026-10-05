@@ -192,7 +192,7 @@ export function TileAnimationFrameManager({
   const isCurrent = () => mounted.current && currentAnimation.current === animation;
   const browseFrames = (event: MouseEvent<HTMLButtonElement>) => {
     const source = event.currentTarget, list = frameList.current, dom = source.ownerDocument;
-    if (!isCurrent() || !source.isConnected || source !== browseFramesButton.current || !dom.hasFocus() || dom.activeElement !== source || !list?.isConnected || list.ownerDocument !== dom || visibleFrames.length === 0) return;
+    if (!isCurrent() || event.defaultPrevented || !source.isConnected || source !== browseFramesButton.current || !dom.hasFocus() || dom.activeElement !== source || !list?.isConnected || list.ownerDocument !== dom || visibleFrames.length === 0) return;
     const target = list.querySelectorAll<HTMLElement>('.tile-animation-frame-card')[0];
     if (!target?.isConnected || target.ownerDocument !== dom || target.dataset.frameIndex !== String(pageStart)) return;
     target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' });

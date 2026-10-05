@@ -1,5 +1,15 @@
 # Changelog
 
+## Tile animation Browse frames click ownership
+
+Tile-animation Browse frames now leaves an already-handled click with its current owner. It does not move focus, scroll a frame or invoke an authored callback after another handler prevented the click's default. The existing current connected registered foreground source, same-document list and exact first-frame destination still govern ordinary activation. Same-page focus browsing remains available while edits or field drafts are pending; its existing page, arrow, source-retirement and unfinished-draft protection behavior is unchanged. The one guard prefix changes no field, guide, preview timer, page, style, canonical transaction or transport behavior.
+
+The genuine predecessor passes 141 controls with three planned AssertionErrors at page starts 0, 64 and 128 of a 130-frame animation. Complete fresh final behavior passes 144 selected source cases (three new and 141 existing), root types and scoped lint without warnings. One distinct current documentation case brings the checkpoint to 145. No qualification fixture/runtime/oracle/check/preparation correction occurs. All 783 original assertion ASTs and complete bytes across thirteen older fixtures remain exact; the seven new assertions, 40 frozen inputs, twenty exact parents and one precise component pair bind. Two prior fixtures execute 141 cases (78 card-keyboard and 63 page-keyboard); eleven fixtures are frozen/audited only. No old failed result is replaced or omitted.
+
+Membership derives 459 to 460 before all six documentation plans, adding only the absent-parent/qualified/current new fixture. Actual TileAnimationFrameManager execution uses controlled hooks, connected list/ref sources, focus and ownerDocument; full App, canonical engine and mounted native React are not executed. Independent byte reversal restores every other frame-manager/editor/preview/field/guide byte. App, PixelCanvas, styles, current sprite frame jump, shared fields, shortcut registry, private workspace v5 and canonical inputs remain frozen. UX-01 remains Working and UX-08 remains Partial; native input/focus, visual/assistive/package/vendor/CU/pre-RC and release acceptance remain deferred.
+
+[Source checkpoint](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-browse-click-source).
+
 ## Sprite frame number jump
 
 The existing frame count on a long animation now opens Go to frame. It keeps its count caption, uses native button activation and introduces no new shortcut or permanent input row. The dialog starts at the committed selected frame number. Go accepts a whole decimal number from 1 through the captured frame count, with surrounding whitespace and leading zeros allowed; invalid raw input remains editable. Opening, typing and cancelling do not select a frame. Successful Go delegates the exact captured frame ID to the unchanged selector, which pauses preview and supersedes pending followups. Selection remains available during a pending frame edit.
