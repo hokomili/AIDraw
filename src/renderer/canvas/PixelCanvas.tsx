@@ -197,6 +197,7 @@ interface BrushPlacementOpening {
 interface RectangleSelectionOpening {
   id: string; action: PixelSelectionAction; size: { width: number; height: number }; kind: 'pixel' | 'tile'; infinite?: boolean; layerId?: string; layerRevision?: number; ownsAction(): boolean; retired: boolean; pending: boolean;
   cached?: { value: string; points: PixelPoint[] };
+  lasso?: boolean; lassoVertices?: PixelPoint[];
   wand?: { read: ReturnType<typeof compositePixelReader>; wrap: boolean; configurationEpoch: number; preview?: { seed: PixelPoint; sourceIndex: number; runs: Extract<PixelRegionResult, { ok: true }>['runs'] } };
 }
 interface PixelSampleOpening {
@@ -1519,7 +1520,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const openRectangleSelection = (event: ReactMouseEvent<HTMLButtonElement>) => {
     const source = event.currentTarget;
     if (event.defaultPrevented || !source.isConnected || rectangleSelectionSourceRef.current?.source !== source || rectangleSelectionSourceRef.current?.lease !== rectangleSelectionSourceLease
-      || !mountedRef.current || (!sprite && !tilemap) || (tool !== 'select' && !(sprite && tool === 'wand')) || (sprite && (!activeFrameId || !isCurrentFrameSource())) || (!sprite && !frameActions.isCurrent()) || frameEditRef.current?.owner === frameActions
+      || !mountedRef.current || (!sprite && !tilemap) || (tool !== 'select' && tool !== 'lasso' && !(sprite && tool === 'wand')) || (sprite && (!activeFrameId || !isCurrentFrameSource())) || (!sprite && !frameActions.isCurrent()) || frameEditRef.current?.owner === frameActions
       || rectangleSelectionOpeningRef.current || pixelSampleOpeningRef.current || regionPlacementOpeningRef.current || brushPlacementOpeningRef.current || stampPlacementOpeningRef.current || tileStampPlacementOpeningRef.current || currentTilePlacementOpeningRef.current) return;
     const target = sprite ?? tilemap!;
     const context = { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: target.id, frameId: sprite ? activeFrameId : undefined, entityId: selectedEntityId, tool };
@@ -1534,9 +1535,21 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     }
     const action = beginSelectionAction();
     setRectangleSelectionOpen({ id: createId('rectangle-selection'), action, size: { width: target.width, height: target.height }, kind: sprite ? 'pixel' : 'tile',
-      infinite: !sprite && tilemap!.infinite, layerId: layer?.id, layerRevision: layer?.revision,
+      infinite: !sprite && tilemap!.infinite, layerId: layer?.id, layerRevision: layer?.revision, lasso: tool === 'lasso',
       wand: tool === 'wand' ? { read: compositePixelReader(sprite!, activeFrameId!), wrap: wrapEditingRef.current, configurationEpoch: stampPlacementConfigurationEpochRef.current } : undefined,
       ownsAction: frameActions.captureCurrentAction(), retired: false, pending: false });
+  };
+  const lassoSelectionPoints = (opening: RectangleSelectionOpening, value: string) => {
+    if (value.length > 131_072) throw new Error('The polygon coordinate draft is too long. Use up to 4,096 vertices.');
+    const parts = value.split(';');
+    if (parts.length < 3 || parts.length > MAX_GRID_LASSO_VERTICES) throw new Error('Enter three through 4,096 X, Y vertices separated by semicolons.');
+    const parsed = parts.map(parsePixelStampAnchor);
+    if (parsed.some(point => !point)) throw new Error('Enter whole signed X, Y vertices between -16777216 and 16777216, separated by semicolons.');
+    const vertices = parsed as PixelPoint[];
+    if (new Set(vertices.map(point => `${point.x},${point.y}`)).size < 3) throw new Error('Enter at least three distinct polygon vertices.');
+    const points = rasterizeGridLasso(vertices).filter(point => opening.infinite || (point.x >= 0 && point.y >= 0 && point.x < opening.size.width && point.y < opening.size.height));
+    if (!points.length) throw new Error('The polygon falls outside the finite canvas. Change the vertices.');
+    opening.lassoVertices = vertices; return points;
   };
   const wandSelectionPoints = (opening: RectangleSelectionOpening, value: string) => {
     const entered = parsePixelStampAnchor(value); if (!entered) throw new Error('Enter whole X, Y pixel coordinates between -16777216 and 16777216.');
@@ -1550,6 +1563,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
   const rectangleSelectionPoints = (opening: RectangleSelectionOpening, value: string) => {
     if (opening.cached?.value === value) return opening.cached.points;
+    if (opening.lasso) { const points = lassoSelectionPoints(opening, value); opening.cached = { value, points }; return points; }
     if (opening.wand) { const points = wandSelectionPoints(opening, value); opening.cached = { value, points }; return points; }
     const coordinates = parsePixelShapeCoordinates(value); if (!coordinates) throw new Error('Enter start X, Y; end X, Y as whole coordinates between -16777216 and 16777216.');
     const points = rasterizeGridRectangle(coordinates.start, coordinates.end, opening.infinite ? undefined : opening.size);
@@ -1557,19 +1571,22 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     opening.cached = { value, points }; return points;
   };
   const rectangleSelectionError = (opening: RectangleSelectionOpening, value: string): string | undefined => {
-    if (!rectangleSelectionCurrent(opening)) return opening.wand ? 'The selection, frame, target or Wrap setting changed. Reopen Select connected pixels at coordinates.' : 'The selection, frame or target changed. Reopen Select rectangle at coordinates.';
+    if (!rectangleSelectionCurrent(opening)) return opening.lasso ? 'The selection, frame or target changed. Reopen Select polygon at coordinates.' : opening.wand ? 'The selection, frame, target or Wrap setting changed. Reopen Select connected pixels at coordinates.' : 'The selection, frame or target changed. Reopen Select rectangle at coordinates.';
     try { rectangleSelectionPoints(opening, value); }
     catch (error) { return error instanceof Error ? error.message : 'The rectangle selection could not be planned.'; }
   };
   const previewRectangleSelection = (opening: RectangleSelectionOpening, value: string) => {
     try {
       const points = rectangleSelectionPoints(opening, value), bounds = pixelSelectionBounds(points)!;
+      if (opening.lasso && opening.lassoVertices) return <><span>{points.length} selected {opening.kind === 'tile' ? 'tiles' : 'pixels'} · {opening.lassoVertices.length} polygon vertices · {opening.infinite ? 'logical' : 'clipped'} bounds {bounds.x}, {bounds.y}, {bounds.width} × {bounds.height}</span>
+        <svg role="img" aria-label="Lasso polygon outline preview" viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} width="240" height="160"><polygon points={opening.lassoVertices.map(point => `${point.x + 0.5},${point.y + 0.5}`).join(' ')} fill="none" stroke="#55aaff" strokeWidth="0.05" /></svg>
+        <small>Outline preview. This replaces the grid selection; canvas contents stay unchanged. Lasso work limits apply before finite clipping. Wrap and symmetry do not affect selection.</small></>;
       const wand = opening.wand?.preview;
       if (wand) return <><span>Seed {wand.seed.x}, {wand.seed.y} · index {wand.sourceIndex} · {points.length} connected pixels · {wand.runs.length} row runs</span>
         {wand.runs.length <= 20_000 && <svg role="img" aria-label="Connected pixel selection preview" viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} width="240" height="160">{wand.runs.map((run, i) => <rect key={i} x={run.x} y={run.y} width={run.length} height="1" fill="#55aaff" />)}</svg>}
         <small>{wand.runs.length > 20_000 ? 'Large selection: cell and run counts shown. ' : ''}This replaces the grid selection. Pixel contents stay unchanged; Wrap normalizes only the seed.</small></>;
       return <><span>{points.length} selected {opening.kind === 'tile' ? 'tiles' : 'pixels'} · {opening.infinite ? 'logical' : 'clipped'} bounds {bounds.x}, {bounds.y}, {bounds.width} × {bounds.height}</span><svg role="img" aria-label="Rectangle selection bounds preview" viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} width="240" height="160"><rect x={bounds.x} y={bounds.y} width={bounds.width} height={bounds.height} fill="#55aaff50" stroke="#55aaff" strokeWidth="0.05" /></svg><small>This replaces the grid selection. Canvas contents stay unchanged.</small></>;
-    } catch { return <span>{opening.wand ? 'Enter an X, Y seed to preview connected pixels.' : opening.infinite ? 'Enter start X, Y; end X, Y to preview a logical tile rectangle.' : 'Enter start X, Y; end X, Y to preview a clipped rectangle.'}</span>; }
+    } catch { return <span>{opening.lasso ? 'Enter at least three X, Y vertices separated by semicolons to preview a closed lasso.' : opening.wand ? 'Enter an X, Y seed to preview connected pixels.' : opening.infinite ? 'Enter start X, Y; end X, Y to preview a logical tile rectangle.' : 'Enter start X, Y; end X, Y to preview a clipped rectangle.'}</span>; }
   };
   const confirmRectangleSelection = async (opening: RectangleSelectionOpening, value: string) => {
     if (opening.pending) return;
@@ -3290,7 +3307,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         <button className={fontLibraryOpen ? 'is-active' : ''} aria-expanded={Boolean(fontLibraryOpen)} onClick={() => { setFontLibraryOpen(createId('font-dialog')); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setBitmapTextPoint(undefined); }} title="Manage document-owned bitmap fonts and mapped glyphs"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Fonts</button>
         {sprite && <button ref={bindBitmapTextButton} type="button" aria-label="Add bitmap text" aria-expanded={Boolean(bitmapTextPoint)} aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || undefined} onClick={openBitmapText} title="Place bitmap text at exact pixel coordinates"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Add bitmap text</button>}
         {sprite && (tool === 'pencil' || tool === 'eraser' || tool === 'line' || tool === 'rectangle' || tool === 'ellipse') && <button ref={bindBrushPlacementSource} type="button" aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || Boolean(brushPlacementOpen) || undefined} onClick={openBrushPlacement} title="Preview a captured footprint from typed pixel coordinates">{tool === 'eraser' ? 'Erase at coordinates' : ['line', 'rectangle', 'ellipse'].includes(tool) ? `Draw ${tool} at coordinates` : 'Paint at coordinates'}</button>}
-        {((sprite || tilemap) && tool === 'select' || sprite && tool === 'wand') && <button ref={bindRectangleSelectionSource} type="button" aria-disabled={frameEditPending || Boolean(rectangleSelectionOpen) || (!sprite && !rectangleSelectionMapLayer(tilemap!, selectedEntityId)) || undefined} onClick={openRectangleSelection} title={tool === 'wand' ? 'Preview connected visible-composite pixels from a typed seed' : 'Preview a bounded pixel or tile rectangle from typed endpoints'}>{tool === 'wand' ? 'Select connected pixels at coordinates' : 'Select rectangle at coordinates'}</button>}
+        {((sprite || tilemap) && (tool === 'select' || tool === 'lasso') || sprite && tool === 'wand') && <button ref={bindRectangleSelectionSource} type="button" aria-disabled={frameEditPending || Boolean(rectangleSelectionOpen) || (!sprite && !rectangleSelectionMapLayer(tilemap!, selectedEntityId)) || undefined} onClick={openRectangleSelection} title={tool === 'lasso' ? 'Preview a closed bounded grid lasso from typed vertices' : tool === 'wand' ? 'Preview connected visible-composite pixels from a typed seed' : 'Preview a bounded pixel or tile rectangle from typed endpoints'}>{tool === 'lasso' ? 'Select polygon at coordinates' : tool === 'wand' ? 'Select connected pixels at coordinates' : 'Select rectangle at coordinates'}</button>}
         {sprite && tool === 'eyedropper' && <button ref={bindPixelSampleSource} type="button" aria-disabled={frameEditPending || Boolean(pixelSampleOpen) || undefined} onClick={openPixelSample} title="Preview a palette index from one typed coordinate in the visible frame">Sample color at coordinates</button>}
         {sprite && (tool === 'fill' || tool === 'replace') && <button ref={bindRegionPlacementSource} type="button" aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || Boolean(regionPlacementOpen) || undefined} onClick={openRegionPlacement} title="Preview a captured region from a typed seed pixel">{tool === 'fill' ? 'Fill at coordinates' : 'Replace color at coordinates'}</button>}
         {tilemap && tool === 'eraser' && <button ref={bindCurrentTilePlacementSource} type="button" aria-disabled={!activeTileLayerEntry || Boolean(currentTilePlacementOpen) || undefined} onClick={openCurrentTilePlacement} title="Preview clearing one logical map tile from a typed X, Y coordinate">Erase tile at coordinates</button>}
@@ -3489,12 +3506,12 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       {bitmapTextPoint && sprite && <BitmapTextDialog fonts={document.bitmapFonts} selectedFontId={selectedBitmapFontId} origin={bitmapTextPoint} spriteSize={{ width: sprite.width, height: sprite.height }} paletteIndex={pixelIndex} wrap={wrapEditing} onSelectedFontChange={setBitmapFontId} onManageFonts={() => { setBitmapTextPoint(undefined); setFontLibraryOpen(createId('font-dialog')); }} onSubmit={addBitmapText} onFontsReplace={(fonts) => apply('Replace bitmap font library', [{ kind: 'pixel.bitmap-fonts.replace', fonts }])} onClose={() => setBitmapTextPoint(undefined)} />}
       {rectangleSelectionOpen && <EntryDialog
         key={rectangleSelectionOpen.id}
-        title={rectangleSelectionOpen.wand ? 'Select connected pixels at coordinates' : 'Select rectangle at coordinates'}
-        description={rectangleSelectionOpen.wand ? 'Preview one four-connected region of the captured visible composite, then replace the grid selection. Transparent index zero is selectable. Wrap normalizes the seed without connecting opposite edges; brush and palette choices do not affect selection.' : rectangleSelectionOpen.kind === 'tile' ? 'Preview a bounded logical-cell rectangle on the captured tile layer, then replace the grid selection. Endpoints are inclusive; orthogonal and isometric maps use the same cell coordinates, and infinite maps accept negative cells.' : 'Preview a finite pixel rectangle on the captured frame, then replace the grid selection. Endpoints are inclusive; brush, palette, Wrap and symmetry do not affect selection.'}
-        label={rectangleSelectionOpen.wand ? 'Seed X, Y' : rectangleSelectionOpen.kind === 'tile' ? 'Start tile X, Y; end tile X, Y' : 'Start X, Y; end X, Y'}
-        initialValue={rectangleSelectionOpen.wand ? '0, 0' : '0, 0; 0, 0'}
+        title={rectangleSelectionOpen.lasso ? 'Select polygon at coordinates' : rectangleSelectionOpen.wand ? 'Select connected pixels at coordinates' : 'Select rectangle at coordinates'}
+        description={rectangleSelectionOpen.lasso ? 'Preview a closed grid lasso from at least three distinct whole signed X, Y vertices, then replace the selection. Sprite and map coordinates address logical cells. Existing vertex, candidate-cell and boundary-step limits apply before finite clipping; infinite maps accept negative cells. Wrap and symmetry do not affect lasso selection.' : rectangleSelectionOpen.wand ? 'Preview one four-connected region of the captured visible composite, then replace the grid selection. Transparent index zero is selectable. Wrap normalizes the seed without connecting opposite edges; brush and palette choices do not affect selection.' : rectangleSelectionOpen.kind === 'tile' ? 'Preview a bounded logical-cell rectangle on the captured tile layer, then replace the grid selection. Endpoints are inclusive; orthogonal and isometric maps use the same cell coordinates, and infinite maps accept negative cells.' : 'Preview a finite pixel rectangle on the captured frame, then replace the grid selection. Endpoints are inclusive; brush, palette, Wrap and symmetry do not affect selection.'}
+        label={rectangleSelectionOpen.lasso ? 'Vertices X, Y; X, Y; X, Y' : rectangleSelectionOpen.wand ? 'Seed X, Y' : rectangleSelectionOpen.kind === 'tile' ? 'Start tile X, Y; end tile X, Y' : 'Start X, Y; end X, Y'}
+        initialValue={rectangleSelectionOpen.lasso ? '0, 0; 1, 0; 0, 1' : rectangleSelectionOpen.wand ? '0, 0' : '0, 0; 0, 0'}
         submitLabel={rectangleSelectionOpen.kind === 'tile' ? 'Select tiles' : 'Select pixels'}
-        maxLength={rectangleSelectionOpen.wand ? 64 : 96}
+        maxLength={rectangleSelectionOpen.lasso ? 131_072 : rectangleSelectionOpen.wand ? 64 : 96}
         returnFocusRef={rectangleSelectionButtonRef}
         validate={(value) => rectangleSelectionError(rectangleSelectionOpen, value)}
         preview={(value) => previewRectangleSelection(rectangleSelectionOpen, value)}
