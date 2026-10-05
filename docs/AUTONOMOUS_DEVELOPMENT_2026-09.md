@@ -3877,6 +3877,26 @@ The actual callback/pan-hook observations use controlled React hook/frame/store 
 
 This ordinary local checkpoint continues under the verified October 2 human resumption and sole developer ownership. Twelve-hour manager oversight, immutable P1, the one reusable out slot and protected stashes, profiles and unique incident/acceptance evidence remain. No routine manager message, independent tester, native run, new task, build, consumer promotion or external Git/release action follows.
 
+## Canvas coordinate navigation
+
+### Coordinate navigation behavior and ownership
+
+The Hand toolbar offers Go to coordinates for sprites, tileset-source sprites and maps. Its existing EntryDialog starts at 0, 0 and accepts signed whole X, Y within ±16,777,216 in a 48-character draft. Sprites use pixels; maps use global grid tiles in either projection, independently of layer offsets or parallax. Coordinates outside finite bounds and negative infinite-map coordinates are allowed. Preview is read-only; Go centers the requested pixel or tile on the current canvas visit while preserving zoom, selection and artwork.
+
+The opening captures document, active asset, rendered source, frame-action ownership and its visit-bound pan setter. Validation reads the current rendered geometry and zoom; confirmation additionally requires that pose to be committed. Numeric geometry keys reject in-place changes before rendering. Tool/selection departures retire the captured action even if choices return before rendering. Source leases, owned pose cleanup and owned dialog close prevent an old render, source, visit or opening from affecting its successor. Geometry or zoom refreshes use the latest committed pose; this view command creates no canonical edit or history entry.
+
+### Coordinate navigation source observations and contracts
+
+A genuine parent and fresh final each pass 58 existing source cases across seven projection, coordinate, pan and EntryDialog/focus fixtures; literal names and case identities stay unchanged. One distinct documentation case brings the checkpoint to 59. Thirty-seven separate source observations cover eleven navigations, twenty-five refusals and an independent retired pan-setter refusal; opening/preview preserve pan, and each action preserves document serialization and zoom. Actual Canvas callbacks, button/dialog JSX, pose memo/layout, strict anchor parser, projection/view math, frame-action guard and pan hook execute with controlled React hooks and store publication. These observations add no test cases.
+
+No repository test fixture or case is added. All 2794 original assertion ASTs and complete bytes across 63 existing fixtures stay exact; 128 frozen inputs, 70 parent snapshots and six exact Canvas pairs bind the change. Membership is derived before documentation from 504 to 507, adding only three unchanged parent-bound geometry/coordinate fixtures. Root TypeScript and warning-free scoped lint pass. Source review first guards the optional atlas sprite source. A missing JSX brace and reused observer VM context are corrected before input freeze; eight preparation originals and both failed outputs remain retained. Qualification has no fixture, runtime or oracle repair.
+
+### Coordinate navigation preparation provenance and limits
+
+Full App, mounted/native React, native delivery/focus, visuals, assistive, package, CU and release acceptance remain deferred. UX-01 remains Working and UX-08 remains Partial. October 2 continuation, sole-writer ownership, twelve-hour manager oversight, immutable P1, the single development slot, protected evidence and external-action boundaries continue.
+
+Evidence: parent/proposed source observations, retained preparation originals and failed outputs, frozen inputs/parents, six Canvas pairs, unchanged fixture assertion AST/byte audit, genuine parent and fresh final cases, types/lint, pre-documentation membership and the complete pre-staging receipt in the ignored autonomous directory. This ordinary local checkpoint continues for scheduled manager review.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

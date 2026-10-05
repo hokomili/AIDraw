@@ -1,5 +1,7 @@
 # AIDraw
 
+Use Go to coordinates on the Hand toolbar to center a sprite pixel or global map tile while keeping your zoom.
+
 Use Center canvas on the Hand toolbar to recover a panned sprite or map while keeping your zoom.
 
 Paint or erase one captured Wang terrain target from typed logical tile coordinates, previewing all required neighboring repairs before confirmation.

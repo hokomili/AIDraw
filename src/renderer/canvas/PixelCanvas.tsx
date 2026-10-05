@@ -224,6 +224,18 @@ interface TerrainPlacementOpening {
   erase: boolean; choice: string; ownsAction(): boolean; retired: boolean; pending: boolean;
   cached?: { key: string; anchor: PixelPoint; changes: Array<{ x: number; y: number; gid: number }>; targetChangeCount: number; repairChangeCount: number };
 }
+interface CanvasCoordinateNavigationPose {
+  documentId: string; activeAssetId: string; source: PixelSprite | PixelTilemap;
+  geometryKey: string; logical: { width: number; height: number }; scale: number; zoom: number;
+}
+interface CanvasCoordinateNavigationOpening {
+  id: string; documentId: string; activeAssetId: string; sourceId: string; sourceType: 'sprite' | 'tilemap';
+  ownsAction(): boolean; setPan(next: PixelPoint): void; retired: boolean;
+}
+function canvasCoordinateGeometryKey(source: PixelSprite | PixelTilemap): string {
+  return JSON.stringify(source.type === 'sprite' ? [source.type, source.width, source.height]
+    : [source.type, source.width, source.height, source.tileWidth, source.tileHeight, source.orientation, source.infinite]);
+}
 type SelectionCombination = 'replace' | 'add' | 'subtract' | 'intersect';
 type PixelSelectionCommand = 'copy' | 'cut' | 'paste' | 'delete' | 'clear' | 'select-all';
 let localSelectionClipboard: TileSelectionClipboard | undefined;
@@ -487,6 +499,16 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (state.selectedTool !== 'hand' || current?.kind !== 'pixel' || current.id !== document.id || current.activeAssetId !== document.activeAssetId) return;
     setPan({ x: 0, y: 0 });
   };
+  const [coordinateNavigationOpen, setCoordinateNavigationOpen, coordinateNavigationOpeningRef] = usePointerState<CanvasCoordinateNavigationOpening | undefined>(undefined);
+  const coordinateNavigationButtonRef = useRef<HTMLButtonElement | null>(null);
+  const coordinateNavigationSourceRef = useRef<{ source: HTMLButtonElement; lease: object } | undefined>(undefined);
+  const coordinateNavigationSourceLease = {};
+  const coordinateNavigationPoseRef = useRef<CanvasCoordinateNavigationPose | undefined>(undefined);
+  const bindCoordinateNavigationSource = (source: HTMLButtonElement | null) => {
+    if (source) { coordinateNavigationSourceRef.current = { source, lease: coordinateNavigationSourceLease }; coordinateNavigationButtonRef.current = source; }
+    else if (coordinateNavigationSourceRef.current?.lease === coordinateNavigationSourceLease) { coordinateNavigationSourceRef.current = undefined; coordinateNavigationButtonRef.current = null; }
+  };
+  useEffect(() => () => { const opening = coordinateNavigationOpeningRef.current; if (opening) opening.retired = true; }, [coordinateNavigationOpeningRef]);
   const [tileStampChoice, updateTileStampChoice] = useState<ReusableStampChoice>();
   const setTileStampChoice = (choice: ReusableStampChoice) => { stampChoiceIntent.current += 1; updateTileStampChoice(choice); };
   const setActiveTileStampId = (id: string | undefined) => setTileStampChoice(id === undefined ? undefined : { kind: 'saved', id });
@@ -962,6 +984,16 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       logicalHeight: logical.height,
     };
   }, [logical, pan, size, sprite, zoom]);
+
+  const coordinateNavigationPose = useMemo<CanvasCoordinateNavigationPose | undefined>(() => {
+    const source = sprite ?? tilemap;
+    return source ? { documentId: document.id, activeAssetId: document.activeAssetId, source,
+      geometryKey: canvasCoordinateGeometryKey(source), logical: { width: logical.width, height: logical.height }, scale: view.scale, zoom } : undefined;
+  }, [document.id, document.activeAssetId, sprite, tilemap, logical, view.scale, zoom]);
+  useLayoutEffect(() => {
+    coordinateNavigationPoseRef.current = coordinateNavigationPose;
+    return () => { if (coordinateNavigationPoseRef.current === coordinateNavigationPose) coordinateNavigationPoseRef.current = undefined; };
+  }, [coordinateNavigationPose]);
 
   const mapLayerTranslations = useMemo(() => new Map(visibleMapLayers.map((entry) => [
     entry.layer.id,
@@ -2207,6 +2239,61 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId);
       }
     } catch { if (frameActions.isCurrent()) notify('Could not confirm tile-object placement. Check the map before trying again.', 'warning'); }
+  };
+
+  const coordinateNavigationPoseLive = (pose: CanvasCoordinateNavigationPose | undefined) => {
+    if (!pose || !mountedRef.current || !frameActions.isCurrent()) return false;
+    const state = useEditorStore.getState(), current = state.snapshot?.activeDocument;
+    if (state.selectedTool !== 'hand' || current?.kind !== 'pixel' || current.id !== pose.documentId
+      || current.activeAssetId !== pose.activeAssetId || state.zoom !== pose.zoom) return false;
+    const active = current.pixelAssets[current.activeAssetId];
+    const source = active?.type === 'tileset' ? (active.spriteAssetId ? current.pixelAssets[active.spriteAssetId] : undefined) : active;
+    return (source?.type === 'sprite' || source?.type === 'tilemap') && source.id === pose.source.id && source.type === pose.source.type
+      && canvasCoordinateGeometryKey(source) === pose.geometryKey
+      && [pose.logical.width, pose.logical.height, pose.scale].every(value => Number.isFinite(value) && value > 0);
+  };
+  const coordinateNavigationCurrent = (opening: CanvasCoordinateNavigationOpening, pose: CanvasCoordinateNavigationPose | undefined, committed = false) => {
+    return coordinateNavigationOpeningRef.current === opening && !opening.retired && opening.ownsAction() && coordinateNavigationPoseLive(pose)
+      && pose!.documentId === opening.documentId && pose!.activeAssetId === opening.activeAssetId && pose!.source.id === opening.sourceId && pose!.source.type === opening.sourceType
+      && (!committed || coordinateNavigationPoseRef.current === pose);
+  };
+  const closeCoordinateNavigation = (opening: CanvasCoordinateNavigationOpening) => {
+    if (coordinateNavigationOpeningRef.current !== opening) return;
+    opening.retired = true; setCoordinateNavigationOpen(undefined);
+  };
+  const openCoordinateNavigation = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    const source = event.currentTarget, pose = coordinateNavigationPose;
+    if (event.defaultPrevented || !source.isConnected || coordinateNavigationSourceRef.current?.source !== source || coordinateNavigationSourceRef.current?.lease !== coordinateNavigationSourceLease
+      || tool !== 'hand' || !pose || coordinateNavigationPoseRef.current !== pose || !coordinateNavigationPoseLive(pose) || coordinateNavigationOpeningRef.current) return;
+    setCoordinateNavigationOpen({ id: createId('coordinate-navigation'), documentId: pose.documentId, activeAssetId: pose.activeAssetId, sourceId: pose.source.id, sourceType: pose.source.type,
+      ownsAction: frameActions.captureCurrentAction(), setPan, retired: false });
+  };
+  const coordinateNavigationPlan = (opening: CanvasCoordinateNavigationOpening, pose: CanvasCoordinateNavigationPose | undefined, value: string, committed = false) => {
+    if (!coordinateNavigationCurrent(opening, pose, committed)) throw new Error('The canvas changed. Reopen Go to coordinates.');
+    if (value.length > 48) throw new Error('Use a coordinate draft of at most 48 characters.');
+    const anchor = parseTileStampAnchor(value);
+    if (!anchor) throw new Error('Enter whole X, Y coordinates between -16777216 and 16777216.');
+    const source = pose!.source;
+    const rect = source.type === 'sprite' ? { x: anchor.x, y: anchor.y, width: 1, height: 1 }
+      : source.orientation === 'isometric' ? isometricCellRect(anchor.x, anchor.y, source.height, 1, source.tileHeight / source.tileWidth)
+      : orthogonalCellRect(anchor.x, anchor.y, 1, source.tileHeight / source.tileWidth);
+    const pan = { x: (pose!.logical.width / 2 - rect.x - rect.width / 2) * pose!.scale,
+      y: (pose!.logical.height / 2 - rect.y - rect.height / 2) * pose!.scale };
+    if (!Number.isFinite(pan.x) || !Number.isFinite(pan.y)) throw new Error('The canvas view is unavailable.');
+    return { anchor, pan };
+  };
+  const coordinateNavigationError = (opening: CanvasCoordinateNavigationOpening, pose: CanvasCoordinateNavigationPose | undefined, value: string) => {
+    try { coordinateNavigationPlan(opening, pose, value); return undefined; }
+    catch (error) { return error instanceof Error ? error.message : 'The canvas view is unavailable.'; }
+  };
+  const previewCoordinateNavigation = (opening: CanvasCoordinateNavigationOpening, pose: CanvasCoordinateNavigationPose | undefined, value: string) => {
+    if (coordinateNavigationError(opening, pose, value)) return undefined;
+    const { anchor } = coordinateNavigationPlan(opening, pose, value);
+    return <p>Center on {anchor.x}, {anchor.y} {opening.sourceType === 'sprite' ? 'pixels' : 'global grid tiles'}.</p>;
+  };
+  const goToCoordinates = (opening: CanvasCoordinateNavigationOpening, pose: CanvasCoordinateNavigationPose | undefined, value: string) => {
+    const { pan } = coordinateNavigationPlan(opening, pose, value, true);
+    opening.setPan(pan); closeCoordinateNavigation(opening);
   };
 
   const terrainPlacementCurrent = (opening: TerrainPlacementOpening, committed = false) => {
@@ -3543,6 +3630,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       <div className="pixel-floating-controls">
         <button className={fontLibraryOpen ? 'is-active' : ''} aria-expanded={Boolean(fontLibraryOpen)} onClick={() => { setFontLibraryOpen(createId('font-dialog')); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setBitmapTextPoint(undefined); }} title="Manage document-owned bitmap fonts and mapped glyphs"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Fonts</button>
         {(sprite || tilemap) && tool === 'hand' && <button ref={bindCanvasCenterSource} type="button" onClick={centerCanvas} title="Return this sprite or map to the centered view without changing zoom">Center canvas</button>}
+        {(sprite || tilemap) && tool === 'hand' && <button ref={bindCoordinateNavigationSource} type="button" aria-expanded={Boolean(coordinateNavigationOpen)} aria-disabled={Boolean(coordinateNavigationOpen) || undefined} onClick={openCoordinateNavigation} title="Center this view on typed pixel or global tile coordinates">Go to coordinates</button>}
         {sprite && <button ref={bindBitmapTextButton} type="button" aria-label="Add bitmap text" aria-expanded={Boolean(bitmapTextPoint)} aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || undefined} onClick={openBitmapText} title="Place bitmap text at exact pixel coordinates"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Add bitmap text</button>}
         {sprite && (tool === 'pencil' || tool === 'eraser' || tool === 'line' || tool === 'rectangle' || tool === 'ellipse') && <button ref={bindBrushPlacementSource} type="button" aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || Boolean(brushPlacementOpen) || undefined} onClick={openBrushPlacement} title="Preview a captured footprint from typed pixel coordinates">{tool === 'eraser' ? 'Erase at coordinates' : ['line', 'rectangle', 'ellipse'].includes(tool) ? `Draw ${tool} at coordinates` : 'Paint at coordinates'}</button>}
         {((sprite || tilemap) && (tool === 'select' || tool === 'lasso') || sprite && tool === 'wand') && <button ref={bindRectangleSelectionSource} type="button" aria-disabled={frameEditPending || Boolean(rectangleSelectionOpen) || (!sprite && !rectangleSelectionMapLayer(tilemap!, selectedEntityId)) || undefined} onClick={openRectangleSelection} title={tool === 'lasso' ? 'Preview a closed bounded grid lasso from typed vertices' : tool === 'wand' ? 'Preview connected visible-composite pixels from a typed seed' : 'Preview a bounded pixel or tile rectangle from typed endpoints'}>{tool === 'lasso' ? 'Select polygon at coordinates' : tool === 'wand' ? 'Select connected pixels at coordinates' : 'Select rectangle at coordinates'}</button>}
@@ -3801,6 +3889,20 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         preview={(value) => previewBrushPlacement(brushPlacementOpen, value)}
         onSubmit={(value) => paintPlacedBrush(brushPlacementOpen, value)}
         onClose={() => closeBrushPlacement(brushPlacementOpen)}
+      />}
+      {coordinateNavigationOpen && <EntryDialog
+        key={coordinateNavigationOpen.id}
+        title="Go to coordinates"
+        description={coordinateNavigationOpen.sourceType === 'sprite' ? 'Center the view on a pixel coordinate while keeping your zoom. Coordinates outside the sprite are allowed.' : 'Center the view on a global grid tile coordinate while keeping your zoom. Coordinates outside the map are allowed.'}
+        label={coordinateNavigationOpen.sourceType === 'sprite' ? 'X, Y (pixels)' : 'Global grid X, Y (tiles)'}
+        initialValue="0, 0"
+        submitLabel="Go"
+        maxLength={48}
+        returnFocusRef={coordinateNavigationButtonRef}
+        validate={(value) => coordinateNavigationError(coordinateNavigationOpen, coordinateNavigationPose, value)}
+        preview={(value) => previewCoordinateNavigation(coordinateNavigationOpen, coordinateNavigationPose, value)}
+        onSubmit={(value) => goToCoordinates(coordinateNavigationOpen, coordinateNavigationPose, value)}
+        onClose={() => closeCoordinateNavigation(coordinateNavigationOpen)}
       />}
       {terrainPlacementOpen && <EntryDialog
         key={terrainPlacementOpen.id}
