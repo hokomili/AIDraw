@@ -3105,7 +3105,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const onWheel = (event: WheelEvent) => {
-    if (event.defaultPrevented || event.target !== canvasRef.current || !mountedRef.current || !frameActions.isCurrent()) return false;
+    if (event.defaultPrevented || event.target !== canvasRef.current || canvasRef.current?.isConnected === false || !mountedRef.current || !frameActions.isCurrent()) return false;
     if (!Number.isFinite(event.deltaX) || !Number.isFinite(event.deltaY)) return false;
     if (event.ctrlKey) {
       if (event.deltaY === 0) return false;

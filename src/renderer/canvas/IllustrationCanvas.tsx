@@ -980,7 +980,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
 
   const onWheel = (event: WheelEvent) => {
     const current = useEditorStore.getState();
-    if (event.defaultPrevented || event.target !== canvasRef.current || !mountedRef.current || current.snapshot?.activeDocument?.id !== document.id) return false;
+    if (event.defaultPrevented || event.target !== canvasRef.current || canvasRef.current?.isConnected === false || !mountedRef.current || current.snapshot?.activeDocument?.kind !== 'illustration' || current.snapshot?.activeDocument?.id !== document.id) return false;
     if (!Number.isFinite(event.deltaX) || !Number.isFinite(event.deltaY)) return false;
     if (event.ctrlKey) {
       if (event.deltaY === 0) return false;

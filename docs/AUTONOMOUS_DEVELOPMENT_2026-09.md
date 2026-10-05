@@ -4025,6 +4025,24 @@ Queued state and synchronous setter replacement are explicit controlled models, 
 
 Evidence: read-only current-pan scope and actual registered routes, parent/proposal observations, frozen inputs/parents, two exact Canvas pairs, unchanged fixture assertion AST/byte audit, genuine parent/fresh final cases, types/lint, pre-documentation membership and the complete pre-staging receipt in the ignored autonomous directory. This ordinary local checkpoint continues for scheduled manager review.
 
+## Canvas wheel current surface
+
+### Canvas wheel current surface behavior
+
+Wheel navigation now refuses a canvas whose native isConnected flag is explicitly false. Illustration also requires the current document to remain Illustration before its existing id check. Refusal occurs before zoom or pan changes. Native HTMLCanvasElement connectivity is boolean; unchanged plain source-test facades without this field retain their acceptance. Current-value reads, finite delta validation, Pixel and Illustration zoom factors/clamping, functional wheel-pan updates, handled-event behavior and propagation-hook bytes remain unchanged.
+
+### Canvas wheel current surface evidence
+
+Actual parent and proposed wheel callbacks each execute 94 separate source observations over sprite, map, atlas and Illustration. Ten admission outcomes change: eight disconnected zoom/pan routes and two same-id wrong-kind Illustration routes. Eighty-four controls remain exact, including all sixteen accepted current/repeated zoom/pan controls. All 78 proposed refusals attempt zero view setters, return false and retain document bytes. Actual wheel callbacks, Pixel frame-action scope/choice primitives and the store zoom clamp execute with real Zustand state; native connectivity, DOM target, pan setter and snapshots are controlled. Hook propagation is covered by unchanged source controls and bound bytes. These observations add no test cases.
+
+The genuine parent and fresh final each pass 26 existing source cases: wheel navigation 20 and wheel listener 6. Literal identities/order remain exact. Root TypeScript and warning-free scoped lint pass; one distinct documentation case brings the checkpoint to 27. No repository test fixture or case is added. All 2794 original assertion ASTs and complete bytes across 63 fixtures remain exact; 130 frozen inputs, 71 exact parents, two runtime roots and two exact Canvas pairs bind all other bytes. Membership is derived before documentation from 507 to 507 with no added input or private file; the additionally frozen wheel hook already belongs to that contract. Two prequalification observer preparation failures are preserved: a missing returned callback context and a cross-VM-realm strict pan comparison. The private harness returns its existing context and copies the updater result into a host plain record without changing numeric expectations. Both original helper copies and both raw failure logs are retained. No post-freeze qualification, repository fixture, runtime, oracle or check repair occurs. Prior pan, sprite-zoom and gesture-failure evidence remains retained and is not claimed as freshly run here.
+
+### Canvas wheel current surface limits
+
+Native connectivity and DOM routing are controlled source models. Full App, mounted/native React, physical wheel/middle-button delivery, focus/capture lifecycle, visuals/assistive, canonical-engine history, durable persistence, package, CU and release acceptance remain deferred. The guard rejects known disconnected native canvases while preserving existing unknown-field source-test facades. UX-01 remains Working and UX-08 remains Partial. October 2 continuation, sole-writer ownership, twelve-hour manager oversight, immutable P1, the single development slot, protected evidence and external-action boundaries continue.
+
+Evidence: read-only wheel scope, two preserved observer preparation failures and corrected parent/proposal routes, parent/proposal observations, frozen inputs/parents, two exact Canvas pairs, unchanged fixture assertion AST/byte audit, genuine parent/fresh final cases, types/lint, pre-documentation membership and the complete pre-staging receipt in the ignored autonomous directory. This ordinary local checkpoint continues for scheduled manager review.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

@@ -1,5 +1,7 @@
 # AIDraw
 
+Wheel navigation rejects disconnected canvases and requires the current Illustration document kind before changing the view.
+
 Dragging accumulates from the current pan so intervening wheel, centering and positioning changes survive.
 
 Pan moves and pointer-up follow the initiating pointer, current connected canvas and document scope.
