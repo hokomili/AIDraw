@@ -150,7 +150,7 @@ import { BoundedResourceCache } from '../../common/bounded-resource-cache';
 import { drawPixelSpriteRegion, drawPixelSpriteSampledRegion, pixelSpriteRegionPlan, type DrawPixelSpriteRegionOptions } from '../../common/pixel-sprite-render';
 import { constrainTileTransformFlags, tileTransformFlagsAllowed } from '../../common/tile-transform-options';
 import { EDITOR_DENSITY } from '../../common/editor-layout';
-import { planTileObjectCreation, requireTileObjectPlacementTileset, requireWritableTileObject } from '../../common/tile-object-authoring';
+import { MAX_TILE_OBJECT_COORDINATE, planTileObjectCreation, requireTileObjectPlacementTileset, requireWritableTileObject } from '../../common/tile-object-authoring';
 import { mapObjectReplacementOperation } from '../../common/map-object-replacement';
 import {
   attachedMapTileAuthoringTilesets,
@@ -214,6 +214,11 @@ interface CurrentTilePlacementOpening extends TileStampPlacementOpening {
   plan?: MapTileAuthoringPlan; erase: boolean; shape?: 'line' | 'rectangle' | 'ellipse'; configurationEpoch: number; unsubscribe?: () => void;
   cachedShape?: { value: string; changes: Array<{ x: number; y: number; gid: number }> };
 }
+interface TileObjectPlacementOpening {
+  id: string; action: PixelSelectionAction; request: Parameters<typeof planTileObjectCreation>[1]; plan: ReturnType<typeof planTileObjectCreation>;
+  tilesetName: string; tilesetRevision: number; choice: string; transformEpoch: number; pixelIndex: number;
+  ownsAction(): boolean; retired: boolean; pending: boolean; unsubscribe?: () => void;
+}
 type SelectionCombination = 'replace' | 'add' | 'subtract' | 'intersect';
 type PixelSelectionCommand = 'copy' | 'cut' | 'paste' | 'delete' | 'clear' | 'select-all';
 let localSelectionClipboard: TileSelectionClipboard | undefined;
@@ -233,6 +238,14 @@ function previewMapObject(gesture: MapObjectGesture): MapObject {
   if (gesture.mode !== 'point') return transformMapObject(gesture.original, gesture.mode, delta);
   if (gesture.original.type === 'tile') throw new Error('Tile objects do not expose polygon-point editing.');
   return moveMapObjectPoint(gesture.original, gesture.pointIndex ?? -1, delta);
+}
+
+function parseTileObjectCoordinates(value: string): PixelPoint | undefined {
+  if (value.length > 96) return undefined;
+  const match = value.trim().match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*,\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+))$/);
+  if (!match) return undefined;
+  const x = Number(match[1]), y = Number(match[2]);
+  return [x, y].every(n => Number.isFinite(n) && Math.abs(n) <= MAX_TILE_OBJECT_COORDINATE) ? { x: x === 0 ? 0 : x, y: y === 0 ? 0 : y } : undefined;
 }
 
 const celFor = pixelCelForFrame;
@@ -437,6 +450,15 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
   useEffect(() => () => { currentTilePlacementOpeningRef.current?.unsubscribe?.(); }, [currentTilePlacementOpeningRef]);
   const currentTilePlacementConfigurationEpochRef = useRef(0);
+  const [tileObjectPlacementOpen, setTileObjectPlacementOpen, tileObjectPlacementOpeningRef] = usePointerState<TileObjectPlacementOpening | undefined>(undefined);
+  const tileObjectPlacementButtonRef = useRef<HTMLButtonElement | null>(null);
+  const tileObjectPlacementSourceRef = useRef<{ source: HTMLButtonElement; lease: object } | undefined>(undefined);
+  const tileObjectPlacementSourceLease = {};
+  const bindTileObjectPlacementSource = (source: HTMLButtonElement | null) => {
+    if (source) { tileObjectPlacementSourceRef.current = { source, lease: tileObjectPlacementSourceLease }; tileObjectPlacementButtonRef.current = source; }
+    else if (tileObjectPlacementSourceRef.current?.lease === tileObjectPlacementSourceLease) { tileObjectPlacementSourceRef.current = undefined; tileObjectPlacementButtonRef.current = null; }
+  };
+  useEffect(() => () => { const opening = tileObjectPlacementOpeningRef.current; if (opening) { opening.retired = true; opening.unsubscribe?.(); } }, [tileObjectPlacementOpeningRef]);
   const [tileStampChoice, updateTileStampChoice] = useState<ReusableStampChoice>();
   const setTileStampChoice = (choice: ReusableStampChoice) => { stampChoiceIntent.current += 1; updateTileStampChoice(choice); };
   const setActiveTileStampId = (id: string | undefined) => setTileStampChoice(id === undefined ? undefined : { kind: 'saved', id });
@@ -505,6 +527,11 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const wangTerrainGesturePlanRef = useRef<WangTerrainSelectionPlan | undefined>(undefined);
   const [tileObjectTilesetChoice, setTileObjectTilesetChoice] = useState<CurrentMapTileScope>();
   const [tileObjectTileDraft, setTileObjectTileDraft] = useState<CurrentMapTileDraft>();
+  const tileObjectPlacementChoice = JSON.stringify([tileObjectTilesetChoice, tileObjectTileDraft]);
+  useLayoutEffect(() => {
+    const opening = tileObjectPlacementOpeningRef.current;
+    if (opening && opening.choice !== tileObjectPlacementChoice) opening.retired = true;
+  }, [tileObjectPlacementChoice, tileObjectPlacementOpeningRef]);
   const tileObjectChoiceSourcesRef = useRef<Partial<Record<'tileset' | 'tile-id', { source: HTMLSelectElement | HTMLInputElement; lease: object }>>>({});
   const tileObjectChoiceLease = {};
   const bindTileObjectChoice = (key: 'tileset' | 'tile-id') => (source: HTMLSelectElement | HTMLInputElement | null) => {
@@ -2149,6 +2176,70 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     } catch { if (frameActions.isCurrent()) notify('Could not confirm tile-object placement. Check the map before trying again.', 'warning'); }
   };
 
+  const tileObjectPlacementCurrent = (opening: TileObjectPlacementOpening, committed = false) => {
+    if (!mountedRef.current || tileObjectPlacementOpeningRef.current !== opening || opening.retired || !opening.ownsAction()
+      || currentTilePlacementConfigurationEpochRef.current !== opening.transformEpoch || !selectionActionCurrent(opening.action, committed)) return false;
+    const state = useEditorStore.getState(), current = state.snapshot?.activeDocument;
+    const map = current?.kind === 'pixel' ? current.pixelAssets[opening.request.mapId] : undefined;
+    if (current?.kind !== 'pixel' || map?.type !== 'tilemap' || state.pixelIndex !== opening.pixelIndex
+      || (map.revision !== opening.plan.expectedRevision && (!committed || map.revision !== opening.plan.expectedRevision + 1))
+      || state.selectedEntityId !== opening.request.layerId || mapObjectLayerWriteError(map, opening.request.layerId)) return false;
+    try { requireTileObjectPlacementTileset(current, map, opening.request.tilesetId, opening.tilesetRevision); return true; }
+    catch { return false; }
+  };
+  const closeTileObjectPlacement = (opening: TileObjectPlacementOpening) => {
+    if (tileObjectPlacementOpeningRef.current !== opening) return;
+    opening.retired = true; opening.unsubscribe?.(); setTileObjectPlacementOpen(undefined);
+  };
+  const openTileObjectPlacement = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    const source = event.currentTarget;
+    if (event.defaultPrevented || !source.isConnected || tileObjectPlacementSourceRef.current?.source !== source || tileObjectPlacementSourceRef.current?.lease !== tileObjectPlacementSourceLease
+      || !mountedRef.current || !frameActions.isCurrent() || !tilemap || tool !== 'tile-object' || !tileObjectTileset || !activeObjectLayerEntry || tileObjectPlacementOpeningRef.current) return;
+    const state = useEditorStore.getState(), current = state.snapshot?.activeDocument;
+    const context = { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: tilemap.id, frameId: undefined, entityId: selectedEntityId, tool };
+    if (current?.kind !== 'pixel' || current.pixelAssets[current.activeAssetId] !== tilemap || !pixelGestureContextMatches(context, readGestureContext()) || mapObjectLayerWriteError(tilemap, selectedEntityId ?? '')) return;
+    const request = { mapId: tilemap.id, layerId: activeObjectLayerEntry.layer.id, tilesetId: tileObjectTileset.id, tileId: tileObjectPlacementTileId, transforms: { ...activeTileTransforms }, point: { x: 0, y: 0 }, objectId: createId('map-tile-object') };
+    let plan: ReturnType<typeof planTileObjectCreation>;
+    try { requireTileObjectPlacementTileset(current, tilemap, tileObjectTileset.id, tileObjectTileset.revision); plan = planTileObjectCreation(current, request); }
+    catch (error) { notify(error instanceof Error ? error.message : 'The selected tile object is unavailable.', 'warning'); return; }
+    const action = beginSelectionAction();
+    const opening: TileObjectPlacementOpening = { id: createId('tile-object-placement'), action, request, plan, tilesetName: tileObjectTileset.name, tilesetRevision: tileObjectTileset.revision,
+      choice: tileObjectPlacementChoice, transformEpoch: currentTilePlacementConfigurationEpochRef.current, pixelIndex: state.pixelIndex, ownsAction: frameActions.captureCurrentAction(), retired: false, pending: false };
+    opening.unsubscribe = useEditorStore.subscribe(() => { if (useEditorStore.getState().pixelIndex !== opening.pixelIndex) opening.retired = true; });
+    setTileObjectPlacementOpen(opening);
+  };
+  const tileObjectPlacementError = (opening: TileObjectPlacementOpening, value: string): string | undefined => {
+    if (!tileObjectPlacementCurrent(opening)) return 'The map, object layer or tile choice changed. Reopen Place tile object at coordinates.';
+    return parseTileObjectCoordinates(value) ? undefined : 'Enter decimal X, Y map-pixel coordinates between -16777216 and 16777216.';
+  };
+  const previewTileObjectPlacement = (opening: TileObjectPlacementOpening, value: string) => {
+    const point = parseTileObjectCoordinates(value);
+    if (!point) return <span>Enter X, Y to preview the tile-object anchor.</span>;
+    return <><span>{opening.tilesetName} · local tile ID {opening.request.tileId} · map-pixel anchor {point.x}, {point.y}</span>
+      <small>One captured tile object · {opening.plan.object.width} × {opening.plan.object.height} pixels · GID {opening.plan.object.gid}. The anchor is local to the selected object layer. No tile-grid snapping or map-edge clipping.</small></>;
+  };
+  const placeTileObjectAtCoordinates = async (opening: TileObjectPlacementOpening, value: string) => {
+    if (opening.pending) return;
+    const error = tileObjectPlacementError(opening, value); if (error) throw new Error(error);
+    const current = useEditorStore.getState().snapshot?.activeDocument;
+    if (current?.kind !== 'pixel') throw new Error('The active map changed. Reopen Place tile object at coordinates.');
+    const plan = planTileObjectCreation(current, { ...opening.request, point: parseTileObjectCoordinates(value)! });
+    if (plan.object.gid !== opening.plan.object.gid || plan.object.width !== opening.plan.object.width || plan.object.height !== opening.plan.object.height) throw new Error('The captured tile source changed. Reopen Place tile object at coordinates.');
+    opening.pending = true;
+    let lock: Awaited<ReturnType<typeof window.aidraw.acquireHumanLock>> | undefined;
+    try {
+      lock = await window.aidraw.acquireHumanLock({ documentId: opening.action.context.documentId, objectIds: [opening.request.mapId, opening.request.tilesetId] });
+      if (!tileObjectPlacementCurrent(opening)) throw new Error('The map, object layer or tile choice changed. Reopen Place tile object at coordinates.');
+      if (!lock.acquired) throw new Error(lock.reason ?? 'The map or tileset is busy. No tile object was created.');
+      const committed = await applySelectionAction(opening.action, 'Place tile object at coordinates', [plan.operation]);
+      if (committed && tileObjectPlacementCurrent(opening, true)) { closeTileObjectPlacement(opening); setSelectedEntity(plan.object.id); setRightPanel('layers'); setTool('select'); }
+      else if (tileObjectPlacementCurrent(opening)) throw new Error('The tile object was not applied. Check the map before trying again.');
+    } finally {
+      try { if (lock?.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
+      finally { opening.pending = false; }
+    }
+  };
+
   const tileStampPlacementCurrent = (opening: TileStampPlacementOpening, committed = false) => {
     if (!mountedRef.current || tileStampPlacementOpeningRef.current !== opening || opening.retired || !opening.ownsAction()
       || stampChoiceIntent.current !== opening.choiceIntent || !selectionActionCurrent(opening.action, committed)) return false;
@@ -3336,6 +3427,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         {((sprite || tilemap) && (tool === 'select' || tool === 'lasso') || sprite && tool === 'wand') && <button ref={bindRectangleSelectionSource} type="button" aria-disabled={frameEditPending || Boolean(rectangleSelectionOpen) || (!sprite && !rectangleSelectionMapLayer(tilemap!, selectedEntityId)) || undefined} onClick={openRectangleSelection} title={tool === 'lasso' ? 'Preview a closed bounded grid lasso from typed vertices' : tool === 'wand' ? 'Preview connected visible-composite pixels from a typed seed' : 'Preview a bounded pixel or tile rectangle from typed endpoints'}>{tool === 'lasso' ? 'Select polygon at coordinates' : tool === 'wand' ? 'Select connected pixels at coordinates' : 'Select rectangle at coordinates'}</button>}
         {sprite && tool === 'eyedropper' && <button ref={bindPixelSampleSource} type="button" aria-disabled={frameEditPending || Boolean(pixelSampleOpen) || undefined} onClick={openPixelSample} title="Preview a palette index from one typed coordinate in the visible frame">Sample color at coordinates</button>}
         {sprite && (tool === 'fill' || tool === 'replace') && <button ref={bindRegionPlacementSource} type="button" aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || Boolean(regionPlacementOpen) || undefined} onClick={openRegionPlacement} title="Preview a captured region from a typed seed pixel">{tool === 'fill' ? 'Fill at coordinates' : 'Replace color at coordinates'}</button>}
+        {tilemap && tool === 'tile-object' && <button ref={bindTileObjectPlacementSource} type="button" aria-disabled={!tileObjectTileset || !activeObjectLayerEntry || Boolean(tileObjectPlacementOpen) || undefined} onClick={openTileObjectPlacement} title="Place one captured tile object at a typed local map-pixel anchor">Place tile object at coordinates</button>}
         {tilemap && tool === 'pencil' && <button ref={bindCurrentTilePlacementSource} type="button" aria-disabled={!currentMapTileTileset || !activeTileLayerEntry || Boolean(currentTilePlacementOpen) || undefined} onClick={openCurrentTilePlacement} title="Place one exact Current tile from a typed logical X, Y coordinate">Place Current tile</button>}
         {tilemap && tool === 'eraser' && <button ref={bindCurrentTilePlacementSource} type="button" aria-disabled={!activeTileLayerEntry || Boolean(currentTilePlacementOpen) || undefined} onClick={openCurrentTilePlacement} title="Preview clearing one logical map tile from a typed X, Y coordinate">Erase tile at coordinates</button>}
         {tilemap && (tool === 'line' || tool === 'rectangle' || tool === 'ellipse') && <button ref={bindCurrentTilePlacementSource} type="button" aria-disabled={!currentMapTileTileset || !activeTileLayerEntry || Boolean(currentTilePlacementOpen) || undefined} onClick={openCurrentTilePlacement} title="Preview an outline of the exact Current tile from typed logical endpoints">{`Draw tile ${tool} at coordinates`}</button>}
@@ -3587,6 +3679,20 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         preview={(value) => previewBrushPlacement(brushPlacementOpen, value)}
         onSubmit={(value) => paintPlacedBrush(brushPlacementOpen, value)}
         onClose={() => closeBrushPlacement(brushPlacementOpen)}
+      />}
+      {tileObjectPlacementOpen && <EntryDialog
+        key={tileObjectPlacementOpen.id}
+        title="Place tile object at coordinates"
+        description="Preview one captured tile and transforms on the selected object layer. X, Y are local map pixels in both orthogonal and isometric maps; negative and fractional coordinates are supported."
+        label="Anchor X, Y (map pixels)"
+        initialValue="0, 0"
+        submitLabel="Place tile object"
+        maxLength={96}
+        returnFocusRef={tileObjectPlacementButtonRef}
+        validate={(value) => tileObjectPlacementError(tileObjectPlacementOpen, value)}
+        preview={(value) => previewTileObjectPlacement(tileObjectPlacementOpen, value)}
+        onSubmit={(value) => placeTileObjectAtCoordinates(tileObjectPlacementOpen, value)}
+        onClose={() => closeTileObjectPlacement(tileObjectPlacementOpen)}
       />}
       {currentTilePlacementOpen && <EntryDialog
         key={currentTilePlacementOpen.id}

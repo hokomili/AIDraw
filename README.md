@@ -1,5 +1,7 @@
 # AIDraw
 
+Place one captured tile object from a typed local map-pixel anchor.
+
 Place one exact Current tile from typed coordinates while using Map Pencil.
 
 Draw map line, rectangle and ellipse outlines from typed logical tile endpoints.
