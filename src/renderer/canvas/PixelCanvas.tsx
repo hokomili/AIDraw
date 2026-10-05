@@ -144,6 +144,7 @@ import { composedVisibleTilemapLayers, tilemapLayerScreenTranslation, type Compo
 import { cancelPixelGesture, pixelGestureContextMatches, releasePendingPixelLocks, runCurrentPixelLockAction, type PixelGestureContext } from '../../common/pixel-gesture';
 import { pixelSelectionActionMatches, type PixelSelectionAction } from '../../common/pixel-selection-action';
 import { parsePixelStampAnchor, planPixelStampPlacement } from '../../common/pixel-stamp-placement';
+import { parseTileStampAnchor, planTileStampPlacement } from '../../common/tile-stamp-placement';
 import { BoundedResourceCache } from '../../common/bounded-resource-cache';
 import { drawPixelSpriteRegion, drawPixelSpriteSampledRegion, pixelSpriteRegionPlan, type DrawPixelSpriteRegionOptions } from '../../common/pixel-sprite-render';
 import { constrainTileTransformFlags, tileTransformFlagsAllowed } from '../../common/tile-transform-options';
@@ -182,6 +183,10 @@ interface StampPlacementOpening {
   id: string; action: PixelSelectionAction; stamp: PixelStamp; size: { width: number; height: number }; colors: string[];
   wrap: boolean; symmetry: ReturnType<typeof effectiveSpriteSymmetry>; builtIn: boolean; paletteIndex: number;
   choiceIntent: number; configurationEpoch: number; ownsAction(): boolean; retired: boolean; pending: boolean; unsubscribe?: () => void;
+}
+interface TileStampPlacementOpening {
+  id: string; action: PixelSelectionAction; stamp: TileStamp; map: { width: number; height: number; infinite: boolean; orientation: 'orthogonal' | 'isometric' };
+  layerId: string; layerRevision: number; choiceIntent: number; ownsAction(): boolean; retired: boolean; pending: boolean;
 }
 type SelectionCombination = 'replace' | 'add' | 'subtract' | 'intersect';
 type PixelSelectionCommand = 'copy' | 'cut' | 'paste' | 'delete' | 'clear' | 'select-all';
@@ -348,6 +353,14 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
   useEffect(() => () => { stampPlacementOpeningRef.current?.unsubscribe?.(); }, [stampPlacementOpeningRef]);
   const [tileStampPreview, setTileStampPreview, tileStampPreviewRef] = usePointerState<Array<PixelPoint & { gid: number }>>([]);
+  const [tileStampPlacementOpen, setTileStampPlacementOpen, tileStampPlacementOpeningRef] = usePointerState<TileStampPlacementOpening | undefined>(undefined);
+  const tileStampPlacementButtonRef = useRef<HTMLButtonElement | null>(null);
+  const tileStampPlacementSourceRef = useRef<{ source: HTMLButtonElement; lease: object } | undefined>(undefined);
+  const tileStampPlacementSourceLease = {};
+  const bindTileStampPlacementSource = (source: HTMLButtonElement | null) => {
+    if (source) { tileStampPlacementSourceRef.current = { source, lease: tileStampPlacementSourceLease }; tileStampPlacementButtonRef.current = source; }
+    else if (tileStampPlacementSourceRef.current?.lease === tileStampPlacementSourceLease) { tileStampPlacementSourceRef.current = undefined; tileStampPlacementButtonRef.current = null; }
+  };
   const [tileStampChoice, updateTileStampChoice] = useState<ReusableStampChoice>();
   const setTileStampChoice = (choice: ReusableStampChoice) => { stampChoiceIntent.current += 1; updateTileStampChoice(choice); };
   const setActiveTileStampId = (id: string | undefined) => setTileStampChoice(id === undefined ? undefined : { kind: 'saved', id });
@@ -1743,6 +1756,69 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     } catch { if (frameActions.isCurrent()) notify('Could not confirm tile-object placement. Check the map before trying again.', 'warning'); }
   };
 
+  const tileStampPlacementCurrent = (opening: TileStampPlacementOpening, committed = false) => {
+    if (!mountedRef.current || tileStampPlacementOpeningRef.current !== opening || opening.retired || !opening.ownsAction()
+      || stampChoiceIntent.current !== opening.choiceIntent || !selectionActionCurrent(opening.action, committed)) return false;
+    const state = useEditorStore.getState(); const current = state.snapshot?.activeDocument;
+    const map = current?.kind === 'pixel' ? current.pixelAssets[current.activeAssetId] : undefined;
+    if (map?.type !== 'tilemap' || map.id !== opening.action.context.assetId) return false;
+    const layer = resolveWritableMapTileLayer(map, state.selectedEntityId)?.layer;
+    return layer?.type === 'tile' && Boolean(layer.chunks) && layer.id === opening.layerId
+      && (layer.revision === opening.layerRevision || (committed && layer.revision === opening.layerRevision + 1));
+  };
+  const closeTileStampPlacement = (opening: TileStampPlacementOpening) => {
+    if (tileStampPlacementOpeningRef.current !== opening) return;
+    opening.retired = true; setTileStampPlacementOpen(undefined);
+  };
+  const openTileStampPlacement = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    const source = event.currentTarget;
+    if (event.defaultPrevented || !source.isConnected || tileStampPlacementSourceRef.current?.source !== source || tileStampPlacementSourceRef.current?.lease !== tileStampPlacementSourceLease
+      || !mountedRef.current || !frameActions.isCurrent() || !tilemap || !activeTileStamp || tool !== 'stamp' || tileStampPlacementOpeningRef.current || stampPlacementOpeningRef.current) return;
+    const current = useEditorStore.getState().snapshot?.activeDocument;
+    const context = { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: tilemap.id, frameId: undefined, entityId: selectedEntityId, tool };
+    const layer = activeTileLayerEntry?.layer;
+    if (current?.kind !== 'pixel' || current.pixelAssets[current.activeAssetId] !== tilemap || !pixelGestureContextMatches(context, readGestureContext()) || layer?.type !== 'tile' || !layer.chunks
+      || resolveWritableMapTileLayer(tilemap, selectedEntityId)?.layer !== layer) return;
+    const action = beginSelectionAction();
+    const opening: TileStampPlacementOpening = { id: createId('tile-stamp-placement'), action, stamp: structuredClone(activeTileStamp),
+      map: { width: tilemap.width, height: tilemap.height, infinite: tilemap.infinite, orientation: tilemap.orientation }, layerId: layer.id, layerRevision: layer.revision,
+      choiceIntent: stampChoiceIntent.current, ownsAction: frameActions.captureCurrentAction(), retired: false, pending: false };
+    setStampCaptureOpen(undefined); setStampLibraryOpen(undefined); setTileStampPlacementOpen(opening);
+  };
+  const tileStampPlacementError = (opening: TileStampPlacementOpening, value: string): string | undefined => {
+    if (!tileStampPlacementCurrent(opening)) return 'The map, layer or saved stamp changed. Reopen Place saved stamp.';
+    const anchor = parseTileStampAnchor(value); if (!anchor) return 'Enter whole X, Y tile coordinates between -16777216 and 16777216.';
+    try { return planTileStampPlacement(opening.stamp, anchor, opening.map).changes.length ? undefined : 'The stamp falls outside the finite map. Change the anchor.'; }
+    catch (error) { return error instanceof Error ? error.message : 'The saved map stamp could not be placed.'; }
+  };
+  const previewTileStampPlacement = (opening: TileStampPlacementOpening, value: string) => {
+    const anchor = parseTileStampAnchor(value); if (!anchor) return <span>Enter an X, Y tile anchor to preview the footprint.</span>;
+    let placed: ReturnType<typeof planTileStampPlacement>;
+    try { placed = planTileStampPlacement(opening.stamp, anchor, opening.map); }
+    catch { return <span>The tile stamp footprint is unavailable.</span>; }
+    const bounds = pixelSelectionBounds(placed.changes);
+    return <><strong>{opening.stamp.name}</strong><span>{opening.stamp.width} × {opening.stamp.height} tiles · anchor {anchor.x}, {anchor.y} · {placed.changes.length} addressed cells · {opening.map.orientation}{opening.map.infinite ? ' infinite map' : ' finite map'}{placed.dropped ? ` · ${placed.dropped} clipped cells` : ''}</span>
+      {bounds && placed.changes.length <= 20_000 && <svg role="img" aria-label="Tile stamp footprint" viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} width="240" height="160">{placed.changes.map(cell => <rect key={`${cell.x},${cell.y}`} x={cell.x} y={cell.y} width="1" height="1" fill={cell.gid === 0 ? '#ffffff80' : '#64748b'}><title>GID {cell.gid === 0 ? '0 (empty)' : `0x${cell.gid.toString(16).padStart(8, '0')}`}</title></rect>)}</svg>}
+      <small>{placed.changes.length > 20_000 ? 'Large footprint: cell count shown. ' : ''}Logical tile coordinates · empty cells erase existing tiles.</small></>;
+  };
+  const paintPlacedTileStamp = async (opening: TileStampPlacementOpening, value: string) => {
+    if (opening.pending) return;
+    const error = tileStampPlacementError(opening, value); if (error) throw new Error(error);
+    const placed = planTileStampPlacement(opening.stamp, parseTileStampAnchor(value)!, opening.map);
+    const bounds = pixelSelectionBounds(placed.changes)!; opening.pending = true;
+    let lock: Awaited<ReturnType<typeof window.aidraw.acquireHumanLock>> | undefined;
+    try {
+      lock = await window.aidraw.acquireHumanLock({ documentId: opening.action.context.documentId, region: { kind: 'tile', assetId: opening.action.context.assetId, ...bounds } });
+      if (!tileStampPlacementCurrent(opening)) throw new Error('The map, layer or saved stamp changed. Reopen Place saved stamp.');
+      if (!lock.acquired) throw new Error(lock.reason ?? 'The addressed tiles are busy. The stamp was not applied.');
+      const committed = await applySelectionAction(opening.action, 'Place saved tile stamp', [{ kind: 'pixel.tilemap.set', mapId: opening.action.context.assetId, layerId: opening.layerId, changes: placed.changes, expectedRevision: opening.layerRevision }]);
+      if (committed && tileStampPlacementCurrent(opening, true)) closeTileStampPlacement(opening);
+      else if (tileStampPlacementCurrent(opening)) throw new Error('The stamp was not applied. Check the map before trying again.');
+    } finally {
+      try { if (lock?.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
+      finally { opening.pending = false; }
+    }
+  };
   const observeMapTileGesturePlan = (): MapTileAuthoringPlan | undefined => {
     if (!tilemap || tool === 'eraser' || tool === 'terrain' || tool === 'tile-object' || tool === 'select' || (tool === 'stamp' && activeTileStamp)) return undefined;
     if (!currentMapTileTilesetId || !currentMapTileTileset) throw new Error('No exact attached tileset is selected for the Current tile choice.');
@@ -2804,6 +2880,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           <button disabled={!selection.length} onClick={() => openStampDialog(false)} title="Capture the current selection as a reusable stamp"><Copy size={13} /> Capture</button>
           <button onClick={() => openStampDialog(true)} title="Copy or import a bounded reusable stamp library as AIDraw JSON"><ClipboardPaste size={13} /> Library JSON</button>
           {sprite && <button ref={bindStampPlacementSource} type="button" aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || Boolean(stampPlacementOpen) || undefined} onClick={openStampPlacement} title="Preview and paint this stamp at a typed X, Y anchor">Place stamp</button>}
+          {tilemap && <button ref={bindTileStampPlacementSource} type="button" aria-disabled={!activeTileStamp || !activeTileLayerEntry || Boolean(tileStampPlacementOpen) || undefined} onClick={openTileStampPlacement} title="Place the selected saved map stamp at logical X, Y tile coordinates">Place saved stamp</button>}
           <Fragment key={JSON.stringify([document.id, sprite ? 'pixel-stamps' : 'tile-stamps', sprite ? activeStamp?.id : activeTileStamp?.id])}>
           <button disabled={sprite ? !activeStamp : !activeTileStamp} onClick={() => void transformActiveStamp('flip-horizontal')} title="Flip saved stamp horizontally"><FlipHorizontal2 size={13} /></button>
           <button disabled={sprite ? !activeStamp : !activeTileStamp} onClick={() => void transformActiveStamp('flip-vertical')} title="Flip saved stamp vertically"><FlipVertical2 size={13} /></button>
@@ -2946,6 +3023,20 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         onClose={() => setGlyphSheetMapperOpen(undefined)}
       />}
       {bitmapTextPoint && sprite && <BitmapTextDialog fonts={document.bitmapFonts} selectedFontId={selectedBitmapFontId} origin={bitmapTextPoint} spriteSize={{ width: sprite.width, height: sprite.height }} paletteIndex={pixelIndex} wrap={wrapEditing} onSelectedFontChange={setBitmapFontId} onManageFonts={() => { setBitmapTextPoint(undefined); setFontLibraryOpen(createId('font-dialog')); }} onSubmit={addBitmapText} onFontsReplace={(fonts) => apply('Replace bitmap font library', [{ kind: 'pixel.bitmap-fonts.replace', fonts }])} onClose={() => setBitmapTextPoint(undefined)} />}
+      {tileStampPlacementOpen && <EntryDialog
+        key={tileStampPlacementOpen.id}
+        title="Place saved map stamp"
+        description="Preview one placement on the captured tile layer. Logical X, Y tile coordinates work in orthogonal and isometric maps; infinite maps accept negative coordinates."
+        label="Anchor (X, Y)"
+        initialValue="0, 0"
+        submitLabel="Paint stamp"
+        maxLength={48}
+        returnFocusRef={tileStampPlacementButtonRef}
+        validate={(value) => tileStampPlacementError(tileStampPlacementOpen, value)}
+        preview={(value) => previewTileStampPlacement(tileStampPlacementOpen, value)}
+        onSubmit={(value) => paintPlacedTileStamp(tileStampPlacementOpen, value)}
+        onClose={() => closeTileStampPlacement(tileStampPlacementOpen)}
+      />}
       {stampPlacementOpen && <EntryDialog
         key={stampPlacementOpen.id}
         title="Place pixel stamp"
