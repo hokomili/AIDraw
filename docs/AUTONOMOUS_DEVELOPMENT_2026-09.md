@@ -4231,6 +4231,24 @@ The observer executes actual callback/builders/predicate/selection code with con
 
 Evidence: preserved genuine original six-pass/one-failure qualification, prepared/fresh-final cases, exact fixture setup and assertion AST/byte audit, preserved observer failure/helper/correction, actual callback/builders/predicate/selection observations, frozen parents/inputs, exact source pair, types/lint, derived existing-file membership and the complete pre-staging receipt in the ignored autonomous directory. This routine checkpoint remains available for scheduled manager review.
 
+## Illustration gesture lock cleanup
+
+### Illustration gesture lock cleanup behavior
+
+Illustration gradient and image-crop gesture completion now attempts release of an acquired owned human lock through finally, including coordinate conversion, crop normalization/building and apply failures. Successful or refused edits, empty crops, denied/absent locks and acquired responses without a lock id keep their existing behavior. Geometry, operations, target revisions, selection and gesture admission are unchanged. Release rejection still propagates; when body and release both reject, the finally release failure propagates, matching existing transform/node completion. An attempted release is distinct from a confirmed backend release.
+
+### Illustration gesture lock cleanup evidence
+
+Actual parent and proposed finishGesture and onPointerMove callbacks execute 40 separate source observations with real Zustand secondary-color state. Thirteen failure outcomes add an owned-lock release attempt; all 27 controls remain exact. These cover linear/radial gradients and positive/empty crops, apply success/refusal/rejection, absent/denied/rejected/id-less locks, coordinate and crop-builder failures, and release rejection. All geometry/apply and pre-release effects remain exact. Gesture clearing, pointer-capture release and original document bytes remain exact. Partial objects, events, gesture setters, geometry/crop builders and lock/apply replies are controlled; no canonical edits or new test cases occur. Three simultaneous body/release failures explicitly retain the observed finally-error distinction.
+
+The unchanged parent and fresh final each pass the same seven existing double-click/node-completion source cases, with literal identities/order exact. Parent/final TypeScript and scoped warning-free Canvas lint pass; one distinct documentation case brings the final checkpoint to eight. All 67 existing fixture bytes and 3086 original assertion ASTs remain exact. The audit binds 137 immutable inputs, 74 exact parents and two runtime source pairs. Membership is derived before documentation from 509 to 509. No fixture setup, repository file, private runtime or test case is added. No preparation failure or post-freeze fixture, runtime, oracle, check or receipt correction occurs. Earlier fixture/helper failures and canonical text/Undo evidence retain their original identities and counts.
+
+### Illustration gesture lock cleanup limits
+
+The observer executes actual finish/move callbacks with controlled object/gesture/input, geometry/crop builders and service replies. The seven existing source cases retain their native matrix/path helpers and explicit backend/UI stubs. Full App, mounted/native React, physical pointer/capture, backend lock lifecycle, canonical history/persistence, package/vendor/CU and release acceptance remain deferred. This change covers cleanup after admitted gradient/crop bodies; source ownership, error presentation and other gesture contracts retain their existing scope. UX-01 remains Working and UX-08 remains Partial. Verified October 2 continuation, sole writer, twelve-hour oversight, immutable P1, one development slot, protected evidence and external-action boundaries continue.
+
+Evidence: unchanged parent/fresh final source cases, actual completion/move failure and release observations, byte-exact fixtures and assertion census, frozen parents/inputs, two exact source pairs, types/lint, derived membership and the complete pre-staging receipt in the ignored autonomous directory. This routine checkpoint remains available for scheduled manager review.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

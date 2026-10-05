@@ -946,12 +946,20 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       setSelectedIds(combineSelection(selectedIds, ids, gesture.selectionCombination ?? 'replace')); return;
     }
     if (gesture.kind === 'gradient' && gesture.object && (gesture.object.type === 'shape' || gesture.object.type === 'path')) {
-      const lock = await gesture.lockPromise; if (!lock?.acquired) return; const start = worldToLocal(gesture.object, gesture.start); const end = worldToLocal(gesture.object, gesture.end); const object = { ...gesture.object, fill: { kind: gesture.radial ? 'radial-gradient' as const : 'linear-gradient' as const, x1: start.x, y1: start.y, x2: end.x, y2: end.y, stops: [{ offset: 0, color }, { offset: 1, color: useEditorStore.getState().secondaryColor }] } };
-      await apply('Edit gradient', [{ kind: 'illustration.object.replace', object, expectedRevision: gesture.object.revision }]); if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); return;
+      const lock = await gesture.lockPromise; if (!lock?.acquired) return;
+      try {
+        const start = worldToLocal(gesture.object, gesture.start); const end = worldToLocal(gesture.object, gesture.end); const object = { ...gesture.object, fill: { kind: gesture.radial ? 'radial-gradient' as const : 'linear-gradient' as const, x1: start.x, y1: start.y, x2: end.x, y2: end.y, stops: [{ offset: 0, color }, { offset: 1, color: useEditorStore.getState().secondaryColor }] } };
+        await apply('Edit gradient', [{ kind: 'illustration.object.replace', object, expectedRevision: gesture.object.revision }]);
+      } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
+      return;
     }
     if (gesture.kind === 'crop' && gesture.object?.type === 'image') {
-      const lock = await gesture.lockPromise; if (!lock?.acquired) return; const start = worldToLocal(gesture.object, gesture.start); const end = worldToLocal(gesture.object, gesture.end); const rect = normalizedDisplayCrop(gesture.object, start, end, gesture.constrain ? gesture.object.width / gesture.object.height : undefined);
-      if (rect.width > 0 && rect.height > 0) await apply('Crop image', [{ kind: 'illustration.object.replace', object: cropImageObject(gesture.object, rect), expectedRevision: gesture.object.revision }]); if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); return;
+      const lock = await gesture.lockPromise; if (!lock?.acquired) return;
+      try {
+        const start = worldToLocal(gesture.object, gesture.start); const end = worldToLocal(gesture.object, gesture.end); const rect = normalizedDisplayCrop(gesture.object, start, end, gesture.constrain ? gesture.object.width / gesture.object.height : undefined);
+        if (rect.width > 0 && rect.height > 0) await apply('Crop image', [{ kind: 'illustration.object.replace', object: cropImageObject(gesture.object, rect), expectedRevision: gesture.object.revision }]);
+      } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
+      return;
     }
     if (gesture.kind === 'node' && gesture.pathObject && gesture.pathNodeIndex !== undefined && gesture.pathPointKind) {
       const lock = await gesture.lockPromise;
