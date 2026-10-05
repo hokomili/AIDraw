@@ -73,6 +73,8 @@ interface Gesture {
   lockPromise?: Promise<{ acquired: boolean; lockId?: string }>;
   panOrigin?: { x: number; y: number };
   panClientStart?: { x: number; y: number };
+  panPointerId?: number;
+  panSource?: HTMLCanvasElement;
   arrow?: boolean;
   radial?: boolean;
   pathObject?: PathObject;
@@ -756,7 +758,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     const point = toWorld(event);
     if (tool === 'zoom') { setZoom(useEditorStore.getState().zoom * (event.shiftKey ? 0.8 : 1.25)); return; }
     if (tool === 'hand' || event.button === 1 || event.buttons === 4) {
-      setGesture({ kind: 'pan', start: point, end: point, points: [point], panOrigin: pan, panClientStart: { x: event.clientX, y: event.clientY } });
+      setGesture({ kind: 'pan', start: point, end: point, points: [point], panOrigin: pan, panClientStart: { x: event.clientX, y: event.clientY }, panPointerId: event.pointerId, panSource: event.currentTarget });
       return;
     }
     if (tool === 'bezier') {
@@ -849,7 +851,16 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     });
   };
 
+  const ownsPanEvent = (event: ReactPointerEvent<HTMLCanvasElement>): boolean => {
+    const gesture = gestureRef.current; const currentDocument = useEditorStore.getState().snapshot?.activeDocument;
+    return Boolean(gesture?.kind === 'pan' && gesture.panSource && !event.defaultPrevented
+      && event.pointerId === gesture.panPointerId && event.currentTarget === gesture.panSource
+      && canvasRef.current === gesture.panSource && gesture.panSource.isConnected && mountedRef.current
+      && currentDocument?.kind === 'illustration' && currentDocument.id === document.id);
+  };
+
   const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (gestureRef.current?.kind === 'pan' && !ownsPanEvent(event)) return;
     const gesture = gestureRef.current;
     if (!gesture) return;
     const point = toWorld(event);
@@ -867,6 +878,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   };
 
   const finishGesture = async (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (gestureRef.current?.kind === 'pan' && !ownsPanEvent(event)) return;
     onPointerMove(event);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     const gesture = gestureRef.current;

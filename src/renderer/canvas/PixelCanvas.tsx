@@ -513,7 +513,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const setTileStampChoice = (choice: ReusableStampChoice) => { stampChoiceIntent.current += 1; updateTileStampChoice(choice); };
   const setActiveTileStampId = (id: string | undefined) => setTileStampChoice(id === undefined ? undefined : { kind: 'saved', id });
   const [, setLockPromise, lockPromiseRef] = usePointerState<Promise<{ acquired: boolean; lockId?: string }> | undefined>(undefined);
-  const panGestureRef = useRef<{ clientX: number; clientY: number; origin: PixelPoint } | undefined>(undefined);
+  const panGestureRef = useRef<{ clientX: number; clientY: number; origin: PixelPoint; pointerId: number; source: HTMLCanvasElement; owner: typeof setPan } | undefined>(undefined);
   const gestureEpochRef = useRef(0);
   const gestureContextRef = useRef<PixelGestureContext | undefined>(undefined);
   const mountedRef = useRef(true);
@@ -2776,7 +2776,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const point = toPixel(event);
     const spritePoint = sprite && wrapEditing ? wrapPixelPoint(point, sprite.width, sprite.height) : point;
     if (tool === 'zoom') { setZoom(useEditorStore.getState().zoom * (event.shiftKey ? 0.5 : 2)); return; }
-    if (tool === 'hand' || event.button === 1) { panGestureRef.current = { clientX: event.clientX, clientY: event.clientY, origin: pan }; setStart(point); setCursor(point); return; }
+    if (tool === 'hand' || event.button === 1) { panGestureRef.current = { clientX: event.clientX, clientY: event.clientY, origin: pan, pointerId: event.pointerId, source: event.currentTarget, owner: setPan }; setStart(point); setCursor(point); return; }
     if (!sprite && !tilemap) return;
     const context: PixelGestureContext = { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: sprite?.id ?? tilemap!.id, frameId: sprite ? activeFrameId : undefined, entityId: selectedEntityId, tool };
     if (!pixelGestureContextMatches(context, readGestureContext())) { notify('The canvas changed before the gesture began. Try again on the current canvas.', 'warning'); return; }
@@ -2897,7 +2897,15 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     setStart(point); setCursor(point); setBulkPreview([]); setStampPreview([]); setTileStampPreview([]); updatePreview(point, point);
   };
 
+  const ownsPanEvent = (event: ReactPointerEvent<HTMLCanvasElement>): boolean => {
+    const gesture = panGestureRef.current;
+    return Boolean(gesture && !event.defaultPrevented && event.pointerId === gesture.pointerId
+      && event.currentTarget === gesture.source && canvasRef.current === gesture.source && gesture.source.isConnected
+      && gesture.owner === setPan && frameActions.isCurrent());
+  };
+
   const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (panGestureRef.current && !ownsPanEvent(event)) return;
     const captured = gestureContextRef.current;
     if (captured && !pixelGestureContextMatches(captured, readGestureContext())) { void cancelGesture(); notify('The canvas changed during the gesture. Nothing was applied; start a new gesture.', 'warning'); return; }
     const start = startRef.current;
@@ -2934,6 +2942,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const finish = async (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (panGestureRef.current && !ownsPanEvent(event)) return;
     onPointerMove(event);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     if (tilemap && !isMapCanvasTool(tool)) {

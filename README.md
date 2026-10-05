@@ -1,5 +1,7 @@
 # AIDraw
 
+Pan moves and pointer-up follow the initiating pointer, current connected canvas and document scope.
+
 Hand and middle-button pan starts check their current connected canvas, tool and document scope before transient effects.
 
 Canvas Zoom clicks check their current connected canvas, tool and document scope before transient effects.
