@@ -1,5 +1,7 @@
 # AIDraw
 
+Inline text actions stop after leaving their Illustration document, preserving the draft.
+
 Inline text callbacks follow their original editing session and preserve a newer draft when an older callback arrives.
 
 The inline text editor refuses disconnected textarea events before changing or confirming the current draft.
