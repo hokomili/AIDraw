@@ -7160,13 +7160,13 @@ function StatusBar({ document }: { document: AIDrawDocument }) {
           aria-label="Canvas zoom"
           ref={bindZoomSource('range')}
           type="range"
-          min={document.kind === "pixel" ? 1 : 5}
-          max={document.kind === "pixel" ? 6400 : 800}
+          min={5}
+          max={6400}
           value={Math.round(zoom * 100)}
           onChange={(event) => {
             if (readZoomSource('range', event.currentTarget, event.defaultPrevented) === undefined || !event.currentTarget.value.trim()) return;
             const percent = Number(event.currentTarget.value);
-            if (!Number.isFinite(percent) || percent < (document.kind === "pixel" ? 1 : 5) || percent > (document.kind === "pixel" ? 6400 : 800)) return;
+            if (!Number.isFinite(percent) || percent < 5 || percent > 6400) return;
             setZoom(percent / 100);
           }}
         />

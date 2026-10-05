@@ -1,5 +1,17 @@
 # Architecture
 
+## Statusbar zoom range bounds
+
+The status bar Canvas zoom slider and its registered percentage validation now use 5–6400% for both Pixel Art and Illustration, matching the existing store interval of 0.05–64. This removes the Pixel Art slider's unsupported 1% minimum and allows the Illustration slider to represent zoom values above its old 800% maximum. The global clamp, zoom-in/out step factors, renderer geometry, current control ownership, artwork and canonical history remain unchanged.
+
+Read-only parent and proposed source projections each record 14 observations from the actual private StatusBar, registered range callback and existing store clamp through real Zustand state with controlled React hooks/documents. Both endpoints, an ordinary value, out-of-range input, 900% Illustration and the reflected store maximum are checked. Three zoom outcomes change and eleven remain exact. The parent Illustration range value at store maximum exceeds its native max; the proposal contains it. Both versions preserve document serialization; observations add no test cases.
+
+The genuine parent and fresh final each pass 18 existing sprite-zoom source cases with literal identities/order unchanged. Root TypeScript and warning-free scoped lint pass; one distinct documentation case brings the checkpoint to 19. No repository test fixture or case is added. All 2794 original assertion ASTs and complete bytes across 63 fixtures remain exact; 129 frozen inputs, 70 exact parent snapshots and three App pairs bind the change. Membership is derived before documentation from 507 to 507 with no added input. No preparation, qualification, fixture, runtime or oracle repair is required.
+
+Full App, mounted/native React, native range Home/End/arrow delivery, focus, visual/assistive, persistence, package, CU and release acceptance remain deferred. UX-01 remains Working and UX-08 remains Partial. October 2 continuation, sole-writer ownership, twelve-hour manager oversight, immutable P1, the single development slot, protected evidence and external-action boundaries continue.
+
+[Exact zoom range evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#statusbar-zoom-range-bounds).
+
 ## Statusbar zoom current source
 
 Repeated status bar Zoom in/out commands now read the live store zoom. Two Pixel Art zoom-in clicks before repaint compound from 1× to 4× instead of stopping at 2×; Illustration keeps its 1.25× step. An intervening slider or other zoom command also becomes the next click's starting value. The existing store clamp remains authoritative.

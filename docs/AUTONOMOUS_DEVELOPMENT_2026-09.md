@@ -3917,6 +3917,24 @@ Full App, mounted/native React, physical click/range delivery, focus, visual/ass
 
 Evidence: parent/proposed source observations, frozen inputs/parents, five exact App pairs, unchanged fixture assertion AST/byte audit, genuine parent and fresh final cases, types/lint, pre-documentation membership and the complete pre-staging receipt in the ignored autonomous directory. This ordinary local checkpoint continues for scheduled manager review.
 
+## Statusbar zoom range bounds
+
+### Statusbar range behavior
+
+The status bar Canvas zoom slider and its registered percentage validation now use 5–6400% for both Pixel Art and Illustration, matching the existing store interval of 0.05–64. This removes the Pixel Art slider's unsupported 1% minimum and allows the Illustration slider to represent zoom values above its old 800% maximum. The global clamp, zoom-in/out step factors, renderer geometry, current control ownership, artwork and canonical history remain unchanged.
+
+### Statusbar range source evidence
+
+Read-only parent and proposed source projections each record 14 observations from the actual private StatusBar, registered range callback and existing store clamp through real Zustand state with controlled React hooks/documents. Both endpoints, an ordinary value, out-of-range input, 900% Illustration and the reflected store maximum are checked. Three zoom outcomes change and eleven remain exact. The parent Illustration range value at store maximum exceeds its native max; the proposal contains it. Both versions preserve document serialization; observations add no test cases.
+
+The genuine parent and fresh final each pass 18 existing sprite-zoom source cases with literal identities/order unchanged. Root TypeScript and warning-free scoped lint pass; one distinct documentation case brings the checkpoint to 19. No repository test fixture or case is added. All 2794 original assertion ASTs and complete bytes across 63 fixtures remain exact; 129 frozen inputs, 70 exact parent snapshots and three App pairs bind the change. Membership is derived before documentation from 507 to 507 with no added input. No preparation, qualification, fixture, runtime or oracle repair is required.
+
+### Statusbar range limits
+
+Full App, mounted/native React, native range Home/End/arrow delivery, focus, visual/assistive, persistence, package, CU and release acceptance remain deferred. UX-01 remains Working and UX-08 remains Partial. October 2 continuation, sole-writer ownership, twelve-hour manager oversight, immutable P1, the single development slot, protected evidence and external-action boundaries continue.
+
+Evidence: read-only scope/parent/proposal observations, frozen inputs/parents, three exact App pairs, unchanged fixture assertion AST/byte audit, genuine parent/fresh final cases, types/lint, pre-documentation membership and the complete pre-staging receipt in the ignored autonomous directory. This ordinary local checkpoint continues for scheduled manager review.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

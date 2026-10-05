@@ -1,5 +1,7 @@
 # AIDraw
 
+The canvas zoom slider covers the supported 5–6400% interval for Pixel Art and Illustration.
+
 Status bar zoom buttons accumulate repeated clicks before repaint and respect the current canvas controls.
 
 Use Go to coordinates on the Hand toolbar to center a sprite pixel or global map tile while keeping your zoom.
