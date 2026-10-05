@@ -1,5 +1,7 @@
 # AIDraw
 
+Shared entry dialogs respect cancelled submit events and retain drafts for a fresh submission.
+
 Bitmap text can be opened from a native Add bitmap text command and placed at exact X/Y coordinates before painting.
 
 Animation-tag page buttons respect already-handled clicks and preserve preview selection while browsing adjacent pages.

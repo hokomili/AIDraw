@@ -110,6 +110,7 @@ export function EntryDialog({
   const validationError = validate?.(value);
   const error = validationError ?? submissionError;
   const submit = async (event: FormEvent) => {
+    if (event.defaultPrevented) return;
     event.preventDefault();
     if (!active.current || pendingSubmit.current) return;
     const submittedValue = valueRef.current;

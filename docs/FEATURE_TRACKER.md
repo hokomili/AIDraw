@@ -1,5 +1,15 @@
 # AIDraw feature tracker
 
+## Entry dialog handled submit
+
+Shared EntryDialog submissions now stop when the native event is already defaultPrevented, before preventing it again, reading the latest raw value, validating, changing pending/error state or dispatching a callback. Handled events retain ready, invalid, pending, closed and unmounted state, the latest unpainted draft and earlier uncertain-completion feedback. Reusing the same prevented event after settlement cannot replay the action. A fresh ordinary event still prevents navigation and uses the latest draft through the existing live form callback. Existing field refs, validation, serialization, cancellation, errors and focus forwarding remain unchanged.
+
+The genuine predecessor passes 138 controls with eight planned AssertionErrors. Complete fresh final behavior passes 146 selected source cases (14 new and 132 existing), root types and warning-free scoped lint. One distinct current documentation case brings the checkpoint to 147. All 804 original assertion ASTs and complete bytes across fourteen older fixtures remain exact; 37 new assertions, 47 frozen inputs, 21 exact parents and one precise runtime pair bind. Six older fixtures execute 132 cases: thirteen submit, sixteen field-source, 22 dialog, 47 frame-jump, six focus-return and 28 focus-document. The other eight fixtures are frozen/audited only. No fixture, runtime, oracle, preparation or check correction follows qualification, and no failed result is omitted or replaced. Membership derives 465 to 466 before documentation, adding only the absent-parent/qualified/current new fixture.
+
+Actual EntryDialog execution uses controlled hooks and connected native-field refs. Full App, canonical engine and mounted native React are not executed. Independent byte reversal restores every other dialog/field/form/focus/lifecycle byte. App, PixelCanvas, bitmap-text placement, stamp paths, styles, shortcuts, private workspace v5 and canonical inputs stay frozen. UX-01 remains Working and UX-08 remains Partial; native delivery/focus, visual/assistive/package/vendor/CU/pre-RC and release acceptance remain deferred.
+
+[Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#entry-dialog-handled-submit).
+
 ## Keyboard bitmap text placement
 
 The sprite/atlas-source canvas now exposes a native Add bitmap text button, so Tab and ordinary button activation can open the existing dialog at (0, 0). Opening cancels the old gesture, pauses preview and supersedes frame follow-ups without authoring pixels. The command requires its exact connected registered source and render lease, current document/asset/frame/layer/tool, a writable layer and no pending frame edit or already-open text draft. Handled, retired and foreign events cannot reset a draft. Older ref cleanup cannot unregister a replacement button.
