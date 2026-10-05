@@ -743,6 +743,12 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   };
 
   const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (tool === 'zoom') {
+      const current = useEditorStore.getState(); const currentDocument = current.snapshot?.activeDocument;
+      if (event.defaultPrevented || event.currentTarget !== canvasRef.current || !event.currentTarget.isConnected
+        || !mountedRef.current || current.selectedTool !== 'zoom' || currentDocument?.kind !== 'illustration'
+        || currentDocument.id !== document.id) return;
+    }
     const animationPreview = useEditorStore.getState().canvasAnimation;
     if (animationPreview?.illustrationTimeMs !== undefined && animationPreview.playing) useEditorStore.getState().setCanvasAnimation({ ...animationPreview, playing: false });
     event.currentTarget.focus({ preventScroll: true });

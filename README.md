@@ -1,5 +1,7 @@
 # AIDraw
 
+Canvas Zoom clicks check their current connected canvas, tool and document scope before transient effects.
+
 Canvas Zoom tool clicks accumulate from the current zoom before repaint.
 
 The canvas zoom slider covers the supported 5–6400% interval for Pixel Art and Illustration.

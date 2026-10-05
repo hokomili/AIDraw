@@ -2766,6 +2766,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
 
   const onPointerDown = async (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (tool === 'zoom' && (event.defaultPrevented || event.currentTarget !== canvasRef.current
+      || !event.currentTarget.isConnected || useEditorStore.getState().selectedTool !== 'zoom')) return;
     void cancelGesture();
     const selection = selectionRef.current;
     mapTileGesturePlanRef.current = undefined;
