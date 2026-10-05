@@ -9,7 +9,7 @@ describe('sprite viewport source wiring', () => {
     expect(source).toContain('const drawFrame = (targetFrame: string, alpha: number, tint?: string, source = baseRasterViewportRegion!)');
     expect(source).toContain("invalidChunk: 'skip'");
     expect(source).toContain('opacityMultiplier: alpha');
-    expect(source).toContain('colorForIndex: (index) => tint ?? paletteColor(index)');
+    expect(source).toContain('colorForIndex: (index) => tint === undefined ? paletteColor(index, targetFrame) : tint + paletteColor(index, targetFrame).slice(7)');
     expect(source).toContain('replayMasks.celPixels.get(cel.id)?.has(replayPointKey(x, y))');
     expect(source).toContain('const shiftedSource = { ...source, x: source.x - offsetX, y: source.y - offsetY }');
     expect(source).toContain('drawFrame(activeFrameId, 0.25, undefined, shiftedSource)');

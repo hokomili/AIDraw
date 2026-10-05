@@ -3853,6 +3853,30 @@ Controlled actual source projections and two in-memory real reducer/inverse hand
 
 The live manager context and supported primary human items confirm the October 2 resumption after the completed historical checkpoint-91 pause. The same resumed developer turn remains active. This ordinary checkpoint continues locally for scheduled review without a routine manager message, parallel writer/tester, new task, native test, build, consumer promotion or external Git/release action. Preserve immutable P1, the one reusable out slot, stashes, profile and unique incident/acceptance evidence.
 
+## Canvas centering command
+
+Checkpoint 332 adds Center canvas to the existing Hand toolbar for a sprite, tileset source or map. It recovers a panned drawing surface without changing zoom, selection or artwork. This small reversible command adds no repository test fixture or case.
+
+### Centered canvas visit contract
+
+The current connected button/render lease, mounted scope and frame-current check own admission. The live store must still select Hand and the captured pixel document/active asset. An accepted click calls the existing visit-bound pan setter with (0, 0); old visit setters remain unable to alter a successor. The nominal centered view uses the unchanged view/fit arithmetic, including orthogonal and isometric map extents. Zoom and canonical data remain unchanged. New ref registration survives old ref cleanup.
+
+Read-only parent inspection confirms the command and new declarations are absent. Twelve proposed-source observations execute the actual button conditional, callback, source lease and actual useCanvasPan with a controlled React hook controller and frame/store outcomes. Sprite Hand, map Hand and new-registration cleanup center successfully. Handled, detached, foreign, wrong-tool, wrong-document, wrong-asset, unmounted, retired-visit and older-render cases preserve pan. All twelve preserve the observed document serialization and zoom. These observations are separate from unit-case counts and do not establish mounted or native delivery.
+
+### Centering qualification and existing compositor expectation
+
+The first fresh selection has 52 passes / 1 failure out of 53. Pan visit, wheel navigation/listener and sprite zoom controls pass. The existing sprite viewport source check expects the old tint-nullish fallback literal. The unchanged genuine parent also fails that exact case. Current drawFrame already resolves the target frame's palette and preserves its alpha when tinting onion skins; both parent and centering proposal contain that same source contract.
+
+Fourteen originals were copied before repairing the fixture expectation. Exactly one expected-string pair and one old assertion AST at index 5 change, with no product coloring change, new test case or runtime repair. The affected corrected fixture is freshly requalified against the genuine parent and passes its one case; the other 52 controls are not repeated as parent qualification. The complete final freshly passes all 53 selected cases with their literal names and per-file order unchanged. Root TypeScript and warning-free scoped Canvas/corrected-fixture lint pass. This is an explicit oracle correction, not an unchanged-expectation claim.
+
+The auditor enforces all 59 unaffected fixture files, 2762 unchanged original assertion ASTs and the one changed assertion out of 2763. It freezes 125 inputs and 67 exact parent snapshots and binds two Canvas pairs, preserving every other Canvas byte. Contract membership is derived before documentation from 502 to 504, adding the existing sprite viewport and sprite zoom fixtures; the former's corrected-parent/current hashes are explicit. Two metadata-preparation originals preserve temporary incorrect type/lint completion identifiers before replacing them with the actual completed tool IDs, without rerunning checks. The initial preparation-anchor failure wrote no proposal or evidence file, and the invalid Delete/Add auditor patch input made no write or follow-up call; their observations remain separate from qualification repairs. One distinct literal documentation case adds the 54th pass. Journal references, portability, whitespace and the complete receipt precede staging.
+
+### Centering continuation and limits
+
+The actual callback/pan-hook observations use controlled React hook/frame/store outcomes. They do not establish full App, mounted/native React, native keys/focus, visual/assistive, publication/persistence, package, vendor-client, CU, pre-RC or release acceptance. Existing pan/wheel/zoom controls exercise their own retained scopes; the source string correction maintains the already implemented frame-palette/tint-alpha wiring. UX-01 remains Working and UX-08 remains Partial.
+
+This ordinary local checkpoint continues under the verified October 2 human resumption and sole developer ownership. Twelve-hour manager oversight, immutable P1, the one reusable out slot and protected stashes, profiles and unique incident/acceptance evidence remain. No routine manager message, independent tester, native run, new task, build, consumer promotion or external Git/release action follows.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

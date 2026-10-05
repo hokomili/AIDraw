@@ -473,6 +473,20 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     else if (terrainPlacementSourceRef.current?.lease === terrainPlacementSourceLease) { terrainPlacementSourceRef.current = undefined; terrainPlacementButtonRef.current = null; }
   };
   useEffect(() => () => { const opening = terrainPlacementOpeningRef.current; if (opening) opening.retired = true; }, [terrainPlacementOpeningRef]);
+  const canvasCenterSourceRef = useRef<{ source: HTMLButtonElement; lease: object } | undefined>(undefined);
+  const canvasCenterSourceLease = {};
+  const bindCanvasCenterSource = (source: HTMLButtonElement | null) => {
+    if (source) canvasCenterSourceRef.current = { source, lease: canvasCenterSourceLease };
+    else if (canvasCenterSourceRef.current?.lease === canvasCenterSourceLease) canvasCenterSourceRef.current = undefined;
+  };
+  const centerCanvas = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    const source = event.currentTarget;
+    if (event.defaultPrevented || !source.isConnected || canvasCenterSourceRef.current?.source !== source || canvasCenterSourceRef.current?.lease !== canvasCenterSourceLease
+      || !mountedRef.current || !frameActions.isCurrent() || tool !== 'hand') return;
+    const state = useEditorStore.getState(), current = state.snapshot?.activeDocument;
+    if (state.selectedTool !== 'hand' || current?.kind !== 'pixel' || current.id !== document.id || current.activeAssetId !== document.activeAssetId) return;
+    setPan({ x: 0, y: 0 });
+  };
   const [tileStampChoice, updateTileStampChoice] = useState<ReusableStampChoice>();
   const setTileStampChoice = (choice: ReusableStampChoice) => { stampChoiceIntent.current += 1; updateTileStampChoice(choice); };
   const setActiveTileStampId = (id: string | undefined) => setTileStampChoice(id === undefined ? undefined : { kind: 'saved', id });
@@ -3528,6 +3542,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       {tileset && <div className="tileset-canvas-label"><Grid3X3 size={14} /><span><strong>Tileset source</strong><small>{tileset.tileWidth} × {tileset.tileHeight}px cells · metadata in Layers</small></span></div>}
       <div className="pixel-floating-controls">
         <button className={fontLibraryOpen ? 'is-active' : ''} aria-expanded={Boolean(fontLibraryOpen)} onClick={() => { setFontLibraryOpen(createId('font-dialog')); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setBitmapTextPoint(undefined); }} title="Manage document-owned bitmap fonts and mapped glyphs"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Fonts</button>
+        {(sprite || tilemap) && tool === 'hand' && <button ref={bindCanvasCenterSource} type="button" onClick={centerCanvas} title="Return this sprite or map to the centered view without changing zoom">Center canvas</button>}
         {sprite && <button ref={bindBitmapTextButton} type="button" aria-label="Add bitmap text" aria-expanded={Boolean(bitmapTextPoint)} aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || undefined} onClick={openBitmapText} title="Place bitmap text at exact pixel coordinates"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Add bitmap text</button>}
         {sprite && (tool === 'pencil' || tool === 'eraser' || tool === 'line' || tool === 'rectangle' || tool === 'ellipse') && <button ref={bindBrushPlacementSource} type="button" aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || Boolean(brushPlacementOpen) || undefined} onClick={openBrushPlacement} title="Preview a captured footprint from typed pixel coordinates">{tool === 'eraser' ? 'Erase at coordinates' : ['line', 'rectangle', 'ellipse'].includes(tool) ? `Draw ${tool} at coordinates` : 'Paint at coordinates'}</button>}
         {((sprite || tilemap) && (tool === 'select' || tool === 'lasso') || sprite && tool === 'wand') && <button ref={bindRectangleSelectionSource} type="button" aria-disabled={frameEditPending || Boolean(rectangleSelectionOpen) || (!sprite && !rectangleSelectionMapLayer(tilemap!, selectedEntityId)) || undefined} onClick={openRectangleSelection} title={tool === 'lasso' ? 'Preview a closed bounded grid lasso from typed vertices' : tool === 'wand' ? 'Preview connected visible-composite pixels from a typed seed' : 'Preview a bounded pixel or tile rectangle from typed endpoints'}>{tool === 'lasso' ? 'Select polygon at coordinates' : tool === 'wand' ? 'Select connected pixels at coordinates' : 'Select rectangle at coordinates'}</button>}

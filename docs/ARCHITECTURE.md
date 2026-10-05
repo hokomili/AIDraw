@@ -1,5 +1,15 @@
 # Architecture
 
+## Canvas centering command
+
+The Hand toolbar now offers Center canvas for sprites, tileset-source sprites and maps. It resets the current canvas visit's pan to the centered nominal extent while keeping zoom, selection and artwork. A handled, disconnected, foreign or retired button/render cannot reset the view; live tool/document/asset checks and the existing visit-bound pan setter prevent a stale command from affecting another surface.
+
+A fresh final passes 53 existing navigation/compositor source cases plus one documentation check. Twelve separate actual-source observations cover three successful centering paths and nine refusals with document and zoom data unchanged; they add no test cases. No repository test fixture or case is added. The first final has 52 passes / 1 failure in an existing compositor wiring expectation. The unchanged parent fails that same old tint-fallback literal. One old assertion AST is corrected to the already adopted target-frame palette and alpha-preserving tint contract, then the affected parent case passes and the full final freshly passes all 53. Fourteen first-final originals remain retained. Of 2763 original assertion ASTs, 2762 stay exact and one explicitly changes; all 59 unaffected fixture files stay byte exact.
+
+The receipt freezes 125 inputs and 67 parent snapshots and binds two exact Canvas pairs. Membership is derived before documentation from 502 to 504, adding two existing fixtures with the viewport expectation correction explicitly bound. Two metadata-preparation originals retain corrected type/lint tool identifiers before receipt validation. An initial missing preparation anchor and an invalid auditor patch input both failed before their attempted writes; observations retain them separately. Root TypeScript and warning-free scoped lint pass. Full App, mounted/native React, focus/delivery, visuals, assistive, package, CU and release acceptance remain deferred. UX-01 remains Working and UX-08 remains Partial; sole-writer ownership, October 2 continuation, twelve-hour manager oversight, immutable P1 and the single development slot continue.
+
+[Exact centering evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#canvas-centering-command).
+
 ## Wang terrain keyboard placement
 
 The map Terrain toolbar offers Paint terrain at coordinates or Erase terrain at coordinates through the existing EntryDialog. Target X, Y accepts signed whole logical tile coordinates within ±16,777,216 and a 48-character draft. Orthogonal and isometric maps use the same logical target; infinite maps accept negative coordinates and finite maps reject targets outside the map. Opening and previewing do not author tiles. The captured Wang tileset, set, color and erase choice determine one target and the complete required neighboring repairs; erase removes terrain color through authored mappings.
