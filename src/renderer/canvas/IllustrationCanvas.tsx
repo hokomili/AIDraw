@@ -668,6 +668,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
 
   const onTextEditorKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
     if (event.defaultPrevented || event.nativeEvent.isComposing || event.currentTarget?.isConnected === false) return;
+    if (!textEdit || textEditRef.current?.id !== textEdit.id) return;
     if (event.key === 'Escape' && (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)) return;
     if (event.key === 'Enter' && (event.altKey || event.ctrlKey === event.metaKey || event.shiftKey)) return;
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancelTextEdit(); }
@@ -1044,8 +1045,8 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         readOnly={textEditPending}
         aria-busy={textEditPending}
         style={textEditStyle}
-        onChange={(event) => { if (event.currentTarget?.isConnected === false) return; updateTextDraft(event.target.value); }}
-        onBlur={(event) => { if (event?.currentTarget?.isConnected === false) return; void commitTextEdit(); }}
+        onChange={(event) => { if (event.currentTarget?.isConnected === false || !textEdit || textEditRef.current?.id !== textEdit.id) return; updateTextDraft(event.target.value); }}
+        onBlur={(event) => { if (event?.currentTarget?.isConnected === false || !textEdit || textEditRef.current?.id !== textEdit.id) return; void commitTextEdit(); }}
         onKeyDown={onTextEditorKeyDown}
       />}
       <PlaybackLanes playbacks={playbacks} />

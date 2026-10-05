@@ -4097,6 +4097,24 @@ The separate observer controls connectivity/input, setters/focus, eligibility, s
 
 Evidence: read-only textarea scope and actual change/blur/key/action routes, parent/proposal observations, frozen inputs/parents, three exact textarea callback pairs, unchanged fixture assertion AST/byte audit, genuine parent/fresh final cases, types/lint, pre-documentation membership and the complete pre-staging receipt in the ignored autonomous directory. This ordinary local checkpoint continues for scheduled manager review.
 
+## Illustration text opening source
+
+### Illustration text opening source behavior
+
+Textarea change, blur and keyboard actions now require the same text-edit opening that rendered their callback. The captured opening id must match the current synchronous text session before changing a draft, canceling with Escape or submitting with Ctrl/Cmd+Enter. A retained callback from an older, closed or canceled opening cannot act on a newer connected textarea session, including its pending submission. Identity follows the stable opening id rather than the draft object, so synchronous draft refreshes within the same opening remain usable before paint. Existing disconnected-source, handled/composition/modifier and commit/reply guards remain in force; opening creation, styling, submission and focus recovery functions remain unchanged.
+
+### Illustration text opening source evidence
+
+Actual parent and proposed code each execute 81 separate source observations over change, blur, Escape and Ctrl/Cmd+Enter with one captured render opening. Nineteen admission outcomes change, and all 62 controls remain exact. All 30 retired-opening routes attempt zero effects and preserve the current session and closing state, including newer pending submissions and missing/canceled sessions. Ten existing disconnected refusals remain exact; five same-opening draft-refresh routes and the unknown-connectivity and no-event blur controls remain exact. Actual textarea and opening/draft/cancel/commit/reply-ownership functions execute with real Zustand snapshot state. Connectivity, keyboard events, render/setter/focus behavior, text eligibility, styled replacement, apply replies and animation frames are controlled. Documents remain unchanged; these observations add no test cases or canonical editing.
+
+The genuine parent and fresh final each pass 38 existing text-action source cases, including three coupled canonical styled-text commit/Undo controls: one direct commit and Ctrl/Cmd+Enter. Literal identities/order remain exact. Root TypeScript and warning-free scoped lint pass; one distinct documentation case brings the checkpoint to 39. No repository test fixture or case is added. All 3057 original assertion ASTs and complete bytes across the same 66 existing fixtures remain exact. The audit binds 136 frozen inputs, 73 exact parents, one runtime root and three exact callback pairs. Membership is derived before documentation from 508 to 508 with no added input or repository/private path. No preparation, qualification, fixture, runtime, oracle or check repair is required. Previous keyboard, wheel, pan and other evidence remains retained and is not claimed as freshly run here.
+
+### Illustration text opening source limits
+
+The observer models captured render bindings, connectivity/input, setters/focus, eligibility, styled replacement, apply replies and animation frames; the three canonical styled-text/Undo unit handoffs are separate. Full App, mounted/native React, physical textarea typing/blur/input-method delivery, focus lifecycle, visuals/assistive, live canonical-engine history, durable persistence, package, CU and release acceptance remain deferred. This change binds callbacks to a text opening without changing separate document, mounting, commit, response or editor behavior. UX-01 remains Working and UX-08 remains Partial. October 2 continuation, sole-writer ownership, twelve-hour manager oversight, immutable P1, the single development slot, protected evidence and external-action boundaries continue.
+
+Evidence: read-only render-opening scope and actual captured change/blur/key/action routes, parent/proposal observations, frozen inputs/parents, three exact textarea callback pairs, unchanged fixture assertion AST/byte audit, genuine parent/fresh final cases, types/lint, pre-documentation membership and the complete pre-staging receipt in the ignored autonomous directory. This ordinary local checkpoint continues for scheduled manager review.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

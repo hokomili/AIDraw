@@ -1,5 +1,7 @@
 # AIDraw
 
+Inline text callbacks follow their original editing session and preserve a newer draft when an older callback arrives.
+
 The inline text editor refuses disconnected textarea events before changing or confirming the current draft.
 
 Canvas keyboard actions refuse known disconnected sources; Illustration also keeps keys on the canvas itself.
