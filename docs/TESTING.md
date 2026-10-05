@@ -1,5 +1,17 @@
 # AIDraw testing workflow
 
+## Canvas zoom current value
+
+Both canvas Zoom tools now multiply the current store zoom instead of the captured render value. Repeated delivered clicks before repaint accumulate, and an intervening zoom change becomes the next click's starting value. Pixel/sprite/map clicks retain 2× and Shift 0.5×; Illustration retains 1.25× and Shift 0.8×. The existing store clamp remains authoritative. Only one branch line changes in each canvas; pointer admission, focus/capture/cancellation, point conversion, renderer geometry and canonical artwork/history stay unchanged.
+
+Actual parent and proposed pointer-down callbacks each execute 21 separate source observations over sprite, map and Illustration: ordinary/repeated/Shift/mixed clicks, intervening zoom, minimum and maximum. Eighteen zoom outcomes change and three ordinary-click controls remain exact. Pre-branch effects and document serialization remain exact. The actual callbacks and store clamp execute through real Zustand state; point conversion, focus, capture and cancellation outcomes are controlled. These observations add no test cases.
+
+The genuine parent and fresh final each pass 38 existing source cases: sprite zoom 18 and wheel navigation 20. Literal identities/order remain exact. Root TypeScript and warning-free scoped lint pass; one distinct documentation case brings the checkpoint to 39. No repository test fixture or case is added. All 2794 original assertion ASTs and complete bytes across 63 fixtures remain exact; 128 frozen inputs, 71 exact parents, two runtime roots and two exact Canvas pairs bind all other bytes. Membership is derived before documentation from 507 to 507 with no added input or private file. No preparation, qualification, fixture, runtime or oracle repair is required.
+
+Full App, mounted/native React, physical pointer delivery, focus/capture lifecycle, visual/assistive, durable persistence, package, CU and release acceptance remain deferred. Existing pointer ownership/admission is preserved; this change supplies no new ownership or canonical-engine acceptance. UX-01 remains Working and UX-08 remains Partial. October 2 continuation, sole-writer ownership, twelve-hour manager oversight, immutable P1, the single development slot, protected evidence and external-action boundaries continue.
+
+[Exact canvas Zoom tool evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#canvas-zoom-current-value).
+
 ## Statusbar zoom range bounds
 
 The status bar Canvas zoom slider and its registered percentage validation now use 5–6400% for both Pixel Art and Illustration, matching the existing store interval of 0.05–64. This removes the Pixel Art slider's unsupported 1% minimum and allows the Illustration slider to represent zoom values above its old 800% maximum. The global clamp, zoom-in/out step factors, renderer geometry, current control ownership, artwork and canonical history remain unchanged.

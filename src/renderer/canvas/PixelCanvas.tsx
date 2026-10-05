@@ -2773,7 +2773,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     event.currentTarget.setPointerCapture(event.pointerId);
     const point = toPixel(event);
     const spritePoint = sprite && wrapEditing ? wrapPixelPoint(point, sprite.width, sprite.height) : point;
-    if (tool === 'zoom') { setZoom(zoom * (event.shiftKey ? 0.5 : 2)); return; }
+    if (tool === 'zoom') { setZoom(useEditorStore.getState().zoom * (event.shiftKey ? 0.5 : 2)); return; }
     if (tool === 'hand' || event.button === 1) { panGestureRef.current = { clientX: event.clientX, clientY: event.clientY, origin: pan }; setStart(point); setCursor(point); return; }
     if (!sprite && !tilemap) return;
     const context: PixelGestureContext = { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: sprite?.id ?? tilemap!.id, frameId: sprite ? activeFrameId : undefined, entityId: selectedEntityId, tool };

@@ -1,5 +1,7 @@
 # AIDraw
 
+Canvas Zoom tool clicks accumulate from the current zoom before repaint.
+
 The canvas zoom slider covers the supported 5–6400% interval for Pixel Art and Illustration.
 
 Status bar zoom buttons accumulate repeated clicks before repaint and respect the current canvas controls.
