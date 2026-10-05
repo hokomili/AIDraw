@@ -1,5 +1,7 @@
 # AIDraw
 
+Bitmap text can be opened from a native Add bitmap text command and placed at exact X/Y coordinates before painting.
+
 Animation-tag page buttons respect already-handled clicks and preserve preview selection while browsing adjacent pages.
 
 Sprite animation page buttons respect already-handled clicks and preserve ordinary adjacent-page frame selection.

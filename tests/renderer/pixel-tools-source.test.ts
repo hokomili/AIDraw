@@ -158,8 +158,8 @@ describe('pixel tool renderer wiring', () => {
     expect(lifecycle).toContain('renameBitmapFont(current.bitmapFonts, request.expectedFont, request.name)');
     expect(lifecycle).toContain('editBitmapFontGlyph(current.bitmapFonts, request.expectedFont, request.character, request.glyph, request.lineHeight)');
     expect(lifecycle).toContain('deleteBitmapFontGlyph(current.bitmapFonts, request.expectedFont, request.character)');
-    expect(lifecycle.match(/const current = currentBitmapDocument\(\);/gu)).toHaveLength(5);
-    expect(lifecycle.match(/\], current\.revision\)/gu)).toHaveLength(5);
+    expect(lifecycle.match(/const current = currentBitmapDocument\(\);/gu)).toHaveLength(6);
+    expect(lifecycle.match(/\], current\.revision\)/gu)).toHaveLength(6);
     expect(source).toContain('key={fontLibraryOpen}');
     expect(lifecycle).toContain('beginBitmapFontCreation(fontLibraryOpen)');
     expect(lifecycle).toContain('selectCreatedFont(creation.font.id)');
@@ -171,7 +171,7 @@ describe('pixel tool renderer wiring', () => {
     expect(lifecycle).toContain("apply('Rename bitmap font', [{ kind: 'pixel.bitmap-fonts.replace'");
     expect(lifecycle).toContain("apply('Edit bitmap font glyph', [{ kind: 'pixel.bitmap-fonts.replace'");
     expect(lifecycle).toContain("apply('Delete bitmap font glyph', [{ kind: 'pixel.bitmap-fonts.replace'");
-    expect(lifecycle.match(/kind: 'pixel\.bitmap-fonts\.replace'/gu)).toHaveLength(5);
+    expect(lifecycle.match(/kind: 'pixel\.bitmap-fonts\.replace'/gu)).toHaveLength(6);
     expect(lifecycle).not.toContain("kind: 'pixel.cel.set'");
     expect(lifecycle).not.toContain('setSelection(');
     expect(lifecycle).toContain('Existing bitmap text remains rasterized in its cels.');

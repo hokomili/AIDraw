@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { usePointerState } from './use-pointer-state';
 import { useCanvasWheel } from './use-canvas-wheel';
 import { useCanvasPan } from './use-canvas-pan';
@@ -388,6 +388,12 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
   const ownsTileObjectChoice = (key: 'tileset' | 'tile-id', source: HTMLSelectElement | HTMLInputElement) => source.isConnected && tileObjectChoiceSourcesRef.current[key]?.source === source && tileObjectChoiceSourcesRef.current[key]?.lease === tileObjectChoiceLease;
   const [bitmapTextPoint, setBitmapTextPoint, bitmapTextPointRef] = usePointerState<PixelPoint | undefined>(undefined);
+  const bitmapTextButtonRef = useRef<{ source: HTMLButtonElement; lease: object } | undefined>(undefined);
+  const bitmapTextButtonLease = {};
+  const bindBitmapTextButton = (source: HTMLButtonElement | null) => {
+    if (source) bitmapTextButtonRef.current = { source, lease: bitmapTextButtonLease };
+    else if (bitmapTextButtonRef.current?.lease === bitmapTextButtonLease) bitmapTextButtonRef.current = undefined;
+  };
   const [exposureGridOpen, setExposureGridOpen] = useState(false);
   const exposureGridToggleRef = useRef<HTMLButtonElement>(null);
   const closeExposureGrid = (source?: HTMLElement) => {
@@ -2370,15 +2376,27 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     } finally { request.complete(); }
   };
 
+  const openBitmapText = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    const source = event.currentTarget;
+    if (event.defaultPrevented || !source.isConnected || bitmapTextButtonRef.current?.source !== source || bitmapTextButtonRef.current?.lease !== bitmapTextButtonLease
+      || !mountedRef.current || !isCurrentFrameSource() || frameEditRef.current?.owner === frameActions || bitmapTextPointRef.current || !sprite) return;
+    const context = { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: sprite.id, frameId: activeFrameId, entityId: selectedEntityId, tool };
+    if (!pixelGestureContextMatches(context, readGestureContext()) || !editableSpriteLayer(sprite, selectedEntityId)) return;
+    void cancelGesture(); pauseFramePlayback(); frameActions.supersede();
+    setFontLibraryOpen(undefined); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined);
+    setBitmapTextPoint({ x: 0, y: 0 });
+  };
+
   const addBitmapText = async (request: BitmapTextRequest) => {
     const point = bitmapTextPoint;
+    const origin = request.origin ?? point;
     const frame = activeFrameId;
     const font = document.bitmapFonts.find((entry) => entry.id === request.fontId);
-    if (!sprite || !point || !frame || !request.text.trim() || !font) return;
+    if (!sprite || !point || !origin || !frame || !request.text.trim() || !font) return;
     const action = beginSelectionAction();
     const current = () => bitmapTextPointRef.current === point && selectionActionCurrent(action);
     if (!current()) return;
-    const authoredPoints = withSymmetry(bitmapTextCells(font, request.text, { x: point.x, y: point.y, letterSpacing: request.letterSpacing, lineSpacing: request.lineSpacing, scale: request.scale, align: request.align }));
+    const authoredPoints = withSymmetry(bitmapTextCells(font, request.text, { x: origin.x, y: origin.y, letterSpacing: request.letterSpacing, lineSpacing: request.lineSpacing, scale: request.scale, align: request.align }));
     const points = wrapEditing ? wrapPixelPoints(authoredPoints, sprite.width, sprite.height) : authoredPoints.filter((entry) => entry.x >= 0 && entry.y >= 0 && entry.x < sprite.width && entry.y < sprite.height);
     if (!points.length) return;
     const bounds = pixelSelectionBounds(points)!;
@@ -2644,6 +2662,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       {tileset && <div className="tileset-canvas-label"><Grid3X3 size={14} /><span><strong>Tileset source</strong><small>{tileset.tileWidth} × {tileset.tileHeight}px cells · metadata in Layers</small></span></div>}
       <div className="pixel-floating-controls">
         <button className={fontLibraryOpen ? 'is-active' : ''} aria-expanded={Boolean(fontLibraryOpen)} onClick={() => { setFontLibraryOpen(createId('font-dialog')); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setBitmapTextPoint(undefined); }} title="Manage document-owned bitmap fonts and mapped glyphs"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Fonts</button>
+        {sprite && <button ref={bindBitmapTextButton} type="button" aria-label="Add bitmap text" aria-expanded={Boolean(bitmapTextPoint)} aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || undefined} onClick={openBitmapText} title="Place bitmap text at exact pixel coordinates"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Add bitmap text</button>}
         {hasTimeline && <button className={onionSkin ? 'is-active' : ''} aria-pressed={onionSkin} onClick={toggleOnionSkin} title="Onion skin"><Eye size={14} /> Onion</button>}
         {hasTimeline && <button ref={onionSettingsToggleRef} className={onionSettingsOpen ? 'is-active' : ''} aria-expanded={onionSettingsOpen} aria-controls="onion-skin-settings" onClick={() => { setOnionSettingsOpen((open) => !open); setExposureGridOpen(false); }} title="Configure bounded onion skin frames, tint, and opacity"><SlidersHorizontal size={13} /> Onion setup</button>}
         {sprite && <button className={wrapEditing ? 'is-active' : ''} aria-pressed={wrapEditing} onClick={() => setWrapEditing((value) => !value)} title="Preview and edit through repeated copies across opposite sprite edges"><Repeat2 size={14} /> Wrap edit</button>}
