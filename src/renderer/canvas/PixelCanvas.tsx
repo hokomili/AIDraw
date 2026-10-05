@@ -194,7 +194,7 @@ interface BrushPlacementOpening {
   configurationEpoch: number; ownsAction(): boolean; retired: boolean; pending: boolean; unsubscribe?: () => void;
 }
 interface CurrentTilePlacementOpening extends TileStampPlacementOpening {
-  plan: MapTileAuthoringPlan; configurationEpoch: number; unsubscribe?: () => void;
+  plan?: MapTileAuthoringPlan; erase: boolean; configurationEpoch: number; unsubscribe?: () => void;
 }
 type SelectionCombination = 'replace' | 'add' | 'subtract' | 'intersect';
 type PixelSelectionCommand = 'copy' | 'cut' | 'paste' | 'delete' | 'clear' | 'select-all';
@@ -1972,7 +1972,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   };
   const currentTilePlacementCurrent = (opening: CurrentTilePlacementOpening, committed = false) => {
     if (!mountedRef.current || currentTilePlacementOpeningRef.current !== opening || opening.retired || !opening.ownsAction()
-      || stampChoiceIntent.current !== opening.choiceIntent || currentTilePlacementConfigurationEpochRef.current !== opening.configurationEpoch || !selectionActionCurrent(opening.action, committed)) return false;
+      || (!opening.erase && (stampChoiceIntent.current !== opening.choiceIntent || currentTilePlacementConfigurationEpochRef.current !== opening.configurationEpoch)) || !selectionActionCurrent(opening.action, committed)) return false;
     const state = useEditorStore.getState(); const current = state.snapshot?.activeDocument;
     const map = current?.kind === 'pixel' ? current.pixelAssets[current.activeAssetId] : undefined;
     if (map?.type !== 'tilemap' || map.id !== opening.action.context.assetId) return false;
@@ -1985,36 +1985,41 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     opening.unsubscribe?.(); opening.retired = true; setCurrentTilePlacementOpen(undefined);
   };
   const openCurrentTilePlacement = (event: ReactMouseEvent<HTMLButtonElement>) => {
-    const source = event.currentTarget;
+    const source = event.currentTarget; const erase = tool === 'eraser';
     if (event.defaultPrevented || !source.isConnected || currentTilePlacementSourceRef.current?.source !== source || currentTilePlacementSourceRef.current?.lease !== currentTilePlacementSourceLease
-      || !mountedRef.current || !frameActions.isCurrent() || !tilemap || activeTileStamp || tool !== 'stamp' || currentTilePlacementOpeningRef.current || tileStampPlacementOpeningRef.current || stampPlacementOpeningRef.current || brushPlacementOpeningRef.current) return;
+      || !mountedRef.current || !frameActions.isCurrent() || !tilemap || (!erase && (activeTileStamp || tool !== 'stamp')) || currentTilePlacementOpeningRef.current || tileStampPlacementOpeningRef.current || stampPlacementOpeningRef.current || brushPlacementOpeningRef.current) return;
     const current = useEditorStore.getState().snapshot?.activeDocument;
     const context = { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: tilemap.id, frameId: undefined, entityId: selectedEntityId, tool };
     const layer = activeTileLayerEntry?.layer;
     if (current?.kind !== 'pixel' || current.pixelAssets[current.activeAssetId] !== tilemap || !pixelGestureContextMatches(context, readGestureContext()) || layer?.type !== 'tile' || !layer.chunks
       || resolveWritableMapTileLayer(tilemap, selectedEntityId)?.layer !== layer) return;
-    let plan: MapTileAuthoringPlan;
-    try { const observed = observeMapTileGesturePlan(); if (!observed) return; plan = readCurrentTilePlacementPlan(); if (!mapTileAuthoringPlansMatch(observed, plan)) return; }
-    catch (error) { notify(error instanceof Error ? error.message : 'The Current tile is unavailable.', 'warning'); return; }
+    let plan: MapTileAuthoringPlan | undefined;
+    if (!erase) {
+      try { const observed = observeMapTileGesturePlan(); if (!observed) return; plan = readCurrentTilePlacementPlan(); if (!mapTileAuthoringPlansMatch(observed, plan)) return; }
+      catch (error) { notify(error instanceof Error ? error.message : 'The Current tile is unavailable.', 'warning'); return; }
+    }
     const action = beginSelectionAction();
-    const opening: CurrentTilePlacementOpening = { id: createId('current-tile-placement'), action, plan,
-      stamp: { id: 'current-tile-preview', name: 'Current tile', width: 1, height: 1, anchorX: 0, anchorY: 0, cells: [{ x: 0, y: 0, gid: plan.rawGid }] },
+    const opening: CurrentTilePlacementOpening = { id: createId('current-tile-placement'), action, plan, erase,
+      stamp: { id: 'current-tile-preview', name: erase ? 'Tile eraser' : 'Current tile', width: 1, height: 1, anchorX: 0, anchorY: 0, cells: [{ x: 0, y: 0, gid: erase ? 0 : plan!.rawGid }] },
       map: { width: tilemap.width, height: tilemap.height, infinite: tilemap.infinite, orientation: tilemap.orientation }, layerId: layer.id, layerRevision: layer.revision,
       choiceIntent: stampChoiceIntent.current, configurationEpoch: currentTilePlacementConfigurationEpochRef.current, ownsAction: frameActions.captureCurrentAction(), retired: false, pending: false };
-    opening.unsubscribe = useEditorStore.subscribe(() => {
-      try { const live = readCurrentTilePlacementPlan(); if (live.tilesetId !== opening.plan.tilesetId || live.tileId !== opening.plan.tileId || live.rawGid !== opening.plan.rawGid || live.sourceId !== opening.plan.sourceId) opening.retired = true; }
-      catch { opening.retired = true; }
-    });
+    if (plan) {
+      const capturedPlan = plan;
+      opening.unsubscribe = useEditorStore.subscribe(() => {
+        try { const live = readCurrentTilePlacementPlan(); if (live.tilesetId !== capturedPlan.tilesetId || live.tileId !== capturedPlan.tileId || live.rawGid !== capturedPlan.rawGid || live.sourceId !== capturedPlan.sourceId) opening.retired = true; }
+        catch { opening.retired = true; }
+      });
+    }
     setStampCaptureOpen(undefined); setStampLibraryOpen(undefined); setCurrentTilePlacementOpen(opening);
   };
   const currentTilePlacementError = (opening: CurrentTilePlacementOpening, value: string): string | undefined => {
-    if (!currentTilePlacementCurrent(opening)) return 'The map, layer or Current tile choice changed. Reopen Place Current tile.';
+    if (!currentTilePlacementCurrent(opening)) return opening.erase ? 'The map or layer changed. Reopen Erase tile at coordinates.' : 'The map, layer or Current tile choice changed. Reopen Place Current tile.';
     const anchor = parseTileStampAnchor(value); if (!anchor) return 'Enter whole X, Y tile coordinates between -16777216 and 16777216.';
     try { return planTileStampPlacement(opening.stamp, anchor, opening.map).changes.length ? undefined : 'The coordinate is outside the finite map. Change the anchor.'; }
     catch (error) { return error instanceof Error ? error.message : 'The Current tile could not be placed.'; }
   };
   const previewCurrentTilePlacement = (opening: CurrentTilePlacementOpening, value: string) =>
-    <><span>{opening.plan.tileset.name} · local tile ID {opening.plan.tileId}{opening.plan.imageCollection ? ' · image collection' : ' · atlas'}</span>{previewTileStampPlacement(opening, value)}</>;
+    <>{opening.erase ? <span>One addressed tile will be cleared.</span> : <span>{opening.plan!.tileset.name} · local tile ID {opening.plan!.tileId}{opening.plan!.imageCollection ? ' · image collection' : ' · atlas'}</span>}{previewTileStampPlacement(opening, value)}</>;
   const paintCurrentTilePlacement = async (opening: CurrentTilePlacementOpening, value: string) => {
     if (opening.pending) return;
     const error = currentTilePlacementError(opening, value); if (error) throw new Error(error);
@@ -2023,11 +2028,11 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     let lock: Awaited<ReturnType<typeof window.aidraw.acquireHumanLock>> | undefined;
     try {
       lock = await window.aidraw.acquireHumanLock({ documentId: opening.action.context.documentId, region: { kind: 'tile', assetId: opening.action.context.assetId, ...bounds } });
-      if (!currentTilePlacementCurrent(opening)) throw new Error('The map, layer or Current tile choice changed. Reopen Place Current tile.');
-      if (!lock.acquired) throw new Error(lock.reason ?? 'The addressed tile is busy. The Current tile was not applied.');
-      const committed = await applySelectionAction(opening.action, 'Place Current tile', [{ kind: 'pixel.tilemap.set', mapId: opening.action.context.assetId, layerId: opening.layerId, changes: placed.changes, expectedRevision: opening.layerRevision }]);
+      if (!currentTilePlacementCurrent(opening)) throw new Error(opening.erase ? 'The map or layer changed. Reopen Erase tile at coordinates.' : 'The map, layer or Current tile choice changed. Reopen Place Current tile.');
+      if (!lock.acquired) throw new Error(lock.reason ?? (opening.erase ? 'The addressed tile is busy. Nothing was erased.' : 'The addressed tile is busy. The Current tile was not applied.'));
+      const committed = await applySelectionAction(opening.action, opening.erase ? 'Erase tile at coordinates' : 'Place Current tile', [{ kind: 'pixel.tilemap.set', mapId: opening.action.context.assetId, layerId: opening.layerId, changes: placed.changes, expectedRevision: opening.layerRevision }]);
       if (committed && currentTilePlacementCurrent(opening, true)) closeCurrentTilePlacement(opening);
-      else if (currentTilePlacementCurrent(opening)) throw new Error('The Current tile was not applied. Check the map before trying again.');
+      else if (currentTilePlacementCurrent(opening)) throw new Error(opening.erase ? 'The tile was not erased. Check the map before trying again.' : 'The Current tile was not applied. Check the map before trying again.');
     } finally {
       try { if (lock?.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
       finally { opening.pending = false; }
@@ -3046,6 +3051,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         <button className={fontLibraryOpen ? 'is-active' : ''} aria-expanded={Boolean(fontLibraryOpen)} onClick={() => { setFontLibraryOpen(createId('font-dialog')); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setBitmapTextPoint(undefined); }} title="Manage document-owned bitmap fonts and mapped glyphs"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Fonts</button>
         {sprite && <button ref={bindBitmapTextButton} type="button" aria-label="Add bitmap text" aria-expanded={Boolean(bitmapTextPoint)} aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || undefined} onClick={openBitmapText} title="Place bitmap text at exact pixel coordinates"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Add bitmap text</button>}
         {sprite && (tool === 'pencil' || tool === 'eraser' || tool === 'line' || tool === 'rectangle' || tool === 'ellipse') && <button ref={bindBrushPlacementSource} type="button" aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || Boolean(brushPlacementOpen) || undefined} onClick={openBrushPlacement} title="Preview a captured footprint from typed pixel coordinates">{tool === 'eraser' ? 'Erase at coordinates' : ['line', 'rectangle', 'ellipse'].includes(tool) ? `Draw ${tool} at coordinates` : 'Paint at coordinates'}</button>}
+        {tilemap && tool === 'eraser' && <button ref={bindCurrentTilePlacementSource} type="button" aria-disabled={!activeTileLayerEntry || Boolean(currentTilePlacementOpen) || undefined} onClick={openCurrentTilePlacement} title="Preview clearing one logical map tile from a typed X, Y coordinate">Erase tile at coordinates</button>}
         {hasTimeline && <button className={onionSkin ? 'is-active' : ''} aria-pressed={onionSkin} onClick={toggleOnionSkin} title="Onion skin"><Eye size={14} /> Onion</button>}
         {hasTimeline && <button ref={onionSettingsToggleRef} className={onionSettingsOpen ? 'is-active' : ''} aria-expanded={onionSettingsOpen} aria-controls="onion-skin-settings" onClick={() => { setOnionSettingsOpen((open) => !open); setExposureGridOpen(false); }} title="Configure bounded onion skin frames, tint, and opacity"><SlidersHorizontal size={13} /> Onion setup</button>}
         {sprite && <button className={wrapEditing ? 'is-active' : ''} aria-pressed={wrapEditing} onClick={() => setWrapEditing((value) => !value)} title="Preview and edit through repeated copies across opposite sprite edges"><Repeat2 size={14} /> Wrap edit</button>}
@@ -3255,11 +3261,11 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       />}
       {currentTilePlacementOpen && <EntryDialog
         key={currentTilePlacementOpen.id}
-        title="Place Current tile"
-        description="Preview one exact captured tile on this layer. Logical X, Y coordinates work in orthogonal and isometric maps; infinite maps accept negative coordinates."
-        label="Anchor (X, Y)"
+        title={currentTilePlacementOpen.erase ? 'Erase tile at coordinates' : 'Place Current tile'}
+        description={currentTilePlacementOpen.erase ? 'Preview clearing one cell on the captured tile layer. Logical X, Y coordinates work in orthogonal and isometric maps; infinite maps accept negative coordinates.' : 'Preview one exact captured tile on this layer. Logical X, Y coordinates work in orthogonal and isometric maps; infinite maps accept negative coordinates.'}
+        label={currentTilePlacementOpen.erase ? 'Coordinate (X, Y)' : 'Anchor (X, Y)'}
         initialValue="0, 0"
-        submitLabel="Paint tile"
+        submitLabel={currentTilePlacementOpen.erase ? 'Erase tile' : 'Paint tile'}
         maxLength={48}
         returnFocusRef={currentTilePlacementButtonRef}
         validate={(value) => currentTilePlacementError(currentTilePlacementOpen, value)}

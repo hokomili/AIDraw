@@ -1,5 +1,7 @@
 # AIDraw
 
+Clear one map tile from a typed logical coordinate, with a preview before applying.
+
 Draw sprite lines, rectangle outlines and ellipses from typed start/end pixel coordinates, with a preview before applying.
 
 Place the exact Current tile from a typed logical X, Y map anchor, including transformed sparse image-collection tiles.

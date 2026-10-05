@@ -1,5 +1,17 @@
 # AIDraw testing workflow
 
+## Map tile erase keyboard
+
+The map Eraser exposes Erase tile at coordinates. A native button opens the existing captured coordinate EntryDialog at 0, 0 for one logical tile, with strict whole signed X, Y within ±16,777,216. Orthogonal and isometric maps use logical cells; infinite maps accept negative coordinates. Finite outside or invalid coordinates remain editable. A GID-zero empty-cell marker previews the addressed cell before explicit Erase tile. This command clears one tile independently of brush diameter, Current tile choice, palette and saved-stamp selection, and needs no attached tileset.
+
+The existing source leases, captured target/action, live writable layer and document/layer revision guards protect admission and confirmation. Tool or target departures retire the action; unrelated Current tile configuration changes do not. Explicit confirmation acquires the one-cell human tile lock and applies the captured pixel.tilemap.set with GID zero and expected layer/document revisions. Pending ownership lasts through release cleanup; late cancellation releases owned locks, uncertain outcomes retain evidence, and older completion cannot replay acceptance or close a replacement. Current tile placement, saved stamps, sprite brush/outlines, pointer erasure and canonical document/MCP/file contracts remain intact beyond twelve recorded Canvas pairs.
+
+The genuine parent passes 359 controls with 40 planned AssertionErrors. Complete fresh final behavior passes 399 selected source cases (43 new and 356 existing), root types and warning-free scoped lint. One distinct current documentation case brings the checkpoint to 400. All 1542 original assertion ASTs and complete bytes across 36 older fixtures remain exact; 67 new assertions, 96 frozen inputs, 43 exact parents and twelve Canvas pairs bind. Thirteen older fixtures execute the 356 cases; twenty-three are audited only. No fixture, runtime, oracle, preparation or audit correction follows qualification. Membership derives 489 to 490 before documentation, adding only the absent-parent fixture.
+
+Controlled Canvas callback/ref/JSX projections execute the actual coordinate/footprint, writable-layer, selection and permanent choice guards. Two real in-memory core handoffs clear a populated finite/infinite cell, preserve an unrelated tile and restore both original values through the inverse. Full App, canonical engine and mounted native React are not executed. Independent pair reversal restores every other Canvas byte. UX-01 remains Working and UX-08 remains Partial; native delivery/focus, visuals/assistive/package/vendor/CU/pre-RC and release acceptance remain deferred.
+
+[Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-tile-erase-keyboard).
+
 ## Pixel shape keyboard placement
 
 Sprite and atlas-source Line, Rectangle and Ellipse expose Draw line/rectangle/ellipse at coordinates through the captured coordinate dialog. EntryDialog accepts start X, Y; end X, Y as two whole signed pairs within ±16,777,216, starting at 0, 0; 0, 0. The actual existing line, inclusive rectangle and symmetric integer ellipse kernels produce one-pixel outlines independent of brush diameter. Reversed and degenerate endpoints retain their kernel behavior. The preview identifies both endpoints and the captured palette color; symmetry expands before finite clipping or Wrap, duplicates collapse and index zero erases.
