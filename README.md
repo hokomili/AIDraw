@@ -1,5 +1,7 @@
 # AIDraw
 
+An inline text edit opens only while its Illustration document remains active.
+
 Inline text actions stop after leaving their Illustration document, preserving the draft.
 
 Inline text callbacks follow their original editing session and preserve a newer draft when an older callback arrives.

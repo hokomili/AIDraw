@@ -4133,6 +4133,24 @@ The observer controls mount/render bindings, connectivity/input, setters/focus, 
 
 Evidence: read-only current-document/mount scope and actual captured change/blur/key/action routes, parent/proposal observations, frozen inputs/parents, three exact textarea callback pairs, unchanged fixture assertion AST/byte audit, genuine parent/fresh final cases, types/lint, pre-documentation membership and the complete pre-staging receipt in the ignored autonomous directory. This ordinary local checkpoint continues for scheduled manager review.
 
+## Illustration text opening document
+
+### Illustration text opening document behavior
+
+The shared inline text-opening function now requires its component to remain mounted and the active document to remain the same Illustration document before resetting closing/pending state, clearing a gesture, selecting an object or replacing the text session. Retained opening requests after unmount, absence, a different document or wrong document kind leave the existing opening intact. Ordinary openings and deliberate replacement of a pending opening remain accepted in their current document, including harmless document refresh and return. The two Enter/double-click call sites, their selection/tool/hit-test/object-eligibility and key/gesture behavior, object cloning, textarea guards, commit and save-response ownership remain unchanged.
+
+### Illustration text opening document evidence
+
+Actual parent and proposed shared opening functions each execute 9 separate source observations with real Zustand current-document state. Five admission outcomes change, and all four valid controls remain exact: ordinary opening, harmless document refresh, deliberate replacement of a pending opening, and document return. Every proposed departure or unmount refusal attempts zero effects and preserves the session and closing state. Documents and object arguments remain unchanged, and accepted openings retain an independent structured clone. Mount, setters/focus and object arguments are controlled; the Enter/double-click call sites are inspected, not executed by this observer. These observations add no test cases or canonical editing.
+
+The genuine parent and fresh final each pass 38 existing text-action source cases, including three coupled canonical styled-text commit/Undo controls: one direct commit and Ctrl/Cmd+Enter. Literal identities/order remain exact. Root TypeScript and warning-free scoped lint pass; one distinct documentation case brings the checkpoint to 39. No repository test fixture or case is added. All 3057 original assertion ASTs and complete bytes across the same 66 existing fixtures remain exact. The audit binds 136 frozen inputs, 73 exact parents, one runtime root and one exact shared-opening pair. Membership is derived before documentation from 508 to 508 with no added input or repository/private path. No preparation, qualification, fixture, runtime, oracle or check repair is required in this checkpoint. Prior retained failures and keyboard, wheel, pan and other evidence remain exact without a fresh-run claim here.
+
+### Illustration text opening document limits
+
+The direct shared-opener observer controls mount, setters/focus and object arguments and inspects the two callers without executing their complete routes. Three canonical styled-text/Undo unit handoffs are separate source-level controls. Full App, mounted/native React, physical Enter/double-click delivery, pointer hit-testing, focus lifecycle, visuals/assistive, live canonical-engine history, durable persistence, package, CU and release acceptance remain deferred. This gate covers mounted current-document identity at shared opening admission; caller key consumption, selection/tool/hit-test/object eligibility, text content/revision and response behavior retain their existing contracts. UX-01 remains Working and UX-08 remains Partial. October 2 continuation, sole-writer ownership, twelve-hour manager oversight, immutable P1, the single development slot, protected evidence and external-action boundaries continue.
+
+Evidence: read-only shared opener and its Enter/double-click call sites, parent/proposal observations, frozen inputs/parents, one exact shared text-opening pair, unchanged fixture assertion AST/byte audit, genuine parent/fresh final cases, types/lint, pre-documentation membership and the complete pre-staging receipt in the ignored autonomous directory. This ordinary local checkpoint continues for scheduled manager review.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

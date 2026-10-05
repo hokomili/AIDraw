@@ -615,6 +615,8 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   }), [view]);
 
   const beginTextEdit = (object: TextObject) => {
+    const currentDocument = useEditorStore.getState().snapshot?.activeDocument;
+    if (!mountedRef.current || currentDocument?.kind !== 'illustration' || currentDocument.id !== document.id) return;
     textEditClosingRef.current = false;
     setTextEditPending(false);
     setGesture(undefined);
