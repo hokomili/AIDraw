@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type RefObject } from 'react';
 import type { PixelAnimationTagSpan } from '@aidraw/core';
 import { animationTagDirectionLabel, animationTagFocusIndex, animationTagMembershipSummary, animationTagRangeLabel, type AnimationTagFrameMembership } from '../animation-tag-timeline';
 import { menuTypeahead, type MenuTypeaheadState } from '../popover-navigation';
@@ -75,8 +75,8 @@ export function AnimationTagStrip({
   const isCurrent = () => active.current && currentSpans.current === spans;
   const isTagButton = (id: string, source: HTMLButtonElement | undefined) => isCurrent() && Boolean(source?.isConnected) && buttonRefs.current.get(id) === source;
   const edit = (tagId: string) => { if (isCurrent()) { search.current = { query: '', at: 0 }; pendingFocus.current = undefined; onEdit(tagId); } };
-  const page = (start: number) => {
-    if (!isCurrent() || start < 0 || start >= spans.length) return;
+  const page = (start: number, event?: MouseEvent<HTMLButtonElement>) => {
+    if (!isCurrent() || event?.defaultPrevented || start < 0 || start >= spans.length) return;
     search.current = { query: '', at: 0 }; pendingFocus.current = undefined; setPagesUsed(true); setRovingTagId(spans[start].tag.id);
   };
 
@@ -130,9 +130,9 @@ export function AnimationTagStrip({
   }}>
     <span id={helpId} className="timeline-tags-help">Each tag is an independent inclusive frame range. Left/Right or typing a name moves focus across pages; repeat a letter to cycle matching names. Home/End goes to the first/last tag. Page Up/Down moves focus to the adjacent page. Enter/Space selects that tag for preview; F2 edits it. Page buttons only browse tags.</span>
     {(spans.length > MAX_VISIBLE_ANIMATION_TAGS || pagesUsed) && <div className="timeline-tag-pages" role="group" aria-label="Animation tag pages" onFocus={() => { if (isCurrent()) setPagesUsed(true); }}>
-      <button type="button" aria-label="Previous animation tags" aria-disabled={pageStart === 0} onClick={() => page(pageStart - MAX_VISIBLE_ANIMATION_TAGS)}>‹</button>
+      <button type="button" aria-label="Previous animation tags" aria-disabled={pageStart === 0} onClick={(event) => page(pageStart - MAX_VISIBLE_ANIMATION_TAGS, event)}>‹</button>
       <small>{visibleSpans.length ? pageStart + 1 : 0}–{pageStart + visibleSpans.length} / {spans.length}</small>
-      <button type="button" aria-label="Next animation tags" aria-disabled={pageStart + MAX_VISIBLE_ANIMATION_TAGS >= spans.length} onClick={() => page(pageStart + MAX_VISIBLE_ANIMATION_TAGS)}>›</button>
+      <button type="button" aria-label="Next animation tags" aria-disabled={pageStart + MAX_VISIBLE_ANIMATION_TAGS >= spans.length} onClick={(event) => page(pageStart + MAX_VISIBLE_ANIMATION_TAGS, event)}>›</button>
     </div>}
     <div className="timeline-tags">
     {visibleSpans.map((span) => {

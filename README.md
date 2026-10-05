@@ -1,5 +1,7 @@
 # AIDraw
 
+Animation-tag page buttons respect already-handled clicks and preserve preview selection while browsing adjacent pages.
+
 Sprite animation page buttons respect already-handled clicks and preserve ordinary adjacent-page frame selection.
 
 Tile-animation page buttons respect already-handled clicks and preserve ordinary page navigation and unfinished-value protection.
