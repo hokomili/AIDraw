@@ -1,5 +1,7 @@
 # AIDraw
 
+Repeated lasso vertices preview the same polygon used for grid selection.
+
 Select a bounded grid lasso from typed polygon vertices on sprites and finite or infinite maps.
 
 Selection previews prompt for a seed or rectangle endpoints according to the active tool and map mode.

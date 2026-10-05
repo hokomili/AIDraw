@@ -1579,7 +1579,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     try {
       const points = rectangleSelectionPoints(opening, value), bounds = pixelSelectionBounds(points)!;
       if (opening.lasso && opening.lassoVertices) return <><span>{points.length} selected {opening.kind === 'tile' ? 'tiles' : 'pixels'} · {opening.lassoVertices.length} polygon vertices · {opening.infinite ? 'logical' : 'clipped'} bounds {bounds.x}, {bounds.y}, {bounds.width} × {bounds.height}</span>
-        <svg role="img" aria-label="Lasso polygon outline preview" viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} width="240" height="160"><polygon points={opening.lassoVertices.map(point => `${point.x + 0.5},${point.y + 0.5}`).join(' ')} fill="none" stroke="#55aaff" strokeWidth="0.05" /></svg>
+        <svg role="img" aria-label="Lasso polygon outline preview" viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} width="240" height="160"><polygon points={[...new Map(opening.lassoVertices.map(point => [`${point.x},${point.y}`, point] as const)).values()].map(point => `${point.x + 0.5},${point.y + 0.5}`).join(' ')} fill="none" stroke="#55aaff" strokeWidth="0.05" /></svg>
         <small>Outline preview. This replaces the grid selection; canvas contents stay unchanged. Lasso work limits apply before finite clipping. Wrap and symmetry do not affect selection.</small></>;
       const wand = opening.wand?.preview;
       if (wand) return <><span>Seed {wand.seed.x}, {wand.seed.y} · index {wand.sourceIndex} · {points.length} connected pixels · {wand.runs.length} row runs</span>

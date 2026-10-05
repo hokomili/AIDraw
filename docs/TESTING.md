@@ -1,5 +1,15 @@
 # AIDraw testing workflow
 
+## Grid lasso outline normalization
+
+The typed Lasso outline preview now uses the same globally unique coordinates, in first-encounter order, as the existing rasterizer. An interior repeated vertex previously drew an extra diagonal that was absent from the selected polygon. Closing repeats, self-crossing paths, negative infinite-map coordinates, signed zero and the exact 4,096 raw-vertex limit share the corrected preview. Authored vertices, authored vertex count, strict parser and work limits, actual selected cells and the exact valid-draft cache remain unchanged. Only one SVG points expression changes; reversing that pair restores every other Canvas byte.
+
+The genuine parent passes 144 controls with 7 planned AssertionErrors. Complete fresh final behavior passes 151 selected source cases (10 new and 141 existing), root types and warning-free scoped lint. One distinct documentation case brings the checkpoint to 152. All 2105 original assertion ASTs and complete bytes across 44 older fixtures remain exact; 11 new assertion ASTs, 105 frozen inputs, 51 exact parents and one Canvas pair bind. Seven older fixtures execute 141 cases; thirty-seven are audited only. No fixture, runtime or oracle changed. The first documentation preflight refused stale prior-membership metadata of 496; the actual predecessor has 497 keys and the selected 498 keys were already correct. Seven original bookkeeping files and the failed attempt remain retained. The metadata was corrected before any document write, without repeating passing source checks. Membership derives 497 to 498 before documentation, adding only the absent-parent fixture.
+
+The new checks project the actual Canvas planner and preview JSX with the actual strict vertex parser, bounded lasso rasterizer and pixel bounds. They assert concrete outline coordinates and selected-cell counts independently, plus unchanged authored vertices and cached points. No full App, canonical engine or mounted native React executes. UX-01 remains Working and UX-08 remains Partial; native delivery/focus, rendered visual and assistive verification, package/vendor/CU/pre-RC and release acceptance remain deferred.
+
+[Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#grid-lasso-outline-normalization).
+
 ## Grid lasso selection keyboard
 
 Sprite, atlas-source and map Lasso expose Select polygon at coordinates. The native EntryDialog starts at 0, 0; 1, 0; 0, 1 and accepts semicolon-separated whole signed X, Y vertices within ±16,777,216. At least three distinct vertices are required; the polygon closes automatically. The coordinate draft is bounded at 131,072 characters and the existing rasterizer retains its 4,096 raw-vertex, one-million-candidate-cell and four-million-boundary-step limits. Those work limits apply before finite clipping, as in pointer lasso. Infinite maps preserve negative logical cells; orthogonal and isometric maps use the same cell coordinates. Self-crossing polygons retain the actual even-odd and boundary rules. Wrap and symmetry do not affect the lasso.
