@@ -1,5 +1,7 @@
 # AIDraw
 
+Selection previews prompt for a seed or rectangle endpoints according to the active tool and map mode.
+
 Select connected pixels from a typed seed, with the captured visible region previewed before confirming.
 
 Select logical map rectangles from typed inclusive endpoints, including bounded negative selections on infinite maps.

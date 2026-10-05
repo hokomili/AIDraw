@@ -1,5 +1,15 @@
 # AIDraw feature tracker
 
+## Selection preview mode hints
+
+Invalid coordinate-preview hints now follow the captured selection mode. Magic-wand drafts ask for one X, Y seed, and infinite maps ask for logical tile rectangle endpoints. Finite sprite/map rectangle wording stays exact. One recorded Canvas text pair preserves all parsing, geometry, guards, selection publication and canonical document/history/lock behavior.
+
+Controlled execution of the actual preview callback and JSX with an invalid planning outcome records the two incorrect parent hints, both corrected proposed hints and the two unchanged finite hints. Root types and warning-free scoped Canvas lint pass. All 103 frozen inputs, including 43 fixture files, remain byte exact; selected membership derives 496 to 496 before documentation. No new test fixture or repeated behavior run is added for this copy correction. The preceding wand checkpoint's 379 source cases remain its historical qualification, rather than a fresh count for this change. One current documentation case, journal links, portability, whitespace and a full pre-staging receipt bind this correction.
+
+No full App, canonical engine or mounted native React executes. UX-01 remains Working and UX-08 remains Partial; native delivery/focus, visuals/assistive/package/vendor/CU/pre-RC and release acceptance remain deferred.
+
+[Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#selection-preview-mode-hints).
+
 ## Pixel wand selection keyboard
 
 Sprite and atlas-source Magic wand expose Select connected pixels at coordinates. A native button opens a captured EntryDialog at 0, 0 for one strict whole signed seed within ±16,777,216. The existing flood kernel selects one four-connected region from the captured visible composite, including transparent index zero. Disconnected matching pixels remain outside the selection. Finite outside and invalid seeds stay editable; captured Wrap normalizes only the seed and does not connect opposite edges. The actual kernel refuses results above one million cells or 65,536 row runs without partial output. The latest exact valid seed is cached.

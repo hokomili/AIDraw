@@ -3753,6 +3753,16 @@ Controlled Canvas callback/ref/JSX projections execute the actual composite read
 
 Evidence: genuine-parent and complete fresh final reports, frozen inputs/parents, eleven exact Canvas pairs, complete-fixture assertion AST/byte audit, selected membership, root types/scoped lint, documentation/journal/portability/whitespace and full pre-staging receipt in the ignored autonomous evidence directory. The preceding map selection checkpoint retains its own initial failures and corrections; this wand qualification adds none. October 2 continuation, sole writer, scheduled manager review, immutable P1/out/protected evidence, shared ownership, native-test timing and external boundaries remain unchanged. This adjacent connected-selection workflow stays local for scheduled review after the reported brush/map-stamp batch.
 
+## Selection preview mode hints
+
+Invalid coordinate-preview hints now follow the captured selection mode. Magic-wand drafts ask for one X, Y seed, and infinite maps ask for logical tile rectangle endpoints. Finite sprite/map rectangle wording stays exact. One recorded Canvas text pair preserves all parsing, geometry, guards, selection publication and canonical document/history/lock behavior.
+
+Controlled execution of the actual preview callback and JSX with an invalid planning outcome records the two incorrect parent hints, both corrected proposed hints and the two unchanged finite hints. Root types and warning-free scoped Canvas lint pass. All 103 frozen inputs, including 43 fixture files, remain byte exact; selected membership derives 496 to 496 before documentation. No new test fixture or repeated behavior run is added for this copy correction. The preceding wand checkpoint's 379 source cases remain its historical qualification, rather than a fresh count for this change. One current documentation case, journal links, portability, whitespace and a full pre-staging receipt bind this correction.
+
+No full App, canonical engine or mounted native React executes. UX-01 remains Working and UX-08 remains Partial; native delivery/focus, visuals/assistive/package/vendor/CU/pre-RC and release acceptance remain deferred.
+
+Evidence: exact parent/proposed preview-callback observations, one reversible Canvas pair, unchanged input/fixture hashes, pre-documentation membership, types/lint and documentation/journal/portability/whitespace/full receipt in the ignored autonomous evidence directory. October 2 continuation, sole writer, scheduled review, immutable P1/out/protected evidence, shared ownership, native-test timing and external boundaries remain unchanged.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

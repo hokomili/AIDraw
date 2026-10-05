@@ -1569,7 +1569,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         {wand.runs.length <= 20_000 && <svg role="img" aria-label="Connected pixel selection preview" viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} width="240" height="160">{wand.runs.map((run, i) => <rect key={i} x={run.x} y={run.y} width={run.length} height="1" fill="#55aaff" />)}</svg>}
         <small>{wand.runs.length > 20_000 ? 'Large selection: cell and run counts shown. ' : ''}This replaces the grid selection. Pixel contents stay unchanged; Wrap normalizes only the seed.</small></>;
       return <><span>{points.length} selected {opening.kind === 'tile' ? 'tiles' : 'pixels'} · {opening.infinite ? 'logical' : 'clipped'} bounds {bounds.x}, {bounds.y}, {bounds.width} × {bounds.height}</span><svg role="img" aria-label="Rectangle selection bounds preview" viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} width="240" height="160"><rect x={bounds.x} y={bounds.y} width={bounds.width} height={bounds.height} fill="#55aaff50" stroke="#55aaff" strokeWidth="0.05" /></svg><small>This replaces the grid selection. Canvas contents stay unchanged.</small></>;
-    } catch { return <span>Enter start X, Y; end X, Y to preview a clipped rectangle.</span>; }
+    } catch { return <span>{opening.wand ? 'Enter an X, Y seed to preview connected pixels.' : opening.infinite ? 'Enter start X, Y; end X, Y to preview a logical tile rectangle.' : 'Enter start X, Y; end X, Y to preview a clipped rectangle.'}</span>; }
   };
   const confirmRectangleSelection = async (opening: RectangleSelectionOpening, value: string) => {
     if (opening.pending) return;
