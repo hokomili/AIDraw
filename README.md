@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration double-click actions keep their current canvas, document and tool through asynchronous completion.
+
 Illustration canvas Enter opens the current editable text selection.
 
 Illustration canvas Enter and Escape act only in their mounted, active document.

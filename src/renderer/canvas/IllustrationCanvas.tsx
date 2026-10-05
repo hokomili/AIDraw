@@ -705,7 +705,15 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
 
   // Pointer down/up detail is zero; multi-click actions belong to dblclick.
   const onDoubleClick = async (event: ReactMouseEvent<HTMLCanvasElement>) => {
-    if (event.button !== 0) return;
+    const canvas = event.currentTarget;
+    const ownsSource = () => {
+      const current = useEditorStore.getState();
+      const currentDocument = current.snapshot?.activeDocument;
+      return mountedRef.current && canvas === canvasRef.current && canvas?.isConnected !== false
+        && current.selectedTool === tool && currentDocument?.kind === 'illustration'
+        && currentDocument.id === document.id;
+    };
+    if (event.button !== 0 || event.defaultPrevented || !ownsSource()) return;
     const point = toWorld(event);
     if (tool === 'bezier') {
       if (pathCommitPendingRef.current) return;
@@ -720,7 +728,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       };
       pathCommitPendingRef.current = true;
       try {
-        if (await apply('Add Bézier path', [{ kind: 'illustration.object.add', object }]) && pathPointsRef.current === points) setPathPoints([]);
+        if (await apply('Add Bézier path', [{ kind: 'illustration.object.add', object }]) && ownsSource() && pathPointsRef.current === points) setPathPoints([]);
       } finally {
         pathCommitPendingRef.current = false;
       }
@@ -737,10 +745,11 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       if (!nearest || event.ctrlKey || event.metaKey) return;
       // The preceding pointer-up must release its gesture lock before conversion.
       await pointerFinishRef.current;
-      if (!mountedRef.current) return;
+      if (!ownsSource()) return;
       const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [selectedPath.id] });
       if (!lock.acquired) return;
       try {
+        if (!ownsSource()) return;
         const nodeKind = nearest.node.kind === 'smooth' ? 'corner' : 'smooth';
         const object = { ...selectedPath, pathData: convertPathNode(selectedPath.pathData, nearest.node.index, nodeKind) };
         await apply(`Convert to ${nodeKind} node`, [{ kind: 'illustration.object.replace', object, expectedRevision: selectedPath.revision }]);

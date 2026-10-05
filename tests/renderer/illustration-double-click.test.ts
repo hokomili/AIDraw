@@ -35,15 +35,16 @@ function fixture() {
   const apply = vi.fn(async () => true);
   const acquireHumanLock = vi.fn(async () => ({ acquired: true, lockId: 'owned-lock' }));
   const releaseHumanLock = vi.fn(async () => undefined);
+  const canvas = { isConnected: true, getContext: vi.fn(() => null), focus: vi.fn(), setPointerCapture: vi.fn(), hasPointerCapture: () => true, releasePointerCapture: vi.fn() };
   const context: Record<string, unknown> = {
     tool: 'bezier', document, pathPointsRef, pathCommitPendingRef: { current: false },
     pointerFinishRef: { current: Promise.resolve() }, mountedRef: { current: true },
     setPathPoints: (points: PointSample[]) => { pathPointsRef.current = points; },
     toWorld: (event: { point: PointSample }) => event.point,
     apply, color: '#123456', brushSize: 4, opacity: 0.75, noPaint: { kind: 'none' },
-    selectedIds: [], view: { scale: 1 }, canvasRef: { current: null },
+    selectedIds: [], view: { scale: 1 }, canvasRef: { current: canvas },
     HUMAN_ACTOR, IDENTITY_TRANSFORM, createId, nowIso, structuredClone,
-    useEditorStore: { getState: () => ({}) }, worldToLocal, convertPathNode, movePathPoint, setPathClosed,
+    useEditorStore: { getState: () => ({ snapshot: { activeDocument: document }, selectedTool: context.tool, selectedEntityIds: context.selectedIds }) }, worldToLocal, convertPathNode, movePathPoint, setPathClosed,
     window: { aidraw: { acquireHumanLock, releaseHumanLock } },
     illustrationTextObjectIsEditable: vi.fn(() => true), hitTest: vi.fn(), beginTextEdit: vi.fn(),
     onPointerMove: vi.fn(), setGesture: vi.fn(), gestureRef: { current: undefined },
@@ -56,7 +57,7 @@ function fixture() {
   const point = (x: number, y: number) => ({ x, y, pressure: 0.5, time: x + y });
   const event = (x: number, y: number) => ({
     point: point(x, y), button: 0, buttons: 1, pointerId: 1, detail: 0, altKey: false,
-    currentTarget: { focus: vi.fn(), setPointerCapture: vi.fn(), hasPointerCapture: () => true, releasePointerCapture: vi.fn() },
+    defaultPrevented: false, target: canvas, currentTarget: canvas,
   });
   return { context, document, pathPointsRef, apply, acquireHumanLock, releaseHumanLock, down, double, key, point, event };
 }
