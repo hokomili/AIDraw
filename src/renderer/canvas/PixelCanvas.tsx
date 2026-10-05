@@ -219,6 +219,11 @@ interface TileObjectPlacementOpening {
   tilesetName: string; tilesetRevision: number; choice: string; transformEpoch: number; pixelIndex: number;
   ownsAction(): boolean; retired: boolean; pending: boolean; unsubscribe?: () => void;
 }
+interface TerrainPlacementOpening {
+  id: string; action: PixelSelectionAction; document: PixelDocument; map: PixelTilemap; terrain: WangTerrainSelectionPlan; layerId: string; layerRevision: number;
+  erase: boolean; choice: string; ownsAction(): boolean; retired: boolean; pending: boolean;
+  cached?: { key: string; anchor: PixelPoint; changes: Array<{ x: number; y: number; gid: number }>; targetChangeCount: number; repairChangeCount: number };
+}
 type SelectionCombination = 'replace' | 'add' | 'subtract' | 'intersect';
 type PixelSelectionCommand = 'copy' | 'cut' | 'paste' | 'delete' | 'clear' | 'select-all';
 let localSelectionClipboard: TileSelectionClipboard | undefined;
@@ -459,6 +464,15 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     else if (tileObjectPlacementSourceRef.current?.lease === tileObjectPlacementSourceLease) { tileObjectPlacementSourceRef.current = undefined; tileObjectPlacementButtonRef.current = null; }
   };
   useEffect(() => () => { const opening = tileObjectPlacementOpeningRef.current; if (opening) { opening.retired = true; opening.unsubscribe?.(); } }, [tileObjectPlacementOpeningRef]);
+  const [terrainPlacementOpen, setTerrainPlacementOpen, terrainPlacementOpeningRef] = usePointerState<TerrainPlacementOpening | undefined>(undefined);
+  const terrainPlacementButtonRef = useRef<HTMLButtonElement | null>(null);
+  const terrainPlacementSourceRef = useRef<{ source: HTMLButtonElement; lease: object } | undefined>(undefined);
+  const terrainPlacementSourceLease = {};
+  const bindTerrainPlacementSource = (source: HTMLButtonElement | null) => {
+    if (source) { terrainPlacementSourceRef.current = { source, lease: terrainPlacementSourceLease }; terrainPlacementButtonRef.current = source; }
+    else if (terrainPlacementSourceRef.current?.lease === terrainPlacementSourceLease) { terrainPlacementSourceRef.current = undefined; terrainPlacementButtonRef.current = null; }
+  };
+  useEffect(() => () => { const opening = terrainPlacementOpeningRef.current; if (opening) opening.retired = true; }, [terrainPlacementOpeningRef]);
   const [tileStampChoice, updateTileStampChoice] = useState<ReusableStampChoice>();
   const setTileStampChoice = (choice: ReusableStampChoice) => { stampChoiceIntent.current += 1; updateTileStampChoice(choice); };
   const setActiveTileStampId = (id: string | undefined) => setTileStampChoice(id === undefined ? undefined : { kind: 'saved', id });
@@ -498,6 +512,11 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const [terrainColorId, setTerrainColorId] = useState<number>();
   const [terrainErase, setTerrainErase] = useState(false);
   const [terrainTilesetChoice, setTerrainTilesetChoice] = useState<CurrentMapTileScope>();
+  const terrainPlacementChoice = JSON.stringify([terrainTilesetChoice, terrainSetId, terrainColorId, terrainErase]);
+  useLayoutEffect(() => {
+    const opening = terrainPlacementOpeningRef.current;
+    if (opening && opening.choice !== terrainPlacementChoice) opening.retired = true;
+  }, [terrainPlacementChoice, terrainPlacementOpeningRef]);
   const terrainChoiceSourcesRef = useRef<Partial<Record<'tileset' | 'set' | 'color', { source: HTMLSelectElement; lease: object }>>>({});
   const terrainChoiceLease = {};
   const bindTerrainChoice = (key: 'tileset' | 'set' | 'color') => (source: HTMLSelectElement | null) => { if (source) terrainChoiceSourcesRef.current[key] = { source, lease: terrainChoiceLease }; else if (terrainChoiceSourcesRef.current[key]?.lease === terrainChoiceLease) terrainChoiceSourcesRef.current[key] = undefined; };
@@ -2176,6 +2195,93 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     } catch { if (frameActions.isCurrent()) notify('Could not confirm tile-object placement. Check the map before trying again.', 'warning'); }
   };
 
+  const terrainPlacementCurrent = (opening: TerrainPlacementOpening, committed = false) => {
+    if (!mountedRef.current || terrainPlacementOpeningRef.current !== opening || opening.retired || !opening.ownsAction() || !selectionActionCurrent(opening.action, committed)) return false;
+    const state = useEditorStore.getState(), current = state.snapshot?.activeDocument;
+    const map = current?.kind === 'pixel' ? current.pixelAssets[opening.map.id] : undefined;
+    if (map?.type !== 'tilemap' || (map.revision !== opening.terrain.mapRevision && (!committed || map.revision !== opening.terrain.mapRevision + 1))) return false;
+    const layer = resolveWritableMapTileLayer(map, state.selectedEntityId)?.layer;
+    const tileset = current?.kind === 'pixel' ? current.pixelAssets[opening.terrain.tilesetId] : undefined;
+    return layer?.type === 'tile' && Boolean(layer.chunks) && layer.id === opening.layerId
+      && (layer.revision === opening.layerRevision || (committed && layer.revision === opening.layerRevision + 1))
+      && tileset?.type === 'tileset' && tileset.revision === opening.terrain.tilesetRevision && map.tilesetIds.includes(tileset.id);
+  };
+  const closeTerrainPlacement = (opening: TerrainPlacementOpening) => {
+    if (terrainPlacementOpeningRef.current !== opening) return;
+    opening.retired = true; setTerrainPlacementOpen(undefined);
+  };
+  const openTerrainPlacement = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    const source = event.currentTarget;
+    if (event.defaultPrevented || !source.isConnected || terrainPlacementSourceRef.current?.source !== source || terrainPlacementSourceRef.current?.lease !== terrainPlacementSourceLease
+      || !mountedRef.current || !frameActions.isCurrent() || !tilemap || tool !== 'terrain' || !activeTileLayerEntry || terrainPlacementOpeningRef.current) return;
+    const current = useEditorStore.getState().snapshot?.activeDocument;
+    const context = { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: tilemap.id, frameId: undefined, entityId: selectedEntityId, tool };
+    const layer = activeTileLayerEntry.layer;
+    if (current?.kind !== 'pixel' || current.pixelAssets[current.activeAssetId] !== tilemap || !pixelGestureContextMatches(context, readGestureContext()) || layer.type !== 'tile' || !layer.chunks
+      || resolveWritableMapTileLayer(tilemap, selectedEntityId)?.layer !== layer) return;
+    let terrain: WangTerrainSelectionPlan;
+    try { const observed = observeWangTerrainGesturePlan(); if (!observed) return; terrain = observed; }
+    catch (error) { notify(error instanceof Error ? error.message : 'The selected Wang terrain is unavailable.', 'warning'); return; }
+    const action = beginSelectionAction();
+    setTerrainPlacementOpen({ id: createId('terrain-placement'), action, document: current, map: tilemap, terrain, layerId: layer.id, layerRevision: layer.revision,
+      erase: terrainErase, choice: terrainPlacementChoice, ownsAction: frameActions.captureCurrentAction(), retired: false, pending: false });
+  };
+  const terrainPlacementChanges = (opening: TerrainPlacementOpening, value: string) => {
+    if (value.length > 48) throw new Error('Use a coordinate draft of at most 48 characters.');
+    const anchor = parseTileStampAnchor(value); if (!anchor) throw new Error('Enter whole X, Y tile coordinates between -16777216 and 16777216.');
+    const key = JSON.stringify([anchor.x, anchor.y]); if (opening.cached?.key === key) return opening.cached;
+    const layer = opening.map.layers[opening.layerId];
+    const tileAt = (x: number, y: number) => {
+      const gid = decodeTiledGid(readTileAt(layer.chunks!, x, y)).gid;
+      if (gid === 0) return undefined;
+      const resolved = resolveTilesetForGid(opening.document, opening.map, gid);
+      if (!resolved || resolved.tileset.id !== opening.terrain.tilesetId) throw new Error('Terrain cell (' + x + ', ' + y + ') contains a tile outside the captured tileset.');
+      return resolved.localId;
+    };
+    const contains = (x: number, y: number) => opening.map.infinite || (x >= 0 && y >= 0 && x < opening.map.width && y < opening.map.height);
+    const planned = planWangTerrainStroke(opening.terrain.wangSet, [anchor], opening.terrain.colorId, tileAt, { erase: opening.erase, contains });
+    if (planned.status === 'unmatched') throw new Error(planned.unmatched.length + ' terrain cells need exact Wang mappings. Add those mappings before retrying; the complete plan was refused.');
+    const changes = planned.changes.map(point => ({ x: point.x, y: point.y, gid: point.tileId + opening.terrain.tileset.firstGid }));
+    if (!changes.length) throw new Error('The terrain already matches the captured choice. No tiles need changing.');
+    opening.cached = { key, anchor, changes, targetChangeCount: planned.targetChangeCount, repairChangeCount: planned.repairChangeCount }; return opening.cached;
+  };
+  const terrainPlacementError = (opening: TerrainPlacementOpening, value: string): string | undefined => {
+    if (!terrainPlacementCurrent(opening)) return 'The map, layer or terrain choice changed. Reopen terrain placement at coordinates.';
+    try { terrainPlacementChanges(opening, value); return undefined; }
+    catch (error) { return error instanceof Error ? error.message : 'The Wang terrain could not be planned.'; }
+  };
+  const previewTerrainPlacement = (opening: TerrainPlacementOpening, value: string) => {
+    try {
+      const placed = terrainPlacementChanges(opening, value), bounds = pixelSelectionBounds(placed.changes)!;
+      return <><span>{opening.terrain.tileset.name} · {opening.terrain.wangSet.name} · anchor {placed.anchor.x}, {placed.anchor.y} · {placed.changes.length} changed tiles · {placed.repairChangeCount} neighboring repairs</span>
+        {placed.changes.length <= 20_000 && <svg role="img" aria-label="Logical Wang terrain changes preview" viewBox={bounds.x + ' ' + bounds.y + ' ' + bounds.width + ' ' + bounds.height} width="240" height="160">{placed.changes.map((point, i) => <rect key={i} x={point.x} y={point.y} width="1" height="1" fill="#55aaff" />)}</svg>}
+        <small>{placed.changes.length > 20_000 ? 'Large repair: count and bounds shown. ' : ''}Bounds {bounds.x}, {bounds.y}, {bounds.width} × {bounds.height}. The captured weighted plan is retained for this coordinate. Brush size, Wrap and symmetry do not affect the single target.</small></>;
+    } catch (error) { return <span>{error instanceof Error ? error.message : 'Enter X, Y to preview one Wang terrain target and its repairs.'}</span>; }
+  };
+  const applyTerrainPlacement = async (opening: TerrainPlacementOpening, value: string) => {
+    if (opening.pending) return;
+    const error = terrainPlacementError(opening, value); if (error) throw new Error(error);
+    const request = { mapId: opening.map.id, tilesetId: opening.terrain.tilesetId, wangSetId: opening.terrain.wangSet.id, colorId: opening.terrain.colorId };
+    const sourceCurrent = () => {
+      const current = useEditorStore.getState().snapshot?.activeDocument;
+      return current?.kind === 'pixel' && wangTerrainSelectionPlansMatch(opening.terrain, planWangTerrainSelection(current, request));
+    };
+    if (!sourceCurrent()) throw new Error('The Wang metadata or tile sources changed. Reopen terrain placement at coordinates.');
+    const placed = terrainPlacementChanges(opening, value), bounds = pixelSelectionBounds(placed.changes)!; opening.pending = true;
+    let lock: Awaited<ReturnType<typeof window.aidraw.acquireHumanLock>> | undefined;
+    try {
+      lock = await window.aidraw.acquireHumanLock({ documentId: opening.action.context.documentId, region: { kind: 'tile', assetId: opening.map.id, ...bounds } });
+      if (!terrainPlacementCurrent(opening) || !sourceCurrent()) throw new Error('The map, layer or terrain choice changed. Reopen terrain placement at coordinates.');
+      if (!lock.acquired) throw new Error(lock.reason ?? 'The terrain cells are busy. No terrain was applied.');
+      const committed = await applySelectionAction(opening.action, opening.erase ? 'Erase terrain at coordinates' : 'Paint terrain at coordinates', [{ kind: 'pixel.tilemap.set', mapId: opening.map.id, layerId: opening.layerId, changes: placed.changes, expectedRevision: opening.layerRevision }]);
+      if (committed && terrainPlacementCurrent(opening, true)) closeTerrainPlacement(opening);
+      else if (terrainPlacementCurrent(opening)) throw new Error('The terrain was not applied. Check the map before trying again.');
+    } finally {
+      try { if (lock?.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
+      finally { opening.pending = false; }
+    }
+  };
+
   const tileObjectPlacementCurrent = (opening: TileObjectPlacementOpening, committed = false) => {
     if (!mountedRef.current || tileObjectPlacementOpeningRef.current !== opening || opening.retired || !opening.ownsAction()
       || currentTilePlacementConfigurationEpochRef.current !== opening.transformEpoch || !selectionActionCurrent(opening.action, committed)) return false;
@@ -3427,6 +3533,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         {((sprite || tilemap) && (tool === 'select' || tool === 'lasso') || sprite && tool === 'wand') && <button ref={bindRectangleSelectionSource} type="button" aria-disabled={frameEditPending || Boolean(rectangleSelectionOpen) || (!sprite && !rectangleSelectionMapLayer(tilemap!, selectedEntityId)) || undefined} onClick={openRectangleSelection} title={tool === 'lasso' ? 'Preview a closed bounded grid lasso from typed vertices' : tool === 'wand' ? 'Preview connected visible-composite pixels from a typed seed' : 'Preview a bounded pixel or tile rectangle from typed endpoints'}>{tool === 'lasso' ? 'Select polygon at coordinates' : tool === 'wand' ? 'Select connected pixels at coordinates' : 'Select rectangle at coordinates'}</button>}
         {sprite && tool === 'eyedropper' && <button ref={bindPixelSampleSource} type="button" aria-disabled={frameEditPending || Boolean(pixelSampleOpen) || undefined} onClick={openPixelSample} title="Preview a palette index from one typed coordinate in the visible frame">Sample color at coordinates</button>}
         {sprite && (tool === 'fill' || tool === 'replace') && <button ref={bindRegionPlacementSource} type="button" aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || Boolean(regionPlacementOpen) || undefined} onClick={openRegionPlacement} title="Preview a captured region from a typed seed pixel">{tool === 'fill' ? 'Fill at coordinates' : 'Replace color at coordinates'}</button>}
+        {tilemap && tool === 'terrain' && <button ref={bindTerrainPlacementSource} type="button" aria-disabled={!terrainTileset || !terrainSet || !terrainColor || !activeTileLayerEntry || Boolean(terrainPlacementOpen) || undefined} onClick={openTerrainPlacement} title="Preview one logical Wang terrain target and all required neighboring repairs">{terrainErase ? 'Erase terrain at coordinates' : 'Paint terrain at coordinates'}</button>}
         {tilemap && tool === 'tile-object' && <button ref={bindTileObjectPlacementSource} type="button" aria-disabled={!tileObjectTileset || !activeObjectLayerEntry || Boolean(tileObjectPlacementOpen) || undefined} onClick={openTileObjectPlacement} title="Place one captured tile object at a typed local map-pixel anchor">Place tile object at coordinates</button>}
         {tilemap && tool === 'pencil' && <button ref={bindCurrentTilePlacementSource} type="button" aria-disabled={!currentMapTileTileset || !activeTileLayerEntry || Boolean(currentTilePlacementOpen) || undefined} onClick={openCurrentTilePlacement} title="Place one exact Current tile from a typed logical X, Y coordinate">Place Current tile</button>}
         {tilemap && tool === 'eraser' && <button ref={bindCurrentTilePlacementSource} type="button" aria-disabled={!activeTileLayerEntry || Boolean(currentTilePlacementOpen) || undefined} onClick={openCurrentTilePlacement} title="Preview clearing one logical map tile from a typed X, Y coordinate">Erase tile at coordinates</button>}
@@ -3679,6 +3786,20 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         preview={(value) => previewBrushPlacement(brushPlacementOpen, value)}
         onSubmit={(value) => paintPlacedBrush(brushPlacementOpen, value)}
         onClose={() => closeBrushPlacement(brushPlacementOpen)}
+      />}
+      {terrainPlacementOpen && <EntryDialog
+        key={terrainPlacementOpen.id}
+        title={terrainPlacementOpen.erase ? 'Erase terrain at coordinates' : 'Paint terrain at coordinates'}
+        description="Preview one captured Wang terrain target and all neighboring repairs. Logical X, Y work in orthogonal and isometric maps; infinite maps accept negative coordinates. Erase removes terrain color through the authored Wang mappings."
+        label="Target X, Y (tiles)"
+        initialValue="0, 0"
+        submitLabel={terrainPlacementOpen.erase ? 'Erase terrain' : 'Paint terrain'}
+        maxLength={48}
+        returnFocusRef={terrainPlacementButtonRef}
+        validate={(value) => terrainPlacementError(terrainPlacementOpen, value)}
+        preview={(value) => previewTerrainPlacement(terrainPlacementOpen, value)}
+        onSubmit={(value) => applyTerrainPlacement(terrainPlacementOpen, value)}
+        onClose={() => closeTerrainPlacement(terrainPlacementOpen)}
       />}
       {tileObjectPlacementOpen && <EntryDialog
         key={tileObjectPlacementOpen.id}

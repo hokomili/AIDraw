@@ -1,5 +1,7 @@
 # AIDraw
 
+Paint or erase one captured Wang terrain target from typed logical tile coordinates, previewing all required neighboring repairs before confirmation.
+
 Place one captured tile object from a typed local map-pixel anchor.
 
 Place one exact Current tile from typed coordinates while using Map Pencil.
