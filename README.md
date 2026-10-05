@@ -1,5 +1,7 @@
 # AIDraw
 
+Select a pixel rectangle from typed inclusive endpoints, with clipped bounds previewed before confirming.
+
 Sample a visible pixel from typed coordinates and choose its palette index, with a preview before confirming.
 
 Fill a connected pixel region or replace a frame color from a typed seed, with a preview before applying.

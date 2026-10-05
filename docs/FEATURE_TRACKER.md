@@ -1,5 +1,17 @@
 # AIDraw feature tracker
 
+## Pixel rectangle selection keyboard
+
+Sprite and atlas-source Select expose Select rectangle at coordinates. A native button opens a captured EntryDialog at 0, 0; 0, 0 for strict whole signed start/end X, Y pairs within ±16,777,216. Inclusive endpoints may be reversed or degenerate. The existing grid rectangle kernel clips finite sprite bounds before allocation and refuses results above one million cells without partial output. An entirely outside or invalid rectangle remains editable. The latest exact valid draft is cached, and preview reports the actual clipped cell count and bounds using one SVG rectangle.
+
+Explicit Select pixels replaces the local grid selection independently of a previous pointer add/subtract combination. Pixel contents, canonical document/history and human locks stay untouched. Brush, palette, Wrap and symmetry do not affect the finite grid selection; locked source layers remain selectable. Existing source leases, current frame, captured document revision, selection identity and permanent target/action guards protect admission and confirmation. Confirmation clears obsolete lasso/move drafts and publishes the exact bounded point array. The close check accepts that own newly published selection reference while preserving a replacement opening. Pending/replay and setter-failure safeguards execute. Pointer rasterization/combination, existing coordinate commands and canonical document/MCP/file contracts remain intact beyond five recorded Canvas pairs.
+
+The genuine parent passes 343 controls with 43 planned AssertionErrors. Complete fresh final behavior passes 386 selected source cases (46 new and 340 existing), root types and warning-free scoped lint. One distinct current documentation case brings the checkpoint to 387. All 1796 original assertion ASTs and complete bytes across 40 older fixtures remain exact; 66 new assertions, 101 frozen inputs, 47 exact parents and five Canvas pairs bind. Twelve older fixtures execute the 340 cases; twenty-eight are audited only. No fixture, runtime, oracle, preparation or audit correction follows qualification. Membership derives 492 to 494 before documentation, adding the absent-parent fixture and an unchanged parent/qualified/current grid-selection fixture.
+
+Controlled Canvas callback/ref/JSX projections execute the actual endpoint parser, bounded rectangle rasterization, bounds, selection and permanent choice guards. Selection-publication checks preserve the entire source document exactly and invoke no canonical edit or lock route. No core transaction handoff, full App, canonical engine or mounted native React executes. Independent pair reversal restores every other Canvas byte. UX-01 remains Working and UX-08 remains Partial; native delivery/focus, visuals/assistive/package/vendor/CU/pre-RC and release acceptance remain deferred.
+
+[Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-rectangle-selection-keyboard).
+
 ## Pixel sample keyboard placement
 
 Sprite and atlas-source Eyedropper expose Sample color at coordinates. A native button opens a captured EntryDialog at 0, 0 for a strict whole signed X, Y within ±16,777,216. It previews one pixel from the captured visible composite and its actual frame palette color, including transparent index zero. Locked source layers remain readable. Finite outside and invalid coordinates stay editable; captured Wrap normalizes coordinates into the sprite. Unavailable source indices or colors refuse rather than silently choosing a different slot.

@@ -193,6 +193,10 @@ interface BrushPlacementOpening {
   size: { width: number; height: number }; colors: string[]; wrap: boolean; symmetry: ReturnType<typeof effectiveSpriteSymmetry>;
   configurationEpoch: number; ownsAction(): boolean; retired: boolean; pending: boolean; unsubscribe?: () => void;
 }
+interface RectangleSelectionOpening {
+  id: string; action: PixelSelectionAction; size: { width: number; height: number }; ownsAction(): boolean; retired: boolean; pending: boolean;
+  cached?: { value: string; points: PixelPoint[] };
+}
 interface PixelSampleOpening {
   id: string; action: PixelSelectionAction; size: { width: number; height: number }; read(x: number, y: number): number;
   colors: string[]; paletteLength: number; wrap: boolean; configurationEpoch: number; ownsAction(): boolean; retired: boolean; pending: boolean;
@@ -352,6 +356,14 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const setFontLibraryOpen = useCallback((opening: string | undefined) => {
     fontLibraryOpeningChanged(opening); updateFontLibraryOpen(opening);
   }, [fontLibraryOpeningChanged, updateFontLibraryOpen]);
+  const [rectangleSelectionOpen, setRectangleSelectionOpen, rectangleSelectionOpeningRef] = usePointerState<RectangleSelectionOpening | undefined>(undefined);
+  const rectangleSelectionButtonRef = useRef<HTMLButtonElement | null>(null);
+  const rectangleSelectionSourceRef = useRef<{ source: HTMLButtonElement; lease: object } | undefined>(undefined);
+  const rectangleSelectionSourceLease = {};
+  const bindRectangleSelectionSource = (source: HTMLButtonElement | null) => {
+    if (source) { rectangleSelectionSourceRef.current = { source, lease: rectangleSelectionSourceLease }; rectangleSelectionButtonRef.current = source; }
+    else if (rectangleSelectionSourceRef.current?.lease === rectangleSelectionSourceLease) { rectangleSelectionSourceRef.current = undefined; rectangleSelectionButtonRef.current = null; }
+  };
   const [pixelSampleOpen, setPixelSampleOpen, pixelSampleOpeningRef] = usePointerState<PixelSampleOpening | undefined>(undefined);
   const pixelSampleButtonRef = useRef<HTMLButtonElement | null>(null);
   const pixelSampleSourceRef = useRef<{ source: HTMLButtonElement; lease: object } | undefined>(undefined);
@@ -1487,6 +1499,50 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       opening.pending = false;
       if (lock?.lockId) await window.aidraw.releaseHumanLock(lock.lockId);
     }
+  };
+  const rectangleSelectionCurrent = (opening: RectangleSelectionOpening, selectedPoints?: PixelPoint[]) => mountedRef.current && rectangleSelectionOpeningRef.current === opening && !opening.retired && opening.ownsAction()
+    && frameEditRef.current?.owner !== frameActions && readFrameId() === opening.action.context.frameId
+    && selectionActionCurrent(selectedPoints ? { ...opening.action, selection: selectedPoints } : opening.action);
+  const closeRectangleSelection = (opening: RectangleSelectionOpening) => {
+    if (rectangleSelectionOpeningRef.current !== opening) return;
+    opening.retired = true; setRectangleSelectionOpen(undefined);
+  };
+  const openRectangleSelection = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    const source = event.currentTarget;
+    if (event.defaultPrevented || !source.isConnected || rectangleSelectionSourceRef.current?.source !== source || rectangleSelectionSourceRef.current?.lease !== rectangleSelectionSourceLease
+      || !mountedRef.current || !sprite || tool !== 'select' || !activeFrameId || !isCurrentFrameSource() || frameEditRef.current?.owner === frameActions
+      || rectangleSelectionOpeningRef.current || pixelSampleOpeningRef.current || regionPlacementOpeningRef.current || brushPlacementOpeningRef.current || stampPlacementOpeningRef.current || tileStampPlacementOpeningRef.current || currentTilePlacementOpeningRef.current) return;
+    const context = { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: sprite.id, frameId: activeFrameId, entityId: selectedEntityId, tool };
+    if (!pixelGestureContextMatches(context, readGestureContext())) return;
+    const action = beginSelectionAction();
+    setRectangleSelectionOpen({ id: createId('rectangle-selection'), action, size: { width: sprite.width, height: sprite.height }, ownsAction: frameActions.captureCurrentAction(), retired: false, pending: false });
+  };
+  const rectangleSelectionPoints = (opening: RectangleSelectionOpening, value: string) => {
+    if (opening.cached?.value === value) return opening.cached.points;
+    const coordinates = parsePixelShapeCoordinates(value); if (!coordinates) throw new Error('Enter start X, Y; end X, Y as whole coordinates between -16777216 and 16777216.');
+    const points = rasterizeGridRectangle(coordinates.start, coordinates.end, opening.size);
+    if (!points.length) throw new Error('The rectangle falls outside the sprite. Change the endpoints.');
+    opening.cached = { value, points }; return points;
+  };
+  const rectangleSelectionError = (opening: RectangleSelectionOpening, value: string): string | undefined => {
+    if (!rectangleSelectionCurrent(opening)) return 'The selection, frame or target changed. Reopen Select rectangle at coordinates.';
+    try { rectangleSelectionPoints(opening, value); }
+    catch (error) { return error instanceof Error ? error.message : 'The rectangle selection could not be planned.'; }
+  };
+  const previewRectangleSelection = (opening: RectangleSelectionOpening, value: string) => {
+    try {
+      const points = rectangleSelectionPoints(opening, value), bounds = pixelSelectionBounds(points)!;
+      return <><span>{points.length} selected pixels · clipped bounds {bounds.x}, {bounds.y}, {bounds.width} × {bounds.height}</span><svg role="img" aria-label="Rectangle selection bounds preview" viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} width="240" height="160"><rect x={bounds.x} y={bounds.y} width={bounds.width} height={bounds.height} fill="#55aaff50" stroke="#55aaff" strokeWidth="0.05" /></svg><small>This replaces the grid selection. Pixel contents stay unchanged.</small></>;
+    } catch { return <span>Enter start X, Y; end X, Y to preview a clipped rectangle.</span>; }
+  };
+  const confirmRectangleSelection = async (opening: RectangleSelectionOpening, value: string) => {
+    if (opening.pending) return;
+    const error = rectangleSelectionError(opening, value); if (error) throw new Error(error);
+    const points = rectangleSelectionPoints(opening, value); opening.pending = true;
+    try {
+      lassoDraftRef.current = undefined; setSelectionOffset(undefined); setLassoPath([]); setSelection(points);
+      if (rectangleSelectionCurrent(opening, points)) closeRectangleSelection(opening);
+    } finally { opening.pending = false; }
   };
   const pixelSampleCurrent = (opening: PixelSampleOpening) => mountedRef.current && pixelSampleOpeningRef.current === opening && !opening.retired && opening.ownsAction()
     && frameEditRef.current?.owner !== frameActions && opening.configurationEpoch === stampPlacementConfigurationEpochRef.current && opening.wrap === wrapEditingRef.current
@@ -3198,6 +3254,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         <button className={fontLibraryOpen ? 'is-active' : ''} aria-expanded={Boolean(fontLibraryOpen)} onClick={() => { setFontLibraryOpen(createId('font-dialog')); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setBitmapTextPoint(undefined); }} title="Manage document-owned bitmap fonts and mapped glyphs"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Fonts</button>
         {sprite && <button ref={bindBitmapTextButton} type="button" aria-label="Add bitmap text" aria-expanded={Boolean(bitmapTextPoint)} aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || undefined} onClick={openBitmapText} title="Place bitmap text at exact pixel coordinates"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Add bitmap text</button>}
         {sprite && (tool === 'pencil' || tool === 'eraser' || tool === 'line' || tool === 'rectangle' || tool === 'ellipse') && <button ref={bindBrushPlacementSource} type="button" aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || Boolean(brushPlacementOpen) || undefined} onClick={openBrushPlacement} title="Preview a captured footprint from typed pixel coordinates">{tool === 'eraser' ? 'Erase at coordinates' : ['line', 'rectangle', 'ellipse'].includes(tool) ? `Draw ${tool} at coordinates` : 'Paint at coordinates'}</button>}
+        {sprite && tool === 'select' && <button ref={bindRectangleSelectionSource} type="button" aria-disabled={frameEditPending || Boolean(rectangleSelectionOpen) || undefined} onClick={openRectangleSelection} title="Preview a clipped pixel rectangle from typed endpoints">Select rectangle at coordinates</button>}
         {sprite && tool === 'eyedropper' && <button ref={bindPixelSampleSource} type="button" aria-disabled={frameEditPending || Boolean(pixelSampleOpen) || undefined} onClick={openPixelSample} title="Preview a palette index from one typed coordinate in the visible frame">Sample color at coordinates</button>}
         {sprite && (tool === 'fill' || tool === 'replace') && <button ref={bindRegionPlacementSource} type="button" aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || Boolean(regionPlacementOpen) || undefined} onClick={openRegionPlacement} title="Preview a captured region from a typed seed pixel">{tool === 'fill' ? 'Fill at coordinates' : 'Replace color at coordinates'}</button>}
         {tilemap && tool === 'eraser' && <button ref={bindCurrentTilePlacementSource} type="button" aria-disabled={!activeTileLayerEntry || Boolean(currentTilePlacementOpen) || undefined} onClick={openCurrentTilePlacement} title="Preview clearing one logical map tile from a typed X, Y coordinate">Erase tile at coordinates</button>}
@@ -3394,6 +3451,20 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         onClose={() => setGlyphSheetMapperOpen(undefined)}
       />}
       {bitmapTextPoint && sprite && <BitmapTextDialog fonts={document.bitmapFonts} selectedFontId={selectedBitmapFontId} origin={bitmapTextPoint} spriteSize={{ width: sprite.width, height: sprite.height }} paletteIndex={pixelIndex} wrap={wrapEditing} onSelectedFontChange={setBitmapFontId} onManageFonts={() => { setBitmapTextPoint(undefined); setFontLibraryOpen(createId('font-dialog')); }} onSubmit={addBitmapText} onFontsReplace={(fonts) => apply('Replace bitmap font library', [{ kind: 'pixel.bitmap-fonts.replace', fonts }])} onClose={() => setBitmapTextPoint(undefined)} />}
+      {rectangleSelectionOpen && <EntryDialog
+        key={rectangleSelectionOpen.id}
+        title="Select rectangle at coordinates"
+        description="Preview a finite pixel rectangle on the captured frame, then replace the grid selection. Endpoints are inclusive; brush, palette, Wrap and symmetry do not affect selection."
+        label="Start X, Y; end X, Y"
+        initialValue="0, 0; 0, 0"
+        submitLabel="Select pixels"
+        maxLength={96}
+        returnFocusRef={rectangleSelectionButtonRef}
+        validate={(value) => rectangleSelectionError(rectangleSelectionOpen, value)}
+        preview={(value) => previewRectangleSelection(rectangleSelectionOpen, value)}
+        onSubmit={(value) => confirmRectangleSelection(rectangleSelectionOpen, value)}
+        onClose={() => closeRectangleSelection(rectangleSelectionOpen)}
+      />}
       {pixelSampleOpen && <EntryDialog
         key={pixelSampleOpen.id}
         title="Sample color at coordinates"
