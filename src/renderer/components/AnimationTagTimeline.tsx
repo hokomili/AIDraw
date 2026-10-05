@@ -33,7 +33,7 @@ export function AnimationTagStrip({
   const buttonRefLeases = useRef(new Map<string, object>());
   const buttonRefLease = {};
   const focusedButton = useRef<HTMLButtonElement | null>(null);
-  const pendingFocus = useRef<{ id: string; source: HTMLButtonElement; spans: PixelAnimationTagSpan[] } | undefined>(undefined);
+  const pendingFocus = useRef<{ id: string; source: HTMLButtonElement; spans: PixelAnimationTagSpan[]; pageNavigation?: boolean } | undefined>(undefined);
   const active = useRef(true);
   const currentSpans = useRef(spans);
   const currentSelectedTagId = useRef(selectedTagId);
@@ -58,7 +58,7 @@ export function AnimationTagStrip({
       if (focusedButton.current === request.source) focusedButton.current = null;
       const ownsFocus = document.activeElement === request.source || (!request.source.isConnected && document.activeElement === document.body);
       const target = buttonRefs.current.get(request.id);
-      if (document.hasFocus() && request.spans === spans && request.id === resolvedRovingTagId && ownsFocus && target?.isConnected) {
+      if (document.hasFocus() && request.spans === spans && request.id === resolvedRovingTagId && ownsFocus && target?.isConnected && (!request.pageNavigation || target.ownerDocument === document)) {
         target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       }
     } else if (focusedButton.current && !focusedButton.current.isConnected) {
@@ -84,6 +84,20 @@ export function AnimationTagStrip({
     if (!isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
     if (!event.currentTarget?.isConnected || buttonRefs.current.get(tagId) !== event.currentTarget) return;
     const currentIndex = spans.findIndex((span) => span.tag.id === tagId);
+    if (event.key === 'PageUp' || event.key === 'PageDown') {
+      const source = event.currentTarget;
+      if (event.shiftKey || currentIndex < 0 || event.target !== source || source.ownerDocument !== document || document.activeElement !== source || !document.hasFocus()) return;
+      event.preventDefault(); event.stopPropagation();
+      search.current = { query: '', at: 0 };
+      if (pendingFocus.current?.pageNavigation && pendingFocus.current.source === source) return;
+      const pageIndex = Math.floor(currentIndex / MAX_VISIBLE_ANIMATION_TAGS);
+      const lastPage = Math.floor((spans.length - 1) / MAX_VISIBLE_ANIMATION_TAGS);
+      const nextPage = Math.max(0, Math.min(lastPage, pageIndex + (event.key === 'PageUp' ? -1 : 1)));
+      if (nextPage === pageIndex) return;
+      const nextId = spans[Math.min(spans.length - 1, nextPage * MAX_VISIBLE_ANIMATION_TAGS + currentIndex % MAX_VISIBLE_ANIMATION_TAGS)].tag.id;
+      pendingFocus.current = { id: nextId, source, spans, pageNavigation: true };
+      setPagesUsed(true); setRovingTagId(nextId); return;
+    }
     let nextIndex = animationTagFocusIndex(event.key, currentIndex, spans.length);
     if (nextIndex !== undefined || event.key === 'F2') {
       search.current = { query: '', at: 0 };
@@ -114,7 +128,7 @@ export function AnimationTagStrip({
   return <div className="timeline-tags-workspace" role="toolbar" aria-label="Independent animation tags" aria-describedby={helpId} onBlur={(event) => {
     if (!event.currentTarget.contains(event.relatedTarget)) search.current = { query: '', at: 0 };
   }}>
-    <span id={helpId} className="timeline-tags-help">Each tag is an independent inclusive frame range. Left/Right or typing a name moves focus across pages; repeat a letter to cycle matching names. Home/End goes to the first/last tag. Enter/Space selects that tag for preview; F2 edits it. Page buttons only browse tags.</span>
+    <span id={helpId} className="timeline-tags-help">Each tag is an independent inclusive frame range. Left/Right or typing a name moves focus across pages; repeat a letter to cycle matching names. Home/End goes to the first/last tag. Page Up/Down moves focus to the adjacent page. Enter/Space selects that tag for preview; F2 edits it. Page buttons only browse tags.</span>
     {(spans.length > MAX_VISIBLE_ANIMATION_TAGS || pagesUsed) && <div className="timeline-tag-pages" role="group" aria-label="Animation tag pages" onFocus={() => { if (isCurrent()) setPagesUsed(true); }}>
       <button type="button" aria-label="Previous animation tags" aria-disabled={pageStart === 0} onClick={() => page(pageStart - MAX_VISIBLE_ANIMATION_TAGS)}>‹</button>
       <small>{visibleSpans.length ? pageStart + 1 : 0}–{pageStart + visibleSpans.length} / {spans.length}</small>
@@ -133,7 +147,7 @@ export function AnimationTagStrip({
         type="button"
         aria-label={accessibleName}
         aria-pressed={selected}
-        aria-keyshortcuts="F2"
+        aria-keyshortcuts="ArrowLeft ArrowRight Home End PageUp PageDown F2"
         tabIndex={resolvedRovingTagId === span.tag.id ? 0 : -1}
         className={[selected ? 'is-active' : '', containsActiveFrame ? 'contains-active-frame' : ''].filter(Boolean).join(' ')}
         style={{ '--tag-color': span.tag.color } as CSSProperties}

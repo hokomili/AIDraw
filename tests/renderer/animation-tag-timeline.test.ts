@@ -51,7 +51,7 @@ describe('overlapping animation-tag timeline', () => {
     expect(markup).toContain('class="is-active contains-active-frame"');
     expect((markup.match(/tabindex="0"/gu) ?? [])).toHaveLength(1);
     expect((markup.match(/tabindex="-1"/gu) ?? [])).toHaveLength(2);
-    expect((markup.match(/aria-keyshortcuts="F2"/gu) ?? [])).toHaveLength(3);
+    expect((markup.match(/aria-keyshortcuts="ArrowLeft ArrowRight Home End PageUp PageDown F2"/gu) ?? [])).toHaveLength(3);
   });
 
   it('wraps bounded tag focus and keeps activation separate from navigation', () => {

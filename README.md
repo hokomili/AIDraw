@@ -1,5 +1,7 @@
 # AIDraw
 
+In the animation tag strip, Page Up/Down browse adjacent pages while preserving the selected preview range. Enter/Space activate the focused tag.
+
 In the sprite frame strip, Page Up/Down select a frame on the adjacent page, keeping its position where possible. Selection pauses preview; Left/Right and Home/End retain their existing frame navigation.
 
 On a focused tile-animation frame, Page Up/Down browses pages; Up/Down and Home/End browse the current page. Finish or reset edited frame values before changing pages.
