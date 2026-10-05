@@ -4061,6 +4061,24 @@ React layout commits and canvas ref/availability transitions are explicit contro
 
 Evidence: read-only availability scope, one preserved observer preparation failure and corrected actual lifecycle routes, parent/proposal observations, frozen inputs/parents, two exact Canvas pairs, unchanged fixture assertion AST/byte audit, genuine parent/fresh final cases, types/lint, pre-documentation membership and the complete pre-staging receipt in the ignored autonomous directory. This ordinary local checkpoint continues for scheduled manager review.
 
+## Canvas keyboard connected source
+
+### Canvas keyboard connected source behavior
+
+Pixel and Illustration canvas keyboard callbacks now refuse a currentTarget whose native isConnected flag is explicitly false. Illustration also requires event target/currentTarget identity, matching the existing Pixel boundary. Refusal precedes gesture cancellation, selection nudging or frame navigation, path clearing and text-opening attempts. Native HTMLElement connectivity is boolean; unchanged source-test facades without this field retain their baseline acceptance. Connected routes, handled/composition/modifier rules, mounted/document/frame/selection/editor admission and all other runtime bytes stay unchanged.
+
+### Canvas keyboard connected source evidence
+
+Actual parent and proposed keyboard callbacks each execute 128 separate source observations over sprite, map, atlas and Illustration. Twelve admission outcomes change: ten disconnected cancellation/nudge/frame/path/text routes and two Illustration child-target routes. All 116 other controls remain exact; the proposal retains 27 action attempts and 101 refusals. All controlled documents remain unchanged. Actual Pixel frame-action scope/choice guards, keyboard callbacks and the selection-nudge offset parser execute with real Zustand snapshot state. Connectivity and keyboard events, cancellation, selection/frame/path setters and text eligibility/opening are controlled. These observations measure action attempts and event handling, add no test cases and do not execute canonical editing.
+
+The genuine parent and fresh final each pass 370 existing source cases: keyboard event ownership 342 and pixel selection nudging 28, including two coupled canonical selection-move/Undo controls for sprite and map. Literal identities/order remain exact. Root TypeScript and warning-free scoped lint pass; one distinct documentation case brings the checkpoint to 371. No repository test fixture or case is added. All 2973 original assertion ASTs and complete bytes across 65 existing fixtures remain exact, including the prior 63 fixtures and all their 2794 assertions. The two additional prior keyboard fixtures and offset parser already belong to the committed input contract. The audit binds 133 frozen inputs, 73 exact parents, two runtime roots and two exact Canvas pairs. Membership is derived before documentation from 507 to 507 with no added input or private file. No preparation, qualification, fixture, runtime, oracle or check repair is required. Prior wheel, pan and other source evidence remains retained and is not claimed as freshly run here.
+
+### Canvas keyboard connected source limits
+
+Connectivity and target identity are controlled callback inputs. Cancellation, selection/frame/path setters and text eligibility/opening remain controlled in the separate observer; the two canonical selection-move/Undo cases are source-level unit handoffs. Full App, mounted/native React, physical keyboard/input-method delivery, focus/capture lifecycle, visuals/assistive, live canonical-engine history, durable persistence, package, CU and release acceptance remain deferred. This narrow guard adds only known-disconnected source refusal and Illustration target identity; existing owner/document/editor guards and unknown-field source-test facades retain their behavior. UX-01 remains Working and UX-08 remains Partial. October 2 continuation, sole-writer ownership, twelve-hour manager oversight, immutable P1, the single development slot, protected evidence and external-action boundaries continue.
+
+Evidence: read-only keyboard source scope and actual callback routes, parent/proposal observations, frozen inputs/parents, two exact Canvas pairs, unchanged fixture assertion AST/byte audit, genuine parent/fresh final cases, types/lint, pre-documentation membership and the complete pre-staging receipt in the ignored autonomous directory. This ordinary local checkpoint continues for scheduled manager review.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

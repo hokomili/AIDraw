@@ -3120,7 +3120,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   useCanvasWheel(canvasRef, onWheel, canvasAvailable);
 
   const onCanvasKeyDown = (event: ReactKeyboardEvent<HTMLCanvasElement>) => {
-    if (!mountedRef.current || !frameActions.isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.target !== event.currentTarget) return;
+    if (!mountedRef.current || !frameActions.isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.currentTarget?.isConnected === false || event.target !== event.currentTarget) return;
     if (event.key === 'Escape' && (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)) return;
     if ((event.key === 'PageUp' || event.key === 'PageDown') && hasTimeline && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
       const current = currentTimelineSprite();
