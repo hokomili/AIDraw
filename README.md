@@ -1,5 +1,7 @@
 # AIDraw
 
+Place one exact Current tile from typed coordinates while using Map Pencil.
+
 Draw map line, rectangle and ellipse outlines from typed logical tile endpoints.
 
 Repeated lasso vertices preview the same polygon used for grid selection.
