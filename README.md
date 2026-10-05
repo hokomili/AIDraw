@@ -1,5 +1,7 @@
 # AIDraw
 
+Draw sprite lines, rectangle outlines and ellipses from typed start/end pixel coordinates, with a preview before applying.
+
 Place the exact Current tile from a typed logical X, Y map anchor, including transformed sparse image-collection tiles.
 
 Paint or erase one sprite brush footprint from a typed X, Y center, with a captured-color preview before applying.

@@ -189,7 +189,7 @@ interface TileStampPlacementOpening {
   layerId: string; layerRevision: number; choiceIntent: number; ownsAction(): boolean; retired: boolean; pending: boolean;
 }
 interface BrushPlacementOpening {
-  id: string; action: PixelSelectionAction; stencil: PixelPoint[]; diameter: number; tool: 'pencil' | 'eraser'; paletteIndex: number;
+  id: string; action: PixelSelectionAction; stencil: PixelPoint[]; diameter: number; tool: 'pencil' | 'eraser' | 'line' | 'rectangle' | 'ellipse'; paletteIndex: number;
   size: { width: number; height: number }; colors: string[]; wrap: boolean; symmetry: ReturnType<typeof effectiveSpriteSymmetry>;
   configurationEpoch: number; ownsAction(): boolean; retired: boolean; pending: boolean; unsubscribe?: () => void;
 }
@@ -297,6 +297,12 @@ function rectangleOutline(start: PixelPoint, end: PixelPoint): PixelPoint[] {
     ...bresenham(start.x, start.y, end.x, start.y), ...bresenham(end.x, start.y, end.x, end.y),
     ...bresenham(end.x, end.y, start.x, end.y), ...bresenham(start.x, end.y, start.x, start.y),
   ];
+}
+
+function parsePixelShapeCoordinates(value: string): { start: PixelPoint; end: PixelPoint } | undefined {
+  const pairs = value.split(';'); if (pairs.length !== 2) return undefined;
+  const start = parsePixelStampAnchor(pairs[0]), end = parsePixelStampAnchor(pairs[1]);
+  return start && end ? { start, end } : undefined;
 }
 
 function frameChanges(tool: string, start: PixelPoint, end: PixelPoint): PixelPoint[] {
@@ -1466,15 +1472,16 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const openBrushPlacement = (event: ReactMouseEvent<HTMLButtonElement>) => {
     const source = event.currentTarget;
     if (event.defaultPrevented || !source.isConnected || brushPlacementSourceRef.current?.source !== source || brushPlacementSourceRef.current?.lease !== brushPlacementSourceLease
-      || !mountedRef.current || !sprite || (tool !== 'pencil' && tool !== 'eraser') || !isCurrentFrameSource() || frameEditRef.current?.owner === frameActions
+      || !mountedRef.current || !sprite || (tool !== 'pencil' && tool !== 'eraser' && tool !== 'line' && tool !== 'rectangle' && tool !== 'ellipse') || !isCurrentFrameSource() || frameEditRef.current?.owner === frameActions
       || brushPlacementOpeningRef.current || stampPlacementOpeningRef.current || tileStampPlacementOpeningRef.current) return;
     const context = { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: sprite.id, frameId: activeFrameId, entityId: selectedEntityId, tool };
     if (!activeFrameId || readFrameId() !== activeFrameId || !pixelGestureContextMatches(context, readGestureContext()) || !editableSpriteLayer(sprite, selectedEntityId)) return;
-    const diameter = Math.max(1, Math.round(brushSize)); const state = useEditorStore.getState();
+    const shape = tool === 'line' || tool === 'rectangle' || tool === 'ellipse';
+    const diameter = shape ? 1 : Math.max(1, Math.round(brushSize)); const state = useEditorStore.getState();
     const axes = effectiveSpriteSymmetry(state.symmetryPreferences, { documentId: document.id, spriteId: sprite.id, width: sprite.width, height: sprite.height });
-    if (Math.max(1, Math.round(state.brushSize)) !== diameter || wrapEditing !== wrapEditingRef.current
+    if ((!shape && Math.max(1, Math.round(state.brushSize)) !== diameter) || wrapEditing !== wrapEditingRef.current
       || axes.mode !== symmetry.mode || axes.horizontalAxis !== symmetry.horizontalAxis || axes.verticalAxis !== symmetry.verticalAxis
-      || (tool === 'pencil' && paletteSelectionIndex(state.pixelIndex, document.palette.length) !== pixelIndex)) return;
+      || (tool !== 'eraser' && paletteSelectionIndex(state.pixelIndex, document.palette.length) !== pixelIndex)) return;
     let stencil: PixelPoint[];
     try { assertPixelPreviewWork(diameter * diameter); stencil = brushPoints({ x: 0, y: 0 }, diameter); }
     catch { notify('The brush footprint is unavailable. Choose a smaller valid brush size.', 'warning'); return; }
@@ -1484,16 +1491,26 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       symmetry: { ...symmetry }, configurationEpoch: stampPlacementConfigurationEpochRef.current, ownsAction: frameActions.captureCurrentAction(), retired: false, pending: false };
     opening.unsubscribe = useEditorStore.subscribe(state => {
       const axes = effectiveSpriteSymmetry(state.symmetryPreferences, { documentId: action.context.documentId, spriteId: action.context.assetId, ...opening.size });
-      if (Math.max(1, Math.round(state.brushSize)) !== opening.diameter || axes.mode !== opening.symmetry.mode || axes.horizontalAxis !== opening.symmetry.horizontalAxis || axes.verticalAxis !== opening.symmetry.verticalAxis
-        || (opening.tool === 'pencil' && paletteSelectionIndex(state.pixelIndex, document.palette.length) !== opening.paletteIndex)) opening.retired = true;
+      if (((opening.tool === 'pencil' || opening.tool === 'eraser') && Math.max(1, Math.round(state.brushSize)) !== opening.diameter) || axes.mode !== opening.symmetry.mode || axes.horizontalAxis !== opening.symmetry.horizontalAxis || axes.verticalAxis !== opening.symmetry.verticalAxis
+        || (opening.tool !== 'eraser' && paletteSelectionIndex(state.pixelIndex, document.palette.length) !== opening.paletteIndex)) opening.retired = true;
     });
     setBrushPlacementOpen(opening);
   };
   const brushPlacementCells = (opening: BrushPlacementOpening, value: string) => {
-    const anchor = parsePixelStampAnchor(value); if (!anchor) throw new Error('Enter whole X, Y pixel coordinates between -16777216 and 16777216.');
     const copies = opening.symmetry.mode === 'both' ? 4 : opening.symmetry.mode === 'none' ? 1 : 2;
-    assertPixelPreviewWork(opening.stencil.length * copies);
-    const reflected = expandSpriteSymmetry(opening.stencil.map(offset => ({ x: anchor.x + offset.x, y: anchor.y + offset.y })), opening.symmetry);
+    let authored: PixelPoint[];
+    if (opening.tool === 'line' || opening.tool === 'rectangle' || opening.tool === 'ellipse') {
+      const coordinates = parsePixelShapeCoordinates(value); if (!coordinates) throw new Error('Enter start X, Y; end X, Y as whole coordinates between -16777216 and 16777216.');
+      const { start, end } = coordinates; const lineLength = pixelPreviewLineLength(start, end);
+      const shapeCells = opening.tool === 'line' ? lineLength : 2 * (Math.abs(end.x - start.x) + Math.abs(end.y - start.y) + 2);
+      assertPixelPreviewWork(shapeCells * copies);
+      authored = frameChanges(opening.tool, start, end);
+    } else {
+      const anchor = parsePixelStampAnchor(value); if (!anchor) throw new Error('Enter whole X, Y pixel coordinates between -16777216 and 16777216.');
+      assertPixelPreviewWork(opening.stencil.length * copies);
+      authored = opening.stencil.map(offset => ({ x: anchor.x + offset.x, y: anchor.y + offset.y }));
+    }
+    const reflected = expandSpriteSymmetry(authored, opening.symmetry);
     const points = opening.wrap ? wrapPixelPoints(reflected, opening.size.width, opening.size.height) : reflected.filter(point => point.x >= 0 && point.y >= 0 && point.x < opening.size.width && point.y < opening.size.height);
     return uniqueChanges(points, opening.paletteIndex);
   };
@@ -1505,9 +1522,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const previewBrushPlacement = (opening: BrushPlacementOpening, value: string) => {
     let cells: ReturnType<typeof brushPlacementCells>;
     try { cells = brushPlacementCells(opening, value); }
-    catch { return <span>Enter an X, Y center to preview the brush footprint.</span>; }
-    const bounds = pixelSelectionBounds(cells); const anchor = parsePixelStampAnchor(value)!;
-    return <><strong>{opening.tool === 'eraser' ? 'Eraser' : 'Pencil'} footprint</strong><span>{opening.diameter}px brush · center {anchor.x}, {anchor.y} · {cells.length} addressed cells{opening.wrap ? ' · Wrap edit' : ''}</span>
+    catch { return <span>{['line', 'rectangle', 'ellipse'].includes(opening.tool) ? 'Enter start X, Y; end X, Y to preview the outline.' : 'Enter an X, Y center to preview the brush footprint.'}</span>; }
+    const shape = ['line', 'rectangle', 'ellipse'].includes(opening.tool); const bounds = pixelSelectionBounds(cells);
+    const coordinates = shape ? parsePixelShapeCoordinates(value)! : undefined; const anchor = coordinates?.start ?? parsePixelStampAnchor(value)!;
+    return <><strong>{shape ? opening.tool : opening.tool === 'eraser' ? 'Eraser' : 'Pencil'} footprint</strong><span>{shape ? `1px outline · from ${anchor.x}, ${anchor.y} to ${coordinates!.end.x}, ${coordinates!.end.y}` : `${opening.diameter}px brush · center ${anchor.x}, ${anchor.y}`} · {cells.length} addressed cells{opening.wrap ? ' · Wrap edit' : ''}</span>
       {bounds && cells.length <= 20_000 && <svg role="img" aria-label="Brush placement preview" viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} width="240" height="160" style={{ imageRendering: 'pixelated' }}>{cells.map(cell => <rect key={`${cell.x},${cell.y}`} x={cell.x} y={cell.y} width="1" height="1" fill={cell.index === 0 ? '#ffffff80' : opening.colors[cell.index] ?? '#ff00ff'} />)}</svg>}
       <small>{cells.length > 20_000 ? 'Large footprint: cell count shown. ' : ''}{opening.paletteIndex === 0 ? 'Index zero erases existing pixels.' : `Palette index ${opening.paletteIndex}`}</small></>;
   };
@@ -1523,7 +1541,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       lock = await window.aidraw.acquireHumanLock({ documentId: opening.action.context.documentId, region: { kind: 'pixel', assetId: opening.action.context.assetId, ...bounds } });
       if (!brushPlacementCurrent(opening)) throw new Error('The brush, target or placement settings changed. Reopen the coordinate action.');
       if (!lock.acquired) throw new Error(lock.reason ?? 'The addressed pixels are busy. The brush was not applied.');
-      const committed = await applySelectionAction(opening.action, opening.tool === 'eraser' ? 'Erase at coordinates' : 'Paint at coordinates', [{ kind: 'pixel.cel.set', spriteId: opening.action.context.assetId, celId: cel.id, changes: cells, expectedRevision: cel.revision }]);
+      const committed = await applySelectionAction(opening.action, opening.tool === 'eraser' ? 'Erase at coordinates' : ['line', 'rectangle', 'ellipse'].includes(opening.tool) ? `Draw ${opening.tool} at coordinates` : 'Paint at coordinates', [{ kind: 'pixel.cel.set', spriteId: opening.action.context.assetId, celId: cel.id, changes: cells, expectedRevision: cel.revision }]);
       if (committed && brushPlacementCurrent(opening, true)) closeBrushPlacement(opening);
       else if (brushPlacementCurrent(opening)) throw new Error('The brush was not applied. Check the canvas before trying again.');
     } finally {
@@ -3027,7 +3045,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       <div className="pixel-floating-controls">
         <button className={fontLibraryOpen ? 'is-active' : ''} aria-expanded={Boolean(fontLibraryOpen)} onClick={() => { setFontLibraryOpen(createId('font-dialog')); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setBitmapTextPoint(undefined); }} title="Manage document-owned bitmap fonts and mapped glyphs"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Fonts</button>
         {sprite && <button ref={bindBitmapTextButton} type="button" aria-label="Add bitmap text" aria-expanded={Boolean(bitmapTextPoint)} aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || undefined} onClick={openBitmapText} title="Place bitmap text at exact pixel coordinates"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Add bitmap text</button>}
-        {sprite && (tool === 'pencil' || tool === 'eraser') && <button ref={bindBrushPlacementSource} type="button" aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || Boolean(brushPlacementOpen) || undefined} onClick={openBrushPlacement} title="Preview one brush footprint at a typed X, Y pixel center">{tool === 'eraser' ? 'Erase at coordinates' : 'Paint at coordinates'}</button>}
+        {sprite && (tool === 'pencil' || tool === 'eraser' || tool === 'line' || tool === 'rectangle' || tool === 'ellipse') && <button ref={bindBrushPlacementSource} type="button" aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || Boolean(brushPlacementOpen) || undefined} onClick={openBrushPlacement} title="Preview a captured footprint from typed pixel coordinates">{tool === 'eraser' ? 'Erase at coordinates' : ['line', 'rectangle', 'ellipse'].includes(tool) ? `Draw ${tool} at coordinates` : 'Paint at coordinates'}</button>}
         {hasTimeline && <button className={onionSkin ? 'is-active' : ''} aria-pressed={onionSkin} onClick={toggleOnionSkin} title="Onion skin"><Eye size={14} /> Onion</button>}
         {hasTimeline && <button ref={onionSettingsToggleRef} className={onionSettingsOpen ? 'is-active' : ''} aria-expanded={onionSettingsOpen} aria-controls="onion-skin-settings" onClick={() => { setOnionSettingsOpen((open) => !open); setExposureGridOpen(false); }} title="Configure bounded onion skin frames, tint, and opacity"><SlidersHorizontal size={13} /> Onion setup</button>}
         {sprite && <button className={wrapEditing ? 'is-active' : ''} aria-pressed={wrapEditing} onClick={() => setWrapEditing((value) => !value)} title="Preview and edit through repeated copies across opposite sprite edges"><Repeat2 size={14} /> Wrap edit</button>}
@@ -3223,12 +3241,12 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       {bitmapTextPoint && sprite && <BitmapTextDialog fonts={document.bitmapFonts} selectedFontId={selectedBitmapFontId} origin={bitmapTextPoint} spriteSize={{ width: sprite.width, height: sprite.height }} paletteIndex={pixelIndex} wrap={wrapEditing} onSelectedFontChange={setBitmapFontId} onManageFonts={() => { setBitmapTextPoint(undefined); setFontLibraryOpen(createId('font-dialog')); }} onSubmit={addBitmapText} onFontsReplace={(fonts) => apply('Replace bitmap font library', [{ kind: 'pixel.bitmap-fonts.replace', fonts }])} onClose={() => setBitmapTextPoint(undefined)} />}
       {brushPlacementOpen && <EntryDialog
         key={brushPlacementOpen.id}
-        title={brushPlacementOpen.tool === 'eraser' ? 'Erase at coordinates' : 'Paint at coordinates'}
-        description="Preview one footprint on the captured frame and layer. Brush diameter, palette, Wrap and symmetry stay fixed until you reopen."
-        label="Center (X, Y)"
-        initialValue="0, 0"
-        submitLabel={brushPlacementOpen.tool === 'eraser' ? 'Erase pixels' : 'Paint pixels'}
-        maxLength={48}
+        title={brushPlacementOpen.tool === 'eraser' ? 'Erase at coordinates' : ['line', 'rectangle', 'ellipse'].includes(brushPlacementOpen.tool) ? `Draw ${brushPlacementOpen.tool} at coordinates` : 'Paint at coordinates'}
+        description={['line', 'rectangle', 'ellipse'].includes(brushPlacementOpen.tool) ? 'Preview the one-pixel outline on the captured frame and layer. Palette, Wrap and symmetry stay fixed until you reopen.' : 'Preview one footprint on the captured frame and layer. Brush diameter, palette, Wrap and symmetry stay fixed until you reopen.'}
+        label={['line', 'rectangle', 'ellipse'].includes(brushPlacementOpen.tool) ? 'Start X, Y; end X, Y' : 'Center (X, Y)'}
+        initialValue={['line', 'rectangle', 'ellipse'].includes(brushPlacementOpen.tool) ? '0, 0; 0, 0' : '0, 0'}
+        submitLabel={brushPlacementOpen.tool === 'eraser' ? 'Erase pixels' : ['line', 'rectangle', 'ellipse'].includes(brushPlacementOpen.tool) ? 'Draw outline' : 'Paint pixels'}
+        maxLength={['line', 'rectangle', 'ellipse'].includes(brushPlacementOpen.tool) ? 96 : 48}
         returnFocusRef={brushPlacementButtonRef}
         validate={(value) => brushPlacementError(brushPlacementOpen, value)}
         preview={(value) => previewBrushPlacement(brushPlacementOpen, value)}
