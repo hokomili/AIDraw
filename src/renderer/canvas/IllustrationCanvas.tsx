@@ -1054,7 +1054,16 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         className={`drawing-canvas tool-${tool}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
-        onPointerUp={(event) => { pointerFinishRef.current = Promise.all([pointerFinishRef.current, finishGesture(event)]).then(() => undefined); }}
+        onPointerUp={(event) => {
+          pointerFinishRef.current = Promise.allSettled([pointerFinishRef.current, finishGesture(event)]).then(([, completion]) => {
+            if (completion.status !== 'rejected' || !mountedRef.current) return;
+            const current = useEditorStore.getState();
+            const currentDocument = current.snapshot?.activeDocument;
+            if (currentDocument?.kind === 'illustration' && currentDocument.id === document.id) {
+              current.notify('Could not confirm the drawing action. Check the canvas before trying again.', 'warning');
+            }
+          });
+        }}
         onDoubleClick={(event) => void onDoubleClick(event)}
         onPointerCancel={() => void cancelGesture()}
         onKeyDown={onCanvasKeyDown}

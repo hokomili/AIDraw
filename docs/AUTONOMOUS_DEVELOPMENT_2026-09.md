@@ -4249,6 +4249,24 @@ The observer executes actual finish/move callbacks with controlled object/gestur
 
 Evidence: unchanged parent/fresh final source cases, actual completion/move failure and release observations, byte-exact fixtures and assertion census, frozen parents/inputs, two exact source pairs, types/lint, derived membership and the complete pre-staging receipt in the ignored autonomous directory. This routine checkpoint remains available for scheduled manager review.
 
+## Illustration pointer completion recovery
+
+### Illustration pointer completion recovery behavior
+
+Illustration pointer-up completion now waits for both its preceding chain and current finish to settle. A rejected completion cannot poison later node conversion or let the retained wait retire while another completion is pending. Each pointer event invokes finish exactly once; no action is replayed. A current completion failure reports the existing drawing-action warning only while mounted in the matching Illustration document. An inherited previous failure does not duplicate feedback. Source ownership, canonical apply/revision and gesture cleanup contracts remain unchanged.
+
+### Illustration pointer completion recovery evidence
+
+Actual parent and proposed canvas onPointerUp and double-click node callbacks execute 14 separate source observations with real Zustand current tool/document state. Eleven outcomes change; all three successful/pending controls remain exact. Current, previous and repeated failure models recover the retained chain; partial failure leaves it pending until all other completions settle. Feedback occurs once per current failed pointer action, while unmount, missing/different documents and wrong kinds skip it. After the controller restores current ownership, each explicit later node request acquires one lock, applies one revision-checked conversion and releases that lock. Original document bytes and finish invocation counts remain exact. Finish promises, events, mount, geometry/node builders, notification and apply/lock replies are controlled; the actual finish body and canonical edits do not execute in this observer.
+
+The unchanged parent and fresh final each pass the same seven existing double-click/node-completion source cases, with literal identities/order exact. Parent/final TypeScript and scoped warning-free Canvas lint pass; one distinct documentation case brings the final checkpoint to eight. All 67 existing fixture bytes and 3086 original assertion ASTs remain exact. The audit binds 137 immutable inputs, 74 exact parents and one runtime source pair. Membership is derived before documentation from 509 to 509. No fixture setup, repository file, private runtime or test case is added. No preparation failure or post-freeze fixture, runtime, oracle, check or receipt correction occurs. Earlier fixture/helper failures, gesture cleanup and canonical text/Undo evidence retain their original identities and counts.
+
+### Illustration pointer completion recovery limits
+
+The observer executes actual pointer-up and double-click node callbacks with controlled finish promises, input/mount, geometry/node builders, feedback and service replies. Existing seven source cases retain their native matrix/path helpers and explicit backend/UI stubs. Full App, mounted/native React, physical pointer/double-click, backend failure timing, canonical history/persistence, package/vendor/CU and release acceptance remain deferred. The controller restores current document/mount before the explicit later node request; that restoration is modeled rather than a native lifecycle acceptance. Current kind/id and mount govern failure feedback; source ownership, error diagnosis and other gesture contracts keep their existing scope. UX-01 remains Working and UX-08 remains Partial. Verified October 2 continuation, sole writer, twelve-hour oversight, immutable P1, one development slot, protected evidence and external-action boundaries continue.
+
+Evidence: unchanged parent/fresh final source cases, actual pointer-up settlement and node continuation observations, byte-exact fixtures and assertion census, frozen parents/inputs, one exact source pair, types/lint, derived membership and the complete pre-staging receipt in the ignored autonomous directory. This routine checkpoint remains available for scheduled manager review.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

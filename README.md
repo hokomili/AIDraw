@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration pointer completion recovers from failure before later node conversion.
+
 Illustration gradient and image-crop gestures attempt owned-lock release even when completion fails.
 
 Illustration double-click actions keep their current canvas, document and tool through asynchronous completion.
