@@ -1,5 +1,7 @@
 # AIDraw
 
+Select logical map rectangles from typed inclusive endpoints, including bounded negative selections on infinite maps.
+
 Select a pixel rectangle from typed inclusive endpoints, with clipped bounds previewed before confirming.
 
 Sample a visible pixel from typed coordinates and choose its palette index, with a preview before confirming.

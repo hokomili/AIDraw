@@ -73,6 +73,7 @@ import {
   wrapPixelPoints,
   type CanvasOperation,
   type MapObject,
+  type PixelTilemap,
   type AnimationTag,
   type BitmapGlyphCapture,
   type PixelIndexRun,
@@ -194,7 +195,7 @@ interface BrushPlacementOpening {
   configurationEpoch: number; ownsAction(): boolean; retired: boolean; pending: boolean; unsubscribe?: () => void;
 }
 interface RectangleSelectionOpening {
-  id: string; action: PixelSelectionAction; size: { width: number; height: number }; ownsAction(): boolean; retired: boolean; pending: boolean;
+  id: string; action: PixelSelectionAction; size: { width: number; height: number }; kind: 'pixel' | 'tile'; infinite?: boolean; layerId?: string; layerRevision?: number; ownsAction(): boolean; retired: boolean; pending: boolean;
   cached?: { value: string; points: PixelPoint[] };
 }
 interface PixelSampleOpening {
@@ -1500,9 +1501,15 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       if (lock?.lockId) await window.aidraw.releaseHumanLock(lock.lockId);
     }
   };
-  const rectangleSelectionCurrent = (opening: RectangleSelectionOpening, selectedPoints?: PixelPoint[]) => mountedRef.current && rectangleSelectionOpeningRef.current === opening && !opening.retired && opening.ownsAction()
-    && frameEditRef.current?.owner !== frameActions && readFrameId() === opening.action.context.frameId
-    && selectionActionCurrent(selectedPoints ? { ...opening.action, selection: selectedPoints } : opening.action);
+  const rectangleSelectionMapLayer = (map: PixelTilemap, layerId: string | undefined) => composedVisibleTilemapLayers(map).find(entry => entry.layer.id === layerId && entry.layer.type === 'tile')?.layer;
+  const rectangleSelectionCurrent = (opening: RectangleSelectionOpening, selectedPoints?: PixelPoint[]) => {
+    if (!mountedRef.current || rectangleSelectionOpeningRef.current !== opening || opening.retired || !opening.ownsAction() || frameEditRef.current?.owner === frameActions
+      || readFrameId() !== opening.action.context.frameId || !selectionActionCurrent(selectedPoints ? { ...opening.action, selection: selectedPoints } : opening.action)) return false;
+    if (opening.kind === 'pixel') return true;
+    const current = useEditorStore.getState().snapshot?.activeDocument; const map = current?.kind === 'pixel' ? current.pixelAssets[current.activeAssetId] : undefined;
+    const layer = map?.type === 'tilemap' && map.id === opening.action.context.assetId ? rectangleSelectionMapLayer(map, opening.layerId) : undefined;
+    return Boolean(layer && layer.revision === opening.layerRevision);
+  };
   const closeRectangleSelection = (opening: RectangleSelectionOpening) => {
     if (rectangleSelectionOpeningRef.current !== opening) return;
     opening.retired = true; setRectangleSelectionOpen(undefined);
@@ -1510,18 +1517,27 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const openRectangleSelection = (event: ReactMouseEvent<HTMLButtonElement>) => {
     const source = event.currentTarget;
     if (event.defaultPrevented || !source.isConnected || rectangleSelectionSourceRef.current?.source !== source || rectangleSelectionSourceRef.current?.lease !== rectangleSelectionSourceLease
-      || !mountedRef.current || !sprite || tool !== 'select' || !activeFrameId || !isCurrentFrameSource() || frameEditRef.current?.owner === frameActions
+      || !mountedRef.current || (!sprite && !tilemap) || tool !== 'select' || (sprite && (!activeFrameId || !isCurrentFrameSource())) || (!sprite && !frameActions.isCurrent()) || frameEditRef.current?.owner === frameActions
       || rectangleSelectionOpeningRef.current || pixelSampleOpeningRef.current || regionPlacementOpeningRef.current || brushPlacementOpeningRef.current || stampPlacementOpeningRef.current || tileStampPlacementOpeningRef.current || currentTilePlacementOpeningRef.current) return;
-    const context = { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: sprite.id, frameId: activeFrameId, entityId: selectedEntityId, tool };
+    const target = sprite ?? tilemap!;
+    const context = { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: target.id, frameId: sprite ? activeFrameId : undefined, entityId: selectedEntityId, tool };
     if (!pixelGestureContextMatches(context, readGestureContext())) return;
+    let layer: ReturnType<typeof rectangleSelectionMapLayer>;
+    if (!sprite) {
+      const current = useEditorStore.getState().snapshot?.activeDocument;
+      if (current?.kind !== 'pixel' || current.pixelAssets[current.activeAssetId] !== tilemap) return;
+      layer = rectangleSelectionMapLayer(tilemap!, selectedEntityId);
+      if (!layer) { notify('Select a visible tile layer before selecting grid cells at coordinates.', 'warning'); return; }
+    }
     const action = beginSelectionAction();
-    setRectangleSelectionOpen({ id: createId('rectangle-selection'), action, size: { width: sprite.width, height: sprite.height }, ownsAction: frameActions.captureCurrentAction(), retired: false, pending: false });
+    setRectangleSelectionOpen({ id: createId('rectangle-selection'), action, size: { width: target.width, height: target.height }, kind: sprite ? 'pixel' : 'tile',
+      infinite: !sprite && tilemap!.infinite, layerId: layer?.id, layerRevision: layer?.revision, ownsAction: frameActions.captureCurrentAction(), retired: false, pending: false });
   };
   const rectangleSelectionPoints = (opening: RectangleSelectionOpening, value: string) => {
     if (opening.cached?.value === value) return opening.cached.points;
     const coordinates = parsePixelShapeCoordinates(value); if (!coordinates) throw new Error('Enter start X, Y; end X, Y as whole coordinates between -16777216 and 16777216.');
-    const points = rasterizeGridRectangle(coordinates.start, coordinates.end, opening.size);
-    if (!points.length) throw new Error('The rectangle falls outside the sprite. Change the endpoints.');
+    const points = rasterizeGridRectangle(coordinates.start, coordinates.end, opening.infinite ? undefined : opening.size);
+    if (!points.length) throw new Error(opening.kind === 'tile' ? 'The rectangle falls outside the finite map. Change the endpoints.' : 'The rectangle falls outside the sprite. Change the endpoints.');
     opening.cached = { value, points }; return points;
   };
   const rectangleSelectionError = (opening: RectangleSelectionOpening, value: string): string | undefined => {
@@ -1532,7 +1548,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const previewRectangleSelection = (opening: RectangleSelectionOpening, value: string) => {
     try {
       const points = rectangleSelectionPoints(opening, value), bounds = pixelSelectionBounds(points)!;
-      return <><span>{points.length} selected pixels · clipped bounds {bounds.x}, {bounds.y}, {bounds.width} × {bounds.height}</span><svg role="img" aria-label="Rectangle selection bounds preview" viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} width="240" height="160"><rect x={bounds.x} y={bounds.y} width={bounds.width} height={bounds.height} fill="#55aaff50" stroke="#55aaff" strokeWidth="0.05" /></svg><small>This replaces the grid selection. Pixel contents stay unchanged.</small></>;
+      return <><span>{points.length} selected {opening.kind === 'tile' ? 'tiles' : 'pixels'} · {opening.infinite ? 'logical' : 'clipped'} bounds {bounds.x}, {bounds.y}, {bounds.width} × {bounds.height}</span><svg role="img" aria-label="Rectangle selection bounds preview" viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} width="240" height="160"><rect x={bounds.x} y={bounds.y} width={bounds.width} height={bounds.height} fill="#55aaff50" stroke="#55aaff" strokeWidth="0.05" /></svg><small>This replaces the grid selection. Canvas contents stay unchanged.</small></>;
     } catch { return <span>Enter start X, Y; end X, Y to preview a clipped rectangle.</span>; }
   };
   const confirmRectangleSelection = async (opening: RectangleSelectionOpening, value: string) => {
@@ -3254,7 +3270,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         <button className={fontLibraryOpen ? 'is-active' : ''} aria-expanded={Boolean(fontLibraryOpen)} onClick={() => { setFontLibraryOpen(createId('font-dialog')); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setBitmapTextPoint(undefined); }} title="Manage document-owned bitmap fonts and mapped glyphs"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Fonts</button>
         {sprite && <button ref={bindBitmapTextButton} type="button" aria-label="Add bitmap text" aria-expanded={Boolean(bitmapTextPoint)} aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || undefined} onClick={openBitmapText} title="Place bitmap text at exact pixel coordinates"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Add bitmap text</button>}
         {sprite && (tool === 'pencil' || tool === 'eraser' || tool === 'line' || tool === 'rectangle' || tool === 'ellipse') && <button ref={bindBrushPlacementSource} type="button" aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || Boolean(brushPlacementOpen) || undefined} onClick={openBrushPlacement} title="Preview a captured footprint from typed pixel coordinates">{tool === 'eraser' ? 'Erase at coordinates' : ['line', 'rectangle', 'ellipse'].includes(tool) ? `Draw ${tool} at coordinates` : 'Paint at coordinates'}</button>}
-        {sprite && tool === 'select' && <button ref={bindRectangleSelectionSource} type="button" aria-disabled={frameEditPending || Boolean(rectangleSelectionOpen) || undefined} onClick={openRectangleSelection} title="Preview a clipped pixel rectangle from typed endpoints">Select rectangle at coordinates</button>}
+        {(sprite || tilemap) && tool === 'select' && <button ref={bindRectangleSelectionSource} type="button" aria-disabled={frameEditPending || Boolean(rectangleSelectionOpen) || (!sprite && !rectangleSelectionMapLayer(tilemap!, selectedEntityId)) || undefined} onClick={openRectangleSelection} title="Preview a bounded pixel or tile rectangle from typed endpoints">Select rectangle at coordinates</button>}
         {sprite && tool === 'eyedropper' && <button ref={bindPixelSampleSource} type="button" aria-disabled={frameEditPending || Boolean(pixelSampleOpen) || undefined} onClick={openPixelSample} title="Preview a palette index from one typed coordinate in the visible frame">Sample color at coordinates</button>}
         {sprite && (tool === 'fill' || tool === 'replace') && <button ref={bindRegionPlacementSource} type="button" aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || Boolean(regionPlacementOpen) || undefined} onClick={openRegionPlacement} title="Preview a captured region from a typed seed pixel">{tool === 'fill' ? 'Fill at coordinates' : 'Replace color at coordinates'}</button>}
         {tilemap && tool === 'eraser' && <button ref={bindCurrentTilePlacementSource} type="button" aria-disabled={!activeTileLayerEntry || Boolean(currentTilePlacementOpen) || undefined} onClick={openCurrentTilePlacement} title="Preview clearing one logical map tile from a typed X, Y coordinate">Erase tile at coordinates</button>}
@@ -3454,10 +3470,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       {rectangleSelectionOpen && <EntryDialog
         key={rectangleSelectionOpen.id}
         title="Select rectangle at coordinates"
-        description="Preview a finite pixel rectangle on the captured frame, then replace the grid selection. Endpoints are inclusive; brush, palette, Wrap and symmetry do not affect selection."
-        label="Start X, Y; end X, Y"
+        description={rectangleSelectionOpen.kind === 'tile' ? 'Preview a bounded logical-cell rectangle on the captured tile layer, then replace the grid selection. Endpoints are inclusive; orthogonal and isometric maps use the same cell coordinates, and infinite maps accept negative cells.' : 'Preview a finite pixel rectangle on the captured frame, then replace the grid selection. Endpoints are inclusive; brush, palette, Wrap and symmetry do not affect selection.'}
+        label={rectangleSelectionOpen.kind === 'tile' ? 'Start tile X, Y; end tile X, Y' : 'Start X, Y; end X, Y'}
         initialValue="0, 0; 0, 0"
-        submitLabel="Select pixels"
+        submitLabel={rectangleSelectionOpen.kind === 'tile' ? 'Select tiles' : 'Select pixels'}
         maxLength={96}
         returnFocusRef={rectangleSelectionButtonRef}
         validate={(value) => rectangleSelectionError(rectangleSelectionOpen, value)}
