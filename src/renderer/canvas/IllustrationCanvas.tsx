@@ -683,7 +683,8 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
 
   const onCanvasKeyDown = (event: ReactKeyboardEvent<HTMLCanvasElement>) => {
     if (event.defaultPrevented || event.nativeEvent.isComposing || event.target !== event.currentTarget || event.currentTarget?.isConnected === false) return;
-    const currentDocument = useEditorStore.getState().snapshot?.activeDocument;
+    const current = useEditorStore.getState();
+    const currentDocument = current.snapshot?.activeDocument;
     if (!mountedRef.current || currentDocument?.kind !== 'illustration' || currentDocument.id !== document.id) return;
     if (event.key === 'Escape' && (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)) return;
     if (event.key === 'Enter' && (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)) return;
@@ -693,9 +694,9 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       setPathPoints([]);
       return;
     }
-    if (event.key === 'Enter' && tool === 'select' && selectedIds.length === 1) {
-      const object = document.objects[selectedIds[0]];
-      if (illustrationTextObjectIsEditable(document, object)) {
+    if (event.key === 'Enter' && current.selectedTool === 'select' && current.selectedEntityIds.length === 1) {
+      const object = currentDocument.objects[current.selectedEntityIds[0]];
+      if (illustrationTextObjectIsEditable(currentDocument, object)) {
         event.preventDefault();
         beginTextEdit(object);
       }

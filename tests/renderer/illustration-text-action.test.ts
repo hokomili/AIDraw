@@ -142,6 +142,10 @@ describe('inline illustration text keyboard modifier ownership', () => {
 function canvasTextOpeningFixture() {
   const f = fixture(); f.current.current = undefined; f.context.textEdit = undefined;
   Object.assign(f.context, { pathPointsRef: { current: [] }, tool: 'select', selectedIds: [f.object.id], illustrationTextObjectIsEditable });
+  Object.defineProperties(f.state, {
+    selectedTool: { get: () => f.context.tool },
+    selectedEntityIds: { get: () => f.context.selectedIds },
+  });
   return { ...f, run: handler('onCanvasKeyDown', f.context) };
 }
 describe('canvas illustration text opening modifier ownership', () => {
