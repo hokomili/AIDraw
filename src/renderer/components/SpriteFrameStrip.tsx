@@ -1,12 +1,20 @@
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from 'react';
 import type { PixelDocument, PixelSprite } from '@aidraw/core';
 import { SpriteFrameThumbnail } from './SpriteFrameThumbnail';
+import { EntryDialog } from './EditorDialog';
 import { AnimationFrameTagMembership } from './AnimationTagTimeline';
 import { animationTagMembershipSummary, type AnimationTagFrameMembership } from '../animation-tag-timeline';
 import { animationFrameNavigationIndex } from '../frame-navigation';
 import { menuTypeahead, type MenuTypeaheadState } from '../popover-navigation';
 
 const MAX_VISIBLE_SPRITE_FRAMES = 64;
+
+interface FrameJumpRequest {
+  sequence: number;
+  spriteId: string;
+  frameIds: string[];
+  initialValue: string;
+}
 
 interface SpriteFrameStripProps {
   sprite: PixelSprite;
@@ -36,8 +44,16 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
   const selectedIndex = Math.max(0, sprite.frameIds.indexOf(selectedId ?? ''));
   const pageStart = Math.floor(selectedIndex / MAX_VISIBLE_SPRITE_FRAMES) * MAX_VISIBLE_SPRITE_FRAMES;
   const visibleFrameIds = sprite.frameIds.slice(pageStart, pageStart + MAX_VISIBLE_SPRITE_FRAMES);
+  const jumpButton = useRef<HTMLButtonElement | null>(null);
+  const frameJumpRequest = useRef<FrameJumpRequest | undefined>(undefined);
+  const frameJumpSequence = useRef(0);
+  const [frameJump, setFrameJump] = useState<FrameJumpRequest>();
+  const jumpLease = Symbol('frame jump render');
+  const currentJumpLease = useRef(jumpLease);
+  // Each committed render retires older jump callbacks, without resetting the draft.
+  useLayoutEffect(() => { currentJumpLease.current = jumpLease; }, [jumpLease]);
 
-  useLayoutEffect(() => { active.current = true; return () => { active.current = false; pendingFocus.current = undefined; }; }, []);
+  useLayoutEffect(() => { active.current = true; return () => { active.current = false; pendingFocus.current = undefined; frameJumpRequest.current = undefined; }; }, []);
   useLayoutEffect(() => { currentSprite.current = sprite; }, [sprite]);
 
   useLayoutEffect(() => {
@@ -64,6 +80,25 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
   const select = (id: string) => { if (isCurrent()) { search.current = { query: '', at: 0 }; pendingFocus.current = undefined; onSelect(id); } };
   const edit = (id: string) => { if (isCurrent()) { search.current = { query: '', at: 0 }; pendingFocus.current = undefined; onEditProperties(id); } };
   const selectPage = (id: string | undefined) => { if (id && isCurrent()) { setPagesUsed(true); select(id); } };
+
+  const openFrameJump = (event: MouseEvent<HTMLButtonElement>) => {
+    if (!isCurrent() || currentJumpLease.current !== jumpLease || event.defaultPrevented || !sprite.frameIds.length || frameJumpRequest.current) return;
+    const source = event.currentTarget;
+    if (!source.isConnected || source.ownerDocument !== document || jumpButton.current !== source) return;
+    const request = { sequence: ++frameJumpSequence.current, spriteId: sprite.id, frameIds: [...sprite.frameIds], initialValue: String(selectedIndex + 1) };
+    frameJumpRequest.current = request;
+    setPagesUsed(true); setFrameJump(request);
+  };
+  const closeFrameJump = (request: FrameJumpRequest) => {
+    if (!active.current || frameJumpRequest.current !== request) return;
+    frameJumpRequest.current = undefined; setFrameJump(undefined);
+  };
+  const validateFrameJump = (request: FrameJumpRequest, value: string) => {
+    if (!active.current || frameJumpRequest.current !== request || sprite.id !== request.spriteId || sprite.frameIds.length !== request.frameIds.length || sprite.frameIds.some((id, index) => id !== request.frameIds[index])) return 'The animation frame order changed. Close and reopen Go to frame.';
+    const number = Number(value.trim());
+    if (!/^\d+$/u.test(value.trim()) || !Number.isSafeInteger(number) || number < 1 || number > request.frameIds.length) return `Enter a whole frame number from 1 through ${request.frameIds.length}.`;
+    return undefined;
+  };
 
   const navigate = (event: KeyboardEvent<HTMLButtonElement>, id: string) => {
     if (!isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -111,9 +146,11 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
   return <div className="frame-strip-workspace" role="toolbar" aria-label="Animation frames" aria-describedby={helpId} onBlur={(event) => {
     if (!event.currentTarget.contains(event.relatedTarget)) search.current = { query: '', at: 0 };
   }}>
-    <span id={helpId} className="visually-hidden">Left and Right Arrow select a frame across pages. Home and End select the first or last frame in the animation. Page Up/Down select a frame on the adjacent page. Type a frame name to select a match, or repeat a letter to cycle matching names. F2 edits the focused frame name and duration. Selecting a frame pauses preview. Page controls select the first frame on the adjacent page.</span>
+    <span id={helpId} className="visually-hidden">{`Left and Right Arrow select a frame across pages. Home and End select the first or last frame in the animation. Page Up/Down select a frame on the adjacent page. Type a frame name to select a match, or repeat a letter to cycle matching names. F2 edits the focused frame name and duration. Selecting a frame pauses preview. Page controls select the first frame on the adjacent page.${sprite.frameIds.length > MAX_VISIBLE_SPRITE_FRAMES || pagesUsed ? ' Activate the frame count to go to a frame by number.' : ''}`}</span>
     {(sprite.frameIds.length > MAX_VISIBLE_SPRITE_FRAMES || pagesUsed) && <div className="frame-strip-pages" role="group" aria-label="Animation frame pages" onFocus={() => { if (isCurrent()) setPagesUsed(true); }}>
-      <small>Frames {visibleFrameIds.length ? pageStart + 1 : 0}–{pageStart + visibleFrameIds.length}<br />of {sprite.frameIds.length}</small>
+      <button ref={jumpButton} type="button" className="frame-jump-trigger" aria-label="Go to animation frame" title="Go to a frame by number" aria-haspopup="dialog" aria-expanded={Boolean(frameJump)} aria-disabled={!sprite.frameIds.length || undefined} onClick={openFrameJump}>
+<small>Frames {visibleFrameIds.length ? pageStart + 1 : 0}–{pageStart + visibleFrameIds.length}<br />of {sprite.frameIds.length}</small>
+      </button>
       <span><button type="button" aria-label="Previous animation frames" aria-disabled={pageStart === 0} onClick={() => { if (pageStart > 0) selectPage(sprite.frameIds[pageStart - MAX_VISIBLE_SPRITE_FRAMES]); }}>‹</button>
       <button type="button" aria-label="Next animation frames" aria-disabled={pageStart + MAX_VISIBLE_SPRITE_FRAMES >= sprite.frameIds.length} onClick={() => selectPage(sprite.frameIds[pageStart + MAX_VISIBLE_SPRITE_FRAMES])}>›</button></span>
     </div>}
@@ -144,5 +181,10 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
     })}
     <button key={JSON.stringify(['add'])} ref={addButtonRef} type="button" aria-label="Add frame" aria-disabled={editPending || undefined} aria-busy={editPending || undefined} className="add-frame" title={editPending ? 'Waiting for frame edit' : 'Add frame after active (Alt: linked cel)'} onClick={(event) => { if (isCurrent() && !editPending) { pendingFocus.current = undefined; onAdd(event.altKey, event.currentTarget); } }}>+</button>
     </div>
+    {frameJump && <EntryDialog key={frameJump.sequence} title="Go to frame" description={`Choose a frame from 1 through ${frameJump.frameIds.length}. Go pauses preview.`} label="Frame number" initialValue={frameJump.initialValue} submitLabel="Go" validate={(value) => validateFrameJump(frameJump, value)} returnFocusRef={jumpButton} onClose={() => closeFrameJump(frameJump)} onSubmit={(value) => {
+      if (!isCurrent() || currentJumpLease.current !== jumpLease || validateFrameJump(frameJump, value)) return;
+      select(frameJump.frameIds[Number(value.trim()) - 1]);
+      closeFrameJump(frameJump);
+    }} />}
   </div>;
 }

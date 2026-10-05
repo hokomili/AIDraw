@@ -577,6 +577,8 @@ html[data-native-titlebar="hidden-inset"] .brand { width: max(calc(118px + var(-
 .frame-strip-pages small { font-size: var(--ui-type-caption); color: var(--muted); line-height: 1.25; }
 .frame-strip-pages > span { display: flex; justify-content: center; gap: 4px; }
 .frame-strip-pages button { width: var(--ui-hit-primary); height: var(--ui-hit-primary); border-radius: 6px; background: var(--teal-soft); color: var(--teal); cursor: pointer; }
+.frame-strip-pages .frame-jump-trigger { width: auto; min-width: var(--ui-hit-primary); height: auto; min-height: var(--ui-hit-secondary); padding: 2px 6px; }
+.frame-jump-trigger > small { display: block; color: inherit; }
 .frame-strip-pages button[aria-disabled="true"] { opacity: .4; cursor: default; }
 .frame-strip { height: auto; min-height: 80px; }
 .frame-strip > button { width: max(62px, calc(5rem - 18px)); height: max(70px, calc(50px + 1.2em)); grid-template-rows: 44px max(18px, 1.2em); overflow: hidden; font-size: var(--ui-type-caption); }

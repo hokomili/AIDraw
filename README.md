@@ -1,5 +1,7 @@
 # AIDraw
 
+In long animations, activate the frame count to open Go to frame and select a frame by number. Go pauses preview; Cancel keeps the current selection.
+
 In the animation tag strip, Page Up/Down browse adjacent pages while preserving the selected preview range. Enter/Space activate the focused tag.
 
 In the sprite frame strip, Page Up/Down select a frame on the adjacent page, keeping its position where possible. Selection pauses preview; Left/Right and Home/End retain their existing frame navigation.
