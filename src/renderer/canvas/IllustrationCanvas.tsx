@@ -617,11 +617,13 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   const beginTextEdit = (object: TextObject) => {
     const currentDocument = useEditorStore.getState().snapshot?.activeDocument;
     if (!mountedRef.current || currentDocument?.kind !== 'illustration' || currentDocument.id !== document.id) return;
+    const currentObject = currentDocument.objects[object.id];
+    if (!illustrationTextObjectIsEditable(currentDocument, currentObject)) return;
     textEditClosingRef.current = false;
     setTextEditPending(false);
     setGesture(undefined);
-    setSelectedId(object.id);
-    setTextEdit({ id: createId('text-edit'), object: structuredClone(object), draft: object.text });
+    setSelectedId(currentObject.id);
+    setTextEdit({ id: createId('text-edit'), object: structuredClone(currentObject), draft: currentObject.text });
   };
 
   const cancelTextEdit = () => {

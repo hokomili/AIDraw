@@ -1,5 +1,7 @@
 # AIDraw
 
+Text editing opens from the latest visible, unlocked object in the active document.
+
 An inline text edit opens only while its Illustration document remains active.
 
 Inline text actions stop after leaving their Illustration document, preserving the draft.

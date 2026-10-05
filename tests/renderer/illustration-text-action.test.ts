@@ -25,7 +25,14 @@ function fixture() {
     useEditorStore: { getState: () => state }, illustrationTextObjectIsEditable: vi.fn(() => true), window: { requestAnimationFrame: (callback: () => void) => { frames.push(callback); } },
   };
   for (const name of ['beginTextEdit', 'cancelTextEdit', 'commitTextEdit', 'updateTextDraft', 'onTextEditorKeyDown']) context[name] = handler(name, context);
-  return { context, closing, current, notify, focus, frames, apply, resolve, reject, object, state, document, commit: context.commitTextEdit as (focus?: boolean) => Promise<void>, begin: context.beginTextEdit as (object: TextObject) => void };
+  return { context, closing, current, notify, focus, frames, apply, resolve, reject, object, state, document, commit: context.commitTextEdit as (focus?: boolean) => Promise<void>, begin: (target: TextObject) => {
+    const published = structuredClone(state.snapshot.activeDocument);
+    published.objects[target.id] = structuredClone(target);
+    const targetLayer = published.layers[target.layerId];
+    if (targetLayer?.type === 'vector' && !targetLayer.objectIds.includes(target.id)) targetLayer.objectIds.push(target.id);
+    state.snapshot.activeDocument = published;
+    (context.beginTextEdit as (object: TextObject) => void)(target);
+  } };
 }
 
 describe('inline illustration text action ownership (source callbacks)', () => {
