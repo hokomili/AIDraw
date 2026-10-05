@@ -26,7 +26,7 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
   const buttonRefLeases = useRef(new Map<string, object>());
   const buttonRefLease = {};
   const focusedButton = useRef<HTMLButtonElement | null>(null);
-  const pendingFocus = useRef<{ id: string; source: HTMLButtonElement; sprite: PixelSprite } | undefined>(undefined);
+  const pendingFocus = useRef<{ id: string; source: HTMLButtonElement; sprite: PixelSprite; pageNavigation?: boolean } | undefined>(undefined);
   const active = useRef(true);
   const currentSprite = useRef(sprite);
   const previousSelection = useRef<{ spriteId: string; frameId: string | undefined } | undefined>(undefined);
@@ -49,7 +49,7 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
     if (request) {
       if (focusedButton.current === request.source) focusedButton.current = null;
       const ownsFocus = document.activeElement === request.source || (!request.source.isConnected && document.activeElement === document.body);
-      if (document.hasFocus() && request.sprite === sprite && request.id === selectedId && ownsFocus && selected?.isConnected) { selected.focus({ preventScroll: true }); revealSelected = true; }
+      if (document.hasFocus() && request.sprite === sprite && request.id === selectedId && ownsFocus && selected?.isConnected && (!request.pageNavigation || selected.ownerDocument === document)) { selected.focus({ preventScroll: true }); revealSelected = true; }
     }
     // Removing the focused frame must not strand keyboard users on the body.
     else if (focusedButton.current && !focusedButton.current.isConnected) {
@@ -69,6 +69,20 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
     if (!isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
     if (!event.currentTarget?.isConnected || buttons.current.get(id) !== event.currentTarget) return;
     const index = sprite.frameIds.indexOf(id);
+    if (event.key === 'PageUp' || event.key === 'PageDown') {
+      const source = event.currentTarget;
+      if (event.shiftKey || index < 0 || event.target !== source || source.ownerDocument !== document || document.activeElement !== source || !document.hasFocus()) return;
+      event.preventDefault(); event.stopPropagation();
+      search.current = { query: '', at: 0 };
+      if (pendingFocus.current?.pageNavigation && pendingFocus.current.source === source) return;
+      const page = Math.floor(index / MAX_VISIBLE_SPRITE_FRAMES);
+      const lastPage = Math.floor((sprite.frameIds.length - 1) / MAX_VISIBLE_SPRITE_FRAMES);
+      const nextPage = Math.max(0, Math.min(lastPage, page + (event.key === 'PageUp' ? -1 : 1)));
+      if (nextPage === page) return;
+      const nextId = sprite.frameIds[Math.min(sprite.frameIds.length - 1, nextPage * MAX_VISIBLE_SPRITE_FRAMES + index % MAX_VISIBLE_SPRITE_FRAMES)];
+      pendingFocus.current = { id: nextId, source, sprite, pageNavigation: true };
+      setPagesUsed(true); onSelect(nextId); return;
+    }
     let next = animationFrameNavigationIndex(event.key, index, sprite.frameIds.length);
     if (next !== undefined || event.key === 'F2') {
       search.current = { query: '', at: 0 };
@@ -97,7 +111,7 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
   return <div className="frame-strip-workspace" role="toolbar" aria-label="Animation frames" aria-describedby={helpId} onBlur={(event) => {
     if (!event.currentTarget.contains(event.relatedTarget)) search.current = { query: '', at: 0 };
   }}>
-    <span id={helpId} className="visually-hidden">Left and Right Arrow select a frame across pages. Home and End select the first or last frame in the animation. Type a frame name to select a match, or repeat a letter to cycle matching names. F2 edits the focused frame name and duration. Selecting a frame pauses preview. Page controls select the first frame on the adjacent page.</span>
+    <span id={helpId} className="visually-hidden">Left and Right Arrow select a frame across pages. Home and End select the first or last frame in the animation. Page Up/Down select a frame on the adjacent page. Type a frame name to select a match, or repeat a letter to cycle matching names. F2 edits the focused frame name and duration. Selecting a frame pauses preview. Page controls select the first frame on the adjacent page.</span>
     {(sprite.frameIds.length > MAX_VISIBLE_SPRITE_FRAMES || pagesUsed) && <div className="frame-strip-pages" role="group" aria-label="Animation frame pages" onFocus={() => { if (isCurrent()) setPagesUsed(true); }}>
       <small>Frames {visibleFrameIds.length ? pageStart + 1 : 0}–{pageStart + visibleFrameIds.length}<br />of {sprite.frameIds.length}</small>
       <span><button type="button" aria-label="Previous animation frames" aria-disabled={pageStart === 0} onClick={() => { if (pageStart > 0) selectPage(sprite.frameIds[pageStart - MAX_VISIBLE_SPRITE_FRAMES]); }}>‹</button>
@@ -117,7 +131,7 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
         type="button"
         aria-label={`${label}, ${sprite.frames[id]?.durationMs ?? 100} milliseconds. ${summary}`}
         aria-current={id === selectedId ? 'true' : undefined}
-        aria-keyshortcuts="ArrowLeft ArrowRight Home End F2"
+        aria-keyshortcuts="ArrowLeft ArrowRight Home End PageUp PageDown F2"
         tabIndex={id === selectedId ? 0 : -1}
         className={id === selectedId ? 'is-active' : ''}
         onFocus={(event) => { if (isFrameButton(id, event?.currentTarget)) focusedButton.current = event.currentTarget; }}
