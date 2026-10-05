@@ -3116,7 +3116,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     }
     return true;
   };
-  useCanvasWheel(canvasRef, onWheel);
+  const canvasAvailable = Boolean(asset && (asset.type !== 'tileset' || (!isImageCollectionTileset(asset) && sprite)));
+  useCanvasWheel(canvasRef, onWheel, canvasAvailable);
 
   const onCanvasKeyDown = (event: ReactKeyboardEvent<HTMLCanvasElement>) => {
     if (!mountedRef.current || !frameActions.isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.target !== event.currentTarget) return;

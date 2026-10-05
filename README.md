@@ -1,5 +1,7 @@
 # AIDraw
 
+Wheel navigation attaches when a Pixel canvas appears or returns from an empty-asset placeholder.
+
 Wheel navigation rejects disconnected canvases and requires the current Illustration document kind before changing the view.
 
 Dragging accumulates from the current pan so intervening wheel, centering and positioning changes survive.
