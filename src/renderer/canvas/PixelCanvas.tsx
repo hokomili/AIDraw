@@ -143,6 +143,7 @@ import { compileTileAnimation, renderedTilesetArtworkSize, resolveRenderedTilese
 import { composedVisibleTilemapLayers, tilemapLayerScreenTranslation, type ComposedTilemapLayer } from '../../common/tilemap-layer-composition';
 import { cancelPixelGesture, pixelGestureContextMatches, releasePendingPixelLocks, runCurrentPixelLockAction, type PixelGestureContext } from '../../common/pixel-gesture';
 import { pixelSelectionActionMatches, type PixelSelectionAction } from '../../common/pixel-selection-action';
+import { parsePixelStampAnchor, planPixelStampPlacement } from '../../common/pixel-stamp-placement';
 import { BoundedResourceCache } from '../../common/bounded-resource-cache';
 import { drawPixelSpriteRegion, drawPixelSpriteSampledRegion, pixelSpriteRegionPlan, type DrawPixelSpriteRegionOptions } from '../../common/pixel-sprite-render';
 import { constrainTileTransformFlags, tileTransformFlagsAllowed } from '../../common/tile-transform-options';
@@ -177,6 +178,11 @@ interface TagDraft { id?: string; name: string; fromFrameId: string; toFrameId: 
 interface ScopedTagDraft { documentId: string; activeAssetId: string; spriteId: string; session: object; busy?: boolean; creationId?: string; original?: AnimationTag; draft: TagDraft; range?: AnimationTagRangeDraft; rangeResetUsed?: boolean }
 interface MapObjectGesture { layerId: string; objectId: string; mode: 'move' | 'resize' | 'point'; pointIndex?: number; start: PixelPoint; current: PixelPoint; original: MapObject; lockPromise: Promise<{ acquired: boolean; lockId?: string }> }
 interface SelectionScaleOpening { id: string; action: PixelSelectionAction; pending?: boolean }
+interface StampPlacementOpening {
+  id: string; action: PixelSelectionAction; stamp: PixelStamp; size: { width: number; height: number }; colors: string[];
+  wrap: boolean; symmetry: ReturnType<typeof effectiveSpriteSymmetry>; builtIn: boolean; paletteIndex: number;
+  choiceIntent: number; configurationEpoch: number; ownsAction(): boolean; retired: boolean; pending: boolean; unsubscribe?: () => void;
+}
 type SelectionCombination = 'replace' | 'add' | 'subtract' | 'intersect';
 type PixelSelectionCommand = 'copy' | 'cut' | 'paste' | 'delete' | 'clear' | 'select-all';
 let localSelectionClipboard: TileSelectionClipboard | undefined;
@@ -332,6 +338,15 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const [stampCaptureOpen, setStampCaptureOpen, stampCaptureOpeningRef] = usePointerState<string | undefined>(undefined);
   const [stampLibraryOpen, setStampLibraryOpen, stampLibraryOpeningRef] = usePointerState<string | undefined>(undefined);
   const stampLibraryImportPendingRef = useRef<string | undefined>(undefined);
+  const [stampPlacementOpen, setStampPlacementOpen, stampPlacementOpeningRef] = usePointerState<StampPlacementOpening | undefined>(undefined);
+  const stampPlacementButtonRef = useRef<HTMLButtonElement | null>(null);
+  const stampPlacementSourceRef = useRef<{ source: HTMLButtonElement; lease: object } | undefined>(undefined);
+  const stampPlacementSourceLease = {};
+  const bindStampPlacementSource = (source: HTMLButtonElement | null) => {
+    if (source) { stampPlacementSourceRef.current = { source, lease: stampPlacementSourceLease }; stampPlacementButtonRef.current = source; }
+    else if (stampPlacementSourceRef.current?.lease === stampPlacementSourceLease) { stampPlacementSourceRef.current = undefined; stampPlacementButtonRef.current = null; }
+  };
+  useEffect(() => () => { stampPlacementOpeningRef.current?.unsubscribe?.(); }, [stampPlacementOpeningRef]);
   const [tileStampPreview, setTileStampPreview, tileStampPreviewRef] = usePointerState<Array<PixelPoint & { gid: number }>>([]);
   const [tileStampChoice, updateTileStampChoice] = useState<ReusableStampChoice>();
   const setTileStampChoice = (choice: ReusableStampChoice) => { stampChoiceIntent.current += 1; updateTileStampChoice(choice); };
@@ -356,7 +371,13 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const symmetrySettingsToggleRef = useRef<HTMLButtonElement>(null);
   const closeOnionSettings = (source?: HTMLElement) => { setOnionSettingsOpen(false); focusPanelTriggerOnClose(source, onionSettingsToggleRef.current); };
   const closeSymmetrySettings = (source?: HTMLElement) => { setSymmetrySettingsOpen(false); focusPanelTriggerOnClose(source, symmetrySettingsToggleRef.current); };
-  const [wrapEditing, setWrapEditing] = useState(false);
+  const stampPlacementConfigurationEpochRef = useRef(0);
+  const [wrapEditing, updateWrapEditing, wrapEditingRef] = usePointerState(false);
+  const setWrapEditing = (value: boolean | ((previous: boolean) => boolean)) => {
+    const next = typeof value === 'function' ? value(wrapEditingRef.current) : value;
+    if (next !== wrapEditingRef.current) stampPlacementConfigurationEpochRef.current += 1;
+    updateWrapEditing(next);
+  };
   const [paletteTransport, setPaletteTransport, paletteTransportRef] = usePointerState({ playing: false });
   const paletteCycling = paletteTransport.playing;
   const paletteCycleTimer = useRef<number | undefined>(undefined);
@@ -1307,6 +1328,77 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const beginStampAction = () => {
     const action = beginSelectionAction(); const intent = ++stampChoiceIntent.current;
     return (committed = false) => intent === stampChoiceIntent.current && selectionActionCurrent(action, committed);
+  };
+  const stampPlacementCurrent = (opening: StampPlacementOpening, committed = false) =>
+    mountedRef.current && stampPlacementOpeningRef.current === opening && !opening.retired && opening.ownsAction()
+    && frameEditRef.current?.owner !== frameActions && opening.choiceIntent === stampChoiceIntent.current
+    && opening.configurationEpoch === stampPlacementConfigurationEpochRef.current && opening.wrap === wrapEditingRef.current
+    && readFrameId() === opening.action.context.frameId && selectionActionCurrent(opening.action, committed);
+  const closeStampPlacement = (opening: StampPlacementOpening) => {
+    if (stampPlacementOpeningRef.current !== opening) return;
+    opening.unsubscribe?.(); opening.retired = true; setStampPlacementOpen(undefined);
+  };
+  const openStampPlacement = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    const source = event.currentTarget;
+    if (event.defaultPrevented || !source.isConnected || stampPlacementSourceRef.current?.source !== source || stampPlacementSourceRef.current?.lease !== stampPlacementSourceLease
+      || !mountedRef.current || !sprite || tool !== 'stamp' || !isCurrentFrameSource() || frameEditRef.current?.owner === frameActions || stampPlacementOpeningRef.current) return;
+    const context = { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: sprite.id, frameId: activeFrameId, entityId: selectedEntityId, tool };
+    if (!activeFrameId || readFrameId() !== activeFrameId || !pixelGestureContextMatches(context, readGestureContext()) || !editableSpriteLayer(sprite, selectedEntityId)) return;
+    const action = beginSelectionAction();
+    const opening: StampPlacementOpening = {
+      id: createId('stamp-placement'), action, stamp: structuredClone(placementStamp), size: { width: sprite.width, height: sprite.height },
+      colors: (activePaletteOverride ?? document.palette).map(entry => entry.color), wrap: wrapEditingRef.current, symmetry: { ...symmetry },
+      builtIn: !activeStamp, paletteIndex: pixelIndex, choiceIntent: stampChoiceIntent.current, configurationEpoch: stampPlacementConfigurationEpochRef.current,
+      ownsAction: frameActions.captureCurrentAction(), retired: false, pending: false,
+    };
+    opening.unsubscribe = useEditorStore.subscribe(state => {
+      const axes = effectiveSpriteSymmetry(state.symmetryPreferences, { documentId: action.context.documentId, spriteId: action.context.assetId, ...opening.size });
+      if (axes.mode !== opening.symmetry.mode || axes.horizontalAxis !== opening.symmetry.horizontalAxis || axes.verticalAxis !== opening.symmetry.verticalAxis
+        || (opening.builtIn && paletteSelectionIndex(state.pixelIndex, document.palette.length) !== opening.paletteIndex)) opening.retired = true;
+    });
+    setStampCaptureOpen(undefined); setStampLibraryOpen(undefined);
+    setStampPlacementOpen(opening);
+  };
+  const stampPlacementError = (opening: StampPlacementOpening, value: string): string | undefined => {
+    if (!stampPlacementCurrent(opening)) return 'The stamp, target or placement settings changed. Reopen Place stamp.';
+    const anchor = parsePixelStampAnchor(value);
+    if (!anchor) return 'Enter whole X, Y coordinates between -16777216 and 16777216.';
+    try { return planPixelStampPlacement(opening.stamp, anchor, opening.size, opening.wrap, opening.symmetry).length ? undefined : 'The stamp falls outside the sprite. Change the anchor or reopen with Wrap edit.'; }
+    catch (error) { return error instanceof Error ? error.message : 'The stamp could not be placed.'; }
+  };
+  const previewStampPlacement = (opening: StampPlacementOpening, value: string) => {
+    const anchor = parsePixelStampAnchor(value);
+    if (!anchor) return <span>Enter an X, Y anchor to preview the stamp.</span>;
+    let cells: ReturnType<typeof planPixelStampPlacement>;
+    try { cells = planPixelStampPlacement(opening.stamp, anchor, opening.size, opening.wrap, opening.symmetry); }
+    catch { return <span>The stamp preview is unavailable.</span>; }
+    const bounds = pixelSelectionBounds(cells);
+    return <><strong>{opening.stamp.name}</strong><span>{opening.stamp.width} × {opening.stamp.height}px · anchor {anchor.x}, {anchor.y} · {cells.length} addressed cells{opening.wrap ? ' · Wrap edit' : ''}</span>
+      {bounds && cells.length <= 20_000 && <svg role="img" aria-label="Stamp placement preview" viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} width="240" height="160" style={{ imageRendering: 'pixelated' }}>{cells.map(cell => <rect key={`${cell.x},${cell.y}`} x={cell.x} y={cell.y} width="1" height="1" fill={cell.index === 0 ? '#ffffff80' : opening.colors[cell.index] ?? '#ff00ff'} />)}</svg>}
+      <small>{cells.length > 20_000 ? 'Large footprint: cell count shown. ' : ''}Index-zero cells erase existing pixels.</small></>;
+  };
+  const paintPlacedStamp = async (opening: StampPlacementOpening, value: string) => {
+    if (opening.pending) return;
+    const error = stampPlacementError(opening, value); if (error) throw new Error(error);
+    const anchor = parsePixelStampAnchor(value)!;
+    const cells = planPixelStampPlacement(opening.stamp, anchor, opening.size, opening.wrap, opening.symmetry);
+    const bounds = pixelSelectionBounds(cells)!;
+    const layerId = sprite && editableSpriteLayer(sprite, opening.action.context.entityId)?.id;
+    const cel = sprite && layerId && opening.action.context.frameId ? celFor(sprite, layerId, opening.action.context.frameId) : undefined;
+    if (!sprite || !cel) throw new Error('The writable cel is unavailable. Reopen Place stamp.');
+    opening.pending = true;
+    let lock: Awaited<ReturnType<typeof window.aidraw.acquireHumanLock>> | undefined;
+    try {
+      lock = await window.aidraw.acquireHumanLock({ documentId: opening.action.context.documentId, region: { kind: 'pixel', assetId: opening.action.context.assetId, ...bounds } });
+      if (!stampPlacementCurrent(opening)) throw new Error('The stamp, target or placement settings changed. Reopen Place stamp.');
+      if (!lock.acquired) throw new Error(lock.reason ?? 'The addressed pixels are busy. The stamp was not applied.');
+      const committed = await applySelectionAction(opening.action, 'Place pixel stamp', [{ kind: 'pixel.cel.set', spriteId: opening.action.context.assetId, celId: cel.id, changes: cells, expectedRevision: cel.revision }]);
+      if (committed && stampPlacementCurrent(opening, true)) closeStampPlacement(opening);
+      else if (stampPlacementCurrent(opening)) throw new Error('The stamp was not applied. Check the canvas before trying again.');
+    } finally {
+      opening.pending = false;
+      if (lock?.lockId) await window.aidraw.releaseHumanLock(lock.lockId);
+    }
   };
   const openStampDialog = (library: boolean) => {
     void cancelGesture(); pauseFramePlayback(); frameActions.supersede(); stampChoiceIntent.current += 1;
@@ -2711,6 +2803,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           {sprite ? <select ref={bindReusableStampChoice('pixel')} key={JSON.stringify([document.id, 'pixel-stamps'])} aria-label="Active reusable stamp" value={reusableStampOptionValue(activeStamp?.id)} onChange={(event) => { if (ownsReusableStampChoice('pixel', event.currentTarget)) setStampChoice(reusableStampChoiceFromValue(event.currentTarget.value)); }} title="Reusable stamp library"><option value="builtin">Built-in plus</option>{document.stamps.map((stamp) => <option key={stamp.id} value={reusableStampOptionValue(stamp.id)}>{stamp.name}</option>)}</select> : <select ref={bindReusableStampChoice('tile')} key={JSON.stringify([document.id, 'tile-stamps'])} aria-label="Active reusable tile stamp" value={reusableStampOptionValue(activeTileStamp?.id)} onChange={(event) => { if (ownsReusableStampChoice('tile', event.currentTarget)) setTileStampChoice(reusableStampChoiceFromValue(event.currentTarget.value)); }} title="Reusable tile stamp library"><option value="builtin">Current tile</option>{document.tileStamps.map((stamp) => <option key={stamp.id} value={reusableStampOptionValue(stamp.id)}>{stamp.name}</option>)}</select>}
           <button disabled={!selection.length} onClick={() => openStampDialog(false)} title="Capture the current selection as a reusable stamp"><Copy size={13} /> Capture</button>
           <button onClick={() => openStampDialog(true)} title="Copy or import a bounded reusable stamp library as AIDraw JSON"><ClipboardPaste size={13} /> Library JSON</button>
+          {sprite && <button ref={bindStampPlacementSource} type="button" aria-disabled={frameEditPending || !editableSpriteLayer(sprite, selectedEntityId) || Boolean(stampPlacementOpen) || undefined} onClick={openStampPlacement} title="Preview and paint this stamp at a typed X, Y anchor">Place stamp</button>}
           <Fragment key={JSON.stringify([document.id, sprite ? 'pixel-stamps' : 'tile-stamps', sprite ? activeStamp?.id : activeTileStamp?.id])}>
           <button disabled={sprite ? !activeStamp : !activeTileStamp} onClick={() => void transformActiveStamp('flip-horizontal')} title="Flip saved stamp horizontally"><FlipHorizontal2 size={13} /></button>
           <button disabled={sprite ? !activeStamp : !activeTileStamp} onClick={() => void transformActiveStamp('flip-vertical')} title="Flip saved stamp vertically"><FlipVertical2 size={13} /></button>
@@ -2853,6 +2946,20 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         onClose={() => setGlyphSheetMapperOpen(undefined)}
       />}
       {bitmapTextPoint && sprite && <BitmapTextDialog fonts={document.bitmapFonts} selectedFontId={selectedBitmapFontId} origin={bitmapTextPoint} spriteSize={{ width: sprite.width, height: sprite.height }} paletteIndex={pixelIndex} wrap={wrapEditing} onSelectedFontChange={setBitmapFontId} onManageFonts={() => { setBitmapTextPoint(undefined); setFontLibraryOpen(createId('font-dialog')); }} onSubmit={addBitmapText} onFontsReplace={(fonts) => apply('Replace bitmap font library', [{ kind: 'pixel.bitmap-fonts.replace', fonts }])} onClose={() => setBitmapTextPoint(undefined)} />}
+      {stampPlacementOpen && <EntryDialog
+        key={stampPlacementOpen.id}
+        title="Place pixel stamp"
+        description="Preview one placement on the captured frame and layer. The current stamp, symmetry and Wrap edit settings stay fixed until you reopen."
+        label="Anchor (X, Y)"
+        initialValue="0, 0"
+        submitLabel="Paint stamp"
+        maxLength={48}
+        returnFocusRef={stampPlacementButtonRef}
+        validate={(value) => stampPlacementError(stampPlacementOpen, value)}
+        preview={(value) => previewStampPlacement(stampPlacementOpen, value)}
+        onSubmit={(value) => paintPlacedStamp(stampPlacementOpen, value)}
+        onClose={() => closeStampPlacement(stampPlacementOpen)}
+      />}
       {stampCaptureOpen && (sprite || tilemap) && <EntryDialog
         key={stampCaptureOpen}
         title="Save reusable stamp"

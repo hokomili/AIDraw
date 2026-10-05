@@ -1,5 +1,7 @@
 # AIDraw
 
+Place sprite stamps from the keyboard with a typed X, Y anchor and an indexed footprint preview before Paint.
+
 Shared entry dialogs respect cancelled submit events and retain drafts for a fresh submission.
 
 Bitmap text can be opened from a native Add bitmap text command and placed at exact X/Y coordinates before painting.
