@@ -79,7 +79,7 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
   const isFrameButton = (id: string, source: HTMLButtonElement | undefined) => isCurrent() && Boolean(source?.isConnected) && buttons.current.get(id) === source;
   const select = (id: string) => { if (isCurrent()) { search.current = { query: '', at: 0 }; pendingFocus.current = undefined; onSelect(id); } };
   const edit = (id: string) => { if (isCurrent()) { search.current = { query: '', at: 0 }; pendingFocus.current = undefined; onEditProperties(id); } };
-  const selectPage = (id: string | undefined) => { if (id && isCurrent()) { setPagesUsed(true); select(id); } };
+  const selectPage = (id: string | undefined, event?: MouseEvent<HTMLButtonElement>) => { if (id && isCurrent() && !event?.defaultPrevented) { setPagesUsed(true); select(id); } };
 
   const openFrameJump = (event: MouseEvent<HTMLButtonElement>) => {
     if (!isCurrent() || currentJumpLease.current !== jumpLease || event.defaultPrevented || !sprite.frameIds.length || frameJumpRequest.current) return;
@@ -151,8 +151,8 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
       <button ref={jumpButton} type="button" className="frame-jump-trigger" aria-label="Go to animation frame" title="Go to a frame by number" aria-haspopup="dialog" aria-expanded={Boolean(frameJump)} aria-disabled={!sprite.frameIds.length || undefined} onClick={openFrameJump}>
 <small>Frames {visibleFrameIds.length ? pageStart + 1 : 0}–{pageStart + visibleFrameIds.length}<br />of {sprite.frameIds.length}</small>
       </button>
-      <span><button type="button" aria-label="Previous animation frames" aria-disabled={pageStart === 0} onClick={() => { if (pageStart > 0) selectPage(sprite.frameIds[pageStart - MAX_VISIBLE_SPRITE_FRAMES]); }}>‹</button>
-      <button type="button" aria-label="Next animation frames" aria-disabled={pageStart + MAX_VISIBLE_SPRITE_FRAMES >= sprite.frameIds.length} onClick={() => selectPage(sprite.frameIds[pageStart + MAX_VISIBLE_SPRITE_FRAMES])}>›</button></span>
+      <span><button type="button" aria-label="Previous animation frames" aria-disabled={pageStart === 0} onClick={(event) => { if (pageStart > 0) selectPage(sprite.frameIds[pageStart - MAX_VISIBLE_SPRITE_FRAMES], event); }}>‹</button>
+      <button type="button" aria-label="Next animation frames" aria-disabled={pageStart + MAX_VISIBLE_SPRITE_FRAMES >= sprite.frameIds.length} onClick={(event) => selectPage(sprite.frameIds[pageStart + MAX_VISIBLE_SPRITE_FRAMES], event)}>›</button></span>
     </div>}
     <div className="frame-strip">
     {visibleFrameIds.map((id, pageIndex) => {

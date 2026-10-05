@@ -1,5 +1,15 @@
 # AIDraw feature tracker
 
+## Sprite native page click ownership
+
+Sprite Previous/Next page buttons now forward their native click event. An already-handled click stops before private page-state changes or frame selection. Ordinary clicks keep selecting the first frame on the adjacent page, including while a frame edit is pending; first/last boundaries stay exact. The optional event argument preserves existing direct internal controls. Three precise component splices leave the frame jump dialog, keyboard/typeahead, registered refs, focus rules, guide, styles and authored callbacks unchanged. The existing selection/preview-pause route remains; preview transport is not executed by this check.
+
+The genuine predecessor passes 215 controls with four planned AssertionErrors for handled routes across page starts 0, 64 and 128 of a 130-frame sprite. Complete fresh final behavior passes 219 selected source cases (14 new and 205 existing), root types and scoped lint without warnings. One distinct current documentation case brings the checkpoint to 220. All 526 original assertion ASTs and complete bytes across eleven older fixtures remain exact; the 16 new assertions, 44 frozen inputs, 18 exact parents and three precise component pairs bind. Six prior fixtures execute 205 cases (56 frame strip, 37 page-keyboard, 29 ref-cleanup, 47 frame-jump, 28 focus-document and eight keyboard-ownership); five are frozen/audited only. No old failed result is replaced or omitted.
+
+Two receipt-identifier corrections preserve two original manifests: one preparation identifier corrected before qualification, and one behavior-completion identifier corrected after the fresh passing run. Both are metadata-only; no product, fixture, oracle or execution changes follow them, and the source/type/lint runs are not repeated. Membership derives 461 to 462 before all six documentation plans, adding only the absent-parent/qualified/current new fixture. Actual SpriteFrameStrip execution uses controlled hooks, focus and ownerDocument. Full App, canonical engine and mounted native React are not executed. Independent byte reversal restores every other frame-strip/jump/keyboard/ref/focus/guide byte. App, PixelCanvas, styles, shared dialogs/fields, shortcut registry, private workspace v5 and canonical inputs remain frozen. UX-01 remains Working and UX-08 remains Partial; native input/focus, visual/assistive/package/vendor/CU/pre-RC and release acceptance remain deferred.
+
+[Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-page-click-source).
+
 ## Tile animation native page click ownership
 
 Tile-animation First, Previous, Next and Last page buttons now forward their native click event. An already-handled click stops before draft readers, warning replacement or page changes. Ordinary clicks retain the existing current-animation, pending, navigation-permission, bounds, unfinished-draft and focus rules. The optional event argument preserves existing direct internal controls. The five precise component splices leave Browse frames ownership, guides, preview timing, styles, authored callbacks and canonical transactions unchanged.

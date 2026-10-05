@@ -1,5 +1,7 @@
 # AIDraw
 
+Sprite animation page buttons respect already-handled clicks and preserve ordinary adjacent-page frame selection.
+
 Tile-animation page buttons respect already-handled clicks and preserve ordinary page navigation and unfinished-value protection.
 
 Tile-animation Browse frames respects already-handled clicks and keeps ordinary browsing available while values are being edited.
