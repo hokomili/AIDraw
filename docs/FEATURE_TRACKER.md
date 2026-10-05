@@ -1,5 +1,15 @@
 # AIDraw feature tracker
 
+## Tile animation native page click ownership
+
+Tile-animation First, Previous, Next and Last page buttons now forward their native click event. An already-handled click stops before draft readers, warning replacement or page changes. Ordinary clicks retain the existing current-animation, pending, navigation-permission, bounds, unfinished-draft and focus rules. The optional event argument preserves existing direct internal controls. The five precise component splices leave Browse frames ownership, guides, preview timing, styles, authored callbacks and canonical transactions unchanged.
+
+The genuine predecessor passes 217 controls with nine planned AssertionErrors: eight handled routes across page starts 0, 64 and 128 of a 130-frame animation, plus one handled unfinished-duration-reader projection. Complete fresh final behavior passes 226 selected source cases (17 new and 209 existing), root types and scoped lint without warnings. One distinct current documentation case brings the checkpoint to 227. No qualification fixture/runtime/oracle/check/preparation correction occurs. All 790 original assertion ASTs and complete bytes across fourteen older fixtures remain exact; the 15 new assertions, 41 frozen inputs, 21 exact parents and five precise component pairs bind. Four prior fixtures execute 209 cases (78 card-keyboard, 63 page-keyboard, 65 page controls and three Browse click cases); ten are frozen/audited only. No old failed result is replaced or omitted.
+
+Membership derives 460 to 461 before all six documentation plans, adding only the absent-parent/qualified/current new fixture. Actual TileAnimationFrameManager execution uses controlled hooks, list/ref sources, focus and ownerDocument; the unfinished-field case registers a controlled draft reader. Full App, canonical engine and mounted native React are not executed. Independent byte reversal restores every other frame-manager/editor/preview/field/guide byte. App, PixelCanvas, styles, current sprite frame jump, shared fields, shortcut registry, private workspace v5 and canonical inputs remain frozen. UX-01 remains Working and UX-08 remains Partial; native input/focus, visual/assistive/package/vendor/CU/pre-RC and release acceptance remain deferred.
+
+[Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-page-click-source).
+
 ## Tile animation Browse frames click ownership
 
 Tile-animation Browse frames now leaves an already-handled click with its current owner. It does not move focus, scroll a frame or invoke an authored callback after another handler prevented the click's default. The existing current connected registered foreground source, same-document list and exact first-frame destination still govern ordinary activation. Same-page focus browsing remains available while edits or field drafts are pending; its existing page, arrow, source-retirement and unfinished-draft protection behavior is unchanged. The one guard prefix changes no field, guide, preview timer, page, style, canonical transaction or transport behavior.

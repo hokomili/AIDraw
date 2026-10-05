@@ -1,5 +1,7 @@
 # AIDraw
 
+Tile-animation page buttons respect already-handled clicks and preserve ordinary page navigation and unfinished-value protection.
+
 Tile-animation Browse frames respects already-handled clicks and keeps ordinary browsing available while values are being edited.
 
 In long animations, activate the frame count to open Go to frame and select a frame by number. Go pauses preview; Cancel keeps the current selection.

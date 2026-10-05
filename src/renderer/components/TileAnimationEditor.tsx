@@ -229,8 +229,8 @@ export function TileAnimationFrameManager({
     draftReaders.current.set(key, read);
     return () => { if (draftReaders.current.get(key) === read) draftReaders.current.delete(key); };
   };
-  const changePage = (next: number) => {
-    if (!isCurrent() || pending || !canNavigate() || next < 0 || next > lastPageStart || next === pageStart || !fieldsAreClear()) return;
+  const changePage = (next: number, event?: MouseEvent<HTMLButtonElement>) => {
+    if (!isCurrent() || event?.defaultPrevented || pending || !canNavigate() || next < 0 || next > lastPageStart || next === pageStart || !fieldsAreClear()) return;
     moveFocus.current = undefined; setPagesUsed(true); setPageStart(next);
   };
   const addFrame = () => {
@@ -290,10 +290,10 @@ export function TileAnimationFrameManager({
       {error && <p className="entry-dialog-error" role="alert">{error}</p>}
       {(animation.length > MAX_VISIBLE_TILE_ANIMATION_FRAMES || pagesUsed) && <div className="tile-animation-pages" role="group" aria-label="Tile animation pages" onFocus={() => { if (isCurrent()) setPagesUsed(true); }}>
         <small>Frames {visibleFrames.length ? pageStart + 1 : 0}–{pageStart + visibleFrames.length} of {animation.length}</small>
-        <span><button type="button" aria-label="First tile animation page" aria-disabled={pending || pageStart === 0} onClick={() => changePage(0)}>First</button>
-        <button type="button" aria-label="Previous tile animation page" aria-disabled={pending || pageStart === 0} onClick={() => changePage(pageStart - MAX_VISIBLE_TILE_ANIMATION_FRAMES)}>Previous</button>
-        <button type="button" aria-label="Next tile animation page" aria-disabled={pending || pageStart === lastPageStart} onClick={() => changePage(pageStart + MAX_VISIBLE_TILE_ANIMATION_FRAMES)}>Next</button>
-        <button type="button" aria-label="Last tile animation page" aria-disabled={pending || pageStart === lastPageStart} onClick={() => changePage(lastPageStart)}>Last</button></span>
+        <span><button type="button" aria-label="First tile animation page" aria-disabled={pending || pageStart === 0} onClick={(event) => changePage(0, event)}>First</button>
+        <button type="button" aria-label="Previous tile animation page" aria-disabled={pending || pageStart === 0} onClick={(event) => changePage(pageStart - MAX_VISIBLE_TILE_ANIMATION_FRAMES, event)}>Previous</button>
+        <button type="button" aria-label="Next tile animation page" aria-disabled={pending || pageStart === lastPageStart} onClick={(event) => changePage(pageStart + MAX_VISIBLE_TILE_ANIMATION_FRAMES, event)}>Next</button>
+        <button type="button" aria-label="Last tile animation page" aria-disabled={pending || pageStart === lastPageStart} onClick={(event) => changePage(lastPageStart, event)}>Last</button></span>
       </div>}
       {pageWarning && <p className="entry-dialog-error" role="alert">{pageWarning}</p>}
       <p className="tile-animation-keyboard-note">Browse frames focuses the first frame on this page. Up/Down and Home/End browse frames; Page Up/Down change pages. Tab reaches their controls.</p>
