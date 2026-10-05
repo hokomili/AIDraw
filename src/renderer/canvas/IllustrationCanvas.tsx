@@ -764,11 +764,15 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   };
 
   const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    const current = useEditorStore.getState(); const currentDocument = current.snapshot?.activeDocument;
-    if (event.defaultPrevented || event.currentTarget !== canvasRef.current || event.currentTarget?.isConnected === false
-      || !mountedRef.current || current.selectedTool !== tool || currentDocument?.kind !== 'illustration'
-      || currentDocument.id !== document.id) return;
-    if ((tool === 'zoom' || tool === 'hand' || event.button === 1 || event.buttons === 4) && !event.currentTarget.isConnected) return;
+    const canvas = event.currentTarget;
+    const ownsSource = () => {
+      const current = useEditorStore.getState(); const currentDocument = current.snapshot?.activeDocument;
+      return mountedRef.current && canvas === canvasRef.current && canvas?.isConnected !== false
+        && current.selectedTool === tool && currentDocument?.kind === 'illustration'
+        && currentDocument.id === document.id;
+    };
+    if (event.defaultPrevented || !ownsSource()) return;
+    if ((tool === 'zoom' || tool === 'hand' || event.button === 1 || event.buttons === 4) && !canvas.isConnected) return;
     const animationPreview = useEditorStore.getState().canvasAnimation;
     if (animationPreview?.illustrationTimeMs !== undefined && animationPreview.playing) useEditorStore.getState().setCanvasAnimation({ ...animationPreview, playing: false });
     event.currentTarget.focus({ preventScroll: true });
@@ -793,7 +797,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         }
         if (best) {
           if (best.pointKind === 'anchor' && (event.ctrlKey || event.metaKey)) {
-            void (async () => { const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [selectedPath.id] }); if (!lock.acquired) return; try { const object = { ...selectedPath, pathData: deletePathNode(selectedPath.pathData, best.nodeIndex) }; await apply('Delete path node', [{ kind: 'illustration.object.replace', object, expectedRevision: selectedPath.revision }]); } catch { /* Minimum-node paths remain unchanged. */ } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); } })();
+            void (async () => { const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [selectedPath.id] }); if (!lock.acquired) return; try { if (!ownsSource()) return; const object = { ...selectedPath, pathData: deletePathNode(selectedPath.pathData, best.nodeIndex) }; await apply('Delete path node', [{ kind: 'illustration.object.replace', object, expectedRevision: selectedPath.revision }]); } catch { /* Minimum-node paths remain unchanged. */ } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); } })();
             return;
           }
           const lockPromise = window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [selectedPath.id] }); setGesture({ kind: 'node', start: point, end: point, points: [point], pathObject: selectedPath, pathNodeIndex: best.nodeIndex, pathPointKind: best.pointKind, lockPromise }); return;
@@ -801,7 +805,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         if (event.altKey) {
           try {
             const location = nearestPathLocation(selectedPath.pathData, local.x, local.y);
-            if (location.distance < threshold) { void (async () => { const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [selectedPath.id] }); if (!lock.acquired) return; try { const object = { ...selectedPath, pathData: insertPathNode(selectedPath.pathData, location.segmentIndex, location.time) }; await apply('Insert path node', [{ kind: 'illustration.object.replace', object, expectedRevision: selectedPath.revision }]); } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); } })(); return; }
+            if (location.distance < threshold) { void (async () => { const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [selectedPath.id] }); if (!lock.acquired) return; try { if (!ownsSource()) return; const object = { ...selectedPath, pathData: insertPathNode(selectedPath.pathData, location.segmentIndex, location.time) }; await apply('Insert path node', [{ kind: 'illustration.object.replace', object, expectedRevision: selectedPath.revision }]); } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); } })(); return; }
           } catch { /* Unsupported path data falls through to object selection. */ }
         }
       }
