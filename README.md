@@ -1,5 +1,7 @@
 # AIDraw
 
+Select connected pixels from a typed seed, with the captured visible region previewed before confirming.
+
 Select logical map rectangles from typed inclusive endpoints, including bounded negative selections on infinite maps.
 
 Select a pixel rectangle from typed inclusive endpoints, with clipped bounds previewed before confirming.
