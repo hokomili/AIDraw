@@ -4267,6 +4267,26 @@ The observer executes actual pointer-up and double-click node callbacks with con
 
 Evidence: unchanged parent/fresh final source cases, actual pointer-up settlement and node continuation observations, byte-exact fixtures and assertion census, frozen parents/inputs, one exact source pair, types/lint, derived membership and the complete pre-staging receipt in the ignored autonomous directory. This routine checkpoint remains available for scheduled manager review.
 
+## Illustration pointer current source
+
+### Illustration pointer current source behavior
+
+Illustration pointer-down admission now requires its current canvas identity, mounted matching Illustration document kind/id and captured tool to remain current for drawing as well as navigation. Handled or known-disconnected events refuse before animation pause, focus/capture, projection, layer lookup, path points, dialogs or gesture setup. Existing navigation still requires known connectivity; unknown-field non-navigation source facades retain their prior behavior. Button handling, rendered selection/geometry/revisions, gesture bodies and canonical apply/Undo contracts remain unchanged.
+
+### Illustration pointer current source evidence
+
+Actual parent and proposed pointer-down code executes 84 separate source observations with the actual paint-layer eligibility predicate and real Zustand current tool/document/animation state. Forty outcomes change across Bézier, text, line and brush admission; all 44 controls remain exact, including both navigation routes, existing button handling, harmless document refresh and unknown connectivity. All 62 refusals attempt no effects and all 22 admitted controls retain their behavior. New refusals preserve animation, path, gesture and dialog state; original document bytes remain exact. Partial documents, canvas/events/mount, projection and other setters are controlled, with no canonical edits or new test cases in the observer.
+
+The genuine unchanged original parent, separately qualified prepared parent and fresh final each pass the same 14 existing cases with literal identity/order exact: seven double-click/node controls and seven paint-target controls. Two coupled canonical selected-paint/Undo cases remain included in those 14. One existing paint fixture helper declares its intended current canvas, mount and captured tool for pointer-down only; finish contexts and every original test body stay exact. All 20 original assertions and three complete test-call ASTs remain exact, with the original fixture bytes preserved. Prepared-parent/final TypeScript and scoped warning-free Canvas/fixture lint pass; one distinct documentation case brings the final checkpoint to 15. Qualification runs add no distinct final cases.
+
+The newly frozen existing fixture brings the audit to 68 original fixtures and 3106 original assertion ASTs. All 67 unprepared fixture bytes remain exact. The receipt binds 138 unprepared immutable inputs, 75 exact parent snapshots, one runtime source pair and one qualified fixture pair. Membership is derived before documentation from 509 to 511 by the existing fixture and actual read-only paint-eligibility primitive; no repository file, private runtime or test case is added. One prequalification original fixture copy remains retained. No preparation failure or post-freeze fixture, runtime, oracle, check or receipt correction occurs. Earlier failures and canonical text/Undo evidence retain their original identities and counts.
+
+### Illustration pointer current source limits
+
+The observer executes the actual pointer callback and paint eligibility code with controlled document/canvas/input/mount, projection and other setters. Existing source cases use their original native matrix/path helpers, explicit backend/UI stubs and two coupled canonical paint/Undo controls; these remain distinct from native dispatch. Full App, mounted/native React, physical pointer/focus/capture, publication timing, visuals/assistive, live canonical history/persistence, package/vendor/CU and release acceptance remain deferred. Current source ownership follows canvas identity, known connectivity, mount, document kind/id and tool; rendered target, geometry and revision contracts retain their scope. UX-01 remains Working and UX-08 remains Partial. Verified October 2 continuation, sole writer, twelve-hour oversight, immutable P1, one development slot, protected evidence and external-action boundaries continue.
+
+Evidence: genuine original/prepared/fresh-final cases, unchanged assertions and complete test calls, exact setup/byte audit, actual pointer/eligibility observations, frozen parents/inputs, exact source pair, types/lint, derived existing-file membership and complete pre-staging receipt in the ignored autonomous directory. This routine checkpoint remains available for scheduled manager review.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

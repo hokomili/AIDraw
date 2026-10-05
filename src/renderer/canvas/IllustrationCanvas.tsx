@@ -764,12 +764,11 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   };
 
   const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    if (tool === 'zoom' || tool === 'hand' || event.button === 1 || event.buttons === 4) {
-      const current = useEditorStore.getState(); const currentDocument = current.snapshot?.activeDocument;
-      if (event.defaultPrevented || event.currentTarget !== canvasRef.current || !event.currentTarget.isConnected
-        || !mountedRef.current || current.selectedTool !== tool || currentDocument?.kind !== 'illustration'
-        || currentDocument.id !== document.id) return;
-    }
+    const current = useEditorStore.getState(); const currentDocument = current.snapshot?.activeDocument;
+    if (event.defaultPrevented || event.currentTarget !== canvasRef.current || event.currentTarget?.isConnected === false
+      || !mountedRef.current || current.selectedTool !== tool || currentDocument?.kind !== 'illustration'
+      || currentDocument.id !== document.id) return;
+    if ((tool === 'zoom' || tool === 'hand' || event.button === 1 || event.buttons === 4) && !event.currentTarget.isConnected) return;
     const animationPreview = useEditorStore.getState().canvasAnimation;
     if (animationPreview?.illustrationTimeMs !== undefined && animationPreview.playing) useEditorStore.getState().setCanvasAnimation({ ...animationPreview, playing: false });
     event.currentTarget.focus({ preventScroll: true });

@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration drawing starts only from its current canvas, document and tool.
+
 Illustration pointer completion recovers from failure before later node conversion.
 
 Illustration gradient and image-crop gestures attempt owned-lock release even when completion fails.

@@ -23,6 +23,19 @@ function handler(name: string, context: Record<string, unknown>): (event: unknow
   };
   visit(parsed); if (!expression) throw new Error('Missing handler ' + name);
   const code = ts.transpileModule('const value = (' + expression + ');', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+  if (name === 'onPointerDown') {
+    const canvasRef: { current: unknown } = { current: undefined };
+    const currentStore = context.useEditorStore as { getState: () => Record<string, unknown> };
+    const pointerContext = {
+      ...context, canvasRef, mountedRef: { current: true },
+      useEditorStore: { getState: () => ({ ...currentStore.getState(), selectedTool: context.tool }) },
+    };
+    const callback = runInNewContext('(() => { ' + code + '; return value; })()', pointerContext);
+    return (event: unknown) => {
+      canvasRef.current = (event as { currentTarget: unknown }).currentTarget;
+      return callback(event);
+    };
+  }
   return runInNewContext('(() => { ' + code + '; return value; })()', context);
 }
 
