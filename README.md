@@ -1,5 +1,7 @@
 # AIDraw
 
+On a focused tile-animation frame, Page Up/Down browses pages; Up/Down and Home/End browse the current page. Finish or reset edited frame values before changing pages.
+
 Show/Hide controls for Map setup, named color cycles and Tileset setup preserve the current view when a click is cancelled or its control has been replaced.
 
 Use Tileset setup to show or hide drawing offset, atlas object alignment, and transformations. The choice persists, and collapsing keeps an unfinished offset draft.

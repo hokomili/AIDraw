@@ -159,13 +159,20 @@ export function TileAnimationFrameManager({
   const lastPageStart = Math.max(0, Math.floor((animation.length - 1) / MAX_VISIBLE_TILE_ANIMATION_FRAMES) * MAX_VISIBLE_TILE_ANIMATION_FRAMES);
   const pageStart = Math.min(requestedPageStart, lastPageStart);
   const visibleFrames = animation.slice(pageStart, pageStart + MAX_VISIBLE_TILE_ANIMATION_FRAMES);
-  const moveFocus = useRef<{ button: HTMLButtonElement; list: Element; toIndex: number; direction: 'up' | 'down' | 'card'; confirmed?: boolean; before: TileAnimationFrame[]; after: TileAnimationFrame[] } | undefined>(undefined);
+  const moveFocus = useRef<{ button: HTMLElement; list: Element; toIndex: number; direction: 'up' | 'down' | 'card'; confirmed?: boolean; before: TileAnimationFrame[]; after: TileAnimationFrame[]; pageNavigation?: boolean } | undefined>(undefined);
+  const pageNavigationOwner = useRef<{ animation: TileAnimationFrame[]; pending: boolean; canNavigate: () => boolean } | undefined>(undefined);
   const [focusVersion, setFocusVersion] = useState(0);
   useLayoutEffect(() => { const readers = draftReaders.current; mounted.current = true; return () => { mounted.current = false; moveFocus.current = undefined; readers.clear(); }; }, []);
   useLayoutEffect(() => { currentAnimation.current = animation; }, [animation]);
   useLayoutEffect(() => {
+    const owner = { animation, pending, canNavigate };
+    pageNavigationOwner.current = owner;
+    if (moveFocus.current?.pageNavigation && (moveFocus.current.before !== animation || pending || !canNavigate())) moveFocus.current = undefined;
+    return () => { if (pageNavigationOwner.current === owner) pageNavigationOwner.current = undefined; };
+  }, [animation, pending, canNavigate]);
+  useLayoutEffect(() => {
     if (!moveFocus.current) return;
-    const { button, list, toIndex, direction, before, after } = moveFocus.current;
+    const { button, list, toIndex, direction, before, after, pageNavigation } = moveFocus.current;
     const ownsFocus = button.ownerDocument.activeElement === button || (!button.isConnected && button.ownerDocument.activeElement === button.ownerDocument.body);
     if (!button.ownerDocument.hasFocus() || !list.isConnected || !ownsFocus) { moveFocus.current = undefined; return; }
     if (!sameAnimation(animation, after)) {
@@ -175,6 +182,8 @@ export function TileAnimationFrameManager({
     if (pending || moveFocus.current.confirmed === false) return;
     moveFocus.current = undefined;
     const card = list.querySelectorAll<HTMLElement>('.tile-animation-frame-card')[toIndex - pageStart];
+    const pageOwner = pageNavigationOwner.current;
+    if (pageNavigation && (!pageOwner || pageOwner.animation !== before || currentAnimation.current !== before || pageOwner.pending || !pageOwner.canNavigate() || !card || card.dataset.frameIndex !== String(toIndex) || card.ownerDocument !== button.ownerDocument)) return;
     const action = direction === 'card' ? undefined : card?.querySelector<HTMLButtonElement>(`button[data-frame-move="${direction}"]`);
     const target = toIndex < 0 ? addFrameButton.current : action && !action.disabled ? action : card;
     if (!target?.isConnected) return;
@@ -191,6 +200,19 @@ export function TileAnimationFrameManager({
   const navigateFrame = (event: KeyboardEvent<HTMLElement>, pageIndex: number) => {
     const source = event.currentTarget, list = frameList.current, dom = source.ownerDocument;
     if (!isCurrent() || !source.isConnected || event.target !== source || !dom.hasFocus() || dom.activeElement !== source || !list?.isConnected || list.ownerDocument !== dom || source.dataset.frameIndex !== String(pageStart + pageIndex) || list.querySelectorAll<HTMLElement>('.tile-animation-frame-card')[pageIndex] !== source || event.defaultPrevented || event.nativeEvent.isComposing || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'PageUp' || event.key === 'PageDown') {
+      const owner = pageNavigationOwner.current;
+      if (!owner || owner.animation !== animation || owner.pending || !owner.canNavigate()) return;
+      const consume = () => { event.preventDefault(); event.stopPropagation(); };
+      if (moveFocus.current?.pageNavigation && moveFocus.current.button === source) { consume(); return; }
+      const nextPage = Math.max(0, Math.min(lastPageStart, pageStart + (event.key === 'PageUp' ? -MAX_VISIBLE_TILE_ANIMATION_FRAMES : MAX_VISIBLE_TILE_ANIMATION_FRAMES)));
+      if (nextPage === pageStart) { consume(); return; }
+      if (!fieldsAreClear()) return;
+      const toIndex = Math.min(nextPage + pageIndex, animation.length - 1);
+      moveFocus.current = { button: source, list, toIndex, direction: 'card', confirmed: true, before: animation, after: animation, pageNavigation: true };
+      setPagesUsed(true); setPageStart(nextPage);
+      consume(); return;
+    }
     const next = menuFocusIndex(event.key, pageIndex, visibleFrames.length);
     if (next === undefined) return;
     const target = list.querySelectorAll<HTMLElement>('.tile-animation-frame-card')[next];
@@ -274,8 +296,8 @@ export function TileAnimationFrameManager({
         <button type="button" aria-label="Last tile animation page" aria-disabled={pending || pageStart === lastPageStart} onClick={() => changePage(lastPageStart)}>Last</button></span>
       </div>}
       {pageWarning && <p className="entry-dialog-error" role="alert">{pageWarning}</p>}
-      <p className="tile-animation-keyboard-note">Browse frames focuses the first frame on this page. Up/Down and Home/End browse frames; Tab reaches their controls.</p>
-      <div ref={frameList} className="tile-animation-frame-list" role="list" aria-label={`Animation frames for tile ${tileId}`} aria-description="Browse frames focuses the first frame on this page. Up/Down and Home/End browse frames; Tab reaches their controls.">
+      <p className="tile-animation-keyboard-note">Browse frames focuses the first frame on this page. Up/Down and Home/End browse frames; Page Up/Down change pages. Tab reaches their controls.</p>
+      <div ref={frameList} className="tile-animation-frame-list" role="list" aria-label={`Animation frames for tile ${tileId}`} aria-description="Browse frames focuses the first frame on this page. Up/Down and Home/End browse frames; Page Up/Down change pages. Tab reaches their controls.">
         {visibleFrames.map((frame, pageIndex) => { const frameIndex = pageStart + pageIndex; return (
           <article
             className={`tile-animation-frame-card${dropFrameIndex === frameIndex ? ' is-drop-target' : ''}`}
@@ -293,6 +315,7 @@ export function TileAnimationFrameManager({
             onDrop={(event) => dropFrame(event, frameIndex)}
             data-frame-index={frameIndex}
             onKeyDown={(event) => navigateFrame(event, pageIndex)}
+            onBlur={(event) => { if (event.currentTarget.isConnected && event.target === event.currentTarget && moveFocus.current?.pageNavigation && moveFocus.current.button === event.currentTarget) moveFocus.current = undefined; }}
           >
             <header className="tile-animation-frame-header">
               <span className="tile-animation-frame-identity"><strong>Frame {frameIndex + 1}</strong><small>Tile ID {frame.tileId} · {frame.durationMs} ms</small></span>

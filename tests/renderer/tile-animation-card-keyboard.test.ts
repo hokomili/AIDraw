@@ -10,7 +10,7 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
 }));
 afterEach(() => { hooks.cleanups.forEach(cleanup => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.effects = []; hooks.cleanups.clear(); });
 const elements = (value: any): ReactElement<any>[] => Array.isArray(value) ? value.flatMap(elements) : value?.props ? [value, ...elements(value.props.children)] : [];
-const guide = 'Browse frames focuses the first frame on this page. Up/Down and Home/End browse frames; Tab reaches their controls.';
+const guide = 'Browse frames focuses the first frame on this page. Up/Down and Home/End browse frames; Page Up/Down change pages. Tab reaches their controls.';
 function fixture(count = 7) {
   const props: Parameters<typeof TileAnimationFrameManager>[0] = { tileId: 300, animation: Array.from({ length: count }, (_, index) => ({ tileId: index % 3, durationMs: 100 + index })), tileCount: 301, preview: null, canDropFrame: () => false, canNavigate: () => true, onChange: vi.fn(), onDropFrame: vi.fn(), onDraggedFrameIndexChange: vi.fn(), onDropFrameIndexChange: vi.fn() };
   const body = {}, dom = { body, activeElement: body as unknown, hasFocus: vi.fn(() => true) };
