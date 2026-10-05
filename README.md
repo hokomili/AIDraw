@@ -1,5 +1,7 @@
 # AIDraw
 
+Paint or erase one sprite brush footprint from a typed X, Y center, with a captured-color preview before applying.
+
 Place saved map stamps from the keyboard with logical X, Y tile anchors, exact GIDs and an empty-cell footprint preview.
 
 Place sprite stamps from the keyboard with a typed X, Y anchor and an indexed footprint preview before Paint.
