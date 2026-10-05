@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration node action failures are contained without replaying edits.
+
 Illustration node insertion and deletion recheck their current source after lock acquisition.
 
 Illustration drawing starts only from its current canvas, document and tool.
