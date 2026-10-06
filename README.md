@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration paint strokes capture the current selected layer and revisions.
+
 Illustration gradients and image crops start from current hit targets.
 
 Illustration text double-click follows current geometry and stacking order.

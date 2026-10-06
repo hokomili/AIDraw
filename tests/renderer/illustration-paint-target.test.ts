@@ -28,7 +28,7 @@ function handler(name: string, context: Record<string, unknown>): (event: unknow
     const currentStore = context.useEditorStore as { getState: () => Record<string, unknown> };
     const pointerContext = {
       ...context, canvasRef, mountedRef: { current: true },
-      useEditorStore: { getState: () => ({ ...currentStore.getState(), selectedTool: context.tool }) },
+      useEditorStore: { getState: () => ({ ...currentStore.getState(), selectedTool: context.tool, selectedEntityIds: context.selectedIds }) },
     };
     const callback = runInNewContext('(() => { ' + code + '; return value; })()', pointerContext);
     return (event: unknown) => {

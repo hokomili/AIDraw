@@ -893,15 +893,19 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       }
       return;
     }
+    if (!ownsSource()) return;
+    const current = useEditorStore.getState();
+    const currentDocument = current.snapshot?.activeDocument;
+    if (currentDocument?.kind !== 'illustration') return;
     const kind = ['line', 'rectangle', 'ellipse', 'polygon', 'star'].includes(tool) ? 'shape' : 'stroke';
     const paintLayer = kind === 'stroke' && tool !== 'pen' && tool !== 'pencil'
-      ? resolveIllustrationPaintLayer(document, selectedIds) : undefined;
+      ? resolveIllustrationPaintLayer(currentDocument, current.selectedEntityIds) : undefined;
     if (kind === 'stroke' && tool !== 'pen' && tool !== 'pencil' && !paintLayer) {
       useEditorStore.getState().notify('Select a visible, unlocked paint layer with visible, unlocked parent groups before painting.', 'warning');
       return;
     }
     setGesture({ kind, start: point, end: point, points: [point], arrow: tool === 'line' && event.altKey,
-      ...(paintLayer ? { paintTarget: { layerId: paintLayer.id, layerRevision: paintLayer.revision, documentRevision: document.revision } } : {}),
+      ...(paintLayer ? { paintTarget: { layerId: paintLayer.id, layerRevision: paintLayer.revision, documentRevision: currentDocument.revision } } : {}),
     });
   };
 
