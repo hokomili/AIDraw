@@ -5575,6 +5575,32 @@ Selected membership was derived from 557 to 557 before all six documentation pla
 
 The observer does not mount React, the whole PixelLayers/App or native controls. Actual handlers/ref/hooks/common and core planners use mock apply; they do not establish native click/focus delivery, full engine admission/history, installed/vendor behavior, real project/profile recovery, durable private preferences, IPC, package behavior, assistive input, Computer Use, pre-RC or release acceptance. Existing DocumentService/temp-journal and source/core/store cases retain their stated scope. UX-01 remains Working and UX-08 remains Partial. Sole writer, twelve-hour manager review, immutable P1, the single development slot, protected evidence and external-action boundaries remain.
 
+## Pixel layer row click source
+
+Checkpoint 415 follows completed d622b21 under the verified October 2 continuation. A retained layer-row mouse callback could clear a newer typeahead query and change selection after its button or active document/asset source retired. The explicit row selection callback lacked source/node ownership checks.
+
+### Pixel layer row click source behavior
+
+One App pair guards the existing layer-main click handler before its unchanged query reset and explicit-row selection suffix. The handler requires mounted lifetime, a connected enabled currentTarget registered for the row, matching active pixel document/asset address and captured revisions, matching sprite/tilemap kind, and a row still present in the live layer table. Refusals preserve both the newer query and selection.
+
+Current rows, current metadata refresh and same-address current renders retain selection. A different current selection, geometry/deletion pending and hidden/locked rows remain selectable: row identity is explicit and does not require selected-layer equality. No render lease is added. Existing button refs, keyboard/focus/blur, collapse, drag, movement and mutation initializers remain byte-exact; confirmed drafts and Illustration routes retain their behavior.
+
+### Pixel layer row click source evidence
+
+One fresh prepared parent run passes 47 existing keyboard, typeahead, source and click cases and supplies qualification without another qualification run. Fresh final passes the same 47 identities/statuses without skips; documentation one gives 48 final passes. Three outside-case fixture facade pairs register the controlled context and provide the currentTarget for the original bare positive click call. No assertion, complete case call, oracle or repository case is added or changed. Newly auditing the existing fixture binds 72 assertion ASTs and 15 complete case-call ASTs; all 114 current-parent fixtures/4,704 assertion and complete case-call ASTs remain exact. All 113 unprepared fixture byte bodies and the declared prepared fixture bytes remain exact.
+
+There are 138 controlled source observations per version across full-schema factory sprite/finite/infinite documents, explicit layer/group targets and 23 source/node/availability conditions. Actual click handlers, the unchanged button ref and asset/geometry/deletion/search useRef/useState/effect declarations execute under controlled React/store. Eighteen unique actual core inputs bind the retained full-schema factory model. Every present document satisfies the complete persisted schema and remains exact.
+
+There are 84 new refusals and 54 exact controls. Retired document/asset revisions or kind, missing rows, inactive source, unmount, detached/disabled nodes and cleared/replaced/wrong registrations refuse before query reset or the captured local selection setter. Current/refresh, changed selection, pending geometry/deletion, locked/hidden rows and a different event target with correct currentTarget retain explicit-row selection. Documents, live store and geometry/deletion lifetimes remain unchanged. These rows capture the local selection setter and record zero document transaction calls or canonical admissions; they are not additions to the 47 repository passes.
+
+Selected membership was derived from 557 to 557 before all six documentation plans. One App pair, three outside-case fixture pairs, 227 immutable inputs, 121 exact parent snapshots and eight changed paths bind the increment. Typecheck, App/one-fixture lint, 1,409 journal references, 1,182 tracked/zero untracked portability paths and whitespace pass. Checkpoint 414's 163 sealed reports and all older evidence/failures/originals remain exact.
+
+Two nonwriting preparation failures happened before scope, fixture or product writes: the read-only static counter attempted to expand a non-test JSX-attribute loop, and the nonwriting preserver treated content-block-list tool output as a single JSON string. Four exact original tool input/result copies were retained before correction. The corrected counter independently binds all 15 original complete case calls and the actual fresh parent report confirms 47 rows. There are zero qualification failures, zero product/fixture/oracle corrections and no postqualification original copies.
+
+### Pixel layer row click source limits
+
+The observer does not mount React, the whole PixelLayers/App or native controls. Actual handlers/ref/hooks use a captured local selection setter; they do not establish full store selection or canonical engine behavior, native click/focus delivery, installed/vendor behavior, real project/profile recovery, durable private preferences, IPC, package behavior, assistive input, Computer Use, pre-RC or release acceptance. Existing keyboard/fake-focus/source fixture cases retain their stated scopes. This change does not establish per-render retirement or change existing ref cleanup. UX-01 remains Working and UX-08 remains Partial. Sole writer, twelve-hour manager review, immutable P1, the single development slot, protected evidence and external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

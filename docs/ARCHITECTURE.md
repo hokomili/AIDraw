@@ -1,5 +1,7 @@
 # Architecture
 
+Layer-row mouse selection binds currentTarget to the existing button registry and checks mounted lifetime, active pixel document/asset, captured revisions, asset kind and live row existence. It uses explicit row identity and adds no render lease; keyboard and mutation routes remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-row-click-source).
+
 Layer order buttons reuse the shared inspector-field predicate with per-direction refs and a render lease before early returns. Its button-inclusive type annotation compiles to identical JavaScript; actual common sibling-index and core tree-planner modules retain ordering. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#layer-order-button-source).
 
 PixelLayers retains the creation button object ref used by focus follow-up and adds a render lease in a layout effect before early returns. Add validates connection, enabled state, button-ref identity and the captured lease before its unchanged creation/focus suffix. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-creation-button-source).

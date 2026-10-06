@@ -30,9 +30,12 @@ const visit = (node: ts.Node) => {
   }
   ts.forEachChild(node, visit);
 }; visit(panel);
+const clickScopes = new WeakMap<object, Record<string, unknown>>();
 function evaluate(expression: string, context: Record<string, unknown>): (...args: any[]) => any {
   if (!expression) throw new Error('Missing layer keyboard binding');
-  return runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText} return action; })()`, context);
+  const scope = expression === clickHandler ? clickScopes.get(context.layerSearch as object) : undefined;
+  const action = runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText} return action; })()`, scope ? { ...scope, ...context } : context);
+  return scope ? (event?: unknown) => action(event ?? { currentTarget: (scope.layerButtons as { current: Map<string, unknown> }).current.get((context.layer as { id: string }).id) }) : action;
 }
 function fixture(kind: 'sprite' | 'tilemap', collapsed = false) {
   const document = createPixelDocument(kind); const asset = document.pixelAssets[document.activeAssetId];
@@ -50,6 +53,7 @@ function fixture(kind: 'sprite' | 'tilemap', collapsed = false) {
   const deletionLifetime = { current: { mounted: true, pending: false } }; let live = document;
   const setCollapsedLayerIds = vi.fn<(update: (current: Set<string>) => Set<string>) => void>();
   const context = { document, asset, flattenedLayers, collapsedLayerIds: new Set(collapsed ? ['group'] : []), setCollapsedLayerIds, layerButtons, setSelected, deletionLifetime, layerSearch, menuTypeahead, useEditorStore: { getState: () => ({ snapshot: { activeDocument: live } }) } };
+  clickScopes.set(layerSearch, context);
   setCollapsedLayerIds.mockImplementation((update) => { context.collapsedLayerIds = update(context.collapsedLayerIds); });
   for (const [id, node] of nodes) evaluate(refHandler, { layer: { id }, layerButtons })(node);
   const render = () => {

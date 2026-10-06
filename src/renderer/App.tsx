@@ -4859,7 +4859,14 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
               onBlur={(event) => {
                 if (!(event.relatedTarget instanceof HTMLElement) || !event.relatedTarget.matches(".layer-main") || event.relatedTarget.closest(".layer-list") !== event.currentTarget.closest(".layer-list")) layerSearch.current = { query: "", at: 0 };
               }}
-              onClick={() => { layerSearch.current = { query: "", at: 0 }; setSelected(layer.id); }}
+              onClick={(event) => {
+                if (!deletionLifetime.current.mounted || !event.currentTarget.isConnected || event.currentTarget.disabled || layerButtons.current.get(layer.id) !== event.currentTarget) return;
+                const live = useEditorStore.getState().snapshot?.activeDocument;
+                if (live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || live.activeAssetId !== asset.id) return;
+                const currentAsset = live.pixelAssets[asset.id];
+                if ((currentAsset?.type !== "sprite" && currentAsset?.type !== "tilemap") || currentAsset.type !== asset.type || currentAsset.revision !== asset.revision || !Object.hasOwn(currentAsset.layers, layer.id)) return;
+                layerSearch.current = { query: "", at: 0 }; setSelected(layer.id);
+              }}
             >
               <span className="layer-thumbnail pixel">
                 <Grid3X3 size={15} />
