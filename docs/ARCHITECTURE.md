@@ -1,5 +1,7 @@
 # Architecture
 
+The New map object type field keeps an individual ref/binder/render lease before PixelLayers early returns. It uses the shared layer-field ownership predicate plus tilemap/object-layer and creation lifetime/presentation checks; the existing Add callback and creation action remain byte-exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-type-field-source).
+
 A shared PixelLayers inspector-field predicate validates the current registration/lease, connection, enabled state, lifetime/address, live selection and source revisions. Group, Opacity and Blend keep individual ref/binder/lease wrappers before early returns. Metadata/move initializers and the existing sprite-only Blend condition remain byte-exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#layer-inspector-field-source).
 
 PixelLayers registers the Group selector with a ref/render lease and conditional null release before its early returns. Its ownership predicate checks connection, disabled state, lifetime/address and live selection/document/asset/revisions. The unchanged moveLayer initializer receives currentTarget.value; group option filtering remains byte-exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#layer-group-choice-field-source).

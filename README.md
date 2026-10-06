@@ -1,5 +1,7 @@
 # AIDraw
 
+The New map object type picker now requires its current connected field and source selection, and refuses changes while object creation is pending. All four shape choices and the Add action retain their existing behavior. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-type-field-source).
+
 Layer opacity and sprite blend changes now require their current connected fields, selection and source revisions. Group, Opacity and Blend share the same ownership predicate, while confirmed-name drafts retain their commit route. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#layer-inspector-field-source).
 
 Layer Group changes now require the current connected selector, selection and source revisions. The selector reads its own currentTarget value before the existing compact move route. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#layer-group-choice-field-source).
