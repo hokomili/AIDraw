@@ -1,5 +1,7 @@
 # AIDraw
 
+Guide orientation/color and snapping toggles accept changes only from their current connected inputs.
+
 Artboard drafts accept changes from their current connected input while retaining the opening artboard for confirmation.
 
 The Illustration inspector remembers a Guides and snapping disclosure while keeping artboard controls visible.
