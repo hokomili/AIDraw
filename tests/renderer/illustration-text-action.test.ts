@@ -11,6 +11,10 @@ function handler(name: string, context: Record<string, unknown>): (...args: any[
   let expression = '';
   const visit = (node: ts.Node) => { if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === name && node.initializer) expression = node.initializer.getText(parsed); ts.forEachChild(node, visit); };
   visit(parsed); if (!expression) throw new Error('Missing text handler ' + name);
+  if (name === 'beginTextEdit') {
+    context.gestureRef ??= { current: undefined };
+    context.cancelGesture ??= handler('cancelGesture', context);
+  }
   return runInNewContext(`(() => { ${ts.transpileModule(`const callback = (${expression});`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return callback; })()`, context);
 }
 function fixture() {

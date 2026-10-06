@@ -621,7 +621,12 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     if (!illustrationTextObjectIsEditable(currentDocument, currentObject)) return;
     textEditClosingRef.current = false;
     setTextEditPending(false);
-    setGesture(undefined);
+    void cancelGesture().catch(() => {
+      const currentDocument = useEditorStore.getState().snapshot?.activeDocument;
+      if (mountedRef.current && currentDocument?.kind === 'illustration' && currentDocument.id === document.id) {
+        useEditorStore.getState().notify('Could not confirm the drawing action. Check the canvas before trying again.', 'warning');
+      }
+    });
     setSelectedId(currentObject.id);
     setTextEdit({ id: createId('text-edit'), object: structuredClone(currentObject), draft: currentObject.text });
   };

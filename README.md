@@ -1,5 +1,7 @@
 # AIDraw
 
+Opening Illustration text retires pending gesture locks without delaying the text draft.
+
 Illustration pointer cancellation preserves current gesture ownership and contains cleanup failures.
 
 Illustration pointer completion rechecks its current source before consuming drafts and after asynchronous waits.
