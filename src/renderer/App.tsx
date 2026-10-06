@@ -4393,6 +4393,16 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
   const apply = useEditorStore((state) => state.apply);
   const notify = useEditorStore((state) => state.notify);
   const mapSetupExpanded = useEditorStore((state) => state.workspaceLayoutPreferences.mapSetupExpanded);
+  const mapOrientationFieldRef = useRef<{ source: HTMLSelectElement; lease: object } | undefined>(undefined);
+  const mapOrientationFieldLease = {};
+  const bindMapOrientationField = (source: HTMLSelectElement | null) => { if (source) mapOrientationFieldRef.current = { source, lease: mapOrientationFieldLease }; else if (mapOrientationFieldRef.current?.lease === mapOrientationFieldLease) mapOrientationFieldRef.current = undefined; };
+  const ownsMapOrientationField = (source: HTMLSelectElement) => {
+    if (!mapSetupExpanded || asset?.type !== "tilemap" || !source.isConnected || source.disabled || mapOrientationFieldRef.current?.source !== source || mapOrientationFieldRef.current?.lease !== mapOrientationFieldLease) return false;
+    const owner = mapGeometryOwner.current;
+    if (!owner.mounted || owner.pending || owner.documentId !== document.id || owner.assetId !== asset.id) return false;
+    const state = useEditorStore.getState(), active = state.snapshot?.activeDocument;
+    return state.workspaceLayoutPreferences.mapSetupExpanded && active?.kind === "pixel" && active.id === document.id && active.activeAssetId === asset.id && active.pixelAssets[asset.id]?.type === "tilemap";
+  };
   const setWorkspaceLayoutPreferences = useEditorStore((state) => state.setWorkspaceLayoutPreferences);
   const [mapObjectType, setMapObjectType] = useState<"rectangle" | "ellipse" | "polygon" | "polyline">("rectangle");
   const collapsedLayerOwner = JSON.stringify([document.id, asset?.id]);
@@ -4744,7 +4754,7 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
           <label className="field"><span>Height</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "height"])} aria-label="Map height" pending={mapGeometryPending} min={1} max={1048576} integer value={asset.height} onCommit={(height) => runMapGeometryAction(() => apply("Resize tilemap height", [mapGeometryReplacementOperation(asset, { height })], document.id, document.revision))} /></label>
           <label className="field"><span>Tile width</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "tileWidth"])} aria-label="Map tile width" pending={mapGeometryPending} min={1} max={1024} integer value={asset.tileWidth} onCommit={(tileWidth) => runMapGeometryAction(() => apply("Change map tile width", [mapGeometryReplacementOperation(asset, { tileWidth })], document.id, document.revision))} /></label>
           <label className="field"><span>Tile height</span><ConfirmedNumberInput key={JSON.stringify([document.id, asset.id, "tileHeight"])} aria-label="Map tile height" pending={mapGeometryPending} min={1} max={1024} integer value={asset.tileHeight} onCommit={(tileHeight) => runMapGeometryAction(() => apply("Change map tile height", [mapGeometryReplacementOperation(asset, { tileHeight })], document.id, document.revision))} /></label>
-          <label className="field"><span>Orientation</span><select value={asset.orientation} aria-disabled={mapGeometryPending || undefined} aria-busy={mapGeometryPending || undefined} onPointerDown={(event) => { if (mapGeometryPending) event.preventDefault(); }} onKeyDown={(event) => { if (mapGeometryPending && event.key !== "Tab") event.preventDefault(); }} onChange={(event) => updateMapMode({ ...asset, orientation: event.target.value as typeof asset.orientation }, "Change map orientation")}><option value="orthogonal">Orthogonal</option><option value="isometric">Isometric</option></select></label>
+          <label className="field"><span>Orientation</span><select value={asset.orientation} aria-disabled={mapGeometryPending || undefined} aria-busy={mapGeometryPending || undefined} onPointerDown={(event) => { if (mapGeometryPending) event.preventDefault(); }} onKeyDown={(event) => { if (mapGeometryPending && event.key !== "Tab") event.preventDefault(); }} ref={bindMapOrientationField} onChange={(event) => { if (!ownsMapOrientationField(event.currentTarget)) return; return updateMapMode({ ...asset, orientation: event.currentTarget.value as typeof asset.orientation }, "Change map orientation"); }}><option value="orthogonal">Orthogonal</option><option value="isometric">Isometric</option></select></label>
           <TilemapStorageChoice
             context="existing"
             pending={mapGeometryPending}

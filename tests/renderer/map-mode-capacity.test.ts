@@ -31,11 +31,13 @@ function controls(context: Record<string, unknown>) {
   const document = context.document as { id: string }; const asset = context.asset as { id: string };
   context.mapGeometryOwner = { current: { mounted: true, pending: false, documentId: document.id, assetId: asset.id } };
   context.setMapGeometryPending = () => undefined; context.notify = () => undefined;
+  context.ownsMapOrientationField = () => !(context.mapGeometryOwner as { current: { pending: boolean } }).current.pending;
   context.mapModeReplacementOperation = mapModeReplacementOperation;
   context.runMapGeometryAction = callback(expressions.runMapGeometryAction, context);
   context.updateAsset = callback(expressions.updateAsset, context);
   context.updateMapMode = callback(expressions.updateMapMode, context);
-  return { orientation: callback(expressions.orientation, context), storage: callback(expressions.storage, context) };
+  const orientation = callback(expressions.orientation, context);
+  return { orientation: (event: { target?: unknown; currentTarget?: unknown }) => orientation({ ...event, currentTarget: event.currentTarget ?? event.target }), storage: callback(expressions.storage, context) };
 }
 
 describe('native map modes avoid unrelated tile artwork', () => {

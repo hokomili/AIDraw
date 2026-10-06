@@ -1,5 +1,7 @@
 # Changelog
 
+Map setup: bind Orientation to the current select and render lease, check current document/map and geometry availability, then read currentTarget. Preserve both options, pending pointer/key handlers and the existing geometry/mode transaction path.
+
 Tileset drawing offsets: bind both number inputs to current source refs and render leases before accepting draft changes or handling Enter. Preserve raw text, whole-pixel validation, pending refusal, explicit apply/reset and the existing replacement guards.
 
 Atlas setup: register Object anchor and transformation controls under separate field keys, refuse stale or unowned callbacks, and read owned currentTarget values. Preserve all ten anchor choices, transformation booleans and existing replacement/dependency guards.
