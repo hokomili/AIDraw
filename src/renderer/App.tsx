@@ -3483,6 +3483,13 @@ function ObjectFilterStack({ object, onReplace }: { object: IllustrationObject; 
 }
 
 function LayerFilterStack({ layer, onReplace }: { layer: IllustrationLayer; onReplace: (layer: IllustrationLayer, label: string) => void }) {
+  const mounted = useRef(true);
+  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  type FilterFieldSource = HTMLInputElement | HTMLSelectElement;
+  const filterFieldSourcesRef = useRef<Record<string, { source: FilterFieldSource; lease: object } | undefined>>({});
+  const filterFieldLease = {};
+  const bindFilterField = (key: string) => (source: FilterFieldSource | null) => { if (source) filterFieldSourcesRef.current[key] = { source, lease: filterFieldLease }; else if (filterFieldSourcesRef.current[key]?.lease === filterFieldLease) filterFieldSourcesRef.current[key] = undefined; };
+  const ownsFilterField = (key: string, source: FilterFieldSource) => mounted.current && source.isConnected && filterFieldSourcesRef.current[key]?.source === source && filterFieldSourcesRef.current[key]?.lease === filterFieldLease;
   type Filters = NonNullable<IllustrationLayer["filters"]>;
   type FilterType = Filters[number]["type"];
   const [newFilter, setNewFilter] = useState<FilterType>("brightness");
@@ -3496,11 +3503,11 @@ function LayerFilterStack({ layer, onReplace }: { layer: IllustrationLayer; onRe
       {filters.length === 0 ? <small className="filter-empty">Filters apply after this layer or group is composited, preserving overlap behavior.</small> : <div className="filter-stack-list">{filters.map((filter, index) => {
         const limits = range(filter.type); return <div className="filter-stack-row" key={`${filter.type}:${index}`}>
           <div className="filter-stack-title"><strong>{filter.type}</strong><output>{filter.type === "hue" ? `${Math.round(filter.value)}°` : filter.type === "blur" ? `${filter.value.toFixed(1)}px` : filter.value.toFixed(2)}</output></div>
-          <input aria-label={`${filter.type} layer filter value`} type="range" min={limits.min} max={limits.max} step={limits.step} value={filter.value} onChange={(event) => replaceFilters(filters.map((entry, position) => position === index ? { ...entry, value: Number(event.target.value) } : entry), `Change ${filter.type} layer filter`)} />
+          <input aria-label={`${filter.type} layer filter value`} type="range" min={limits.min} max={limits.max} step={limits.step} value={filter.value} ref={bindFilterField(`filter-value:${filter.type}:${index}`)} onChange={(event) => { if (ownsFilterField(`filter-value:${filter.type}:${index}`, event.currentTarget)) replaceFilters(filters.map((entry, position) => position === index ? { ...entry, value: Number(event.currentTarget.value) } : entry), `Change ${filter.type} layer filter` ); }} />
           <div className="filter-stack-actions"><button disabled={index === 0} title="Move filter earlier" onClick={() => { const next = [...filters]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; replaceFilters(next, "Reorder layer filters"); }}><ArrowUp size={11} /></button><button disabled={index === filters.length - 1} title="Move filter later" onClick={() => { const next = [...filters]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; replaceFilters(next, "Reorder layer filters"); }}><ArrowDown size={11} /></button><button title="Remove filter" onClick={() => replaceFilters(filters.filter((_, position) => position !== index), `Remove ${filter.type} layer filter`)}><Trash2 size={11} /></button></div>
         </div>;
       })}</div>}
-      <div className="filter-stack-add"><select aria-label="New layer filter" value={newFilter} onChange={(event) => setNewFilter(event.target.value as FilterType)}>{(["brightness", "contrast", "saturation", "hue", "blur"] as FilterType[]).map((type) => <option key={type} value={type}>{type}</option>)}</select><button onClick={() => replaceFilters([...filters, { type: newFilter, value: initial(newFilter) }], `Add ${newFilter} layer filter`)}>+ Add</button>{filters.length > 0 && <button onClick={() => replaceFilters([], "Clear layer filters")}>Clear</button>}</div>
+      <div className="filter-stack-add"><select aria-label="New layer filter" value={newFilter} ref={bindFilterField('new-filter')} onChange={(event) => { if (ownsFilterField('new-filter', event.currentTarget)) setNewFilter(event.currentTarget.value as FilterType); }}>{(["brightness", "contrast", "saturation", "hue", "blur"] as FilterType[]).map((type) => <option key={type} value={type}>{type}</option>)}</select><button onClick={() => replaceFilters([...filters, { type: newFilter, value: initial(newFilter) }], `Add ${newFilter} layer filter`)}>+ Add</button>{filters.length > 0 && <button onClick={() => replaceFilters([], "Clear layer filters")}>Clear</button>}</div>
     </div>
   );
 }

@@ -130,7 +130,25 @@ function disclosure() {
   expect(section).toBeDefined(); return section!;
 }
 function expression(section: ts.JsxElement, name: string) { const attribute = section.openingElement.attributes.properties.find(attribute => ts.isJsxAttribute(attribute) && attribute.name.getText(app) === name) as ts.JsxAttribute; return (attribute.initializer as ts.JsxExpression).expression!.getText(app); }
-const evaluate = (value: string, context: Record<string, unknown>) => runInNewContext(ts.transpileModule('(' + value + ')', { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { React: { createElement }, ...context });
+const evaluate = (value: string, context: Record<string, unknown>) => {
+  const code = ts.transpileModule('(' + value + ')', { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText;
+  if (!value.startsWith('function LayerFilterStack')) return runInNewContext(code, { React: { createElement }, ...context });
+  const refs: any[] = [], sources = new Map<string, { isConnected: boolean; value: string }>();
+  let cursor = 0, ordinal = 0;
+  const localCreateElement = (type: any, props: any, ...children: any[]) => {
+    if ((type === 'input' || type === 'select') && props?.onChange) {
+      const key = String(props['aria-label']) + ':' + ordinal++;
+      const source = sources.get(key) ?? { isConnected: true, value: String(props.value) };
+      sources.set(key, source);
+      if (typeof props.ref === 'function') props.ref(source);
+      const onChange = props.onChange;
+      props = { ...props, onChange: (event: any) => { source.value = String(event.currentTarget?.value ?? event.target?.value ?? props.value); onChange({ ...event, currentTarget: source, target: event.target ?? source }); } };
+    }
+    return createElement(type, props, ...children);
+  };
+  const component = runInNewContext(code, { React: { createElement: localCreateElement }, useRef: (initial: unknown) => refs[cursor++] ?? (refs[cursor - 1] = { current: initial }), useLayoutEffect: (setup: () => void) => setup(), ...context });
+  return (props: unknown) => { cursor = 0; ordinal = 0; return component(props); };
+};
 const descendants = (node: any): ReactElement<any>[] => Array.isArray(node) ? node.flatMap(descendants) : node?.props ? [node, ...descendants(node.props.children)] : [];
 describe('actual illustration layer filters workspace wiring', () => {
   it.each([undefined, false, true])('uses stored %s or the legacy expanded default', expanded => {
