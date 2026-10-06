@@ -5044,6 +5044,12 @@ function TilesetPanel({
     ? collectionTileIds.includes(selectedTileId) ? selectedTileId : collectionTileIds[0]
     : Math.max(0, Math.min(Number.isInteger(selectedTileId) ? selectedTileId : 0, tileCount - 1));
   const replace = (next: PixelTileset, label: string) => {
+    const current = useEditorStore.getState().snapshot?.activeDocument;
+    if (
+      !tilesetActionLifetime.current.mounted || current?.kind !== "pixel" ||
+      current.id !== document.id || current.activeAssetId !== tileset.id ||
+      current.pixelAssets[tileset.id]?.type !== "tileset" || next.id !== tileset.id
+    ) return false;
     let expectedSpriteDependencies: ReturnType<typeof imageCollectionSourceDependencyGuards> | undefined;
     if (imageCollection) {
       const active = useEditorStore.getState().snapshot?.activeDocument;

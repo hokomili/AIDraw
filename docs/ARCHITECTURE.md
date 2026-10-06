@@ -1,5 +1,7 @@
 # Architecture
 
+TilesetPanel.replace now checks its mounted action lifetime, latest pixel document/active tileset identity and kind, and next.id before entering the unchanged replacement body. Pending/local-choice/tool changes do not independently block that shared entry, preserving its use inside runTilesetAction. Atlas captured-document revision and collection dependency-bound admission remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-replacement-active-source).
+
 TilesetPanel registers its collision-type selector with a per-render lease and guarded older-null cleanup, reusing the existing mounted action lifetime. Admission checks connection, disabled state, ref/source identity and the latest pixel document, active asset and tileset kind before reading currentTarget. Local type selection remains available during pending edits; document transactions and preferences are unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-type-choice-field-source).
 
 The local path split-anchor number input reuses the existing object-field ref, render lease, mounted, connected, enabled, current-document and last-valid-primary checks. Owned callbacks retain Number conversion. The node-count calculation, min/max/disabled/value expressions, path mutation routes and private preferences are unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#path-split-anchor-field-source).

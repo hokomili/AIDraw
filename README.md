@@ -1,5 +1,7 @@
 # AIDraw
 
+Tileset replacement callbacks now require a mounted panel and the current active pixel tileset. Delayed edits stop after document/asset changes or an unintended replacement ID. Current edits retain the existing revision and image-collection dependency policy. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-replacement-active-source).
+
 Collision shape type changes now require the current owned selector and active tileset. The selector reads its own currentTarget value and stops retired or stale document/asset callbacks. All four shape choices remain available, including during another pending edit. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-type-choice-field-source).
 
 The illustration Cut anchor field now accepts changes only from its current owned input and reads that input’s currentTarget value. Retired or stale document/primary callbacks stop before changing the local cut anchor. Existing numeric conversion, path bounds and Split/Cut open commands stay unchanged. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#path-split-anchor-field-source).

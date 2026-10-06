@@ -18,7 +18,7 @@ function fixture(imageCollection = false) {
   let live = structuredClone(document); let inverse!: CanvasTransaction;
   const request = vi.fn<AIDrawDesktopAPI['applyTransaction']>(async (transaction) => { try { const result = applyTransaction(live, transaction); live = result.document as PixelDocument; inverse = result.inverse; return { status: 'committed' }; } catch { return { status: 'conflict', message: 'Source changed' }; } });
   vi.stubGlobal('window', { aidraw: { applyTransaction: request }, setTimeout: vi.fn() }); useEditorStore.setState({ snapshot: snapshot(live) });
-  const replace = runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return action; })()`, { document, tileset, imageCollection, useEditorStore, apply: useEditorStore.getState().apply, notify: vi.fn(), imageCollectionAuthoringGuardError, imageCollectionSourceDependencyGuards, Error });
+  const replace = runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return action; })()`, { document, tileset, imageCollection, useEditorStore, tilesetActionLifetime: { current: { mounted: true } }, apply: useEditorStore.getState().apply, notify: vi.fn(), imageCollectionAuthoringGuardError, imageCollectionSourceDependencyGuards, Error });
   return { document, tileset, request, run: () => replace({ ...tileset, tileOffset: { x: 4, y: -2 } }, 'Offset tiles'), current: () => live, inverse: () => inverse, setLive(next: PixelDocument) { live = next; useEditorStore.setState({ snapshot: snapshot(live) }); } };
 }
 afterEach(() => vi.unstubAllGlobals());

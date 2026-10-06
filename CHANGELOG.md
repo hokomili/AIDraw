@@ -1,5 +1,7 @@
 # Changelog
 
+Tileset inspector: stop replacement callbacks after unmount, document/active-asset changes, missing or wrong-kind targets, or a changed replacement ID. Preserve the existing replacement body, captured revisions and image-collection dependency checks.
+
 Tileset inspector: bind Collision shape type changes to the current selector and active pixel tileset. Preserve every option, controlled value, pending-edit availability and existing collision creation route.
 
 Illustration inspector: bind Cut anchor changes to the current owned number input and read currentTarget after admission. Preserve numeric conversion, displayed bounds and existing path topology commands.
