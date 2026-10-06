@@ -1,5 +1,9 @@
 # Changelog
 
+Object name edits now use the current input and selected object. The input identity also includes its document; trimmed, nonempty changed names keep the existing rename behavior.
+
+[Exact object name evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#object-name-field-source).
+
 Vector layer and Object group edits stop when their control, document or primary selection changes. Current eligible dropdowns retain their existing placement behavior.
 
 [Exact object placement evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#object-placement-field-source).

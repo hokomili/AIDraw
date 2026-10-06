@@ -3858,10 +3858,12 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
       <label className="field">
         <span>Name</span>
         <input
-          key={`${object.id}:${object.name}`}
+          key={JSON.stringify([document.id, object.id, object.name])}
           defaultValue={object.name}
+          ref={bindObjectField('name')}
           onBlur={(event) => {
-            const name = event.target.value.trim();
+            if (!ownsObjectField('name', event.currentTarget)) return;
+            const name = event.currentTarget.value.trim();
             if (name && name !== object.name)
               replace({ ...object, name }, "Rename object");
           }}

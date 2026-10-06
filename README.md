@@ -1,5 +1,7 @@
 # AIDraw
 
+Object name edits now use the current input and selected object. The input identity also includes its document; trimmed, nonempty changed names keep the existing rename behavior.
+
 Vector layer and Object group edits stop when their control, document or primary selection changes. Current eligible dropdowns retain their existing placement behavior.
 
 Object mask and blur edits stop when their control, document or primary selection changes. Eligible current controls retain their existing behavior.
