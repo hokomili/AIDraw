@@ -1,5 +1,7 @@
 # AIDraw
 
+Object shadow now has a remembered Show/Hide choice. Its blur and Y-offset controls stay mounted; folding stops delayed shadow changes while other object controls remain available.
+
 Folded text styling stops delayed styling callbacks. Text selection, editing and Apply/Reset remain available.
 
 Text styling controls can stay expanded or hidden, with the choice remembered in the local workspace. Text content and Apply/Reset remain visible.

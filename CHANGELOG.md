@@ -1,5 +1,9 @@
 # Changelog
 
+Object shadow now has a remembered Show/Hide choice. Its blur and Y-offset controls stay mounted; folding stops delayed shadow changes while other object controls remain available.
+
+[Exact Object shadow disclosure evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-shadow-disclosure).
+
 Folded text styling stops delayed styling callbacks. Text selection, editing and Apply/Reset remain available.
 
 [Exact text styling admission evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#text-style-disclosure-admission).

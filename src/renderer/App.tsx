@@ -3553,6 +3553,7 @@ function LayerFilterStack({ layer, onReplace }: { layer: IllustrationLayer; onRe
 }
 
 function ObjectInspector({ document }: { document: IllustrationDocument }) {
+  const illustrationShadowExpanded = useEditorStore((state) => state.workspaceLayoutPreferences.illustrationShadowExpanded ?? true);
   const illustrationObjectFiltersExpanded = useEditorStore((state) => state.workspaceLayoutPreferences.illustrationObjectFiltersExpanded ?? true);
   const selectedIds = useEditorStore((state) => state.selectedEntityIds);
   const setSelected = useEditorStore((state) => state.setSelectedEntities);
@@ -3577,6 +3578,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         expectedRevision: document.objects[next.id].revision,
       },
     ]);
+  const replaceShadow = (next: IllustrationObject, label: string) => useEditorStore.getState().workspaceLayoutPreferences.illustrationShadowExpanded !== false ? replace(next, label) : Promise.resolve(false);
   const align = (
     mode: "left" | "center-x" | "right" | "top" | "center-y" | "bottom",
   ) => {
@@ -4197,9 +4199,16 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
           }
         />
       </label>
-      <div className="section-heading">
-        <span>Shadow</span>
-      </div>
+      <MapSetupDisclosure
+        label="Object shadow"
+        idPrefix="illustration-shadow"
+        expanded={illustrationShadowExpanded}
+        summary={object.shadow ? "Offset " + object.shadow.offsetX + ", " + object.shadow.offsetY + " px · blur " + object.shadow.blur + " px" : "No shadow"}
+        onExpandedChange={(expanded) => {
+          const state = useEditorStore.getState();
+          state.setWorkspaceLayoutPreferences({ ...state.workspaceLayoutPreferences, paletteCyclesExpanded: state.workspaceLayoutPreferences.paletteCyclesExpanded ?? true, tilesetSetupExpanded: state.workspaceLayoutPreferences.tilesetSetupExpanded ?? true, illustrationGuidesExpanded: state.workspaceLayoutPreferences.illustrationGuidesExpanded ?? true, illustrationLayerFiltersExpanded: state.workspaceLayoutPreferences.illustrationLayerFiltersExpanded ?? true, illustrationObjectFiltersExpanded: state.workspaceLayoutPreferences.illustrationObjectFiltersExpanded ?? true, illustrationTextStyleExpanded: state.workspaceLayoutPreferences.illustrationTextStyleExpanded ?? true, illustrationShadowExpanded: expanded });
+        }}
+      >
       <div className="transform-grid">
         <label>
           <span>Blur</span>
@@ -4209,7 +4218,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
             min={0}
             value={object.shadow?.blur ?? 0}
             onCommit={(value) =>
-              replace(
+              replaceShadow(
                 {
                   ...object,
                   shadow: {
@@ -4231,7 +4240,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
             aria-label="Object shadow Y offset"
             value={object.shadow?.offsetY ?? 4}
             onCommit={(value) =>
-              replace(
+              replaceShadow(
                 {
                   ...object,
                   shadow: {
@@ -4247,6 +4256,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
           />
         </label>
       </div>
+      </MapSetupDisclosure>
       <MapSetupDisclosure
         label="Object filters"
         idPrefix="illustration-object-filters"
