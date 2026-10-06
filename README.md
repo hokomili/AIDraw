@@ -1,5 +1,7 @@
 # AIDraw
 
+Artboard drafts accept changes from their current connected input while retaining the opening artboard for confirmation.
+
 The Illustration inspector remembers a Guides and snapping disclosure while keeping artboard controls visible.
 
 Illustration Pan motion rechecks its captured gesture and current source.

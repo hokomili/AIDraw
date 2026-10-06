@@ -26,7 +26,17 @@ function fixture() {
   let document = createIllustrationDocument(); document.guides = [{ id: 'guide', orientation: 'vertical', position: 50, color: '#12345680', locked: false }]; const original = document; let resolve!: (value: boolean) => void;
   const request = vi.fn(() => new Promise<boolean>((done) => { resolve = done; }));
   const panel = evaluate(component.getText(parsed), { useEditorStore: (select: (state: any) => any) => select({ apply: request, workspaceLayoutPreferences: { illustrationGuidesExpanded: true } }) });
-  const render = () => { hooks.cursor = 0; const elements = descendants(panel({ document })); return { width: elements.find((element) => element.props['aria-label'] === 'Artboard width')!.props, height: elements.find((element) => element.props['aria-label'] === 'Artboard height')!.props, apply: elements.find((element) => element.type === 'button' && element.props.children === 'Apply artboard')!.props, reset: elements.find((element) => element.type === 'button' && element.props.children === 'Reset artboard draft')?.props, error: elements.find((element) => element.props.role === 'alert')?.props.children }; };
+  const draftSources = new Map<string, { isConnected: boolean; value: string }>();
+  const draftControl = (props: any, label: string) => {
+    const source = draftSources.get(label) ?? { isConnected: true, value: String(props.value) };
+    draftSources.set(label, source); source.value = String(props.value);
+    if (typeof props.ref === 'function') props.ref(source);
+    return { ...props, onChange: (event: any) => {
+      source.value = event.currentTarget?.value ?? event.target.value;
+      props.onChange({ ...event, currentTarget: source, target: source });
+    } };
+  };
+  const render = () => { hooks.cursor = 0; const elements = descendants(panel({ document })); return { width: draftControl(elements.find((element) => element.props['aria-label'] === 'Artboard width')!.props, 'width'), height: draftControl(elements.find((element) => element.props['aria-label'] === 'Artboard height')!.props, 'height'), apply: elements.find((element) => element.type === 'button' && element.props.children === 'Apply artboard')!.props, reset: elements.find((element) => element.type === 'button' && element.props.children === 'Reset artboard draft')?.props, error: elements.find((element) => element.props.role === 'alert')?.props.children }; };
   const numericSources = new Map<string, { isConnected: boolean; value: string }>();
   const renderNumber = (label: string) => {
     hooks.cursor = 0; const elements = descendants(panel({ document })); const block = elements.find((element) => element.type === 'label' && descendants(element).some((child) => child.type === 'span' && child.props.children === label));

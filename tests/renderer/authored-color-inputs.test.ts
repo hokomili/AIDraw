@@ -35,7 +35,16 @@ function panel(name: string, props: Record<string, unknown>, context: Record<str
   });
   return () => { cursor = 0; return descendants(renderComponent(props)); };
 }
-function field(elements: ReactElement<any>[], label: string) { return elements.find((element) => element.props['aria-label'] === label)!.props; }
+function field(elements: ReactElement<any>[], label: string) {
+  const props = elements.find((element) => element.props['aria-label'] === label)!.props;
+  if (typeof props.ref !== 'function') return props;
+  const source = { isConnected: true, value: String(props.value ?? '') };
+  props.ref(source);
+  return { ...props, onChange: (event: any) => {
+    source.value = event.currentTarget?.value ?? event.target.value;
+    props.onChange({ ...event, currentTarget: source, target: source });
+  } };
+}
 function apply(document: AIDrawDocument, operations: CanvasOperation[]) {
   return applyTransaction(document, { id: createId('tx'), clientOperationId: createId('op'), documentId: document.id, actor: HUMAN_ACTOR, createdAt: nowIso(), label: 'RGB edit', operations });
 }

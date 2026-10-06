@@ -3209,6 +3209,11 @@ function ArtboardInspector({ document }: { document: IllustrationDocument }) {
   const [error, setError] = useState<string>();
   const mounted = useRef(true);
   useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  type ArtboardField = 'width' | 'height' | 'dpi' | 'transparent' | 'background';
+  const fieldSourcesRef = useRef<Partial<Record<ArtboardField, { source: HTMLInputElement; lease: object }>>>({});
+  const fieldLease = {};
+  const bindField = (key: ArtboardField) => (source: HTMLInputElement | null) => { if (source) fieldSourcesRef.current[key] = { source, lease: fieldLease }; else if (fieldSourcesRef.current[key]?.lease === fieldLease) fieldSourcesRef.current[key] = undefined; };
+  const ownsField = (key: ArtboardField, source: HTMLInputElement) => source.isConnected && fieldSourcesRef.current[key]?.source === source && fieldSourcesRef.current[key]?.lease === fieldLease;
   const draft = edit?.values ?? valuesFor(document.artboard);
   const parse = (values: Values, original: Artboard): Artboard | undefined => {
     const width = Number(values.width); const height = Number(values.height); const dpi = Number(values.dpi);
@@ -3246,12 +3251,12 @@ function ArtboardInspector({ document }: { document: IllustrationDocument }) {
     <div className="layer-inspector artboard-inspector">
       <div className="section-heading"><span>Artboard</span><small>px · sRGB</small></div>
       <div className="two-fields">
-        <label className="field"><span>Width</span><input aria-label="Artboard width" type="number" min="1" max="8192" value={draft.width} readOnly={pending} onChange={(event) => updateDraft((current) => ({ ...current, width: event.target.value }))} /></label>
-        <label className="field"><span>Height</span><input aria-label="Artboard height" type="number" min="1" max="8192" value={draft.height} readOnly={pending} onChange={(event) => updateDraft((current) => ({ ...current, height: event.target.value }))} /></label>
+        <label className="field"><span>Width</span><input aria-label="Artboard width" type="number" min="1" max="8192" value={draft.width} readOnly={pending} ref={bindField("width")} onChange={(event) => { if (ownsField("width", event.currentTarget)) updateDraft((current) => ({ ...current, width: event.currentTarget.value })); }} /></label>
+        <label className="field"><span>Height</span><input aria-label="Artboard height" type="number" min="1" max="8192" value={draft.height} readOnly={pending} ref={bindField("height")} onChange={(event) => { if (ownsField("height", event.currentTarget)) updateDraft((current) => ({ ...current, height: event.currentTarget.value })); }} /></label>
       </div>
-      <label className="field"><span>DPI</span><input aria-label="Artboard DPI" type="number" min="1" max="1200" value={draft.dpi} readOnly={pending} onChange={(event) => updateDraft((current) => ({ ...current, dpi: event.target.value }))} /></label>
-      <label className="checkbox-row"><input type="checkbox" checked={draft.background === null} disabled={pending} onChange={(event) => updateDraft((current) => ({ ...current, background: event.target.checked ? null : '#fffdf7' }))} /><span>Transparent background</span></label>
-      {draft.background !== null && <label className="field"><span>Background</span><input aria-label="Artboard background color" type="color" value={draft.background.slice(0, 7)} disabled={pending} onChange={(event) => updateDraft((current) => ({ ...current, background: current.background === null ? null : colorWithRgb(current.background, event.target.value) }))} /></label>}
+      <label className="field"><span>DPI</span><input aria-label="Artboard DPI" type="number" min="1" max="1200" value={draft.dpi} readOnly={pending} ref={bindField("dpi")} onChange={(event) => { if (ownsField("dpi", event.currentTarget)) updateDraft((current) => ({ ...current, dpi: event.currentTarget.value })); }} /></label>
+      <label className="checkbox-row"><input type="checkbox" checked={draft.background === null} disabled={pending} ref={bindField("transparent")} onChange={(event) => { if (ownsField("transparent", event.currentTarget)) updateDraft((current) => ({ ...current, background: event.currentTarget.checked ? null : '#fffdf7' })); }} /><span>Transparent background</span></label>
+      {draft.background !== null && <label className="field"><span>Background</span><input aria-label="Artboard background color" type="color" value={draft.background.slice(0, 7)} disabled={pending} ref={bindField("background")} onChange={(event) => { if (ownsField("background", event.currentTarget)) updateDraft((current) => ({ ...current, background: current.background === null ? null : colorWithRgb(current.background, event.currentTarget.value) })); }} /></label>}
       <div className="text-draft-actions" aria-busy={pending}><button type="button" disabled={pending || !edit} onClick={reset}>Reset artboard draft</button><button type="button" className="primary-button" disabled={pending || !candidate || !changed} onClick={() => void applyArtboard()}>Apply artboard</button></div>
       {error && <small role="alert">{error}</small>}
       <MapSetupDisclosure
