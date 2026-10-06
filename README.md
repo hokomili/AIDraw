@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration Zoom and Pan admission rechecks current source ownership.
+
 Illustration paint completion uses the current custom brush definition.
 
 Illustration paint completion refuses a retired callback source.

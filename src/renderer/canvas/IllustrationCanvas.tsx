@@ -794,8 +794,9 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     event.currentTarget.focus({ preventScroll: true });
     event.currentTarget.setPointerCapture(event.pointerId);
     const point = toWorld(event);
-    if (tool === 'zoom') { setZoom(useEditorStore.getState().zoom * (event.shiftKey ? 0.8 : 1.25)); return; }
+    if (tool === 'zoom') { if (!ownsSource()) return; setZoom(useEditorStore.getState().zoom * (event.shiftKey ? 0.8 : 1.25)); return; }
     if (tool === 'hand' || event.button === 1 || event.buttons === 4) {
+      if (!ownsSource()) return;
       setGesture({ kind: 'pan', start: point, end: point, points: [point], panOrigin: pan, panClientStart: { x: event.clientX, y: event.clientY }, panPointerId: event.pointerId, panSource: event.currentTarget });
       return;
     }
