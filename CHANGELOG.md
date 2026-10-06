@@ -1,5 +1,7 @@
 # Changelog
 
+Atlas setup: register Object anchor and transformation controls under separate field keys, refuse stale or unowned callbacks, and read owned currentTarget values. Preserve all ten anchor choices, transformation booleans and existing replacement/dependency guards.
+
 Tileset inspector: stop replacement callbacks after unmount, document/active-asset changes, missing or wrong-kind targets, or a changed replacement ID. Preserve the existing replacement body, captured revisions and image-collection dependency checks.
 
 Tileset inspector: bind Collision shape type changes to the current selector and active pixel tileset. Preserve every option, controlled value, pending-edit availability and existing collision creation route.

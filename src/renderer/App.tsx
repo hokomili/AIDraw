@@ -4998,6 +4998,17 @@ function TilesetPanel({
     const active = useEditorStore.getState().snapshot?.activeDocument;
     return active?.kind === "pixel" && active.id === document.id && active.activeAssetId === tileset.id && active.pixelAssets[tileset.id]?.type === "tileset";
   };
+  type AtlasSetupFieldSource = HTMLInputElement | HTMLSelectElement;
+  const atlasSetupFieldsRef = useRef<Record<string, { source: AtlasSetupFieldSource; lease: object } | undefined>>({});
+  const atlasSetupFieldLease = {};
+  const bindAtlasSetupField = (key: string) => (source: AtlasSetupFieldSource | null) => { if (source) atlasSetupFieldsRef.current[key] = { source, lease: atlasSetupFieldLease }; else if (atlasSetupFieldsRef.current[key]?.lease === atlasSetupFieldLease) atlasSetupFieldsRef.current[key] = undefined; };
+  const ownsAtlasSetupField = (key: string, source: AtlasSetupFieldSource) => {
+    if (!tilesetActionLifetime.current.mounted || !tilesetSetupExpanded || !source.isConnected || source.disabled || atlasSetupFieldsRef.current[key]?.source !== source || atlasSetupFieldsRef.current[key]?.lease !== atlasSetupFieldLease) return false;
+    const state = useEditorStore.getState(), active = state.snapshot?.activeDocument;
+    if (!(state.workspaceLayoutPreferences.tilesetSetupExpanded ?? true)) return false;
+    const current = active?.kind === "pixel" && active.id === document.id && active.activeAssetId === tileset.id ? active.pixelAssets[tileset.id] : undefined;
+    return current?.type === "tileset" && Boolean(current.spriteAssetId);
+  };
   const [selectedCollisionIds, updateSelectedCollisionIds] = useState<string[]>([]);
   const setSelectedCollisionIds = (ids: string[]) => { tilesetActionLifetime.current.choice++; updateSelectedCollisionIds(ids); };
   const [selectedWangSetId, updateSelectedWangSetId] = useState<string>();
@@ -5624,7 +5635,7 @@ function TilesetPanel({
       <div className="section-heading"><span>Tile-object alignment</span><small>Tiled anchor</small></div>
       <label className="field tileset-object-alignment">
         <span>Object anchor</span>
-        <select aria-label="Tileset tile-object alignment" value={tileset.objectAlignment} onChange={(event) => replace({ ...tileset, objectAlignment: event.target.value as TileObjectAlignment }, "Change tileset object alignment")}>
+        <select aria-label="Tileset tile-object alignment" value={tileset.objectAlignment} ref={bindAtlasSetupField('alignment')} onChange={(event) => { if (ownsAtlasSetupField('alignment', event.currentTarget)) replace({ ...tileset, objectAlignment: event.currentTarget.value as TileObjectAlignment }, "Change tileset object alignment"); }}>
           {TILE_OBJECT_ALIGNMENT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
       </label>
@@ -5644,18 +5655,20 @@ function TilesetPanel({
             <input
               type="checkbox"
               checked={tileset.transformations[key]}
-              onChange={(event) =>
+              ref={bindAtlasSetupField('transform:' + key)}
+              onChange={(event) => {
+                if (!ownsAtlasSetupField('transform:' + key, event.currentTarget)) return;
                 replace(
                   {
                     ...tileset,
                     transformations: {
                       ...tileset.transformations,
-                      [key]: event.target.checked,
+                      [key]: event.currentTarget.checked,
                     },
                   },
                   "Change tile transformations",
-                )
-              }
+                );
+              }}
             />
             {label}
           </label>

@@ -5227,6 +5227,30 @@ Selected membership was derived from 551 to 552 before all six documentation pla
 
 The guard-prefix projection does not execute the remaining replacement body, whole TilesetPanel/App or mounted React/native controls. The separate five cases execute their bounded callback/store/in-memory-core scope. Neither establishes native delivery/focus, real service publication, durable document history/files, IPC, installed/package/vendor behavior, assistive input, Computer Use, pre-RC or release acceptance. UX-01 remains Working and UX-08 remains Partial. Sole implementation ownership, twelve-hour manager review, immutable P1, the single development slot, protected evidence and existing external-action boundaries remain.
 
+## Atlas setup field source
+
+Checkpoint 402 follows completed 2804162 under the verified October 2 continuation. The atlas Object anchor select and three transformation checkboxes previously read unowned event targets. Their callbacks now require the current field owner before reading currentTarget.
+
+### Atlas setup field source behavior
+
+Three App pairs add an atlas-only field ownership block, register the anchor select and register the shared transformation checkbox template under separate keys. Ownership checks the existing mounted lifetime, connection, enabled state, exact source/ref and render lease, captured and current setup disclosure, current pixel document and active tileset, and current atlas mode. A switch to image collection, collapse before paint, old render or unowned physical control refuses before the captured replacement callback. A late null ref from an older render cannot release the current source.
+
+All ten anchor options, labels and controlled values, the three transformation booleans, DTO construction and change labels remain exact. Current callbacks still reach the existing replacement route during pending actions, local choice/tool changes and fold/reopen before paint. Legacy missing disclosure preference remains expanded. Drawing offsets, the shared parent replacement/dependency/revision guards, private preference schema and document format are unchanged.
+
+### Atlas setup field source evidence
+
+The sealed exact completed parent report supplies five unchanged case identities without another parent or qualification run. A fresh final run passes those same five identities/statuses without skips; documentation one gives six fresh final passes. Existing callback/store/in-memory-core cases separately cover atlas replacement/Undo, document-revision refusal, foreign-document refusal and collection metadata/dependency behavior. There are zero new repository cases or fixture/facade edits. All 98 original fixture bytes, 4,232 assertion expressions and all complete case-call ASTs remain exact.
+
+136 controlled observations per version project the actual select and checkbox JSX plus the new field owner with controlled refs, the existing lifetime, latest store/preferences and schema-valid generated pixel documents. Seventy-two field refusals stop before captured replace, four divergent event targets now read owned currentTarget values, and four old/current sequences retain only the current callback. Fifty-six exact controls retain all ten anchor choices, three booleans, current/metadata refresh, late null refs, reconnected sources, repeated changes, pending/local choice/tool behavior, legacy preference and fold/reopen. Callback expectations follow each captured render, including old metadata. These rows record full captured asset DTOs and labels, not engine requests or admissions; zero document transaction calls or canonical admissions occur. The unchanged parent replacement guard remains a separate admission layer, so a recorded old captured call does not establish that the previous engine would admit it. The source rows are not repository cases or additions to five.
+
+The sealed checkpoint 394 model and eighteen source inputs remain exact. Only the documentModel function is extracted from the sealed checkpoint 400 observer; that observer is not rerun. The ten-option initializer is projected from frozen tile-object-authoring source, without compiling its whole module or import closure. All present documents and captured asset DTOs validate against the actual persisted-document schema. Earlier canonical, private-layout and observer campaigns were not repeated.
+
+Selected membership was derived from 552 to 552 before all six documentation plans, with no new bindings. Three App pairs, 206 immutable inputs, 105 exact parent snapshots and seven changed paths bind the increment. Typecheck, App lint, 1,357 journal references, 1,182 tracked/zero untracked portability paths and whitespace pass. There are zero preparation/qualification failures and zero original copies.
+
+### Atlas setup field source limits
+
+This projection does not mount React, the native select/checkbox controls or the whole TilesetPanel/App. Controlled ref/getter and captured-replace records do not establish native state/focus, real engine/service/history or durable files, IPC, private preference persistence, installed/package/vendor behavior, assistive input, Computer Use, pre-RC or release acceptance. UX-01 remains Working and UX-08 remains Partial. Sole implementation ownership, twelve-hour manager review, immutable P1, the single development slot, protected evidence and existing external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.
