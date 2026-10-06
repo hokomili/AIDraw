@@ -1,5 +1,7 @@
 # AIDraw
 
+Layer Move up/down now require their current connected button, selected layer and source revisions before submitting a move. Existing sibling order and compact requests remain. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#layer-order-button-source).
+
 Add Object now requires its current connected, enabled button and committed render before submitting the captured type choice. Creation already admitted retains its completion behavior across later renders. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-creation-button-source).
 
 The New map object type picker now requires its current connected field and source selection, and refuses changes while object creation is pending. All four shape choices and the Add action retain their existing behavior. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-type-field-source).

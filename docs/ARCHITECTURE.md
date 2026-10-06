@@ -1,5 +1,7 @@
 # Architecture
 
+Layer order buttons reuse the shared inspector-field predicate with per-direction refs and a render lease before early returns. Its button-inclusive type annotation compiles to identical JavaScript; actual common sibling-index and core tree-planner modules retain ordering. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#layer-order-button-source).
+
 PixelLayers retains the creation button object ref used by focus follow-up and adds a render lease in a layout effect before early returns. Add validates connection, enabled state, button-ref identity and the captured lease before its unchanged creation/focus suffix. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-creation-button-source).
 
 The New map object type field keeps an individual ref/binder/render lease before PixelLayers early returns. It uses the shared layer-field ownership predicate plus tilemap/object-layer and creation lifetime/presentation checks; the existing Add callback and creation action remain byte-exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-type-field-source).

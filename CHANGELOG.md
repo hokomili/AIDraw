@@ -1,5 +1,7 @@
 # Changelog
 
+Pixel layers: bind Move up/down to individual direction buttons and their current render/selection. Reject retired controls before the unchanged compact move route.
+
 Map objects: guard Add Object with its existing button ref and a committed-render lease before focus preparation or creation submission. Retired callbacks cannot submit an earlier type choice; admitted creation keeps its completion route.
 
 Map objects: bind the New map object type picker to its current field/render and source revisions, read currentTarget, and respect creation lifetime/pending state before changing the local type choice.

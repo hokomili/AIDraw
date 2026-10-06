@@ -5551,6 +5551,30 @@ Selected membership was derived from 557 to 557 before all six documentation pla
 
 The observer does not mount React, the whole PixelLayers/App or native controls. Actual callback/ref/hook execution uses captured creation/focus sinks; it does not establish native click/focus delivery, full canonical admission/history or actual focus follow-up. Existing creation/core Undo/Redo and renderer-to-real-action cases retain that separate bounded scope. Installed/vendor behavior, real project/profile recovery, durable private preferences, IPC, packages, assistive input, Computer Use, pre-RC and release acceptance remain unverified. UX-01 remains Working and UX-08 remains Partial. Sole implementation ownership, twelve-hour manager review, immutable P1, the single development slot, protected evidence and external-action boundaries remain.
 
+## Layer order button source
+
+Checkpoint 414 follows completed 7c4a1e4 under the verified October 2 continuation. A retained Move up/down callback could submit a move for its earlier selected layer after the selection, render or active source changed. The sibling helper and move action do not identify the initiating field.
+
+### Layer order button source behavior
+
+Four App pairs widen the existing inspector predicate's type to accept buttons, add individual direction refs/binders and a render lease before early returns, and guard both click handlers. The compiled shared predicate is byte-identical; existing field wrappers and confirmed drafts retain their routes. Buttons require connection, enabled state, current registration/lease, matching mounted document/asset address, live selection, active pixel asset/type and captured document/asset revisions. Late old null cleanup cannot clear a successor registration.
+
+Current controls, fresh metadata/render refresh, same-address owner replacement and geometry pending remain available. Native labels, direction signs, aria-disabled expressions and focusable buttons stay exact. Existing deletion-lifetime/pending and sibling-boundary checks remain in moveSelectedLayerBy. That initializer and moveLayer remain byte-exact, retaining compact pixel.layer.move requests, group membership, captured identities/revisions and label. Illustration controls and other field routes are unchanged.
+
+### Layer order button source evidence
+
+One fresh parent run passes 32 existing cases and supplies qualification without another qualification run. Fresh final passes the same 32 identities/statuses without skips; documentation one gives 33 final passes. Twelve source/core/store cases, six move/DocumentService and fourteen metadata/DocumentService cases retain their distinct compact payload, artwork, canonical Undo/Redo and test-owned temporary journals scopes. All 113 current-parent fixture bytes, 4,632 assertion ASTs and complete case-call ASTs remain exact. There are no new audits, repository cases or fixture pairs, no preparation or qualification failures and no original copies.
+
+There are 624 controlled source observations per version across sprite/finite/infinite documents, layer/group selections at Root/inside a Group, both directions and 26 ownership/availability conditions. Actual handlers, shared predicate, direction refs/binders/lease, selected-layer/table declarations, asset/geometry and deletion useRef/useState/effect declarations and unchanged movement initializers execute under controlled React/store. The actual compiled common sibling-index module binds all three runtime core imports to the actual compiled core tree module. Nineteen unique helper inputs comprise eighteen core sources and one common module; the retained full-schema factory model stays bound. Every present document satisfies the complete persisted schema and remains exact.
+
+There are 384 new pre-submission refusals and 240 exact controls, including 72 already-refused unmount, deletion-pending and sibling-boundary outcomes. Total refusal rows are 456. Captured apply requests retain direction, sibling index, group, selected layer/asset, label and revisions. Documents, live store, geometry/deletion lifetimes and notifications remain unchanged. These rows use mock apply and record zero document transaction calls or canonical admissions; they are not additions to 32 repository passes.
+
+Selected membership was derived from 557 to 557 before all six documentation plans. Four App pairs, zero fixture pairs, 227 immutable inputs, 120 exact parent snapshots and seven changed paths bind the increment. Typecheck, App/three-fixture lint, 1,405 journal references, 1,182 tracked/zero untracked portability paths and whitespace pass. Checkpoint 413's 163 sealed reports and all older evidence/failures/originals remain exact.
+
+### Layer order button source limits
+
+The observer does not mount React, the whole PixelLayers/App or native controls. Actual handlers/ref/hooks/common and core planners use mock apply; they do not establish native click/focus delivery, full engine admission/history, installed/vendor behavior, real project/profile recovery, durable private preferences, IPC, package behavior, assistive input, Computer Use, pre-RC or release acceptance. Existing DocumentService/temp-journal and source/core/store cases retain their stated scope. UX-01 remains Working and UX-08 remains Partial. Sole writer, twelve-hour manager review, immutable P1, the single development slot, protected evidence and external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

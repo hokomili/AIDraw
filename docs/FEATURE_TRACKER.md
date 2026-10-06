@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Layer order controls now refuse retired buttons, renders and changed selection/source revisions before moving a selected layer. Sibling bounds, deletion pending and geometry-pending behavior remain. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#layer-order-button-source).
+
 Add Object refuses detached, disabled, replaced or retired button callbacks before submission, including callbacks retaining an earlier type choice. Already admitted creation and its pending/confirmation cleanup remain. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-creation-button-source).
 
 The New map object type picker refuses retired fields/renders, changed source or selection, and pending/unmounted creation controls. Its four choices and existing creation/confirmed-draft routes remain. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-type-field-source).

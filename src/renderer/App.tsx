@@ -4481,7 +4481,7 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
   const layerGroupFieldRef = useRef<{ source: HTMLSelectElement; lease: object } | undefined>(undefined);
   const layerGroupFieldLease = {};
   const bindLayerGroupField = (source: HTMLSelectElement | null) => { if (source) layerGroupFieldRef.current = { source, lease: layerGroupFieldLease }; else if (layerGroupFieldRef.current?.lease === layerGroupFieldLease) layerGroupFieldRef.current = undefined; };
-  const ownsLayerInspectorField = (source: HTMLInputElement | HTMLSelectElement, registration: { source: HTMLInputElement | HTMLSelectElement; lease: object } | undefined, lease: object) => {
+  const ownsLayerInspectorField = (source: HTMLInputElement | HTMLSelectElement | HTMLButtonElement, registration: { source: HTMLInputElement | HTMLSelectElement | HTMLButtonElement; lease: object } | undefined, lease: object) => {
     if (!selectedLayer || !source.isConnected || source.disabled || registration?.source !== source || registration?.lease !== lease) return false;
     const owner = mapGeometryOwner.current;
     if (!owner.mounted || owner.documentId !== document.id || owner.assetId !== asset.id) return false;
@@ -4504,6 +4504,10 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
     if (asset?.type !== "tilemap" || selectedLayer?.type !== "object" || objectCreationPending || !objectCreationLifetime.current.mounted || objectCreationLifetime.current.pending) return false;
     return ownsLayerInspectorField(source, mapObjectTypeFieldRef.current, mapObjectTypeFieldLease);
   };
+  const layerMoveButtonRefs = useRef(new Map<-1 | 1, { source: HTMLButtonElement; lease: object }>());
+  const layerMoveButtonLease = {};
+  const bindLayerMoveButton = (direction: -1 | 1) => (source: HTMLButtonElement | null) => { if (source) layerMoveButtonRefs.current.set(direction, { source, lease: layerMoveButtonLease }); else if (layerMoveButtonRefs.current.get(direction)?.lease === layerMoveButtonLease) layerMoveButtonRefs.current.delete(direction); };
+  const ownsLayerMoveButton = (direction: -1 | 1, source: HTMLButtonElement) => ownsLayerInspectorField(source, layerMoveButtonRefs.current.get(direction), layerMoveButtonLease);
   const layerFocusProps = useLayerListFocus(JSON.stringify([document.id, asset?.id]), flattenedLayers.map(({ entry }) => entry.id), selected, layerButtons);
   if (!asset) return <div className="empty-panel">No active pixel asset.</div>;
   const navigateLayer = (event: React.KeyboardEvent<HTMLButtonElement>, layerId: string) => {
@@ -4919,8 +4923,8 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
           </label>
           <div className="layer-order-controls" role="group" aria-label="Layer stacking order">
             <small>Within the current group</small>
-            <button type="button" aria-disabled={deletionPending || layerSiblingMoveIndex(layerTable, asset.layerIds, selectedLayer.id, 1) === undefined} onClick={() => { void moveSelectedLayerBy(1); }}><ArrowUp size={13} /> Move up</button>
-            <button type="button" aria-disabled={deletionPending || layerSiblingMoveIndex(layerTable, asset.layerIds, selectedLayer.id, -1) === undefined} onClick={() => { void moveSelectedLayerBy(-1); }}><ArrowDown size={13} /> Move down</button>
+            <button type="button" aria-disabled={deletionPending || layerSiblingMoveIndex(layerTable, asset.layerIds, selectedLayer.id, 1) === undefined} ref={bindLayerMoveButton(1)} onClick={(event) => { if (ownsLayerMoveButton(1, event.currentTarget)) void moveSelectedLayerBy(1); }}><ArrowUp size={13} /> Move up</button>
+            <button type="button" aria-disabled={deletionPending || layerSiblingMoveIndex(layerTable, asset.layerIds, selectedLayer.id, -1) === undefined} ref={bindLayerMoveButton(-1)} onClick={(event) => { if (ownsLayerMoveButton(-1, event.currentTarget)) void moveSelectedLayerBy(-1); }}><ArrowDown size={13} /> Move down</button>
           </div>
           <label className="field">
             <span>Group</span>
