@@ -966,9 +966,12 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     if (!gesture) return;
     setGesture(undefined);
     if (gesture.kind === 'guide' && gesture.guideId) {
-      const guide = (document.guides ?? []).find((entry) => entry.id === gesture.guideId); if (!guide || guide.locked) return;
+      if (!ownsSource()) return;
+      const currentDocument = useEditorStore.getState().snapshot?.activeDocument;
+      if (currentDocument?.kind !== 'illustration') return;
+      const guide = (currentDocument.guides ?? []).find((entry) => entry.id === gesture.guideId); if (!guide || guide.locked) return;
       const position = guide.orientation === 'vertical' ? gesture.end.x : gesture.end.y;
-      await apply('Move guide', [{ kind: 'illustration.guides.replace', guides: document.guides.map((entry) => entry.id === guide.id ? { ...entry, position } : entry), expectedRevision: document.revision }]); return;
+      await apply('Move guide', [{ kind: 'illustration.guides.replace', guides: currentDocument.guides.map((entry) => entry.id === guide.id ? { ...entry, position } : entry), expectedRevision: currentDocument.revision }]); return;
     }
     if ((gesture.kind === 'move' || gesture.kind === 'scale' || gesture.kind === 'rotate') && gesture.originalObjects?.length) {
       const lock = await gesture.lockPromise;
