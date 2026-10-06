@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration pointer selection uses current targets and transform handles.
+
 Illustration lasso completion uses current geometry and selection after its asynchronous import.
 
 Opening Illustration text retires pending gesture locks without delaying the text draft.
