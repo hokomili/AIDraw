@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Layer metadata callbacks now refuse retired panel or active-source identities while same-address confirmed drafts retain their commit route. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-metadata-active-source).
+
 Retired map-mode render callbacks now refuse before compact mode construction; current orientation/storage changes and submitted requests retain behavior. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-mode-render-source).
 
 Current map layer offset controls retain explicit actions; retired or invalid button sources and Escape targets cannot submit or clear drafts. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-layer-offset-action-source).

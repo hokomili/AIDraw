@@ -6,6 +6,7 @@ import { HUMAN_ACTOR, applyTransaction, createId, createPixelDocument, nowIso, t
 import { useEditorStore } from '../../src/renderer/store';
 import type { AIDrawDesktopAPI, WorkspaceSnapshot } from '../../src/common/contracts';
 import { mapObjectLayerWriteError } from '../../src/renderer/map-object-editing';
+import { mapObjectReplacementOperation } from '../../src/common/map-object-replacement';
 import { requireWritableTileObject } from '../../src/common/tile-object-authoring';
 import { layerSiblingMoveIndex } from '../../src/common/layer-tree';
 import { planLayerTreeMove } from '@aidraw/core';
@@ -32,9 +33,11 @@ function fixture(kind: 'sprite' | 'tilemap' = 'sprite') {
   });
   vi.stubGlobal('window', { aidraw: { applyTransaction: requests }, setTimeout: vi.fn() });
   useEditorStore.setState({ snapshot: snapshot(live) });
-  const context: Record<string, unknown> = { document, asset, apply: useEditorStore.getState().apply, useEditorStore, structuredClone, mapObjectLayerWriteError, notify: vi.fn() };
+  const context: Record<string, unknown> = { document, asset, apply: useEditorStore.getState().apply, useEditorStore, structuredClone, mapObjectLayerWriteError, mapObjectReplacementOperation, notify: vi.fn() };
+  context.mapGeometryOwner = { current: { mounted: true, pending: false, documentId: document.id, assetId: asset.id } };
   context.updateAsset = callback('updateAsset', context);
-  return { document, asset, context, requests, updateAsset: context.updateAsset as (asset: typeof document.pixelAssets[string], label: string) => unknown, updateLayer: callback('updateLayer', context), current: () => live, result: () => lastResult!, setLive(next: PixelDocument) { live = next; useEditorStore.setState({ snapshot: snapshot(live) }); } };
+  const updateLayer = callback('updateLayer', context); context.updateLayer = updateLayer;
+  return { document, asset, context, requests, updateAsset: context.updateAsset as (asset: typeof document.pixelAssets[string], label: string) => unknown, updateLayer, current: () => live, result: () => lastResult!, setLive(next: PixelDocument) { live = next; useEditorStore.setState({ snapshot: snapshot(live) }); } };
 }
 afterEach(() => { vi.unstubAllGlobals(); });
 

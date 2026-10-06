@@ -40,6 +40,7 @@ function fixture(kind: 'sprite' | 'tilemap', large = true) {
 }
 function actions(document: PixelDocument, apply: unknown) {
   const asset = document.pixelAssets[document.activeAssetId]; const context: Record<string, unknown> = { document, asset, apply, structuredClone, notify: vi.fn(), useEditorStore: { getState: () => ({ snapshot: { activeDocument: document } }) }, mapObjectLayerWriteError, mapObjectReplacementOperation };
+  context.mapGeometryOwner = { current: { mounted: true, pending: false, documentId: document.id, assetId: asset.id } };
   context.updateAsset = callback('updateAsset', context);
   return callback('updateLayer', context);
 }

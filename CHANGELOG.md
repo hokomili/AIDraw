@@ -1,5 +1,7 @@
 # Changelog
 
+Pixel layers: reject compact metadata callbacks after unmount or active document/asset/kind replacement. Retain same-address confirmed drafts, compact payloads and captured revision checks; structural/object edits keep their existing route.
+
 Map modes: retire orientation/storage callbacks at render replacement or mode-lease release before shared geometry admission. Preserve compact mode DTOs, disclosure/pending checks, current native storage alternatives and already submitted completion.
 
 Map layer offsets: bind Apply/Reset buttons to the current render lease, and require an owned field or button for Escape. Preserve raw drafts, validation, current explicit actions and confirmation/refusal handling.

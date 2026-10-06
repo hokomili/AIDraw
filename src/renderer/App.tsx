@@ -4556,6 +4556,9 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
   ) => {
     const fields = Object.keys(patch);
     if (fields.length && fields.every((field) => ["name", "visible", "locked", "opacity", "blendMode", "offsetX", "offsetY", "parallaxX", "parallaxY"].includes(field))) {
+      const owner = mapGeometryOwner.current;
+      const active = useEditorStore.getState().snapshot?.activeDocument;
+      if (!owner.mounted || owner.documentId !== document.id || owner.assetId !== asset.id || active?.kind !== "pixel" || active.id !== document.id || active.activeAssetId !== asset.id || active.pixelAssets[asset.id]?.type !== asset.type) return false;
       return apply(label, [{ kind: "pixel.layer.metadata.replace", assetId: asset.id, layerId: layer.id, changes: patch, expectedRevision: asset.revision }], document.id, document.revision);
     }
     const objectEdit = asset.type === "tilemap" && "objects" in patch;

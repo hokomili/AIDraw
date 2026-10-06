@@ -1,5 +1,7 @@
 # Architecture
 
+The compact PixelLayers updateLayer metadata branch reads its existing lifetime owner and current active document/asset/kind before the unchanged metadata apply call. It adds no per-render lease, pending exclusion or callback replacement; the structural/object-edit suffix stays byte-exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-metadata-active-source).
+
 PixelLayers installs a mode render lease in a layout effect with conditional cleanup. The tilemap updateMapMode branch checks that lease before its existing shared geometry action and compact operation. Storage JSX, geometry preflight/completion and non-mode updateAsset initializer remain byte-exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-mode-render-source).
 
 TilemapLayerOffsetEditor action refs share the existing field render lease. Apply/Reset currentTarget and Escape target admission require the mounted idle source owner, registered connected enabled controls and the current lease. Existing applyDraft, reset, changeDraft, field ownership and parent source-key declarations remain byte-exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-layer-offset-action-source).
