@@ -1,5 +1,7 @@
 # AIDraw
 
+Object filter commands require an unhandled activation from their current connected, enabled button.
+
 Object filter values require their current connected field and use that field’s currentTarget value.
 
 Layer filter commands require an unhandled activation from their current connected, enabled button.
