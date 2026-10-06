@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration layer filters can be folded away, with the choice remembered in the local workspace.
+
 Artboard Apply and Reset require an unhandled activation from their current connected button while preserving the original draft confirmation.
 
 Guide Add, Lock/Unlock and Delete actions require an unhandled activation from their current connected button.

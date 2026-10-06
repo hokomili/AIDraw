@@ -2391,6 +2391,7 @@ function newIllustrationLayer(
 }
 
 function IllustrationLayers({ document }: { document: IllustrationDocument }) {
+  const illustrationLayerFiltersExpanded = useEditorStore((state) => state.workspaceLayoutPreferences.illustrationLayerFiltersExpanded ?? true);
   const selected = useEditorStore((state) => state.selectedEntityId);
   const setSelected = useEditorStore((state) => state.setSelectedEntity);
   const selectedObjects = useEditorStore((state) => state.selectedEntityIds);
@@ -3169,7 +3170,18 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
             const maskObject: IllustrationObject = { id: maskObjectId, revision: 0, name: "Mask bounds", createdAt: timestamp, updatedAt: timestamp, createdBy: HUMAN_ACTOR.id, layerId: maskLayerId, visible: true, locked: false, opacity: 1, blendMode: "normal", transform: structuredClone(IDENTITY_TRANSFORM), type: "shape", shape: "rectangle", width: document.artboard.width, height: document.artboard.height, fill: { kind: "solid", color: "#ffffff" }, stroke: { paint: { kind: "none" }, width: 0, opacity: 1, lineCap: "round", lineJoin: "round", dash: [] } };
             void apply("Create editable layer mask", [{ kind: "illustration.layer.add", layer: maskLayer }, { kind: "illustration.object.add", object: maskObject }, { kind: "illustration.layer.replace", layer: { ...selectedLayer, maskLayerId }, expectedRevision: selectedLayer.revision }]);
           }}>Create editable layer mask</button>
-          <LayerFilterStack layer={selectedLayer} onReplace={replace} />
+          <MapSetupDisclosure
+            label="Layer filters"
+            idPrefix="illustration-layer-filters"
+            expanded={illustrationLayerFiltersExpanded}
+            summary={(selectedLayer.filters?.length ?? 0) + " filter" + ((selectedLayer.filters?.length ?? 0) === 1 ? "" : "s")}
+            onExpandedChange={(expanded) => {
+              const state = useEditorStore.getState();
+              state.setWorkspaceLayoutPreferences({ ...state.workspaceLayoutPreferences, paletteCyclesExpanded: state.workspaceLayoutPreferences.paletteCyclesExpanded ?? true, tilesetSetupExpanded: state.workspaceLayoutPreferences.tilesetSetupExpanded ?? true, illustrationGuidesExpanded: state.workspaceLayoutPreferences.illustrationGuidesExpanded ?? true, illustrationLayerFiltersExpanded: expanded });
+            }}
+          >
+            <LayerFilterStack layer={selectedLayer} onReplace={replace} />
+          </MapSetupDisclosure>
         </div>
       )}
     </>

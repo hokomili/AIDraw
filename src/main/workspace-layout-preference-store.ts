@@ -11,7 +11,7 @@ export const MAX_WORKSPACE_LAYOUT_PREFERENCE_FILE_BYTES = 2_048;
 export const INVALID_WORKSPACE_LAYOUT_PREFERENCE_WARNING = 'Workspace layout preferences were invalid and were ignored; the default workspace layout is active. Change the workspace layout to replace the invalid local file.';
 
 interface PersistedWorkspaceLayoutPreferences {
-  version: 3 | 4 | 5 | 6;
+  version: 3 | 4 | 5 | 6 | 7;
   preferences: WorkspaceLayoutPreferences;
 }
 
@@ -84,7 +84,12 @@ function parsePersisted(value: unknown): WorkspaceLayoutPreferences {
   }
   if (source.version === 6) {
     const preferences = parseWorkspaceLayoutPreferences(source.preferences);
-    if (preferences.illustrationGuidesExpanded === undefined) throw new Error('Invalid workspace layout preference file.');
+    if (preferences.illustrationGuidesExpanded === undefined || preferences.illustrationLayerFiltersExpanded !== undefined) throw new Error('Invalid workspace layout preference file.');
+    return preferences;
+  }
+  if (source.version === 7) {
+    const preferences = parseWorkspaceLayoutPreferences(source.preferences);
+    if (preferences.illustrationLayerFiltersExpanded === undefined) throw new Error('Invalid workspace layout preference file.');
     return preferences;
   }
   throw new Error('Invalid workspace layout preference file.');
@@ -122,7 +127,7 @@ export class WorkspaceLayoutPreferenceStore {
     return this.exclusive(async () => {
       await this.loadOnce();
       const preferences = preserveWorkspaceDisclosurePreferences(parseWorkspaceLayoutPreferences(value), this.preferences);
-      const persisted: PersistedWorkspaceLayoutPreferences = { version: preferences.illustrationGuidesExpanded === undefined ? preferences.tilesetSetupExpanded === undefined ? preferences.paletteCyclesExpanded === undefined ? 3 : 4 : 5 : 6, preferences };
+      const persisted: PersistedWorkspaceLayoutPreferences = { version: preferences.illustrationLayerFiltersExpanded === undefined ? preferences.illustrationGuidesExpanded === undefined ? preferences.tilesetSetupExpanded === undefined ? preferences.paletteCyclesExpanded === undefined ? 3 : 4 : 5 : 6 : 7, preferences };
       await replacePrivateJsonFile(this.filePath, persisted, this.options.replaceFile);
       this.preferences = preferences;
       return structuredClone(preferences);
