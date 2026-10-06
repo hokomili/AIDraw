@@ -1,5 +1,7 @@
 # AIDraw
 
+Image conversion changes require the current connected Dithering or Alpha threshold control.
+
 Object filters can stay expanded or hidden, with the explicit choice remembered in the local workspace.
 
 Object filter commands require an unhandled activation from their current connected, enabled button.

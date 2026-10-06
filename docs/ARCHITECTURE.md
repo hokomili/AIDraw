@@ -1,5 +1,9 @@
 # Architecture
 
+Image conversion changes require the current connected Dithering or Alpha threshold control.
+
+[Exact conversion field source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#conversion-field-source).
+
 ## Illustration object filters disclosure
 
 Illustration Object filters now uses the existing Show/Hide disclosure, initially expanded, and remembers the explicit choice in private workspace version eight. The strict complete nine-field preference contains all prior inspector, Map setup, panel, cycle, tileset, guide and layer-filter choices. Main and renderer preserve every chosen disclosure across later legacy layout intents. Versions one through seven hydrate without rewriting their bytes or choosing the new field; their established save versions remain when the object choice is absent. Object-filter controls stay mounted while hidden, with a live count, distinct Object-filter control/summary IDs and a callback that merges current preferences. Object opacity and remaining object, shadow, text and crop controls stay outside. Existing filter algorithms, transactions, revisions, fields/buttons and workspace behavior keep their contracts. Two runtime pairs in App, seven in common preferences and four in the private store make 13 pairs across three roots.

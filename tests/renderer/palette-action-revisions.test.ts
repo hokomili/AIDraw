@@ -224,18 +224,27 @@ describe('palette RGB request admission', () => {
 
 function conversionFixture(field: 'dithering' | 'alphaThreshold') {
   const f = moveFixture(); Object.assign(f.context, { applyTransaction: f.apply, notify: f.state.notify }); f.context.apply = callback('apply', f.context);
-  let expression = ''; const visit = (node: ts.Node) => {
+  let expression = '', reference = ''; const visit = (node: ts.Node) => {
     if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && ['select', 'input'].includes(node.tagName.getText(parsed))) {
       const attributes = node.attributes.properties.filter(ts.isJsxAttribute);
       if (attributes.some(entry => entry.name.getText(parsed) === 'value' && entry.initializer?.getText(parsed).includes('document.conversionDefaults.' + field))) {
         const change = attributes.find(entry => entry.name.getText(parsed) === 'onChange')!; expression = (change.initializer as ts.JsxExpression).expression!.getText(parsed);
+        const ref = attributes.find(entry => entry.name.getText(parsed) === 'ref'); if (ref) reference = (ref.initializer as ts.JsxExpression).expression!.getText(parsed);
       }
     }
     ts.forEachChild(node, visit);
   }; visit(panel); if (!expression) throw new Error('Missing conversion field ' + field);
   if (expression.includes('updateConversionDefaults')) f.context.updateConversionDefaults = callback('updateConversionDefaults', f.context);
+  const source = { isConnected: true, value: '', disabled: false };
+  Object.assign(f.context, { conversionFieldSourcesRef: { current: {} }, conversionFieldLease: {} });
+  if (reference) {
+    f.context.bindConversionField = callback('bindConversionField', f.context);
+    f.context.ownsConversionField = callback('ownsConversionField', f.context);
+    const bind = runInNewContext(ts.transpileModule('(' + reference + ')', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, { ...f.context });
+    bind(source);
+  }
   const action = runInNewContext(ts.transpileModule('(' + expression + ')', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, { ...f.context });
-  return { ...f, change: (value = field === 'dithering' ? 'bayer-4x4' : '60') => action({ target: { value } }) };
+  return { ...f, change: (value = field === 'dithering' ? 'bayer-4x4' : '60') => { source.value = value; return action({ currentTarget: source, target: source }); } };
 }
 describe('palette conversion shared admission', () => {
   for (const field of ['dithering', 'alphaThreshold'] as const) {

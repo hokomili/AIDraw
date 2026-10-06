@@ -5693,6 +5693,11 @@ function PalettePanel({ document }: { document: PixelDocument }) {
   const cycleSourceRef = useRef<(PaletteCycleEditSource & { id: string; pending: boolean }) | undefined>(undefined);
   const cycleOpeningId = cycleSourceRef.current?.id;
   const paletteMountedRef = useRef(true);
+  type ConversionFieldSource = HTMLInputElement | HTMLSelectElement;
+  const conversionFieldSourcesRef = useRef<Record<string, { source: ConversionFieldSource; lease: object } | undefined>>({});
+  const conversionFieldLease = {};
+  const bindConversionField = (key: string) => (source: ConversionFieldSource | null) => { if (source) conversionFieldSourcesRef.current[key] = { source, lease: conversionFieldLease }; else if (conversionFieldSourcesRef.current[key]?.lease === conversionFieldLease) conversionFieldSourcesRef.current[key] = undefined; };
+  const ownsConversionField = (key: string, source: ConversionFieldSource) => paletteMountedRef.current && source.isConnected && !source.disabled && conversionFieldSourcesRef.current[key]?.source === source && conversionFieldSourcesRef.current[key]?.lease === conversionFieldLease;
   const paletteSelectionScopeRef = useRef(new AbortController());
   const addPaletteCycleButtonRef = useRef<HTMLButtonElement | null>(null);
   const preparePaletteCycleDeletionFocus = usePaletteCycleDeletionFocus(document, addPaletteCycleButtonRef, paletteSelectionScopeRef);
@@ -6136,7 +6141,8 @@ function PalettePanel({ document }: { document: PixelDocument }) {
           <select
             aria-disabled={paletteActionPending}
             value={document.conversionDefaults.dithering}
-            onChange={(event) => void updateConversionDefaults("Change pixel conversion", { dithering: event.target.value as PixelDocument["conversionDefaults"]["dithering"] })}
+            ref={bindConversionField("dithering")}
+            onChange={(event) => { if (ownsConversionField("dithering", event.currentTarget)) void updateConversionDefaults("Change pixel conversion", { dithering: event.currentTarget.value as PixelDocument["conversionDefaults"]["dithering"] }); }}
           >
             <option value="none">None</option>
             <option value="bayer-4x4">Bayer 4×4</option>
@@ -6154,7 +6160,8 @@ function PalettePanel({ document }: { document: PixelDocument }) {
             min="0"
             max="100"
             value={Math.round(document.conversionDefaults.alphaThreshold * 100)}
-            onChange={(event) => void updateConversionDefaults("Change alpha threshold", { alphaThreshold: Number(event.target.value) / 100 })}
+            ref={bindConversionField("alphaThreshold")}
+            onChange={(event) => { if (ownsConversionField("alphaThreshold", event.currentTarget)) void updateConversionDefaults("Change alpha threshold", { alphaThreshold: Number(event.currentTarget.value) / 100 }); }}
           />
         </label>
         <small>
