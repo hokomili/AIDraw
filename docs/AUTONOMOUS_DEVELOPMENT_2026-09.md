@@ -5145,6 +5145,26 @@ Selected membership was derived from 547 to 551 before all six documentation pla
 
 This source projection does not mount React, the selection hook, or the whole ObjectInspector/App. Controlled host/lifetime records and actual in-memory transactions do not establish native click/focus, service/history persistence, durable files, IPC, installed/package/vendor behavior, assistive input, Computer Use, pre-RC or release acceptance. UX-01 remains Working and UX-08 remains Partial. Sole implementation ownership, twelve-hour manager review, immutable P1, the single development slot, protected evidence and existing external-action boundaries remain.
 
+## Object alignment choice field source
+
+Checkpoint 398 follows completed `f8c461f` under the verified October 2 continuation. The two local alignment mode selectors previously read unowned event targets. Both now use the existing object-field owner check before reading their own currentTarget value.
+
+### Object alignment choice field source behavior
+
+Two App pairs register Align to and Distribute by under separate ref keys and check mounted lifetime, connection, enabled state, source/ref identity, render lease, current illustration document and last valid primary object before reading values. Controlled values, local setter types, all five choices and option content remain exact. The shared ownership block, geometry math, alignment/distribution selection-edit routes and private workspace preference format are unchanged. No document transaction or persisted preference is added.
+
+### Object alignment choice field source evidence
+
+The sealed exact completed parent report supplies 40 unchanged case identities without another parent or qualification run. A fresh final run passes those same 40 identities/statuses without skips: two alignment math, eight selection-helper and thirty inspector cases. Final documentation one gives 41 fresh final passes. There are zero new repository cases or fixture/facade edits. All 96 original fixture bytes and 4,216 assertion expressions/complete case-call ASTs remain exact.
+
+57 controlled observations per version project the two actual select JSX fragments and unchanged ownership block with controlled refs/hooks/latest store and schema-valid generated documents. Thirty-two stale or unowned callbacks stop before a local setter; two divergent event-target callbacks now read owned currentTarget values; two old/current callback sequences retain only the current invocation. Twenty-one exact controls cover all five existing choices plus current renders, metadata/primary/group refresh, late null refs, reconnected sources, repeated current changes and missing selection IDs. Source option definitions and controlled-value bindings remain exact. These rows record local setter arguments, not mounted React state commits, and have zero document transaction calls or canonical admissions. They are not repository cases or additions to 40. The sealed checkpoint 394 model and its eighteen source inputs remain unchanged; checkpoint 393's model-quality limitation remains narrowed by checkpoint 394. The prior 44-row math/selection projection, four separate canonical handoffs and private-layout campaigns were not repeated.
+
+Selected membership was derived from 551 to 551 before all six documentation plans, with no new input bindings. Two App pairs, 204 immutable inputs, 103 exact parent snapshots and seven changed paths bind the increment. Typecheck, App lint, 1,341 journal references, 1,182 tracked/zero untracked portability paths and whitespace pass. There are zero preparation/qualification failures and zero original copies.
+
+### Object alignment choice field source limits
+
+This source projection does not mount React, the native selectors or the whole ObjectInspector/App. Controlled ref/getter and setter-call records do not establish actual React local state, native option selection/focus, preference persistence, engine/service/history or durable files, IPC, installed/package/vendor behavior, assistive input, Computer Use, pre-RC or release acceptance. UX-01 remains Working and UX-08 remains Partial. Sole implementation ownership, twelve-hour manager review, immutable P1, the single development slot, protected evidence and existing external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

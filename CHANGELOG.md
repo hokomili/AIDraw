@@ -1,5 +1,7 @@
 # Changelog
 
+Illustration inspector: bind Align to and Distribute by to current native select controls and read owned currentTarget values. Preserve every choice, controlled value, setter type and existing geometry transaction route.
+
 Illustration inspector: route alignment and distribution through the existing selection-edit helper so stale callbacks cannot edit a former selection. Preserve selection/artboard/key-object alignment, center/spacing distribution, operation order, labels and captured revisions.
 
 Illustration inspector: refuse shared object-replacement callbacks after the active document or primary selection changes, including attempts to transfer the captured callback to another object. Current replacement operations, labels and captured revision checks remain unchanged.

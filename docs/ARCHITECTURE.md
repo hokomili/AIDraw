@@ -1,5 +1,7 @@
 # Architecture
 
+The local alignment/distribution mode selectors reuse the existing object-field ref, render-lease, mounted, connection, disabled, current-document and last-valid-primary admission checks. Their callbacks read currentTarget after ownership succeeds; these local useState choices add no document transaction or persisted preference. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#object-alignment-choice-field-source).
+
 ObjectInspector alignment and distribution now call the same selection-edit helper used by structural inspector actions. Its existing preflight checks the captured selection array, document/revision, mounted lifetime and pending request. These geometry actions supply a no-op confirmation callback and retain their original math and complete replacement operations. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#object-alignment-selection-source).
 
 The ObjectInspector shared replacement callback reads the latest renderer snapshot and last valid selected object before admission. Both the captured object and proposed replacement must address that primary object in the captured illustration document. Same-target revision changes continue to the existing canonical conflict checks. Multi-object alignment, distribution and selection transactions retain their separate routes. [Source contract evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#object-replacement-primary-source).
