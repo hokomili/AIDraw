@@ -1,5 +1,7 @@
 # AIDraw
 
+Tileset drawing-offset typing and Enter now require the current owned field while setup remains expanded. Atlas and image-collection drafts retain exact raw values, explicit apply/reset, stale-draft guidance and pending behavior. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-offset-field-source).
+
 Atlas setup now accepts Object anchor and transformation changes only from the current owned select or checkbox while setup remains expanded and the atlas remains active. All ten anchor choices and three transformation values retain their existing behavior. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#atlas-setup-field-source).
 
 Tileset replacement callbacks now require a mounted panel and the current active pixel tileset. Delayed edits stop after document/asset changes or an unintended replacement ID. Current edits retain the existing revision and image-collection dependency policy. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-replacement-active-source).

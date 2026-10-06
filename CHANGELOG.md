@@ -1,5 +1,7 @@
 # Changelog
 
+Tileset drawing offsets: bind both number inputs to current source refs and render leases before accepting draft changes or handling Enter. Preserve raw text, whole-pixel validation, pending refusal, explicit apply/reset and the existing replacement guards.
+
 Atlas setup: register Object anchor and transformation controls under separate field keys, refuse stale or unowned callbacks, and read owned currentTarget values. Preserve all ten anchor choices, transformation booleans and existing replacement/dependency guards.
 
 Tileset inspector: stop replacement callbacks after unmount, document/active-asset changes, missing or wrong-kind targets, or a changed replacement ID. Preserve the existing replacement body, captured revisions and image-collection dependency checks.

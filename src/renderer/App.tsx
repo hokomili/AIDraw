@@ -5013,6 +5013,16 @@ function TilesetPanel({
   const setSelectedCollisionIds = (ids: string[]) => { tilesetActionLifetime.current.choice++; updateSelectedCollisionIds(ids); };
   const [selectedWangSetId, updateSelectedWangSetId] = useState<string>();
   const setSelectedWangSetId = (id: string | undefined) => { tilesetActionLifetime.current.choice++; updateSelectedWangSetId(id); };
+  type DrawingOffsetFieldSource = HTMLInputElement;
+  const drawingOffsetFieldsRef = useRef<Partial<Record<"x" | "y", { source: DrawingOffsetFieldSource; lease: object }>>>({});
+  const drawingOffsetFieldLease = {};
+  const bindDrawingOffsetField = (axis: "x" | "y") => (source: DrawingOffsetFieldSource | null) => { if (source) drawingOffsetFieldsRef.current[axis] = { source, lease: drawingOffsetFieldLease }; else if (drawingOffsetFieldsRef.current[axis]?.lease === drawingOffsetFieldLease) drawingOffsetFieldsRef.current[axis] = undefined; };
+  const ownsDrawingOffsetField = (axis: "x" | "y", source: DrawingOffsetFieldSource) => {
+    if (!tilesetActionLifetime.current.mounted || drawingOffsetPendingRef.current || !tilesetSetupExpanded || !source.isConnected || source.disabled || source.readOnly || drawingOffsetFieldsRef.current[axis]?.source !== source || drawingOffsetFieldsRef.current[axis]?.lease !== drawingOffsetFieldLease) return false;
+    const state = useEditorStore.getState(), active = state.snapshot?.activeDocument;
+    if (!(state.workspaceLayoutPreferences.tilesetSetupExpanded ?? true)) return false;
+    return active?.kind === "pixel" && active.id === document.id && active.activeAssetId === tileset.id && active.pixelAssets[tileset.id]?.type === "tileset";
+  };
   const [drawingOffsetDraft, setDrawingOffsetDraft, drawingOffsetDraftRef] = usePointerState<{ tilesetId: string; revision: number; x: string; y: string } | undefined>(undefined);
   const [drawingOffsetPending, setDrawingOffsetPending, drawingOffsetPendingRef] = usePointerState(false);
   const [sourceOpening, setSourceOpening] = useState<ImageCollectionSourceOpening>();
@@ -5617,9 +5627,10 @@ function TilesetPanel({
               step={1}
               readOnly={drawingOffsetPending}
               value={currentDrawingOffsetDraft[axis]}
-              onChange={(event) => { if (!drawingOffsetPendingRef.current) setDrawingOffsetDraft({ ...getDrawingOffsetDraft(), [axis]: event.currentTarget.value }); }}
+              ref={bindDrawingOffsetField(axis)}
+              onChange={(event) => { if (ownsDrawingOffsetField(axis, event.currentTarget)) setDrawingOffsetDraft({ ...getDrawingOffsetDraft(), [axis]: event.currentTarget.value }); }}
               onKeyDown={(event) => {
-                if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.key !== "Enter") return;
+                if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.key !== "Enter" || !ownsDrawingOffsetField(axis, event.currentTarget)) return;
                 event.preventDefault();
                 event.stopPropagation();
                 applyDrawingOffset();

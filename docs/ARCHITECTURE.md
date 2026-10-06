@@ -1,5 +1,7 @@
 # Architecture
 
+Drawing-offset input admission checks mounted lifetime, pending ref, connection, enabled/read-only state, source/ref identity, render lease, captured/current setup disclosure and the current pixel document/active tileset. Typing then updates the existing pointer draft; Enter uses the existing apply function. Atlas and collection support, parsing, replacement/dependency guards and private preferences remain unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-offset-field-source).
+
 Atlas setup owns its select and three checkboxes through source refs and render leases. Admission checks mounted lifetime, connection, enabled state, captured and current setup disclosure, current pixel document/active tileset and current atlas mode before reading currentTarget. The shared replacement guard and dependency/revision checks remain unchanged. No new transaction or private preference field is added. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#atlas-setup-field-source).
 
 TilesetPanel.replace now checks its mounted action lifetime, latest pixel document/active tileset identity and kind, and next.id before entering the unchanged replacement body. Pending/local-choice/tool changes do not independently block that shared entry, preserving its use inside runTilesetAction. Atlas captured-document revision and collection dependency-bound admission remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-replacement-active-source).

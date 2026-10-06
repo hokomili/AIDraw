@@ -28,7 +28,7 @@ function fixture() {
   const context: Record<string, any> = {
     tileset: { id: 'atlas', revision: 2, tileOffset: { x: 0, y: 0 } }, drawingOffsetDraft: draft,
     drawingOffsetDraftRef: { current: draft }, drawingOffsetPendingRef: { current: false }, tilesetActionLifetime: { current: { mounted: true } },
-    MAX_TILESET_DRAWING_OFFSET: 100_000, replace, notify: vi.fn(), axis: 'x',
+    MAX_TILESET_DRAWING_OFFSET: 100_000, replace, notify: vi.fn(), axis: 'x', ownsDrawingOffsetField: () => !context.drawingOffsetPendingRef.current,
   };
   context.setDrawingOffsetDraft = vi.fn((next) => {
     const value = typeof next === 'function' ? next(context.drawingOffsetDraftRef.current) : next;
