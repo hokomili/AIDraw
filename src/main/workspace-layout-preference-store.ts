@@ -11,7 +11,7 @@ export const MAX_WORKSPACE_LAYOUT_PREFERENCE_FILE_BYTES = 2_048;
 export const INVALID_WORKSPACE_LAYOUT_PREFERENCE_WARNING = 'Workspace layout preferences were invalid and were ignored; the default workspace layout is active. Change the workspace layout to replace the invalid local file.';
 
 interface PersistedWorkspaceLayoutPreferences {
-  version: 3 | 4 | 5 | 6 | 7 | 8;
+  version: 3 | 4 | 5 | 6 | 7 | 8 | 9;
   preferences: WorkspaceLayoutPreferences;
 }
 
@@ -94,7 +94,12 @@ function parsePersisted(value: unknown): WorkspaceLayoutPreferences {
   }
   if (source.version === 8) {
     const preferences = parseWorkspaceLayoutPreferences(source.preferences);
-    if (preferences.illustrationObjectFiltersExpanded === undefined) throw new Error('Invalid workspace layout preference file.');
+    if (preferences.illustrationObjectFiltersExpanded === undefined || preferences.illustrationTextStyleExpanded !== undefined) throw new Error('Invalid workspace layout preference file.');
+    return preferences;
+  }
+  if (source.version === 9) {
+    const preferences = parseWorkspaceLayoutPreferences(source.preferences);
+    if (preferences.illustrationTextStyleExpanded === undefined) throw new Error('Invalid workspace layout preference file.');
     return preferences;
   }
   throw new Error('Invalid workspace layout preference file.');
@@ -132,7 +137,7 @@ export class WorkspaceLayoutPreferenceStore {
     return this.exclusive(async () => {
       await this.loadOnce();
       const preferences = preserveWorkspaceDisclosurePreferences(parseWorkspaceLayoutPreferences(value), this.preferences);
-      const persisted: PersistedWorkspaceLayoutPreferences = { version: preferences.illustrationObjectFiltersExpanded === undefined ? preferences.illustrationLayerFiltersExpanded === undefined ? preferences.illustrationGuidesExpanded === undefined ? preferences.tilesetSetupExpanded === undefined ? preferences.paletteCyclesExpanded === undefined ? 3 : 4 : 5 : 6 : 7 : 8, preferences };
+      const persisted: PersistedWorkspaceLayoutPreferences = { version: preferences.illustrationTextStyleExpanded === undefined ? preferences.illustrationObjectFiltersExpanded === undefined ? preferences.illustrationLayerFiltersExpanded === undefined ? preferences.illustrationGuidesExpanded === undefined ? preferences.tilesetSetupExpanded === undefined ? preferences.paletteCyclesExpanded === undefined ? 3 : 4 : 5 : 6 : 7 : 8 : 9, preferences };
       await replacePrivateJsonFile(this.filePath, persisted, this.options.replaceFile);
       this.preferences = preferences;
       return structuredClone(preferences);

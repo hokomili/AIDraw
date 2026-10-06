@@ -3384,6 +3384,7 @@ function GradientEditor({ fill, newColor, onApply }: { fill: GradientFill; newCo
 }
 
 function TextInspector({ object, onReplace }: { object: TextObject; onReplace: (object: TextObject, label: string) => Promise<boolean> | boolean | undefined }) {
+  const illustrationTextStyleExpanded = useEditorStore((state) => state.workspaceLayoutPreferences.illustrationTextStyleExpanded ?? true);
   type Edit = { text: string; object: TextObject; commit: typeof onReplace };
   const [edit, setEdit, editRef] = usePointerState<Edit | undefined>(undefined);
   const [chosen, setChosen, chosenRef] = usePointerState({ text: object.text, start: 0, end: object.text.length });
@@ -3448,6 +3449,16 @@ function TextInspector({ object, onReplace }: { object: TextObject; onReplace: (
       <div className="text-draft-actions"><button type="button" disabled={pending || !edit} onClick={reset}>Reset text draft</button><button type="button" className="primary-button" disabled={pending || !edit} onClick={() => void applyText()}>Apply text</button></div>
       {error && <small role="alert">{error}</small>}
       {edit && <small>Apply or reset the text draft before changing typography.</small>}
+      <MapSetupDisclosure
+        label="Text styling"
+        idPrefix="illustration-text-style"
+        expanded={illustrationTextStyleExpanded}
+        summary={(selection.end > selection.start ? selection.start + "–" + selection.end + " selected" : "Select text to style") + " · " + object.align + " alignment · " + object.width + " × " + object.height + " text box"}
+        onExpandedChange={(expanded) => {
+          const state = useEditorStore.getState();
+          state.setWorkspaceLayoutPreferences({ ...state.workspaceLayoutPreferences, paletteCyclesExpanded: state.workspaceLayoutPreferences.paletteCyclesExpanded ?? true, tilesetSetupExpanded: state.workspaceLayoutPreferences.tilesetSetupExpanded ?? true, illustrationGuidesExpanded: state.workspaceLayoutPreferences.illustrationGuidesExpanded ?? true, illustrationLayerFiltersExpanded: state.workspaceLayoutPreferences.illustrationLayerFiltersExpanded ?? true, illustrationObjectFiltersExpanded: state.workspaceLayoutPreferences.illustrationObjectFiltersExpanded ?? true, illustrationTextStyleExpanded: expanded });
+        }}
+      >
       <fieldset className="text-style-fields" disabled={styleBlocked}>
       <div className="two-fields">
         <label className="field"><span>Font</span><ConfirmedTextInput key={`${object.id}:font:${selection.start}:${selection.end}`} aria-label="Text font family" disabled={styleBlocked || selection.end <= selection.start} maxLength={200} value={style.fontFamily} onCommit={(fontFamily) => applyStyle({ fontFamily }, "Style text range", selection)} /></label>
@@ -3467,6 +3478,7 @@ function TextInspector({ object, onReplace }: { object: TextObject; onReplace: (
         <label><span>Line height</span><ConfirmedNumberInput key={`${object.id}:line-height`} aria-label="Text line height" disabled={styleBlocked} min={0.5} max={5} step={0.05} value={object.lineHeight} onCommit={(lineHeight) => replace({ ...object, lineHeight }, "Change line height")} /></label>
       </div>
       </fieldset>
+      </MapSetupDisclosure>
       <small>Double-click visible unlocked text on the canvas, or select it and press Enter, to edit content in place. Range typography remains in this inspector. Text wraps to the box width; explicit line breaks, per-range style, alignment, tracking, and underline render identically in the editor and headless export.</small>
     </div>
   );

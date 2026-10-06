@@ -1,5 +1,7 @@
 # AIDraw
 
+Text styling controls can stay expanded or hidden, with the choice remembered in the local workspace. Text content and Apply/Reset remain visible.
+
 Text content and selection callbacks require their current connected text area and render.
 
 Text alignment clicks require the current connected button and render and refuse already-handled events.

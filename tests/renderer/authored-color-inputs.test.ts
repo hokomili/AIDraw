@@ -27,6 +27,7 @@ function panel(name: string, props: Record<string, unknown>, context: Record<str
     useLayoutEffect() {},
     usePointerState(initial: any) { const index = cursor++; if (!(index in values)) values[index] = { current: initial }; const ref = values[index]; return [ref.current, (next: any) => { ref.current = typeof next === 'function' ? next(ref.current) : next; }, ref]; },
     ...context,
+    ...(name === 'TextInspector' ? { useEditorStore: (select: (state: any) => unknown) => select({ workspaceLayoutPreferences: {} }) } : {}),
     ...(name === 'ArtboardInspector' ? {
       useEditorStore: (select: (state: any) => unknown) => (context.useEditorStore as (selector: (state: any) => unknown) => unknown)((state: any) => select({
         ...state, workspaceLayoutPreferences: state.workspaceLayoutPreferences ?? { illustrationGuidesExpanded: true },

@@ -1,5 +1,9 @@
 # Architecture
 
+Text styling controls can stay expanded or hidden, with the choice remembered in the local workspace. Text content and Apply/Reset remain visible.
+
+[Exact text styling disclosure evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-style-disclosure).
+
 Text content and selection callbacks require their current connected text area and render.
 
 [Exact text content field source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#text-content-field-source).
