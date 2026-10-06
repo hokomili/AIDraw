@@ -28,12 +28,29 @@ function fixture() {
   const originalObject = object; let resolve!: (value: boolean) => void;
   const original = vi.fn(() => new Promise<boolean>((done) => { resolve = done; })); const newer = vi.fn(async () => true); let onReplace = original;
   const panel = evaluate(component.getText(parsed), {});
-  const render = () => { hooks.cursor = 0; const elements = descendants(panel({ object, onReplace })); return { text: elements.find((element) => element.type === 'textarea')!.props, apply: elements.find((element) => element.type === 'button' && element.props.children === 'Apply text')!.props, reset: elements.find((element) => element.type === 'button' && element.props.children === 'Reset text draft')?.props, color: elements.find((element) => element.props['aria-label'] === 'Text range color')!.props, error: elements.find((element) => element.props.role === 'alert')?.props.children }; };
+  const inputSources = new Map<string, { isConnected: boolean; value: string; checked: boolean; disabled: boolean }>();
+  const bindInput = (props: any, key: string) => {
+    if (typeof props.ref !== 'function' && !props.ref) return props;
+    const source = inputSources.get(key) ?? { isConnected: true, value: '', checked: false, disabled: false };
+    inputSources.set(key, source); source.value = String(props.value ?? ''); source.checked = Boolean(props.checked); source.disabled = Boolean(props.disabled);
+    if (typeof props.ref === 'function') props.ref(source); else props.ref.current = source;
+    const deliver = (name: string, event: any = {}) => {
+      source.value = event.currentTarget?.value ?? event.target?.value ?? source.value;
+      source.checked = event.currentTarget?.checked ?? event.target?.checked ?? source.checked;
+      return props[name]?.({ ...event, currentTarget: source, target: source });
+    };
+    return { ...props, onChange: (event: any) => deliver('onChange', event), onBlur: (event: any) => deliver('onBlur', event), onKeyDown: (event: any) => deliver('onKeyDown', event) };
+  };
+  const bindStyleFields = (elements: ReactElement<any>[]) => elements.map((element, index) => {
+    if (!['input', 'select'].includes(String(element.type)) || typeof element.props.ref !== 'function') return element;
+    return { ...element, props: bindInput(element.props, 'style:' + String(element.props['aria-label'] ?? index)) };
+  });
+  const render = () => { hooks.cursor = 0; const elements = bindStyleFields(descendants(panel({ object, onReplace }))); return { text: elements.find((element) => element.type === 'textarea')!.props, apply: elements.find((element) => element.type === 'button' && element.props.children === 'Apply text')!.props, reset: elements.find((element) => element.type === 'button' && element.props.children === 'Reset text draft')?.props, color: elements.find((element) => element.props['aria-label'] === 'Text range color')!.props, error: elements.find((element) => element.props.role === 'alert')?.props.children }; };
   const renderField = (label: string) => {
-    hooks.cursor = 0; const tree = panel({ object, onReplace }); const block = descendants(tree).find((element) => element.type === 'label' && descendants(element).some((child) => child.type === 'span' && child.props.children === label))!;
+    hooks.cursor = 0; const tree = panel({ object, onReplace }); bindStyleFields(descendants(tree)); const block = descendants(tree).find((element) => element.type === 'label' && descendants(element).some((child) => child.type === 'span' && child.props.children === label))!;
     const control = descendants(block).find((element) => element.type === 'input' || element.type === ConfirmedNumberInput || element.type === ConfirmedTextInput)!;
     const elements = descendants(typeof control.type === 'function' ? (control.type as (props: any) => ReactElement<any>)(control.props) : control);
-    return { input: elements.find((element) => element.type === 'input')!.props, error: elements.find((element) => element.props.role === 'alert')?.props.children, control };
+    return { input: bindInput(elements.find((element) => element.type === 'input')!.props, 'confirmed:' + String(control.key) + ':' + label), error: elements.find((element) => element.props.role === 'alert')?.props.children, control };
   };
   return { render, renderField, refreshStyle: () => { object = { ...object, revision: 1, width: 300 }; onReplace = newer; }, original, newer, originalObject, resolve: (value: boolean) => resolve(value), refresh: (text = 'updated') => { object = { ...object, text, width: 300, revision: 1 }; onReplace = newer; } };
 }

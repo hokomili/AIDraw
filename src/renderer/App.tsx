@@ -3390,6 +3390,11 @@ function TextInspector({ object, onReplace }: { object: TextObject; onReplace: (
   const [pending, setPending, pendingRef] = usePointerState(false);
   const [error, setError] = useState<string>();
   const mounted = useRef(true);
+  type TextStyleFieldSource = HTMLInputElement | HTMLSelectElement;
+  const textStyleFieldSourcesRef = useRef<Record<string, { source: TextStyleFieldSource; lease: object } | undefined>>({});
+  const textStyleFieldLease = {};
+  const bindTextStyleField = (key: string) => (source: TextStyleFieldSource | null) => { if (source) textStyleFieldSourcesRef.current[key] = { source, lease: textStyleFieldLease }; else if (textStyleFieldSourcesRef.current[key]?.lease === textStyleFieldLease) textStyleFieldSourcesRef.current[key] = undefined; };
+  const ownsTextStyleField = (key: string, source: TextStyleFieldSource) => mounted.current && source.isConnected && !source.disabled && textStyleFieldSourcesRef.current[key]?.source === source && textStyleFieldSourcesRef.current[key]?.lease === textStyleFieldLease;
   useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const draftText = edit?.text ?? object.text;
   const selection = chosen.text === object.text ? chosen : { start: 0, end: 0 };
@@ -3439,13 +3444,13 @@ function TextInspector({ object, onReplace }: { object: TextObject; onReplace: (
       <div className="two-fields">
         <label className="field"><span>Font</span><ConfirmedTextInput key={`${object.id}:font:${selection.start}:${selection.end}`} aria-label="Text font family" disabled={styleBlocked || selection.end <= selection.start} maxLength={200} value={style.fontFamily} onCommit={(fontFamily) => applyStyle({ fontFamily }, "Style text range", selection)} /></label>
         <label className="field"><span>Size</span><ConfirmedNumberInput key={`${object.id}:size:${selection.start}:${selection.end}`} aria-label="Text font size" disabled={styleBlocked || selection.end <= selection.start} min={1} max={500} step="any" value={style.fontSize} onCommit={(fontSize) => applyStyle({ fontSize }, "Style text range", selection)} /></label>
-        <label className="field"><span>Weight</span><select value={style.fontWeight} onChange={(event) => applyStyle({ fontWeight: Number(event.target.value) }, "Style text range")}><option value="300">Light</option><option value="400">Regular</option><option value="500">Medium</option><option value="600">Semibold</option><option value="700">Bold</option><option value="800">Extra bold</option></select></label>
+        <label className="field"><span>Weight</span><select value={style.fontWeight} ref={bindTextStyleField("weight")} onChange={(event) => { if (ownsTextStyleField("weight", event.currentTarget)) return applyStyle({ fontWeight: Number(event.currentTarget.value) }, "Style text range"); }}><option value="300">Light</option><option value="400">Regular</option><option value="500">Medium</option><option value="600">Semibold</option><option value="700">Bold</option><option value="800">Extra bold</option></select></label>
         <label className="field"><span>Tracking</span><ConfirmedNumberInput key={`${object.id}:tracking:${selection.start}:${selection.end}`} aria-label="Text tracking" disabled={styleBlocked || selection.end <= selection.start} min={-20} max={100} step="any" value={style.letterSpacing} onCommit={(letterSpacing) => applyStyle({ letterSpacing }, "Style text range", selection)} /></label>
       </div>
       <div className="typography-style-row">
-        <label><input type="checkbox" checked={style.fontStyle === "italic"} disabled={styleBlocked || selection.end <= selection.start} onChange={(event) => applyStyle({ fontStyle: event.target.checked ? "italic" : "normal" }, "Style text range")} /> Italic</label>
-        <label><input type="checkbox" checked={Boolean(style.underline)} disabled={styleBlocked || selection.end <= selection.start} onChange={(event) => applyStyle({ underline: event.target.checked }, "Style text range")} /> Underline</label>
-        <input aria-label="Text range color" type="color" value={style.color.slice(0, 7)} disabled={styleBlocked || selection.end <= selection.start} onChange={(event) => applyStyle((current) => ({ color: colorWithRgb(current.color, event.target.value) }), "Style text range")} />
+        <label><input type="checkbox" checked={style.fontStyle === "italic"} disabled={styleBlocked || selection.end <= selection.start} ref={bindTextStyleField("italic")} onChange={(event) => { if (ownsTextStyleField("italic", event.currentTarget)) return applyStyle({ fontStyle: event.currentTarget.checked ? "italic" : "normal" }, "Style text range"); }} /> Italic</label>
+        <label><input type="checkbox" checked={Boolean(style.underline)} disabled={styleBlocked || selection.end <= selection.start} ref={bindTextStyleField("underline")} onChange={(event) => { if (ownsTextStyleField("underline", event.currentTarget)) return applyStyle({ underline: event.currentTarget.checked }, "Style text range"); }} /> Underline</label>
+        <input aria-label="Text range color" type="color" value={style.color.slice(0, 7)} disabled={styleBlocked || selection.end <= selection.start} ref={bindTextStyleField("color")} onChange={(event) => { if (ownsTextStyleField("color", event.currentTarget)) return applyStyle((current) => ({ color: colorWithRgb(current.color, event.currentTarget.value) }), "Style text range"); }} />
       </div>
       <div className="align-grid text-align-grid">{(["left", "center", "right", "justify"] as const).map((align) => <button className={object.align === align ? "is-active" : ""} key={align} onClick={() => replace({ ...object, align }, "Align text")}>{align}</button>)}</div>
       <div className="transform-grid">

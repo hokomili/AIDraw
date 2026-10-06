@@ -1,5 +1,7 @@
 # AIDraw
 
+Text Weight, Italic, Underline and Color changes require their current connected field and render.
+
 Image conversion changes require the current connected Dithering or Alpha threshold control.
 
 Object filters can stay expanded or hidden, with the explicit choice remembered in the local workspace.

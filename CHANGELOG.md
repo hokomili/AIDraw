@@ -1,5 +1,9 @@
 # Changelog
 
+Text Weight, Italic, Underline and Color changes require their current connected field and render.
+
+[Exact text style field source evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#text-style-field-source).
+
 Image conversion changes require the current connected Dithering or Alpha threshold control.
 
 [Exact conversion field source evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#conversion-field-source).
