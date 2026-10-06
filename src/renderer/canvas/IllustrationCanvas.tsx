@@ -1061,6 +1061,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         };
         await apply(object.name, [{ kind: 'illustration.object.add', object }]);
       } else {
+        if (!ownsSource()) return;
         const target = gesture.paintTarget;
         const liveDocument = useEditorStore.getState().snapshot?.activeDocument;
         if (!target || liveDocument?.id !== document.id || liveDocument.kind !== 'illustration' || liveDocument.revision !== target.documentRevision) return;

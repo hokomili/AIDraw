@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration paint completion refuses a retired callback source.
+
 Animated Illustration transforms preserve current keyframe identities and revisions.
 
 Illustration guide moves preserve the current guide list and revision.
