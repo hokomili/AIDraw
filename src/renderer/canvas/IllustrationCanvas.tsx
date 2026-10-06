@@ -909,6 +909,14 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
 
   const finishGesture = async (event: ReactPointerEvent<HTMLCanvasElement>) => {
     if (gestureRef.current?.kind === 'pan' && !ownsPanEvent(event)) return;
+    const canvas = event.currentTarget;
+    const ownsSource = () => {
+      const current = useEditorStore.getState(); const currentDocument = current.snapshot?.activeDocument;
+      return mountedRef.current && canvas === canvasRef.current && canvas?.isConnected !== false
+        && current.selectedTool === tool && currentDocument?.kind === 'illustration'
+        && currentDocument.id === document.id;
+    };
+    if (gestureRef.current?.kind !== 'pan' && (event.defaultPrevented || !ownsSource())) return;
     onPointerMove(event);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     const gesture = gestureRef.current;
@@ -923,6 +931,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       const lock = await gesture.lockPromise;
       if (lock?.acquired) {
         try {
+          if (!ownsSource()) return;
           if (gesture.kind === 'move' && gesture.start.x === gesture.end.x && gesture.start.y === gesture.end.y) return;
           const objects = transformedGestureObjects(gesture, document);
           const label = gesture.kind === 'move' ? `Move ${objects.length === 1 ? 'object' : `${objects.length} objects`}` : gesture.kind === 'scale' ? `Scale ${objects.length === 1 ? 'object' : `${objects.length} objects`}` : `Rotate ${objects.length === 1 ? 'object' : `${objects.length} objects`}`;
@@ -952,12 +961,14 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     if (gesture.kind === 'lasso') {
       const polygon = [...gesture.points, gesture.end];
       const { lassoSelectsIllustrationObjects } = await import('../../common/illustration-lasso');
+      if (!ownsSource()) return;
       const ids = lassoSelectsIllustrationObjects(polygon, Object.values(document.objects), Boolean(gesture.containment));
       setSelectedIds(combineSelection(selectedIds, ids, gesture.selectionCombination ?? 'replace')); return;
     }
     if (gesture.kind === 'gradient' && gesture.object && (gesture.object.type === 'shape' || gesture.object.type === 'path')) {
       const lock = await gesture.lockPromise; if (!lock?.acquired) return;
       try {
+        if (!ownsSource()) return;
         const start = worldToLocal(gesture.object, gesture.start); const end = worldToLocal(gesture.object, gesture.end); const object = { ...gesture.object, fill: { kind: gesture.radial ? 'radial-gradient' as const : 'linear-gradient' as const, x1: start.x, y1: start.y, x2: end.x, y2: end.y, stops: [{ offset: 0, color }, { offset: 1, color: useEditorStore.getState().secondaryColor }] } };
         await apply('Edit gradient', [{ kind: 'illustration.object.replace', object, expectedRevision: gesture.object.revision }]);
       } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
@@ -966,6 +977,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     if (gesture.kind === 'crop' && gesture.object?.type === 'image') {
       const lock = await gesture.lockPromise; if (!lock?.acquired) return;
       try {
+        if (!ownsSource()) return;
         const start = worldToLocal(gesture.object, gesture.start); const end = worldToLocal(gesture.object, gesture.end); const rect = normalizedDisplayCrop(gesture.object, start, end, gesture.constrain ? gesture.object.width / gesture.object.height : undefined);
         if (rect.width > 0 && rect.height > 0) await apply('Crop image', [{ kind: 'illustration.object.replace', object: cropImageObject(gesture.object, rect), expectedRevision: gesture.object.revision }]);
       } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
@@ -975,6 +987,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       const lock = await gesture.lockPromise;
       if (!lock?.acquired) return;
       try {
+        if (!ownsSource()) return;
         if (gesture.start.x === gesture.end.x && gesture.start.y === gesture.end.y) return;
         const local = worldToLocal(gesture.pathObject, gesture.end);
         const object = { ...gesture.pathObject, pathData: movePathPoint(gesture.pathObject.pathData, gesture.pathNodeIndex, gesture.pathPointKind, local.x, local.y, Boolean(gesture.constrain) && gesture.pathPointKind !== 'anchor') };

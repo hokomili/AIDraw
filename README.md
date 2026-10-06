@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration pointer completion rechecks its current source before consuming drafts and after asynchronous waits.
+
 Illustration drawing previews reject moves from stale callback sources.
 
 Illustration node action failures are contained without replaying edits.
