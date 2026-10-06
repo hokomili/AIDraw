@@ -1088,7 +1088,19 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
           });
         }}
         onDoubleClick={(event) => void onDoubleClick(event)}
-        onPointerCancel={() => void cancelGesture()}
+        onPointerCancel={(event) => {
+          const canvas = event.currentTarget;
+          const ownsSource = () => {
+            const currentDocument = useEditorStore.getState().snapshot?.activeDocument;
+            return mountedRef.current && canvas === canvasRef.current && canvas?.isConnected !== false
+              && currentDocument?.kind === 'illustration' && currentDocument.id === document.id;
+          };
+          if (gestureRef.current?.kind === 'pan' && !ownsPanEvent(event)) return;
+          if (event.defaultPrevented || !ownsSource()) return;
+          void cancelGesture().catch(() => {
+            if (ownsSource()) useEditorStore.getState().notify('Could not confirm the drawing action. Check the canvas before trying again.', 'warning');
+          });
+        }}
         onKeyDown={onCanvasKeyDown}
       />
       {textEdit && <textarea

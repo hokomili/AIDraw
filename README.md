@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration pointer cancellation preserves current gesture ownership and contains cleanup failures.
+
 Illustration pointer completion rechecks its current source before consuming drafts and after asynchronous waits.
 
 Illustration drawing previews reject moves from stale callback sources.
