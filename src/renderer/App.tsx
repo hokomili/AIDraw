@@ -3460,6 +3460,13 @@ function TextInspector({ object, onReplace }: { object: TextObject; onReplace: (
 }
 
 function ObjectFilterStack({ object, onReplace }: { object: IllustrationObject; onReplace: (object: IllustrationObject, label: string) => void }) {
+  const mounted = useRef(true);
+  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  type ObjectFilterFieldSource = HTMLInputElement | HTMLSelectElement;
+  const objectFilterFieldSourcesRef = useRef<Record<string, { source: ObjectFilterFieldSource; lease: object } | undefined>>({});
+  const objectFilterFieldLease = {};
+  const bindObjectFilterField = (key: string) => (source: ObjectFilterFieldSource | null) => { if (source) objectFilterFieldSourcesRef.current[key] = { source, lease: objectFilterFieldLease }; else if (objectFilterFieldSourcesRef.current[key]?.lease === objectFilterFieldLease) objectFilterFieldSourcesRef.current[key] = undefined; };
+  const ownsObjectFilterField = (key: string, source: ObjectFilterFieldSource) => mounted.current && source.isConnected && objectFilterFieldSourcesRef.current[key]?.source === source && objectFilterFieldSourcesRef.current[key]?.lease === objectFilterFieldLease;
   type Filters = NonNullable<IllustrationObject["filters"]>;
   type FilterType = Filters[number]["type"];
   const [newFilter, setNewFilter] = useState<FilterType>("brightness");
@@ -3473,11 +3480,11 @@ function ObjectFilterStack({ object, onReplace }: { object: IllustrationObject; 
       {filters.length === 0 ? <small className="filter-empty">No adjustments. Filters remain editable and render in stack order.</small> : <div className="filter-stack-list">{filters.map((filter, index) => {
         const limits = range(filter.type); return <div className="filter-stack-row" key={`${filter.type}:${index}`}>
           <div className="filter-stack-title"><strong>{filter.type}</strong><output>{filter.type === "hue" ? `${Math.round(filter.value)}°` : filter.type === "blur" ? `${filter.value.toFixed(1)}px` : filter.value.toFixed(2)}</output></div>
-          <input aria-label={`${filter.type} filter value`} type="range" min={limits.min} max={limits.max} step={limits.step} value={filter.value} onChange={(event) => replaceFilters(filters.map((entry, position) => position === index ? { ...entry, value: Number(event.target.value) } : entry), `Change ${filter.type} filter`)} />
+          <input aria-label={`${filter.type} filter value`} type="range" min={limits.min} max={limits.max} step={limits.step} value={filter.value} ref={bindObjectFilterField(`object-filter-value:${filter.type}:${index}`)} onChange={(event) => { if (ownsObjectFilterField(`object-filter-value:${filter.type}:${index}`, event.currentTarget)) replaceFilters(filters.map((entry, position) => position === index ? { ...entry, value: Number(event.currentTarget.value) } : entry), `Change ${filter.type} filter`); }} />
           <div className="filter-stack-actions"><button disabled={index === 0} title="Move filter earlier" onClick={() => { const next = [...filters]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; replaceFilters(next, "Reorder object filters"); }}><ArrowUp size={11} /></button><button disabled={index === filters.length - 1} title="Move filter later" onClick={() => { const next = [...filters]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; replaceFilters(next, "Reorder object filters"); }}><ArrowDown size={11} /></button><button title="Remove filter" onClick={() => replaceFilters(filters.filter((_, position) => position !== index), `Remove ${filter.type} filter`)}><Trash2 size={11} /></button></div>
         </div>;
       })}</div>}
-      <div className="filter-stack-add"><select aria-label="New object filter" value={newFilter} onChange={(event) => setNewFilter(event.target.value as FilterType)}>{(["brightness", "contrast", "saturation", "hue", "blur"] as FilterType[]).map((type) => <option key={type} value={type}>{type}</option>)}</select><button onClick={() => replaceFilters([...filters, { type: newFilter, value: initial(newFilter) }], `Add ${newFilter} filter`)}>+ Add</button>{filters.length > 0 && <button onClick={() => replaceFilters([], "Clear object filters")}>Clear</button>}</div>
+      <div className="filter-stack-add"><select aria-label="New object filter" value={newFilter} ref={bindObjectFilterField('new-object-filter')} onChange={(event) => { if (ownsObjectFilterField('new-object-filter', event.currentTarget)) setNewFilter(event.currentTarget.value as FilterType); }}>{(["brightness", "contrast", "saturation", "hue", "blur"] as FilterType[]).map((type) => <option key={type} value={type}>{type}</option>)}</select><button onClick={() => replaceFilters([...filters, { type: newFilter, value: initial(newFilter) }], `Add ${newFilter} filter`)}>+ Add</button>{filters.length > 0 && <button onClick={() => replaceFilters([], "Clear object filters")}>Clear</button>}</div>
     </div>
   );
 }
