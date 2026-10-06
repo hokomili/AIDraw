@@ -34,14 +34,21 @@ function fixture() {
   const onApply = vi.fn<(x: number, y: number) => Promise<boolean>>(() => new Promise((done, fail) => { resolve = done; reject = fail; }));
   const props = { layer, sourceKey: 'doc/map/layer/revision-0', onApply, onInvalid: vi.fn() };
   const fieldSources = [new InputTarget(), new InputTarget()];
+  const actionSources = [new InputTarget(), new InputTarget()];
   const render = () => {
     hooks.cursor = 0; const elements = descendants(Editor(props));
     const inputs = elements.filter((entry) => entry.type === 'input').map((entry) => entry.props);
     inputs.forEach((input, index) => { const source = fieldSources[index]; source.value = String(input.value); source.readOnly = Boolean(input.readOnly); input.ref?.(source); });
+    const actions = ['Apply layer offset', 'Reset layer offset'].map((label, index) => {
+      const action = elements.find((entry) => entry.type === 'button' && entry.props.children === label)?.props;
+      if (!action) return undefined;
+      const source = actionSources[index]; action.ref?.(source);
+      return { ...action, onClick: (event: Record<string, unknown> = {}) => action.onClick({ ...event, currentTarget: source }) };
+    });
     const keyboard = elements[0].props.onKeyDown;
     return { inputs: inputs.map((input, index) => ({ ...input, onChange: (event: { currentTarget: { value: string } }) => { const source = fieldSources[index]; source.value = event.currentTarget.value; return input.onChange({ ...event, currentTarget: source }); } })),
-      apply: elements.find((entry) => entry.type === 'button' && entry.props.children === 'Apply layer offset')!.props,
-      reset: elements.find((entry) => entry.type === 'button' && entry.props.children === 'Reset layer offset')?.props,
+      apply: actions[0]!,
+      reset: actions[1],
       keyboard: (event: { target: unknown }) => keyboard({ ...event, target: event.target instanceof InputTarget ? fieldSources[0] : event.target }),
       error: elements.find((entry) => entry.props.role === 'alert')?.props.children,
       stale: elements.find((entry) => entry.props.role === 'status')?.props.children,

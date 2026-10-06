@@ -1,5 +1,7 @@
 # Changelog
 
+Map layer offsets: bind Apply/Reset buttons to the current render lease, and require an owned field or button for Escape. Preserve raw drafts, validation, current explicit actions and confirmation/refusal handling.
+
 Map layer offsets: bind X/Y input refs to their render lease and reject stale, replaced, disconnected, disabled or read-only field events before draft changes and keyboard Apply. Preserve explicit Apply/Reset, raw drafts, validation and pending ownership.
 
 Map setup: check both captured and current disclosure state in the shared geometry preflight, covering dimensions, orientation/storage and custom properties. Preserve pending-work exclusion, compact transactions and submitted-request completion.

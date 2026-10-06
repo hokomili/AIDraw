@@ -5363,6 +5363,32 @@ Selected membership was derived from 552 to 554 before all six documentation pla
 
 The observer does not mount React, the whole PixelLayers/App or native controls. Controlled hooks, field refs, local drafts and captured Apply calls do not establish native focus/state, actual parent submission, engine/service/history, installed/vendor behavior, real project/profile recovery, durable private preferences, IPC, package behavior, assistive input, Computer Use, pre-RC or release acceptance. Existing controlled editor and static composition checks retain their stated scopes. UX-01 remains Working and UX-08 remains Partial. Sole implementation ownership, twelve-hour manager review, immutable P1, the single development slot, protected evidence and existing external-action boundaries remain.
 
+## Map layer offset action source
+
+Checkpoint 407 follows completed 117178d under the verified October 2 continuation. Field change and Enter ownership remain protected by checkpoint 406. The adjacent Apply/Reset click and Escape routes now check their physical sources and render lease before using the current draft.
+
+### Map layer offset action source behavior
+
+Three App pairs add Apply/Reset refs and conditional null release using the existing field render lease, guard button currentTarget clicks, and admit Escape only from an owned X/Y input or action button. The mounted owner, idle pending ref, matching source key, exact registered source and current lease are required; controls must be connected and enabled, and input Escape also retains writable-field ownership. Late old null callbacks cannot clear successor registrations.
+
+The private applyDraft, reset, changeDraft and existing field-owner declarations are byte-exact, as is the parent source-key initializer. Raw draft strings, bounded signed integer validation, no-op reset, original draft commit callback, pending serialization, confirmation/refusal/uncertainty handling, current explicit Apply/Reset, Escape key consumption, modified/composing/handled keys and native button Enter retain their existing contracts. No latest-store, selection or disclosure guard is introduced.
+
+### Map layer offset action source evidence
+
+One fresh prepared-parent nineteen supplies qualification without another qualification run. A fresh final run passes the same nineteen case identities/statuses without skips; documentation one gives twenty final passes. Sixteen controlled full-editor draft cases and three static production wiring/composition cases retain their stated scopes. There are zero new repository cases and no preparation or qualification failures.
+
+All 107 current-parent fixtures and 4,401 assertion ASTs plus complete case-call ASTs remain exact. The source literal/name correction adopted at checkpoint 406 remains unchanged in this increment. One outside-case draft fixture facade pair binds controlled action refs and bridges legacy clicks to their owned currentTarget; its 41 assertions and eleven case calls are exact. The other 106 fixture byte sequences remain exact. Selected membership was derived from 554 to 554 before all six documentation plans; 218 immutable inputs, 114 exact parent snapshots, three App pairs, one facade pair and eight changed paths bind the increment.
+
+There are 216 controlled source observations per version across finite/infinite maps and six routes: Apply, Reset, X/Y field Escape and Apply/Reset button Escape. Actual full component declarations and JSX execute with actual usePointerState and controlled React hooks. The unchanged private Apply validation and synchronous mock confirmation, Reset and draft state bodies execute; this differs from checkpoint 406's narrower captured-Apply projection. The schema-valid factory model and eighteen core inputs plus actual pointer source are bound, with actual offset limit 16,777,216. All present documents satisfy the full persisted schema and remain exact.
+
+The observations record 124 changed outcomes and 92 exact controls. One hundred forty refusal rows include sixteen already refused outcomes. Retired render/metadata callbacks, disabled, detached, unregistered, released, physically replaced and wrong-peer controls refuse; mounted/pending/source-key ownership retains its stated limits. Before the fix, an unmounted Escape could consume its key even when private Reset already refused, and a retired-source Apply could only show its existing stale error. Changed observations therefore do not imply prior canonical admission. Current refresh, metadata refresh, late old null release, restored connections, repeated current actions and click target/currentTarget differences retain their respective controls. Pending serialization and current original-commit callback behavior remain exact.
+
+Mock Apply calls, raw local draft/error/pending records and key counters are the observed effects. The observer records zero document transaction calls or canonical admissions; source rows are not repository cases or additions to nineteen. Typecheck, App/two-fixture lint, 1,377 journal references, 1,182 tracked/zero untracked portability paths and whitespace pass. Checkpoint 406's 199 sealed reports and twenty-nine originals remain exact; prior native campaigns were not repeated.
+
+### Map layer offset action source limits
+
+The observer does not mount React, the whole PixelLayers/App or native controls. Its full private component execution uses mock onApply; it does not establish actual parent submission, engine/service/history, installed/vendor behavior, native focus/state, real project/profile recovery, durable private preferences, IPC, package behavior, assistive input, Computer Use, pre-RC or release acceptance. UX-01 remains Working and UX-08 remains Partial. Sole implementation ownership, twelve-hour manager review, immutable P1, the single development slot, protected evidence and existing external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.
