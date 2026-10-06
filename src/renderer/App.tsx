@@ -3196,6 +3196,7 @@ function objectBounds(object: IllustrationObject): {
 }
 
 function ArtboardInspector({ document }: { document: IllustrationDocument }) {
+  const illustrationGuidesExpanded = useEditorStore((state) => state.workspaceLayoutPreferences.illustrationGuidesExpanded ?? true);
   const applyTransaction = useEditorStore((state) => state.apply);
   const apply = (label: string, operations: Parameters<typeof applyTransaction>[1]) =>
     applyTransaction(label, operations, document.id, document.revision);
@@ -3253,6 +3254,16 @@ function ArtboardInspector({ document }: { document: IllustrationDocument }) {
       {draft.background !== null && <label className="field"><span>Background</span><input aria-label="Artboard background color" type="color" value={draft.background.slice(0, 7)} disabled={pending} onChange={(event) => updateDraft((current) => ({ ...current, background: current.background === null ? null : colorWithRgb(current.background, event.target.value) }))} /></label>}
       <div className="text-draft-actions" aria-busy={pending}><button type="button" disabled={pending || !edit} onClick={reset}>Reset artboard draft</button><button type="button" className="primary-button" disabled={pending || !candidate || !changed} onClick={() => void applyArtboard()}>Apply artboard</button></div>
       {error && <small role="alert">{error}</small>}
+      <MapSetupDisclosure
+        label="Guides and snapping"
+        idPrefix="illustration-guides"
+        expanded={illustrationGuidesExpanded}
+        summary={guides.length + " guide" + (guides.length === 1 ? "" : "s") + " · " + snapSettings.tolerance + "px snap tolerance"}
+        onExpandedChange={(expanded) => {
+          const state = useEditorStore.getState();
+          state.setWorkspaceLayoutPreferences({ ...state.workspaceLayoutPreferences, paletteCyclesExpanded: state.workspaceLayoutPreferences.paletteCyclesExpanded ?? true, tilesetSetupExpanded: state.workspaceLayoutPreferences.tilesetSetupExpanded ?? true, illustrationGuidesExpanded: expanded });
+        }}
+      >
       <div className="section-heading"><span>Persistent guides</span><small>{guides.length}</small></div>
       <div className="guide-add-actions"><button onClick={() => replaceGuides([...guides, { id: createId('guide'), orientation: 'vertical', position: document.artboard.width / 2, color: '#2fa7a0', locked: false }], 'Add vertical guide')}>+ Vertical</button><button onClick={() => replaceGuides([...guides, { id: createId('guide'), orientation: 'horizontal', position: document.artboard.height / 2, color: '#e65f7d', locked: false }], 'Add horizontal guide')}>+ Horizontal</button></div>
       <div className="guide-list">{guides.map((guide) => <div className="guide-row" key={guide.id}>
@@ -3267,6 +3278,7 @@ function ArtboardInspector({ document }: { document: IllustrationDocument }) {
         {([['artboard', 'Artboard'], ['objects', 'Objects'], ['guides', 'Guides'], ['grid', 'Grid'], ['pixel', 'Pixels']] as const).map(([key, label]) => <label className="checkbox-row" key={key}><input type="checkbox" checked={snapSettings[key]} onChange={(event) => replaceSnapping({ [key]: event.target.checked })} /><span>{label}</span></label>)}
       </div>
       <div className="two-fields"><label className="field"><span>Grid size</span><ConfirmedNumberInput key={`${document.id}:snap-grid-size`} aria-label="Snap grid size" min={1} max={4096} step="any" value={snapSettings.gridSize} onCommit={(gridSize) => replaceSnapping({ gridSize })} /></label><label className="field"><span>Tolerance</span><ConfirmedNumberInput key={`${document.id}:snap-tolerance`} aria-label="Snap tolerance" min={0} max={128} step="any" value={snapSettings.tolerance} onCommit={(tolerance) => replaceSnapping({ tolerance })} /></label></div>
+      </MapSetupDisclosure>
     </div>
   );
 }

@@ -1,5 +1,7 @@
 # AIDraw
 
+The Illustration inspector remembers a Guides and snapping disclosure while keeping artboard controls visible.
+
 Illustration Pan motion rechecks its captured gesture and current source.
 
 Illustration Zoom and Pan admission rechecks current source ownership.

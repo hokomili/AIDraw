@@ -21,12 +21,17 @@ function panel(name: string, props: Record<string, unknown>, context: Record<str
   const component = app.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === name)!;
   const values: any[] = []; let cursor = 0;
   const renderComponent = evaluate(component.getText(app), {
-    Lock: 'span', Unlock: 'span', Trash2: 'span', ConfirmedTextInput: 'input', ConfirmedNumberInput: 'input',
+    Lock: 'span', Unlock: 'span', Trash2: 'span', ConfirmedTextInput: 'input', ConfirmedNumberInput: 'input', MapSetupDisclosure: 'section',
     useState(initial: any) { const index = cursor++; if (!(index in values)) values[index] = typeof initial === 'function' ? initial() : initial; return [values[index], (next: any) => { values[index] = typeof next === 'function' ? next(values[index]) : next; }]; },
     useRef(initial: any) { const index = cursor++; return values[index] ?? (values[index] = { current: initial }); },
     useLayoutEffect() {},
     usePointerState(initial: any) { const index = cursor++; if (!(index in values)) values[index] = { current: initial }; const ref = values[index]; return [ref.current, (next: any) => { ref.current = typeof next === 'function' ? next(ref.current) : next; }, ref]; },
     ...context,
+    ...(name === 'ArtboardInspector' ? {
+      useEditorStore: (select: (state: any) => unknown) => (context.useEditorStore as (selector: (state: any) => unknown) => unknown)((state: any) => select({
+        ...state, workspaceLayoutPreferences: state.workspaceLayoutPreferences ?? { illustrationGuidesExpanded: true },
+      })),
+    } : {}),
   });
   return () => { cursor = 0; return descendants(renderComponent(props)); };
 }

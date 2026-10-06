@@ -21,17 +21,27 @@ function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)
 const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'); const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const component = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'ArtboardInspector')!;
-function evaluate(code: string, scope: object) { return runInNewContext(ts.transpileModule(`(${code})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { React: { createElement }, useState, useRef, useLayoutEffect, usePointerState, ConfirmedNumberInput, Lock: 'span', Unlock: 'span', Trash2: 'span', colorWithRgb, structuredClone, ...scope }); }
+function evaluate(code: string, scope: object) { return runInNewContext(ts.transpileModule(`(${code})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { React: { createElement }, useState, useRef, useLayoutEffect, usePointerState, ConfirmedNumberInput, MapSetupDisclosure: 'section', Lock: 'span', Unlock: 'span', Trash2: 'span', colorWithRgb, structuredClone, ...scope }); }
 function fixture() {
   let document = createIllustrationDocument(); document.guides = [{ id: 'guide', orientation: 'vertical', position: 50, color: '#12345680', locked: false }]; const original = document; let resolve!: (value: boolean) => void;
   const request = vi.fn(() => new Promise<boolean>((done) => { resolve = done; }));
-  const panel = evaluate(component.getText(parsed), { useEditorStore: (select: (state: any) => any) => select({ apply: request }) });
+  const panel = evaluate(component.getText(parsed), { useEditorStore: (select: (state: any) => any) => select({ apply: request, workspaceLayoutPreferences: { illustrationGuidesExpanded: true } }) });
   const render = () => { hooks.cursor = 0; const elements = descendants(panel({ document })); return { width: elements.find((element) => element.props['aria-label'] === 'Artboard width')!.props, height: elements.find((element) => element.props['aria-label'] === 'Artboard height')!.props, apply: elements.find((element) => element.type === 'button' && element.props.children === 'Apply artboard')!.props, reset: elements.find((element) => element.type === 'button' && element.props.children === 'Reset artboard draft')?.props, error: elements.find((element) => element.props.role === 'alert')?.props.children }; };
+  const numericSources = new Map<string, { isConnected: boolean; value: string }>();
   const renderNumber = (label: string) => {
     hooks.cursor = 0; const elements = descendants(panel({ document })); const block = elements.find((element) => element.type === 'label' && descendants(element).some((child) => child.type === 'span' && child.props.children === label));
     const control = elements.find((element) => element.props['aria-label'] === label) ?? descendants(block).find((element) => element.type === 'input' || element.type === ConfirmedNumberInput)!;
     const inner = descendants(typeof control.type === 'function' ? (control.type as (props: any) => ReactElement<any>)(control.props) : control);
-    return { input: inner.find((element) => element.type === 'input')!.props, error: inner.find((element) => element.props.role === 'alert')?.props.children };
+    const input = inner.find((element) => element.type === 'input')!.props;
+    const source = numericSources.get(label) ?? { isConnected: true, value: String(input.value) };
+    numericSources.set(label, source); source.value = String(input.value);
+    if (typeof input.ref === 'function') input.ref(source);
+    const eventForSource = (event: any = {}) => {
+      if (event.currentTarget?.value !== undefined) source.value = event.currentTarget.value;
+      else if (event.target?.value !== undefined) source.value = event.target.value;
+      return { defaultPrevented: false, nativeEvent: { isComposing: false }, ...event, currentTarget: source, target: source };
+    };
+    return { input: { ...input, onChange: (event: any) => input.onChange(eventForSource(event)), onBlur: (event?: any) => input.onBlur(eventForSource(event)), onKeyDown: (event: any) => input.onKeyDown(eventForSource(event)) }, error: inner.find((element) => element.props.role === 'alert')?.props.children };
   };
   return { render, renderNumber, request, original, resolve: (value: boolean) => resolve(value), refresh: (width = 2000, height = 2048) => { document = { ...document, revision: 1, artboard: { ...document.artboard, height, width } }; } };
 }
