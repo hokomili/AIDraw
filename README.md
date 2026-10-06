@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration node edits use the current selected path and geometry.
+
 Illustration pointer selection uses current targets and transform handles.
 
 Illustration lasso completion uses current geometry and selection after its asynchronous import.

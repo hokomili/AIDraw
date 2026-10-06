@@ -740,6 +740,11 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       return;
     }
     if (tool === 'node') {
+      if (!ownsSource()) return;
+      const current = useEditorStore.getState();
+      const document = current.snapshot?.activeDocument;
+      if (document?.kind !== 'illustration') return;
+      const selectedIds = current.selectedEntityIds;
       const selectedPath = selectedIds.map((id) => document.objects[id]).find((entry): entry is PathObject => entry?.type === 'path');
       if (!selectedPath) return;
       const local = worldToLocal(selectedPath, point);
@@ -793,6 +798,11 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       return;
     }
     if (tool === 'node') {
+      if (!ownsSource()) return;
+      const current = useEditorStore.getState();
+      const document = current.snapshot?.activeDocument;
+      if (document?.kind !== 'illustration') return;
+      const selectedIds = current.selectedEntityIds;
       const reportNodeActionFailure = () => { if (ownsSource()) useEditorStore.getState().notify('Could not confirm the drawing action. Check the canvas before trying again.', 'warning'); };
       const selectedPath = selectedIds.map((id) => document.objects[id]).find((entry): entry is PathObject => entry?.type === 'path');
       if (selectedPath) {
