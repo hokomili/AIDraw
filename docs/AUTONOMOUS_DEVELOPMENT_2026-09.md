@@ -4323,6 +4323,24 @@ The observer executes actual pointer callbacks and their asynchronous node promi
 
 Evidence: unchanged parent/fresh final source cases, actual asynchronous pointer node ownership observations, byte-exact fixtures and assertion census, frozen parents/inputs, three exact source pairs, types/lint, derived membership and the complete pre-staging receipt in the ignored autonomous directory. This routine checkpoint remains available for scheduled manager review.
 
+## Illustration move current source
+
+### Illustration move current source behavior
+
+Retained Illustration non-pan move callbacks now require their current canvas identity, known connectivity, mount and matching rendered tool/Illustration document kind/id before projection or transient gesture updates. Handled events refuse as well. The existing pan predicate and its initiating pointer/canvas scope retain their behavior, including tool changes during pan. Normal pressure retention, duplicate release-point handling, append and Shift constraints remain unchanged. Finish/cancel, capture/release, canonical payloads and initiating gesture pointer/tool binding are not changed.
+
+### Illustration move current source evidence
+
+Actual parent and proposed pointer-move code and the actual pan predicate execute 80 separate source observations with real Zustand current tool/document/pan state. Forty outcomes change across stroke, shape, node and lasso previews; all 40 controls remain exact, including all 16 pan cases. New refusals attempt no projection or setter and preserve the prior gesture and pan. All 50 refusals retain transient state; all 30 admitted controls preserve their behavior. Current/unknown-connectivity sources, harmless document refresh, Shift constraints and repeated/new pointer-up points remain controls. Stroke/lasso release retains the prior pressure and appends only a changed point. Partial documents/gestures, canvas/events/mount, projection and setters are controlled; neither finish/cancel nor canonical edits execute in this observer.
+
+The unchanged parent and fresh final each pass the same 14 existing cases with literal identities/order exact: seven double-click/node and seven paint-target controls. Two coupled canonical selected-paint/Undo cases remain included in those 14. Parent/final TypeScript and scoped warning-free Canvas lint pass; one distinct documentation case brings the final checkpoint to 15. All 68 existing fixture bytes and 3106 original assertion ASTs remain exact. The audit binds 139 immutable inputs, 75 exact parents and one runtime source pair. Membership is derived before documentation from 511 to 511. No fixture setup, original preparation copy, repository file, private runtime or test case is added. No preparation failure or post-freeze fixture, runtime, oracle, check or receipt correction occurs. Earlier node failure, fixture/helper and canonical history evidence retains its original identities and counts.
+
+### Illustration move current source limits
+
+The observer executes actual pointer-move and pan-ownership code with controlled partial documents/gestures/canvas/events/mount, projection and setters. Existing source cases retain native matrix/path helpers, backend/UI stubs and two coupled reducer/Undo paint controls; these remain distinct from native preview delivery or durable history. Full App, mounted/native React, physical pointer/focus/capture, publication timing, canonical history/persistence, package/vendor/CU and release acceptance remain deferred. The guard follows the callback render\'s tool/document and current canvas/mount; it adds no initiating gesture pointer/tool metadata, persistent render retirement, current geometry/target recapture or viewport/focus gate. A newer render handling an older gesture, completion/cancel and owned-lock lifecycle retain their previous scope and are not exercised by this observer. UX-01 remains Working and UX-08 remains Partial. Verified October 2 continuation, sole writer, twelve-hour oversight, immutable P1, one development slot, protected evidence and external-action boundaries continue.
+
+Evidence: unchanged parent/fresh final source cases, actual asynchronous pointer node ownership observations, byte-exact fixtures and assertion census, frozen parents/inputs, three exact source pairs, types/lint, derived membership and the complete pre-staging receipt in the ignored autonomous directory. This routine checkpoint remains available for scheduled manager review.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

@@ -886,6 +886,12 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     if (gestureRef.current?.kind === 'pan' && !ownsPanEvent(event)) return;
     const gesture = gestureRef.current;
     if (!gesture) return;
+    if (gesture.kind !== 'pan') {
+      const current = useEditorStore.getState(); const currentDocument = current.snapshot?.activeDocument;
+      if (event.defaultPrevented || event.currentTarget !== canvasRef.current || event.currentTarget?.isConnected === false
+        || !mountedRef.current || current.selectedTool !== tool || currentDocument?.kind !== 'illustration'
+        || currentDocument.id !== document.id) return;
+    }
     const point = toWorld(event);
     if (gesture.kind === 'pan' && gesture.panOrigin && gesture.panClientStart) {
       const deltaX = event.clientX - gesture.panClientStart.x; const deltaY = event.clientY - gesture.panClientStart.y;

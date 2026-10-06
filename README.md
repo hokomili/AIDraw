@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration drawing previews reject moves from stale callback sources.
+
 Illustration node action failures are contained without replaying edits.
 
 Illustration node insertion and deletion recheck their current source after lock acquisition.
