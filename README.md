@@ -1,5 +1,7 @@
 # AIDraw
 
+Guide Add, Lock/Unlock and Delete actions require an unhandled activation from their current connected button.
+
 Guide orientation/color and snapping toggles accept changes only from their current connected inputs.
 
 Artboard drafts accept changes from their current connected input while retaining the opening artboard for confirmation.
