@@ -1,5 +1,9 @@
 # AIDraw testing workflow
 
+Text alignment clicks require the current connected button and render and refuse already-handled events.
+
+[Exact text alignment source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#text-align-action-source).
+
 Text Weight, Italic, Underline and Color changes require their current connected field and render.
 
 [Exact text style field source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#text-style-field-source).

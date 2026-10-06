@@ -39,10 +39,10 @@ function fixture() {
       source.checked = event.currentTarget?.checked ?? event.target?.checked ?? source.checked;
       return props[name]?.({ ...event, currentTarget: source, target: source });
     };
-    return { ...props, onChange: (event: any) => deliver('onChange', event), onBlur: (event: any) => deliver('onBlur', event), onKeyDown: (event: any) => deliver('onKeyDown', event) };
+    return { ...props, onChange: (event: any) => deliver('onChange', event), onBlur: (event: any) => deliver('onBlur', event), onKeyDown: (event: any) => deliver('onKeyDown', event), onClick: (event: any) => deliver('onClick', event) };
   };
   const bindStyleFields = (elements: ReactElement<any>[]) => elements.map((element, index) => {
-    if (!['input', 'select'].includes(String(element.type)) || typeof element.props.ref !== 'function') return element;
+    if (!['input', 'select', 'button'].includes(String(element.type)) || typeof element.props.ref !== 'function') return element;
     return { ...element, props: bindInput(element.props, 'style:' + String(element.props['aria-label'] ?? index)) };
   });
   const render = () => { hooks.cursor = 0; const elements = bindStyleFields(descendants(panel({ object, onReplace }))); return { text: elements.find((element) => element.type === 'textarea')!.props, apply: elements.find((element) => element.type === 'button' && element.props.children === 'Apply text')!.props, reset: elements.find((element) => element.type === 'button' && element.props.children === 'Reset text draft')?.props, color: elements.find((element) => element.props['aria-label'] === 'Text range color')!.props, error: elements.find((element) => element.props.role === 'alert')?.props.children }; };

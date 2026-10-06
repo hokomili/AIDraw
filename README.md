@@ -1,5 +1,7 @@
 # AIDraw
 
+Text alignment clicks require the current connected button and render and refuse already-handled events.
+
 Text Weight, Italic, Underline and Color changes require their current connected field and render.
 
 Image conversion changes require the current connected Dithering or Alpha threshold control.

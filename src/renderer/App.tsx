@@ -3395,6 +3395,10 @@ function TextInspector({ object, onReplace }: { object: TextObject; onReplace: (
   const textStyleFieldLease = {};
   const bindTextStyleField = (key: string) => (source: TextStyleFieldSource | null) => { if (source) textStyleFieldSourcesRef.current[key] = { source, lease: textStyleFieldLease }; else if (textStyleFieldSourcesRef.current[key]?.lease === textStyleFieldLease) textStyleFieldSourcesRef.current[key] = undefined; };
   const ownsTextStyleField = (key: string, source: TextStyleFieldSource) => mounted.current && source.isConnected && !source.disabled && textStyleFieldSourcesRef.current[key]?.source === source && textStyleFieldSourcesRef.current[key]?.lease === textStyleFieldLease;
+  const textAlignActionSourcesRef = useRef<Record<string, { source: HTMLButtonElement; lease: object } | undefined>>({});
+  const textAlignActionLease = {};
+  const bindTextAlignAction = (key: string) => (source: HTMLButtonElement | null) => { if (source) textAlignActionSourcesRef.current[key] = { source, lease: textAlignActionLease }; else if (textAlignActionSourcesRef.current[key]?.lease === textAlignActionLease) textAlignActionSourcesRef.current[key] = undefined; };
+  const ownsTextAlignAction = (key: string, source: HTMLButtonElement) => mounted.current && source.isConnected && !source.disabled && textAlignActionSourcesRef.current[key]?.source === source && textAlignActionSourcesRef.current[key]?.lease === textAlignActionLease;
   useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const draftText = edit?.text ?? object.text;
   const selection = chosen.text === object.text ? chosen : { start: 0, end: 0 };
@@ -3452,7 +3456,7 @@ function TextInspector({ object, onReplace }: { object: TextObject; onReplace: (
         <label><input type="checkbox" checked={Boolean(style.underline)} disabled={styleBlocked || selection.end <= selection.start} ref={bindTextStyleField("underline")} onChange={(event) => { if (ownsTextStyleField("underline", event.currentTarget)) return applyStyle({ underline: event.currentTarget.checked }, "Style text range"); }} /> Underline</label>
         <input aria-label="Text range color" type="color" value={style.color.slice(0, 7)} disabled={styleBlocked || selection.end <= selection.start} ref={bindTextStyleField("color")} onChange={(event) => { if (ownsTextStyleField("color", event.currentTarget)) return applyStyle((current) => ({ color: colorWithRgb(current.color, event.currentTarget.value) }), "Style text range"); }} />
       </div>
-      <div className="align-grid text-align-grid">{(["left", "center", "right", "justify"] as const).map((align) => <button className={object.align === align ? "is-active" : ""} key={align} onClick={() => replace({ ...object, align }, "Align text")}>{align}</button>)}</div>
+      <div className="align-grid text-align-grid">{(["left", "center", "right", "justify"] as const).map((align) => <button type="button" className={object.align === align ? "is-active" : ""} key={align} ref={bindTextAlignAction(align)} onClick={(event) => { if (!event.defaultPrevented && ownsTextAlignAction(align, event.currentTarget)) return replace({ ...object, align }, "Align text"); }}>{align}</button>)}</div>
       <div className="transform-grid">
         <label><span>Box width</span><ConfirmedNumberInput key={`${object.id}:text-width`} aria-label="Text box width" disabled={styleBlocked} min={1} max={8192} step="any" value={object.width} onCommit={(width) => replace({ ...object, width }, "Resize text box")} /></label>
         <label><span>Box height</span><ConfirmedNumberInput key={`${object.id}:text-height`} aria-label="Text box height" disabled={styleBlocked} min={1} max={8192} step="any" value={object.height} onCommit={(height) => replace({ ...object, height }, "Resize text box")} /></label>
