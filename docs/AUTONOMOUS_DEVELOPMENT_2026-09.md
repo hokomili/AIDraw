@@ -5125,6 +5125,26 @@ The first source observer completed its row/core assertions but failed while con
 
 This source projection does not mount React or the whole ObjectInspector/App. Controlled callback/getter records and actual in-memory canonical checks do not establish native numeric drafts, focus, service/history persistence, durable files, IPC, installed/package/vendor behavior, assistive input, Computer Use, pre-RC or release acceptance. UX-01 remains Working and UX-08 remains Partial. Sole implementation ownership, twelve-hour manager review, immutable P1, the single development slot, protected evidence and existing external-action boundaries remain.
 
+## Object alignment selection source
+
+Checkpoint 397 follows completed `ab68b14` under the verified October 2 continuation. Alignment and distribution previously submitted through ObjectInspector's raw `apply` route, so an old callback could still address the former selection before repaint. Both now use the existing selection-edit helper.
+
+### Object alignment selection source behavior
+
+Two App pairs change only the alignment/distribution handoffs to `applySelection`, with a no-op confirmation callback. Existing helper preflight requires the captured selection-array identity, illustration document and revision, a mounted lifetime, and no pending selection request. Current geometry, complete replacement data, operation order, labels and captured document/object revisions remain unchanged. Selection/artboard/key-object alignment, center/spacing distribution and the two minimum-selection warnings retain their behavior. No selection setter or new helper contract is added.
+
+### Object alignment selection source evidence
+
+The parent evidence is an explicit union: 10 fresh existing cases (two alignment-math and eight selection-helper cases), plus 30 inspector identities retained from checkpoint 396's sealed exact-parent report. This is not a fresh 40-case parent run and no separate qualification campaign occurred. A fresh final run passes those same 40 identities/statuses without skips; final documentation one gives 41 fresh final passes. There are zero new repository cases or fixture/facade edits. The original 94-fixture/4,193-assertion registry remains exact; two existing original fixtures add five and eighteen assertion expressions and two and four complete case-call expressions. The resulting 96-fixture/4,216-assertion registry and every original fixture byte remain exact.
+
+44 controlled observations per version project actual App `align`, `distribute` and `apply` source, compile actual alignment math, and execute the actual extracted `applyIllustrationSelectionEdit` function with a controlled host/lifetime. Sixteen changed outcomes refuse stale selection/reference, document/kind/revision, unmounted lifetime or pending requests. Twenty-eight exact controls include all 22 current geometry combinations, metadata/current-tool admission, and two minimum-selection warnings. They have zero engine admissions. Four separate actual in-memory core alignment/distribution edits and Undo preserve authored replacement data, sibling groups/layers and exact artwork Undo apart from normal touch/revision metadata. These observations and canonical handoffs are not repository cases or additions to 40. The sealed schema-valid checkpoint 394 model is reused unchanged; its eighteen core source inputs, three math inputs and one selection-helper input form the complete 22-input source-observer helper closure. Checkpoint 393's model-quality limitation remains narrowed by checkpoint 394.
+
+Selected membership was derived from 547 to 551 before all six documentation plans. Four unchanged existing inputs are newly bound: alignment source, selection-edit source and their two original fixtures. Two runtime pairs, 204 immutable inputs, 103 exact parent snapshots and seven changed paths bind this increment. Typecheck, App lint, 1,337 journal references, 1,182 tracked/zero untracked portability paths and whitespace pass. There are zero preparation/qualification failures and zero original copies.
+
+### Object alignment selection source limits
+
+This source projection does not mount React, the selection hook, or the whole ObjectInspector/App. Controlled host/lifetime records and actual in-memory transactions do not establish native click/focus, service/history persistence, durable files, IPC, installed/package/vendor behavior, assistive input, Computer Use, pre-RC or release acceptance. UX-01 remains Working and UX-08 remains Partial. Sole implementation ownership, twelve-hour manager review, immutable P1, the single development slot, protected evidence and existing external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

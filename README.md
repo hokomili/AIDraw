@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration alignment and distribution now use the existing selection-edit route. A callback refuses a changed selection, document or revision, an ended lifetime, or an already pending selection request before dispatch. Current geometry, labels and revision inputs remain unchanged. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#object-alignment-selection-source).
+
 Object replacements from the illustration inspector now require the captured document and object to remain the current last valid primary selection. A delayed numeric or style callback refuses a changed target before submitting a transaction; current edits retain their original operations and revision checks. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#object-replacement-primary-source).
 
 Object name edits now use the current input and selected object. The input identity also includes its document; trimmed, nonempty changed names keep the existing rename behavior.

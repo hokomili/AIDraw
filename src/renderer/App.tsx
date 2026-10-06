@@ -3606,7 +3606,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         object: entry,
         expectedRevision: entry.revision,
       }));
-    void apply(`Align ${mode}`, operations);
+    void applySelection(`Align ${mode}`, operations, () => undefined);
   };
   const distribute = (axis: "x" | "y") => {
     if (objects.length < 3) {
@@ -3619,7 +3619,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         object: entry,
         expectedRevision: entry.revision,
       }));
-    void apply(`${distributionMode === "spacing" ? "Space" : "Distribute"} ${axis}`, operations);
+    void applySelection(`${distributionMode === "spacing" ? "Space" : "Distribute"} ${axis}`, operations, () => undefined);
   };
   const boolean = async (
     mode: "union" | "subtract" | "intersect" | "exclude",

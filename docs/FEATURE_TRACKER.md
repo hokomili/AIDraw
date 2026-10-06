@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+The alignment/distribution selection-source increment closes the remaining raw transaction route for those inspector geometry actions. Current math and minimum-selection warnings remain exact; stale selection requests refuse before dispatch. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#object-alignment-selection-source).
+
 The object-replacement primary-source increment completes the adjacent inspector admission fix: delayed callbacks refuse a changed document/primary target while preserving current replacements and canonical conflicts. UX-01 remains Working and UX-08 remains Partial. This source checkpoint does not establish mounted or native acceptance. [Evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#object-replacement-primary-source).
 
 Object name edits now use the current input and selected object. The input identity also includes its document; trimmed, nonempty changed names keep the existing rename behavior.
