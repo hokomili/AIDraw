@@ -4629,6 +4629,24 @@ Source callbacks use real Zustand with controlled partial documents, canvas/even
 
 Evidence: qualified parent/fresh-final literal cases, 164 actual navigation source observations per version, declared plan, exact census/audit and frozen inputs/parents, two source pairs, retained selector/freeze diagnostic, types/lint, membership and complete pre-staging receipt in the ignored autonomous directory. This routine checkpoint remains available for scheduled manager review.
 
+## Illustration Pan move current source
+
+### Illustration Pan move current source behavior
+
+Illustration Pan motion now checks that its captured gesture is still current and repeats the existing Pan event-ownership predicate after world projection, immediately before updating pan state. If projection clears or replaces the gesture, or retires its document, canvas, mount or connection, the old motion stops. The already attempted projection remains. Hand and middle-button Pan keep current-pan accumulation, original origin/client/pointer/source records, restored-source eligibility, selection independence and ongoing tool-change/finish behavior. One motion guard changes.
+
+### Illustration Pan move current source evidence
+
+Actual parent/proposed Pan ownership, pointer-move and finish callbacks execute 46 separate source observations per version with real Zustand document/tool/zoom/selection state. There are 16 stale Pan motions refused: ten current-source retirements and six cleared/replaced-gesture cases across Hand and middle-button Pan. All 30 controls remain exact, including 18 entry refusals, two restored sources and two actual finishes after a later tool change. Matching and stationary motion, harmless current document metadata refresh and later selection retain their behavior. Projection calls remain exact. Eligible movement adds client deltas to current pan and retains captured origin/source/pointer; the original/current document bytes and zoom remain unchanged. Partial documents, canvas/events/mount, projection, gesture state and the UI pan setter are controlled; this probe executes no canonical transaction engine, full App or mounted native React.
+
+Genuine parent and fresh final pass the same 17 selected literal cases: ten Illustration wheel cases and seven paint-target cases. Two canonical paint reducer/Undo controls are included in those 17. Ten Pixel wheel cases remain skipped; all 27 raw identities/status/order remain exact. Parent/final TypeScript and scoped warning-free Canvas lint pass; one distinct documentation case gives 18 fresh cases. All 75 original fixture bytes, 3232 assertion ASTs and complete test-call ASTs remain exact. The audit binds 161 immutable inputs, 82 exact parents and one runtime source pair, with no fixture changes or new repository tests. Membership is derived before documentation from 531 to 531 with no added inputs. No preparation, qualification, document-plan or receipt failure or correction occurs, and no original copies are needed. Predecessor failures and preserved evidence retain their identities.
+
+### Illustration Pan move current source limits
+
+Actual Pan callbacks use real Zustand and controlled partial documents, canvas/events/mount, projection, gesture state and the UI pan setter. Existing wheel cases execute their own source harness, and separate paint cases execute canonical stroke submission/Undo. These scopes do not establish native navigation, asynchronous React updater behavior, physical capture, complete dependency execution or renderer-service/durable history. The predicate remains independent of selected tool and document revision/name. Captured gesture identity uses the existing ref comparison; no provenance, epoch, permanent retirement, geometry recapture or new Pan policy is introduced. Projection still runs before the late guard and its native operations can throw. Full App, mounted/native input, service/package/vendor/CU/pre-RC and release acceptance remain deferred. UX-01 remains Working and UX-08 remains Partial. Verified October 2 continuation, sole writer, twelve-hour oversight, immutable P1, one development slot, protected evidence and external-action boundaries continue.
+
+Evidence: qualified parent/fresh-final literal cases, 46 actual Pan source observations per version, declared plan, exact census/audit and frozen inputs/parents, one source pair, no preparation/qualification/correction failure, types/lint, membership and complete pre-staging receipt in the ignored autonomous directory. This routine checkpoint remains available for scheduled manager review.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

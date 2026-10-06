@@ -938,6 +938,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     }
     const point = toWorld(event);
     if (gesture.kind === 'pan' && gesture.panOrigin && gesture.panClientStart) {
+      if (gestureRef.current !== gesture || !ownsPanEvent(event)) return;
       const deltaX = event.clientX - gesture.panClientStart.x; const deltaY = event.clientY - gesture.panClientStart.y;
       setPan((current) => ({ x: current.x + deltaX, y: current.y + deltaY }));
       if (gestureRef.current === gesture) setGesture({ ...gesture, end: point, panClientStart: { x: event.clientX, y: event.clientY } });

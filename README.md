@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration Pan motion rechecks its captured gesture and current source.
+
 Illustration Zoom and Pan admission rechecks current source ownership.
 
 Illustration paint completion uses the current custom brush definition.
