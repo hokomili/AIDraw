@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration lasso completion uses current geometry and selection after its asynchronous import.
+
 Opening Illustration text retires pending gesture locks without delaying the text draft.
 
 Illustration pointer cancellation preserves current gesture ownership and contains cleanup failures.

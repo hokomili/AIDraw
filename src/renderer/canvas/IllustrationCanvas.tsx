@@ -967,6 +967,10 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       const polygon = [...gesture.points, gesture.end];
       const { lassoSelectsIllustrationObjects } = await import('../../common/illustration-lasso');
       if (!ownsSource()) return;
+      const current = useEditorStore.getState();
+      const document = current.snapshot?.activeDocument;
+      if (document?.kind !== 'illustration') return;
+      const selectedIds = current.selectedEntityIds;
       const ids = lassoSelectsIllustrationObjects(polygon, Object.values(document.objects), Boolean(gesture.containment));
       setSelectedIds(combineSelection(selectedIds, ids, gesture.selectionCombination ?? 'replace')); return;
     }
