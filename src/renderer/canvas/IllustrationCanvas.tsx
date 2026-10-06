@@ -830,8 +830,16 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       }
       setSelectedId(hitTest(document, point, canvasRef.current?.getContext('2d') ?? undefined, view.scale)?.id); return;
     }
-    if (tool === 'gradient') { const object = hitTest(document, point, canvasRef.current?.getContext('2d') ?? undefined, view.scale); if (object && (object.type === 'shape' || object.type === 'path')) { setSelectedId(object.id); setGesture({ kind: 'gradient', start: point, end: point, points: [point], object, radial: event.altKey, lockPromise: window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [object.id] }) }); } return; }
-    if (tool === 'crop') { const object = hitTest(document, point, canvasRef.current?.getContext('2d') ?? undefined, view.scale); if (object?.type === 'image') { setSelectedId(object.id); setGesture({ kind: 'crop', start: point, end: point, points: [point], object, lockPromise: window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [object.id] }) }); } return; }
+    if (tool === 'gradient') {
+      if (!ownsSource()) return;
+      const document = useEditorStore.getState().snapshot?.activeDocument;
+      if (document?.kind !== 'illustration') return;
+      const object = hitTest(document, point, canvasRef.current?.getContext('2d') ?? undefined, view.scale); if (object && (object.type === 'shape' || object.type === 'path')) { setSelectedId(object.id); setGesture({ kind: 'gradient', start: point, end: point, points: [point], object, radial: event.altKey, lockPromise: window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [object.id] }) }); } return; }
+    if (tool === 'crop') {
+      if (!ownsSource()) return;
+      const document = useEditorStore.getState().snapshot?.activeDocument;
+      if (document?.kind !== 'illustration') return;
+      const object = hitTest(document, point, canvasRef.current?.getContext('2d') ?? undefined, view.scale); if (object?.type === 'image') { setSelectedId(object.id); setGesture({ kind: 'crop', start: point, end: point, points: [point], object, lockPromise: window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [object.id] }) }); } return; }
     if (tool === 'lasso') { const selectionCombination: SelectionCombination = event.shiftKey && event.altKey ? 'intersect' : event.shiftKey ? 'add' : event.altKey ? 'subtract' : 'replace'; setGesture({ kind: 'lasso', start: point, end: point, points: [point], selectionCombination, containment: event.ctrlKey || event.metaKey }); return; }
     if (tool === 'select') {
       if (!ownsSource()) return;
