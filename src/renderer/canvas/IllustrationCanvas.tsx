@@ -984,9 +984,11 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
           const animationTime = useEditorStore.getState().canvasAnimation?.illustrationTimeMs;
           if (animationTime === undefined) await apply(label, objects.map((object, index) => ({ kind: 'illustration.object.replace' as const, object, expectedRevision: gesture.originalObjects![index].revision })));
           else {
+            const currentDocument = useEditorStore.getState().snapshot?.activeDocument;
+            if (currentDocument?.kind !== 'illustration') return;
             const timestamp = nowIso(); const timeMs = Math.round(animationTime);
             await apply(`${label} at ${timeMs} ms`, objects.map((object) => {
-              const existing = illustrationKeyframesForObject(document, object.id).find((keyframe) => keyframe.timeMs === timeMs);
+              const existing = illustrationKeyframesForObject(currentDocument, object.id).find((keyframe) => keyframe.timeMs === timeMs);
               return {
                 kind: 'illustration.animation.keyframe.upsert' as const,
                 keyframe: {

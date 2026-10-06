@@ -1,5 +1,7 @@
 # AIDraw
 
+Animated Illustration transforms preserve current keyframe identities and revisions.
+
 Illustration guide moves preserve the current guide list and revision.
 
 Illustration paths, strokes, shapes and text choose their vector layer from the current document.
