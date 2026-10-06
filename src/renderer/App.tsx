@@ -4433,6 +4433,25 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
   };
   const ownLayerButtons = useRef(new Map<string, HTMLButtonElement>());
   const layerButtons = layerButtonRefs ?? ownLayerButtons;
+  const layerButtonRegistrations = useRef(new WeakMap<Map<string, HTMLButtonElement>, Map<string, object>>());
+  const bindLayerButton = (layerId: string) => {
+    const registry = layerButtons.current, lease = {};
+    let registered: HTMLButtonElement | undefined;
+    return (node: HTMLButtonElement | null) => {
+      if (node) {
+        registered = node;
+        let registrations = layerButtonRegistrations.current.get(registry);
+        if (!registrations) { registrations = new Map(); layerButtonRegistrations.current.set(registry, registrations); }
+        registrations.set(layerId, lease); registry.set(layerId, node);
+      } else {
+        const registrations = layerButtonRegistrations.current.get(registry);
+        if (registrations?.get(layerId) !== lease) return;
+        registrations.delete(layerId);
+        if (registry.get(layerId) === registered) registry.delete(layerId);
+        if (!registrations.size) layerButtonRegistrations.current.delete(registry);
+      }
+    };
+  };
   const layerSearch = useRef<MenuTypeaheadState>({ query: "", at: 0 });
   useLayoutEffect(() => {
     layerSearch.current = { query: "", at: 0 };
@@ -4857,7 +4876,7 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
               className="layer-main"
               aria-pressed={selectedLayer?.id === layer.id}
               aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home End"
-              ref={(node) => { if (node) layerButtons.current.set(layer.id, node); else layerButtons.current.delete(layer.id); }}
+              ref={bindLayerButton(layer.id)}
               onKeyDown={(event) => navigateLayer(event, layer.id)}
               onBlur={(event) => {
                 if (!deletionLifetime.current.mounted || !event.currentTarget.isConnected || event.currentTarget.disabled || layerButtons.current.get(layer.id) !== event.currentTarget) return;

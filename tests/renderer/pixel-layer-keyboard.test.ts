@@ -11,8 +11,10 @@ const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.ur
 const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const panel = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'PixelLayers')!;
 let action = ''; let keyHandler = ''; let refHandler = ''; let blurHandler = ''; let clickHandler = ''; let resetSearch = ''; let searchScope = ''; let shortcuts = '';
+let refBinder = '';
 const visit = (node: ts.Node) => {
   if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === 'navigateLayer') action = node.initializer!.getText(parsed);
+  if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === 'bindLayerButton') refBinder = node.initializer!.getText(parsed);
   if (ts.isCallExpression(node) && node.expression.getText(parsed) === 'useLayoutEffect' && node.arguments[0]?.getText(parsed).includes('layerSearch.current')) {
     resetSearch = node.arguments[0].getText(parsed); searchScope = node.arguments[1].getText(parsed);
   }
@@ -31,11 +33,23 @@ const visit = (node: ts.Node) => {
   ts.forEachChild(node, visit);
 }; visit(panel);
 const clickScopes = new WeakMap<object, Record<string, unknown>>();
+const refScopes = new WeakMap<object, { registrations: { current: WeakMap<object, Map<string, object>> }; callbacks: Map<string, (...args: any[]) => any> }>();
 function evaluate(expression: string, context: Record<string, unknown>): (...args: any[]) => any {
   if (!expression) throw new Error('Missing layer keyboard binding');
+  let refScope = refScopes.get(context.layerButtons as object);
+  if (expression === refHandler && refBinder && !refScope) {
+    refScope = { registrations: { current: new WeakMap() }, callbacks: new Map() };
+    refScopes.set(context.layerButtons as object, refScope);
+  }
+  const binder = expression === refHandler && refBinder ? `const bindLayerButton = ${refBinder};` : '';
   const scope = expression === clickHandler || expression === blurHandler ? clickScopes.get(context.layerSearch as object) : undefined;
   const row = expression === blurHandler && scope ? (scope.flattenedLayers as Array<{ entry: { id: string } }>)[0].entry : undefined;
-  const action = runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText} return action; })()`, scope ? { ...scope, ...(row ? { layer: row } : {}), ...context } : context);
+  const action = runInNewContext(`(() => { ${ts.transpileModule(`${binder} const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText} return action; })()`, scope ? { ...scope, ...(row ? { layer: row } : {}), ...context } : refScope && binder ? { ...context, layerButtonRegistrations: refScope.registrations } : context);
+  if (refScope && binder) return (node: unknown) => {
+    const id = (context.layer as { id: string }).id;
+    if (node) { refScope.callbacks.set(id, action); return action(node); }
+    const registered = refScope.callbacks.get(id); refScope.callbacks.delete(id); return registered?.(node);
+  };
   if (scope && row) return (event: { currentTarget: { closest(selector: string): unknown }; relatedTarget: unknown }) => {
     const source = (scope.layerButtons as { current: Map<string, { closest?: (selector: string) => unknown }> }).current.get(row.id)!;
     const closest = source.closest;

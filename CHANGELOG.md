@@ -1,5 +1,7 @@
 # Changelog
 
+Pixel layers: keep late ref cleanup from unregistering a successor button, including a reused node, and bind cleanup to its original registry.
+
 Pixel layers: ignore retired row blur callbacks before clearing a newer typeahead query; current same-list retention and out-of-list reset behavior remain.
 
 Pixel layers: preserve a newer name query when a keyboard destination is detached, disabled or missing, and refuse retired source revisions or rows before local navigation effects.

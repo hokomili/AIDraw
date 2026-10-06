@@ -1,5 +1,7 @@
 # AIDraw
 
+Layer-row refs now preserve successor button registrations when older callbacks detach, protecting the current keyboard and focus routes. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-button-ref-cleanup).
+
 Pixel layer-row blur callbacks now require their current connected button and matching live source before resetting the shared name query. Current same-list focus retains the query. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-row-blur-source).
 
 Pixel layer keyboard navigation now checks the live source and destination before changing the typeahead query, selection, disclosure or focus. Current navigation and name-search misses retain their behavior. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-keyboard-target-source).

@@ -1,5 +1,7 @@
 # Architecture
 
+Layer button binding captures the registry and uses callback-local tokens in a WeakMap of registries to row tokens. Null cleanup requires its token and removes only its own registered node; empty ownership entries are released. Event handlers retain their existing guards. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-button-ref-cleanup).
+
 Layer-row blur binds currentTarget to the existing button registry, mounted lifetime and live pixel document/asset address, kind, revisions and row existence. The original related-target/list reset suffix remains exact; no render lease is added. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-row-blur-source).
 
 Layer keyboard navigation checks current source registration, enabled state and live pixel asset type/revision/row identity, computes the candidate query locally, and publishes it after destination availability. Admitted name-search misses retain their explicit consumption. Actual common flattening and typeahead modules bind the controlled source check. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-keyboard-target-source).
