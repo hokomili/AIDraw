@@ -5601,6 +5601,32 @@ Two nonwriting preparation failures happened before scope, fixture or product wr
 
 The observer does not mount React, the whole PixelLayers/App or native controls. Actual handlers/ref/hooks use a captured local selection setter; they do not establish full store selection or canonical engine behavior, native click/focus delivery, installed/vendor behavior, real project/profile recovery, durable private preferences, IPC, package behavior, assistive input, Computer Use, pre-RC or release acceptance. Existing keyboard/fake-focus/source fixture cases retain their stated scopes. This change does not establish per-render retirement or change existing ref cleanup. UX-01 remains Working and UX-08 remains Partial. Sole writer, twelve-hour manager review, immutable P1, the single development slot, protected evidence and external-action boundaries remain.
 
+## Pixel layer keyboard target source
+
+Checkpoint 416 follows completed 4c1605d under the verified October 2 continuation. Layer keyboard navigation changed its typeahead query before checking whether the destination button remained connected. A refused destination could therefore discard a newer query. Disabled or missing destination rows and retired asset type/revision/source rows also lacked complete local navigation preflight.
+
+### Pixel layer keyboard target source behavior
+
+Four App pairs guard the source button's enabled state and the live pixel asset type/revision/source row, keep the candidate typeahead state local, and validate destination connection, enabled state and live row existence before publishing the query. Unavailable destinations return before selection, collapse, event consumption or captured focus/scroll. A valid current source still consumes a name-search miss and retains that query without selecting a row.
+
+Current navigation, metadata/current renders, changed selection, geometry/deletion pending and hidden/locked rows retain behavior. No selected-layer equality or render lease is added. Existing layer-main key/ref/mouse/blur markup and other bindings remain byte-exact. Per-owner collapse state/hooks, source modifier/composition guards, flattening, ordering and group behavior retain their routes. Drag, movement/mutation initializers, confirmed drafts and Illustration controls are unchanged.
+
+### Pixel layer keyboard target source evidence
+
+One fresh parent run passes 47 existing keyboard, typeahead, source and click cases and supplies qualification without another qualification run. Fresh final passes the same 47 identities/statuses without skips; documentation one gives 48 final passes. All 114 current-parent fixture byte bodies, 4,704 assertion ASTs and complete case-call ASTs remain exact. There are no new audits, repository cases, fixture or oracle changes.
+
+There are 564 controlled source observations per version across full-schema factory sprite/finite/infinite documents, layer/group source rows, ArrowDown/ArrowLeft/name-match/name-miss keys and 22 source conditions, plus 36 unavailable-destination rows. Actual navigateLayer, unchanged key/ref bindings, asset/geometry/deletion/search refs/state/effects and per-owner collapse state/hooks execute under controlled React/store. Actual compiled common flattening and typeahead modules run; all three runtime core imports of the common module bind actual compiled tree exports. Twenty unique helper inputs comprise eighteen core sources, one common module and one typeahead module. Every present document satisfies the complete persisted schema and remains exact.
+
+There are 132 changed outcomes and 432 exact controls, including 240 already-refused outcomes. The changed rows comprise 96 newly refused selection/focus outcomes, 24 newly refused name-miss consumption outcomes and 12 query-only corrections for disconnected destinations that already returned before selection or event consumption. All 372 proposal refusal rows preserve the newer query and produce no local selection, collapse, event consumption or captured focus/scroll. Admitted misses still update and consume the query; current selections, boundaries and group collapse retain behavior. Documents, live store and geometry/deletion lifetimes remain unchanged. These rows use captured local selection and focus/scroll sinks and record zero document transaction calls or canonical admissions; they are not additions to the 47 repository passes.
+
+Selected membership was derived from 557 to 557 before all six documentation plans. Four App pairs, zero fixture pairs, 229 immutable inputs, 121 exact parent snapshots and seven changed paths bind the increment. Typecheck, App/one-fixture lint, 1,413 journal references, 1,182 tracked/zero untracked portability paths and whitespace pass. Checkpoint 415's 169 sealed reports and all older evidence/failures/originals remain exact.
+
+One nonwriting preparation failure occurred before scope, fixture or product writes: the destination-check source anchor also matched another navigation handler. Three exact original program/tool-input/result copies were retained before narrowing the anchor with navigateLayer's nextId declaration. There are zero qualification failures, zero product/fixture/oracle corrections and no postqualification original copies.
+
+### Pixel layer keyboard target source limits
+
+The observer does not mount React, the whole PixelLayers/App or native controls. Actual handlers/ref/hooks and common/typeahead modules use captured local selection and focus/scroll sinks; they do not establish native delivery, full store selection or canonical engine behavior, installed/vendor behavior, real project/profile recovery, durable private preferences, IPC, package behavior, assistive input, Computer Use, pre-RC or release acceptance. Existing keyboard/fake-focus/source fixture cases retain their stated scopes. No new per-render retirement or ref-cleanup guarantee is established. UX-01 remains Working and UX-08 remains Partial. Sole writer, twelve-hour manager review, immutable P1, the single development slot, protected evidence and external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

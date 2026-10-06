@@ -4516,18 +4516,20 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
     if (navigationKey && event.shiftKey) return;
     const live = useEditorStore.getState().snapshot?.activeDocument;
     if (live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || live.activeAssetId !== asset.id) return;
-    if (!event.currentTarget.isConnected || layerButtons.current.get(layerId) !== event.currentTarget) return;
+    if (!event.currentTarget.isConnected || event.currentTarget.disabled || layerButtons.current.get(layerId) !== event.currentTarget) return;
+    const currentAsset = live.pixelAssets[asset.id];
+    if ((currentAsset?.type !== "sprite" && currentAsset?.type !== "tilemap") || currentAsset.type !== asset.type || currentAsset.revision !== asset.revision || !Object.hasOwn(currentAsset.layers, layerId)) return;
     const index = flattenedLayers.findIndex(({ entry }) => entry.id === layerId);
     if (index < 0) return;
     const row = flattenedLayers[index];
-    let nextIndex = index; let collapse: boolean | undefined;
+    let nextIndex = index; let collapse: boolean | undefined; let nextSearch = layerSearch.current;
     if (!navigationKey) {
       const result = menuTypeahead(event.key, index, flattenedLayers.map(({ entry }) => entry.name), layerSearch.current, event.timeStamp);
       if (!result) return;
-      layerSearch.current = result.state;
-      if (result.index === undefined) { event.preventDefault(); event.stopPropagation(); return; }
+      nextSearch = result.state;
+      if (result.index === undefined) { layerSearch.current = nextSearch; event.preventDefault(); event.stopPropagation(); return; }
       nextIndex = result.index;
-    } else layerSearch.current = { query: "", at: 0 };
+    } else nextSearch = { query: "", at: 0 };
     if (event.key === "ArrowRight") {
       if (row.entry.type === "group") {
         if (collapsedLayerIds.has(layerId)) collapse = false;
@@ -4541,7 +4543,8 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
       }
     } else if (navigationKey) nextIndex = event.key === "Home" ? 0 : event.key === "End" ? flattenedLayers.length - 1 : Math.max(0, Math.min(flattenedLayers.length - 1, index + (event.key === "ArrowDown" ? 1 : -1)));
     const nextId = flattenedLayers[nextIndex].entry.id; const button = layerButtons.current.get(nextId);
-    if (!button?.isConnected) return;
+    if (!button?.isConnected || button.disabled || !Object.hasOwn(currentAsset.layers, nextId)) return;
+    layerSearch.current = nextSearch;
     event.preventDefault(); event.stopPropagation();
     if (collapse !== undefined) setCollapsedLayerIds((current) => { const next = new Set(current); if (collapse) next.add(layerId); else next.delete(layerId); return next; });
     setSelected(nextId); button.focus({ preventScroll: true }); button.scrollIntoView({ block: "nearest", inline: "nearest" });

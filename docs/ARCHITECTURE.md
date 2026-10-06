@@ -1,5 +1,7 @@
 # Architecture
 
+Layer keyboard navigation checks current source registration, enabled state and live pixel asset type/revision/row identity, computes the candidate query locally, and publishes it after destination availability. Admitted name-search misses retain their explicit consumption. Actual common flattening and typeahead modules bind the controlled source check. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-keyboard-target-source).
+
 Layer-row mouse selection binds currentTarget to the existing button registry and checks mounted lifetime, active pixel document/asset, captured revisions, asset kind and live row existence. It uses explicit row identity and adds no render lease; keyboard and mutation routes remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-row-click-source).
 
 Layer order buttons reuse the shared inspector-field predicate with per-direction refs and a render lease before early returns. Its button-inclusive type annotation compiles to identical JavaScript; actual common sibling-index and core tree-planner modules retain ordering. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#layer-order-button-source).

@@ -1,5 +1,7 @@
 # Changelog
 
+Pixel layers: preserve a newer name query when a keyboard destination is detached, disabled or missing, and refuse retired source revisions or rows before local navigation effects.
+
 Pixel layers: ignore clicks from detached, replaced or retired source rows before clearing a newer typeahead query or changing selection. Current rows retain selection behavior.
 
 Pixel layers: bind Move up/down to individual direction buttons and their current render/selection. Reject retired controls before the unchanged compact move route.
