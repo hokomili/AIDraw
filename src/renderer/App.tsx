@@ -3528,6 +3528,7 @@ function LayerFilterStack({ layer, onReplace }: { layer: IllustrationLayer; onRe
 }
 
 function ObjectInspector({ document }: { document: IllustrationDocument }) {
+  const illustrationObjectFiltersExpanded = useEditorStore((state) => state.workspaceLayoutPreferences.illustrationObjectFiltersExpanded ?? true);
   const selectedIds = useEditorStore((state) => state.selectedEntityIds);
   const setSelected = useEditorStore((state) => state.setSelectedEntities);
   const applySelection = useIllustrationSelectionEdit(document, selectedIds);
@@ -4221,7 +4222,18 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
           />
         </label>
       </div>
-      <ObjectFilterStack object={object} onReplace={replace} />
+      <MapSetupDisclosure
+        label="Object filters"
+        idPrefix="illustration-object-filters"
+        expanded={illustrationObjectFiltersExpanded}
+        summary={(object.filters?.length ?? 0) + " filter" + ((object.filters?.length ?? 0) === 1 ? "" : "s")}
+        onExpandedChange={(expanded) => {
+          const state = useEditorStore.getState();
+          state.setWorkspaceLayoutPreferences({ ...state.workspaceLayoutPreferences, paletteCyclesExpanded: state.workspaceLayoutPreferences.paletteCyclesExpanded ?? true, tilesetSetupExpanded: state.workspaceLayoutPreferences.tilesetSetupExpanded ?? true, illustrationGuidesExpanded: state.workspaceLayoutPreferences.illustrationGuidesExpanded ?? true, illustrationLayerFiltersExpanded: state.workspaceLayoutPreferences.illustrationLayerFiltersExpanded ?? true, illustrationObjectFiltersExpanded: expanded });
+        }}
+      >
+        <ObjectFilterStack object={object} onReplace={replace} />
+      </MapSetupDisclosure>
       {object.type === "text" && (
         <TextInspector key={JSON.stringify([document.id, object.id, "text"])} object={object} onReplace={replace} />
       )}

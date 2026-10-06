@@ -20,6 +20,8 @@ export interface WorkspaceLayoutPreferences {
   illustrationGuidesExpanded?: boolean;
   /** Legacy values keep illustration layer filters expanded until explicitly chosen. */
   illustrationLayerFiltersExpanded?: boolean;
+  /** Legacy values keep illustration object filters expanded until explicitly chosen. */
+  illustrationObjectFiltersExpanded?: boolean;
 }
 
 export const DEFAULT_WORKSPACE_LAYOUT_PREFERENCES: Readonly<WorkspaceLayoutPreferences> = Object.freeze({
@@ -33,7 +35,7 @@ export const MINIMUM_EDITOR_CANVAS_WIDTH = EDITOR_CONTENT_VIEWPORT.minimumWidth
   - EDITOR_DENSITY.toolRailWidth
   - EDITOR_DENSITY.compactSidebarWidth;
 
-const WORKSPACE_LAYOUT_PREFERENCE_KEYS = new Set(['inspectorCollapsed', 'inspectorExpandedWidth', 'mapSetupExpanded', 'inspectorPanel', 'paletteCyclesExpanded', 'tilesetSetupExpanded', 'illustrationGuidesExpanded', 'illustrationLayerFiltersExpanded']);
+const WORKSPACE_LAYOUT_PREFERENCE_KEYS = new Set(['inspectorCollapsed', 'inspectorExpandedWidth', 'mapSetupExpanded', 'inspectorPanel', 'paletteCyclesExpanded', 'tilesetSetupExpanded', 'illustrationGuidesExpanded', 'illustrationLayerFiltersExpanded', 'illustrationObjectFiltersExpanded']);
 const INSPECTOR_PANELS = new Set<string>(['layers', 'assets', 'animation', 'activity']);
 
 /** Strictly admit one complete renderer-independent human workspace layout value. */
@@ -45,11 +47,13 @@ export function parseWorkspaceLayoutPreferences(value: unknown): WorkspaceLayout
   const hasTilesetChoice = keys.includes('tilesetSetupExpanded');
   const hasGuidesChoice = keys.includes('illustrationGuidesExpanded');
   const hasLayerFiltersChoice = keys.includes('illustrationLayerFiltersExpanded');
-  if (keys.length !== (hasLayerFiltersChoice ? 8 : hasGuidesChoice ? 7 : hasTilesetChoice ? 6 : hasCycleChoice ? 5 : 4)
+  const hasObjectFiltersChoice = keys.includes('illustrationObjectFiltersExpanded');
+  if (keys.length !== (hasObjectFiltersChoice ? 9 : hasLayerFiltersChoice ? 8 : hasGuidesChoice ? 7 : hasTilesetChoice ? 6 : hasCycleChoice ? 5 : 4)
     || keys.some((key) => !WORKSPACE_LAYOUT_PREFERENCE_KEYS.has(key))
     || (hasTilesetChoice && (!hasCycleChoice || typeof source.tilesetSetupExpanded !== 'boolean'))
     || (hasGuidesChoice && (!hasTilesetChoice || typeof source.illustrationGuidesExpanded !== 'boolean'))
     || (hasLayerFiltersChoice && (!hasGuidesChoice || typeof source.illustrationLayerFiltersExpanded !== 'boolean'))
+    || (hasObjectFiltersChoice && (!hasLayerFiltersChoice || typeof source.illustrationObjectFiltersExpanded !== 'boolean'))
     || (hasCycleChoice && typeof source.paletteCyclesExpanded !== 'boolean')
     || typeof source.inspectorCollapsed !== 'boolean'
     || typeof source.mapSetupExpanded !== 'boolean'
@@ -68,6 +72,7 @@ export function parseWorkspaceLayoutPreferences(value: unknown): WorkspaceLayout
     ...(hasTilesetChoice ? { tilesetSetupExpanded: source.tilesetSetupExpanded as boolean } : {}),
     ...(hasGuidesChoice ? { illustrationGuidesExpanded: source.illustrationGuidesExpanded as boolean } : {}),
     ...(hasLayerFiltersChoice ? { illustrationLayerFiltersExpanded: source.illustrationLayerFiltersExpanded as boolean } : {}),
+    ...(hasObjectFiltersChoice ? { illustrationObjectFiltersExpanded: source.illustrationObjectFiltersExpanded as boolean } : {}),
   };
 }
 
@@ -93,9 +98,12 @@ export function preserveWorkspaceDisclosurePreferences(
   const withGuides = withTileset.illustrationGuidesExpanded === undefined && typeof current.illustrationGuidesExpanded === 'boolean'
     ? { ...withTileset, illustrationGuidesExpanded: current.illustrationGuidesExpanded }
     : withTileset;
-  return withGuides.illustrationLayerFiltersExpanded === undefined && typeof current.illustrationLayerFiltersExpanded === 'boolean'
+  const withLayerFilters = withGuides.illustrationLayerFiltersExpanded === undefined && typeof current.illustrationLayerFiltersExpanded === 'boolean'
     ? { ...withGuides, illustrationLayerFiltersExpanded: current.illustrationLayerFiltersExpanded }
     : withGuides;
+  return withLayerFilters.illustrationObjectFiltersExpanded === undefined && typeof current.illustrationObjectFiltersExpanded === 'boolean'
+    ? { ...withLayerFilters, illustrationObjectFiltersExpanded: current.illustrationObjectFiltersExpanded }
+    : withLayerFilters;
 }
 
 export function clampInspectorExpandedWidth(value: number): number {
