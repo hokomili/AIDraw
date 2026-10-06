@@ -768,6 +768,9 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       return;
     }
     if (tool === 'select') {
+      if (!ownsSource()) return;
+      const document = useEditorStore.getState().snapshot?.activeDocument;
+      if (document?.kind !== 'illustration') return;
       const object = hitTest(document, point, canvasRef.current?.getContext('2d') ?? undefined, view.scale);
       if (illustrationTextObjectIsEditable(document, object)) beginTextEdit(object);
     }

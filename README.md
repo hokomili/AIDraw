@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration text double-click follows current geometry and stacking order.
+
 Illustration node edits use the current selected path and geometry.
 
 Illustration pointer selection uses current targets and transform handles.
