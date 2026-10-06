@@ -4458,6 +4458,12 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
     const lifetime = deletionLifetime.current; lifetime.mounted = true;
     return () => { lifetime.mounted = false; };
   }, []);
+  const mapObjectCreationLeaseRef = useRef<object | undefined>(undefined);
+  const mapObjectCreationLease = {};
+  useLayoutEffect(() => {
+    mapObjectCreationLeaseRef.current = mapObjectCreationLease;
+    return () => { if (mapObjectCreationLeaseRef.current === mapObjectCreationLease) mapObjectCreationLeaseRef.current = undefined; };
+  });
   const layers =
     asset?.type === "sprite"
       ? Object.values(asset.layers ?? {})
@@ -4688,7 +4694,7 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
     : undefined;
   const addMapObject = async (button: HTMLButtonElement) => {
     const lifetime = objectCreationLifetime.current;
-    if (asset.type !== "tilemap" || selectedLayer?.type !== "object" || !lifetime.mounted || lifetime.pending) return;
+    if (asset.type !== "tilemap" || selectedLayer?.type !== "object" || !lifetime.mounted || lifetime.pending || !button.isConnected || button.disabled || mapObjectCreationButton.current !== button || mapObjectCreationLeaseRef.current !== mapObjectCreationLease) return;
     const completion = prepareMapObjectCreationFocus(selectedLayer.id, button);
     setObjectCreationPending(true);
     try { await createSelectedMapObject(useEditorStore, lifetime, document, asset, selectedLayer.id, mapObjectType, completion); }

@@ -1,5 +1,7 @@
 # Changelog
 
+Map objects: guard Add Object with its existing button ref and a committed-render lease before focus preparation or creation submission. Retired callbacks cannot submit an earlier type choice; admitted creation keeps its completion route.
+
 Map objects: bind the New map object type picker to its current field/render and source revisions, read currentTarget, and respect creation lifetime/pending state before changing the local type choice.
 
 Pixel layers: register opacity and sprite blend fields with individual render leases and use currentTarget values. Share the existing Group ownership predicate without changing its behavior, layer choices, compact operations or confirmed-name drafts.

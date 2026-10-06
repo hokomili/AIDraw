@@ -1,5 +1,7 @@
 # Architecture
 
+PixelLayers retains the creation button object ref used by focus follow-up and adds a render lease in a layout effect before early returns. Add validates connection, enabled state, button-ref identity and the captured lease before its unchanged creation/focus suffix. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-creation-button-source).
+
 The New map object type field keeps an individual ref/binder/render lease before PixelLayers early returns. It uses the shared layer-field ownership predicate plus tilemap/object-layer and creation lifetime/presentation checks; the existing Add callback and creation action remain byte-exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-type-field-source).
 
 A shared PixelLayers inspector-field predicate validates the current registration/lease, connection, enabled state, lifetime/address, live selection and source revisions. Group, Opacity and Blend keep individual ref/binder/lease wrappers before early returns. Metadata/move initializers and the existing sprite-only Blend condition remain byte-exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#layer-inspector-field-source).

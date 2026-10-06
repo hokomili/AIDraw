@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Add Object refuses detached, disabled, replaced or retired button callbacks before submission, including callbacks retaining an earlier type choice. Already admitted creation and its pending/confirmation cleanup remain. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-creation-button-source).
+
 The New map object type picker refuses retired fields/renders, changed source or selection, and pending/unmounted creation controls. Its four choices and existing creation/confirmed-draft routes remain. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-type-field-source).
 
 Current opacity and sprite blend fields now refuse retired controls/renders and changed source identities, revisions or selection before metadata submission. Group behavior and confirmed-name drafts retain their contracts. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#layer-inspector-field-source).

@@ -100,8 +100,8 @@ const visit = (node: ts.Node) => {
 }; visit(panel);
 function renderer(f: ReturnType<typeof fixture>) {
   expect(creation).not.toBe(''); expect(click).not.toBe(''); const setPending = vi.fn();
-  const completion = Object.assign(vi.fn(), { dispose: vi.fn() }); const prepare = vi.fn(() => completion); const button = {};
-  const context = { objectCreationLifetime: { current: f.lifetime }, asset: f.map, selectedLayer: f.layer, document: f.document, mapObjectType: 'polygon', setObjectCreationPending: setPending, createSelectedMapObject, useEditorStore: f.host, prepareMapObjectCreationFocus: prepare };
+  const completion = Object.assign(vi.fn(), { dispose: vi.fn() }); const prepare = vi.fn(() => completion); const button = { isConnected: true, disabled: false }; const creationLease = {};
+  const context = { objectCreationLifetime: { current: f.lifetime }, mapObjectCreationButton: { current: button }, mapObjectCreationLeaseRef: { current: creationLease }, mapObjectCreationLease: creationLease, asset: f.map, selectedLayer: f.layer, document: f.document, mapObjectType: 'polygon', setObjectCreationPending: setPending, createSelectedMapObject, useEditorStore: f.host, prepareMapObjectCreationFocus: prepare };
   const addMapObject = runInNewContext(ts.transpileModule(`(${creation})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, context);
   const activate = runInNewContext(ts.transpileModule(`(${click})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, { addMapObject });
   return { run: () => addMapObject(button), click: () => activate({ currentTarget: button }), setPending, completion, prepare, button };
