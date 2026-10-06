@@ -1,5 +1,7 @@
 # AIDraw
 
+Layer filter commands require an unhandled activation from their current connected, enabled button.
+
 Layer filter sliders and the new-filter select accept changes from their current connected input and read that input value.
 
 Illustration layer filters can be folded away, with the choice remembered in the local workspace.

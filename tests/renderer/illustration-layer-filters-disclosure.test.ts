@@ -133,7 +133,7 @@ function expression(section: ts.JsxElement, name: string) { const attribute = se
 const evaluate = (value: string, context: Record<string, unknown>) => {
   const code = ts.transpileModule('(' + value + ')', { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText;
   if (!value.startsWith('function LayerFilterStack')) return runInNewContext(code, { React: { createElement }, ...context });
-  const refs: any[] = [], sources = new Map<string, { isConnected: boolean; value: string }>();
+  const refs: any[] = [], sources = new Map<string, { isConnected: boolean; value: string; disabled?: boolean }>();
   let cursor = 0, ordinal = 0;
   const localCreateElement = (type: any, props: any, ...children: any[]) => {
     if ((type === 'input' || type === 'select') && props?.onChange) {
@@ -143,6 +143,15 @@ const evaluate = (value: string, context: Record<string, unknown>) => {
       if (typeof props.ref === 'function') props.ref(source);
       const onChange = props.onChange;
       props = { ...props, onChange: (event: any) => { source.value = String(event.currentTarget?.value ?? event.target?.value ?? props.value); onChange({ ...event, currentTarget: source, target: event.target ?? source }); } };
+    }
+    if (type === 'button' && props?.onClick) {
+      const key = 'button:' + String(props.title ?? props.children ?? '') + ':' + ordinal++;
+      const source = sources.get(key) ?? { isConnected: true, value: '' };
+      source.disabled = Boolean(props.disabled);
+      sources.set(key, source);
+      if (typeof props.ref === 'function') props.ref(source);
+      const onClick = props.onClick;
+      props = { ...props, onClick: (event: any = {}) => onClick({ defaultPrevented: false, ...event, currentTarget: source, target: event.target ?? source }) };
     }
     return createElement(type, props, ...children);
   };
