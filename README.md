@@ -1,5 +1,7 @@
 # AIDraw
 
+Bézier, lasso, text and eyedropper input rechecks the current canvas source.
+
 Illustration paint strokes capture the current selected layer and revisions.
 
 Illustration gradients and image crops start from current hit targets.

@@ -797,6 +797,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       return;
     }
     if (tool === 'bezier') {
+      if (!ownsSource()) return;
       if (!pathCommitPendingRef.current) setPathPoints([...pathPointsRef.current, point]);
       return;
     }
@@ -840,7 +841,9 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       const document = useEditorStore.getState().snapshot?.activeDocument;
       if (document?.kind !== 'illustration') return;
       const object = hitTest(document, point, canvasRef.current?.getContext('2d') ?? undefined, view.scale); if (object?.type === 'image') { setSelectedId(object.id); setGesture({ kind: 'crop', start: point, end: point, points: [point], object, lockPromise: window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [object.id] }) }); } return; }
-    if (tool === 'lasso') { const selectionCombination: SelectionCombination = event.shiftKey && event.altKey ? 'intersect' : event.shiftKey ? 'add' : event.altKey ? 'subtract' : 'replace'; setGesture({ kind: 'lasso', start: point, end: point, points: [point], selectionCombination, containment: event.ctrlKey || event.metaKey }); return; }
+    if (tool === 'lasso') {
+      if (!ownsSource()) return;
+      const selectionCombination: SelectionCombination = event.shiftKey && event.altKey ? 'intersect' : event.shiftKey ? 'add' : event.altKey ? 'subtract' : 'replace'; setGesture({ kind: 'lasso', start: point, end: point, points: [point], selectionCombination, containment: event.ctrlKey || event.metaKey }); return; }
     if (tool === 'select') {
       if (!ownsSource()) return;
       const current = useEditorStore.getState();
@@ -882,10 +885,12 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       return;
     }
     if (tool === 'text') {
+      if (!ownsSource()) return;
       setTextDialogPoint(point);
       return;
     }
     if (tool === 'eyedropper') {
+      if (!ownsSource()) return;
       const context = canvasRef.current?.getContext('2d');
       if (context) {
         const pixel = context.getImageData(event.nativeEvent.offsetX * (window.devicePixelRatio || 1), event.nativeEvent.offsetY * (window.devicePixelRatio || 1), 1, 1).data;
