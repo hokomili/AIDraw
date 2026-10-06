@@ -4127,7 +4127,8 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
                     max={Math.max(pathSplitMinimum, pathSplitMaximum)}
                     value={selectedSplitNode}
                     disabled={pathSplitMaximum < pathSplitMinimum}
-                    onChange={(event) => setPathSplitNode(Number(event.target.value))}
+                    ref={bindObjectField('path-split-anchor')}
+                    onChange={(event) => { if (!ownsObjectField('path-split-anchor', event.currentTarget)) return; setPathSplitNode(Number(event.currentTarget.value)); }}
                   />
                   <small>of {Math.max(0, pathNodeCount - 1)}</small>
                 </label>

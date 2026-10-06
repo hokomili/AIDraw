@@ -1,5 +1,7 @@
 # Architecture
 
+The local path split-anchor number input reuses the existing object-field ref, render lease, mounted, connected, enabled, current-document and last-valid-primary checks. Owned callbacks retain Number conversion. The node-count calculation, min/max/disabled/value expressions, path mutation routes and private preferences are unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#path-split-anchor-field-source).
+
 The local alignment/distribution mode selectors reuse the existing object-field ref, render-lease, mounted, connection, disabled, current-document and last-valid-primary admission checks. Their callbacks read currentTarget after ownership succeeds; these local useState choices add no document transaction or persisted preference. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#object-alignment-choice-field-source).
 
 ObjectInspector alignment and distribution now call the same selection-edit helper used by structural inspector actions. Its existing preflight checks the captured selection array, document/revision, mounted lifetime and pending request. These geometry actions supply a no-op confirmation callback and retain their original math and complete replacement operations. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#object-alignment-selection-source).
