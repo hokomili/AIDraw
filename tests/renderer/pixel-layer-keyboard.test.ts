@@ -33,8 +33,16 @@ const visit = (node: ts.Node) => {
 const clickScopes = new WeakMap<object, Record<string, unknown>>();
 function evaluate(expression: string, context: Record<string, unknown>): (...args: any[]) => any {
   if (!expression) throw new Error('Missing layer keyboard binding');
-  const scope = expression === clickHandler ? clickScopes.get(context.layerSearch as object) : undefined;
-  const action = runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText} return action; })()`, scope ? { ...scope, ...context } : context);
+  const scope = expression === clickHandler || expression === blurHandler ? clickScopes.get(context.layerSearch as object) : undefined;
+  const row = expression === blurHandler && scope ? (scope.flattenedLayers as Array<{ entry: { id: string } }>)[0].entry : undefined;
+  const action = runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText} return action; })()`, scope ? { ...scope, ...(row ? { layer: row } : {}), ...context } : context);
+  if (scope && row) return (event: { currentTarget: { closest(selector: string): unknown }; relatedTarget: unknown }) => {
+    const source = (scope.layerButtons as { current: Map<string, { closest?: (selector: string) => unknown }> }).current.get(row.id)!;
+    const closest = source.closest;
+    source.closest = (selector) => event.currentTarget.closest(selector);
+    try { return action({ ...event, currentTarget: source }); }
+    finally { if (closest) source.closest = closest; else delete source.closest; }
+  };
   return scope ? (event?: unknown) => action(event ?? { currentTarget: (scope.layerButtons as { current: Map<string, unknown> }).current.get((context.layer as { id: string }).id) }) : action;
 }
 function fixture(kind: 'sprite' | 'tilemap', collapsed = false) {

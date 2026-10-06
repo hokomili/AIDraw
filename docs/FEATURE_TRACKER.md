@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Layer blur callbacks refuse retired sources before resetting shared typeahead. Current metadata/render, selection changes, pending work and hidden/locked rows retain behavior. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-row-blur-source).
+
 Layer keyboard source/destination refusal now preserves typeahead before selection, collapse, event consumption and focus. Current rows, metadata refresh, pending work and hidden/locked layers remain navigable. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-keyboard-target-source).
 
 Layer-row click controls refuse retired source/node callbacks while current selection changes, geometry/deletion pending and hidden/locked rows remain selectable. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-row-click-source).

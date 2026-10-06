@@ -1,5 +1,7 @@
 # AIDraw
 
+Pixel layer-row blur callbacks now require their current connected button and matching live source before resetting the shared name query. Current same-list focus retains the query. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-row-blur-source).
+
 Pixel layer keyboard navigation now checks the live source and destination before changing the typeahead query, selection, disclosure or focus. Current navigation and name-search misses retain their behavior. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-keyboard-target-source).
 
 Pixel layer-row clicks now require their current connected button and matching live document/asset revisions before clearing typeahead or selecting the explicit row. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-row-click-source).

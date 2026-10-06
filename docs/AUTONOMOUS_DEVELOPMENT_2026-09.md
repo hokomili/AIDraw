@@ -5627,6 +5627,30 @@ One nonwriting preparation failure occurred before scope, fixture or product wri
 
 The observer does not mount React, the whole PixelLayers/App or native controls. Actual handlers/ref/hooks and common/typeahead modules use captured local selection and focus/scroll sinks; they do not establish native delivery, full store selection or canonical engine behavior, installed/vendor behavior, real project/profile recovery, durable private preferences, IPC, package behavior, assistive input, Computer Use, pre-RC or release acceptance. Existing keyboard/fake-focus/source fixture cases retain their stated scopes. No new per-render retirement or ref-cleanup guarantee is established. UX-01 remains Working and UX-08 remains Partial. Sole writer, twelve-hour manager review, immutable P1, the single development slot, protected evidence and external-action boundaries remain.
 
+## Pixel layer row blur source
+
+Checkpoint 417 follows completed bebb62e under the verified October 2 continuation. A retained layer-row blur callback could reset the shared typeahead ref after its button or active document/asset source retired, erasing a newer query. The related-target/list comparison did not identify the initiating source.
+
+### Pixel layer row blur source behavior
+
+One App pair guards the layer-main blur handler before its original byte-exact related-target/list reset suffix. The callback requires mounted lifetime, a connected enabled currentTarget registered for the explicit row, matching active pixel document/asset address and captured revisions, matching sprite/tilemap kind and a row still present in the live table. Retired callbacks return before altering the query.
+
+A valid current source still retains the query when focus reaches a layer-main button in the same list, and resets it for another list, a non-name element, null or a non-element destination. Current metadata/render, a different selection, geometry/deletion pending and hidden/locked rows retain behavior. No selected-layer equality or render lease is added. Existing button refs, mouse/keyboard/focus/collapse, drag and movement/mutation initializers remain byte-exact; confirmed drafts and Illustration routes retain their behavior.
+
+### Pixel layer row blur source evidence
+
+One fresh prepared parent run passes 47 existing keyboard, typeahead, source and click cases and supplies qualification without another qualification run. Fresh final passes the same 47 identities/statuses without skips; documentation one gives 48 final passes. Two outside-case fixture facade pairs bind the original fake-list blur event to a registered fixture row, temporarily forward its closest list lookup, and restore that method afterward. The original relatedTarget and in-case expressions/assertions remain. No assertion, complete case call, oracle or repository case is added or changed. All 114 current-parent fixtures/4,704 assertion and complete case-call ASTs remain exact. All 113 unprepared fixture byte bodies and the declared prepared fixture bytes remain exact; no new audit is added.
+
+There are 690 controlled source observations per version across full-schema factory sprite/finite/infinite documents, explicit layer/group rows, 23 source conditions and five related-target families. Actual blur handlers, the unchanged button ref and asset/geometry/deletion/search useRef/useState/effect declarations execute under controlled React/store. Eighteen unique actual core inputs bind the retained full-schema factory model. Every present document satisfies the complete persisted schema and remains exact.
+
+There are 336 changed query-reset outcomes and 354 exact controls. All 420 proposal source-refusal rows preserve the newer query; 84 of those are same-list rows that already retained it. The other 270 exact outcomes retain current-source same-list preservation and other-destination reset behavior. Retired document/asset revisions or kind, missing rows, inactive source, unmount, detached/disabled nodes and cleared/replaced/wrong registrations refuse before reset. Documents, live store and geometry/deletion lifetimes remain unchanged; local selection is never called. These rows use a controlled HTMLElement/list facade and record zero document transaction calls or canonical admissions; they are not additions to the 47 repository passes.
+
+Selected membership was derived from 557 to 557 before all six documentation plans. One App pair, two outside-case fixture pairs, 228 immutable inputs, 121 exact parent snapshots and eight changed paths bind the increment. Typecheck, App/one-fixture lint, 1,417 journal references, 1,182 tracked/zero untracked portability paths and whitespace pass. There are no preparation or qualification failures, product/fixture/oracle corrections or original copies. Checkpoint 416's 169 sealed reports and all older evidence/failures/originals remain exact.
+
+### Pixel layer row blur source limits
+
+The observer does not mount React, the whole PixelLayers/App or native controls. Actual handlers/ref/hooks use a controlled HTMLElement/list facade; they do not establish native blur/focus ordering or event delivery, full store selection or canonical engine behavior, installed/vendor behavior, real project/profile recovery, durable private preferences, IPC, package behavior, assistive input, Computer Use, pre-RC or release acceptance. Existing keyboard/fake-focus/source fixture cases retain their stated scopes. This change does not establish per-render retirement or change existing ref cleanup. UX-01 remains Working and UX-08 remains Partial. Sole writer, twelve-hour manager review, immutable P1, the single development slot, protected evidence and external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.
