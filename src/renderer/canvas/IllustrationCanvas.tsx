@@ -721,10 +721,13 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     if (event.button !== 0 || event.defaultPrevented || !ownsSource()) return;
     const point = toWorld(event);
     if (tool === 'bezier') {
+      if (!ownsSource()) return;
+      const currentDocument = useEditorStore.getState().snapshot?.activeDocument;
+      if (currentDocument?.kind !== 'illustration') return;
       if (pathCommitPendingRef.current) return;
       const points = pathPointsRef.current;
       const pathData = cubicPath(points);
-      const layer = Object.values(document.layers).find((entry) => entry.type === 'vector' && entry.visible && !entry.locked);
+      const layer = Object.values(currentDocument.layers).find((entry) => entry.type === 'vector' && entry.visible && !entry.locked);
       if (!pathData || layer?.type !== 'vector') return;
       const object: PathObject = {
         ...objectBase(layer.id, 'Bézier path'), type: 'path', pathData: event.altKey ? setPathClosed(pathData, true) : pathData, closed: event.altKey, fillRule: 'nonzero',
@@ -1041,7 +1044,10 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     }
     if (gesture.kind === 'stroke' && gesture.points.length > 0) {
       if (tool === 'pen' || tool === 'pencil') {
-        const layer = Object.values(document.layers).find((entry) => entry.type === 'vector' && entry.visible && !entry.locked);
+        if (!ownsSource()) return;
+        const currentDocument = useEditorStore.getState().snapshot?.activeDocument;
+        if (currentDocument?.kind !== 'illustration') return;
+        const layer = Object.values(currentDocument.layers).find((entry) => entry.type === 'vector' && entry.visible && !entry.locked);
         if (!layer || layer.type !== 'vector') return;
         const object: VectorStrokeObject = {
           ...objectBase(layer.id, tool === 'pen' ? 'Pressure stroke' : 'Pencil stroke'),
@@ -1067,7 +1073,10 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         await apply(tool === 'eraser' ? 'Erase paint' : 'Paint stroke', [{ kind: 'illustration.paint.stroke', layerId: layer.id, stroke, expectedRevision: target.layerRevision }], target.documentRevision);
       }
     } else if (gesture.kind === 'shape') {
-      const shape = gestureToShape(gesture, tool, document, color, brushSize, opacity);
+      if (!ownsSource()) return;
+      const currentDocument = useEditorStore.getState().snapshot?.activeDocument;
+      if (currentDocument?.kind !== 'illustration') return;
+      const shape = gestureToShape(gesture, tool, currentDocument, color, brushSize, opacity);
       if (shape) await apply(`Add ${shape.shape}`, [{ kind: 'illustration.object.add', object: shape }]);
     }
   };
@@ -1091,7 +1100,9 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     const point = textDialogPoint;
     const value = text.trim();
     if (!point || !value) return;
-    const layer = Object.values(document.layers).find((entry) => entry.type === 'vector' && entry.visible && !entry.locked);
+    const currentDocument = useEditorStore.getState().snapshot?.activeDocument;
+    if (!mountedRef.current || currentDocument?.kind !== 'illustration' || currentDocument.id !== document.id) return;
+    const layer = Object.values(currentDocument.layers).find((entry) => entry.type === 'vector' && entry.visible && !entry.locked);
     if (layer?.type !== 'vector') return;
     const object: TextObject = {
       ...objectBase(layer.id, 'Text'), type: 'text', text: value, width: 600, height: 80, align: 'left', lineHeight: 1.2,

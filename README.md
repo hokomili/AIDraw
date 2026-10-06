@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration paths, strokes, shapes and text choose their vector layer from the current document.
+
 Bézier, lasso, text and eyedropper input rechecks the current canvas source.
 
 Illustration paint strokes capture the current selected layer and revisions.
