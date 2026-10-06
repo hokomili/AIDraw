@@ -1,5 +1,7 @@
 # AIDraw
 
+Map orientation/storage changes now require the current committed render lease before entering the shared geometry route. Submitted requests retain their existing completion behavior. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-mode-render-source).
+
 Map layer offset Apply, Reset and Escape now require current connected controls and render leases, preventing retired callbacks from submitting or clearing a current draft. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-layer-offset-action-source).
 
 Map layer offset drafts now accept changes and Enter from their current connected, writable fields. Retired renders and replaced input sources cannot change the draft or submit through the keyboard route. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-layer-offset-field-source).

@@ -26,7 +26,7 @@ function fixture() {
   const replies: ((value: boolean) => void)[] = []; const failures: ((error: Error) => void)[] = []; const apply = vi.fn(() => new Promise<boolean>((resolve, reject) => { replies.push(resolve); failures.push(reject); })); const notify = vi.fn();
   const mapGeometryOwner = { current: { mounted: true, pending: false, documentId: document.id, assetId: asset.id } };
   const setMapGeometryPending = vi.fn(); const context: Record<string, unknown> = { document, asset, apply, mapGeometryOwner, setMapGeometryPending, mapGeometryReplacementOperation, mapModeReplacementOperation, notify, useEditorStore: { getState: () => ({ snapshot: { activeDocument: document } }) } };
-  context.mapSetupExpanded = true; const setupStore = context.useEditorStore as { getState: () => Record<string, unknown> }; context.useEditorStore = { ...setupStore, getState: () => ({ ...setupStore.getState(), workspaceLayoutPreferences: { mapSetupExpanded: true } }) };
+  context.mapModeLease = {}; context.mapModeLeaseRef = { current: context.mapModeLease }; context.mapSetupExpanded = true; const setupStore = context.useEditorStore as { getState: () => Record<string, unknown> }; context.useEditorStore = { ...setupStore, getState: () => ({ ...setupStore.getState(), workspaceLayoutPreferences: { mapSetupExpanded: true } }) };
   const bind = (name: string) => runInNewContext(ts.transpileModule(`(${expressions[name]})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, context);
   if (expressions.runMapGeometryAction) context.runMapGeometryAction = bind('runMapGeometryAction');
   context.updateAsset = bind('updateAsset'); const mode = bind('updateMapMode');

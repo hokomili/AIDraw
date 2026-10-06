@@ -1,5 +1,7 @@
 # Changelog
 
+Map modes: retire orientation/storage callbacks at render replacement or mode-lease release before shared geometry admission. Preserve compact mode DTOs, disclosure/pending checks, current native storage alternatives and already submitted completion.
+
 Map layer offsets: bind Apply/Reset buttons to the current render lease, and require an owned field or button for Escape. Preserve raw drafts, validation, current explicit actions and confirmation/refusal handling.
 
 Map layer offsets: bind X/Y input refs to their render lease and reject stale, replaced, disconnected, disabled or read-only field events before draft changes and keyboard Apply. Preserve explicit Apply/Reset, raw drafts, validation and pending ownership.

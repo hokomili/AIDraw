@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Retired map-mode render callbacks now refuse before compact mode construction; current orientation/storage changes and submitted requests retain behavior. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-mode-render-source).
+
 Current map layer offset controls retain explicit actions; retired or invalid button sources and Escape targets cannot submit or clear drafts. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-layer-offset-action-source).
 
 Map layer offset draft changes and input Enter reject retired field leases and invalid physical sources. Current fields retain raw local drafts and explicit Apply/Reset behavior. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-layer-offset-field-source).

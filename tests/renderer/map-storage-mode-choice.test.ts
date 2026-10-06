@@ -95,7 +95,7 @@ describe('existing map storage mode presentation', () => {
     expect(app).toContain('infinite ? "Enable infinite map" : "Use finite map"');
     expect(app).not.toContain('imageCollectionTilemapModeError');
     expect(app).toContain('mapModeReplacementOperation(asset, { orientation: next.orientation, infinite: next.infinite })');
-    expect(app).toContain('updateMapMode({ ...asset, orientation: event.target.value as typeof asset.orientation }, "Change map orientation")');
+    expect(app).toContain('updateMapMode({ ...asset, orientation: event.currentTarget.value as typeof asset.orientation }, "Change map orientation")');
     expect(app).toContain('summary={`${asset.infinite ? "Sparse infinite" : "Finite"}');
     expect(app).not.toContain('className="map-infinite-toggle"');
     expect(e2e).toContain("getByRole('radio', { name: 'Use sparse infinite map mode' })");

@@ -28,6 +28,7 @@ function fixture(mode: typeof modes[number], grouped = true, large = false) {
   return f;
 }
 function controls(context: Record<string, unknown>) {
+  context.mapModeLease = {}; context.mapModeLeaseRef = { current: context.mapModeLease };
   const document = context.document as { id: string }; const asset = context.asset as { id: string };
   context.mapGeometryOwner = { current: { mounted: true, pending: false, documentId: document.id, assetId: asset.id } };
   context.setMapGeometryPending = () => undefined; context.notify = () => undefined;

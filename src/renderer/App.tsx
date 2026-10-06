@@ -4406,6 +4406,9 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
   const apply = useEditorStore((state) => state.apply);
   const notify = useEditorStore((state) => state.notify);
   const mapSetupExpanded = useEditorStore((state) => state.workspaceLayoutPreferences.mapSetupExpanded);
+  const mapModeLeaseRef = useRef<object | undefined>(undefined);
+  const mapModeLease = {};
+  useLayoutEffect(() => { mapModeLeaseRef.current = mapModeLease; return () => { if (mapModeLeaseRef.current === mapModeLease) mapModeLeaseRef.current = undefined; }; });
   const mapOrientationFieldRef = useRef<{ source: HTMLSelectElement; lease: object } | undefined>(undefined);
   const mapOrientationFieldLease = {};
   const bindMapOrientationField = (source: HTMLSelectElement | null) => { if (source) mapOrientationFieldRef.current = { source, lease: mapOrientationFieldLease }; else if (mapOrientationFieldRef.current?.lease === mapOrientationFieldLease) mapOrientationFieldRef.current = undefined; };
@@ -4539,9 +4542,13 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
       return false;
     } finally { owner.pending = false; if (owner.mounted && mapGeometryOwner.current === owner) setMapGeometryPending(false); }
   };
-  const updateMapMode = (next: typeof asset, label: string) => asset.type === "tilemap" && next.type === "tilemap"
-    ? runMapGeometryAction(() => apply(label, [mapModeReplacementOperation(asset, { orientation: next.orientation, infinite: next.infinite })], document.id, document.revision))
-    : updateAsset(next, label);
+  const updateMapMode = (next: typeof asset, label: string) => {
+    if (asset.type === "tilemap" && next.type === "tilemap") {
+      if (mapModeLeaseRef.current !== mapModeLease) return false;
+      return runMapGeometryAction(() => apply(label, [mapModeReplacementOperation(asset, { orientation: next.orientation, infinite: next.infinite })], document.id, document.revision));
+    }
+    return updateAsset(next, label);
+  };
   const updateLayer = (
     layer: PixelLayer | TilemapLayer,
     patch: Partial<PixelLayer | TilemapLayer>,
