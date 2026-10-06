@@ -1,5 +1,9 @@
 # AIDraw feature tracker
 
+Object mask and blur edits stop when their control, document or primary selection changes. Eligible current controls retain their existing behavior.
+
+[Exact object mask and blur evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#object-mask-blur-field-source).
+
 Object shadow now has a remembered Show/Hide choice. Its blur and Y-offset controls stay mounted; folding stops delayed shadow changes while other object controls remain available.
 
 [Exact Object shadow disclosure evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-shadow-disclosure).

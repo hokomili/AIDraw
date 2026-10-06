@@ -3569,6 +3569,17 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
   const [alignmentTarget, setAlignmentTarget] = useState<AlignmentTarget>("selection");
   const [distributionMode, setDistributionMode] = useState<DistributionMode>("centers");
   const [pathSplitNode, setPathSplitNode] = useState(1);
+  const objectFieldMounted = useRef(true);
+  useLayoutEffect(() => { objectFieldMounted.current = true; return () => { objectFieldMounted.current = false; }; }, []);
+  type ObjectInspectorFieldSource = HTMLInputElement | HTMLSelectElement;
+  const objectFieldSourcesRef = useRef<Record<string, { source: ObjectInspectorFieldSource; lease: object } | undefined>>({});
+  const objectFieldLease = {};
+  const bindObjectField = (key: string) => (source: ObjectInspectorFieldSource | null) => { if (source) objectFieldSourcesRef.current[key] = { source, lease: objectFieldLease }; else if (objectFieldSourcesRef.current[key]?.lease === objectFieldLease) objectFieldSourcesRef.current[key] = undefined; };
+  const ownsObjectField = (key: string, source: ObjectInspectorFieldSource) => {
+    if (!objectFieldMounted.current || !source.isConnected || source.disabled || objectFieldSourcesRef.current[key]?.source !== source || objectFieldSourcesRef.current[key]?.lease !== objectFieldLease) return false;
+    const state = useEditorStore.getState(), active = state.snapshot?.activeDocument;
+    return active?.kind === 'illustration' && active.id === document.id && state.selectedEntityIds.filter((id) => Boolean(active.objects[id])).at(-1) === object?.id;
+  };
   if (!object) return null;
   const replace = (next: IllustrationObject, label: string) =>
     apply(label, [
@@ -4161,12 +4172,8 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         <span>Object mask</span>
         <select
           value={object.maskObjectId ?? ""}
-          onChange={(event) =>
-            replace(
-              { ...object, maskObjectId: event.target.value || undefined },
-              "Set object mask",
-            )
-          }
+          ref={bindObjectField('mask')}
+          onChange={(event) => { if (ownsObjectField('mask', event.currentTarget)) replace({ ...object, maskObjectId: event.currentTarget.value || undefined }, "Set object mask"); }}
         >
           <option value="">None</option>
           {maskCandidates.map((entry) => (
@@ -4191,12 +4198,8 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
           max="40"
           step="0.25"
           value={object.blur ?? 0}
-          onChange={(event) =>
-            replace(
-              { ...object, blur: Math.max(0, Number(event.target.value)) },
-              "Change object blur",
-            )
-          }
+          ref={bindObjectField('blur')}
+          onChange={(event) => { if (ownsObjectField('blur', event.currentTarget)) replace({ ...object, blur: Math.max(0, Number(event.currentTarget.value)) }, "Change object blur"); }}
         />
       </label>
       <MapSetupDisclosure
