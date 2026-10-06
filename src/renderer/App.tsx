@@ -3872,8 +3872,10 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
           <span>Vector layer</span>
           <select
             value={object.layerId}
+            ref={bindObjectField('layer')}
             onChange={(event) => {
-              const targetLayer = document.layers[event.target.value];
+              if (!ownsObjectField('layer', event.currentTarget)) return;
+              const targetLayer = document.layers[event.currentTarget.value];
               if (targetLayer?.type !== "vector") return;
               void apply("Move object to layer", [
                 {
@@ -3907,16 +3909,18 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
           <span>Object group</span>
           <select
             value={parentGroup?.id ?? ""}
+            ref={bindObjectField('group')}
             onChange={(event) => {
+              if (!ownsObjectField('group', event.currentTarget)) return;
               const layer = document.layers[object.layerId];
               if (layer?.type !== "vector") return;
-              void apply(event.target.value ? "Nest object" : "Ungroup object", [
+              void apply(event.currentTarget.value ? "Nest object" : "Ungroup object", [
                 {
                   kind: "illustration.object.move",
                   objectId: object.id,
                   layerId: object.layerId,
                   index: layer.objectIds.indexOf(object.id),
-                  parentGroupId: event.target.value || undefined,
+                  parentGroupId: event.currentTarget.value || undefined,
                   expectedRevision: object.revision,
                 },
               ]);

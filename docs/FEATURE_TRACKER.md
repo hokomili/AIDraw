@@ -1,5 +1,9 @@
 # AIDraw feature tracker
 
+Vector layer and Object group edits stop when their control, document or primary selection changes. Current eligible dropdowns retain their existing placement behavior.
+
+[Exact object placement evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#object-placement-field-source).
+
 Object mask and blur edits stop when their control, document or primary selection changes. Eligible current controls retain their existing behavior.
 
 [Exact object mask and blur evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#object-mask-blur-field-source).

@@ -1,5 +1,7 @@
 # AIDraw
 
+Vector layer and Object group edits stop when their control, document or primary selection changes. Current eligible dropdowns retain their existing placement behavior.
+
 Object mask and blur edits stop when their control, document or primary selection changes. Eligible current controls retain their existing behavior.
 
 Object shadow now has a remembered Show/Hide choice. Its blur and Y-offset controls stay mounted; folding stops delayed shadow changes while other object controls remain available.
