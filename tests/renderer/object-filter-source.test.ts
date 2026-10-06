@@ -60,7 +60,7 @@ function perform(mode: 'field' | 'add' | 'earlier' | 'later' | 'remove' | 'clear
   const submit = vi.fn((label: string, operations: CanvasOperation[], documentId: string, revision: number) => {
     result = applyTransaction(document, { id: createId('tx'), clientOperationId: createId('operation'), documentId, expectedDocumentRevision: revision, actor: HUMAN_ACTOR, createdAt: nowIso(), label, operations } as CanvasTransaction);
   });
-  const apply = evaluate(binding('apply'), { document, applyTransaction: submit }), replace = evaluate(binding('replace'), { document, apply });
+  const apply = evaluate(binding('apply'), { document, applyTransaction: submit }), replace = evaluate(binding('replace'), { document, object, apply, useEditorStore: { getState: () => ({ snapshot: { activeDocument: document }, selectedEntityIds: [object.id] }) } });
   const fixture = renderer(object, replace), expected = structuredClone(object.filters!); let control: any; let label: string;
   const event = (props: any) => ({ currentTarget: props.source, target: props.source, defaultPrevented: false, detail: 1 });
   try {

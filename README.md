@@ -1,5 +1,7 @@
 # AIDraw
 
+Object replacements from the illustration inspector now require the captured document and object to remain the current last valid primary selection. A delayed numeric or style callback refuses a changed target before submitting a transaction; current edits retain their original operations and revision checks. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#object-replacement-primary-source).
+
 Object name edits now use the current input and selected object. The input identity also includes its document; trimmed, nonempty changed names keep the existing rename behavior.
 
 Vector layer and Object group edits stop when their control, document or primary selection changes. Current eligible dropdowns retain their existing placement behavior.

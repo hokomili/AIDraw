@@ -136,7 +136,7 @@ function objectFixture(withShadow = true) {
 }
 function shadowFields(f: ReturnType<typeof objectFixture>, request: (...args: any[]) => unknown) {
   const apply = evaluate(declaration('apply'), { applyTransaction: request, document: f.document });
-  const replace = evaluate(declaration('replace'), { apply, document: f.document });
+  const replace = evaluate(declaration('replace'), { apply, document: f.document, object: f.object, useEditorStore: { getState: () => ({ snapshot: { activeDocument: f.document }, selectedEntityIds: [f.object.id] }) } });
   const wrapped = nodes(panel, node => ts.isJsxElement(node) && node.openingElement.tagName.getText(app) === 'MapSetupDisclosure' && node.openingElement.attributes.properties.some(attribute => ts.isJsxAttribute(attribute) && attribute.name.getText(app) === 'label' && attribute.initializer && ts.isStringLiteral(attribute.initializer) && attribute.initializer.text === 'Object shadow'))[0] as ts.JsxElement | undefined;
   const legacy = nodes(panel, node => ts.isJsxElement(node) && node.openingElement.tagName.getText(app) === 'div' && node.openingElement.attributes.properties.some(attribute => ts.isJsxAttribute(attribute) && attribute.name.getText(app) === 'className' && attribute.initializer && ts.isStringLiteral(attribute.initializer) && attribute.initializer.text === 'transform-grid') && node.getText(app).includes('Object shadow blur') && node.getText(app).includes('Object shadow Y offset'))[0] as ts.JsxElement | undefined;
   const region = wrapped ?? legacy;

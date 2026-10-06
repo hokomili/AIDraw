@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Object-replacement primary-source validation: one fresh unchanged-parent qualification and one fresh final run each pass62 existing selected cases with43 explicitly skipped cases; there are no new repository cases. Final documentation1 gives63 fresh final passes. All94 original fixtures retain4193 assertion expressions and complete case-call ASTs, with four declared outside-case getter/object facades.24 schema-valid source observations per version show10 refusals and14 exact controls, with zero engine admissions; four separate strict in-memory replacements/Undo and two stale revision refusals retain canonical semantics. Typecheck, scoped App/fixture lint, journal links, portability and whitespace pass. One report-writing qualification failure is corrected with three actual original copies preserved; no product-case failure occurred. [Detailed limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#object-replacement-primary-source).
+
 Object name edits now use the current input and selected object. The input identity also includes its document; trimmed, nonempty changed names keep the existing rename behavior.
 
 [Exact object name evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#object-name-field-source).

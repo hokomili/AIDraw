@@ -5103,6 +5103,28 @@ This evidence runs source expressions with controlled hooks, refs, lifetime, lat
 
 Evidence: retained exact-parent42, fresh final42, 30 schema-valid callback observations and eight actual key projections per version, four separate in-memory rename/Undo handoffs,exact 94/4193 fixture/AST bindings, 200 immutable inputs, 101 parents, two App pairs, types/lint and before-documentation membership in the ignored autonomous directory. This adjacent follow-up stays local for scheduled manager review.
 
+## Object replacement primary source
+
+Checkpoint396 follows completed `a882c4b` in the primary checkout under the verified October2 continuation. The shared ObjectInspector replacement callback now refuses an edit when the captured illustration document or last valid primary object has changed before repaint. The proposed object's ID must also match the captured primary object, so an old callback cannot transfer its authority to a newly selected peer.
+
+### Object replacement primary source behavior
+
+One App replacement pair adds current snapshot/primary checks before the existing `apply` call. Current whole-object data, operation, label, captured document revision and captured object revision remain exact. Same-target revision changes still reach canonical conflict handling. Native field ownership, shadow/text preference admission, raw multi-object alignment/distribution routes and selection transactions remain unchanged.
+
+### Object replacement primary source evidence
+
+One fresh parent qualification on unchanged App source passes62 original selected cases; the same run supplies the baseline, without a duplicate parent campaign. A separate fresh final run passes the same62 case identities and statuses. Each raw report has105 total rows:62 pass, zero fail and43 explicit skips. Selected cases are30 illustration-inspector,12 object-filter,4 text-style and16 shadow callback/core cases; the other43 shadow storage/preference/presentation cases were not repeated. Final documentation1 gives63 fresh final passes, not125 and not105. No new repository cases were authored.
+
+24 controlled observations per version project the actual shared `apply` and `replace` initializers using schema-valid generated documents and a controlled latest getter. Ten stale-target outcomes change to refusal; fourteen current-selection outcomes remain exact, including metadata/revision changes, last-valid selection ordering, missing IDs, a current group and authored style data. These observation rows have zero engine admissions. Four separate actual in-memory core replacements/Undo preserve exact authored replacement data, siblings/layers and artwork Undo apart from normal touch/revision metadata; two additional strict transactions refuse changed document/object revisions without mutating their inputs. They are separate from the62 repository cases. The sealed schema-valid checkpoint394 model and eighteen actual core closure inputs remain unchanged. Checkpoint393's synthetic stroke-model limitation remains narrowed by checkpoint394 and is not requalified here.
+
+Four declared outside-case source facades supply the newly required captured object and getter: object-filter, text-style and shadow helpers use their existing controlled parent document/primary object; illustration-inspector uses the actual dynamic renderer-store getter. All94 original fixture assertion expressions and complete case-call ASTs remain exact, totaling4193 expect-expression ASTs; ninety unprepared fixtures remain byte-exact. One runtime pair, four facade pairs,196 immutable inputs and101 exact parent snapshots bind the change. Root typecheck, App/four-fixture lint,1333 journal references,1182 tracked/zero untracked portability paths and whitespace pass. Selected membership was derived from547 to547 before all six documentation plans; eleven paths change.
+
+The first source observer completed its row/core assertions but failed while constructing report input hashes: it treated the inherited source-path array as numbered object keys and attempted to open path0. That incomplete execution is not qualified evidence. The corrected observer iterates the actual path array and passes. Zero preparation failures, one qualification failure and three actual original copies are retained with hashes in `object-replacement-primary-source-prequalification-corrections.json`; runtime/fixture plans, declared observations and original assertions were unchanged by that correction. No product-case failure occurred.
+
+### Object replacement primary source limits
+
+This source projection does not mount React or the whole ObjectInspector/App. Controlled callback/getter records and actual in-memory canonical checks do not establish native numeric drafts, focus, service/history persistence, durable files, IPC, installed/package/vendor behavior, assistive input, Computer Use, pre-RC or release acceptance. UX-01 remains Working and UX-08 remains Partial. Sole implementation ownership, twelve-hour manager review, immutable P1, the single development slot, protected evidence and existing external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

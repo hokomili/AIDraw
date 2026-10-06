@@ -3581,14 +3581,21 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
     return active?.kind === 'illustration' && active.id === document.id && state.selectedEntityIds.filter((id) => Boolean(active.objects[id])).at(-1) === object?.id;
   };
   if (!object) return null;
-  const replace = (next: IllustrationObject, label: string) =>
-    apply(label, [
+  const replace = (next: IllustrationObject, label: string) => {
+    const state = useEditorStore.getState(), active = state.snapshot?.activeDocument;
+    if (
+      active?.kind !== "illustration" || active.id !== document.id ||
+      state.selectedEntityIds.filter((id) => Boolean(active.objects[id])).at(-1) !== object.id ||
+      next.id !== object.id
+    ) return Promise.resolve(false);
+    return apply(label, [
       {
         kind: "illustration.object.replace",
         object: next,
         expectedRevision: document.objects[next.id].revision,
       },
     ]);
+  };
   const replaceShadow = (next: IllustrationObject, label: string) => useEditorStore.getState().workspaceLayoutPreferences.illustrationShadowExpanded !== false ? replace(next, label) : Promise.resolve(false);
   const align = (
     mode: "left" | "center-x" | "right" | "top" | "center-y" | "bottom",

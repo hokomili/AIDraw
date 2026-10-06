@@ -1,5 +1,7 @@
 # Changelog
 
+Illustration inspector: refuse shared object-replacement callbacks after the active document or primary selection changes, including attempts to transfer the captured callback to another object. Current replacement operations, labels and captured revision checks remain unchanged.
+
 Object name edits now use the current input and selected object. The input identity also includes its document; trimmed, nonempty changed names keep the existing rename behavior.
 
 [Exact object name evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#object-name-field-source).

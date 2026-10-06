@@ -61,7 +61,7 @@ function perform(mode: Mode) {
     result = reduceTransaction(document, { id: createId('tx'), clientOperationId: createId('operation'), documentId, expectedDocumentRevision: revision, actor: HUMAN_ACTOR, createdAt: nowIso(), label, operations } as CanvasTransaction);
     return Promise.resolve(true);
   });
-  const apply = evaluate(binding('apply'), { document, applyTransaction: submit }), replace = evaluate(binding('replace'), { document, apply });
+  const apply = evaluate(binding('apply'), { document, applyTransaction: submit }), replace = evaluate(binding('replace'), { document, object, apply, useEditorStore: { getState: () => ({ snapshot: { activeDocument: document }, selectedEntityIds: [object.id] }) } });
   const fixture = renderer(object, replace);
   const patch: Parameters<typeof applyTextStyleRange>[3] = mode === 'weight' ? { fontWeight: 700 } : mode === 'italic' ? { fontStyle: 'italic' } : mode === 'underline' ? { underline: true } : style => ({ color: colorWithRgb(style.color, '#876543') });
   const expected = applyTextStyleRange(object, 1, 5, patch);

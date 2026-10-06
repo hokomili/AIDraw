@@ -1,5 +1,7 @@
 # Architecture
 
+The ObjectInspector shared replacement callback reads the latest renderer snapshot and last valid selected object before admission. Both the captured object and proposed replacement must address that primary object in the captured illustration document. Same-target revision changes continue to the existing canonical conflict checks. Multi-object alignment, distribution and selection transactions retain their separate routes. [Source contract evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#object-replacement-primary-source).
+
 Object name edits now use the current input and selected object. The input identity also includes its document; trimmed, nonempty changed names keep the existing rename behavior.
 
 [Exact object name evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#object-name-field-source).

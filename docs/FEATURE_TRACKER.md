@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+The object-replacement primary-source increment completes the adjacent inspector admission fix: delayed callbacks refuse a changed document/primary target while preserving current replacements and canonical conflicts. UX-01 remains Working and UX-08 remains Partial. This source checkpoint does not establish mounted or native acceptance. [Evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#object-replacement-primary-source).
+
 Object name edits now use the current input and selected object. The input identity also includes its document; trimmed, nonempty changed names keep the existing rename behavior.
 
 [Exact object name evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#object-name-field-source).
