@@ -4475,13 +4475,22 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
   const layerGroupFieldRef = useRef<{ source: HTMLSelectElement; lease: object } | undefined>(undefined);
   const layerGroupFieldLease = {};
   const bindLayerGroupField = (source: HTMLSelectElement | null) => { if (source) layerGroupFieldRef.current = { source, lease: layerGroupFieldLease }; else if (layerGroupFieldRef.current?.lease === layerGroupFieldLease) layerGroupFieldRef.current = undefined; };
-  const ownsLayerGroupField = (source: HTMLSelectElement) => {
-    if (!selectedLayer || !source.isConnected || source.disabled || layerGroupFieldRef.current?.source !== source || layerGroupFieldRef.current?.lease !== layerGroupFieldLease) return false;
+  const ownsLayerInspectorField = (source: HTMLInputElement | HTMLSelectElement, registration: { source: HTMLInputElement | HTMLSelectElement; lease: object } | undefined, lease: object) => {
+    if (!selectedLayer || !source.isConnected || source.disabled || registration?.source !== source || registration?.lease !== lease) return false;
     const owner = mapGeometryOwner.current;
     if (!owner.mounted || owner.documentId !== document.id || owner.assetId !== asset.id) return false;
     const state = useEditorStore.getState(), active = state.snapshot?.activeDocument;
     return state.selectedEntityId === selected && active?.kind === "pixel" && active.id === document.id && active.revision === document.revision && active.activeAssetId === asset.id && active.pixelAssets[asset.id]?.type === asset.type && active.pixelAssets[asset.id]?.revision === asset.revision;
   };
+  const ownsLayerGroupField = (source: HTMLSelectElement) => ownsLayerInspectorField(source, layerGroupFieldRef.current, layerGroupFieldLease);
+  const layerOpacityFieldRef = useRef<{ source: HTMLInputElement; lease: object } | undefined>(undefined);
+  const layerOpacityFieldLease = {};
+  const bindLayerOpacityField = (source: HTMLInputElement | null) => { if (source) layerOpacityFieldRef.current = { source, lease: layerOpacityFieldLease }; else if (layerOpacityFieldRef.current?.lease === layerOpacityFieldLease) layerOpacityFieldRef.current = undefined; };
+  const ownsLayerOpacityField = (source: HTMLInputElement) => ownsLayerInspectorField(source, layerOpacityFieldRef.current, layerOpacityFieldLease);
+  const layerBlendFieldRef = useRef<{ source: HTMLSelectElement; lease: object } | undefined>(undefined);
+  const layerBlendFieldLease = {};
+  const bindLayerBlendField = (source: HTMLSelectElement | null) => { if (source) layerBlendFieldRef.current = { source, lease: layerBlendFieldLease }; else if (layerBlendFieldRef.current?.lease === layerBlendFieldLease) layerBlendFieldRef.current = undefined; };
+  const ownsLayerBlendField = (source: HTMLSelectElement) => ownsLayerInspectorField(source, layerBlendFieldRef.current, layerBlendFieldLease);
   const layerFocusProps = useLayerListFocus(JSON.stringify([document.id, asset?.id]), flattenedLayers.map(({ entry }) => entry.id), selected, layerButtons);
   if (!asset) return <div className="empty-panel">No active pixel asset.</div>;
   const navigateLayer = (event: React.KeyboardEvent<HTMLButtonElement>, layerId: string) => {
@@ -4932,13 +4941,11 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
               min="0"
               max="100"
               value={Math.round(selectedLayer.opacity * 100)}
-              onChange={(event) =>
-                updateLayer(
-                  selectedLayer,
-                  { opacity: Number(event.target.value) / 100 },
-                  "Change layer opacity",
-                )
-              }
+              ref={bindLayerOpacityField}
+              onChange={(event) => {
+                if (!ownsLayerOpacityField(event.currentTarget)) return;
+                return updateLayer(selectedLayer, { opacity: Number(event.currentTarget.value) / 100 }, "Change layer opacity");
+              }}
             />
           </label>
           {"blendMode" in selectedLayer && (
@@ -4946,15 +4953,11 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
               <span>Blend mode</span>
               <select
                 value={selectedLayer.blendMode}
-                onChange={(event) =>
-                  updateLayer(
-                    selectedLayer,
-                    {
-                      blendMode: event.target.value as PixelLayer["blendMode"],
-                    },
-                    "Change blend mode",
-                  )
-                }
+                ref={bindLayerBlendField}
+                onChange={(event) => {
+                  if (!ownsLayerBlendField(event.currentTarget)) return;
+                  return updateLayer(selectedLayer, { blendMode: event.currentTarget.value as PixelLayer["blendMode"] }, "Change blend mode");
+                }}
               >
                 <option value="normal">Normal</option>
                 <option value="multiply">Multiply</option>

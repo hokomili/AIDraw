@@ -1,5 +1,7 @@
 # Changelog
 
+Pixel layers: register opacity and sprite blend fields with individual render leases and use currentTarget values. Share the existing Group ownership predicate without changing its behavior, layer choices, compact operations or confirmed-name drafts.
+
 Pixel layers: bind Group changes to the current connected selector/render and live document, asset, revisions and selection. Read currentTarget while retaining group choices, compact layer moves and canonical Undo/Redo.
 
 Pixel layers: reject compact metadata callbacks after unmount or active document/asset/kind replacement. Retain same-address confirmed drafts, compact payloads and captured revision checks; structural/object edits keep their existing route.

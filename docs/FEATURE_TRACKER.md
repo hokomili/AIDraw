@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Current opacity and sprite blend fields now refuse retired controls/renders and changed source identities, revisions or selection before metadata submission. Group behavior and confirmed-name drafts retain their contracts. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#layer-inspector-field-source).
+
 The layer Group selector rejects retired controls/renders and changed source revisions or selection before planning a move. Current Group choices retain compact operations and existing history behavior. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#layer-group-choice-field-source).
 
 Layer metadata callbacks now refuse retired panel or active-source identities while same-address confirmed drafts retain their commit route. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-metadata-active-source).
