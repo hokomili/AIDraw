@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+The collision type choice-field source increment prevents stale or unowned local shape-type changes for atlas and collection panels. Existing choice and pending-edit behavior remain exact. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-type-choice-field-source).
+
 The path split-anchor field source increment protects the local Cut anchor value from stale or unowned callbacks and preserves current numeric/bound behavior. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#path-split-anchor-field-source).
 
 The alignment choice-field source increment protects both local mode selectors from stale or unowned events and retains all five current options. Existing alignment/distribution admission and geometry stay unchanged. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#object-alignment-choice-field-source).

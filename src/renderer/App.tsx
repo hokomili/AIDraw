@@ -4990,6 +4990,14 @@ function TilesetPanel({
   const [selectedTileId, updateSelectedTileId] = useState(0);
   const setSelectedTileId = (tileId: number) => { tilesetActionLifetime.current.choice++; updateSelectedTileId(tileId); };
   const [collisionType, setCollisionType] = useState<"rectangle" | "ellipse" | "polygon" | "polyline">("rectangle");
+  const collisionTypeFieldRef = useRef<{ source: HTMLSelectElement; lease: object } | undefined>(undefined);
+  const collisionTypeFieldLease = {};
+  const bindCollisionTypeField = (source: HTMLSelectElement | null) => { if (source) collisionTypeFieldRef.current = { source, lease: collisionTypeFieldLease }; else if (collisionTypeFieldRef.current?.lease === collisionTypeFieldLease) collisionTypeFieldRef.current = undefined; };
+  const ownsCollisionTypeField = (source: HTMLSelectElement) => {
+    if (!tilesetActionLifetime.current.mounted || !source.isConnected || source.disabled || collisionTypeFieldRef.current?.source !== source || collisionTypeFieldRef.current?.lease !== collisionTypeFieldLease) return false;
+    const active = useEditorStore.getState().snapshot?.activeDocument;
+    return active?.kind === "pixel" && active.id === document.id && active.activeAssetId === tileset.id && active.pixelAssets[tileset.id]?.type === "tileset";
+  };
   const [selectedCollisionIds, updateSelectedCollisionIds] = useState<string[]>([]);
   const setSelectedCollisionIds = (ids: string[]) => { tilesetActionLifetime.current.choice++; updateSelectedCollisionIds(ids); };
   const [selectedWangSetId, updateSelectedWangSetId] = useState<string>();
@@ -5534,7 +5542,7 @@ function TilesetPanel({
       </WangTerrainSetEditor>}
       </>
       <div className="section-heading"><span>Tile {effectiveSelectedTileId} collisions</span><small>{selectedTile.collisions.length}</small></div>
-      <div className="tileset-actions"><select aria-label="Collision shape type" value={collisionType} onChange={(event) => setCollisionType(event.target.value as typeof collisionType)}><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="polygon">Polygon</option><option value="polyline">Polyline</option></select><button ref={addCollisionButton} aria-disabled={tilesetActionPending} onClick={addCollision}>+ Shape</button></div>
+      <div className="tileset-actions"><select aria-label="Collision shape type" value={collisionType} ref={bindCollisionTypeField} onChange={(event) => { if (!ownsCollisionTypeField(event.currentTarget)) return; setCollisionType(event.currentTarget.value as typeof collisionType); }}><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="polygon">Polygon</option><option value="polyline">Polyline</option></select><button ref={addCollisionButton} aria-disabled={tilesetActionPending} onClick={addCollision}>+ Shape</button></div>
       <CollisionShapeManager
         key={JSON.stringify([document.id, tileset.id, selectedTile.id])}
         tileId={effectiveSelectedTileId}

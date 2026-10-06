@@ -1,5 +1,7 @@
 # Changelog
 
+Tileset inspector: bind Collision shape type changes to the current selector and active pixel tileset. Preserve every option, controlled value, pending-edit availability and existing collision creation route.
+
 Illustration inspector: bind Cut anchor changes to the current owned number input and read currentTarget after admission. Preserve numeric conversion, displayed bounds and existing path topology commands.
 
 Illustration inspector: bind Align to and Distribute by to current native select controls and read owned currentTarget values. Preserve every choice, controlled value, setter type and existing geometry transaction route.
