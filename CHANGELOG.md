@@ -1,5 +1,9 @@
 # Changelog
 
+Text content and selection callbacks require their current connected text area and render.
+
+[Exact text content field source evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#text-content-field-source).
+
 Text alignment clicks require the current connected button and render and refuse already-handled events.
 
 [Exact text alignment source evidence](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#text-align-action-source).

@@ -3399,6 +3399,10 @@ function TextInspector({ object, onReplace }: { object: TextObject; onReplace: (
   const textAlignActionLease = {};
   const bindTextAlignAction = (key: string) => (source: HTMLButtonElement | null) => { if (source) textAlignActionSourcesRef.current[key] = { source, lease: textAlignActionLease }; else if (textAlignActionSourcesRef.current[key]?.lease === textAlignActionLease) textAlignActionSourcesRef.current[key] = undefined; };
   const ownsTextAlignAction = (key: string, source: HTMLButtonElement) => mounted.current && source.isConnected && !source.disabled && textAlignActionSourcesRef.current[key]?.source === source && textAlignActionSourcesRef.current[key]?.lease === textAlignActionLease;
+  const textContentSourceRef = useRef<{ source: HTMLTextAreaElement; lease: object } | undefined>(undefined);
+  const textContentLease = {};
+  const bindTextContent = (source: HTMLTextAreaElement | null) => { if (source) textContentSourceRef.current = { source, lease: textContentLease }; else if (textContentSourceRef.current?.lease === textContentLease) textContentSourceRef.current = undefined; };
+  const ownsTextContent = (source: HTMLTextAreaElement) => mounted.current && source.isConnected && !source.disabled && textContentSourceRef.current?.source === source && textContentSourceRef.current?.lease === textContentLease;
   useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const draftText = edit?.text ?? object.text;
   const selection = chosen.text === object.text ? chosen : { start: 0, end: 0 };
@@ -3440,7 +3444,7 @@ function TextInspector({ object, onReplace }: { object: TextObject; onReplace: (
   return (
     <div className="typography-editor" aria-busy={pending}>
       <div className="section-heading"><span>Typography</span><small>{selection.end > selection.start ? `${selection.start}–${selection.end}` : "Select text to style"}</small></div>
-      <label className="field"><span>Text</span><textarea maxLength={MAX_ILLUSTRATION_TEXT_LENGTH} value={draftText} readOnly={pending} onChange={(event) => changeText(event.target.value)} onSelect={(event) => { if (canStyle()) setChosen({ text: object.text, start: event.currentTarget.selectionStart, end: event.currentTarget.selectionEnd }); }} /></label>
+      <label className="field"><span>Text</span><textarea maxLength={MAX_ILLUSTRATION_TEXT_LENGTH} value={draftText} readOnly={pending} ref={bindTextContent} onChange={(event) => { if (ownsTextContent(event.currentTarget)) return changeText(event.currentTarget.value); }} onSelect={(event) => { if (ownsTextContent(event.currentTarget) && canStyle()) setChosen({ text: object.text, start: event.currentTarget.selectionStart, end: event.currentTarget.selectionEnd }); }} /></label>
       <div className="text-draft-actions"><button type="button" disabled={pending || !edit} onClick={reset}>Reset text draft</button><button type="button" className="primary-button" disabled={pending || !edit} onClick={() => void applyText()}>Apply text</button></div>
       {error && <small role="alert">{error}</small>}
       {edit && <small>Apply or reset the text draft before changing typography.</small>}

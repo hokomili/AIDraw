@@ -34,8 +34,20 @@ function panel(name: string, props: Record<string, unknown>, context: Record<str
     } : {}),
   });
   const buttonSources = new Map<number, { isConnected: boolean }>();
+  const textSources = new Map<number, { isConnected: boolean; disabled: boolean; value: string; selectionStart: number; selectionEnd: number }>();
   return () => {
     cursor = 0; const elements = descendants(renderComponent(props));
+    if (name === 'TextInspector') return elements.map((element, index) => {
+      if (element.type !== 'textarea') return element;
+      const text = element.props;
+      const source = textSources.get(index) ?? { isConnected: true, disabled: false, value: '', selectionStart: 0, selectionEnd: 0 };
+      textSources.set(index, source); source.value = String(text.value ?? ''); source.disabled = Boolean(text.disabled);
+      if (typeof text.ref === 'function') text.ref(source);
+      return { ...element, props: { ...text, onSelect: (event: any) => {
+        source.selectionStart = event.currentTarget.selectionStart; source.selectionEnd = event.currentTarget.selectionEnd;
+        return text.onSelect({ ...event, currentTarget: source, target: event.target ?? source });
+      } } };
+    });
     if (name !== 'ArtboardInspector') return elements;
     return elements.map((element, index) => {
       if (element.type !== 'button') return element;

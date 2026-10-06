@@ -1,5 +1,7 @@
 # AIDraw
 
+Text content and selection callbacks require their current connected text area and render.
+
 Text alignment clicks require the current connected button and render and refuse already-handled events.
 
 Text Weight, Italic, Underline and Color changes require their current connected field and render.

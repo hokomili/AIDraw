@@ -28,21 +28,23 @@ function fixture() {
   const originalObject = object; let resolve!: (value: boolean) => void;
   const original = vi.fn(() => new Promise<boolean>((done) => { resolve = done; })); const newer = vi.fn(async () => true); let onReplace = original;
   const panel = evaluate(component.getText(parsed), {});
-  const inputSources = new Map<string, { isConnected: boolean; value: string; checked: boolean; disabled: boolean }>();
+  const inputSources = new Map<string, { isConnected: boolean; value: string; checked: boolean; disabled: boolean; selectionStart: number; selectionEnd: number }>();
   const bindInput = (props: any, key: string) => {
     if (typeof props.ref !== 'function' && !props.ref) return props;
-    const source = inputSources.get(key) ?? { isConnected: true, value: '', checked: false, disabled: false };
+    const source = inputSources.get(key) ?? { isConnected: true, value: '', checked: false, disabled: false, selectionStart: 0, selectionEnd: 0 };
     inputSources.set(key, source); source.value = String(props.value ?? ''); source.checked = Boolean(props.checked); source.disabled = Boolean(props.disabled);
     if (typeof props.ref === 'function') props.ref(source); else props.ref.current = source;
     const deliver = (name: string, event: any = {}) => {
       source.value = event.currentTarget?.value ?? event.target?.value ?? source.value;
       source.checked = event.currentTarget?.checked ?? event.target?.checked ?? source.checked;
+      source.selectionStart = event.currentTarget?.selectionStart ?? source.selectionStart;
+      source.selectionEnd = event.currentTarget?.selectionEnd ?? source.selectionEnd;
       return props[name]?.({ ...event, currentTarget: source, target: source });
     };
-    return { ...props, onChange: (event: any) => deliver('onChange', event), onBlur: (event: any) => deliver('onBlur', event), onKeyDown: (event: any) => deliver('onKeyDown', event), onClick: (event: any) => deliver('onClick', event) };
+    return { ...props, onChange: (event: any) => deliver('onChange', event), onBlur: (event: any) => deliver('onBlur', event), onKeyDown: (event: any) => deliver('onKeyDown', event), onClick: (event: any) => deliver('onClick', event), onSelect: (event: any) => deliver('onSelect', event) };
   };
   const bindStyleFields = (elements: ReactElement<any>[]) => elements.map((element, index) => {
-    if (!['input', 'select', 'button'].includes(String(element.type)) || typeof element.props.ref !== 'function') return element;
+    if (!['input', 'select', 'button', 'textarea'].includes(String(element.type)) || typeof element.props.ref !== 'function') return element;
     return { ...element, props: bindInput(element.props, 'style:' + String(element.props['aria-label'] ?? index)) };
   });
   const render = () => { hooks.cursor = 0; const elements = bindStyleFields(descendants(panel({ object, onReplace }))); return { text: elements.find((element) => element.type === 'textarea')!.props, apply: elements.find((element) => element.type === 'button' && element.props.children === 'Apply text')!.props, reset: elements.find((element) => element.type === 'button' && element.props.children === 'Reset text draft')?.props, color: elements.find((element) => element.props['aria-label'] === 'Text range color')!.props, error: elements.find((element) => element.props.role === 'alert')?.props.children }; };

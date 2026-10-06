@@ -26,7 +26,7 @@ function membership(document: IllustrationDocument, layerId: string) {
   return layer.objectIds;
 }
 function renderer(object: TextObject, onReplace: (object: TextObject, label: string) => Promise<boolean>) {
-  const values: any[] = [], cleanups = new Map<number, () => void>(), sources = new Map<string, { isConnected: boolean; value: string; checked: boolean; disabled: boolean }>();
+  const values: any[] = [], cleanups = new Map<number, () => void>(), sources = new Map<string, { isConnected: boolean; value: string; checked: boolean; disabled: boolean; selectionStart: number; selectionEnd: number }>();
   let cursor = 0, ordinal = 0;
   const descendants = (node: any): any[] => Array.isArray(node) ? node.flatMap(descendants) : node?.props ? [node, ...descendants(node.props.children)] : [];
   const renderComponent = evaluate(component.getText(app), {
@@ -41,10 +41,10 @@ function renderer(object: TextObject, onReplace: (object: TextObject, label: str
     render: () => { cursor = 0; ordinal = 0; return descendants(renderComponent({ object, onReplace })).map(node => {
       if (!['input', 'select', 'textarea'].includes(String(node.type))) return node;
       const key = String(node.type) + ':' + String(node.props['aria-label'] ?? node.props.type ?? '') + ':' + ordinal++;
-      const source = sources.get(key) ?? { isConnected: true, value: '', checked: false, disabled: false };
+      const source = sources.get(key) ?? { isConnected: true, value: '', checked: false, disabled: false, selectionStart: 0, selectionEnd: 0 };
       sources.set(key, source); source.value = String(node.props.value ?? ''); source.checked = Boolean(node.props.checked); source.disabled = Boolean(node.props.disabled);
       if (typeof node.props.ref === 'function') node.props.ref(source);
-      return { ...node, props: { ...node.props, source } };
+      return { ...node, props: { ...node.props, source, onSelect: node.type === 'textarea' ? (event: any) => { source.selectionStart = event.currentTarget.selectionStart; source.selectionEnd = event.currentTarget.selectionEnd; return node.props.onSelect({ ...event, currentTarget: source }); } : node.props.onSelect } };
     }); },
     dispose: () => cleanups.forEach(cleanup => cleanup()),
   };
