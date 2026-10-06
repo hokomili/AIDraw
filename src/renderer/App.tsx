@@ -3209,6 +3209,11 @@ function ArtboardInspector({ document }: { document: IllustrationDocument }) {
   const [error, setError] = useState<string>();
   const mounted = useRef(true);
   useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  type ArtboardAction = 'reset' | 'apply';
+  const artboardActionSourcesRef = useRef<Partial<Record<ArtboardAction, { source: HTMLButtonElement; lease: object }>>>({});
+  const artboardActionLease = {};
+  const bindArtboardAction = (key: ArtboardAction) => (source: HTMLButtonElement | null) => { if (source) artboardActionSourcesRef.current[key] = { source, lease: artboardActionLease }; else if (artboardActionSourcesRef.current[key]?.lease === artboardActionLease) artboardActionSourcesRef.current[key] = undefined; };
+  const ownsArtboardAction = (key: ArtboardAction, source: HTMLButtonElement) => mounted.current && source.isConnected && artboardActionSourcesRef.current[key]?.source === source && artboardActionSourcesRef.current[key]?.lease === artboardActionLease;
   type InspectorField = 'width' | 'height' | 'dpi' | 'transparent' | 'background'
     | 'snap-artboard' | 'snap-objects' | 'snap-guides' | 'snap-grid' | 'snap-pixel'
     | `guide-${string}-orientation` | `guide-${string}-color`;
@@ -3264,7 +3269,7 @@ function ArtboardInspector({ document }: { document: IllustrationDocument }) {
       <label className="field"><span>DPI</span><input aria-label="Artboard DPI" type="number" min="1" max="1200" value={draft.dpi} readOnly={pending} ref={bindField("dpi")} onChange={(event) => { if (ownsField("dpi", event.currentTarget)) updateDraft((current) => ({ ...current, dpi: event.currentTarget.value })); }} /></label>
       <label className="checkbox-row"><input type="checkbox" checked={draft.background === null} disabled={pending} ref={bindField("transparent")} onChange={(event) => { if (ownsField("transparent", event.currentTarget)) updateDraft((current) => ({ ...current, background: event.currentTarget.checked ? null : '#fffdf7' })); }} /><span>Transparent background</span></label>
       {draft.background !== null && <label className="field"><span>Background</span><input aria-label="Artboard background color" type="color" value={draft.background.slice(0, 7)} disabled={pending} ref={bindField("background")} onChange={(event) => { if (ownsField("background", event.currentTarget)) updateDraft((current) => ({ ...current, background: current.background === null ? null : colorWithRgb(current.background, event.currentTarget.value) })); }} /></label>}
-      <div className="text-draft-actions" aria-busy={pending}><button type="button" disabled={pending || !edit} onClick={reset}>Reset artboard draft</button><button type="button" className="primary-button" disabled={pending || !candidate || !changed} onClick={() => void applyArtboard()}>Apply artboard</button></div>
+      <div className="text-draft-actions" aria-busy={pending}><button type="button" disabled={pending || !edit} ref={bindArtboardAction('reset')} onClick={(event) => { if (!event.defaultPrevented && ownsArtboardAction('reset', event.currentTarget)) reset(); }}>Reset artboard draft</button><button type="button" className="primary-button" disabled={pending || !candidate || !changed} ref={bindArtboardAction('apply')} onClick={(event) => { if (!event.defaultPrevented && ownsArtboardAction('apply', event.currentTarget)) void applyArtboard(); }}>Apply artboard</button></div>
       {error && <small role="alert">{error}</small>}
       <MapSetupDisclosure
         label="Guides and snapping"

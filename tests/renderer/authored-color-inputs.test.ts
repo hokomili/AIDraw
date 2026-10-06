@@ -33,7 +33,19 @@ function panel(name: string, props: Record<string, unknown>, context: Record<str
       })),
     } : {}),
   });
-  return () => { cursor = 0; return descendants(renderComponent(props)); };
+  const buttonSources = new Map<number, { isConnected: boolean }>();
+  return () => {
+    cursor = 0; const elements = descendants(renderComponent(props));
+    if (name !== 'ArtboardInspector') return elements;
+    return elements.map((element, index) => {
+      if (element.type !== 'button') return element;
+      const source = buttonSources.get(index) ?? { isConnected: true };
+      buttonSources.set(index, source);
+      const button = element.props;
+      if (typeof button.ref === 'function') button.ref(source);
+      return { ...element, props: { ...button, onClick: (event: any = {}) => button.onClick({ defaultPrevented: false, ...event, currentTarget: source, target: event.target ?? source }) } };
+    });
+  };
 }
 function field(elements: ReactElement<any>[], label: string) {
   const props = elements.find((element) => element.props['aria-label'] === label)!.props;

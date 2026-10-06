@@ -36,7 +36,14 @@ function fixture() {
       props.onChange({ ...event, currentTarget: source, target: source });
     } };
   };
-  const render = () => { hooks.cursor = 0; const elements = descendants(panel({ document })); return { width: draftControl(elements.find((element) => element.props['aria-label'] === 'Artboard width')!.props, 'width'), height: draftControl(elements.find((element) => element.props['aria-label'] === 'Artboard height')!.props, 'height'), apply: elements.find((element) => element.type === 'button' && element.props.children === 'Apply artboard')!.props, reset: elements.find((element) => element.type === 'button' && element.props.children === 'Reset artboard draft')?.props, error: elements.find((element) => element.props.role === 'alert')?.props.children }; };
+  const actionSources = new Map<string, { isConnected: boolean }>();
+  const actionControl = (props: any, key: string) => {
+    const source = actionSources.get(key) ?? { isConnected: true };
+    actionSources.set(key, source);
+    if (typeof props.ref === 'function') props.ref(source);
+    return { ...props, onClick: (event: any = {}) => props.onClick({ defaultPrevented: false, ...event, currentTarget: source, target: event.target ?? source }) };
+  };
+  const render = () => { hooks.cursor = 0; const elements = descendants(panel({ document })); return { width: draftControl(elements.find((element) => element.props['aria-label'] === 'Artboard width')!.props, 'width'), height: draftControl(elements.find((element) => element.props['aria-label'] === 'Artboard height')!.props, 'height'), apply: actionControl(elements.find((element) => element.type === 'button' && element.props.children === 'Apply artboard')!.props, 'apply'), reset: actionControl(elements.find((element) => element.type === 'button' && element.props.children === 'Reset artboard draft')!.props, 'reset'), error: elements.find((element) => element.props.role === 'alert')?.props.children }; };
   const numericSources = new Map<string, { isConnected: boolean; value: string }>();
   const renderNumber = (label: string) => {
     hooks.cursor = 0; const elements = descendants(panel({ document })); const block = elements.find((element) => element.type === 'label' && descendants(element).some((child) => child.type === 'span' && child.props.children === label));
