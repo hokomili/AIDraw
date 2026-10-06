@@ -1068,7 +1068,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         const layer = resolveIllustrationPaintLayer(liveDocument, [target.layerId]);
         if (!layer || layer.revision !== target.layerRevision) return;
         const presetId = tool === 'eraser' ? 'eraser' : brushPreset;
-        const preset = resolveRasterBrushPreset(presetId, document.brushPresets ?? []);
+        const preset = resolveRasterBrushPreset(presetId, liveDocument.brushPresets ?? []);
         const builtIn = presetId in BUILT_IN_RASTER_BRUSH_PRESETS;
         const stroke: RasterStroke = {
           id: createId('stroke'), actorId: HUMAN_ACTOR.id, points: gesture.points, color, size: brushSize, opacity,

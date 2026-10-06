@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration paint completion uses the current custom brush definition.
+
 Illustration paint completion refuses a retired callback source.
 
 Animated Illustration transforms preserve current keyframe identities and revisions.
