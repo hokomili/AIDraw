@@ -1,5 +1,9 @@
 # Architecture
 
+Folded text styling stops delayed styling callbacks. Text selection, editing and Apply/Reset remain available.
+
+[Exact text styling admission evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#text-style-disclosure-admission).
+
 Text styling controls can stay expanded or hidden, with the choice remembered in the local workspace. Text content and Apply/Reset remain visible.
 
 [Exact text styling disclosure evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-style-disclosure).

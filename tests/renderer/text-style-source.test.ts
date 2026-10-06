@@ -31,7 +31,7 @@ function renderer(object: TextObject, onReplace: (object: TextObject, label: str
   const descendants = (node: any): any[] => Array.isArray(node) ? node.flatMap(descendants) : node?.props ? [node, ...descendants(node.props.children)] : [];
   const renderComponent = evaluate(component.getText(app), {
     React: { createElement: (type: unknown, props: any, ...children: unknown[]) => ({ type, props: { ...props, children } }) },
-    MapSetupDisclosure: 'text-styling-disclosure', useEditorStore: (select: (state: any) => unknown) => select({ workspaceLayoutPreferences: {} }),
+    MapSetupDisclosure: 'text-styling-disclosure', useEditorStore: Object.assign((select: (state: any) => unknown) => select({ workspaceLayoutPreferences: {} }), { getState: () => ({ workspaceLayoutPreferences: {} }) }),
     ConfirmedNumberInput: 'confirmed-number', ConfirmedTextInput: 'confirmed-text', MAX_ILLUSTRATION_TEXT_LENGTH, textStyleAt, applyTextStyleRange, replaceStyledText, colorWithRgb,
     useRef: (initial: unknown) => { const index = cursor++; return values[index] ?? (values[index] = { current: initial }); },
     useState: (initial: unknown) => { const index = cursor++; if (!(index in values)) values[index] = initial; return [values[index], (next: any) => { values[index] = typeof next === 'function' ? next(values[index]) : next; }]; },

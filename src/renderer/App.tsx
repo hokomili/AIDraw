@@ -3436,7 +3436,7 @@ function TextInspector({ object, onReplace }: { object: TextObject; onReplace: (
       if (mounted.current) setEdit(undefined);
     }
   };
-  const replace = (next: TextObject, label: string) => canStyle() ? transact(next, label) : Promise.resolve(false);
+  const replace = (next: TextObject, label: string) => canStyle() && useEditorStore.getState().workspaceLayoutPreferences.illustrationTextStyleExpanded !== false ? transact(next, label) : Promise.resolve(false);
   const applyStyle = (patch: Parameters<typeof applyTextStyleRange>[3], label: string, range?: { start: number; end: number }) => {
     if (!canStyle()) return Promise.resolve(false);
     const current = range ?? (chosenRef.current.text === object.text ? chosenRef.current : { start: 0, end: 0 });

@@ -1,5 +1,7 @@
 # AIDraw
 
+Folded text styling stops delayed styling callbacks. Text selection, editing and Apply/Reset remain available.
+
 Text styling controls can stay expanded or hidden, with the choice remembered in the local workspace. Text content and Apply/Reset remain visible.
 
 Text content and selection callbacks require their current connected text area and render.
