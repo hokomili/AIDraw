@@ -1,5 +1,7 @@
 # Changelog
 
+Map setup: check both captured and current disclosure state in the shared geometry preflight, covering dimensions, orientation/storage and custom properties. Preserve pending-work exclusion, compact transactions and submitted-request completion.
+
 Map setup: bind Orientation to the current select and render lease, check current document/map and geometry availability, then read currentTarget. Preserve both options, pending pointer/key handlers and the existing geometry/mode transaction path.
 
 Tileset drawing offsets: bind both number inputs to current source refs and render leases before accepting draft changes or handling Enter. Preserve raw text, whole-pixel validation, pending refusal, explicit apply/reset and the existing replacement guards.

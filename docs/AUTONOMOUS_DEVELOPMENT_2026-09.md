@@ -5305,6 +5305,34 @@ Selected membership was derived from 552 to 552 before all six documentation pla
 
 The select projection does not mount React, native selectors or the whole PixelLayers/App. Controlled ref/getter/owner and captured callback records do not establish native state/focus or geometry acknowledgement behavior. The separate existing service/temp-journal cases retain their own scope and do not establish installed/external service, real project/profile recovery, private preference persistence, IPC, package/vendor behavior, assistive input, Computer Use, pre-RC or release acceptance. UX-01 remains Working and UX-08 remains Partial. Sole implementation ownership, twelve-hour manager review, immutable P1, the single development slot, protected evidence and existing external-action boundaries remain.
 
+## Map setup disclosure admission
+
+Checkpoint 405 follows completed da52d7f under the verified October 2 continuation. The shared Map setup route previously checked the active map and geometry owner without checking disclosure. It now refuses undispatched callbacks when either captured or current Map setup is closed.
+
+### Map setup disclosure admission behavior
+
+One App pair adds captured and live disclosure checks before pending ownership or callback execution. Width, height, tile width/height, orientation/storage and map properties retain their existing JSX callbacks and compact transaction helpers. Current document/map, mounted lifetime and pending exclusion remain exact. The submission, uncertainty notification and completion body are byte-exact.
+
+Reopening current setup, harmless metadata and document-revision publication, local selection/tool changes and same-address geometry-owner replacement retain their prior route behavior. A request already submitted before closure still completes through the existing acknowledgement path; closure does not revoke or replay it. The prior orientation field-source guard remains separate.
+
+### Map setup disclosure admission evidence
+
+One fresh prepared-parent 73 run supplies qualification without another qualification run. A fresh final run passes the same 73 identities/statuses without skips; documentation one gives 74 final passes. These comprise eighteen geometry admission/mock, eighteen mode/DocumentService, eleven property admission/mock, eight property/DocumentService and eighteen geometry/DocumentService cases. The service cases use test-owned temporary recovery journals and cover exact compact commands, grouped/ungrouped and large artwork retention, typed property dictionaries, Undo/Redo and document-revision refusals. Historical native titles do not establish native UI acceptance.
+
+There are zero new repository cases. Three already selected existing fixtures add forty assertion expressions and seven complete case-call ASTs to the audit registry, yielding 105 original fixtures and 4,338 assertion expressions. All prior and newly audited assertions and complete case-call ASTs remain exact. One outside-case facade pair in each of five fixtures supplies captured expanded setup and live layout preferences without changing case bodies, property dictionaries, transaction/history assertions or pending-owner behavior. One hundred unprepared original fixture byte sequences remain exact.
+
+Forty controlled observations per version execute the actual shared runMapGeometryAction initializer with latest store/preferences and schema-valid factory-generated finite/infinite maps. Six captured/live/both-folded callbacks now refuse before the controlled thunk. Thirty-four outcomes remain exact, including current/reopened setup, owner and active-document refusals, current metadata/revision/selection/tool refresh, negative/uncertain acknowledgement and closure after submission. Documents remain exact and pending ownership is restored or unchanged. The sealed checkpoint 394 model and eighteen source inputs remain exact. These observations record controlled thunk execution, not field events, real operations or engine admission; zero document transaction calls or canonical admissions occur. They are not repository cases or additions to 73.
+
+After final qualification, two fixture facade lines lost one trailing space each. Both entire fixture-module ASTs were proven exact, so prepared-parent/final73, types, lint and source40 retain their executed scopes; their original byte bindings and reports remain preserved. Original/final byte and AST audits requalify against the formatted fixtures. Ten original artifacts preserve this formatting refinement.
+
+The first requalification used --plan after product application; its predecessor-byte guard stopped before report creation. Explicit --applied-plan now checks the frozen proposal while retaining every other byte, assertion and case-call check. Five additional artifacts preserve the original auditor, actual failed start/completion payloads and output, inputs and metadata. A later record-building command assumed a helper substring occurred twice rather than once; it stopped after writing unused draft metadata, before membership or receipt generation. Five further artifacts preserve that exact orchestration/output, draft metadata, helper and inputs. Corrected metadata binds actual completed tools. This increment records one qualification failure, one preparation failure and twenty preserved original artifacts; none is a product or case-oracle failure. No failed result is replaced by a later pass.
+
+Selected membership was derived from 552 to 552 before all six documentation plans. One App pair, five facade pairs, 212 immutable inputs, 112 exact parent snapshots and twelve changed paths bind the increment. Typecheck, App/five-fixture lint, 1,369 journal references, 1,182 tracked/zero untracked portability paths and whitespace pass. Checkpoint 404's pre-stage receipt failure and nine originals remain sealed; prior campaigns were not repeated.
+
+### Map setup disclosure admission limits
+
+The projection does not mount React, the whole PixelLayers/App or native controls. Controlled disclosure/store/owner and thunk records do not establish radio/field source ownership, native focus/state, installed/external service, real project/profile recovery, private preference persistence, IPC, package/vendor behavior, assistive input, Computer Use, pre-RC or release acceptance. Separate existing mock and service/temp-journal cases retain their stated scopes. UX-01 remains Working and UX-08 remains Partial. Sole implementation ownership, twelve-hour manager review, immutable P1, the single development slot, protected evidence and existing external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

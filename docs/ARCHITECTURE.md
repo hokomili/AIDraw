@@ -1,5 +1,7 @@
 # Architecture
 
+The shared runMapGeometryAction preflight requires captured and current Map setup disclosure before taking pending ownership or running its callback. Current map/document and mounted/pending ownership checks remain; the submission, uncertainty guidance and completion body are byte-exact. This check does not establish radio or field event ownership. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-setup-disclosure-admission).
+
 Map-orientation field admission checks connection, enabled state, source/ref identity, render lease, captured/current Map setup disclosure, live geometry owner mounted/pending/address state and current pixel document/active tilemap. A valid change returns the existing updateMapMode result. Geometry admission, compact operations, storage choice, private preferences and document format remain unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-orientation-field-source).
 
 Drawing-offset input admission checks mounted lifetime, pending ref, connection, enabled/read-only state, source/ref identity, render lease, captured/current setup disclosure and the current pixel document/active tileset. Typing then updates the existing pointer draft; Enter uses the existing apply function. Atlas and collection support, parsing, replacement/dependency guards and private preferences remain unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-offset-field-source).

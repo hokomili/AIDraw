@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Collapsed Map setup refuses undispatched geometry, mode and property callbacks through the shared parent preflight. Reopened current setup and already submitted work retain their behavior. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-setup-disclosure-admission).
+
 Map orientation field ownership refuses stale, folded, replaced or unowned selectors before the existing mode route. Both orientations, current metadata/selection/tool refresh and same-address geometry-owner replacement remain available. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-orientation-field-source).
 
 Drawing-offset field ownership protects local drafts and Enter handling from retired, folded, replaced or unowned inputs. Current raw editing and action availability remain unchanged in atlas and collection modes. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-offset-field-source).

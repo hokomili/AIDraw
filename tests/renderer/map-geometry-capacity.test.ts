@@ -23,7 +23,7 @@ const visit = (node: ts.Node) => {
   }
   ts.forEachChild(node, visit);
 }; visit(parsed.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'PixelLayers')!);
-function callback(expression: string, context: Record<string, unknown>): (...args: any[]) => Promise<unknown> { if (!expression) throw new Error('Missing production map geometry callback'); return runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return action; })()`, context); }
+function callback(expression: string, context: Record<string, unknown>): (...args: any[]) => Promise<unknown> { context.mapSetupExpanded = true; const setupStore = context.useEditorStore as { getState: () => Record<string, unknown> }; context.useEditorStore = { ...setupStore, getState: () => ({ ...setupStore.getState(), workspaceLayoutPreferences: { mapSetupExpanded: true } }) }; if (!expression) throw new Error('Missing production map geometry callback'); return runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return action; })()`, context); }
 function bindGeometryContext(context: Record<string, unknown>) {
   const document = context.document as { id: string }; const asset = context.asset as { id: string };
   context.mapGeometryOwner = { current: { mounted: true, pending: false, documentId: document.id, assetId: asset.id } };

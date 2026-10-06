@@ -4516,8 +4516,8 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
   };
   const runMapGeometryAction = async (run: () => Promise<boolean> | boolean | undefined) => {
     const owner = mapGeometryOwner.current;
-    const active = useEditorStore.getState().snapshot?.activeDocument;
-    if (!owner.mounted || owner.pending || owner.documentId !== document.id || owner.assetId !== asset.id || asset.type !== "tilemap"
+    const state = useEditorStore.getState(), active = state.snapshot?.activeDocument;
+    if (!mapSetupExpanded || !state.workspaceLayoutPreferences.mapSetupExpanded || !owner.mounted || owner.pending || owner.documentId !== document.id || owner.assetId !== asset.id || asset.type !== "tilemap"
       || active?.kind !== "pixel" || active.id !== document.id || active.activeAssetId !== asset.id) return false;
     owner.pending = true; setMapGeometryPending(true);
     try { return Boolean(await run()); }

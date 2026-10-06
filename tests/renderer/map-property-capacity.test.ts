@@ -22,7 +22,7 @@ const visit = (node: ts.Node) => {
   }
   ts.forEachChild(node, visit);
 }; visit(parsed);
-function callback(expression: string, context: Record<string, unknown>): (...args: any[]) => Promise<unknown> { if (!expression) throw new Error('Missing production map-property callback'); return runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return action; })()`, context); }
+function callback(expression: string, context: Record<string, unknown>): (...args: any[]) => Promise<unknown> { context.mapSetupExpanded = true; const setupStore = context.useEditorStore as { getState: () => Record<string, unknown> }; context.useEditorStore = { ...setupStore, getState: () => ({ ...setupStore.getState(), workspaceLayoutPreferences: { mapSetupExpanded: true } }) }; if (!expression) throw new Error('Missing production map-property callback'); return runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return action; })()`, context); }
 function fixture(grouped: boolean, large: boolean) {
   const document = createPixelDocument('tilemap'); const map = document.pixelAssets[document.activeAssetId] as PixelTilemap; const layer = map.layers[map.layerIds[0]];
   const source = createPixelSprite('Atlas source', 16, 16); const tileset = createPixelTileset('Atlas', source.id, 16, 16, 1, 1); document.pixelAssets[source.id] = source; document.pixelAssets[tileset.id] = tileset; document.assetIds.push(source.id, tileset.id); map.tilesetIds = [tileset.id];
