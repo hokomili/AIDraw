@@ -1,5 +1,7 @@
 # Architecture
 
+TilemapLayerOffsetEditor binds each X/Y field to its input source and render lease. Change and input-Enter routes require the current mounted, idle owner, matching source key and connected writable input. Existing applyDraft validation and parent compact layer metadata routing remain exact; this field guard does not read latest store, selection or disclosure. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-layer-offset-field-source).
+
 The shared runMapGeometryAction preflight requires captured and current Map setup disclosure before taking pending ownership or running its callback. Current map/document and mounted/pending ownership checks remain; the submission, uncertainty guidance and completion body are byte-exact. This check does not establish radio or field event ownership. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-setup-disclosure-admission).
 
 Map-orientation field admission checks connection, enabled state, source/ref identity, render lease, captured/current Map setup disclosure, live geometry owner mounted/pending/address state and current pixel document/active tilemap. A valid change returns the existing updateMapMode result. Geometry admission, compact operations, storage choice, private preferences and document format remain unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-orientation-field-source).

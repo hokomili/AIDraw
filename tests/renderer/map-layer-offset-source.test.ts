@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 
 describe('MAP-09 layer offset production wiring', () => {
-  it('authors bounded signed map-pixel offsets through the existing asset replacement path', async () => {
+  it('authors bounded signed map-pixel offsets through the existing compact layer metadata path', async () => {
     const source = await readFile(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
     expect(source).toContain('MAX_TILEMAP_LAYER_OFFSET');
     expect(source).toContain('aria-label="Layer drawing offset X"');
@@ -11,7 +11,7 @@ describe('MAP-09 layer offset production wiring', () => {
     expect(source).toContain('if (nextX === submitted.originalX && nextY === submitted.originalY)');
     expect(source).toContain('updateLayer(selectedLayer, { offsetX, offsetY }, "Change layer drawing offset")');
     expect(source).toContain('kind: "pixel.asset.replace"');
-    expect(source).toContain('addNativePixelLayer(asset, kind)');
+    expect(source).toContain('kind: "pixel.layer.metadata.replace"');
   });
 
   it('shares composed group offsets across interactive and headless rendering', async () => {

@@ -4333,6 +4333,10 @@ function TilemapLayerOffsetEditor({
   const [pending, setPending, pendingRef] = usePointerState(false);
   const [error, setError] = useState<string>();
   const owner = useRef({ mounted: true, sourceKey });
+  const offsetFieldsRef = useRef<Partial<Record<'x' | 'y', { source: HTMLInputElement; lease: object }>>>({});
+  const offsetFieldLease = {};
+  const bindOffsetField = (axis: 'x' | 'y') => (source: HTMLInputElement | null) => { if (source) offsetFieldsRef.current[axis] = { source, lease: offsetFieldLease }; else if (offsetFieldsRef.current[axis]?.lease === offsetFieldLease) offsetFieldsRef.current[axis] = undefined; };
+  const ownsOffsetField = (axis: 'x' | 'y', source: HTMLInputElement) => owner.current.mounted && !pendingRef.current && owner.current.sourceKey === sourceKey && source.isConnected && !source.disabled && !source.readOnly && offsetFieldsRef.current[axis]?.source === source && offsetFieldsRef.current[axis]?.lease === offsetFieldLease;
   useLayoutEffect(() => { owner.current = { mounted: true, sourceKey }; });
   useLayoutEffect(() => () => { owner.current.mounted = false; }, []);
   const changeDraft = (axis: 'x' | 'y', value: string) => {
@@ -4366,11 +4370,11 @@ function TilemapLayerOffsetEditor({
   return <div className="tilemap-layer-offset-editor" aria-busy={pending} onKeyDown={(event) => {
     if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === 'Escape') { if (!draftRef.current || pendingRef.current) return; event.preventDefault(); event.stopPropagation(); reset(); }
-    if (event.key === 'Enter' && event.target instanceof HTMLInputElement) { event.preventDefault(); event.stopPropagation(); void applyDraft(); }
+    if (event.key === 'Enter' && event.target instanceof HTMLInputElement) { if (!ownsOffsetField('x', event.target) && !ownsOffsetField('y', event.target)) return; event.preventDefault(); event.stopPropagation(); void applyDraft(); }
   }}>
     <div className="two-fields">
-      <label className="field"><span>Layer offset X</span><input aria-label="Layer drawing offset X" type="number" step="1" min={-MAX_TILEMAP_LAYER_OFFSET} max={MAX_TILEMAP_LAYER_OFFSET} readOnly={pending} value={draft?.x ?? String(layer.offsetX)} onChange={(event) => changeDraft('x', event.currentTarget.value)} /></label>
-      <label className="field"><span>Layer offset Y</span><input aria-label="Layer drawing offset Y" type="number" step="1" min={-MAX_TILEMAP_LAYER_OFFSET} max={MAX_TILEMAP_LAYER_OFFSET} readOnly={pending} value={draft?.y ?? String(layer.offsetY)} onChange={(event) => changeDraft('y', event.currentTarget.value)} /></label>
+      <label className="field"><span>Layer offset X</span><input aria-label="Layer drawing offset X" type="number" step="1" min={-MAX_TILEMAP_LAYER_OFFSET} max={MAX_TILEMAP_LAYER_OFFSET} readOnly={pending} value={draft?.x ?? String(layer.offsetX)} ref={bindOffsetField('x')} onChange={(event) => { if (ownsOffsetField('x', event.currentTarget)) changeDraft('x', event.currentTarget.value); }} /></label>
+      <label className="field"><span>Layer offset Y</span><input aria-label="Layer drawing offset Y" type="number" step="1" min={-MAX_TILEMAP_LAYER_OFFSET} max={MAX_TILEMAP_LAYER_OFFSET} readOnly={pending} value={draft?.y ?? String(layer.offsetY)} ref={bindOffsetField('y')} onChange={(event) => { if (ownsOffsetField('y', event.currentTarget)) changeDraft('y', event.currentTarget.value); }} /></label>
     </div>
     <div className="tileset-actions"><button type="button" aria-disabled={pending || !draft || stale} onClick={() => void applyDraft()}>Apply layer offset</button><button type="button" aria-disabled={pending || !draft} onClick={reset}>Reset layer offset</button></div>
     {stale && <small role="status">The map changed. Reset to the current layer offsets before editing.</small>}

@@ -22,7 +22,7 @@ function descendants(value: any): React.ReactElement<any>[] { if (Array.isArray(
 const app = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('App.tsx', app, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const declaration = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'TilemapLayerOffsetEditor')!;
-class InputTarget {}
+class InputTarget { isConnected = true; disabled = false; readOnly = false; value = ''; }
 const evaluate = (source: string, context: Record<string, unknown>) => runInNewContext(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, { React, ...React, usePointerState, MAX_TILEMAP_LAYER_OFFSET, HTMLInputElement: InputTarget, ...context });
 const Editor = evaluate(`(${declaration.getText(parsed)})`, {});
 const settle = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
@@ -33,12 +33,16 @@ function fixture() {
   let resolve!: (value: boolean) => void; let reject!: (error: Error) => void;
   const onApply = vi.fn<(x: number, y: number) => Promise<boolean>>(() => new Promise((done, fail) => { resolve = done; reject = fail; }));
   const props = { layer, sourceKey: 'doc/map/layer/revision-0', onApply, onInvalid: vi.fn() };
+  const fieldSources = [new InputTarget(), new InputTarget()];
   const render = () => {
     hooks.cursor = 0; const elements = descendants(Editor(props));
-    return { inputs: elements.filter((entry) => entry.type === 'input').map((entry) => entry.props),
+    const inputs = elements.filter((entry) => entry.type === 'input').map((entry) => entry.props);
+    inputs.forEach((input, index) => { const source = fieldSources[index]; source.value = String(input.value); source.readOnly = Boolean(input.readOnly); input.ref?.(source); });
+    const keyboard = elements[0].props.onKeyDown;
+    return { inputs: inputs.map((input, index) => ({ ...input, onChange: (event: { currentTarget: { value: string } }) => { const source = fieldSources[index]; source.value = event.currentTarget.value; return input.onChange({ ...event, currentTarget: source }); } })),
       apply: elements.find((entry) => entry.type === 'button' && entry.props.children === 'Apply layer offset')!.props,
       reset: elements.find((entry) => entry.type === 'button' && entry.props.children === 'Reset layer offset')?.props,
-      keyboard: elements[0].props.onKeyDown,
+      keyboard: (event: { target: unknown }) => keyboard({ ...event, target: event.target instanceof InputTarget ? fieldSources[0] : event.target }),
       error: elements.find((entry) => entry.props.role === 'alert')?.props.children,
       stale: elements.find((entry) => entry.props.role === 'status')?.props.children,
     };

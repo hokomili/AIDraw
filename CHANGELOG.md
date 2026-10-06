@@ -1,5 +1,7 @@
 # Changelog
 
+Map layer offsets: bind X/Y input refs to their render lease and reject stale, replaced, disconnected, disabled or read-only field events before draft changes and keyboard Apply. Preserve explicit Apply/Reset, raw drafts, validation and pending ownership.
+
 Map setup: check both captured and current disclosure state in the shared geometry preflight, covering dimensions, orientation/storage and custom properties. Preserve pending-work exclusion, compact transactions and submitted-request completion.
 
 Map setup: bind Orientation to the current select and render lease, check current document/map and geometry availability, then read currentTarget. Preserve both options, pending pointer/key handlers and the existing geometry/mode transaction path.

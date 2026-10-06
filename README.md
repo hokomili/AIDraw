@@ -1,5 +1,7 @@
 # AIDraw
 
+Map layer offset drafts now accept changes and Enter from their current connected, writable fields. Retired renders and replaced input sources cannot change the draft or submit through the keyboard route. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-layer-offset-field-source).
+
 Closing Map setup now prevents undispatched geometry, storage-mode and property callbacks from starting work. A request already submitted before closure keeps its existing completion behavior. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-setup-disclosure-admission).
 
 Map orientation changes now require the current owned selector, an expanded Map setup and an available geometry owner. Orthogonal/isometric choices and the existing compact mode transaction, artwork and history behavior remain unchanged. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-orientation-field-source).
