@@ -1,5 +1,7 @@
 # Changelog
 
+Pixel layers: bind Group changes to the current connected selector/render and live document, asset, revisions and selection. Read currentTarget while retaining group choices, compact layer moves and canonical Undo/Redo.
+
 Pixel layers: reject compact metadata callbacks after unmount or active document/asset/kind replacement. Retain same-address confirmed drafts, compact payloads and captured revision checks; structural/object edits keep their existing route.
 
 Map modes: retire orientation/storage callbacks at render replacement or mode-lease release before shared geometry admission. Preserve compact mode DTOs, disclosure/pending checks, current native storage alternatives and already submitted completion.

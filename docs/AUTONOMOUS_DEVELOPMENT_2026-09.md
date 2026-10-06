@@ -5443,6 +5443,34 @@ Selected membership was derived from 554 to 555 before all six documentation pla
 
 The observer does not mount React, the whole PixelLayers/App or native controls. Actual initializer/hook execution uses mock apply; it does not establish physical field/ref/render-lease ownership, engine admission/history, installed/vendor behavior, real project/profile recovery, durable private preferences, IPC, package behavior, assistive input, Computer Use, pre-RC or release acceptance. The separate existing DocumentService/temp-journal and source/core/store cases retain their stated scope. UX-01 remains Working and UX-08 remains Partial. Sole implementation ownership, twelve-hour manager review, immutable P1, the single development slot, protected evidence and existing external-action boundaries remain.
 
+## Layer group choice field source
+
+Checkpoint 410 follows completed 5367504 under the verified October 2 continuation. The pixel-layer Group selector previously routed any captured callback through event.target without checking the current selector registration/render, live selection or source revisions. Current physical-field ownership now precedes the existing compact move route.
+
+### Layer group choice field source behavior
+
+Three App pairs register a Group selector ref/render lease with conditional null release, attach its ref and guard onChange before reading event.currentTarget.value. Ref declarations remain before PixelLayers early returns. The ownership predicate requires a connected, enabled source, current ref/lease, mounted matching lifetime address and matching live document, active asset, asset kind, document/asset revisions and captured selection. Old ref release cannot remove a successor registration.
+
+Retired renders, unregistered/replaced leases, detached or disabled selectors, ended lifetimes, changed owner addresses, empty/changed active documents or assets, changed revisions, changed selection and replaced asset kinds stop before tree planning. Current rerenders, current metadata publication, late old cleanup, same-address owner replacement and geometry pending retain the route. Geometry pending is deliberately not a new exclusion for Group changes. An event with a different target now uses the owned selector's value.
+
+The moveLayer initializer and group option filtering remain byte-exact. Root and eligible Group choices, descendant/self exclusions, labels, compact pixel.layer.move DTOs, captured revisions, planner refusal feedback and canonical history remain under their existing contracts. This field guard does not add ownership to other move entry points.
+
+### Layer group choice field source evidence
+
+One fresh prepared-parent run passes 18 existing cases and supplies qualification without another qualification run. A fresh final run passes the same 18 identities/statuses without skips; documentation one gives 19 final passes. Twelve source/core/store cases retain inverse, object-edit refusal/confirmation, revision, layer order and static control scopes. Six move/DocumentService cases retain large and small sprite/map artwork, Root/Group movement, bounded compact requests, canonical contents and Undo/Redo through test-owned temporary journals. There are zero new repository cases and no preparation or qualification failures.
+
+The newly audited existing move fixture adds ten assertion expressions and two complete case-call ASTs, yielding 111 fixtures and 4,523 assertion ASTs. All prior 110 registered metrics and all current-parent 111 assertion/case ASTs and fixture bytes remain exact. No fixture facade, source-oracle or case correction is needed. Checkpoint 409's declared fixture correction is already part of the exact parent and is not rewritten or counted as a current failure.
+
+There are 138 controlled source observations per version across schema-valid factory sprite, finite and infinite documents, Root/Group destinations and twenty-three conditions. Actual asset/lifetime useRef/useState/layout-effect declarations, selected-layer initializer, selector handler and current ref/binder/ownership declarations execute under controlled React/store. The unchanged moveLayer initializer executes the actual compiled core tree planner before mock apply. The retained schema-valid factory model and eighteen unique core sources bind the observations; every present document satisfies the full persisted schema and remains exact.
+
+Ninety-six outcomes change to refusal before planner/mock apply, six change only to the owned currentTarget destination, and 36 controls remain exact. Calls match the compact move DTO, selected layer, intended parent, label and captured document/asset revisions. Original/current documents, live store, geometry owner, pending state and notifications remain unchanged. The observer records zero document transaction calls or canonical admissions. These source rows are not repository cases or additions to 18; real service/history checks retain their separate existing-test scope.
+
+Selected membership was derived from 555 to 555 before all six documentation plans. Three App pairs, zero fixture pairs, 224 immutable inputs, 118 exact parent snapshots and seven changed paths bind the increment. Typecheck, App/two-fixture lint, 1,389 journal references, 1,182 tracked/zero untracked portability paths and whitespace pass. Zero current originals or failures are claimed. Checkpoint 409's 187 sealed reports, original failed 25/1 parent, explicit retained-case union and fifteen correction originals remain exact; historical evidence is not rerun.
+
+### Layer group choice field source limits
+
+The observer does not mount React, the whole PixelLayers/App or native controls. Actual handlers/ref/hooks/planner execution uses mock apply; it does not establish native select focus/delivery, full engine admission/history, installed/vendor behavior, real project/profile recovery, durable private preferences, IPC, package behavior, assistive input, Computer Use, pre-RC or release acceptance. The separate existing DocumentService/temp-journal and source/core/store cases retain their stated scope. UX-01 remains Working and UX-08 remains Partial. Sole implementation ownership, twelve-hour manager review, immutable P1, the single development slot, protected evidence and existing external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

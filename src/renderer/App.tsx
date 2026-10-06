@@ -4472,6 +4472,16 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
     mapObjectSearch.current = { query: "", at: 0 };
     return () => { mapObjectSearch.current = { query: "", at: 0 }; };
   }, [document.id, asset?.id, selectedLayer?.id]);
+  const layerGroupFieldRef = useRef<{ source: HTMLSelectElement; lease: object } | undefined>(undefined);
+  const layerGroupFieldLease = {};
+  const bindLayerGroupField = (source: HTMLSelectElement | null) => { if (source) layerGroupFieldRef.current = { source, lease: layerGroupFieldLease }; else if (layerGroupFieldRef.current?.lease === layerGroupFieldLease) layerGroupFieldRef.current = undefined; };
+  const ownsLayerGroupField = (source: HTMLSelectElement) => {
+    if (!selectedLayer || !source.isConnected || source.disabled || layerGroupFieldRef.current?.source !== source || layerGroupFieldRef.current?.lease !== layerGroupFieldLease) return false;
+    const owner = mapGeometryOwner.current;
+    if (!owner.mounted || owner.documentId !== document.id || owner.assetId !== asset.id) return false;
+    const state = useEditorStore.getState(), active = state.snapshot?.activeDocument;
+    return state.selectedEntityId === selected && active?.kind === "pixel" && active.id === document.id && active.revision === document.revision && active.activeAssetId === asset.id && active.pixelAssets[asset.id]?.type === asset.type && active.pixelAssets[asset.id]?.revision === asset.revision;
+  };
   const layerFocusProps = useLayerListFocus(JSON.stringify([document.id, asset?.id]), flattenedLayers.map(({ entry }) => entry.id), selected, layerButtons);
   if (!asset) return <div className="empty-panel">No active pixel asset.</div>;
   const navigateLayer = (event: React.KeyboardEvent<HTMLButtonElement>, layerId: string) => {
@@ -4894,9 +4904,11 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
             <span>Group</span>
             <select
               value={selectedLayer.parentId ?? ""}
-              onChange={(event) =>
-                moveLayer(selectedLayer, event.target.value || undefined)
-              }
+              ref={bindLayerGroupField}
+              onChange={(event) => {
+                if (!ownsLayerGroupField(event.currentTarget)) return;
+                return moveLayer(selectedLayer, event.currentTarget.value || undefined);
+              }}
             >
               <option value="">Root</option>
               {layers
