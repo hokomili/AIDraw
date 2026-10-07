@@ -1,5 +1,7 @@
 # Architecture
 
+AnimationTagStrip checks Shift-navigation before resetting search, publishes menuTypeahead state only after key acceptance, and uses its existing isCurrent predicate before root-blur containment and query clearing. Other declarations, effects, ref callbacks, key bindings, Page branch and edit/selection contracts remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-search-ownership).
+
 TileAnimationFrameManager checks drop-event defaultPrevented before eligibility and reorder submission, using its existing endDrag cleanup. Actual parent drag/confirm/source ownership and common frame movement remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drop-cancellation).
 
 TileAnimationFrameManager returns when a start event is already defaultPrevented. The actual parent drag setter, captured animation/commit and normal eligibility/warning behavior remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drag-start-cancellation).

@@ -1,5 +1,7 @@
 # Changelog
 
+Animation tags: preserve the name-search query on ignored keys and Shift-navigation; prevent retired toolbar blur from resetting the current query.
+
 Tile animation: refuse already-canceled drops through the existing cleanup path; retain normal reorder payloads and ownership checks.
 
 Tile animation: respect a canceled drag start before eligibility checks, transfer writes or drag-state changes.
