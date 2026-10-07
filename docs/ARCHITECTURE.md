@@ -1,5 +1,7 @@
 # Architecture
 
+closeCycle checks an optional click event before its existing opening-ownership predicate. The Cancel and ModalShell close bindings remain exact; normal and missing-event calls retain existing close behavior. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-cancel-click-cancellation).
+
 openNewCycle checks an optional click event before allocating a cycle ID and calling the existing openCycle helper. The + Cycle binding, captured index/range/name policy and opening ownership remain unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-new-click-cancellation).
 
 The named-cycle Delete binding checks earlier cancellation before calling its existing guarded deletion helper. Source/revision, pending, request payload and reply/focus-completion rules retain their behavior. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-delete-click-cancellation).

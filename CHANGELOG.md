@@ -1,5 +1,7 @@
 # Changelog
 
+Named color cycles: ignore earlier-canceled Cancel clicks before clearing the opening, raw draft, pending state or error.
+
 Named color cycles: ignore earlier-canceled + Cycle clicks before ID allocation or editor opening.
 
 Named color cycles: ignore earlier-canceled Delete clicks before request admission, focus preparation and pending-state changes.

@@ -5929,7 +5929,8 @@ function PalettePanel({ document }: { document: PixelDocument }) {
     setCyclePending(false);
     setCycleActionError(undefined);
   };
-  const closeCycle = () => {
+  const closeCycle = (event?: React.MouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented) return;
     if (!cycleEditorIsCurrent()) return;
     cycleSourceRef.current = undefined;
     setCycleDraft(undefined);
