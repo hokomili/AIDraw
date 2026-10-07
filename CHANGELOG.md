@@ -1,5 +1,7 @@
 # Changelog
 
+Named color cycles: preserve typeahead queries for Shift+Arrow/Home/End while retaining capital-letter search and existing Tab reset behavior.
+
 Palette cycling: ignore canceled Cycle preview clicks before resetting the interval, palette offset or transport intent.
 
 Illustration playback: ignore canceled Play/Pause clicks before clearing the timer, changing playback intent or publishing preview state.

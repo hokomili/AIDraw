@@ -1,5 +1,7 @@
 # AIDraw
 
+Shift+Arrow/Home/End on named palette cycles preserves an existing name-search prefix without moving focus or consuming the key. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-shift-navigation-query).
+
 Canceled Cycle preview clicks preserve palette transport, offset and timer ownership. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-playback-click-cancellation).
 
 Canceled illustration Play/Pause clicks preserve the current preview, playback phase, intent and timer. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-playback-click-cancellation).

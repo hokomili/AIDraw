@@ -5975,6 +5975,28 @@ Selected membership was derived from 557 to 558 before all six documentation pla
 
 The observer does not mount React or the full Canvas/App, execute the frame-action guard body or Canvas palette scheduler/cleanup/painting, establish native/default activation or full React scheduling, or verify canonical-engine/history, installed/package/vendor clients, Computer Use, assistive behavior, pre-RC or release readiness. Existing fake-clock tests retain controlled callback/partial-document boundaries. UX-01 remains Working and UX-08 remains Partial. October 2 continuation, sole developer ownership, twelve-hour manager oversight, immutable P1, one reusable development slot and protected evidence/external-action boundaries remain.
 
+## Palette cycle Shift navigation query
+
+Checkpoint 432 follows completed 5dfc944 under the verified October 2 continuation. A read-only projection with the actual navigation helper confirmed that Shift+ArrowDown cleared an existing cycle-name prefix while neither consuming the event nor moving focus.
+
+### Palette cycle Shift navigation query behavior
+
+One source pair refuses Shift+ArrowUp/ArrowDown/Home/End before the existing named-cycle owner checks and query reset. These unconsumed navigation keys preserve the current search prefix. Capital-letter and other shifted printable-name searches retain their original behavior, as do ordinary navigation, Tab and other unsupported-key resets, earlier cancellation, source/revision/disclosure predicates and pending draft policy. All other App bytes, bindings, owner effects and canonical contracts remain exact.
+
+### Palette cycle Shift navigation query evidence
+
+The original keyboard and name-search fixtures were selected before a fresh parent run. Fresh parent 120 supplies qualification once without another parent or qualification run; fresh final passes the same 71 keyboard and 49 name-search case/status identities. Documentation one gives 121 final passes. Their 55/58 registered matcher ASTs and 15/15 complete case calls are newly registered as existing evidence. Actual describe-local data, it.each arguments and Object.entries iteration bindings supply expanded counts without executing imports, helpers or test callbacks during measurement. All 127 original fixture bytes, 5,624 registered matcher ASTs and complete case-call ASTs remain exact; no new cases, fixtures, facades, assertions, skips or oracle changes are added.
+
+There are 576 controlled query/focus/scroll/consumption observations per version across three full-schema sprites with one, five and 65 named cycles. Actual factory/schema modules retain an 18-input core closure; the actual popover-navigation module adds one renderer helper, giving 19 unique inputs. The actual named-cycle keyboard handler and button binding, keyboard owner/list/search refs, and committed-keyboard-owner layout setup/cleanup execute under dependency-aware controlled hooks and store/DOM DTOs. Actual menuFocusIndex and menuTypeahead execute. Full PalettePanel mounting-effect behavior remains outside this projection.
+
+Rows cross four navigation keys, a/A/z and Tab, Shift state, current/revised/unmounted source conditions, empty/existing prefixes and earlier cancellation. Twelve changed recorded queries retain an eligible shifted-navigation prefix; 564 exact controls retain recorded query, focus, scroll and event-consumption outcomes. All 288 unshifted rows, 288 canceled rows and 384 revised/unmounted rows remain exact; those sets overlap. Capital-letter search and Tab reset controls remain exact. Actual owner cleanup can clear the query during setup; setup state is distinct from event mutations. Query object identity and predicate/helper/ref read counts are not asserted. All input documents remain full-schema valid and byte-exact, with zero document transactions or canonical admissions. Controlled node callbacks do not establish actual native focus or scroll delivery.
+
+Selected membership was derived from 558 to 558 before all six documentation plans. One runtime pair, zero fixture pairs, 248 immutable inputs, 134 exact parent snapshots and seven changed paths bind the increment. Types, scoped lint, 1,477 journal references, 1,182 tracked/zero untracked portability paths and whitespace pass. There are zero preparation/qualification failures and zero preserved correction copies. Checkpoint 431's 191 sealed reports, including its documentation-author/preserver failures and 12 preserved originals, remain exact; all older evidence is preserved. The passing parent and source checks are not repeated for bookkeeping.
+
+### Palette cycle Shift navigation query limits
+
+The observer does not mount React or the full PalettePanel/App, execute the full panel mounting effect, establish native keyboard/focus/scroll delivery or full React scheduling, or verify canonical-engine/history, installed/package/vendor clients, Computer Use, assistive behavior, pre-RC or release readiness. Original keyboard/typeahead fixtures retain controlled DTO/callback boundaries. UX-01 remains Working and UX-08 remains Partial. October 2 continuation, sole developer ownership, twelve-hour manager oversight, immutable P1, one reusable development slot and protected evidence/external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

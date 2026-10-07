@@ -5897,6 +5897,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
   const [cyclePending, setCyclePending] = useState(false);
   const [cycleActionError, setCycleActionError] = useState<string>();
   const navigatePaletteCycle = (event: React.KeyboardEvent<HTMLButtonElement>, cycleId: string) => {
+    if (event.shiftKey && ["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
     const owner = paletteCycleKeyboardOwnerRef.current, source = event.currentTarget, list = paletteCycleListRef.current, dom = source.ownerDocument;
     const state = useEditorStore.getState(), live = state.snapshot?.activeDocument;
     if (owner?.document !== document || !owner.expanded || !paletteMountedRef.current || paletteSelectionScopeRef.current.signal.aborted
