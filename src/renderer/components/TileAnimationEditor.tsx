@@ -248,6 +248,7 @@ export function TileAnimationFrameManager({
     onDropFrameIndexChange(undefined);
   };
   const startDrag = (event: DragEvent<HTMLElement>, index: number) => {
+    if (event.defaultPrevented) return;
     if (!isCurrent() || pending || !canNavigate() || !fieldsAreClear()) { event.preventDefault(); return; }
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('text/plain', String(index));

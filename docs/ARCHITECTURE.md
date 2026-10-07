@@ -1,5 +1,7 @@
 # Architecture
 
+TileAnimationFrameManager returns when a start event is already defaultPrevented. The actual parent drag setter, captured animation/commit and normal eligibility/warning behavior remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drag-start-cancellation).
+
 Frame-card dragleave checks current manager ownership and known related Node containment before requesting expected-index cleanup. The existing parent functional setter and source checks remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-leave-containment).
 
 TileAnimationFrameManager sends its expected card index on leave. The parent hover callback applies a functional setter that checks the latest mounted/source owner and, for conditional cleanup, the current source and hovered index. Unqualified hover/clear and canonical animation routes retain their behavior. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-hover-cleanup-ownership).
