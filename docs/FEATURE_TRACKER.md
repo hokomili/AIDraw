@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Canceled palette export clicks preserve file-action ownership. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-export-click-cancellation).
+
 Canceled palette swatch clicks preserve selection ownership. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-swatch-click-cancellation).
 
 Canceled palette Import clicks preserve callback ownership and current pending-lane availability. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-import-control-click-cancellation).

@@ -1,5 +1,7 @@
 # Changelog
 
+Palette JSON/GPL exports: refuse earlier-canceled clicks before the existing export delegates.
+
 Palette swatches: refuse earlier-canceled clicks before the existing registered-source selection route.
 
 Palette Import: refuse earlier-canceled clicks before the existing import callback route.

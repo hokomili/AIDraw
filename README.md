@@ -1,5 +1,7 @@
 # AIDraw
 
+Palette JSON/GPL exports ignore earlier-canceled clicks while retaining parent file-action ownership and completion behavior. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-export-click-cancellation).
+
 Palette swatches ignore earlier-canceled clicks while retaining current slot identity, color and callback routing. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-swatch-click-cancellation).
 
 Palette Import ignores earlier-canceled clicks while retaining committed callback routing and both pending-lane guards. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-import-control-click-cancellation).
