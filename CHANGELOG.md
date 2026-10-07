@@ -1,5 +1,7 @@
 # Changelog
 
+Named color cycles: ignore earlier-canceled + Cycle clicks before ID allocation or editor opening.
+
 Named color cycles: ignore earlier-canceled Delete clicks before request admission, focus preparation and pending-state changes.
 
 Tests: update the retained named-cycle disclosure expectation to require the complete edit-click cancellation guard.

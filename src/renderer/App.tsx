@@ -6080,7 +6080,8 @@ function PalettePanel({ document }: { document: PixelDocument }) {
       }
     }
   };
-  const openNewCycle = () => {
+  const openNewCycle = (event?: React.MouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented) return;
     const fromIndex = Math.max(1, Math.min(index || 1, Math.max(1, document.palette.length - 2)));
     openCycle({ id: createId("cycle"), name: "Cycle " + (document.paletteCycles.length + 1), fromIndex, toIndex: Math.min(document.palette.length - 1, fromIndex + 1), direction: "forward", stepMs: 180 });
   };
