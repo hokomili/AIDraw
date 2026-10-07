@@ -3199,8 +3199,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     setFrameId(nextFrameId);
   };
 
-  const togglePingPongPlayback = () => {
-    if (!frameActions.isCurrent()) return;
+  const togglePingPongPlayback = (event?: ReactMouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented || !frameActions.isCurrent()) return;
     const wasPlaying = readPlaying();
     if (wasPlaying === undefined) return;
     frameActions.supersede();
@@ -3209,8 +3209,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (wasPlaying) setPlaying(true);
   };
 
-  const toggleFramePlayback = () => {
-    if (!frameActions.isCurrent()) return;
+  const toggleFramePlayback = (event?: ReactMouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented || !frameActions.isCurrent()) return;
     const currentPlaying = readPlaying();
     if (currentPlaying === undefined) return;
     frameActions.supersede(); void cancelGesture();

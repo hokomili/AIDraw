@@ -1,5 +1,7 @@
 # Architecture
 
+PixelCanvas Play/Pause and ping-pong handlers check event.defaultPrevented before the existing frame-action and timeline-reader guards. Optional events preserve no-argument controls; all other root bytes remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-playback-click-cancellation).
+
 TileAnimationPreview.togglePlayback checks event.defaultPrevented before its existing mounted/frame-count guard. The optional event retains no-argument controls; all other root bytes remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-preview-click-cancellation).
 
 SpriteFrameStrip frame click/double-click and Add frame check event defaultPrevented before their existing current/frame-button/pending predicates. Other declarations/effects, refs, keyboard/blur/page/jump and canonical contracts remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-pointer-cancellation).

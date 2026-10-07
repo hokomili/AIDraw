@@ -1,5 +1,7 @@
 # AIDraw
 
+Canceled sprite Play/Pause and ping-pong clicks preserve transport intent and existing timer ownership. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-playback-click-cancellation).
+
 Canceled tile-animation preview clicks preserve the existing playback transport and pending timer. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-preview-click-cancellation).
 
 Canceled sprite-frame selection, double-click editing and Add frame preserve existing intent and pending focus. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-pointer-cancellation).
