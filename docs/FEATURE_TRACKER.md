@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Tile animation leave cleanup preserves a newer hover target and queued setters check source ownership. Current hover, cleanup, pending and retired-source controls remain. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-hover-cleanup-ownership).
+
 A retired sprite toolbar blur preserves later search state; current inside/outside blur behavior remains. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-blur-current-owner).
 
 Sprite frame search keeps its current prefix for handed-off Shift-navigation and unhandled keys. Accepted arrow/Home/End/F2, name matches/misses and Page controls retain behavior. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-key-query-ownership).

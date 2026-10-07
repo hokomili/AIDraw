@@ -1,5 +1,7 @@
 # Changelog
 
+Tile animation: clear hover only for the card that still owns it, and reject queued hover updates after editor retirement or a source change.
+
 Sprite animation: require the current mounted sprite before toolbar blur resets frame-name search.
 
 Sprite animation: preserve the frame-name search prefix when Shift-navigation or an unhandled key is passed through; retain accepted key behavior.

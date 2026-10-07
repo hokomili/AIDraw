@@ -1,5 +1,7 @@
 # AIDraw
 
+Tile animation drag highlights keep the latest hovered frame when an older card sends leave cleanup. Pending hover setters also check the current editor before changing state. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-hover-cleanup-ownership).
+
 Changing sprites no longer lets a retired frame toolbar blur erase a later frame-name search. Normal search resets when focus leaves the current toolbar remain. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-blur-current-owner).
 
 Sprite frame name search now retains its prefix when Shift-navigation or an unhandled key is passed through. Accepted frame navigation, editing, paging and name-search misses retain their behavior. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-key-query-ownership).

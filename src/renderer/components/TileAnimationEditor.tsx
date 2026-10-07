@@ -127,7 +127,7 @@ interface TileAnimationFrameManagerProps {
   canNavigate?: () => boolean;
   onDropFrame: (index: number) => void;
   onDraggedFrameIndexChange: (index: number | undefined) => void;
-  onDropFrameIndexChange: (index: number | undefined) => void;
+  onDropFrameIndexChange: (index: number | undefined, expectedIndex?: number) => void;
   onChange: TileAnimationEditorProps['onChange'];
 }
 
@@ -311,7 +311,7 @@ export function TileAnimationFrameManager({
               event.dataTransfer.dropEffect = 'move';
               onDropFrameIndexChange(frameIndex);
             }}
-            onDragLeave={() => { if (isCurrent()) onDropFrameIndexChange(dropFrameIndex === frameIndex ? undefined : dropFrameIndex); }}
+            onDragLeave={() => { if (isCurrent()) onDropFrameIndexChange(undefined, frameIndex); }}
             onDrop={(event) => dropFrame(event, frameIndex)}
             data-frame-index={frameIndex}
             onKeyDown={(event) => navigateFrame(event, pageIndex)}
@@ -406,7 +406,15 @@ export function TileAnimationEditor({ document, tileset, tile, tileCount, availa
       canNavigate={() => sourceIsCurrent() && !pendingRef.current && !externalPendingRef.current && !ownerRef.current.drag}
       onDropFrame={dropFrame}
       onDraggedFrameIndexChange={setDraggedFrameIndex}
-      onDropFrameIndexChange={(index) => { const owner = ownerRef.current; if (owner.mounted && owner.sourceKey === sourceKey) setDropTarget(currentDrag() && index !== undefined ? { sourceKey, index } : undefined); }}
+      onDropFrameIndexChange={(index, expectedIndex) => {
+        const owner = ownerRef.current;
+        if (!owner.mounted || owner.sourceKey !== sourceKey) return;
+        setDropTarget((current) => {
+          const live = ownerRef.current;
+          if (!live.mounted || live.sourceKey !== sourceKey || (expectedIndex !== undefined && (current?.sourceKey !== sourceKey || current?.index !== expectedIndex))) return current;
+          return currentDrag() && index !== undefined ? { sourceKey, index } : undefined;
+        });
+      }}
       pending={pending || externalPending}
       error={failure?.sourceKey === sourceKey ? failure.message : undefined}
       onChange={(animation, label) => confirm(animation, label)}
