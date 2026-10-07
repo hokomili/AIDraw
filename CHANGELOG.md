@@ -1,5 +1,7 @@
 # Changelog
 
+Named color cycles: refuse already-canceled form submissions before preventDefault and the save callback handoff.
+
 Named color cycles: ignore earlier-canceled Cancel clicks before clearing the opening, raw draft, pending state or error.
 
 Named color cycles: ignore earlier-canceled + Cycle clicks before ID allocation or editor opening.

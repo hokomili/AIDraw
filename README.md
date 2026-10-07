@@ -1,5 +1,7 @@
 # AIDraw
 
+An earlier-canceled cycle form submission stops before the save callback handoff. Normal submission and existing validation remain unchanged. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-submit-cancellation).
+
 An earlier-canceled cycle Cancel click preserves its draft and opening. Normal Cancel and direct close routes retain existing behavior. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-cancel-click-cancellation).
 
 Canceled + Cycle clicks preserve the current draft and avoid unused cycle IDs. Normal clicks retain the existing cycle range and name policy. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-new-click-cancellation).
