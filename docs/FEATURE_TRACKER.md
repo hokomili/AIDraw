@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Palette cycling respects earlier click ownership while retaining normal transport behavior and existing retired-visit refusals. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-playback-click-cancellation).
+
 Illustration playback cancellation respects earlier input ownership while retaining the existing normal transport behavior. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-playback-click-cancellation).
 
 Sprite playback cancellation respects earlier input ownership while preserving existing normal transport controls. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-playback-click-cancellation).

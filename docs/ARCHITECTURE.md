@@ -1,5 +1,7 @@
 # Architecture
 
+PixelCanvas Cycle preview refuses event.defaultPrevented before calling the existing updatePalettePlayback visit guard. Optional events retain no-argument controls and synchronous pointer-state ref updates for repeated toggles. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-playback-click-cancellation).
+
 IllustrationAnimationPanel checks event.defaultPrevented before its existing source/keyframe predicates. Optional events preserve no-argument controls; normal transport and captured numeric-draft policy remain unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-playback-click-cancellation).
 
 PixelCanvas Play/Pause and ping-pong handlers check event.defaultPrevented before the existing frame-action and timeline-reader guards. Optional events preserve no-argument controls; all other root bytes remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-playback-click-cancellation).

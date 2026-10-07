@@ -1,5 +1,7 @@
 # Changelog
 
+Palette cycling: ignore canceled Cycle preview clicks before resetting the interval, palette offset or transport intent.
+
 Illustration playback: ignore canceled Play/Pause clicks before clearing the timer, changing playback intent or publishing preview state.
 
 Sprite playback: ignore canceled Play/Pause and ping-pong clicks before superseding frame actions, handing off gesture cancellation or updating local transport.

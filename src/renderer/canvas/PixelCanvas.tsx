@@ -3164,7 +3164,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     setPaletteTransport({ playing });
     return true;
   };
-  const togglePaletteCycling = () => { updatePalettePlayback(!paletteTransportRef.current.playing); };
+  const togglePaletteCycling = (event?: ReactMouseEvent<HTMLButtonElement>) => { if (event?.defaultPrevented) return; updatePalettePlayback(!paletteTransportRef.current.playing); };
   const selectPaletteCycle = (id: string) => {
     if (updatePalettePlayback(paletteTransportRef.current.playing)) setActivePaletteCycleId(id);
   };
