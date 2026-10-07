@@ -174,12 +174,12 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
         onFocus={(event) => { if (isFrameButton(id, event?.currentTarget)) focusedButton.current = event.currentTarget; }}
         onBlur={(event) => { if (event.currentTarget.isConnected) { if (focusedButton.current === event.currentTarget) focusedButton.current = null; if (pendingFocus.current?.source === event.currentTarget) pendingFocus.current = undefined; } }}
         onKeyDown={(event) => navigate(event, id)}
-        onClick={(event) => { if (isFrameButton(id, event?.currentTarget)) select(id); }}
-        onDoubleClick={(event) => { if (isFrameButton(id, event?.currentTarget)) edit(id); }}
+        onClick={(event) => { if (!event?.defaultPrevented && isFrameButton(id, event?.currentTarget)) select(id); }}
+        onDoubleClick={(event) => { if (!event?.defaultPrevented && isFrameButton(id, event?.currentTarget)) edit(id); }}
         title={`${label}. ${summary} Double-click or press F2 to edit name and duration.`}
       ><SpriteFrameThumbnail sprite={sprite} frameId={id} palette={palette} /><AnimationFrameTagMembership membership={membership} /><small>{index + 1}</small><em>{sprite.frames[id]?.durationMs ?? 100}ms</em></button>;
     })}
-    <button key={JSON.stringify(['add'])} ref={addButtonRef} type="button" aria-label="Add frame" aria-disabled={editPending || undefined} aria-busy={editPending || undefined} className="add-frame" title={editPending ? 'Waiting for frame edit' : 'Add frame after active (Alt: linked cel)'} onClick={(event) => { if (isCurrent() && !editPending) { pendingFocus.current = undefined; onAdd(event.altKey, event.currentTarget); } }}>+</button>
+    <button key={JSON.stringify(['add'])} ref={addButtonRef} type="button" aria-label="Add frame" aria-disabled={editPending || undefined} aria-busy={editPending || undefined} className="add-frame" title={editPending ? 'Waiting for frame edit' : 'Add frame after active (Alt: linked cel)'} onClick={(event) => { if (!event?.defaultPrevented && isCurrent() && !editPending) { pendingFocus.current = undefined; onAdd(event.altKey, event.currentTarget); } }}>+</button>
     </div>
     {frameJump && <EntryDialog key={frameJump.sequence} title="Go to frame" description={`Choose a frame from 1 through ${frameJump.frameIds.length}. Go pauses preview.`} label="Frame number" initialValue={frameJump.initialValue} submitLabel="Go" validate={(value) => validateFrameJump(frameJump, value)} returnFocusRef={jumpButton} onClose={() => closeFrameJump(frameJump)} onSubmit={(value) => {
       if (!isCurrent() || currentJumpLease.current !== jumpLease || validateFrameJump(frameJump, value)) return;

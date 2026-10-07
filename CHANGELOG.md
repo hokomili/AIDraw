@@ -1,5 +1,7 @@
 # Changelog
 
+Sprite frames: ignore already-canceled selection, double-click and Add events before invoking the existing callbacks or clearing local query/pending focus.
+
 Animation tags: ignore already-canceled click and double-click events before selection, editing, search reset or pending-focus clearing.
 
 Animation tags: preserve the name-search query on ignored keys and Shift-navigation; prevent retired toolbar blur from resetting the current query.
