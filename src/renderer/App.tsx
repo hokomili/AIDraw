@@ -1478,7 +1478,7 @@ function DocumentTabs() {
           />
         )}
         {batchExporting && <BatchExportDialog documentCount={documents.length} onClose={() => setBatchExporting(false)} />}
-        {batchReport && !creating && !batchExporting && <BatchResultDialog title={batchReport.title} result={batchReport.result} onClose={() => setBatchReport(undefined)} />}
+        {batchReport && !creating && !batchExporting && <BatchResultDialog title={batchReport.title} result={batchReport.result} onClose={() => setBatchReport((current) => current === batchReport ? undefined : current)} />}
       </div>
     </div>
   );
