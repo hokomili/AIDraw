@@ -1,5 +1,7 @@
 # AIDraw
 
+Canceled tile-frame drops use existing drag cleanup and do not submit a reorder. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drop-cancellation).
+
 Canceled tile-frame drag starts preserve existing drag ownership, warning state and transfer data. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drag-start-cancellation).
 
 Tile animation frame cards keep their drag highlight when the pointer moves between contained controls with a known Node target. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-leave-containment).

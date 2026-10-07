@@ -1,5 +1,7 @@
 # Changelog
 
+Tile animation: refuse already-canceled drops through the existing cleanup path; retain normal reorder payloads and ownership checks.
+
 Tile animation: respect a canceled drag start before eligibility checks, transfer writes or drag-state changes.
 
 Tile animation: preserve hover during known internal card movement; retain expected-card cleanup when the drag leaves the card.

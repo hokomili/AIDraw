@@ -1,5 +1,7 @@
 # Architecture
 
+TileAnimationFrameManager checks drop-event defaultPrevented before eligibility and reorder submission, using its existing endDrag cleanup. Actual parent drag/confirm/source ownership and common frame movement remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drop-cancellation).
+
 TileAnimationFrameManager returns when a start event is already defaultPrevented. The actual parent drag setter, captured animation/commit and normal eligibility/warning behavior remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drag-start-cancellation).
 
 Frame-card dragleave checks current manager ownership and known related Node containment before requesting expected-index cleanup. The existing parent functional setter and source checks remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-leave-containment).
