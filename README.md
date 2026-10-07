@@ -1,5 +1,7 @@
 # AIDraw
 
+Batch Export in All Documents preserves earlier click cancellation before focus, menu closure or dialog opening. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-menu-click-cancellation).
+
 Save All and Close All preserve earlier click cancellation before handing off to the file command. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-file-menu-click-cancellation).
 
 An older Save All or Close All report cannot dismiss a replacement report. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-file-report-close-owner).

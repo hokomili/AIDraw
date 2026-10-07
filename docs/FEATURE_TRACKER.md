@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+All Documents Batch export preserves earlier click ownership before focus/menu/dialog callbacks. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-menu-click-cancellation).
+
 All Documents Save all/Close all preserve earlier click ownership. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-file-menu-click-cancellation).
 
 Batch file report dismissal preserves replacement ownership and same-report callbacks. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-file-report-close-owner).

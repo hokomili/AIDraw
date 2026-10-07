@@ -1,5 +1,7 @@
 # Changelog
 
+All Documents: Batch export respects an already-canceled click before closing the menu or opening its dialog.
+
 All Documents: Save all and Close all respect an already-canceled click while retaining existing command serialization.
 
 Batch file reports: bind dismissal to the captured report object so an older Done callback preserves a replacement.

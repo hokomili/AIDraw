@@ -1,5 +1,7 @@
 # Architecture
 
+The Batch export menu binding checks event?.defaultPrevented before the unchanged closeAllTabs(true) and setBatchExporting(true) calls. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-menu-click-cancellation).
+
 All Documents Save/Close click bindings check event?.defaultPrevented before runBatchFileAction. Current pending/mounted and reply ownership remain in the unchanged command body. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-file-menu-click-cancellation).
 
 DocumentTabs clears a batch report with a pure functional state updater only when current === batchReport from the captured render. Different reports retire old callbacks, including equal-content replacements; the same report address retains its route. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-file-report-close-owner).
