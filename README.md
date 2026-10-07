@@ -1,5 +1,7 @@
 # AIDraw
 
+Canceled tile-animation preview clicks preserve the existing playback transport and pending timer. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-preview-click-cancellation).
+
 Canceled sprite-frame selection, double-click editing and Add frame preserve existing intent and pending focus. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-pointer-cancellation).
 
 Canceled animation-tag clicks and double-clicks preserve search and pending focus without selecting or opening editing. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-pointer-cancellation).

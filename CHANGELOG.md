@@ -1,5 +1,7 @@
 # Changelog
 
+Tile animation preview: ignore already-canceled Play/Pause clicks before changing transport, clearing a timer or freezing the displayed frame.
+
 Sprite frames: ignore already-canceled selection, double-click and Add events before invoking the existing callbacks or clearing local query/pending focus.
 
 Animation tags: ignore already-canceled click and double-click events before selection, editing, search reset or pending-focus clearing.

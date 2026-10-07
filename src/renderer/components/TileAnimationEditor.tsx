@@ -90,8 +90,8 @@ function TileAnimationPreview({ document, tileset, tile }: Pick<TileAnimationEdi
     return () => { active = false; if (timerRef.current === timeout) stopTimer(); };
   }, [activeIndex, frame.durationMs, transport, tile.animation.length, stopTimer]);
 
-  const togglePlayback = () => {
-    if (!mounted.current || frameCount.current < 2) return;
+  const togglePlayback = (event?: MouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented || !mounted.current || frameCount.current < 2) return;
     setTransportUsed(true);
     stopTimer();
     // Pause freezes what the user saw, including over a queued timer update.
