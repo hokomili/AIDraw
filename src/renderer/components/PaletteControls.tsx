@@ -269,7 +269,7 @@ export function PaletteControls({
             index={entryIndex}
             selected={entryIndex === selectedIndex}
             tabIndex={entryIndex === selectedIndex ? 0 : -1}
-            onSelect={(event) => choosePaletteColor(event.currentTarget, entryIndex, entry.id)}
+            onSelect={(event) => { if (!event.defaultPrevented) choosePaletteColor(event.currentTarget, entryIndex, entry.id); }}
             onKeyDown={(event) => onPaletteKeyDown(event, entryIndex)}
           />
         ))}

@@ -1,5 +1,7 @@
 # AIDraw
 
+Palette swatches ignore earlier-canceled clicks while retaining current slot identity, color and callback routing. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-swatch-click-cancellation).
+
 Palette Import ignores earlier-canceled clicks while retaining committed callback routing and both pending-lane guards. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-import-control-click-cancellation).
 
 Palette Delete and Replace & delete ignore earlier-canceled clicks while retaining their distinct committed availability rules. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-delete-actions-click-cancellation).

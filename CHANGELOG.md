@@ -1,5 +1,7 @@
 # Changelog
 
+Palette swatches: refuse earlier-canceled clicks before the existing registered-source selection route.
+
 Palette Import: refuse earlier-canceled clicks before the existing import callback route.
 
 Palette deletion: refuse earlier-canceled unused-delete and replacement-delete clicks before their existing callback routes.
