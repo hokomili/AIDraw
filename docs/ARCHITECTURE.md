@@ -1,5 +1,7 @@
 # Architecture
 
+AnimationTagStrip click and double-click check event defaultPrevented before the existing current/tag-button predicates. The latest selected-tag toggle, edit route and other declarations/effects/ref/key/blur/page bindings remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-pointer-cancellation).
+
 AnimationTagStrip checks Shift-navigation before resetting search, publishes menuTypeahead state only after key acceptance, and uses its existing isCurrent predicate before root-blur containment and query clearing. Other declarations, effects, ref callbacks, key bindings, Page branch and edit/selection contracts remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-search-ownership).
 
 TileAnimationFrameManager checks drop-event defaultPrevented before eligibility and reorder submission, using its existing endDrag cleanup. Actual parent drag/confirm/source ownership and common frame movement remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drop-cancellation).

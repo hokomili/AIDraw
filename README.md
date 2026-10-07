@@ -1,5 +1,7 @@
 # AIDraw
 
+Canceled animation-tag clicks and double-clicks preserve search and pending focus without selecting or opening editing. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-pointer-cancellation).
+
 Animation-tag name search survives ignored keys, Shift-navigation and retired toolbar blur. Current navigation, editing and page behavior retain their existing routes. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-search-ownership).
 
 Canceled tile-frame drops use existing drag cleanup and do not submit a reorder. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drop-cancellation).

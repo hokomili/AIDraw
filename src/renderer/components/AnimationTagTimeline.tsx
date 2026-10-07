@@ -154,8 +154,8 @@ export function AnimationTagStrip({
         onFocus={(event) => { if (isTagButton(span.tag.id, event?.currentTarget)) { focusedButton.current = event.currentTarget; setRovingTagId(span.tag.id); } }}
         onBlur={(event) => { if (event.currentTarget.isConnected) { if (focusedButton.current === event.currentTarget) focusedButton.current = null; if (pendingFocus.current?.source === event.currentTarget) pendingFocus.current = undefined; } }}
         onKeyDown={(event) => handleKeyDown(event, span.tag.id)}
-        onClick={(event) => { if (isTagButton(span.tag.id, event?.currentTarget)) { search.current = { query: '', at: 0 }; pendingFocus.current = undefined; onSelect(currentSelectedTagId.current === span.tag.id ? undefined : span.tag.id); } }}
-        onDoubleClick={(event) => { if (isTagButton(span.tag.id, event?.currentTarget)) edit(span.tag.id); }}
+        onClick={(event) => { if (!event?.defaultPrevented && isTagButton(span.tag.id, event?.currentTarget)) { search.current = { query: '', at: 0 }; pendingFocus.current = undefined; onSelect(currentSelectedTagId.current === span.tag.id ? undefined : span.tag.id); } }}
+        onDoubleClick={(event) => { if (!event?.defaultPrevented && isTagButton(span.tag.id, event?.currentTarget)) edit(span.tag.id); }}
         title={`Select ${accessibleName}. Double-click or press F2 to edit this exact tag.`}
       >
         <span className="timeline-tag-name">{span.tag.name}</span>

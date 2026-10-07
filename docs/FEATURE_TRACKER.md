@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Animation-tag pointer cancellation preserves existing edit intent while current uncanceled selection/editing and source refusal remain. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-pointer-cancellation).
+
 Animation-tag search retains its query when the toolbar ignores input or an obsolete root blurs. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#animation-tag-search-ownership).
 
 Canceled tile-frame drops preserve edit intent by refusing reorder submission while retaining cleanup ownership. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-drop-cancellation).
