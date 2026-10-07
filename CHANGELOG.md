@@ -1,5 +1,7 @@
 # Changelog
 
+Tests: align the retained CheckpointPanel assertion with its exact document-scoped checkpoints key.
+
 Palette JSON/GPL exports: refuse earlier-canceled clicks before the existing export delegates.
 
 Palette swatches: refuse earlier-canceled clicks before the existing registered-source selection route.

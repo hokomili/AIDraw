@@ -1,5 +1,7 @@
 # Architecture
 
+The CheckpointPanel assertion requires the current document ID and checkpoints namespace in its key. Editor runtime remains at checkpoint 445. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#checkpoint-panel-key-assertion).
+
 The two export click bindings check optional mouse-event cancellation before their existing callbacks. The unchanged PalettePanel delegates route fixed JSON/GPL formats; parent file-pending ownership, read-only export during mutation, same-id revision policy and asynchronous completion handling retain their behavior. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-export-click-cancellation).
 
 The swatch onSelect binding checks mouse-event cancellation before choosePaletteColor. PaletteSwatch still delegates onClick to onSelect; current connected grid/slot/id ownership, same-id color/name/callback refresh and read-only pending/modifier selection retain their existing policy. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-swatch-click-cancellation).

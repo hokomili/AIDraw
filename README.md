@@ -1,5 +1,7 @@
 # AIDraw
 
+CheckpointPanel verification requires its exact document-scoped checkpoints key. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#checkpoint-panel-key-assertion).
+
 Palette JSON/GPL exports ignore earlier-canceled clicks while retaining parent file-action ownership and completion behavior. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-export-click-cancellation).
 
 Palette swatches ignore earlier-canceled clicks while retaining current slot identity, color and callback routing. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-swatch-click-cancellation).

@@ -94,7 +94,7 @@ describe('checkpoint document and request ownership', () => {
   });
   it('gives each document its own panel while engine/client setup remains in the outer Activity panel', () => {
     const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
-    expect(source.includes('<CheckpointPanel key={document.id} document={document}')).toBe(true);
+    expect(source.includes('<CheckpointPanel key={`${document.id}:checkpoints`} document={document}')).toBe(true);
     expect(source.includes('actionError={actions.error} onClose={() => actions.close(comparison)}')).toBe(true);
     expect(source.includes('const [checkpointComparison, setCheckpointComparison]')).toBe(false);
     expect(source.includes('const controls = useEngineControls();')).toBe(true);
