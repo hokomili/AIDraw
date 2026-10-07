@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Canceled palette Previous/Next clicks preserve callback ownership. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-navigation-click-cancellation).
+
 Canceled cycle submissions do not hand off to the save callback. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-submit-cancellation).
 
 Canceled cycle Cancel clicks preserve the current opening and raw draft. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-cancel-click-cancellation).

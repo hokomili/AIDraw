@@ -1,5 +1,7 @@
 # Changelog
 
+Palette navigation: refuse earlier-canceled Previous/Next clicks before their existing navigate callback route.
+
 Named color cycles: refuse already-canceled form submissions before preventDefault and the save callback handoff.
 
 Named color cycles: ignore earlier-canceled Cancel clicks before clearing the opening, raw draft, pending state or error.
