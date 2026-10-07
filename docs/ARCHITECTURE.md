@@ -1,5 +1,7 @@
 # Architecture
 
+The DocumentTabs New Document binding checks event?.defaultPrevented before the existing current-target focus and setCreating("illustration") calls. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-open-click-cancellation).
+
 The Batch export menu binding checks event?.defaultPrevented before the unchanged closeAllTabs(true) and setBatchExporting(true) calls. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-menu-click-cancellation).
 
 All Documents Save/Close click bindings check event?.defaultPrevented before runBatchFileAction. Current pending/mounted and reply ownership remain in the unchanged command body. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-file-menu-click-cancellation).

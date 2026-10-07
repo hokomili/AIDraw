@@ -1,5 +1,7 @@
 # Changelog
 
+New Document respects an already-canceled click before focusing its button or opening creation.
+
 All Documents: Batch export respects an already-canceled click before closing the menu or opening its dialog.
 
 All Documents: Save all and Close all respect an already-canceled click while retaining existing command serialization.

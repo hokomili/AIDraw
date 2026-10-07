@@ -1465,6 +1465,7 @@ function DocumentTabs() {
           className="icon-button new-tab"
           title="New document"
           onClick={(event) => {
+            if (event?.defaultPrevented) return;
             event.currentTarget.focus({ preventScroll: true });
             setCreating("illustration");
           }}

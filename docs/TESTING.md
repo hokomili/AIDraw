@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+New Document opening passes 60 source records: 15 canceled outcomes change and 45 controls remain exact, including expected missing-event errors. Fresh parent 116 qualifies once; fresh final 116 plus documentation one gives 117 final passes. Two postqualification receipt preparation failures and 79 preserved original copies are recorded; source qualification failures remain zero. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-open-click-cancellation).
+
 Batch Export opening passes 96 source records: 24 canceled callback/write outcomes change and 72 controls remain exact. Exact-parent source union 45+8 qualifies once; fresh final 53 and documentation one give 54 final passes. One post-qualification receipt preparation failure retains 54 originals; source qualification failures are zero; prior literal correction/failure remain preserved. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-menu-click-cancellation).
 
 Batch file menu cancellation records 480 source rows, 120 canceled handoff changes and 360 exact controls. Final source union 45 retained plus eight fresh corrected cases and documentation one gives 54; the original 52-pass/one-failure report and 48 originals remain preserved. Two literal matcher expectations/one case AST are explicitly corrected, with counts 144/6,347 unchanged. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-file-menu-click-cancellation).
