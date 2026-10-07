@@ -1,5 +1,7 @@
 # AIDraw
 
+Palette Add ignores earlier-canceled clicks while retaining committed capacity, callback routing and mutation-pending refusals. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-add-click-cancellation).
+
 Palette Earlier and Later ignore earlier-canceled clicks while retaining current move bounds, callback routing and pending-state refusals. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-move-click-cancellation).
 
 Palette Previous and Next ignore earlier-canceled clicks while retaining current committed navigation bounds and callback routing. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-navigation-click-cancellation).

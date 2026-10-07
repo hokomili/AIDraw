@@ -140,7 +140,8 @@ export function PaletteControls({
     if (!active.current || current.actionPending || current.selectedIndex <= 0 || (direction === -1 ? current.selectedIndex <= 1 : current.selectedIndex >= current.length - 1)) return;
     if (direction === -1) current.onMoveEarlier(); else current.onMoveLater();
   };
-  const add = () => {
+  const add = (event?: MouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented) return;
     const current = navigation.current;
     if (!active.current || current.actionPending || current.length === 0 || current.length >= 256) return;
     current.onAdd();

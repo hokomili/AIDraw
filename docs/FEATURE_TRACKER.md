@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Canceled palette Add clicks preserve callback ownership. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-add-click-cancellation).
+
 Canceled palette Earlier/Later clicks preserve move callback ownership. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-move-click-cancellation).
 
 Canceled palette Previous/Next clicks preserve callback ownership. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-navigation-click-cancellation).

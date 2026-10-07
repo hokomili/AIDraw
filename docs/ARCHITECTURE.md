@@ -1,5 +1,7 @@
 # Architecture
 
+The Add helper checks optional mouse-event cancellation before reading its existing active/navigation route. Its binding, committed capacity and callback refresh, mutation-pending refusal and file-pending policy remain unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-add-click-cancellation).
+
 The Earlier/Later bindings check optional mouse-event cancellation before move. The existing active/navigation refs and ownership/publication layout effects retain current bounds, callback refresh, transparent-index protection and mutation-pending refusals. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-move-click-cancellation).
 
 The Previous/Next bindings check optional mouse-event cancellation before navigate. The existing active/navigation refs and their ownership/publication layout effects retain current bounds, callback refresh and read-only pending behavior. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-navigation-click-cancellation).

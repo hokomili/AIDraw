@@ -1,5 +1,7 @@
 # Changelog
 
+Palette Add: refuse earlier-canceled clicks before the existing add callback route.
+
 Palette moves: refuse earlier-canceled Earlier/Later clicks before their existing move callback route.
 
 Palette navigation: refuse earlier-canceled Previous/Next clicks before their existing navigate callback route.
