@@ -1,5 +1,7 @@
 # Architecture
 
+NewDocumentDialog.create checks defaultPrevented before consuming the event and entering its existing configuration/creation route. Pending and lifetime ownership remain unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-submit-cancellation).
+
 BrushPresetDialog Cancel checks event?.defaultPrevented before its existing close body. A canceled close intent preserves current Save/Delete reply ownership; missing whole events retain their route. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#brush-preset-cancel-click-cancellation).
 
 BrushPresetDialog checks event?.defaultPrevented before its existing Delete confirmation. Pending, canDelete and lifetime guards retain ownership; Delete remains independent of raw Save-draft validation. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#brush-preset-delete-click-cancellation).

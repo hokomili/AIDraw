@@ -1,5 +1,7 @@
 # Changelog
 
+New document: respect earlier submit cancellation and shared consumed-event replay before validation or creation.
+
 Brush-preset Cancel: respect earlier click cancellation before closing, including while a Save or Delete reply is pending.
 
 Brush-preset Delete: respect an earlier-canceled click before entering confirmation; preserve ordinary and missing-event calls.

@@ -662,6 +662,7 @@ function NewDocumentDialog({
   };
 
   const create = async (event: React.FormEvent<HTMLFormElement>) => {
+    if (event.defaultPrevented) return;
     event.preventDefault();
     if (!dialogActions.current.open || dialogActions.current.pending) return;
     const options = configuredOptions(true);
