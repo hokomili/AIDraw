@@ -1,5 +1,7 @@
 # Architecture
 
+The importCurrentPalette helper checks optional mouse-event cancellation before reading its active/navigation route. Its binding, committed callback refresh and independent mutation/file-pending refusals remain unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-import-control-click-cancellation).
+
 The removeUnused and replaceAndDelete helpers check optional mouse-event cancellation before reading their active/navigation routes. Their bindings and current transparent-slot, palette-size, pending, usage and override policies remain unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-delete-actions-click-cancellation).
 
 The Add helper checks optional mouse-event cancellation before reading its existing active/navigation route. Its binding, committed capacity and callback refresh, mutation-pending refusal and file-pending policy remain unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-add-click-cancellation).

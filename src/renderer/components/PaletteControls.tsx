@@ -163,7 +163,8 @@ export function PaletteControls({
     if (!active.current || current.actionPending || current.selectedIndex <= 0 || current.length <= 1 || !Number.isInteger(value) || value < 0 || value >= current.length || value === current.selectedIndex) return;
     current.onReplacementChange(value);
   };
-  const importCurrentPalette = () => {
+  const importCurrentPalette = (event?: MouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented) return;
     const current = navigation.current;
     if (!active.current || current.actionPending || current.filePending) return;
     current.onImport();

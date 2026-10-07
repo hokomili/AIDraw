@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Canceled palette Import clicks preserve callback ownership and current pending-lane availability. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-import-control-click-cancellation).
+
 Canceled palette delete clicks preserve callback ownership and each route's availability policy. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-delete-actions-click-cancellation).
 
 Canceled palette Add clicks preserve callback ownership. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-add-click-cancellation).
