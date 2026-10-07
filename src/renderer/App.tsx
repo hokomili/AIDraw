@@ -6583,7 +6583,7 @@ function CheckpointPanel({ document, checkpoints }: { document: AIDrawDocument; 
   const blocked = Boolean(actions.pending || comparison);
   return <div className="checkpoint-panel" aria-busy={Boolean(actions.pending)}>
     <div className="section-heading"><span>Checkpoints & variants</span><small>{checkpoints.length}/32</small></div>
-    <form className="checkpoint-create" onSubmit={(event) => { event.preventDefault(); void actions.save(); }}>
+    <form className="checkpoint-create" onSubmit={(event) => { if (event.defaultPrevented) return; event.preventDefault(); void actions.save(); }}>
       <input aria-label="Checkpoint name" maxLength={80} placeholder="Name this branch point…" value={actions.name} onChange={(event) => actions.setName(event.target.value)} />
       <button disabled={blocked || !actions.name.trim() || actions.name.trim().length > 80}>{actions.pending === "save" ? "Saving…" : "Save state"}</button>
     </form>

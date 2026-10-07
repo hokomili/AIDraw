@@ -1,5 +1,7 @@
 # Changelog
 
+Checkpoints: respect submit cancellation before preventing default and forwarding Save state to the existing hook.
+
 Tests: align the retained CheckpointPanel assertion with its exact document-scoped checkpoints key.
 
 Palette JSON/GPL exports: refuse earlier-canceled clicks before the existing export delegates.

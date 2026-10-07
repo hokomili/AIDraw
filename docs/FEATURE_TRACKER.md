@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Checkpoint creation preserves earlier submit cancellation and existing request ownership. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#checkpoint-create-form-cancellation).
+
 CheckpointPanel evidence now binds the exact document-scoped checkpoints key. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#checkpoint-panel-key-assertion).
 
 Canceled palette export clicks preserve file-action ownership. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-export-click-cancellation).
