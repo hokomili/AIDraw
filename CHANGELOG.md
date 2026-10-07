@@ -1,5 +1,9 @@
 # Changelog
 
+Checkpoint 450 receipt correction: a stale validator reference caused a second POST preparation failure. Current totals are two preparation failures, zero qualification failures and 58 preserved originals; earlier accounting below records the first correction. Source checks and observations are retained unchanged.
+
+Sprite-sheet Cancel: respect click cancellation before closing, including while an import reply is pending.
+
 Sprite-sheet import: respect submit cancellation before preventing default and entering the existing import route.
 
 Brush presets: respect submit cancellation before preventing default and entering the existing Save confirmation.

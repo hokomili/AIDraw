@@ -1,5 +1,9 @@
 # AIDraw
 
+Checkpoint 450 receipt correction: a stale validator reference caused a second POST preparation failure. Current totals are two preparation failures, zero qualification failures and 58 preserved originals; earlier accounting below records the first correction. Source checks and observations are retained unchanged.
+
+Sprite-sheet Cancel respects earlier click cancellation and keeps the dialog active. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-sheet-cancel-click-cancellation).
+
 Sprite-sheet import respects earlier submit cancellation before validation or import handoff. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-sheet-submit-cancellation).
 
 Brush preset Save ignores earlier-canceled submissions before event consumption or confirmation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#brush-preset-submit-cancellation).

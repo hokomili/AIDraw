@@ -1,5 +1,9 @@
 # Architecture
 
+Checkpoint 450 receipt correction: a stale validator reference caused a second POST preparation failure. Current totals are two preparation failures, zero qualification failures and 58 preserved originals; earlier accounting below records the first correction. Source checks and observations are retained unchanged.
+
+The sprite-sheet Cancel button checks optional defaultPrevented before its unchanged close body. Missing whole events remain compatible; current import replies retain ownership after a canceled close intent. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-sheet-cancel-click-cancellation).
+
 The sprite-sheet import form checks defaultPrevented before its existing submit route. Current draft/layout validation, busy serialization and close/cleanup retirement retain their source contracts. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-sheet-submit-cancellation).
 
 The brush-preset form checks defaultPrevented before its existing confirmation route. Actual recipe validation, pointer drafts, pending ownership and close/cleanup retirement retain their source contracts. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#brush-preset-submit-cancellation).
