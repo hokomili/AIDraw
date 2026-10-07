@@ -1,5 +1,7 @@
 # Changelog
 
+New document Cancel: respect earlier click cancellation while preserving internal completion and no-event close calls.
+
 New document: respect earlier submit cancellation and shared consumed-event replay before validation or creation.
 
 Brush-preset Cancel: respect earlier click cancellation before closing, including while a Save or Delete reply is pending.

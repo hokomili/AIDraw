@@ -649,7 +649,8 @@ function NewDocumentDialog({
     }
   };
 
-  const close = () => {
+  const close = (event?: React.MouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented) return;
     if (!dialogActions.current.open) return;
     dialogActions.current.open = false;
     onClose();

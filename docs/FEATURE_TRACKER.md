@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+New document Cancel preserves earlier click cancellation and current dialog/reply ownership. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-cancel-click-cancellation).
+
 New document preserves earlier submit cancellation and existing input/reply ownership. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-submit-cancellation).
 
 Brush-preset Cancel preserves earlier click cancellation and current dialog/reply ownership. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#brush-preset-cancel-click-cancellation).

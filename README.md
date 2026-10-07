@@ -1,5 +1,7 @@
 # AIDraw
 
+New document Cancel respects earlier click cancellation and keeps the current opening active. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-cancel-click-cancellation).
+
 New document respects earlier submit cancellation before validating or creating. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-submit-cancellation).
 
 Brush-preset Cancel respects earlier click cancellation and keeps the current dialog active. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#brush-preset-cancel-click-cancellation).
