@@ -1,5 +1,7 @@
 # AIDraw
 
+Canceled named-cycle Delete clicks preserve pending state and do not hand off a deletion request. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-delete-click-cancellation).
+
 Named-cycle disclosure verification requires the complete guarded edit binding. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-edit-binding-assertion).
 
 Canceled named-cycle edit clicks preserve the current cycle editor and draft. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-edit-click-cancellation).

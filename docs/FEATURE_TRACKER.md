@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Canceled named-cycle Delete clicks preserve existing request and pending ownership. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-delete-click-cancellation).
+
 Named-cycle disclosure evidence now follows the current guarded edit binding. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-edit-binding-assertion).
 
 Canceled named-cycle edit clicks preserve draft state without changing ordinary opening or save behavior. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-edit-click-cancellation).
