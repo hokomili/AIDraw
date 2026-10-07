@@ -1,5 +1,7 @@
 # Changelog
 
+Palette deletion: refuse earlier-canceled unused-delete and replacement-delete clicks before their existing callback routes.
+
 Palette Add: refuse earlier-canceled clicks before the existing add callback route.
 
 Palette moves: refuse earlier-canceled Earlier/Later clicks before their existing move callback route.

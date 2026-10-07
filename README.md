@@ -1,5 +1,7 @@
 # AIDraw
 
+Palette Delete and Replace & delete ignore earlier-canceled clicks while retaining their distinct committed availability rules. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-delete-actions-click-cancellation).
+
 Palette Add ignores earlier-canceled clicks while retaining committed capacity, callback routing and mutation-pending refusals. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-add-click-cancellation).
 
 Palette Earlier and Later ignore earlier-canceled clicks while retaining current move bounds, callback routing and pending-state refusals. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-move-click-cancellation).

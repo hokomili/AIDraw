@@ -1,5 +1,7 @@
 # Architecture
 
+The removeUnused and replaceAndDelete helpers check optional mouse-event cancellation before reading their active/navigation routes. Their bindings and current transparent-slot, palette-size, pending, usage and override policies remain unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-delete-actions-click-cancellation).
+
 The Add helper checks optional mouse-event cancellation before reading its existing active/navigation route. Its binding, committed capacity and callback refresh, mutation-pending refusal and file-pending policy remain unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-add-click-cancellation).
 
 The Earlier/Later bindings check optional mouse-event cancellation before move. The existing active/navigation refs and ownership/publication layout effects retain current bounds, callback refresh, transparent-index protection and mutation-pending refusals. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-move-click-cancellation).

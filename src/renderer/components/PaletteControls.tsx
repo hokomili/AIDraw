@@ -146,12 +146,14 @@ export function PaletteControls({
     if (!active.current || current.actionPending || current.length === 0 || current.length >= 256) return;
     current.onAdd();
   };
-  const removeUnused = () => {
+  const removeUnused = (event?: MouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented) return;
     const current = navigation.current;
     if (!active.current || current.actionPending || current.selectedIndex === 0 || current.length <= 1 || current.selectedUsage > 0 || current.hasCustomOverride) return;
     current.onDeleteUnused();
   };
-  const replaceAndDelete = () => {
+  const replaceAndDelete = (event?: MouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented) return;
     const current = navigation.current;
     if (!active.current || current.actionPending || current.selectedIndex <= 0 || current.length <= 1) return;
     current.onReplaceAndDelete();
