@@ -1,5 +1,7 @@
 # Architecture
 
+SpriteFrameStrip rejects Shift-navigation before resetting typeahead state and publishes a name-search state only after menuTypeahead accepts the key. Its existing page branch, source guards, selection, editing and focus routes remain unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-key-query-ownership).
+
 Layer button binding captures the registry and uses callback-local tokens in a WeakMap of registries to row tokens. Null cleanup requires its token and removes only its own registered node; empty ownership entries are released. Event handlers retain their existing guards. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-button-ref-cleanup).
 
 Layer-row blur binds currentTarget to the existing button registry, mounted lifetime and live pixel document/asset address, kind, revisions and row existence. The original related-target/list reset suffix remains exact; no render lease is added. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-row-blur-source).

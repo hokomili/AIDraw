@@ -1,5 +1,7 @@
 # AIDraw
 
+Sprite frame name search now retains its prefix when Shift-navigation or an unhandled key is passed through. Accepted frame navigation, editing, paging and name-search misses retain their behavior. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-key-query-ownership).
+
 Layer-row refs now preserve successor button registrations when older callbacks detach, protecting the current keyboard and focus routes. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-button-ref-cleanup).
 
 Pixel layer-row blur callbacks now require their current connected button and matching live source before resetting the shared name query. Current same-list focus retains the query. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-row-blur-source).

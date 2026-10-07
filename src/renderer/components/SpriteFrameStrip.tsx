@@ -120,12 +120,12 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
     }
     let next = animationFrameNavigationIndex(event.key, index, sprite.frameIds.length);
     if (next !== undefined || event.key === 'F2') {
-      search.current = { query: '', at: 0 };
       if (event.shiftKey) return;
+      search.current = { query: '', at: 0 };
     } else {
       const match = menuTypeahead(event.key, index, sprite.frameIds.map((frameId, ordinal) => sprite.frames[frameId]?.name || `Frame ${ordinal + 1}`), search.current, event.timeStamp);
-      search.current = match?.state ?? { query: '', at: 0 };
       if (!match) return;
+      search.current = match.state;
       next = match.index;
     }
     if (event.key === 'F2') {

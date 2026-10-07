@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Sprite frame search keeps its current prefix for handed-off Shift-navigation and unhandled keys. Accepted arrow/Home/End/F2, name matches/misses and Page controls retain behavior. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-key-query-ownership).
+
 Layer refs preserve successor and foreign registrations after obsolete or never-registered cleanup; current cleanup and separate own/external registry transitions retain behavior. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-button-ref-cleanup).
 
 Layer blur callbacks refuse retired sources before resetting shared typeahead. Current metadata/render, selection changes, pending work and hidden/locked rows retain behavior. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-row-blur-source).
