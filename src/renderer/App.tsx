@@ -993,7 +993,8 @@ function BatchExportDialog({ documentCount, onClose }: { documentCount: number; 
     session.open = true;
     return () => { session.open = false; };
   }, []);
-  const close = () => {
+  const close = (event?: React.MouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented) return;
     if (!exportSession.current.open) return;
     exportSession.current.open = false;
     onClose();

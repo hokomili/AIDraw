@@ -1,5 +1,7 @@
 # Changelog
 
+Batch export Cancel/Close and its result Done: respect earlier click cancellation while retaining no-event close compatibility.
+
 Batch export: respect earlier click cancellation while preserving existing export serialization and completion ownership.
 
 New document Cancel: respect earlier click cancellation while preserving internal completion and no-event close calls.

@@ -1,5 +1,7 @@
 # AIDraw
 
+Batch export Cancel/Close and its result Done respect earlier click cancellation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-close-click-cancellation).
+
 Batch export respects earlier click cancellation before starting the folder/export action. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-click-cancellation).
 
 New document Cancel respects earlier click cancellation and keeps the current opening active. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-cancel-click-cancellation).
