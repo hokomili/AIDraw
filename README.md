@@ -1,5 +1,7 @@
 # AIDraw
 
+Brush-preset Cancel respects earlier click cancellation and keeps the current dialog active. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#brush-preset-cancel-click-cancellation).
+
 Brush-preset Delete respects earlier click cancellation before confirming removal. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#brush-preset-delete-click-cancellation).
 
 Checkpoint 450 receipt correction: a stale validator reference caused a second POST preparation failure. Current totals are two preparation failures, zero qualification failures and 58 preserved originals; earlier accounting below records the first correction. Source checks and observations are retained unchanged.

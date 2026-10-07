@@ -2026,7 +2026,7 @@ function BrushPresetDialog({
         <footer className="modal-footer brush-preset-footer">
           {canDelete && <button type="button" className="danger-button" aria-disabled={Boolean(pending)} onClick={(event) => { if (event?.defaultPrevented) return; void confirm("delete"); }}>{pending === "delete" ? "Deleting…" : "Delete preset"}</button>}
           <span />
-          <button type="button" className="secondary-modal-button" onClick={close}>Cancel</button>
+          <button type="button" className="secondary-modal-button" onClick={(event) => { if (event?.defaultPrevented) return; close(); }}>Cancel</button>
           <button type="submit" className="primary-modal-button" aria-disabled={Boolean(pending) || !validation.preset}>{pending === "save" ? "Saving…" : "Save preset"}</button>
         </footer>
       </form>
