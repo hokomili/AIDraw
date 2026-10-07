@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { DiamondPlus, Pause, Play, RotateCcw, Trash2 } from 'lucide-react';
 import {
   HUMAN_ACTOR,
@@ -102,8 +102,8 @@ export function IllustrationAnimationPanel({ document }: { document: Illustratio
     if (document.objects[keyframe.objectId]) setSelected([keyframe.objectId]);
   };
 
-  const togglePlayback = () => {
-    if (!sourceCurrent() || !document.animation.keyframeIds.length) return;
+  const togglePlayback = (event?: MouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented || !sourceCurrent() || !document.animation.keyframeIds.length) return;
     stopTimer(); setPlaybackIntent((intent) => intent + 1);
     const current = useEditorStore.getState().canvasAnimation;
     const currentTime = Math.max(0, Math.min(document.animation.durationMs, current?.illustrationTimeMs ?? 0));

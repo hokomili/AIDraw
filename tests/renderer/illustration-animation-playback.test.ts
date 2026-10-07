@@ -36,6 +36,7 @@ function fixture(playback: 'ping-pong' | 'once' | 'loop' = 'ping-pong') {
   layer.objectIds.push('shape');
   document.animation = { ...document.animation, durationMs: 1000, framesPerSecond: 10, playback, keyframeIds: ['pose'], keyframes: { pose: { ...identity, id: 'pose', name: 'Pose', objectId: 'shape', timeMs: 0, transform: { ...IDENTITY_TRANSFORM }, opacity: 1, visible: true, easing: 'linear' } } };
   const props = { document };
+  const durationSource = { isConnected: true, value: '' };
   testState.store = { snapshot: { activeDocument: document }, selectedEntityIds: [], apply: vi.fn(), setSelectedEntities: vi.fn(), canvasAnimation: undefined, setCanvasAnimation: vi.fn((animation) => { testState.store.canvasAnimation = animation; }) };
   const render = () => {
     testState.cursor = 0; const elements = descendants(IllustrationAnimationPanel(props));
@@ -44,7 +45,20 @@ function fixture(playback: 'ping-pong' | 'once' | 'loop' = 'ping-pong') {
     const buttons = (className: string) => descendants(elements.find((element) => element.props.className === className)).filter((element) => element.type === 'button');
     const settings = descendants(elements.find((element) => element.props.className === 'animation-settings-grid')).filter((element) => element.type === 'select');
     const poses = buttons('animation-keyframe-actions');
-    return { fps: settings[0].props, playback: settings[1].props, capture: poses[0].props, deletePose: poses[1].props, keyframes: buttons('animation-keyframe-list'), markers: buttons('illustration-keyframe-markers'), page: (label: string) => elements.find((element) => element.props['aria-label'] === label)?.props, keyframe: buttons('animation-keyframe-list')[0]?.props, marker: buttons('illustration-keyframe-markers')[0]?.props, duration: field.find((element) => element.type === 'input')!.props, error: field.find((element) => element.props.role === 'alert')?.props.children, toggle: elements.find((element) => element.props.className === 'animation-play')!.props, scrub: elements.find((element) => element.props['aria-label'] === 'Illustration animation playhead')!.props };
+    const inputProps = field.find((element) => element.type === 'input')!.props;
+    durationSource.value = String(inputProps.value);
+    if (typeof inputProps.ref === 'function') inputProps.ref(durationSource);
+    const fieldEvent = (event: any) => {
+      const incoming = event?.currentTarget ?? event?.target;
+      if (incoming?.value !== undefined) durationSource.value = String(incoming.value);
+      return { ...event, currentTarget: durationSource, target: durationSource };
+    };
+    const durationControl = { ...inputProps,
+      onChange: (event: any) => inputProps.onChange?.(fieldEvent(event)),
+      onBlur: (event: any) => inputProps.onBlur?.(fieldEvent(event)),
+      onKeyDown: (event: any) => inputProps.onKeyDown?.(fieldEvent(event)),
+    };
+    return { fps: settings[0].props, playback: settings[1].props, capture: poses[0].props, deletePose: poses[1].props, keyframes: buttons('animation-keyframe-list'), markers: buttons('illustration-keyframe-markers'), page: (label: string) => elements.find((element) => element.props['aria-label'] === label)?.props, keyframe: buttons('animation-keyframe-list')[0]?.props, marker: buttons('illustration-keyframe-markers')[0]?.props, duration: durationControl, error: field.find((element) => element.props.role === 'alert')?.props.children, toggle: elements.find((element) => element.props.className === 'animation-play')!.props, scrub: elements.find((element) => element.props['aria-label'] === 'Illustration animation playhead')!.props };
   };
   render(); render();
   return { document, props, render, state: () => testState.store.canvasAnimation, advance(ms: number) { vi.advanceTimersByTime(ms); return render(); } };

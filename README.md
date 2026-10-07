@@ -1,5 +1,7 @@
 # AIDraw
 
+Canceled illustration Play/Pause clicks preserve the current preview, playback phase, intent and timer. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-playback-click-cancellation).
+
 Canceled sprite Play/Pause and ping-pong clicks preserve transport intent and existing timer ownership. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-playback-click-cancellation).
 
 Canceled tile-animation preview clicks preserve the existing playback transport and pending timer. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-preview-click-cancellation).

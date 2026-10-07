@@ -1,5 +1,7 @@
 # Changelog
 
+Illustration playback: ignore canceled Play/Pause clicks before clearing the timer, changing playback intent or publishing preview state.
+
 Sprite playback: ignore canceled Play/Pause and ping-pong clicks before superseding frame actions, handing off gesture cancellation or updating local transport.
 
 Tile animation preview: ignore already-canceled Play/Pause clicks before changing transport, clearing a timer or freezing the displayed frame.

@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Illustration playback cancellation respects earlier input ownership while retaining the existing normal transport behavior. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-playback-click-cancellation).
+
 Sprite playback cancellation respects earlier input ownership while preserving existing normal transport controls. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-playback-click-cancellation).
 
 Tile-animation preview cancellation respects earlier input ownership while preserving existing normal playback controls. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-preview-click-cancellation).

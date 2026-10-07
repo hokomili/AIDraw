@@ -1,5 +1,7 @@
 # Architecture
 
+IllustrationAnimationPanel checks event.defaultPrevented before its existing source/keyframe predicates. Optional events preserve no-argument controls; normal transport and captured numeric-draft policy remain unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-playback-click-cancellation).
+
 PixelCanvas Play/Pause and ping-pong handlers check event.defaultPrevented before the existing frame-action and timeline-reader guards. Optional events preserve no-argument controls; all other root bytes remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-playback-click-cancellation).
 
 TileAnimationPreview.togglePlayback checks event.defaultPrevented before its existing mounted/frame-count guard. The optional event retains no-argument controls; all other root bytes remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-preview-click-cancellation).
