@@ -1,5 +1,7 @@
 # Architecture
 
+BatchResultDialog checks event?.defaultPrevented in the Done binding before onClose(event). Its onClose type accepts an optional MouseEvent, preserving normal/missing-event values and existing no-event modal calls. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-result-done-click-cancellation).
+
 BatchExportDialog.close accepts an optional MouseEvent and checks event?.defaultPrevented before retiring its opening. Cancel keeps onClick={close}; result Done reaches the same close through the existing onClose forwarding. Internal no-event calls remain compatible. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-close-click-cancellation).
 
 BatchExportDialog checks event?.defaultPrevented in its primary Export click binding before run(). The private run/close/lifetime bodies retain their existing captured settings, pending/result guards and reply ownership. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-click-cancellation).

@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Batch result Done passes fresh parent 53 and the same fresh final 53; documentation one gives 54 final passes. Across 432 controlled records per version, 108 canceled records change and 324 controls remain exact. One existing fixture adds 15 matcher ASTs and five whole case-call ASTs to registry 144/6,347. Preparation/qualification failures and original copies are zero. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-result-done-click-cancellation).
+
 Batch export close retains exact-parent 45 once and passes fresh final 45; documentation one gives 46 final passes. Across 7,200 controlled records per version, 1,080 active canceled records change and 6,120 controls remain exact, including 720 retired canceled records. Registry 143/6,332 remains exact. One post-qualification preparation failure, zero qualification failures and 37 preserved originals retain their actual phase. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-close-click-cancellation).
 
 Batch export passes fresh parent 45 and the same fresh final 45; documentation one gives 46 final passes. Across 7,200 controlled records per version, 1,800 canceled records change and 5,400 controls remain exact. Three existing fixtures add 69 matcher ASTs and 26 whole case-call ASTs to registry 143/6,332. Preparation/qualification failures and original copies are zero. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-click-cancellation).

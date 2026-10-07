@@ -957,7 +957,7 @@ function NewDocumentDialog({
   );
 }
 
-function BatchResultDialog({ title, result, onClose, returnFocusRef }: { title: string; result: BatchDocumentResult; onClose: () => void; returnFocusRef?: RefObject<HTMLElement | null> }) {
+function BatchResultDialog({ title, result, onClose, returnFocusRef }: { title: string; result: BatchDocumentResult; onClose: (event?: React.MouseEvent<HTMLButtonElement>) => void; returnFocusRef?: RefObject<HTMLElement | null> }) {
   const failed = result.items.filter((item) => item.status === "failed").length;
   return <EditorDialog title={title} description={`${result.items.length} document${result.items.length === 1 ? "" : "s"} processed${failed ? ` · ${failed} failed` : ""}.`} className="batch-result-dialog" onClose={onClose} returnFocusRef={returnFocusRef}>
     <div className="batch-result-list" role="region" aria-label={`${title} details`} tabIndex={0}>{result.items.map((item) => <div className={`batch-result-row is-${item.status}`} key={item.documentId}>
@@ -969,7 +969,7 @@ function BatchResultDialog({ title, result, onClose, returnFocusRef }: { title: 
       </span>
       <em>{item.status}</em>
     </div>)}</div>
-    <footer className="modal-footer"><button type="button" className="primary-modal-button" onClick={onClose}>Done</button></footer>
+    <footer className="modal-footer"><button type="button" className="primary-modal-button" onClick={(event) => { if (event?.defaultPrevented) return; onClose(event); }}>Done</button></footer>
   </EditorDialog>;
 }
 

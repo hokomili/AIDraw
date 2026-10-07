@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Batch result Done preserves earlier click cancellation for file-action and export reports. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-result-done-click-cancellation).
+
 Batch export Cancel/Close and its result Done preserve earlier click cancellation and owning reply state. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-close-click-cancellation).
 
 Batch export preserves earlier click cancellation before admitting its export action. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-click-cancellation).

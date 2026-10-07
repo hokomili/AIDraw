@@ -1,5 +1,7 @@
 # Changelog
 
+Batch result Done: preserve earlier click cancellation and normal event forwarding for all current report callers.
+
 Batch export Cancel/Close and its result Done: respect earlier click cancellation while retaining no-event close compatibility.
 
 Batch export: respect earlier click cancellation while preserving existing export serialization and completion ownership.
