@@ -1,5 +1,7 @@
 # Changelog
 
+Palette moves: refuse earlier-canceled Earlier/Later clicks before their existing move callback route.
+
 Palette navigation: refuse earlier-canceled Previous/Next clicks before their existing navigate callback route.
 
 Named color cycles: refuse already-canceled form submissions before preventDefault and the save callback handoff.

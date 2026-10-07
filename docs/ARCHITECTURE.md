@@ -1,5 +1,7 @@
 # Architecture
 
+The Earlier/Later bindings check optional mouse-event cancellation before move. The existing active/navigation refs and ownership/publication layout effects retain current bounds, callback refresh, transparent-index protection and mutation-pending refusals. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-move-click-cancellation).
+
 The Previous/Next bindings check optional mouse-event cancellation before navigate. The existing active/navigation refs and their ownership/publication layout effects retain current bounds, callback refresh and read-only pending behavior. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-navigation-click-cancellation).
 
 The cycle form checks defaultPrevented before its existing preventDefault and cycleError/saveCycle route. Render validation, save helper ownership, pending state and reply behavior retain their bytes and policy. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-submit-cancellation).
