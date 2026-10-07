@@ -1,5 +1,7 @@
 # AIDraw
 
+Changing sprites no longer lets a retired frame toolbar blur erase a later frame-name search. Normal search resets when focus leaves the current toolbar remain. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-blur-current-owner).
+
 Sprite frame name search now retains its prefix when Shift-navigation or an unhandled key is passed through. Accepted frame navigation, editing, paging and name-search misses retain their behavior. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-key-query-ownership).
 
 Layer-row refs now preserve successor button registrations when older callbacks detach, protecting the current keyboard and focus routes. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-button-ref-cleanup).

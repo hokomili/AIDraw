@@ -144,7 +144,7 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
   };
 
   return <div className="frame-strip-workspace" role="toolbar" aria-label="Animation frames" aria-describedby={helpId} onBlur={(event) => {
-    if (!event.currentTarget.contains(event.relatedTarget)) search.current = { query: '', at: 0 };
+    if (isCurrent() && !event.currentTarget.contains(event.relatedTarget)) search.current = { query: '', at: 0 };
   }}>
     <span id={helpId} className="visually-hidden">{`Left and Right Arrow select a frame across pages. Home and End select the first or last frame in the animation. Page Up/Down select a frame on the adjacent page. Type a frame name to select a match, or repeat a letter to cycle matching names. F2 edits the focused frame name and duration. Selecting a frame pauses preview. Page controls select the first frame on the adjacent page.${sprite.frameIds.length > MAX_VISIBLE_SPRITE_FRAMES || pagesUsed ? ' Activate the frame count to go to a frame by number.' : ''}`}</span>
     {(sprite.frameIds.length > MAX_VISIBLE_SPRITE_FRAMES || pagesUsed) && <div className="frame-strip-pages" role="group" aria-label="Animation frame pages" onFocus={() => { if (isCurrent()) setPagesUsed(true); }}>

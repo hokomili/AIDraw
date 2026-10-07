@@ -1,5 +1,7 @@
 # Architecture
 
+The SpriteFrameStrip toolbar blur uses the existing isCurrent predicate before reading containment or resetting shared typeahead state. Other declarations, lifetime effects, navigation and markup remain unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-blur-current-owner).
+
 SpriteFrameStrip rejects Shift-navigation before resetting typeahead state and publishes a name-search state only after menuTypeahead accepts the key. Its existing page branch, source guards, selection, editing and focus routes remain unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-key-query-ownership).
 
 Layer button binding captures the registry and uses callback-local tokens in a WeakMap of registries to row tokens. Null cleanup requires its token and removes only its own registered node; empty ownership entries are released. Event handlers retain their existing guards. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-button-ref-cleanup).

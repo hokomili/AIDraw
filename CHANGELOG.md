@@ -1,5 +1,7 @@
 # Changelog
 
+Sprite animation: require the current mounted sprite before toolbar blur resets frame-name search.
+
 Sprite animation: preserve the frame-name search prefix when Shift-navigation or an unhandled key is passed through; retain accepted key behavior.
 
 Pixel layers: keep late ref cleanup from unregistering a successor button, including a reused node, and bind cleanup to its original registry.

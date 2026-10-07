@@ -5701,6 +5701,30 @@ Two preparation failures and one pre-freeze source-observer qualification failur
 
 The source observer does not mount React, the full component/App or native controls. Actual projected hooks/handlers and helper modules run with controlled refs, event/DOM objects and callback sinks; they do not establish native key/focus delivery, full store selection or canonical engine behavior, installed/vendor behavior, real project/profile recovery, durable preferences, IPC, package behavior, assistive input, Computer Use, pre-RC or release acceptance. Existing function-render/fake-hook and synthetic-DOM fixture cases retain their stated scopes. UX-01 remains Working and UX-08 remains Partial. Sole writer, twelve-hour manager review, immutable P1, the single development slot, protected evidence and external-action boundaries remain.
 
+## Sprite frame blur current owner
+
+Checkpoint 420 follows completed c2cd697 under the verified October 2 continuation. SpriteFrameStrip's toolbar blur reset shared name-search state whenever focus was outside, even after a newer sprite committed or the component unmounted. A read-only actual-source projection confirmed both obsolete callback resets.
+
+### Sprite frame blur current owner behavior
+
+One SpriteFrameStrip pair requires the existing isCurrent predicate before the toolbar reads containment or clears search state. A replaced-sprite or unmounted callback leaves the later query and timestamp intact. The current toolbar still resets for outside/null/detached related targets and preserves search when focus remains on the root or a child. The current predicate, relevant hook/lifetime bindings, all other declarations/effects, navigation, editing, page routing, frame refs, key forwarding and markup outside root blur remain exact. Confirmed drafts, Illustration and canonical routes are unchanged.
+
+This adds no disconnected-only guard, DOM-root registration or same-sprite callback retirement. It reuses the component's existing mounted/current-sprite policy rather than introducing another lifetime mechanism.
+
+### Sprite frame blur current owner evidence
+
+Selected raw parent inputs were declared before one fresh unmodified run of 93 existing cases: frame strip 56 and page keyboard 37. That run supplies qualification without another qualification run. Fresh final passes the same 93 identities/statuses without additions or skips; documentation one gives 94 final passes. No fixture facade, case, assertion, oracle or audit changes are made. All 116 current-parent fixtures/4,887 assertion and complete case-call ASTs and all fixture byte bodies remain exact.
+
+There are 45 controlled query-state observations per version across full-schema factory sprite documents with 3, 65 and 130 frames; current, replaced-sprite and unmounted callbacks; and root/child/outside/null/detached related targets. Actual root blur, isCurrent and relevant useRef/mount/current-sprite effects execute with controlled hook dependency slots. Replacement renders share the actual projected search ref, commit the actual current-sprite effect, then invoke the captured old blur. Actual mount cleanup retires the unmounted controls. Eighteen actual core inputs bind the retained factory/schema model. Every present original and successor document satisfies the complete persisted schema and remains byte-exact.
+
+The 18 changed query outcomes refuse obsolete outside/null/detached clearing. The 27 exact query controls include 15 current rows and 12 obsolete internal rows whose query was already preserved. Current outside clearing and internal retention remain exact. Retired callbacks refuse before contains; predicate-read counts are asserted separately from the query-state comparison. These rows record zero selection/edit/focus/event calls, document transaction calls or canonical admissions and are separate from the 93 repository passes. No navigation/typeahead helper module runs in this blur projection; their existing source bindings and test scopes remain.
+
+Selected membership was derived from 557 to 557 before all six documentation plans. One runtime pair, zero fixture pairs, 233 immutable inputs, 123 exact parent snapshots and seven changed paths bind the increment. Typecheck, component/two-fixture lint, 1,429 journal references, 1,182 tracked/zero untracked portability paths and whitespace pass. There are no preparation or qualification failures, product/fixture/oracle corrections or original copies. Checkpoint 419's 181 sealed reports, including its retained failures and 11 originals, and all older evidence remain exact.
+
+### Sprite frame blur current owner limits
+
+The observer does not mount React, the full component/App or native controls. Relevant projected hooks/effects and the actual blur/predicate run with controlled refs, dependency slots and containment objects. This establishes source query ownership under those conditions, not native blur delivery, full store selection or engine behavior, installed/vendor behavior, real project/profile recovery, durable preferences, IPC, package behavior, assistive input, Computer Use, pre-RC or release acceptance. Existing function-render/fake-hook and synthetic-DOM fixture cases retain their scopes. The predicate does not retire callbacks merely for another render of the same sprite reference or a disconnected root while otherwise current. UX-01 remains Working and UX-08 remains Partial. Sole writer, twelve-hour manager review, immutable P1, the single development slot, protected evidence and external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.
