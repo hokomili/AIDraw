@@ -1,5 +1,7 @@
 # Architecture
 
+BrushPresetDialog checks event?.defaultPrevented before its existing Delete confirmation. Pending, canDelete and lifetime guards retain ownership; Delete remains independent of raw Save-draft validation. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#brush-preset-delete-click-cancellation).
+
 Checkpoint 450 receipt correction: a stale validator reference caused a second POST preparation failure. Current totals are two preparation failures, zero qualification failures and 58 preserved originals; earlier accounting below records the first correction. Source checks and observations are retained unchanged.
 
 The sprite-sheet Cancel button checks optional defaultPrevented before its unchanged close body. Missing whole events remain compatible; current import replies retain ownership after a canceled close intent. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-sheet-cancel-click-cancellation).

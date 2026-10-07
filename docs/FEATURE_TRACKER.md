@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Brush-preset Delete preserves earlier click cancellation and its existing pending/lifetime ownership. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#brush-preset-delete-click-cancellation).
+
 Checkpoint 450 receipt correction: a stale validator reference caused a second POST preparation failure. Current totals are two preparation failures, zero qualification failures and 58 preserved originals; earlier accounting below records the first correction. Source checks and observations are retained unchanged.
 
 Sprite-sheet Cancel preserves earlier click cancellation and current dialog/import ownership. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-sheet-cancel-click-cancellation).

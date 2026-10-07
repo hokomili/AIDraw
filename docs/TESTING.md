@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Brush-preset Delete cancellation passes fresh parent 50 once and fresh final 50; documentation one gives 51 final passes. Across 5,400 controlled records per version, 1,350 change and 4,050 remain exact. Registry 137/6,158 and original bytes/ASTs stay exact. Two preparation failures (one PRE, one POST), zero qualification failures and 52 originals remain explicit. Typecheck/App lint pass; journal, portability and whitespace bind the receipt. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#brush-preset-delete-click-cancellation).
+
 Checkpoint 450 receipt correction: a stale validator reference caused a second POST preparation failure. Current totals are two preparation failures, zero qualification failures and 58 preserved originals; earlier accounting below records the first correction. Source checks and observations are retained unchanged.
 
 Sprite-sheet Cancel cancellation retains exact-parent 93 once for qualification and passes fresh final 93; documentation one gives 94 final passes. Across 3,780 controlled records per version, 945 change and 2,835 remain exact. Registry 137/6,158 and original bytes/ASTs stay exact. One POST preparation failure and 24 originals are preserved with zero qualification failures. Typecheck/App lint pass; journal, portability and whitespace bind the receipt. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-sheet-cancel-click-cancellation).
