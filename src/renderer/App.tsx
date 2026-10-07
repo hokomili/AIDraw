@@ -2013,7 +2013,7 @@ function BrushPresetDialog({
   };
   return (
     <EditorDialog title={canDelete ? "Edit custom brush" : "Create custom brush"} description="The complete dab recipe is stored with every stroke, so headless export and replay stay reproducible." className="brush-preset-dialog" onClose={close}>
-      <form noValidate aria-busy={Boolean(pending)} onSubmit={(event) => { event.preventDefault(); void confirm("save"); }}>
+      <form noValidate aria-busy={Boolean(pending)} onSubmit={(event) => { if (event.defaultPrevented) return; event.preventDefault(); void confirm("save"); }}>
         <div className="entry-dialog-body brush-preset-grid">
           <label className="dialog-field brush-name-field"><span>Name</span><input autoFocus maxLength={200} value={preset.name} readOnly={Boolean(pending)} aria-invalid={validation.field === "name"} onChange={(event) => { if (available()) { setPreset((current) => ({ ...current, name: event.target.value })); setError(undefined); } }} /></label>
           <label className="dialog-field"><span>Tip</span><select value={preset.dynamics.tip} disabled={Boolean(pending)} onChange={(event) => { if (available()) { setPreset((current) => ({ ...current, dynamics: { ...current.dynamics, tip: event.target.value as RasterBrushPreset["dynamics"]["tip"] } })); setError(undefined); } }}><option value="round">Round</option><option value="flat">Flat</option><option value="chalk">Chalk</option><option value="watercolor">Watercolor</option></select></label>

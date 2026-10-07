@@ -1,5 +1,7 @@
 # Architecture
 
+The brush-preset form checks defaultPrevented before its existing confirmation route. Actual recipe validation, pointer drafts, pending ownership and close/cleanup retirement retain their source contracts. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#brush-preset-submit-cancellation).
+
 The checkpoint-create form checks defaultPrevented before its existing preventDefault/save route. Actual checkpoint/pointer hooks retain name, pending, comparison and reply ownership. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#checkpoint-create-form-cancellation).
 
 The CheckpointPanel assertion requires the current document ID and checkpoints namespace in its key. Editor runtime remains at checkpoint 445. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#checkpoint-panel-key-assertion).

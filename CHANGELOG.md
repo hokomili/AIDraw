@@ -1,5 +1,7 @@
 # Changelog
 
+Brush presets: respect submit cancellation before preventing default and entering the existing Save confirmation.
+
 Checkpoints: respect submit cancellation before preventing default and forwarding Save state to the existing hook.
 
 Tests: align the retained CheckpointPanel assertion with its exact document-scoped checkpoints key.

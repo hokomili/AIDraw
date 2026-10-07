@@ -1,5 +1,7 @@
 # AIDraw
 
+Brush preset Save ignores earlier-canceled submissions before event consumption or confirmation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#brush-preset-submit-cancellation).
+
 Checkpoint creation ignores earlier-canceled submits before consuming the event or entering the save hook. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#checkpoint-create-form-cancellation).
 
 CheckpointPanel verification requires its exact document-scoped checkpoints key. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#checkpoint-panel-key-assertion).
