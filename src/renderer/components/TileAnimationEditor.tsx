@@ -311,7 +311,10 @@ export function TileAnimationFrameManager({
               event.dataTransfer.dropEffect = 'move';
               onDropFrameIndexChange(frameIndex);
             }}
-            onDragLeave={() => { if (isCurrent()) onDropFrameIndexChange(undefined, frameIndex); }}
+            onDragLeave={(event) => {
+              if (!isCurrent() || (event?.relatedTarget && event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) return;
+              onDropFrameIndexChange(undefined, frameIndex);
+            }}
             onDrop={(event) => dropFrame(event, frameIndex)}
             data-frame-index={frameIndex}
             onKeyDown={(event) => navigateFrame(event, pageIndex)}

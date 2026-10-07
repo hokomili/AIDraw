@@ -1,5 +1,7 @@
 # AIDraw
 
+Tile animation frame cards keep their drag highlight when the pointer moves between contained controls with a known Node target. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-leave-containment).
+
 Tile animation drag highlights keep the latest hovered frame when an older card sends leave cleanup. Pending hover setters also check the current editor before changing state. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-hover-cleanup-ownership).
 
 Changing sprites no longer lets a retired frame toolbar blur erase a later frame-name search. Normal search resets when focus leaves the current toolbar remain. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-blur-current-owner).

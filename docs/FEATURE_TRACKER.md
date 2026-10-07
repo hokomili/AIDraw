@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Tile animation internal card movement preserves hover under known Node containment. Outside and unknown-target cleanup remains. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-leave-containment).
+
 Tile animation leave cleanup preserves a newer hover target and queued setters check source ownership. Current hover, cleanup, pending and retired-source controls remain. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-hover-cleanup-ownership).
 
 A retired sprite toolbar blur preserves later search state; current inside/outside blur behavior remains. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-blur-current-owner).

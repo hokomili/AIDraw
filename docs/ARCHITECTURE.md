@@ -1,5 +1,7 @@
 # Architecture
 
+Frame-card dragleave checks current manager ownership and known related Node containment before requesting expected-index cleanup. The existing parent functional setter and source checks remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-leave-containment).
+
 TileAnimationFrameManager sends its expected card index on leave. The parent hover callback applies a functional setter that checks the latest mounted/source owner and, for conditional cleanup, the current source and hovered index. Unqualified hover/clear and canonical animation routes retain their behavior. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tile-animation-hover-cleanup-ownership).
 
 The SpriteFrameStrip toolbar blur uses the existing isCurrent predicate before reading containment or resetting shared typeahead state. Other declarations, lifetime effects, navigation and markup remain unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-frame-blur-current-owner).

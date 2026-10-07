@@ -1,5 +1,7 @@
 # Changelog
 
+Tile animation: preserve hover during known internal card movement; retain expected-card cleanup when the drag leaves the card.
+
 Tile animation: clear hover only for the card that still owns it, and reject queued hover updates after editor retirement or a source change.
 
 Sprite animation: require the current mounted sprite before toolbar blur resets frame-name search.
