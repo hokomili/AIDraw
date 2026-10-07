@@ -1,5 +1,7 @@
 # Architecture
 
+All Documents Save/Close click bindings check event?.defaultPrevented before runBatchFileAction. Current pending/mounted and reply ownership remain in the unchanged command body. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-file-menu-click-cancellation).
+
 DocumentTabs clears a batch report with a pure functional state updater only when current === batchReport from the captured render. Different reports retire old callbacks, including equal-content replacements; the same report address retains its route. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-file-report-close-owner).
 
 BatchResultDialog checks event?.defaultPrevented in the Done binding before onClose(event). Its onClose type accepts an optional MouseEvent, preserving normal/missing-event values and existing no-event modal calls. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-result-done-click-cancellation).

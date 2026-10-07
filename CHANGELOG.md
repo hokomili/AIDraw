@@ -1,5 +1,7 @@
 # Changelog
 
+All Documents: Save all and Close all respect an already-canceled click while retaining existing command serialization.
+
 Batch file reports: bind dismissal to the captured report object so an older Done callback preserves a replacement.
 
 Batch result Done: preserve earlier click cancellation and normal event forwarding for all current report callers.

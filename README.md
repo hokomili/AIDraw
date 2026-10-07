@@ -1,5 +1,7 @@
 # AIDraw
 
+Save All and Close All preserve earlier click cancellation before handing off to the file command. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-file-menu-click-cancellation).
+
 An older Save All or Close All report cannot dismiss a replacement report. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-file-report-close-owner).
 
 Batch result Done respects earlier click cancellation for Save All, Close All and export reports. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-result-done-click-cancellation).

@@ -38,6 +38,6 @@ describe('batch file command ownership', () => {
     expect(f.context.setBatchReport).not.toHaveBeenCalled(); expect(f.context.notify).not.toHaveBeenCalled(); expect(f.context.setFileActionPending).not.toHaveBeenCalledWith(false);
   });
   it('queues a batch report while a creation or export dialog is open', () => {
-    expect(source).toContain('{batchReport && !creating && !batchExporting && <BatchResultDialog'); expect(source).toContain('onClick={() => void runBatchFileAction("save")}'); expect(source).toContain('onClick={() => void runBatchFileAction("close")}');
+    expect(source).toContain('{batchReport && !creating && !batchExporting && <BatchResultDialog'); expect(source).toContain('onClick={(event) => { if (event?.defaultPrevented) return; void runBatchFileAction("save"); }}'); expect(source).toContain('onClick={(event) => { if (event?.defaultPrevented) return; void runBatchFileAction("close"); }}');
   });
 });

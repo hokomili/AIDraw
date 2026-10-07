@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Batch file menu cancellation records 480 source rows, 120 canceled handoff changes and 360 exact controls. Final source union 45 retained plus eight fresh corrected cases and documentation one gives 54; the original 52-pass/one-failure report and 48 originals remain preserved. Two literal matcher expectations/one case AST are explicitly corrected, with counts 144/6,347 unchanged. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-file-menu-click-cancellation).
+
 Batch report ownership retains exact-parent 53 once and passes the same fresh final 53; documentation one gives 54 final passes. Across 1,536 resolved-domain records per version, 108 replacement-report outcomes change and 1,428 controls remain exact. Registry 144/6,347 remains exact; three post-qualification receipt/preservation preparation failures retain 85 originals; qualification failures are zero. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-file-report-close-owner).
 
 Batch result Done passes fresh parent 53 and the same fresh final 53; documentation one gives 54 final passes. Across 432 controlled records per version, 108 canceled records change and 324 controls remain exact. One existing fixture adds 15 matcher ASTs and five whole case-call ASTs to registry 144/6,347. Preparation/qualification failures and original copies are zero. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-result-done-click-cancellation).
