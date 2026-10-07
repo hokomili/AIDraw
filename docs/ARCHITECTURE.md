@@ -1,5 +1,7 @@
 # Architecture
 
+The named-cycle edit binding checks earlier click cancellation before calling openCycle. Existing source, pending, same-document revision and draft-save rules remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-edit-click-cancellation).
+
 PalettePanel refuses shifted navigation before its existing owner checks and query reset. The remaining keyboard, source/revision, name-search, Tab and draft contracts remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-shift-navigation-query).
 
 PixelCanvas Cycle preview refuses event.defaultPrevented before calling the existing updatePalettePlayback visit guard. Optional events retain no-argument controls and synchronous pointer-state ref updates for repeated toggles. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-playback-click-cancellation).

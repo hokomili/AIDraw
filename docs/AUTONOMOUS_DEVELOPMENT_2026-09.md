@@ -5997,6 +5997,28 @@ Selected membership was derived from 558 to 558 before all six documentation pla
 
 The observer does not mount React or the full PalettePanel/App, execute the full panel mounting effect, establish native keyboard/focus/scroll delivery or full React scheduling, or verify canonical-engine/history, installed/package/vendor clients, Computer Use, assistive behavior, pre-RC or release readiness. Original keyboard/typeahead fixtures retain controlled DTO/callback boundaries. UX-01 remains Working and UX-08 remains Partial. October 2 continuation, sole developer ownership, twelve-hour manager oversight, immutable P1, one reusable development slot and protected evidence/external-action boundaries remain.
 
+## Palette cycle edit click cancellation
+
+Checkpoint 433 follows completed ef47175 under the verified October 2 continuation. A read-only projection of the actual named-cycle edit binding confirmed an openCycle handoff despite earlier click cancellation. That initial callback spy establishes the handoff; the qualified observation below executes the opening helper and draft modules.
+
+### Palette cycle edit click cancellation behavior
+
+One source pair checks defaultPrevented before calling openCycle from a named-cycle button. A canceled click leaves existing source, draft, pending and error state untouched. Normal clicks and the existing missing-event programmatic route retain their behavior. The opening helper still refuses an existing editor, an unmounted owner or another active document, and still accepts a newer revision of the same document. Immediate repeated clicks create at most one opening. All other App bytes, effects and bindings remain exact, including Delete, +Cycle, keyboard/name search, draft ownership and guarded save behavior.
+
+### Palette cycle edit click cancellation evidence
+
+The selected 71 keyboard and 49 name-search cases match checkpoint 432's sealed final report, current source inputs and complete case identities. Retained exact-parent 120 supplies qualification once without another parent or qualification run; fresh final passes the same 120 case/status identities. Documentation one gives 121 final passes. All 127 original fixture bytes, 5,624 registered matcher ASTs and complete case-call ASTs remain exact. No newly audited fixtures, repository cases, facades, assertions, skips or oracle changes are added.
+
+The observer records 432 complete source/draft/pending/error/id/setter outcomes per version using three full-schema sprites with one, five and 65 named cycles. Actual factory/schema inputs retain an 18-input core closure. Actual createPaletteCycleDraft and usePointerState modules add three dependency inputs, giving 21 unique inputs; common palette-cycle-edit is bundled, but its review and transaction-planning functions do not execute. The actual edit-click binding, openCycle helper and local draft/source/mounted/pending/error declarations execute under controlled hooks, store, ID allocator and initial mount/opening state. Actual pointer-state refs update before queued state writes flush; no full panel mounting effect executes.
+
+Rows cross a free/existing editor, mounted/unmounted initial state, current/revised/switched documents, normal/canceled/missing events, one/two immediate clicks and first/last cycle targets. Twenty-four changed outcomes refuse eligible canceled opening. The remaining 408 exact controls retain recorded source, draft, pending, error, allocation and setter behavior. All 288 normal/missing-event rows and 360 existing refusal rows remain exact; those sets overlap. Predicate and store read counts are excluded. Input document bytes and schemas remain exact, with zero document transactions, canonical admissions or engine calls. Recorded local editor state does not establish mounted modal rendering or native click activation.
+
+Selected membership was derived from 558 to 558 before all six documentation plans. One runtime pair, zero fixture pairs, 250 immutable inputs, 134 exact parent snapshots and seven changed paths bind this increment. Types, scoped lint, 1,481 journal references, 1,182 tracked/zero untracked portability paths and whitespace pass. There are zero preparation/qualification failures and zero correction copies. Checkpoint 432's 179 sealed reports and all older evidence remain exact. Passing parent and source checks are not repeated for bookkeeping.
+
+### Palette cycle edit click cancellation limits
+
+The observer does not mount React or the full PalettePanel/App, execute the full panel mounting effect, establish native click/focus/modal delivery, browser default activation or full React scheduling, or verify canonical-engine/history, installed/package/vendor clients, Computer Use, assistive behavior, pre-RC or release readiness. The original keyboard/typeahead fixtures retain controlled DTO and callback boundaries. UX-01 remains Working and UX-08 remains Partial. October 2 continuation, sole developer ownership, twelve-hour manager oversight, immutable P1, one reusable development slot and protected evidence/external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

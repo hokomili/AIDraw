@@ -1,5 +1,7 @@
 # Changelog
 
+Named color cycles: ignore earlier-canceled edit clicks while retaining current editor admission and captured draft semantics.
+
 Named color cycles: preserve typeahead queries for Shift+Arrow/Home/End while retaining capital-letter search and existing Tab reset behavior.
 
 Palette cycling: ignore canceled Cycle preview clicks before resetting the interval, palette offset or transport intent.
