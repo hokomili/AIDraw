@@ -1,5 +1,7 @@
 # Changelog
 
+Batch export: respect earlier click cancellation while preserving existing export serialization and completion ownership.
+
 New document Cancel: respect earlier click cancellation while preserving internal completion and no-event close calls.
 
 New document: respect earlier submit cancellation and shared consumed-event replay before validation or creation.

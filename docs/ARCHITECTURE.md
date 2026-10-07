@@ -1,5 +1,7 @@
 # Architecture
 
+BatchExportDialog checks event?.defaultPrevented in its primary Export click binding before run(). The private run/close/lifetime bodies retain their existing captured settings, pending/result guards and reply ownership. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-click-cancellation).
+
 NewDocumentDialog.close accepts an optional MouseEvent and checks event?.defaultPrevented before retiring the opening. Cancel keeps its direct close binding; internal creation-completion and modal callbacks without an event remain compatible. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-cancel-click-cancellation).
 
 NewDocumentDialog.create checks defaultPrevented before consuming the event and entering its existing configuration/creation route. Pending and lifetime ownership remain unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-submit-cancellation).
