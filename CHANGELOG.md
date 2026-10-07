@@ -1,5 +1,7 @@
 # Changelog
 
+Sprite-sheet import: respect submit cancellation before preventing default and entering the existing import route.
+
 Brush presets: respect submit cancellation before preventing default and entering the existing Save confirmation.
 
 Checkpoints: respect submit cancellation before preventing default and forwarding Save state to the existing hook.

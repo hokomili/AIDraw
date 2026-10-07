@@ -1,5 +1,7 @@
 # AIDraw
 
+Sprite-sheet import respects earlier submit cancellation before validation or import handoff. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-sheet-submit-cancellation).
+
 Brush preset Save ignores earlier-canceled submissions before event consumption or confirmation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#brush-preset-submit-cancellation).
 
 Checkpoint creation ignores earlier-canceled submits before consuming the event or entering the save hook. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#checkpoint-create-form-cancellation).

@@ -1512,7 +1512,7 @@ function SpriteSheetImportDialog({ selection, onClose }: { selection: SpriteShee
     finally { if (active.current) setBusy(false); }
   };
   return <ModalShell title={`Slice sprite sheet · ${selection.name}`} description={`${selection.width} × ${selection.height}px · selection expires at ${new Date(selection.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`} onClose={close} className="sprite-sheet-dialog">
-    <form noValidate aria-busy={busy} onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+    <form noValidate aria-busy={busy} onSubmit={(event) => { if (event.defaultPrevented) return; event.preventDefault(); void submit(); }}>
       <div className="sprite-sheet-dialog-body">
         <div className="sprite-sheet-preview"><svg viewBox={`0 0 ${selection.width} ${selection.height}`} preserveAspectRatio="xMidYMid meet" aria-label="Sprite-sheet slice preview"><image href={selection.previewDataUrl} x="0" y="0" width={selection.width} height={selection.height} />{layoutState.layout?.frames.slice(0, 512).map((frame) => <rect key={frame.index} x={frame.x} y={frame.y} width={frame.width} height={frame.height} />)}</svg><small>{layoutState.layout ? `${layoutState.layout.frames.length} of ${layoutState.layout.availableFrames} cells · ${layoutState.layout.columns} columns × ${layoutState.layout.rows} rows` : layoutState.error}</small></div>
         <div className="sprite-sheet-fields">

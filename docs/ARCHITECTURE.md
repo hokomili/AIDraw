@@ -1,5 +1,7 @@
 # Architecture
 
+The sprite-sheet import form checks defaultPrevented before its existing submit route. Current draft/layout validation, busy serialization and close/cleanup retirement retain their source contracts. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-sheet-submit-cancellation).
+
 The brush-preset form checks defaultPrevented before its existing confirmation route. Actual recipe validation, pointer drafts, pending ownership and close/cleanup retirement retain their source contracts. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#brush-preset-submit-cancellation).
 
 The checkpoint-create form checks defaultPrevented before its existing preventDefault/save route. Actual checkpoint/pointer hooks retain name, pending, comparison and reply ownership. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#checkpoint-create-form-cancellation).
