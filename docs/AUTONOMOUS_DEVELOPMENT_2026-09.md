@@ -6019,6 +6019,28 @@ Selected membership was derived from 558 to 558 before all six documentation pla
 
 The observer does not mount React or the full PalettePanel/App, execute the full panel mounting effect, establish native click/focus/modal delivery, browser default activation or full React scheduling, or verify canonical-engine/history, installed/package/vendor clients, Computer Use, assistive behavior, pre-RC or release readiness. The original keyboard/typeahead fixtures retain controlled DTO and callback boundaries. UX-01 remains Working and UX-08 remains Partial. October 2 continuation, sole developer ownership, twelve-hour manager oversight, immutable P1, one reusable development slot and protected evidence/external-action boundaries remain.
 
+## Palette cycle edit binding assertion
+
+Checkpoint 434 follows completed 455e4f2 under the verified October 2 continuation. An adjacent disclosure fixture still required the prior unguarded named-cycle edit binding, beyond checkpoint 433's selected 120 cases. The original fixture run passed 64 and failed three of its 67 existing cases on that literal expectation. This corrects the affected test contract without changing editor runtime.
+
+### Palette cycle edit binding assertion behavior
+
+One fixture literal pair now requires the complete actual guarded edit binding, including its earlier-cancellation check and captured openCycle(cycle, cycle) route. One registered matcher AST and its containing complete case-call AST change explicitly. All other fixture code, assertions, case names and expansion identities remain exact. No case, skip, facade, source-text normalization or weakened runtime guard is introduced. All App runtime bytes remain at checkpoint 433; Delete and +Cycle cancellation are separate unfinished work.
+
+### Palette cycle edit binding assertion evidence
+
+The raw 64-pass/three-failure parent is retained separately and does not supply qualification. A fresh corrected fixture run passes the same 67 case identities once for qualification and final, without another passing test run. Documentation one gives 68 final passes. The registry retains 127 fixtures and 5,624 registered matcher ASTs; only this fixture's assertion and whole-case digests advance through the declared literal correction. All other registry metrics, fixture bytes and assertion/case ASTs remain exact. The fixture retains its private temporary-file/store and controlled component/source-projection boundaries.
+
+Checkpoint 433's 432 controlled observations per version, with 24 changed eligible canceled draft outcomes and 408 exact controls, are retained by report hash and the exact current runtime-after hash. They are not new observations in this checkpoint. Its actual draft/pointer modules, three full-schema sprite inputs and 21 unique helper inputs retain their recorded execution and controlled-hook/store/ID/mount-state limits. No behavior probe, test of the unchanged edit runtime, or native acceptance campaign is replayed for this correction.
+
+The original fixture failure and a failed report-capture programme retain two prequalification preparation failures and zero qualification failures. The capture incorrectly required the full expected literal inside a reporter message that had been abbreviated; it failed before writing originals or changing source/fixture. The corrected capture preserves 12 exact original files, including both actual programme inputs, raw results and logs, the original fixture/runtime, raw report and declared selection, before applying the fixture literal change. A later receipt check assumed every expanded case had a unique title, while these 67 rows contain 66 titles. Its failed programme, exact tool input/result/log and qualified reports are preserved in 15 additional copies before a full-row/multiset accounting correction. This is one POST qualification preparation failure; runtime, fixture, the 67-pass qualification and passing type/lint gates remain unchanged. Qualification and membership snapshots retain their original two PRE failures and 12 copies. Final accounting is three preparation failures, zero qualification failures, 12 PRE plus 15 POST copies, totaling 27. Original failure messages remain intact, with no claim of whole-branch acceptance from the narrower checkpoint 433 selection.
+
+Selected membership was derived from 558 to 558 before all six documentation plans. Zero runtime pairs, one fixture literal pair, 250 immutable inputs, 134 exact parent snapshots and seven changed paths bind the correction. Root types, scoped lint, 1,485 journal references, 1,182 tracked/zero untracked portability paths and whitespace pass. Checkpoint 433's 177 sealed reports and all older evidence remain exact. Source/native/package/consumer and external-action boundaries remain.
+
+### Palette cycle edit binding assertion limits
+
+This source-test correction does not mount the full PalettePanel/App or establish native click/focus/modal delivery, browser activation, full React scheduling, canonical-engine/history, installed/package/vendor clients, Computer Use, assistive behavior, pre-RC or release readiness. Retained checkpoint 433 observations retain their original limits. UX-01 remains Working and UX-08 remains Partial. October 2 continuation, sole developer ownership, twelve-hour manager oversight, immutable P1, one reusable development slot and protected evidence/external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

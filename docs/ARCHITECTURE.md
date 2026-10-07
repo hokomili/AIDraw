@@ -1,5 +1,7 @@
 # Architecture
 
+The named-cycle disclosure check requires the complete cancellation binding and its captured openCycle route. The editor runtime remains at checkpoint 433. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-edit-binding-assertion).
+
 The named-cycle edit binding checks earlier click cancellation before calling openCycle. Existing source, pending, same-document revision and draft-save rules remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-edit-click-cancellation).
 
 PalettePanel refuses shifted navigation before its existing owner checks and query reset. The remaining keyboard, source/revision, name-search, Tab and draft contracts remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-shift-navigation-query).

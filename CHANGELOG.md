@@ -1,5 +1,7 @@
 # Changelog
 
+Tests: update the retained named-cycle disclosure expectation to require the complete edit-click cancellation guard.
+
 Named color cycles: ignore earlier-canceled edit clicks while retaining current editor admission and captured draft semantics.
 
 Named color cycles: preserve typeahead queries for Shift+Arrow/Home/End while retaining capital-letter search and existing Tab reset behavior.
