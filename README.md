@@ -1,5 +1,7 @@
 # AIDraw
 
+Add Object and Delete Object respect an earlier-canceled click before handing off an action; ordinary creation/deletion retain their confirmation and selection policies. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-action-click-cancellation).
+
 Map-object row and select-button clicks preserve earlier cancellation before selecting an object or resetting its name-search prefix. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-selection-click-cancellation).
 
 Selected map-object properties can be collapsed with a remembered local workspace choice. Draft fields remain mounted while hidden. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-properties-disclosure).

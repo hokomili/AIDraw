@@ -1,5 +1,7 @@
 # Changelog
 
+Earlier-canceled Add Object and Delete Object clicks no longer hand off an action. Delete also preserves propagation ownership before its existing confirmed removal route.
+
 Earlier-canceled map-object selection clicks leave selection and its search prefix unchanged. Ordinary and protected-inspection selection retain their existing behavior.
 
 Add a remembered Object properties disclosure for selected generic map objects, retaining draft fields across collapse and reopening. Legacy workspace settings retain their expanded presentation until an explicit choice.

@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Map-object Add/Delete clicks preserve earlier cancellation before their existing pending and confirmed transaction routes. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-action-click-cancellation).
+
 Map-object pointer selection preserves earlier event ownership while the existing keyboard and protected-inspection routes remain exact. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-selection-click-cancellation).
 
 A remembered map-object property disclosure extends workspace customization and progressive inspector disclosure. The property count remains visible, and hidden draft controls stay mounted. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-properties-disclosure).

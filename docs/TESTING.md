@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Map-object action clicks pass 96 controlled source records: 24 canceled records change and 72 controls remain exact. One complete fresh original parent 53 qualifies once; fresh final the same 53 plus documentation one gives 54 final passes. Original fixture bytes and matcher/whole case-call AST remain exact. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-action-click-cancellation).
+
 Map-object selection passes 240 controlled source records: 60 canceled records change and 180 controls remain exact. One complete fresh original parent 59 qualifies once; fresh final the same 59 plus documentation one gives 60 final passes. Original fixture bytes and matcher/whole case-call AST remain exact. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-selection-click-cancellation).
 
 Map-object disclosure passes 92 selected cases (70 unchanged original cases plus 22 new migration/component cases) and documentation one. Two new fixtures are separately bound; original fixture bytes and matcher/whole case-call AST remain exact. Controlled source comparison has 144 renderer records and ten workspace-contract records per version. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-properties-disclosure).

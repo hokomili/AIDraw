@@ -1,5 +1,7 @@
 # Architecture
 
+The map-object Add/Delete JSX click bindings check event?.defaultPrevented before their unchanged addMapObject/deleteMapObject handoff; Delete checks before stopPropagation. Their existing action declarations and all other source bytes remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-action-click-cancellation).
+
 The map-object row and named selection-button click bindings check event?.defaultPrevented before selectMapObject(object.id); the button also checks before stopPropagation. The selection declaration, keyboard routes, source scopes and mutation callbacks remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-selection-click-cancellation).
 
 MapObjectPropertyEditor reuses MapSetupDisclosure and stores mapObjectPropertiesExpanded in the strict human-local workspace prefix. An explicit choice uses private envelope version 11; versions 1–10 retain hydration without automatic rewriting. The current workspace choice gates new property handoffs, while dispatched replies settle. Canonical document formats and parent mutation/protection wiring are unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-properties-disclosure).
