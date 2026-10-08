@@ -3878,7 +3878,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
           <select
             value={object.layerId}
             ref={bindObjectField('layer')}
-            onChange={(event) => {
+            onChange={(event) => { if (event?.defaultPrevented) return;
               if (!ownsObjectField('layer', event.currentTarget)) return;
               const targetLayer = document.layers[event.currentTarget.value];
               if (targetLayer?.type !== "vector") return;
@@ -3915,7 +3915,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
           <select
             value={parentGroup?.id ?? ""}
             ref={bindObjectField('group')}
-            onChange={(event) => {
+            onChange={(event) => { if (event?.defaultPrevented) return;
               if (!ownsObjectField('group', event.currentTarget)) return;
               const layer = document.layers[object.layerId];
               if (layer?.type !== "vector") return;
@@ -4021,7 +4021,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
           />
         </label>
       </div>
-      <div className="alignment-options"><label className="field"><span>Align to</span><select value={alignmentTarget} ref={bindObjectField('alignment-target')} onChange={(event) => { if (!ownsObjectField('alignment-target', event.currentTarget)) return; setAlignmentTarget(event.currentTarget.value as AlignmentTarget); }}><option value="selection">Selection bounds</option><option value="key-object">Key object · {object.name}</option><option value="artboard">Artboard</option></select></label><label className="field"><span>Distribute by</span><select value={distributionMode} ref={bindObjectField('distribution-mode')} onChange={(event) => { if (!ownsObjectField('distribution-mode', event.currentTarget)) return; setDistributionMode(event.currentTarget.value as DistributionMode); }}><option value="centers">Centers</option><option value="spacing">Equal gaps</option></select></label></div>
+      <div className="alignment-options"><label className="field"><span>Align to</span><select value={alignmentTarget} ref={bindObjectField('alignment-target')} onChange={(event) => { if (event?.defaultPrevented) return; if (!ownsObjectField('alignment-target', event.currentTarget)) return; setAlignmentTarget(event.currentTarget.value as AlignmentTarget); }}><option value="selection">Selection bounds</option><option value="key-object">Key object · {object.name}</option><option value="artboard">Artboard</option></select></label><label className="field"><span>Distribute by</span><select value={distributionMode} ref={bindObjectField('distribution-mode')} onChange={(event) => { if (event?.defaultPrevented) return; if (!ownsObjectField('distribution-mode', event.currentTarget)) return; setDistributionMode(event.currentTarget.value as DistributionMode); }}><option value="centers">Centers</option><option value="spacing">Equal gaps</option></select></label></div>
       <div className="align-grid">
         <button onClick={(event) => { if (event?.defaultPrevented) return; return align("left"); }}>Left</button>
         <button onClick={(event) => { if (event?.defaultPrevented) return; return align("center-x"); }}>Center X</button>
@@ -4124,7 +4124,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
                     value={selectedSplitNode}
                     disabled={pathSplitMaximum < pathSplitMinimum}
                     ref={bindObjectField('path-split-anchor')}
-                    onChange={(event) => { if (!ownsObjectField('path-split-anchor', event.currentTarget)) return; setPathSplitNode(Number(event.currentTarget.value)); }}
+                    onChange={(event) => { if (event?.defaultPrevented) return; if (!ownsObjectField('path-split-anchor', event.currentTarget)) return; setPathSplitNode(Number(event.currentTarget.value)); }}
                   />
                   <small>of {Math.max(0, pathNodeCount - 1)}</small>
                 </label>
@@ -4183,7 +4183,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
         <select
           value={object.maskObjectId ?? ""}
           ref={bindObjectField('mask')}
-          onChange={(event) => { if (ownsObjectField('mask', event.currentTarget)) replace({ ...object, maskObjectId: event.currentTarget.value || undefined }, "Set object mask"); }}
+          onChange={(event) => { if (event?.defaultPrevented) return; if (ownsObjectField('mask', event.currentTarget)) replace({ ...object, maskObjectId: event.currentTarget.value || undefined }, "Set object mask"); }}
         >
           <option value="">None</option>
           {maskCandidates.map((entry) => (
@@ -4209,7 +4209,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
           step="0.25"
           value={object.blur ?? 0}
           ref={bindObjectField('blur')}
-          onChange={(event) => { if (ownsObjectField('blur', event.currentTarget)) replace({ ...object, blur: Math.max(0, Number(event.currentTarget.value)) }, "Change object blur"); }}
+          onChange={(event) => { if (event?.defaultPrevented) return; if (ownsObjectField('blur', event.currentTarget)) replace({ ...object, blur: Math.max(0, Number(event.currentTarget.value)) }, "Change object blur"); }}
         />
       </label>
       <MapSetupDisclosure

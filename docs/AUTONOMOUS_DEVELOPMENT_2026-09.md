@@ -7127,6 +7127,28 @@ The checkpoint binds 289 immutable inputs, 158 exact parent snapshots and 573 se
 
 Opaque helper spies establish the call/argument/void contract, without exercising geometry, path topology, material construction, selection admission or asynchronous transactions. Whole App/JSX, React refs/effects/queues, mounted/disabled controls, event propagation, native input, package/vendor/Computer Use, assistive, hardware, pre-RC and release acceptance remain outside this comparison. The inspector fixture retains its separate actual-core/source/store and mocked-bridge limits. UX-01 remains Working and UX-08 remains Partial. Sole developer, existing twelve-hour review, immutable P1, one development slot and protected/external-action boundaries remain.
 
+## Illustration object change event cancellation
+
+Checkpoint 480 follows completed 66ef95a under the verified October 8 resumption. Source discovery finds seven object change handlers still check ownership and read an earlier-canceled event. Seven exact App pairs add event?.defaultPrevented guards before the existing block bodies.
+
+### Illustration object change event cancellation behavior
+
+Canceled layer/group, alignment target, distribution mode, path split anchor, object mask and blur changes stop before ownership calls or currentTarget/value reads. Ordinary field ownership refusals, non-vector/missing layer refusals, captured object revisions, destination layer indexes and group indexes remain. Empty parent/mask values still omit the relevant field. Number conversions and nonnegative blur clamping remain, as do undefined callback results. Missing defaultPrevented fields and fresh/shared repeated delivery remain exact. Legacy whole-event omission retains the original TypeError reading currentTarget. Ownership/apply/replace bodies, three state hooks, existing click guards, keys/ref routes and every other App byte remain exact. No per-render age guard or helper is introduced.
+
+### Illustration object change event cancellation evidence
+
+Source, fixture and helper hashes and the selected original fixture's 84 matcher/eighteen whole-case AST nodes were declared before one complete retained exact-parent 479 inspector report supplied 30 once. No fresh parent, separate qualification/counting replay, fixture preparation, test/facade, skip, predicate or oracle change occurs. Fresh final the same 30 identities plus documentation one gives 31 final passes. The original registry remains 151/6,618; two prior private fixtures retain fifty matchers/twelve whole cases outside it.
+
+TypeScript AST extracts and evaluates the seven actual change initializers and bodies. A reused probe supplies a recording harness with manual ownership outcomes, currentTarget/value getter counters, setters and opaque returned-marker apply/replace spies. Private partial object/layer controls are not canonical documents. Twenty-five route values, two ownership outcomes, four event shapes and three deliveries give 600 records per version: 150 canceled changes and 450 exact controls. Handoffs are 345/230, split into setters 135/90, replacements 120/80 and movements 90/60. Ownership calls are 750/500, currentTarget reads 1,185/790 and value reads 435/290. Callback initializers are 600/600; caught legacy TypeError outcomes are 250/250 with stacks excluded. Captured object/layer input remains unchanged.
+
+Actual ownership/action declarations and state hooks remain read-only, hash-bound and unexecuted; geometry module execution is zero. Product module helper inputs are zero; all eighteen protected core inputs remain outside that empty set. The protected retained factory/engine model is not required or executed. Canonical document/admission/transaction, native focus/scroll/bridge and runtime file/service calls are zero in the comparison. The existing inspector fixture separately executes actual core document creation/schema/reducer/migration, source apply/replace/delete/move callbacks, store and mocked bridge/Undo checks, within its separate limits.
+
+The checkpoint binds 289 immutable inputs, 158 exact parent snapshots and 573 selected paths, unchanged, with seven runtime pairs, zero fixture pairs and seven changed paths. Actual membership precedes all six documentation plans, saved and validated before any documentation write. Fresh source 30, types, App lint, documentation truth, 1,669 journal references, 1,184 tracked/zero untracked portability paths and whitespace pass. Current preparation/qualification failures and preserved originals are zero; predecessor 479's 206 sealed reports remain exact. No passing source gate was replayed for bookkeeping.
+
+### Illustration object change event cancellation limits
+
+Manual ownership outcomes and getter events do not establish retired DOM-field ownership, React state queues, canonical admission or asynchronous apply completion. Whole App/JSX, refs/effects, mounted/disabled controls, propagation, native input, package/vendor/Computer Use, assistive, hardware, pre-RC and release acceptance remain outside this comparison. The inspector fixture retains its separate actual-core/source/store and mocked-bridge limits. UX-01 remains Working and UX-08 remains Partial. Sole developer, existing twelve-hour review, immutable P1, one development slot and protected/external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

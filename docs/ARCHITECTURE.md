@@ -1,5 +1,7 @@
 # Architecture
 
+Seven ObjectInspector onChange bindings check event?.defaultPrevented before their unchanged block bodies. Field ownership, action/state/ref declarations and all other source bytes remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-change-event-cancellation).
+
 Four ObjectInspector path/material/boolean onClick bindings check event?.defaultPrevented before returning their unchanged void expressions. Operation helpers and path-split state remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-path-operation-click-cancellation).
 
 Eight ObjectInspector arrangement onClick bindings check event?.defaultPrevented before returning their unchanged helper calls. Helper and state declarations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-arrangement-click-cancellation).
