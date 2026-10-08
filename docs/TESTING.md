@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Pixel-conversion fields pass 336 controlled source rows: 84 cancelled changes and 252 exact controls. Fresh whole original 89 cases qualify once; final 89 plus documentation one gives 90 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-conversion-field-event-cancellation).
+
 Palette-cycle fields pass 2,040 controlled source rows: 510 cancelled changes and 1,530 exact controls. Fresh whole original 44 cases qualify once; final 44 plus documentation one gives 45 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-field-event-cancellation).
 
 Document export fields pass 5,280 controlled source rows: 1,320 cancelled changes and 3,960 exact controls. Fresh whole original 21 cases qualify once; final 21 plus documentation one gives 22 passes. One preparation caller SyntaxError and 812 original copies remain preserved, with zero qualification failures. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#document-export-field-event-cancellation).

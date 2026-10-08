@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Image-conversion fields preserve earlier cancellation of the same native change event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-conversion-field-event-cancellation).
+
 Palette-cycle draft fields preserve earlier cancellation of the same native change event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-field-event-cancellation).
 
 Document-export scale, tag and cycle fields preserve earlier cancellation of the same native change event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#document-export-field-event-cancellation).

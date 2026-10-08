@@ -1,5 +1,7 @@
 # AIDraw
 
+Dithering and alpha-threshold fields respect earlier change-event cancellation while preserving conversion ownership and pending-request rules. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-conversion-field-event-cancellation).
+
 Palette-cycle name, range, direction and timing fields respect earlier change-event cancellation while preserving raw drafts and existing save rules. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-field-event-cancellation).
 
 Pixel scale, animation range and palette-cycle export settings respect earlier change-event cancellation while preserving their existing ownership and export review rules. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#document-export-field-event-cancellation).

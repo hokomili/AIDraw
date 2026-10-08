@@ -6323,7 +6323,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
             aria-disabled={paletteActionPending}
             value={document.conversionDefaults.dithering}
             ref={bindConversionField("dithering")}
-            onChange={(event) => { if (ownsConversionField("dithering", event.currentTarget)) void updateConversionDefaults("Change pixel conversion", { dithering: event.currentTarget.value as PixelDocument["conversionDefaults"]["dithering"] }); }}
+            onChange={(event) => { if (event?.defaultPrevented) return; if (ownsConversionField("dithering", event.currentTarget)) void updateConversionDefaults("Change pixel conversion", { dithering: event.currentTarget.value as PixelDocument["conversionDefaults"]["dithering"] }); }}
           >
             <option value="none">None</option>
             <option value="bayer-4x4">Bayer 4×4</option>
@@ -6342,7 +6342,7 @@ function PalettePanel({ document }: { document: PixelDocument }) {
             max="100"
             value={Math.round(document.conversionDefaults.alphaThreshold * 100)}
             ref={bindConversionField("alphaThreshold")}
-            onChange={(event) => { if (ownsConversionField("alphaThreshold", event.currentTarget)) void updateConversionDefaults("Change alpha threshold", { alphaThreshold: Number(event.currentTarget.value) / 100 }); }}
+            onChange={(event) => { if (event?.defaultPrevented) return; if (ownsConversionField("alphaThreshold", event.currentTarget)) void updateConversionDefaults("Change alpha threshold", { alphaThreshold: Number(event.currentTarget.value) / 100 }); }}
           />
         </label>
         <small>

@@ -1,5 +1,7 @@
 # Architecture
 
+Two PalettePanel native conversion-field change arrows guard before exact ownership/value/Number/partial-setting bodies. Actual source binding, conversion admission and async update implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-conversion-field-event-cancellation).
+
 Five PalettePanel native cycle-field change arrows guard before exact source/lease and raw-patch bodies. Actual cycle eligibility, review, edit planning and save implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-field-event-cancellation).
 
 Three TopBar native export-setting change arrows guard before their exact source/lease, eligibility, Number and scoped-selection bodies. Actual export and selection-resolution implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#document-export-field-event-cancellation).
