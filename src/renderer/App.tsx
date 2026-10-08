@@ -4023,14 +4023,14 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
       </div>
       <div className="alignment-options"><label className="field"><span>Align to</span><select value={alignmentTarget} ref={bindObjectField('alignment-target')} onChange={(event) => { if (!ownsObjectField('alignment-target', event.currentTarget)) return; setAlignmentTarget(event.currentTarget.value as AlignmentTarget); }}><option value="selection">Selection bounds</option><option value="key-object">Key object · {object.name}</option><option value="artboard">Artboard</option></select></label><label className="field"><span>Distribute by</span><select value={distributionMode} ref={bindObjectField('distribution-mode')} onChange={(event) => { if (!ownsObjectField('distribution-mode', event.currentTarget)) return; setDistributionMode(event.currentTarget.value as DistributionMode); }}><option value="centers">Centers</option><option value="spacing">Equal gaps</option></select></label></div>
       <div className="align-grid">
-        <button onClick={() => align("left")}>Left</button>
-        <button onClick={() => align("center-x")}>Center X</button>
-        <button onClick={() => align("right")}>Right</button>
-        <button onClick={() => align("top")}>Top</button>
-        <button onClick={() => align("center-y")}>Center Y</button>
-        <button onClick={() => align("bottom")}>Bottom</button>
-        <button onClick={() => distribute("x")}>{distributionMode === "spacing" ? "Space X" : "Distribute X"}</button>
-        <button onClick={() => distribute("y")}>{distributionMode === "spacing" ? "Space Y" : "Distribute Y"}</button>
+        <button onClick={(event) => { if (event?.defaultPrevented) return; return align("left"); }}>Left</button>
+        <button onClick={(event) => { if (event?.defaultPrevented) return; return align("center-x"); }}>Center X</button>
+        <button onClick={(event) => { if (event?.defaultPrevented) return; return align("right"); }}>Right</button>
+        <button onClick={(event) => { if (event?.defaultPrevented) return; return align("top"); }}>Top</button>
+        <button onClick={(event) => { if (event?.defaultPrevented) return; return align("center-y"); }}>Center Y</button>
+        <button onClick={(event) => { if (event?.defaultPrevented) return; return align("bottom"); }}>Bottom</button>
+        <button onClick={(event) => { if (event?.defaultPrevented) return; return distribute("x"); }}>{distributionMode === "spacing" ? "Space X" : "Distribute X"}</button>
+        <button onClick={(event) => { if (event?.defaultPrevented) return; return distribute("y"); }}>{distributionMode === "spacing" ? "Space Y" : "Distribute Y"}</button>
       </div>
       {supportsPaint && (
         <>

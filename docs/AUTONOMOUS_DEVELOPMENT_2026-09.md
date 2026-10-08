@@ -7083,6 +7083,28 @@ The checkpoint binds 289 immutable inputs, 158 exact parent snapshots and 573 se
 
 Partial selected arrays and manual selection/confirmation spies are not real React state, canonical mask admission or asynchronous completion. Repeated controlled callback delivery does not establish transaction acceptance after actual selection changes. Executing the inlined selectionMask expression is separate from whole App/JSX rendering, hooks/refs/effects/queues, mounted/disabled controls, event propagation or native input. Package/vendor/Computer Use, assistive, hardware, pre-RC and release acceptance remain outside this comparison. The inspector fixture retains its separate actual-core/source/store and mocked-bridge limits. UX-01 remains Working and UX-08 remains Partial. Sole developer, existing twelve-hour review, immutable P1, one development slot and protected/external-action boundaries remain.
 
+## Illustration object arrangement click cancellation
+
+Checkpoint 478 follows completed 1c62572 under the verified October 8 resumption. Source discovery finds six alignment and two distribution click handlers still forward an earlier-canceled event. Eight exact App pairs add event?.defaultPrevented guards before their original helper calls.
+
+### Illustration object arrangement click cancellation behavior
+
+Canceled clicks make no align or distribute handoff. Ordinary clicks, missing defaultPrevented fields, whole-event omission and fresh/shared repeated delivery retain their exact behavior. All six alignment modes and both distribution axes remain literal arguments. Explicit return preserves each original call-expression result. Alignment/distribution helper bodies, alignmentTarget/distributionMode state declarations, existing mask/layer guards, keyboard/ref routes and every other App byte remain exact. No per-render age guard or helper is introduced.
+
+### Illustration object arrangement click cancellation evidence
+
+Source, fixture and helper hashes and the selected original fixture's 84 matcher/eighteen whole-case AST nodes were declared before one complete retained exact-parent 477 inspector report supplied 30 once. No fresh parent, separate qualification/counting replay, fixture preparation, test/facade, skip, predicate or oracle change occurs. Fresh final the same 30 identities plus documentation one gives 31 final passes. The original registry remains 151/6,618; two prior private fixtures retain fifty matchers/twelve whole cases outside it.
+
+TypeScript AST extracts and evaluates the eight actual click initializers and bodies. A reused probe programme supplies the recording harness; align/distribute spies record literal modes and return an opaque marker. Eight routes, four event shapes and three deliveries give 96 records per version: 24 canceled changes and 72 exact controls. Action handoffs are 160/120, split into alignment 120/90 and distribution 40/30. Callback initializer evaluations are 96/96. No selected-object or document DTO is used in these controls.
+
+Actual arrangement helpers and state hooks remain read-only, hash-bound and unexecuted; geometry module execution is zero. Product module helper inputs are zero; all eighteen protected core inputs remain outside that empty set. The protected retained factory/engine model is not required or executed. Canonical document/admission/transaction, native focus/scroll/bridge and runtime file/service calls are zero in the comparison. The existing inspector fixture separately executes actual core document creation/schema/reducer/migration, source apply/replace/delete/move callbacks, store and mocked bridge/Undo checks, within its separate limits.
+
+The checkpoint binds 289 immutable inputs, 158 exact parent snapshots and 573 selected paths, unchanged, with eight runtime pairs, zero fixture pairs and seven changed paths. Actual membership precedes all six documentation plans, saved and validated before any documentation write. Fresh source 30, types, App lint, documentation truth, 1,661 journal references, 1,184 tracked/zero untracked portability paths and whitespace pass. Current preparation/qualification failures and preserved originals are zero; predecessor 477's 260 sealed reports, including its preserved preparation failure, remain exact. No passing source gate was replayed for bookkeeping.
+
+### Illustration object arrangement click cancellation limits
+
+Returned-marker spies establish the helper handoff contract, without exercising geometric correctness, selection admission or asynchronous transactions. Whole App/JSX, React refs/effects/queues, mounted/disabled controls, event propagation, native input, package/vendor/Computer Use, assistive, hardware, pre-RC and release acceptance remain outside this comparison. The inspector fixture retains its separate actual-core/source/store and mocked-bridge limits. UX-01 remains Working and UX-08 remains Partial. Sole developer, existing twelve-hour review, immutable P1, one development slot and protected/external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

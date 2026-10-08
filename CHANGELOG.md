@@ -1,5 +1,7 @@
 # Changelog
 
+Earlier-canceled Illustration alignment and distribution clicks stop before the geometry-helper handoff. Ordinary alignment modes, distribution axes and callback results remain.
+
 Earlier-canceled Use top object as mask and Clear selected masks clicks make no operation or confirmation handoff. Ordinary mask field copies, revisions and controlled selection callbacks remain.
 
 Earlier-canceled Illustration layer changes stop before reading the field value or making a setter/operation handoff. Ordinary field values, captured revisions and callback results remain.

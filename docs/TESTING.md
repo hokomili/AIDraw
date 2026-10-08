@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Illustration arrangement clicks pass 96 controlled source records: 24 canceled records change and 72 controls remain exact. One retained exact-parent inspector 30 qualifies once; fresh final the same 30 plus documentation one gives 31 final passes. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-arrangement-click-cancellation).
+
 Selected-object masks pass 384 controlled source records: 96 canceled records change and 288 controls remain exact. One retained exact-parent inspector 30 qualifies once; fresh final the same 30 plus documentation one gives 31 final passes. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-mask-click-cancellation).
 
 Illustration layer changes pass 960 controlled source records: 240 canceled records change and 720 controls remain exact. One retained exact-parent inspector 30 qualifies once; fresh final the same 30 plus documentation one gives 31 final passes. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-layer-change-event-cancellation).
