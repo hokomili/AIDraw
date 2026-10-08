@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled horizontal and vertical symmetry axis changes leave the draft unchanged. Ordinary edits retain current field ownership and deliberate confirmation.
+
 Cancelled symmetry Mode changes preserve the selected mode. Ordinary changes retain current field ownership checks.
 
 Cancelled symmetry-panel Close clicks leave the panel open. Ordinary Close clicks still forward the same source and retire axis controls.

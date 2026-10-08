@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Symmetry axis inputs preserve earlier cancellation of the same native change. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-axis-change-cancellation).
+
 Symmetry Mode preserves earlier cancellation of the same native change. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-mode-change-cancellation).
 
 Symmetry-panel Close preserves earlier cancellation of the same native click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-close-click-cancellation).

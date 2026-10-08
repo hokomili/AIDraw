@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Symmetry axis changes pass 384 source rows: 96 cancelled changes and 288 exact controls. Fresh whole original forty-seven field-source cases qualify once; final forty-seven plus documentation one gives forty-eight passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-axis-change-cancellation).
+
 Symmetry Mode passes 768 source rows: 192 cancelled changes and 576 exact controls. Fresh whole original forty-seven field-source cases qualify once; final forty-seven plus documentation one gives forty-eight passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-mode-change-cancellation).
 
 Symmetry-panel Close passes 96 source rows: 24 cancelled changes and 72 exact controls. Fresh whole original twenty-five symmetry draft cases qualify once; final twenty-five plus documentation one gives twenty-six passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-close-click-cancellation).

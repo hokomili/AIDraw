@@ -1,5 +1,7 @@
 # Architecture
 
+The two SpriteSymmetrySettingsPanel axis native onChange arrows guard earlier cancellation before explicitly returning their exact existing updateAxis expressions. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-axis-change-cancellation).
+
 The SpriteSymmetrySettingsPanel Mode native onChange arrow guards earlier cancellation before its unchanged activity, ownsField and onModeChange statement; delegate replies remain discarded. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-mode-change-cancellation).
 
 The SpriteSymmetrySettingsPanel Close native arrow guards earlier cancellation before explicitly returning its existing close(event?.currentTarget) expression. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-close-click-cancellation).
