@@ -1,5 +1,7 @@
 # Architecture
 
+Eight ArtboardInspector change bindings guard before their exact original bodies. Actual field leases/actions/states and deferred parse body stay exact; the source comparison executes an isolated public RGB declaration. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-artboard-field-event-cancellation).
+
 GradientEditor Add checks an optional event before its exact updateDraft expression; Delete checks before its exact version/update body. Other action/state/ref declarations stay exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-gradient-stop-click-cancellation).
 
 GradientEditor Reset accepts an optional event guard before its exact body; Apply guards before the exact void action expression. Seven other action/four state declarations stay exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-gradient-draft-click-cancellation).

@@ -1,5 +1,7 @@
 # Changelog
 
+Earlier-canceled artboard dimension/transparency/background, guide orientation/color and snap changes stop before ownership and draft/guide/snap handoffs. Ordinary raw draft and RGB-alpha behavior remains.
+
 Earlier-canceled Add/Delete gradient-stop clicks stop before draft/version handoffs; ordinary stop limits, ordering, returned Add result and stale Delete refusal remain.
 
 Earlier-canceled Reset and Apply gradient clicks stop before draft clearing or apply handoffs; the existing programmatic Reset and draft lifecycle remain.
