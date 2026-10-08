@@ -1,5 +1,7 @@
 # Changelog
 
+Earlier-canceled pixel layer selection clicks preserve the search query and selected layer. Existing stale-target refusals and ordinary clicks retain their behavior.
+
 Earlier-canceled group-collapse, layer visibility/lock and layer-delete clicks no longer change collapse state or hand off an action. Ordinary call expressions and returned values remain.
 
 Earlier-canceled layer Move Up/Down clicks stop before source ownership checks and movement handoff; ordinary order, focus and pending-operation policies remain.

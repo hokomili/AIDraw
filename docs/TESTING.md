@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Pixel layer selection passes 576 controlled source records: 144 canceled traces change and 432 controls remain exact. The predeclared keyboard 47 qualifies once from the exact-parent report; fresh final the same 47 plus documentation one gives 48 final passes. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-selection-click-cancellation).
+
 Layer row actions pass 768 controlled source records: 192 canceled records change and 576 controls remain exact. One complete fresh original parent 73 qualifies once; fresh final the same 73 plus documentation one gives 74 final passes. Original fixture bytes and matcher/whole case-call AST remain exact. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-quick-action-click-cancellation).
 
 Layer order clicks pass 528 controlled source records: 132 canceled records change and 396 controls remain exact. One complete fresh original parent 18 qualifies once; fresh final the same 18 plus documentation one gives 19 final passes. Original fixture bytes and matcher/whole case-call AST remain exact. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-move-click-cancellation).

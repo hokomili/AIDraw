@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Pixel layer selection clicks preserve earlier event ownership before existing target checks and selection. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-selection-click-cancellation).
+
 Layer collapse, visibility, lock and delete clicks preserve earlier event ownership before their existing UI/transaction routes. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-quick-action-click-cancellation).
 
 Layer order clicks preserve earlier event ownership before their existing source-admission and transaction routes. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-move-click-cancellation).

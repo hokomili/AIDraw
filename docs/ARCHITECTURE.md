@@ -1,5 +1,7 @@
 # Architecture
 
+The PixelLayers layer-main click binding checks event?.defaultPrevented before its unchanged lifetime, registered-node, live document/asset and revision checks, search reset and explicit-row selection. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-selection-click-cancellation).
+
 Four layer row-button JSX click bindings check event?.defaultPrevented before returning their unchanged original call expression. Collapse retains its functional Set updater; updateLayer/removeLayer declarations and all other App bytes remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-quick-action-click-cancellation).
 
 Both layer order-button JSX click bindings check event?.defaultPrevented before ownsLayerMoveButton and moveSelectedLayerBy. Ownership/movement declarations, registered refs/leases and all other App bytes remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-move-click-cancellation).

@@ -1,5 +1,7 @@
 # AIDraw
 
+Pixel layer selection respects earlier-canceled clicks while retaining current-target checks and ordinary selection. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-selection-click-cancellation).
+
 Group collapse and layer visibility, lock and delete controls respect earlier-canceled clicks while retaining ordinary callback and collapse behavior. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-quick-action-click-cancellation).
 
 Layer Move Up/Down buttons respect earlier-canceled clicks before checking their registered source or handing off movement. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-move-click-cancellation).

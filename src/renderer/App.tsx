@@ -4893,6 +4893,7 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
                 if (!(event.relatedTarget instanceof HTMLElement) || !event.relatedTarget.matches(".layer-main") || event.relatedTarget.closest(".layer-list") !== event.currentTarget.closest(".layer-list")) layerSearch.current = { query: "", at: 0 };
               }}
               onClick={(event) => {
+                if (event?.defaultPrevented) return;
                 if (!deletionLifetime.current.mounted || !event.currentTarget.isConnected || event.currentTarget.disabled || layerButtons.current.get(layer.id) !== event.currentTarget) return;
                 const live = useEditorStore.getState().snapshot?.activeDocument;
                 if (live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || live.activeAssetId !== asset.id) return;
