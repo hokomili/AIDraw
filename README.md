@@ -1,5 +1,7 @@
 # AIDraw
 
+Pixel asset chooser clicks respect earlier cancellation before button ownership checks or asset selection. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-asset-chooser-click-cancellation).
+
 The Map button respects earlier click cancellation before counting maps, creating an asset or collecting tileset IDs. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-add-map-event-cancellation).
 
 The Tileset button respects earlier click cancellation before finding a source sprite, creating assets or planning a GID range. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-add-tileset-event-cancellation).

@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Chooser click comparison passes 192 rows: 48 cancelled changes and 144 exact controls, including retained whole-event omission errors. Fresh whole original forty-three chooser cases qualify once; final forty-three plus documentation one gives forty-four passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-asset-chooser-click-cancellation).
+
 Map creation passes 240 source rows: 60 cancelled changes and 180 exact controls. Fresh whole original seventeen project-action cases qualify once; final seventeen plus documentation one gives eighteen passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-add-map-event-cancellation).
 
 Tileset creation passes 720 source rows: 180 cancelled changes and 540 exact controls. Fresh whole original seventeen project-action cases qualify once; final seventeen plus documentation one gives eighteen passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-add-tileset-event-cancellation).

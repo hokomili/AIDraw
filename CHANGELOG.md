@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled pixel asset chooser clicks stop before reading the button, checking its ownership or selecting an asset. Ordinary clicks retain current-source and recovery behavior.
+
 Cancelled Map creation clicks stop before map naming, creation, tileset selection and apply. Ordinary tileset order and canonical source ownership remain.
 
 Cancelled Tileset creation clicks stop before source selection, fallback creation, grid calculation, GID planning and apply or warning feedback. Ordinary payloads and warnings remain.
