@@ -7017,7 +7017,8 @@ function AssetsPanel({ document }: { document: AIDrawDocument }) {
       return false;
     }
   };
-  const addMap = () => {
+  const addMap = (event?: React.MouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented) return;
     const map = createPixelTilemap(
       `Map ${assets.filter((asset) => asset.type === "tilemap").length + 1}`,
     );

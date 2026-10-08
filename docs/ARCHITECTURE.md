@@ -1,5 +1,7 @@
 # Architecture
 
+The named AssetsPanel addMap action accepts an optional button event and guards earlier cancellation before its exact three-statement planning body. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-add-map-event-cancellation).
+
 The named AssetsPanel addTileset action accepts an optional button event and guards earlier cancellation before its exact nine-statement planning body. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-add-tileset-event-cancellation).
 
 The named AssetsPanel addSprite action guards earlier cancellation before returning its exact void apply expression, including the inline sprite count and factory call. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-add-sprite-event-cancellation).
