@@ -1,5 +1,7 @@
 # Changelog
 
+Earlier-canceled text-draft Reset clicks stop before ref reads and state setters; canceled Apply clicks stop before the asynchronous action handoff. Ordinary pending/unmount guards and programmatic Reset remain.
+
 Earlier-canceled Illustration text changes and selections stop before ownership, field reads and action or range-setter handoffs. Ordinary text, typography, alpha and selection behavior remain.
 
 Earlier-canceled Illustration filter range and new-type changes stop before ownership/value reads and replacement or state handoffs. Ordinary stack order, conversions and labels remain.

@@ -3406,7 +3406,7 @@ function TextInspector({ object, onReplace }: { object: TextObject; onReplace: (
   const style = textStyleAt(object, selection.start);
   const styleBlocked = pending || Boolean(edit);
   const canStyle = () => mounted.current && !pendingRef.current && !editRef.current;
-  const reset = () => { if (!mounted.current || pendingRef.current) return; setEdit(undefined); setError(undefined); };
+  const reset = (event?: { defaultPrevented: boolean }) => { if (event?.defaultPrevented) return; if (!mounted.current || pendingRef.current) return; setEdit(undefined); setError(undefined); };
   const changeText = (text: string) => {
     if (!mounted.current || pendingRef.current) return;
     setEdit((current) => ({ text, object: current?.object ?? object, commit: current?.commit ?? onReplace })); setError(undefined);
@@ -3442,7 +3442,7 @@ function TextInspector({ object, onReplace }: { object: TextObject; onReplace: (
     <div className="typography-editor" aria-busy={pending}>
       <div className="section-heading"><span>Typography</span><small>{selection.end > selection.start ? `${selection.start}–${selection.end}` : "Select text to style"}</small></div>
       <label className="field"><span>Text</span><textarea maxLength={MAX_ILLUSTRATION_TEXT_LENGTH} value={draftText} readOnly={pending} ref={bindTextContent} onChange={(event) => { if (event?.defaultPrevented) return; if (ownsTextContent(event.currentTarget)) return changeText(event.currentTarget.value); }} onSelect={(event) => { if (event?.defaultPrevented) return; if (ownsTextContent(event.currentTarget) && canStyle()) setChosen({ text: object.text, start: event.currentTarget.selectionStart, end: event.currentTarget.selectionEnd }); }} /></label>
-      <div className="text-draft-actions"><button type="button" disabled={pending || !edit} onClick={reset}>Reset text draft</button><button type="button" className="primary-button" disabled={pending || !edit} onClick={() => void applyText()}>Apply text</button></div>
+      <div className="text-draft-actions"><button type="button" disabled={pending || !edit} onClick={reset}>Reset text draft</button><button type="button" className="primary-button" disabled={pending || !edit} onClick={(event) => { if (event?.defaultPrevented) return; return void applyText(); }}>Apply text</button></div>
       {error && <small role="alert">{error}</small>}
       {edit && <small>Apply or reset the text draft before changing typography.</small>}
       <MapSetupDisclosure

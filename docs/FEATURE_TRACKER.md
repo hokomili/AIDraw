@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Illustration text-draft Reset and Apply preserve earlier ownership of the same click event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-draft-click-cancellation).
+
 Illustration text fields preserve earlier ownership of the same change or selection event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-field-event-cancellation).
 
 Illustration object and layer filter fields preserve earlier ownership of the same change event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-filter-change-event-cancellation).
