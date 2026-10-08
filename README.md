@@ -1,5 +1,7 @@
 # AIDraw
 
+Selected-object mask creation and clearing respect earlier-canceled clicks before preparing replacement operations or confirmation callbacks. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-mask-click-cancellation).
+
 Illustration outliner search and layer opacity, blend, parent and clipping-mask change handlers respect earlier event cancellation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-layer-change-event-cancellation).
 
 Illustration layer-mask creation respects earlier-canceled clicks before allocating IDs or preparing its operation payload. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-layer-mask-click-cancellation).

@@ -1,5 +1,7 @@
 # Changelog
 
+Earlier-canceled Use top object as mask and Clear selected masks clicks make no operation or confirmation handoff. Ordinary mask field copies, revisions and controlled selection callbacks remain.
+
 Earlier-canceled Illustration layer changes stop before reading the field value or making a setter/operation handoff. Ordinary field values, captured revisions and callback results remain.
 
 Earlier-canceled Create editable layer mask clicks perform no allocation, cloning or operation handoff. Ordinary three-operation mask payloads and captured layer revisions remain.
