@@ -1,5 +1,7 @@
 # Changelog
 
+Earlier-canceled New Document choice, preset apply/save/delete and background-mode clicks stop before captured values, size conversion or action/draft handoffs. Ordinary arguments, void results and preset/creation rules remain.
+
 Earlier-canceled New Document background color changes stop before draft updater construction and RGB editing. Ordinary alpha, transparent presets and setter results remain.
 
 Earlier-canceled name, dimensions, tile dimensions, orientation and preset-name changes stop before field ownership/value reads or draft handoffs. Ordinary raw input and preset/creation eligibility remain.

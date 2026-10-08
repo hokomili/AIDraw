@@ -708,7 +708,7 @@ function NewDocumentDialog({
                   tabIndex={kind === entry.kind ? 0 : -1}
                   className={`new-document-kind ${kind === entry.kind ? "is-selected" : ""}`}
                   key={entry.kind}
-                  onClick={() => chooseKind(entry.kind)}
+                  onClick={(event) => { if (event?.defaultPrevented) return; return chooseKind(entry.kind); }}
                 >
                   <span className={`new-doc-icon ${entry.tone}`}>
                     <KindIcon size={20} />
@@ -812,7 +812,7 @@ function NewDocumentDialog({
                       ? "is-active"
                       : ""
                   }
-                  onClick={() => {
+                  onClick={(event) => { if (event?.defaultPrevented) return;
                     setDraftField("width", String(preset.width));
                     setDraftField("height", String(preset.height));
                   }}
@@ -829,14 +829,14 @@ function NewDocumentDialog({
                 const presetDraft = newDocumentPresetDraft(draft, preset, definition);
                 const active = newDocumentConfigurationsMatch(configuration.options, presetDraft ? prepareNewDocumentOptions(presetDraft).options : undefined);
                 return <div className={`custom-document-preset ${active ? "is-active" : ""}`} key={preset.id}>
-                  <button type="button" aria-pressed={active} onClick={() => applyPreset(preset)}><strong>{preset.name}</strong><small>{preset.options.width ?? definition.width} × {preset.options.height ?? definition.height}</small></button>
-                  <button type="button" className="delete-custom-preset" aria-label={`Delete ${preset.name} preset`} title="Delete preset" onClick={() => void deletePreset(preset.id)}><X size={13} /></button>
+                  <button type="button" aria-pressed={active} onClick={(event) => { if (event?.defaultPrevented) return; return applyPreset(preset); }}><strong>{preset.name}</strong><small>{preset.options.width ?? definition.width} × {preset.options.height ?? definition.height}</small></button>
+                  <button type="button" className="delete-custom-preset" aria-label={`Delete ${preset.name} preset`} title="Delete preset" onClick={(event) => { if (event?.defaultPrevented) return; return void deletePreset(preset.id); }}><X size={13} /></button>
                 </div>;
               })}
             </div>}
             <div className="save-document-preset">
               <label className="dialog-field"><span>Reusable preset name</span><input value={presetName} maxLength={80} placeholder={`${pixelDimension(width, definition.width)} × ${pixelDimension(height, definition.height)}`} ref={bindDraftField("presetName")} onChange={(event) => { if (event?.defaultPrevented) return; if (ownsDraftField("presetName", event.currentTarget)) setDraftField("presetName", event.currentTarget.value); }} /></label>
-              <button type="button" disabled={busy || !configuration.options || !presetName.trim() || presetName.trim().length > 80} onClick={() => void savePreset()}>{savingPreset ? "Saving…" : "Save current"}</button>
+              <button type="button" disabled={busy || !configuration.options || !presetName.trim() || presetName.trim().length > 80} onClick={(event) => { if (event?.defaultPrevented) return; return void savePreset(); }}>{savingPreset ? "Saving…" : "Save current"}</button>
             </div>
 
             {kind === "illustration" && (
@@ -848,7 +848,7 @@ function NewDocumentDialog({
                     className={
                       backgroundMode === "transparent" ? "is-active" : ""
                     }
-                    onClick={() => setDraftField("backgroundMode", "transparent")}
+                    onClick={(event) => { if (event?.defaultPrevented) return; return setDraftField("backgroundMode", "transparent"); }}
                   >
                     <span className="transparent-preview" />
                     Transparent
@@ -856,7 +856,7 @@ function NewDocumentDialog({
                   <button
                     type="button"
                     className={backgroundMode === "solid" ? "is-active" : ""}
-                    onClick={() => setDraftField("backgroundMode", "solid")}
+                    onClick={(event) => { if (event?.defaultPrevented) return; return setDraftField("backgroundMode", "solid"); }}
                   >
                     <span
                       className="solid-preview"

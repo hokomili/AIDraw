@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+New Document choice and preset buttons preserve earlier cancellation of the same click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-choice-click-cancellation).
+
 New Illustration background color edits preserve earlier cancellation of the same event and stored alpha. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-background-event-cancellation).
 
 New Document native fields preserve earlier cancellation of the same event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-field-event-cancellation).

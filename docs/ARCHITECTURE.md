@@ -1,5 +1,7 @@
 # Architecture
 
+Seven native NewDocumentDialog click arrows guard before exact original bodies. Expression results remain returned, void expressions remain void and width/height String conversion stays ordered. Actual action/state/ref and async bodies stay exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-choice-click-cancellation).
+
 The NewDocumentDialog background arrow guards before returning its exact original setDraftField expression. Its inline RGB updater and isolated colorWithRgb declaration are source-compared separately from real draft/configuration/create bodies. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-background-event-cancellation).
 
 Seven owned NewDocumentDialog change bindings guard before their exact original bodies. Field leases, draft/configuration helpers, state/ref and creation/preset bodies stay exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-field-event-cancellation).
