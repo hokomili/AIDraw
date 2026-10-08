@@ -1,5 +1,7 @@
 # Changelog
 
+Earlier-canceled Illustration object deletion stops before reading captured object IDs/revisions or submitting its selection-edit handoff. Ordinary deletion order and confirmation clearing remain.
+
 Earlier-canceled Illustration fill clicks stop before bounds lookup and replacement-data construction. Ordinary colors, gradient coordinates, stops, labels and callback results remain.
 
 Earlier-canceled Illustration object field changes stop before checking field ownership or reading field values. Ordinary ownership refusals, moves, settings and replacement payloads remain.

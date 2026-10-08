@@ -1,5 +1,7 @@
 # AIDraw
 
+The Illustration object-inspector Delete button respects earlier click cancellation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-delete-click-cancellation).
+
 Illustration Solid, Linear gradient and Radial fill buttons respect earlier click cancellation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-fill-click-cancellation).
 
 Illustration object location, arrangement settings, split anchor, mask and blur changes respect earlier event cancellation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-change-event-cancellation).

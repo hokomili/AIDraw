@@ -3843,7 +3843,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
           <Layers3 size={12} /> Group
         </button>
         <button
-          onClick={() => {
+          onClick={(event) => { if (event?.defaultPrevented) return;
             void applySelection(
               "Delete objects",
               objects.map((entry) => ({

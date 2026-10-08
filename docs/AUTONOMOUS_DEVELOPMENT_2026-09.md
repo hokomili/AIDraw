@@ -7171,6 +7171,28 @@ The checkpoint binds 289 immutable inputs, 158 exact parent snapshots and 573 se
 
 Controlled bounds and replacement data do not establish geometric correctness, paint rendering, selection admission or asynchronous transactions. Whole App/JSX, React refs/effects/queues, mounted/disabled controls, propagation, native input, package/vendor/Computer Use, assistive, hardware, pre-RC and release acceptance remain outside this comparison. The inspector fixture retains its separate actual-core/source/store and mocked-bridge limits. UX-01 remains Working and UX-08 remains Partial. Sole developer, existing twelve-hour review, immutable P1, one development slot and protected/external-action boundaries remain.
 
+## Illustration object delete click cancellation
+
+Checkpoint 482 follows completed 9fdeed5 under the verified October 8 resumption. Source discovery finds the object-inspector Delete click still maps captured objects and forwards a deletion after earlier cancellation. One exact App pair adds an event?.defaultPrevented guard before the existing block.
+
+### Illustration object delete click cancellation behavior
+
+Canceled clicks stop before reading captured object IDs/revisions and registering a selection-edit handoff or confirmation callback. Ordinary deletion order, operation kinds, expected revisions, label, confirmation clearing and undefined callback results remain exact. Missing defaultPrevented fields, whole-event omission and fresh/shared repeated delivery remain. The selection hook, store selectors, captured objects mapping, existing field/click guards, keys/ref routes and every other App byte remain exact. No per-render age guard or helper is introduced.
+
+### Illustration object delete click cancellation evidence
+
+Source, fixture and helper hashes and the original fixture's 84 matcher/eighteen whole-case AST nodes were declared before one complete retained exact-parent 481 inspector report supplied 30 once. No fresh parent, separate qualification/counting replay, fixture preparation, test/facade, skip, predicate or oracle change occurs. Fresh final the same 30 identities plus documentation one gives 31 final passes. The registry remains 151/6,618; two prior private fixtures retain fifty matchers/twelve whole cases outside it.
+
+TypeScript AST extracts and evaluates the actual Delete initializer/block and its inlined confirmation callback. A reused probe records manual object ID/revision getters, opaque applySelection handoffs and optionally invokes confirmation synchronously against a selection-setter spy. Four object arrays, two confirmation outcomes, four event shapes and three deliveries give 96 records per version: 24 canceled changes and 72 exact controls. Deletion handoffs and confirmation registrations are 160/120. Operation items, ID reads and revision reads are each 280/210. Controlled confirmation deliveries and selection clears are each 80/60. Callback initializer evaluations are 96/96. Captured object seed data stays unchanged; these partial getter objects are not canonical documents.
+
+Actual useIllustrationSelectionEdit/store-selector initializers and the objects mapping remain read-only, hash-bound and unexecuted. Product module helper inputs are zero; all eighteen protected core inputs remain outside that empty set. The protected retained factory/engine model is not required or executed. Canonical document/admission/transaction, native focus/scroll/bridge and runtime file/service calls are zero in the comparison. The existing inspector fixture separately executes actual core document creation/schema/reducer/migration, source apply/replace/delete/move callbacks, store and mocked bridge/Undo checks, within its separate limits.
+
+The checkpoint binds 289 immutable inputs, 158 exact parent snapshots and 573 selected paths, unchanged, with one runtime pair, zero fixture pairs and seven changed paths. Actual membership precedes all six documentation plans, saved and validated before any documentation write. Fresh source 30, types, App lint, documentation truth, 1,677 journal references, 1,184 tracked/zero untracked portability paths and whitespace pass. Current preparation/qualification failures and preserved originals are zero; predecessor 481's 206 sealed reports remain exact. No passing source gate was replayed for bookkeeping.
+
+### Illustration object delete click cancellation limits
+
+Controlled synchronous confirmation and captured-callback replay do not exercise the real selection-hook lifecycle, canonical deletion admission, asynchronous completion or transaction replay. Whole App/JSX, React refs/effects/queues, mounted/disabled controls, propagation, native input, package/vendor/Computer Use, assistive, hardware, pre-RC and release acceptance remain outside this comparison. The inspector fixture retains its separate actual-core/source/store and mocked-bridge limits. UX-01 remains Working and UX-08 remains Partial. Sole developer, existing twelve-hour review, immutable P1, one development slot and protected/external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.
