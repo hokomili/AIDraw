@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled Add Terrain clicks stop before ID allocation, terrain construction or replacement. Ordinary local color IDs, palette fallback and selection confirmation remain.
+
 Cancelled image-collection Append clicks stop before opening factories or local dialog setters. Ordinary setter returns and factory throws remain.
 
 Cancelled image-collection Replace, Remove and Move clicks stop before opening factories, local dialog setters or warning handling. Ordinary opening and warning behavior remains.

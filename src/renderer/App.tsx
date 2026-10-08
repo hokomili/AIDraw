@@ -5486,7 +5486,8 @@ function TilesetPanel({
       return false;
     }
   };
-  const addTerrain = () => {
+  const addTerrain = (event?: React.MouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented) return;
     const terrainId = tileset.wangSets.length + 1;
     const colorId = 1;
     const wangSet: WangSet = {

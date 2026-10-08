@@ -1,5 +1,7 @@
 # Architecture
 
+The native-bound Add Terrain handler guards optional mouse-event cancellation before its exact constructor and replacement flow. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-terrain-add-event-cancellation).
+
 The native Append click arrow guards before explicitly returning its exact original opening/setter expression. Public opening, proof, lifecycle and admission implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-append-event-cancellation).
 
 Three native-bound TilesetPanel opening handlers accept an optional button event and guard before their exact try/factory/setter/catch bodies. Public opening, proof, review and admission implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-opening-event-cancellation).

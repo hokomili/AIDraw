@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Add Terrain preserves earlier cancellation of the same click event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-terrain-add-event-cancellation).
+
 Image-collection Append preserves earlier cancellation of the same native click event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-append-event-cancellation).
 
 Image-collection Replace, Remove and Move preserve earlier cancellation of the same native click event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-opening-event-cancellation).

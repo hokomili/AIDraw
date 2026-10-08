@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Add Terrain passes 648 controlled source rows: 162 cancelled changes and 486 exact controls. Fresh whole original seven cases qualify once; final seven plus documentation one gives eight passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-terrain-add-event-cancellation).
+
 Collection Append passes 72 controlled source rows: 18 cancelled changes and 54 exact controls. Fresh whole original seven cases qualify once; final seven plus documentation one gives eight passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-append-event-cancellation).
 
 Collection openings pass 216 controlled source rows: 54 cancelled changes and 162 exact controls. Fresh whole original eleven cases qualify once; final eleven plus documentation one gives twelve passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-opening-event-cancellation).
