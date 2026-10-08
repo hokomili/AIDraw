@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration gradient-stop color controls respect earlier change cancellation while retaining RGB alpha. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-gradient-color-event-cancellation).
+
 Illustration text-draft Reset and Apply controls respect earlier click cancellation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-draft-click-cancellation).
 
 Illustration text and range controls respect earlier event cancellation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-field-event-cancellation).

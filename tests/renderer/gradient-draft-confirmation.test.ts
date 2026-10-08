@@ -28,14 +28,23 @@ function fixture(count = 2) {
   const panel = evaluate(component.getText(parsed), {});
   const render = () => { hooks.cursor = 0; const elements = descendants(panel({ fill, newColor: '#ffffff', onApply: commit })); return { color: elements.find((element) => element.props['aria-label'] === 'Gradient stop 1 color')!.props, apply: elements.find((element) => element.type === 'button' && element.props.children === 'Apply gradient')!.props, add: elements.find((element) => element.type === 'button' && element.props.children === 'Add stop')!.props, reset: elements.find((element) => element.type === 'button' && element.props.children === 'Reset gradient draft')?.props, error: elements.find((element) => element.props.role === 'alert')?.props.children, deletes: elements.filter((element) => element.props.title === 'Delete gradient stop').map((element) => element.props), preview: elements.find((element) => element.props.className === 'gradient-preview')!.props.style.background, count: elements.filter((element) => element.props.className === 'gradient-stop-row').length }; };
   let lastFieldKey: string | null | undefined; let fieldCleanups: (() => void)[] = [];
+  const inputSources = new Map<string, { isConnected: boolean; value: string }>();
   const renderNumber = (label: string) => {
     hooks.cursor = 0; const elements = descendants(panel({ fill, newColor: '#ffffff', onApply: commit })); const block = elements.find((element) => element.type === 'label' && descendants(element).some((child) => child.type === 'span' && child.props.children === label))!;
     const control = descendants(block).find((element) => element.type === 'input' || element.type === ConfirmedNumberInput)!;
-    if (control.key !== lastFieldKey) { fieldCleanups.forEach((cleanup) => cleanup()); hooks.cleanups = hooks.cleanups.filter((cleanup) => !fieldCleanups.includes(cleanup)); fieldCleanups = []; hooks.values.splice(hooks.cursor); lastFieldKey = control.key; }
+    if (control.key !== lastFieldKey) { const retiredSource = inputSources.get(String(lastFieldKey)); if (retiredSource) retiredSource.isConnected = false; fieldCleanups.forEach((cleanup) => cleanup()); hooks.cleanups = hooks.cleanups.filter((cleanup) => !fieldCleanups.includes(cleanup)); fieldCleanups = []; hooks.values.splice(hooks.cursor); lastFieldKey = control.key; }
     const cleanupCount = hooks.cleanups.length;
     const inner = descendants(typeof control.type === 'function' ? (control.type as (props: any) => ReactElement<any>)(control.props) : control);
     fieldCleanups.push(...hooks.cleanups.slice(cleanupCount));
-    return { input: inner.find((element) => element.type === 'input')!.props, focus: block.props.onFocusCapture, control };
+    const input = inner.find((element) => element.type === 'input')!.props;
+    const source = inputSources.get(String(control.key)) ?? { isConnected: true, value: '' };
+    inputSources.set(String(control.key), source); source.isConnected = true; source.value = String(input.value ?? '');
+    if (typeof input.ref === 'function') input.ref(source);
+    const deliver = (name: string, event: any = {}) => {
+      source.value = event.currentTarget?.value ?? event.target?.value ?? source.value;
+      return input[name]?.({ ...event, currentTarget: source, target: source });
+    };
+    return { input: { ...input, onChange: (event: any) => deliver('onChange', event), onBlur: (event: any) => deliver('onBlur', event), onKeyDown: (event: any) => deliver('onKeyDown', event) }, focus: block.props.onFocusCapture, control };
   };
   return { render, renderNumber, original, onApply, newer, commitSnapshot: () => { fill = onApply.mock.calls.at(-1)![0]; }, resolve: (value: boolean) => resolve(value), refresh: () => { fill = { ...fill, x2: 200 }; commit = newer; } };
 }

@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Gradient colors pass 96 controlled source records: 24 canceled changes and 72 exact controls. Original parent 8 passed/4 failed remains preserved; one helper-only prepared parent 12 qualifies, and fresh final the same 12 plus documentation one gives 13 final passes. The existing fixture adds 36 matcher/12 whole-case AST nodes without oracle changes. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-gradient-color-event-cancellation).
+
 Illustration text-draft clicks pass 72 controlled source records: 18 canceled records change and 54 controls remain exact. The retained whole original exact-parent 18 report is read once; fresh final the same 18 plus documentation one gives 19 final passes. Four preparation failures and their 2,408 originals remain preserved. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-draft-click-cancellation).
 
 Illustration text events pass 816 controlled source records: 204 canceled records change and 612 controls remain exact. One fresh whole original text-inspector parent 18 qualifies once; fresh final the same 18 plus documentation one gives 19 final passes. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-field-event-cancellation).

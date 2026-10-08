@@ -1,5 +1,7 @@
 # Architecture
 
+GradientEditor color onChange checks event?.defaultPrevented before returning its unchanged updateStop/colorWithRgb expression. Gradient action/state/ref bodies remain exact; the isolated source comparison executes the public RGB declaration and body. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-gradient-color-event-cancellation).
+
 TextInspector reset accepts an optional event and checks event?.defaultPrevented before its unchanged mounted/pending body; the Apply click arrow checks the same flag before its unchanged void expression. Other action, state, ref and lease bytes remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-draft-click-cancellation).
 
 TextInspector native content/selection/weight/italic/underline/color bindings check event?.defaultPrevented before their unchanged ownership and action blocks. State, refs, leases, helpers and confirmed inputs remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-field-event-cancellation).
