@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Single-tab Close preserves earlier click ownership while retaining the existing close-admission and focus-recovery policy. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#document-tab-close-click-cancellation).
+
 Document-tab and All Documents activation preserve earlier click ownership without changing the existing navigation policy. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#document-activation-click-cancellation).
 
 All Documents preserves earlier disclosure-click ownership while retaining its menu and active-document focus policy. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#all-documents-toggle-click-cancellation).

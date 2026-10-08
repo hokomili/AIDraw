@@ -1,5 +1,7 @@
 # Changelog
 
+A document-tab Close click that was already canceled makes no close handoff; ordinary clicks retain the captured document and active-tab focus-recovery intent.
+
 Document activation respects an already-canceled tab or All Documents entry click; canceled menu entries also preserve the menu and focus intent.
 
 The All Documents disclosure respects an already-canceled click before toggling its menu or changing its selected focus index.

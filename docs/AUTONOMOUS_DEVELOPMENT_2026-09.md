@@ -6761,6 +6761,30 @@ Selected membership is derived before all six documentation plans. Two runtime p
 
 Controlled selector providers/state setters/refs/focus spies/partial ID captures/events/callbacks do not establish mounted menu/tab/focus/navigation, whole JSX/App, real React queues/effects, actual store activation or DTO validity, native input/focus/bridge/IPC/files/services, engine/history/transactions/storage, installed/package/vendor clients, Computer Use, assistive behavior, pre-RC or release readiness. Closed-menu inputs remain callback projections. UX-01 remains Working and UX-08 remains Partial. October 8 resumption, sole developer, existing twelve-hour manager review, immutable P1, one development slot and protected/external-action boundaries remain.
 
+## Document tab close click cancellation
+
+Checkpoint 464 follows completed 46242df under the independently verified October 8 user resumption. Discovery executes the actual tab-close click binding with a controlled closeDocumentTab handoff spy, ID-only capture and active flag. An earlier-canceled click still hands off the close. Discovery does not execute the close implementation, canonical document close, whole component, mounted tab, native focus, bridge or file service.
+
+### Document tab close click cancellation behavior
+
+One source pair checks event?.defaultPrevented before the existing close handoff. A canceled click makes no handoff. Ordinary clicks, missing defaultPrevented fields, legacy no-argument calls and repeated deliveries preserve the captured document ID and active flag. The actual closeDocumentTab body remains byte-exact, including pending/mounted admission, focus-recovery retirement, reply feedback and explicit retry policy. All other App bytes, keyboard policy, earlier cancellation/ownership guards and private file/dialog bodies remain exact. No ref, helper or per-render guard is added.
+
+### Document tab close click cancellation evidence
+
+One complete fresh current-parent run qualifies nine once: two document-tab and seven close-action cases. Fixture paths/bytes and matcher/whole case-call AST metrics were declared before that run; expanded counts were measured from its complete report without a counting or separate qualification replay. Fresh final passes the same nine identities; documentation one gives ten final passes. One existing unchanged fixture adds 12 matcher ASTs, giving registry 147/6,444. No repository test, facade, skip, predicate or oracle is added or weakened. There are 277 immutable inputs, 154 exact parent snapshots and 567 selected paths, from 566. The added path is the existing document-close-action fixture. Current preparation/qualification failures and original copies are zero; checkpoint 463's 203 sealed reports retain their exact roles.
+
+There are 48 complete records per version across two target IDs, both active flags, four event shapes and once/fresh-two/shared-replay-two deliveries. All 12 canceled records change and all 36 controls remain exact. The actual onClick binding is AST-extracted and executed with controlled ID/active captures and a close-handoff spy. Handoffs are 80/60 and their ordinary ID/restore-focus arguments remain exact. Events remain unconsumed. Shared replay retains the callback and its captured values rather than asserting repaint or native double-click policy. ID-only captures are source controls, not schema-validated canonical documents or native tab acceptance.
+
+The observer only reads and hashes the unchanged closeDocumentTab body; it never executes it. The separately selected existing close-action fixture executes that body with controlled pending/reply/ref/setter/notification/aidraw callback spies. It retains its original source-model limits while checking shared pending admission, unmount feedback, reply failure/retry, changed-document refusal and quiet success/cancellation. Those bridge spies do not establish native IPC, file services, durable close or focus recovery.
+
+Observation module helpers and private DTO inputs are zero. No DTO/document schema, native focus/bridge, file I/O/service, canonical engine, transaction or admission executes in the click comparison. The retained factory/engine model is not required or executed, with zero canonical document inputs. All eighteen protected core paths remain outside the empty observation-helper set. Earlier evidence remains identified without new execution claims.
+
+Selected membership is derived before all six documentation plans. One runtime pair, zero fixture pairs and seven changed paths bind this increment. Fresh parent/final source, types, App lint, documentation, 1,605 journal links, 1,182 tracked/zero untracked portability paths and whitespace bind the receipt. Passing gates are not replayed for bookkeeping.
+
+### Document tab close click cancellation limits
+
+Controlled ID/active/event captures and close-handoff spies do not establish mounted tab/focus/close behavior, whole JSX/App, real React queues/effects, actual store/close or DTO validity, native input/focus/bridge/IPC/files/services, engine/history/transactions/storage, installed/package/vendor clients, Computer Use, assistive behavior, pre-RC or release readiness. Existing close-action source fixtures retain their separate controlled-bridge limits. UX-01 remains Working and UX-08 remains Partial. October 8 resumption, sole developer, existing twelve-hour manager review, immutable P1, one development slot and protected/external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

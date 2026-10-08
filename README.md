@@ -1,5 +1,7 @@
 # AIDraw
 
+The document-tab Close button preserves earlier click cancellation before handing off a close request. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#document-tab-close-click-cancellation).
+
 Document tabs and All Documents entries preserve earlier click cancellation before activating a document. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#document-activation-click-cancellation).
 
 All Documents preserves earlier click cancellation before changing menu or focus intent. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#all-documents-toggle-click-cancellation).

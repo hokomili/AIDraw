@@ -1384,7 +1384,7 @@ function DocumentTabs() {
                 tabIndex={active ? 0 : -1}
                 className="tab-close"
                 aria-label={`Close ${document.name}`}
-                onClick={() => void closeDocumentTab(document.id, active)}
+                onClick={(event) => { if (event?.defaultPrevented) return; void closeDocumentTab(document.id, active); }}
               >
                 <X size={12} />
               </button>
