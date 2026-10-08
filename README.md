@@ -1,5 +1,7 @@
 # AIDraw
 
+The image-collection Append button respects earlier click cancellation before opening its source chooser. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-append-event-cancellation).
+
 Image-collection Replace, Remove and Move buttons respect earlier click cancellation before opening their review dialogs. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-opening-event-cancellation).
 
 The tileset Delete Terrain button respects earlier click cancellation while retaining no-selection and pending-action refusal. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-terrain-delete-button-event-cancellation).
