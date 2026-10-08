@@ -4096,15 +4096,14 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
           {object.type === "path" && (
             <div className="path-node-actions">
               <button
-                onClick={() =>
-                  replace(
+                onClick={(event) => { if (event?.defaultPrevented) return; return replace(
                     {
                       ...object,
                       closed: !object.closed,
                       pathData: setPathClosed(object.pathData, !object.closed),
                     },
                     object.closed ? "Open path" : "Close path",
-                  )
+                  ); }
                 }
               >
                 {object.closed ? "Open path" : "Close path"}

@@ -1,5 +1,7 @@
 # Changelog
 
+Earlier-canceled Illustration path Open/Close clicks stop before closure and replacement handoffs. Ordinary toggles, labels and returned results remain.
+
 Earlier-canceled Illustration object-name blur stops before ownership or value reads and the rename handoff. Ordinary trimming and blank or unchanged-name refusal remain.
 
 Earlier-canceled Illustration grouping stops before entering the grouping helper, constructing a group or issuing refusal warnings. Ordinary grouping data, indexes and confirmation selection remain.

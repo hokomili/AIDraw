@@ -7239,6 +7239,28 @@ Two preparation failures occurred before product writes: receipt-writer compilat
 
 Controlled callback replay does not exercise actual ownership/replacement bodies, hooks, canonical rename admission, asynchronous completion or transaction replay. Whole App/JSX, React refs/effects/queues, mounted/disabled controls, propagation, native input, package/vendor/Computer Use, assistive, hardware, pre-RC and release acceptance remain outside this comparison. The existing inspector fixture retains its separate actual-core/source/store and mocked-bridge limits. UX-01 remains Working and UX-08 remains Partial. Sole developer, existing twelve-hour review, immutable P1, one development slot and protected/external-action boundaries remain.
 
+## Illustration path closure click cancellation
+
+Checkpoint 485 follows completed 179145f under the verified October 8 resumption. Source discovery finds that path Open/Close still forwards closure and replacement calls after earlier click cancellation. One exact App pair adds event?.defaultPrevented and returns the unchanged expression.
+
+### Illustration path closure click cancellation behavior
+
+Canceled clicks stop before path-closure and replacement handoffs. Ordinary closed-state toggles, copied fields, captured revision, forwarded path strings, returned helper results, labels and replacement return values remain exact. Missing defaultPrevented fields, whole-event omission and fresh/shared repeated delivery remain. Actual helper bodies, existing guards, keys, refs and every other App byte remain exact. No per-render age guard or helper is introduced.
+
+### Illustration path closure click cancellation evidence
+
+Source, fixture and helper hashes and the inspector fixture's 84 matcher/eighteen whole-case AST nodes were declared before one complete retained exact-parent 484 inspector report supplied 30 once. No fresh parent, separate qualification/counting replay, fixture preparation, new test/facade, skip, predicate or oracle change occurs. Fresh final the same 30 identities plus documentation one gives 31 final passes. The registry remains 151/6,618; two prior private fixtures retain fifty matchers/twelve whole cases outside it.
+
+TypeScript AST extracts and evaluates the actual Open/Close initializer/expression with partial objects and opaque setPathClosed/replacement spies. Two opaque path strings, two closed states, four event shapes and three deliveries give 48 records/version: twelve canceled changes and 36 exact controls. Replacement handoffs and path-closure spy calls are each 80/60; callback initializers are 48/48. Captured object controls stay unchanged. These partial objects and opaque strings are not canonical documents or real path-parser inputs.
+
+Actual common path-nodes setPathClosed and local replace declarations remain read-only, hash-bound and unexecuted. The path-nodes source was already immutable and selected; declaring its read-only contract adds no membership. Product module helper inputs are zero, with eighteen protected core inputs outside that empty set. The protected retained factory/engine model is not required or executed. Canonical document/admission/transaction, actual path parsing/serialization/geometry, native focus/scroll/bridge and runtime file/service calls are zero in the comparison. The existing inspector fixture retains separate actual core/schema/reducer/migration/source/store and mocked bridge/Undo limits.
+
+The checkpoint binds 289 immutable inputs, 158 exact parent snapshots and 573 selected paths, unchanged, with one runtime pair, zero fixture pairs and seven changed paths. Actual membership precedes all six documentation plans, saved and validated before any documentation write. Source 30, types, App lint, documentation truth, 1,689 journal references, 1,184 tracked/zero untracked portability paths and whitespace pass. Current preparation/qualification failures and preserved originals are zero. Predecessor 484's 983 seals, including its two preparation failures and 778 original copies, remain exact. No passing source gate was replayed for bookkeeping.
+
+### Illustration path closure click cancellation limits
+
+Controlled helper results and callback replay do not exercise actual path parsing/serialization, replacement bodies, hooks, canonical admission, asynchronous completion or transaction replay. Whole App/JSX, React refs/effects/queues, mounted/disabled controls, propagation, native input, geometry/rendering, package/vendor/Computer Use, assistive, hardware, pre-RC and release acceptance remain outside this comparison. The inspector fixture retains its separate actual-core/source/store and mocked-bridge limits. UX-01 remains Working and UX-08 remains Partial. Sole developer, existing twelve-hour review, immutable P1, one development slot and protected/external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

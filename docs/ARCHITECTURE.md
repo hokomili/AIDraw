@@ -1,5 +1,7 @@
 # Architecture
 
+The ObjectInspector path Open/Close binding checks event?.defaultPrevented before returning its unchanged replacement expression. The path helper and replacement bodies remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-path-closure-click-cancellation).
+
 The ObjectInspector name onBlur checks event?.defaultPrevented before its unchanged ownership, trim and replacement block. Field keys, refs and helper bodies remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-name-blur-cancellation).
 
 The Group JSX binding wraps the unchanged zero-parameter groupSelected helper with event?.defaultPrevented cancellation and returns its original result. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-group-click-cancellation).
