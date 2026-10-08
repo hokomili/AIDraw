@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Illustration fill clicks pass 144 controlled source records: 36 canceled records change and 108 controls remain exact. One retained exact-parent inspector 30 qualifies once; fresh final the same 30 plus documentation one gives 31 final passes. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-fill-click-cancellation).
+
 Illustration object changes pass 600 controlled source records: 150 canceled records change and 450 controls remain exact. One retained exact-parent inspector 30 qualifies once; fresh final the same 30 plus documentation one gives 31 final passes. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-change-event-cancellation).
 
 Illustration path/material/boolean clicks pass 84 controlled source records: 21 canceled records change and 63 controls remain exact. One retained exact-parent inspector 30 qualifies once; fresh final the same 30 plus documentation one gives 31 final passes. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-path-operation-click-cancellation).

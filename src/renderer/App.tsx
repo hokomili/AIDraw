@@ -4039,18 +4039,16 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
           </div>
           <div className="paint-actions">
             <button
-              onClick={() =>
-                replace(
+              onClick={(event) => { if (event?.defaultPrevented) return; return replace(
                   { ...object, fill: { kind: "solid", color: primaryColor } },
                   "Set solid fill",
-                )
+                ); }
               }
             >
               Solid
             </button>
             <button
-              onClick={() =>
-                replace(
+              onClick={(event) => { if (event?.defaultPrevented) return; return replace(
                   {
                     ...object,
                     fill: {
@@ -4066,14 +4064,13 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
                     },
                   },
                   "Set linear gradient",
-                )
+                ); }
               }
             >
               Linear gradient
             </button>
             <button
-              onClick={() =>
-                replace(
+              onClick={(event) => { if (event?.defaultPrevented) return; return replace(
                   {
                     ...object,
                     fill: {
@@ -4089,7 +4086,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
                     },
                   },
                   "Set radial gradient",
-                )
+                ); }
               }
             >
               Radial

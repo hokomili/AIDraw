@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Illustration solid and gradient fill buttons preserve earlier ownership of the same click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-fill-click-cancellation).
+
 Illustration object layer/group, alignment/distribution, split anchor, mask and blur changes preserve earlier ownership of the same event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-change-event-cancellation).
 
 Illustration split/join, boolean and material buttons preserve earlier ownership of the same click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-path-operation-click-cancellation).
