@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Map orientation passes 96 controlled source rows: 24 cancelled changes and 72 exact controls. Fresh whole original 18 cases qualify once; final 18 plus documentation one gives 19 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-orientation-event-cancellation).
+
 Drawing-offset buttons pass 768 controlled source rows: 192 cancelled changes and 576 exact controls. Fresh whole original six cases qualify once; final six plus documentation one gives seven passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-offset-button-event-cancellation).
 
 Tileset field cancellation passes 1,392 controlled source rows: 348 cancelled changes and 1,044 exact controls. Fresh whole original 11 cases qualify once; final 11 plus documentation one gives 12 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-field-event-cancellation).

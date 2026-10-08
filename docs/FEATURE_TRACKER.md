@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+The native map-orientation field preserves earlier cancellation of the same change event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-orientation-event-cancellation).
+
 Drawing-offset Apply and Reset preserve earlier cancellation of the same native click event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-offset-button-event-cancellation).
 
 Tileset collision, drawing-offset, alignment and transformation fields preserve earlier cancellation of the same native change event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-field-event-cancellation).

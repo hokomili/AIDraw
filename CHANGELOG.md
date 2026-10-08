@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled map-orientation changes stop before field ownership, asset/value reads or mode-update handoffs. Ordinary orthogonal/isometric choices and returned results remain.
+
 Cancelled drawing-offset Apply and Reset clicks stop before pending/draft reads or action handoffs. Ordinary pending, unchanged, stale and absent-draft checks remain.
 
 Cancelled tileset field changes stop before ownership, values, draft/tileset spreads or setting handoffs. Ordinary collision, offset, alignment and transformation behavior remain.
