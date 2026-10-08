@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Sprite creation preserves earlier cancellation of the same native event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-add-sprite-event-cancellation).
+
 Pack Project preserves earlier cancellation of the same native event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-pack-project-event-cancellation).
 
 The Image collection opener preserves earlier cancellation of the same native event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-image-collection-event-cancellation).

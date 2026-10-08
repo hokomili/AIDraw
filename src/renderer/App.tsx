@@ -6954,8 +6954,9 @@ function AssetsPanel({ document }: { document: AIDrawDocument }) {
   const assets = document.assetIds
     .map((id) => document.pixelAssets[id])
     .filter(Boolean);
-  const addSprite = () =>
-    void apply("Add sprite", [
+  const addSprite = (event?: React.MouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented) return;
+    return void apply("Add sprite", [
       {
         kind: "pixel.asset.add",
         asset: createPixelSprite(
@@ -6963,6 +6964,7 @@ function AssetsPanel({ document }: { document: AIDrawDocument }) {
         ),
       },
     ]);
+  };
   const addTileset = () => {
     let sprite = assets.find((asset) => asset.type === "sprite");
     const operations: Parameters<typeof apply>[1] = [];

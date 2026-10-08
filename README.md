@@ -1,5 +1,7 @@
 # AIDraw
 
+The Sprite button respects earlier click cancellation before counting assets or creating a sprite. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-add-sprite-event-cancellation).
+
 Pack Project respects earlier click cancellation before checking pending state or planning link changes. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-pack-project-event-cancellation).
 
 The Image collection button respects earlier click cancellation before counting existing collections or opening its source dialog. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-image-collection-event-cancellation).

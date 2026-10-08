@@ -1,5 +1,7 @@
 # Architecture
 
+The named AssetsPanel addSprite action guards earlier cancellation before returning its exact void apply expression, including the inline sprite count and factory call. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-add-sprite-event-cancellation).
+
 The named AssetsPanel packProject action accepts an optional button event and guards earlier cancellation before its exact pending/try body. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-pack-project-event-cancellation).
 
 The native AssetsPanel Image collection arrow guards earlier cancellation before returning its exact asset-filter, source-opening builder and setter expression. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-image-collection-event-cancellation).
