@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Pixel/map layer creation controls preserve earlier cancellation of the same native event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-pixel-layer-add-event-cancellation).
+
 Map layer offset fields and actions preserve earlier cancellation of the same native event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-layer-offset-event-cancellation).
 
 Collision creation preserves earlier cancellation of the same click event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-collision-add-event-cancellation).

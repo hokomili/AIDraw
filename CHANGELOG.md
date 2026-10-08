@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled pixel, tile, object and group layer Add clicks stop before the creation handoff. Ordinary layer kinds, source routing and creation ownership behavior remain.
+
 Cancelled layer offset changes and Apply/Reset clicks stop before control reads, ownership checks or draft actions. Ordinary source, pending, validation and keyboard behavior remain.
 
 Cancelled + Shape clicks stop before IDs, dimensions, geometry or tile edits. Ordinary shape defaults, prior collision order and selection confirmation remain.

@@ -7290,7 +7290,7 @@ function RightSidebar({
                     <button
                       title="Add pixel layer"
                       aria-disabled={pixelLayerCreationPending}
-                      onClick={(event) => { void addPixelLayer("pixel", event.currentTarget); }}
+                      onClick={(event) => { if (event?.defaultPrevented) return; void addPixelLayer("pixel", event.currentTarget); }}
                     >
                       +P
                     </button>
@@ -7301,14 +7301,14 @@ function RightSidebar({
                       <button
                         title="Add tile layer"
                         aria-disabled={pixelLayerCreationPending}
-                        onClick={(event) => { void addPixelLayer("tile", event.currentTarget); }}
+                        onClick={(event) => { if (event?.defaultPrevented) return; void addPixelLayer("tile", event.currentTarget); }}
                       >
                         +T
                       </button>
                       <button
                         title="Add object layer"
                         aria-disabled={pixelLayerCreationPending}
-                        onClick={(event) => { void addPixelLayer("object", event.currentTarget); }}
+                        onClick={(event) => { if (event?.defaultPrevented) return; void addPixelLayer("object", event.currentTarget); }}
                       >
                         +O
                       </button>
@@ -7321,7 +7321,7 @@ function RightSidebar({
                     }
                     title="Add group layer"
                     aria-disabled={pixelLayerCreationPending}
-                    onClick={(event) => { void addPixelLayer("group", event.currentTarget); }}
+                    onClick={(event) => { if (event?.defaultPrevented) return; void addPixelLayer("group", event.currentTarget); }}
                   >
                     +G
                   </button>

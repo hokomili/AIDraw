@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Sidebar pixel/map layer Add controls pass 288 source rows: 96 cancelled changes and 192 exact controls. Fresh whole original thirty-seven cases qualify once; final thirty-seven plus documentation one gives thirty-eight passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-pixel-layer-add-event-cancellation).
+
 Map layer offset controls pass 288 controlled source rows: 96 cancelled changes and 192 exact controls. Fresh whole original sixteen cases qualify once; final sixteen plus documentation one gives seventeen passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-layer-offset-event-cancellation).
 
 Collision creation passes 1,152 controlled source rows: 288 cancelled changes and 864 exact controls. Fresh whole original eighteen cases qualify once; final eighteen plus documentation one gives nineteen passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-collision-add-event-cancellation).

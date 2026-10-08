@@ -1,5 +1,7 @@
 # AIDraw
 
+Pixel and map layer Add buttons respect earlier event cancellation before reading the control or starting layer creation. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-pixel-layer-add-event-cancellation).
+
 Map layer offset fields and Apply/Reset buttons respect earlier event cancellation before ownership checks or draft actions. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-layer-offset-event-cancellation).
 
 The tileset + Shape button respects earlier click cancellation before creating collision data. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-collision-add-event-cancellation).
