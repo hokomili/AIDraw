@@ -7305,6 +7305,30 @@ The checkpoint binds 291 immutable inputs, 158 exact parent snapshots and 575 se
 
 Controlled helper results/errors and callback replay do not exercise actual conversion/Paper, path parsing/serialization, replacement bodies, hooks, native path admission, asynchronous completion or transaction replay. Whole App/JSX/conditional rendering, React refs/effects/queues, mounted/disabled controls, propagation, native input, geometry/rendering, package/vendor/Computer Use, assistive, hardware, pre-RC and release acceptance remain outside this comparison. The inspector fixture retains its separate actual-core/source/store and mocked-bridge limits. UX-01 remains Working and UX-08 remains Partial. Sole developer, existing twelve-hour review, immutable P1, one development slot and protected/external-action boundaries remain.
 
+## Illustration filter change event cancellation
+
+Checkpoint 488 follows completed 2d7ada2 under the verified October 8 resumption. Source discovery finds that object and layer filter ranges and new-type selectors still read and forward earlier-canceled change events. Four exact App pairs add event?.defaultPrevented before their existing blocks.
+
+### Illustration filter change event cancellation behavior
+
+Canceled changes stop before ownership, currentTarget or value reads and replacement or state-setter handoffs. Ordinary stack order, target-only numeric conversion, copied filter fields, dynamic source keys, labels, undefined callback results and ownership refusal remain exact. Missing defaultPrevented fields, legacy whole-event TypeErrors reading currentTarget and fresh/shared repeated delivery remain. Existing action guards, state/helper bodies, keys, refs, leases and every other App byte remain exact. No per-render age guard or helper is introduced.
+
+### Illustration filter change event cancellation evidence
+
+Source, fixture and helper hashes and the original object-filter fixture's eleven matcher/four whole-case AST nodes were declared before one complete fresh original exact-parent 487 report supplied twelve cases once. Original report counts were read once; no separate qualification/counting replay, fixture preparation, new test/facade, skip, predicate or oracle change occurs. Fresh final the same twelve identities plus documentation one gives thirteen final passes. The registry remains 151/6,618; two prior private fixtures retain fifty matchers/twelve whole cases outside it.
+
+TypeScript AST extracts and evaluates the actual four change initializers/bodies with manual ownership/currentTarget/value getters, partial filter arrays and opaque replaceFilters/setNewFilter spies. Actual Array.map, Number and template-key/label evaluation run. Fifty route/value controls, two ownership outcomes, four event shapes and three deliveries give 1,200 records/version: 300 canceled changes and 900 exact controls. Replacement handoffs are 600/400, new-type setter handoffs 150/100 and total handoffs 750/500. Ownership calls are 1,500/1,000, currentTarget reads 2,250/1,500, value reads 750/500, callback initializers 1,200/1,200 and legacy whole-event errors 500/500. Captured filter controls stay unchanged; partial filters and isolated numeric controls are not canonical documents, DOM range eligibility or admitted filter values.
+
+Actual ownership/replaceFilters initializers/bodies and newFilter state declarations remain read-only, hash-bound and unexecuted in the comparison. Actual ref/lease/hook initializations are zero. Product module helper inputs are zero, with eighteen protected core inputs outside that empty set. The protected retained factory/engine model is not required or executed. Canonical document/admission/transaction, native focus/scroll/bridge and runtime file/service calls are zero in the comparison.
+
+The existing object-filter fixture separately evaluates actual ObjectFilterStack source through a surrogate JSX/ref/state/layout lifecycle, actual parent apply/replace source with controlled store reads/submit spy, and actual core document creation/transactions/inverse Undo. Its twelve cases cover five filter-value changes, three additions, two reorder directions, removal and clearing. They retain sibling/filter order and text/style/transform/opacity/blend fields. This is separate from comparison counts and supplies no real React/native or new layer-filter canonical acceptance.
+
+The checkpoint binds 291 immutable inputs, 158 exact parent snapshots and 575 selected paths, unchanged, with four runtime pairs, zero fixture pairs and seven changed paths. Actual membership precedes all six documentation plans, saved and validated before any documentation write. Source twelve, types, App lint, documentation truth, 1,701 journal references, 1,184 tracked/zero untracked portability paths and whitespace pass. Current preparation/qualification failures and preserved originals are zero; predecessor 487's 204 sealed reports remain exact. Historical 484's two preparation failures and 778 originals remain in the lineage. No passing source gate was replayed for bookkeeping.
+
+### Illustration filter change event cancellation limits
+
+Controlled ownership/replacement/state-setter calls and callback replay do not exercise actual field ref/lease/hook lifecycles, canonical admission, asynchronous completion or transaction replay. Whole App/real React, native mounted/disabled controls, effects/queues, propagation, input, package/vendor/Computer Use, assistive, hardware, pre-RC and release acceptance remain outside this comparison. The original fixture retains its separate surrogate source/core/Undo limits. UX-01 remains Working and UX-08 remains Partial. Sole developer, existing twelve-hour review, immutable P1, one development slot and protected/external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

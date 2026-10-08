@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Illustration filter fields pass 1,200 controlled source records: 300 canceled records change and 900 controls remain exact. One fresh whole original object-filter parent 12 qualifies once; fresh final the same 12 plus documentation one gives 13 final passes. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-filter-change-event-cancellation).
+
 Illustration arc-conversion clicks pass 96 controlled source records: 24 canceled records change and 72 controls remain exact, including controlled helper errors. Retained exact-parent inspector 30 qualifies once; fresh final the same 30 plus documentation one gives 31 final passes. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-path-arc-click-cancellation).
 
 Illustration crop clicks pass 240 controlled source records: 60 canceled records change and 180 controls remain exact. One retained exact-parent inspector 30 qualifies once; fresh final the same 30 plus documentation one gives 31 final passes. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-image-crop-click-cancellation).
