@@ -1,5 +1,7 @@
 # AIDraw
 
+Group collapse and layer visibility, lock and delete controls respect earlier-canceled clicks while retaining ordinary callback and collapse behavior. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-quick-action-click-cancellation).
+
 Layer Move Up/Down buttons respect earlier-canceled clicks before checking their registered source or handing off movement. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-move-click-cancellation).
 
 Add Object and Delete Object respect an earlier-canceled click before handing off an action; ordinary creation/deletion retain their confirmation and selection policies. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-action-click-cancellation).

@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Layer row actions pass 768 controlled source records: 192 canceled records change and 576 controls remain exact. One complete fresh original parent 73 qualifies once; fresh final the same 73 plus documentation one gives 74 final passes. Original fixture bytes and matcher/whole case-call AST remain exact. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-quick-action-click-cancellation).
+
 Layer order clicks pass 528 controlled source records: 132 canceled records change and 396 controls remain exact. One complete fresh original parent 18 qualifies once; fresh final the same 18 plus documentation one gives 19 final passes. Original fixture bytes and matcher/whole case-call AST remain exact. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-move-click-cancellation).
 
 Map-object action clicks pass 96 controlled source records: 24 canceled records change and 72 controls remain exact. One complete fresh original parent 53 qualifies once; fresh final the same 53 plus documentation one gives 54 final passes. Original fixture bytes and matcher/whole case-call AST remain exact. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-action-click-cancellation).

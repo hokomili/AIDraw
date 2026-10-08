@@ -4877,7 +4877,7 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
             onDragOver={(event) => { if (currentDraggedLayerId()) event.preventDefault(); }}
             onDrop={(event) => dropLayer(event, layer)}
           >
-            {layer.type === "group" ? <button type="button" className="layer-collapse" aria-expanded={!collapsedLayerIds.has(layer.id)} aria-label={`${collapsedLayerIds.has(layer.id) ? "Expand" : "Collapse"} ${layer.name}`} title={collapsedLayerIds.has(layer.id) ? "Expand group" : "Collapse group"} onClick={() => setCollapsedLayerIds((current) => { const next = new Set(current); if (next.has(layer.id)) next.delete(layer.id); else next.add(layer.id); return next; })}>{collapsedLayerIds.has(layer.id) ? <ChevronRight size={12} /> : <ChevronDown size={12} />}</button> : <span className="layer-collapse-placeholder" />}
+            {layer.type === "group" ? <button type="button" className="layer-collapse" aria-expanded={!collapsedLayerIds.has(layer.id)} aria-label={`${collapsedLayerIds.has(layer.id) ? "Expand" : "Collapse"} ${layer.name}`} title={collapsedLayerIds.has(layer.id) ? "Expand group" : "Collapse group"} onClick={(event) => { if (event?.defaultPrevented) return; return setCollapsedLayerIds((current) => { const next = new Set(current); if (next.has(layer.id)) next.delete(layer.id); else next.add(layer.id); return next; }); }}>{collapsedLayerIds.has(layer.id) ? <ChevronRight size={12} /> : <ChevronDown size={12} />}</button> : <span className="layer-collapse-placeholder" />}
             <button
               className="layer-main"
               aria-pressed={selectedLayer?.id === layer.id}
@@ -4915,24 +4915,22 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
             <div className="layer-quick-actions">
               <button
                 title={layer.visible ? "Hide layer" : "Show layer"}
-                onClick={() =>
-                  updateLayer(
+                onClick={(event) => { if (event?.defaultPrevented) return; return updateLayer(
                     layer,
                     { visible: !layer.visible },
                     layer.visible ? "Hide layer" : "Show layer",
-                  )
+                  ); }
                 }
               >
                 {layer.visible ? <Eye size={13} /> : <EyeOff size={13} />}
               </button>
               <button
                 title={layer.locked ? "Unlock layer" : "Lock layer"}
-                onClick={() =>
-                  updateLayer(
+                onClick={(event) => { if (event?.defaultPrevented) return; return updateLayer(
                     layer,
                     { locked: !layer.locked },
                     layer.locked ? "Unlock layer" : "Lock layer",
-                  )
+                  ); }
                 }
               >
                 {layer.locked ? <Lock size={12} /> : <Unlock size={12} />}
@@ -4941,7 +4939,7 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
                 title="Delete layer"
                 aria-disabled={deletionPending}
                 disabled={layers.length <= 1}
-                onClick={() => removeLayer(layer)}
+                onClick={(event) => { if (event?.defaultPrevented) return; return removeLayer(layer); }}
               >
                 <Trash2 size={12} />
               </button>
