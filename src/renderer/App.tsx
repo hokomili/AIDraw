@@ -7209,7 +7209,7 @@ function RightSidebar({
           aria-controls="inspector-panel"
           tabIndex={visiblePanel === "layers" ? 0 : -1}
           className={visiblePanel === "layers" ? "is-active" : ""}
-          onClick={() => setPanel("layers")}
+          onClick={(event) => { if (event?.defaultPrevented) return; return setPanel("layers"); }}
           title="Layers"
         >
           <Layers3 size={17} />
@@ -7222,7 +7222,7 @@ function RightSidebar({
           aria-controls="inspector-panel"
           tabIndex={visiblePanel === "assets" ? 0 : -1}
           className={visiblePanel === "assets" ? "is-active" : ""}
-          onClick={() => setPanel("assets")}
+          onClick={(event) => { if (event?.defaultPrevented) return; return setPanel("assets"); }}
           title="Assets"
         >
           <Image size={17} />
@@ -7235,7 +7235,7 @@ function RightSidebar({
           aria-controls="inspector-panel"
           tabIndex={visiblePanel === "animation" ? 0 : -1}
           className={visiblePanel === "animation" ? "is-active" : ""}
-          onClick={() => setPanel("animation")}
+          onClick={(event) => { if (event?.defaultPrevented) return; return setPanel("animation"); }}
           title="Animate"
         >
           <Play size={17} />
@@ -7248,7 +7248,7 @@ function RightSidebar({
           aria-controls="inspector-panel"
           tabIndex={visiblePanel === "activity" ? 0 : -1}
           className={visiblePanel === "activity" ? "is-active" : ""}
-          onClick={() => setPanel("activity")}
+          onClick={(event) => { if (event?.defaultPrevented) return; return setPanel("activity"); }}
           title="Activity"
         >
           <ListTree size={17} />

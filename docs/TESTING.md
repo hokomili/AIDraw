@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Inspector panel tab controls pass 192 source rows: 48 cancelled changes and 144 exact controls. Fresh whole original six preference cases qualify once; final six plus documentation one gives seven passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-panel-tab-event-cancellation).
+
 Sidebar pixel/map layer Add controls pass 288 source rows: 96 cancelled changes and 192 exact controls. Fresh whole original thirty-seven cases qualify once; final thirty-seven plus documentation one gives thirty-eight passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-pixel-layer-add-event-cancellation).
 
 Map layer offset controls pass 288 controlled source rows: 96 cancelled changes and 192 exact controls. Fresh whole original sixteen cases qualify once; final sixteen plus documentation one gives seventeen passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-layer-offset-event-cancellation).

@@ -1,5 +1,7 @@
 # Architecture
 
+The four native RightSidebar panel-tab arrows guard earlier cancellation before their exact setPanel calls and retain setter returns. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-panel-tab-event-cancellation).
+
 The four native RightSidebar pixel/map layer Add arrows guard earlier cancellation before their exact currentTarget and creation handoff. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-pixel-layer-add-event-cancellation).
 
 The four native map layer offset arrows guard earlier cancellation before their exact committed ownership and draft/action routing. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-layer-offset-event-cancellation).

@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled Layers, Assets, Animation and Activity tab clicks stop before changing the inspector panel. Ordinary choices and remembered layout behavior remain.
+
 Cancelled pixel, tile, object and group layer Add clicks stop before the creation handoff. Ordinary layer kinds, source routing and creation ownership behavior remain.
 
 Cancelled layer offset changes and Apply/Reset clicks stop before control reads, ownership checks or draft actions. Ordinary source, pending, validation and keyboard behavior remain.
