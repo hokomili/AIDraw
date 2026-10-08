@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration layer Add buttons respect earlier click cancellation before the creation handoff. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-illustration-layer-add-event-cancellation).
+
 Inspector panel tabs respect earlier click cancellation before changing the remembered panel. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-panel-tab-event-cancellation).
 
 Pixel and map layer Add buttons respect earlier event cancellation before reading the control or starting layer creation. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-pixel-layer-add-event-cancellation).

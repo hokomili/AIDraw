@@ -1,5 +1,7 @@
 # Architecture
 
+The three native RightSidebar Illustration layer Add arrows guard earlier cancellation before their exact delegate expressions and retain returns. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-illustration-layer-add-event-cancellation).
+
 The four native RightSidebar panel-tab arrows guard earlier cancellation before their exact setPanel calls and retain setter returns. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-panel-tab-event-cancellation).
 
 The four native RightSidebar pixel/map layer Add arrows guard earlier cancellation before their exact currentTarget and creation handoff. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-pixel-layer-add-event-cancellation).

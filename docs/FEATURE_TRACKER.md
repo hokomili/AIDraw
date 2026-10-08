@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Illustration layer creation controls preserve earlier cancellation of the same event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-illustration-layer-add-event-cancellation).
+
 Inspector tab clicks preserve earlier cancellation of the same event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-panel-tab-event-cancellation).
 
 Pixel/map layer creation controls preserve earlier cancellation of the same native event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-pixel-layer-add-event-cancellation).

@@ -7266,19 +7266,19 @@ function RightSidebar({
                 <span className="layer-add-actions">
                   <button
                     title="Add vector layer"
-                    onClick={() => addIllustrationLayer("vector")}
+                    onClick={(event) => { if (event?.defaultPrevented) return; return addIllustrationLayer("vector"); }}
                   >
                     +V
                   </button>
                   <button
                     title="Add paint layer"
-                    onClick={() => addIllustrationLayer("paint")}
+                    onClick={(event) => { if (event?.defaultPrevented) return; return addIllustrationLayer("paint"); }}
                   >
                     +P
                   </button>
                   <button
                     title="Add group layer"
-                    onClick={() => addIllustrationLayer("group")}
+                    onClick={(event) => { if (event?.defaultPrevented) return; return addIllustrationLayer("group"); }}
                   >
                     +G
                   </button>

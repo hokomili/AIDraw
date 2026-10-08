@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Illustration layer Add controls pass 144 source rows: 36 cancelled changes and 108 exact controls. Fresh whole original seventeen project-action cases qualify once; final seventeen plus documentation one gives eighteen passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-illustration-layer-add-event-cancellation).
+
 Inspector panel tab controls pass 192 source rows: 48 cancelled changes and 144 exact controls. Fresh whole original six preference cases qualify once; final six plus documentation one gives seven passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-panel-tab-event-cancellation).
 
 Sidebar pixel/map layer Add controls pass 288 source rows: 96 cancelled changes and 192 exact controls. Fresh whole original thirty-seven cases qualify once; final thirty-seven plus documentation one gives thirty-eight passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-pixel-layer-add-event-cancellation).
