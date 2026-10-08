@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Batch export fields pass 2,400 controlled source rows: 600 canceled changes and 1,800 exact controls. Fresh whole original 23 cases qualify once; fresh final 23 plus documentation one gives 24 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-field-event-cancellation).
+
 Pixel canvas sizing passes 576 controlled source rows: 144 canceled changes and 432 exact controls. Fresh whole original nine cases qualify once; fresh final nine plus documentation one gives ten passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-canvas-size-event-cancellation).
 
 Map storage choices pass 96 controlled source rows: 24 canceled changes and 72 exact controls. Fresh whole original five cases qualify once; fresh final five plus documentation one gives six passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#tilemap-storage-field-event-cancellation).

@@ -1,5 +1,7 @@
 # Architecture
 
+Three BatchExportDialog native setting arrows guard before their exact connected-source/lease and settings bodies. Existing session, ref cleanup, pending capture, close and async export bodies remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-field-event-cancellation).
+
 Three PixelCanvasSizeControls native arrows guard before exact raw-draft and resize bodies. Review, normalization, consequence, editor and storage implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-canvas-size-event-cancellation).
 
 The two TilemapStorageChoice native change arrows guard before their exact pending and boolean routing bodies. Click/key guards, labels, geometry and other sizing functions remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tilemap-storage-field-event-cancellation).
