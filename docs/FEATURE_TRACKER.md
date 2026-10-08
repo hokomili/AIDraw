@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Illustration layer-mask creation preserves earlier click ownership before allocating its mask controls or forwarding operations. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-layer-mask-click-cancellation).
+
 Illustration outliner search clearing, object double-click rename and layer movement preserve earlier ownership of that same event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-outliner-utility-event-cancellation).
 
 Illustration object selection, collapse, reveal and visibility/lock/move/duplicate/delete clicks preserve earlier event ownership before existing routes. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-row-click-cancellation).

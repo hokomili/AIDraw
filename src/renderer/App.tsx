@@ -3164,7 +3164,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                 ))}
             </select>
           </label>
-          <button className="mask-author-button" onClick={() => {
+          <button className="mask-author-button" onClick={(event) => { if (event?.defaultPrevented) return;
             const timestamp = nowIso(); const maskLayerId = createId("mask-layer"); const maskObjectId = createId("mask-object");
             const maskLayer: IllustrationLayer = { id: maskLayerId, revision: 0, name: generatedEntityName(selectedLayer.name, { suffix: " mask" }), createdAt: timestamp, updatedAt: timestamp, createdBy: HUMAN_ACTOR.id, visible: false, locked: false, opacity: 1, blendMode: "normal", type: "vector", objectIds: [] };
             const maskObject: IllustrationObject = { id: maskObjectId, revision: 0, name: "Mask bounds", createdAt: timestamp, updatedAt: timestamp, createdBy: HUMAN_ACTOR.id, layerId: maskLayerId, visible: true, locked: false, opacity: 1, blendMode: "normal", transform: structuredClone(IDENTITY_TRANSFORM), type: "shape", shape: "rectangle", width: document.artboard.width, height: document.artboard.height, fill: { kind: "solid", color: "#ffffff" }, stroke: { paint: { kind: "none" }, width: 0, opacity: 1, lineCap: "round", lineJoin: "round", dash: [] } };

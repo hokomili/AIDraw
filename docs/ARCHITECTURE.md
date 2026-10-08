@@ -1,5 +1,7 @@
 # Architecture
 
+The IllustrationLayers mask button checks event?.defaultPrevented before its unchanged allocation, clone and void apply body. The apply declaration and every other App byte remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-layer-mask-click-cancellation).
+
 Four IllustrationLayers utility event bindings check event?.defaultPrevented before their original setter expression or void movement body. Query/rename state declarations and moveSelectedLayerBy remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-outliner-utility-event-cancellation).
 
 Nine Illustration object-row click bindings check event?.defaultPrevented before returning their unchanged expression body. Select/collapse and other action declarations, keyboard, double-click rename and all other App bytes remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-row-click-cancellation).

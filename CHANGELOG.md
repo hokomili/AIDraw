@@ -1,5 +1,7 @@
 # Changelog
 
+Earlier-canceled Create editable layer mask clicks perform no allocation, cloning or operation handoff. Ordinary three-operation mask payloads and captured layer revisions remain.
+
 Earlier-canceled Illustration outliner utility events preserve search and rename state and make no layer-movement handoff. Ordinary callback results and movement directions remain.
 
 Earlier-canceled Illustration object-row clicks preserve search/selection and collapse state and make no reveal, metadata, movement, duplicate or delete handoff. Ordinary modifier selection and returned callback values remain.
