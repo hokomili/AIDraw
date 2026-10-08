@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Background editing passes 384 controlled source rows: 96 canceled changes and 288 exact controls. Fresh whole original four cases qualify once; fresh final four plus documentation one gives five passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-background-event-cancellation).
+
 New Document fields pass 1,152 controlled source rows: 288 canceled changes and 864 exact controls. Fresh whole original 51 expanded cases qualify once; fresh final 51 plus documentation one gives 52 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-field-event-cancellation).
 
 Artboard fields pass 1,344 controlled source rows: 336 canceled changes and 1,008 exact controls. Fresh whole original eleven expanded cases qualify once; fresh final eleven plus documentation one gives twelve passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-artboard-field-event-cancellation).

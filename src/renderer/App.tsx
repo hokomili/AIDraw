@@ -869,8 +869,7 @@ function NewDocumentDialog({
                       aria-label="Artboard background color"
                       type="color"
                       value={backgroundColor.slice(0, 7)}
-                      onChange={(event) =>
-                        setDraftField("backgroundColor", (current) => colorWithRgb(current, event.target.value))
+                      onChange={(event) => { if (event?.defaultPrevented) return; return setDraftField("backgroundColor", (current) => colorWithRgb(current, event.target.value)); }
                       }
                     />
                   )}

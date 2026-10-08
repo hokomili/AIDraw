@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+New Illustration background color edits preserve earlier cancellation of the same event and stored alpha. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-background-event-cancellation).
+
 New Document native fields preserve earlier cancellation of the same event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-field-event-cancellation).
 
 Illustration artboard/guide/snap fields preserve earlier ownership of the same change event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-artboard-field-event-cancellation).

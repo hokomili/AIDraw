@@ -1,5 +1,7 @@
 # AIDraw
 
+New Illustration background RGB edits respect earlier change cancellation while retaining stored alpha. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-background-event-cancellation).
+
 New Document fields respect earlier change cancellation while preserving physical field ownership and raw drafts. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-field-event-cancellation).
 
 Illustration artboard, guide and snap fields respect earlier change cancellation while retaining ownership checks and deferred draft parsing. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-artboard-field-event-cancellation).

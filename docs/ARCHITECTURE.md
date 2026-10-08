@@ -1,5 +1,7 @@
 # Architecture
 
+The NewDocumentDialog background arrow guards before returning its exact original setDraftField expression. Its inline RGB updater and isolated colorWithRgb declaration are source-compared separately from real draft/configuration/create bodies. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-background-event-cancellation).
+
 Seven owned NewDocumentDialog change bindings guard before their exact original bodies. Field leases, draft/configuration helpers, state/ref and creation/preset bodies stay exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-field-event-cancellation).
 
 Eight ArtboardInspector change bindings guard before their exact original bodies. Actual field leases/actions/states and deferred parse body stay exact; the source comparison executes an isolated public RGB declaration. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-artboard-field-event-cancellation).

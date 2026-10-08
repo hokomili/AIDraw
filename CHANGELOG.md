@@ -1,5 +1,7 @@
 # Changelog
 
+Earlier-canceled New Document background color changes stop before draft updater construction and RGB editing. Ordinary alpha, transparent presets and setter results remain.
+
 Earlier-canceled name, dimensions, tile dimensions, orientation and preset-name changes stop before field ownership/value reads or draft handoffs. Ordinary raw input and preset/creation eligibility remain.
 
 Earlier-canceled artboard dimension/transparency/background, guide orientation/color and snap changes stop before ownership and draft/guide/snap handoffs. Ordinary raw draft and RGB-alpha behavior remains.
