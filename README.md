@@ -1,5 +1,7 @@
 # AIDraw
 
+Pixel canvas width, height and Resize controls respect earlier event cancellation while preserving raw drafts and resize eligibility. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-canvas-size-event-cancellation).
+
 Finite and sparse map storage choices respect earlier cancellation of a change event while preserving pending refusal and ordinary routing. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tilemap-storage-field-event-cancellation).
 
 New Document kind, size, preset and background choices respect earlier click cancellation while keeping existing eligibility and ordinary results. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-choice-click-cancellation).

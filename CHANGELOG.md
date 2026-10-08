@@ -1,5 +1,7 @@
 # Changelog
 
+Canceled sprite canvas field changes and Resize clicks stop before input/review getters or draft/resize handoffs. Ordinary raw values, pending/unchanged refusal, button routing and results remain.
+
 Canceled finite/sparse map storage changes stop before the pending check or boolean handoff. Ordinary changes keep their existing routes and void results.
 
 Earlier-canceled New Document choice, preset apply/save/delete and background-mode clicks stop before captured values, size conversion or action/draft handoffs. Ordinary arguments, void results and preset/creation rules remain.

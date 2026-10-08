@@ -73,7 +73,7 @@ export function PixelCanvasSizeControls({
           max={MAX_PIXEL_DIMENSION}
           value={width}
           readOnly={pending}
-          onChange={(event) => onWidthChange(event.target.value)}
+          onChange={(event) => { if (event?.defaultPrevented) return; return onWidthChange(event.target.value); }}
         />
       </label>
       <span aria-hidden="true">×</span>
@@ -86,14 +86,14 @@ export function PixelCanvasSizeControls({
           max={MAX_PIXEL_DIMENSION}
           value={height}
           readOnly={pending}
-          onChange={(event) => onHeightChange(event.target.value)}
+          onChange={(event) => { if (event?.defaultPrevented) return; return onHeightChange(event.target.value); }}
         />
       </label>
       <button
         type="button"
         ref={resizeButtonRef}
         aria-disabled={pending || review.change === 'unchanged'}
-        onClick={(event) => { if (!pending && review.change !== 'unchanged') onResize(review.draftWidth, review.draftHeight, event.currentTarget); }}
+        onClick={(event) => { if (event?.defaultPrevented) return; if (!pending && review.change !== 'unchanged') onResize(review.draftWidth, review.draftHeight, event.currentTarget); }}
       >
         <Maximize2 aria-hidden="true" />
         <span>{pending ? 'Resizing…' : 'Resize'}</span>

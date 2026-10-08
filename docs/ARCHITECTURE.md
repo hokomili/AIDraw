@@ -1,5 +1,7 @@
 # Architecture
 
+Three PixelCanvasSizeControls native arrows guard before exact raw-draft and resize bodies. Review, normalization, consequence, editor and storage implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-canvas-size-event-cancellation).
+
 The two TilemapStorageChoice native change arrows guard before their exact pending and boolean routing bodies. Click/key guards, labels, geometry and other sizing functions remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tilemap-storage-field-event-cancellation).
 
 Seven native NewDocumentDialog click arrows guard before exact original bodies. Expression results remain returned, void expressions remain void and width/height String conversion stays ordered. Actual action/state/ref and async bodies stay exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-choice-click-cancellation).
