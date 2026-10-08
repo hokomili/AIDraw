@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Shared finite/sparse map storage radios preserve earlier cancellation of the same change event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#tilemap-storage-field-event-cancellation).
+
 New Document choice and preset buttons preserve earlier cancellation of the same click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-choice-click-cancellation).
 
 New Illustration background color edits preserve earlier cancellation of the same event and stored alpha. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-background-event-cancellation).

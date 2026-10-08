@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Map storage choices pass 96 controlled source rows: 24 canceled changes and 72 exact controls. Fresh whole original five cases qualify once; fresh final five plus documentation one gives six passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#tilemap-storage-field-event-cancellation).
+
 New Document choices pass 360 controlled source rows: 90 canceled changes and 270 exact controls. Fresh whole original 39 cases qualify once; fresh final 39 plus documentation one gives 40 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-choice-click-cancellation).
 
 Background editing passes 384 controlled source rows: 96 canceled changes and 288 exact controls. Fresh whole original four cases qualify once; fresh final four plus documentation one gives five passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-background-event-cancellation).

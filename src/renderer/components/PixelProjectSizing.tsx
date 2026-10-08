@@ -212,7 +212,7 @@ export function TilemapStorageChoice({
           onKeyDown={(event) => { if (pending && event.key !== 'Tab') event.preventDefault(); }}
           aria-label={existing ? 'Use finite map mode' : 'Use finite tilemap storage'}
           aria-describedby={`${descriptionPrefix}-finite-description ${reviewId}`}
-          onChange={() => { if (!pending) onChange(false); }}
+          onChange={(event) => { if (event?.defaultPrevented) return; if (!pending) onChange(false); }}
         />
         <span>
           <strong>Finite map</strong>
@@ -236,7 +236,7 @@ export function TilemapStorageChoice({
           onKeyDown={(event) => { if (pending && event.key !== 'Tab') event.preventDefault(); }}
           aria-label={existing ? 'Use sparse infinite map mode' : 'Use sparse infinite tilemap storage'}
           aria-describedby={`${descriptionPrefix}-infinite-description ${reviewId}`}
-          onChange={() => { if (!pending) onChange(true); }}
+          onChange={(event) => { if (event?.defaultPrevented) return; if (!pending) onChange(true); }}
         />
         <span>
           <strong>Sparse infinite map</strong>

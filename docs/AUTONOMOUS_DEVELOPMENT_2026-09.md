@@ -7553,6 +7553,30 @@ Registry 153/6,660 and prior private fifty matcher/twelve whole-case AST nodes r
 
 Manual arrow/getter/result controls and actual builtin String do not execute real choice/draft/configuration/preset/create/ownership bodies, initialize hooks/refs/leases or admit presets/documents. Whole App/real React, live engine/schema admission, native/mounted/disabled eligibility, package/vendor/Computer Use, assistive/hardware, pre-RC and release acceptance remain outside this comparison. The existing fixture retains its mock-hook/helper/schema/source-event-ref-bridge/async-spy/keyboard-focus-spy limits. UX-01 remains Working and UX-08 remains Partial. Sole developer, twelve-hour review, immutable P1, one development slot and protected/external boundaries remain.
 
+## Tilemap storage field event cancellation
+
+Checkpoint 498 follows completed 24143ce under the verified October 8 resumption. Two exact PixelProjectSizing.tsx pairs insert event?.defaultPrevented before the native finite/sparse TilemapStorageChoice change bodies. All other component bytes, pending click/key guards, labels, geometry, App, sizing helper and fixture bytes remain exact.
+
+### Tilemap storage field event cancellation behavior
+
+Canceled changes stop before reading pending or handing off false/true to onChange. Ordinary pending refusal and finite/sparse boolean routing remain exact. Callback results stay void even when the controlled handoff returns an opaque marker. Missing defaultPrevented fields, legacy no-event delivery and fresh/same-event repeats remain exact with zero error outcomes. Existing actual pending/native behavior is unchanged; no per-render age guard, event-source eligibility or product helper is added.
+
+### Tilemap storage field event cancellation evidence
+
+The unchanged map-storage-mode-choice fixture has 65 matcher and five complete case-call AST nodes, expanding to five original identities. Source hashes and metrics were declared before one fresh whole exact-parent 497 run; those five qualified and the original report was counted once. Fresh final the same five identities plus documentation one gives six final passes. No new test/audit or fixture/oracle/helper correction occurs. One pre-preparation read-only context lookup used the unverified docs/CONTRIBUTING.md path and exited 2 (fe3356). Its exact caller and available output, all prior selected inputs and sealed reports were preserved as 795 original copies (6db9a4) before the corrected root CONTRIBUTING.md lookup (2d0e6a). Current preparation failures are one and qualification failures zero. The child-control-context-lookup-preservation.json manifest and every original copy are hash-bound; predecessor 497's 208 seals stay exact.
+
+TypeScript AST evaluates the actual two native change arrows using a manual pending getter and boolean onChange spy. Two modes, two pending outcomes, two helper results, four event shapes and three deliveries give 96 records per version: 24 canceled changes and 72 exact controls. Recorded boolean handoffs are 80/60, pending getter reads 160/120 and callback initializers 96/96. Errors are 0/0; event prevention/propagation stays zero. Per-delivery traces preserve the original pending read before any boolean handoff.
+
+Five local and four other sizing function declarations remain read-only and hash-bound, with their initializers and bodies unexecuted in the comparison. Whole storage root/module, hooks/refs and all other product helper bodies are unexecuted there. Product-helper inputs are zero; eighteen protected core inputs stay outside that set with zero overlap, and the retained factory/engine model is never required or executed. Canonical document input/admission/transaction and native focus/scroll/bridge/runtime file/service calls are zero there. Private boolean/getter/result controls are not canonical map/configuration/document schema/admission or actual props/native/pending eligibility.
+
+The existing fixture separately imports the actual sizing component and uses actual React/react-dom server static markup, direct storage-root callback projection, read-only geometry and boolean spies. App, e2e selector and CSS text remain source contracts. Its module/SSR/direct-function/source-layout scope is separate from the comparison; it executes no e2e or mounted native keyboard/focus/pointer acceptance and establishes no live engine/map or packaged acceptance.
+
+Registry 153/6,660 and prior private fifty matcher/twelve whole-case AST nodes remain exact. There are 297 immutable inputs, 160 exact parent snapshots and 578 selected paths from 577. App, the sizing helper and existing e2e source become immutable; only e2e is newly selected and stays unexecuted. The reusable sizing component was already selected and is this sole runtime root. R2/F0 and seven changed paths are exact. Actual membership precedes all six documentation plans, saved and validated before any documentation write. Types, component lint, assertion audit, documentation truth, 1,741 journal references, 1,184 tracked/zero untracked portability paths and whitespace pass.
+
+### Tilemap storage field event cancellation limits
+
+Manual native-arrow/pending/boolean/result controls do not execute the storage root, local initializers, other sizing functions, whole module or real hooks/refs and do not establish native eligibility or document admission. The existing fixture retains its module/SSR/direct-function/source-layout limits. Whole App/real React mounted acceptance, live engine/schema admission, native/disabled eligibility, package/vendor/Computer Use, assistive/hardware, pre-RC and release acceptance remain outside this comparison. UX-01 remains Working and UX-08 remains Partial. Sole developer, twelve-hour review, immutable P1, one development slot and protected/external boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

@@ -1,5 +1,7 @@
 # Changelog
 
+Canceled finite/sparse map storage changes stop before the pending check or boolean handoff. Ordinary changes keep their existing routes and void results.
+
 Earlier-canceled New Document choice, preset apply/save/delete and background-mode clicks stop before captured values, size conversion or action/draft handoffs. Ordinary arguments, void results and preset/creation rules remain.
 
 Earlier-canceled New Document background color changes stop before draft updater construction and RGB editing. Ordinary alpha, transparent presets and setter results remain.
