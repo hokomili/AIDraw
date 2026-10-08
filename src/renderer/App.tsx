@@ -2975,7 +2975,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                       : normalizedQuery ? `${layer.name}: expanded for filter results` : `${collapsedIds.has(layer.id) ? "Expand" : "Collapse"} ${layer.name}`
                   }
                   aria-expanded={layer.type === "paint" ? undefined : !collapsedIds.has(layer.id) || Boolean(normalizedQuery)}
-                  onClick={() => { if (!normalizedQuery && layer.type !== "paint") toggleCollapsed(layer.id); }}
+                  onClick={(event) => { if (event?.defaultPrevented) return; if (!normalizedQuery && layer.type !== "paint") toggleCollapsed(layer.id); }}
                 >
                   {layer.type !== "paint" &&
                     (collapsedIds.has(layer.id) && !normalizedQuery ? (
@@ -2984,7 +2984,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                       <ChevronDown size={12} />
                     ))}
                 </button>
-                <button className="layer-main" data-layer-id={id} aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home End" aria-pressed={selected === id} onKeyDown={navigateOutliner} onClick={() => { outlinerSearch.current = { query: "", at: 0 }; setSelected(id); }}>
+                <button className="layer-main" data-layer-id={id} aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home End" aria-pressed={selected === id} onKeyDown={navigateOutliner} onClick={(event) => { if (event?.defaultPrevented) return; outlinerSearch.current = { query: "", at: 0 }; setSelected(id); }}>
                   <span className={`layer-thumbnail ${layer.type}`}>
                     <Layers3 size={15} />
                   </span>
@@ -3006,22 +3006,20 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                 <div className="layer-quick-actions">
                   <button
                     title={layer.visible ? "Hide layer" : "Show layer"}
-                    onClick={() =>
-                      replace(
+                    onClick={(event) => { if (event?.defaultPrevented) return; return replace(
                         { ...layer, visible: !layer.visible },
                         layer.visible ? "Hide layer" : "Show layer",
-                      )
+                      ); }
                     }
                   >
                     {layer.visible ? <Eye size={13} /> : <EyeOff size={13} />}
                   </button>
                   <button
                     title={layer.locked ? "Unlock layer" : "Lock layer"}
-                    onClick={() =>
-                      replace(
+                    onClick={(event) => { if (event?.defaultPrevented) return; return replace(
                         { ...layer, locked: !layer.locked },
                         layer.locked ? "Unlock layer" : "Lock layer",
-                      )
+                      ); }
                     }
                   >
                     {layer.locked ? <Lock size={12} /> : <Unlock size={12} />}
@@ -3032,7 +3030,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                       (!layer.parentId && document.layerIds.length <= 1) ||
                       (layer.type === "group" && layer.childIds.length > 0)
                     }
-                    onClick={() => remove(layer)}
+                    onClick={(event) => { if (event?.defaultPrevented) return; return remove(layer); }}
                   >
                     <Trash2 size={12} />
                   </button>

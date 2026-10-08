@@ -1,5 +1,7 @@
 # Changelog
 
+Earlier-canceled Illustration layer clicks preserve selection/search and collapse state and make no visibility, lock or deletion handoff. Ordinary returned callback values and collapse restrictions remain.
+
 Earlier-canceled pixel layer selection clicks preserve the search query and selected layer. Existing stale-target refusals and ordinary clicks retain their behavior.
 
 Earlier-canceled group-collapse, layer visibility/lock and layer-delete clicks no longer change collapse state or hand off an action. Ordinary call expressions and returned values remain.

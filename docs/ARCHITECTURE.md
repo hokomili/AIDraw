@@ -1,5 +1,7 @@
 # Architecture
 
+Five IllustrationLayers row-button click bindings check event?.defaultPrevented before their unchanged block or returned call expression. Toggle, replace and remove declarations and all other App bytes remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-layer-click-cancellation).
+
 The PixelLayers layer-main click binding checks event?.defaultPrevented before its unchanged lifetime, registered-node, live document/asset and revision checks, search reset and explicit-row selection. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-selection-click-cancellation).
 
 Four layer row-button JSX click bindings check event?.defaultPrevented before returning their unchanged original call expression. Collapse retains its functional Set updater; updateLayer/removeLayer declarations and all other App bytes remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-quick-action-click-cancellation).
