@@ -1,5 +1,7 @@
 # Architecture
 
+The ObjectInspector name onBlur checks event?.defaultPrevented before its unchanged ownership, trim and replacement block. Field keys, refs and helper bodies remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-name-blur-cancellation).
+
 The Group JSX binding wraps the unchanged zero-parameter groupSelected helper with event?.defaultPrevented cancellation and returns its original result. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-group-click-cancellation).
 
 The ObjectInspector Delete click binding checks event?.defaultPrevented before its unchanged deletion/confirmation block. The selection hook, store selectors and objects mapping remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-delete-click-cancellation).

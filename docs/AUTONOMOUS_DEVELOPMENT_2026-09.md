@@ -7215,6 +7215,30 @@ The checkpoint binds 289 immutable inputs, 158 exact parent snapshots and 573 se
 
 Executing the isolated App helper with controlled inputs does not establish canonical grouping admission, asynchronous completion, real selection-hook lifecycle or transaction replay. Whole App/JSX, React refs/effects/queues, mounted/disabled controls, propagation, native input, package/vendor/Computer Use, assistive, hardware, pre-RC and release acceptance remain outside this comparison. The inspector fixture retains its separate actual-core/source/store and mocked-bridge limits. UX-01 remains Working and UX-08 remains Partial. Sole developer, existing twelve-hour review, immutable P1, one development slot and protected/external-action boundaries remain.
 
+## Illustration object name blur cancellation
+
+Checkpoint 484 follows completed c898f6e under the verified October 8 resumption. Source discovery finds that object-name blur still checks ownership, reads the field and forwards a rename after earlier cancellation. One exact App pair adds event?.defaultPrevented before the existing block.
+
+### Illustration object name blur cancellation behavior
+
+Canceled blur stops before ownership, currentTarget or value reads and replacement handoffs. Ordinary trimming, renamed-object field copies, captured revision, label and undefined callback result remain exact. Blank or unchanged names and unowned fields remain refused. Missing defaultPrevented fields, the legacy whole-event TypeError reading currentTarget, and fresh/shared repeated delivery remain exact. Existing helpers, state declarations, keys, refs and every other App byte remain exact. No per-render age guard or helper is introduced.
+
+### Illustration object name blur cancellation evidence
+
+Source, fixture and helper hashes and the inspector fixture's 84 matcher/eighteen whole-case AST nodes were declared before one retained complete exact-parent 483 inspector report supplied 30 once. No fresh parent, separate qualification/counting replay, fixture preparation, new test/facade, skip, predicate or oracle change occurs. Fresh final the same 30 identities plus documentation one gives 31 final passes. The registry remains 151/6,618; two prior private fixtures retain fifty matchers/twelve whole cases outside it.
+
+TypeScript AST extracts and evaluates the actual name-blur initializer/body with manual ownership and currentTarget/value getters plus opaque replacement spies. Actual String.trim runs. Four raw values, two ownership outcomes, four event shapes and three deliveries give 96 records/version: 24 canceled changes and 72 exact controls. Replacement handoffs are 15/10, ownership calls 120/80, currentTarget reads 180/120, value reads 60/40 and callback initializers 96/96. Legacy whole-event TypeErrors are 40/40. The captured object control remains unchanged; this partial object is not a canonical document.
+
+Actual ownsObjectField and replace initializers/bodies remain read-only, hash-bound and unexecuted. Product module helper inputs are zero; eighteen protected core inputs remain outside that empty set. The protected retained factory/engine model is not required or executed. Canonical document/admission/transaction, native focus/scroll/bridge and runtime file/service calls are zero in the comparison. The existing inspector fixture separately retains its actual core/schema/reducer/migration/source/store and mocked bridge/Undo limits.
+
+The checkpoint binds 289 immutable inputs, 158 exact parent snapshots and 573 selected paths, unchanged, with one runtime pair, zero fixture pairs and seven changed paths. Actual membership precedes all six saved and validated documentation plans and every documentation write. Source 30, types, App lint, documentation truth, 1,685 journal references, 1,184 tracked/zero untracked portability paths and whitespace pass. Predecessor 483's 206 sealed reports remain exact.
+
+Two preparation failures occurred before product writes: receipt-writer compilation found a duplicated closing quote, and the first preservation caller matched a referenced result rather than the original parsed chunk. Both failed callers/results, the reconstructed never-written validator and all captured inputs were preserved before correction in 778 original copies with a hash-bound manifest. The original returned author traceback was truncated; its returned bytes remain exact and unavailable stdout/stderr was not recreated. Qualification failures are zero. The qualified source role and original frozen inputs were retained as historical records from before these author failures; current failure metadata counts both. No passing source gate was replayed for bookkeeping.
+
+### Illustration object name blur cancellation limits
+
+Controlled callback replay does not exercise actual ownership/replacement bodies, hooks, canonical rename admission, asynchronous completion or transaction replay. Whole App/JSX, React refs/effects/queues, mounted/disabled controls, propagation, native input, package/vendor/Computer Use, assistive, hardware, pre-RC and release acceptance remain outside this comparison. The existing inspector fixture retains its separate actual-core/source/store and mocked-bridge limits. UX-01 remains Working and UX-08 remains Partial. Sole developer, existing twelve-hour review, immutable P1, one development slot and protected/external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

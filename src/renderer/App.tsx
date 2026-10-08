@@ -3864,7 +3864,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
           key={JSON.stringify([document.id, object.id, object.name])}
           defaultValue={object.name}
           ref={bindObjectField('name')}
-          onBlur={(event) => {
+          onBlur={(event) => { if (event?.defaultPrevented) return;
             if (!ownsObjectField('name', event.currentTarget)) return;
             const name = event.currentTarget.value.trim();
             if (name && name !== object.name)

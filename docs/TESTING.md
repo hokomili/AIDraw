@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Illustration object-name blur passes 96 controlled source records: 24 canceled records change and 72 controls remain exact. Retained exact-parent inspector 30 qualifies once; fresh final the same 30 plus documentation one gives 31 final passes. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-name-blur-cancellation).
+
 Illustration grouping passes 168 controlled source records: 42 canceled records change and 126 controls remain exact. The actual App grouping helper executes against controlled inputs. One retained exact-parent inspector 30 qualifies once; fresh final the same 30 plus documentation one gives 31 final passes. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-group-click-cancellation).
 
 Illustration object deletion passes 96 controlled source records: 24 canceled records change and 72 controls remain exact. One retained exact-parent inspector 30 qualifies once; fresh final the same 30 plus documentation one gives 31 final passes. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-delete-click-cancellation).

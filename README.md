@@ -1,5 +1,7 @@
 # AIDraw
 
+The Illustration object-name field respects earlier blur cancellation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-name-blur-cancellation).
+
 The Illustration object-inspector Group button respects earlier click cancellation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-group-click-cancellation).
 
 The Illustration object-inspector Delete button respects earlier click cancellation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-delete-click-cancellation).

@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+The Illustration object-name field preserves earlier ownership of the same blur event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-name-blur-cancellation).
+
 The Illustration object-inspector Group button preserves earlier ownership of the same click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-group-click-cancellation).
 
 The Illustration object-inspector Delete button preserves earlier ownership of the same click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-delete-click-cancellation).
