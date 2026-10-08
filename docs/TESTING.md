@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Onion-skin settings pass 576 source rows: 144 cancelled changes and 432 exact controls. Fresh whole original fourteen onion action cases qualify once; final fourteen plus documentation one gives fifteen passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#onion-setting-change-cancellation).
+
 Onion-skin Close passes 96 source rows: 24 cancelled changes and 72 exact controls. Fresh whole original fourteen onion action cases qualify once; final fourteen plus documentation one gives fifteen passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#onion-close-click-cancellation).
 
 Onion-skin Reset passes 192 source rows: 48 cancelled changes and 144 exact controls. Fresh whole original fourteen onion action cases qualify once; final fourteen plus documentation one gives fifteen passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#onion-reset-click-cancellation).

@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled onion-skin setting changes leave display preferences unchanged. Ordinary count, tint and opacity changes preserve their value conversion, current source and retirement checks.
+
 Cancelled onion-skin Close clicks leave the panel open. Ordinary Close clicks still forward the same button source and retire panel controls.
 
 Cancelled onion-skin Reset clicks stop before the active-state check, copying defaults and notifying the parent. Ordinary reset still preserves the latest enabled state and retired controls remain inactive.

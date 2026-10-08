@@ -1,5 +1,7 @@
 # AIDraw
 
+Onion-skin count, tint and opacity controls respect earlier change-event cancellation before reading values or updating preferences. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#onion-setting-change-cancellation).
+
 Onion-skin Close respects earlier click cancellation before reading the source or closing the panel. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#onion-close-click-cancellation).
 
 Onion-skin Reset respects earlier click cancellation before checking panel activity or copying display defaults. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#onion-reset-click-cancellation).
