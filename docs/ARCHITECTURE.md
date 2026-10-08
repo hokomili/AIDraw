@@ -1,5 +1,7 @@
 # Architecture
 
+The OnionSkinSettingsPanel Reset native arrow guards earlier cancellation before its exact existing active-ref check and default-copy statement. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#onion-reset-click-cancellation).
+
 The PixelAssetChooser native key arrow guards earlier cancellation and explicitly returns its exact existing navigate(event, index) expression. The existing navigation routine remains unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-asset-chooser-key-event-cancellation).
 
 The PixelAssetChooser native click arrow guards earlier cancellation before its exact existing ownership and selection statement. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-asset-chooser-click-cancellation).

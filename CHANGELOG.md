@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled onion-skin Reset clicks stop before the active-state check, copying defaults and notifying the parent. Ordinary reset still preserves the latest enabled state and retired controls remain inactive.
+
 Cancelled pixel asset chooser keys stop in the native wrapper before the navigation routine and its ownership check. Ordinary keyboard navigation and typeahead remain.
 
 Cancelled pixel asset chooser clicks stop before reading the button, checking its ownership or selecting an asset. Ordinary clicks retain current-source and recovery behavior.

@@ -35,6 +35,6 @@ export function OnionSkinSettingsPanel({ settings, onChange, onClose }: OnionSki
         <label className="onion-opacity"><span>Opacity</span><input ref={(source) => register('nextOpacity', source)} aria-label="Next onion opacity" type="range" min="0" max="1" step="0.01" value={settings.nextOpacity} onChange={(event) => update('nextOpacity', Number(event.currentTarget.value), event.currentTarget)} /><output>{Math.round(settings.nextOpacity * 100)}%</output></label>
       </fieldset>
     </div>
-    <footer><small>Farther frames fade as base opacity ÷ distance and render behind nearer frames.</small><button type="button" onClick={() => { if (active.current) onChange({ ...DEFAULT_ONION_SKIN_SETTINGS }); }}><RotateCcw size={EDITOR_DENSITY.secondaryIcon} /> Reset</button></footer>
+    <footer><small>Farther frames fade as base opacity ÷ distance and render behind nearer frames.</small><button type="button" onClick={(event) => { if (event?.defaultPrevented) return; if (active.current) onChange({ ...DEFAULT_ONION_SKIN_SETTINGS }); }}><RotateCcw size={EDITOR_DENSITY.secondaryIcon} /> Reset</button></footer>
   </section>;
 }

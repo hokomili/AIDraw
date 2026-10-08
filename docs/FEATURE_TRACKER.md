@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Onion-skin Reset preserves earlier cancellation of the same native click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#onion-reset-click-cancellation).
+
 Pixel asset chooser keys preserve earlier cancellation before navigation dispatch. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-asset-chooser-key-event-cancellation).
 
 Pixel asset chooser selection preserves earlier cancellation of the same native click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-asset-chooser-click-cancellation).
