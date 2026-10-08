@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled palette-cycle field changes stop before source/lease reads or raw draft patches. Ordinary draft editing, validation and Save/Undo/Redo behavior remain.
+
 Cancelled document-export setting changes stop before field ownership, raw values, scoped selection IDs or setting handoffs. Ordinary scale conversion and tag/cycle selection clearing remain.
 
 Canceled sprite-sheet slice field changes stop before currentTarget, ownership, value/checked or setting handoffs. Ordinary raw numeric drafts, order and checkbox patches remain.
