@@ -1,5 +1,7 @@
 # Architecture
 
+Three TopBar native export-setting change arrows guard before their exact source/lease, eligibility, Number and scoped-selection bodies. Actual export and selection-resolution implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#document-export-field-event-cancellation).
+
 Eleven SpriteSheetImportDialog native change arrows guard before exact ownership and setter bodies. Field binding, eligibility, draft validation/layout, close and async import implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-sheet-field-event-cancellation).
 
 Three BatchExportDialog native setting arrows guard before their exact connected-source/lease and settings bodies. Existing session, ref cleanup, pending capture, close and async export bodies remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-field-event-cancellation).

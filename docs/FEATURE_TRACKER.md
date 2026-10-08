@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Document-export scale, tag and cycle fields preserve earlier cancellation of the same native change event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#document-export-field-event-cancellation).
+
 Sprite-sheet slice fields preserve earlier cancellation of the same native change event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-sheet-field-event-cancellation).
 
 Batch export settings preserve earlier cancellation of the same native change event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-field-event-cancellation).

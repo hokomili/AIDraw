@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Document export fields pass 5,280 controlled source rows: 1,320 cancelled changes and 3,960 exact controls. Fresh whole original 21 cases qualify once; final 21 plus documentation one gives 22 passes. One preparation caller SyntaxError and 812 original copies remain preserved, with zero qualification failures. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#document-export-field-event-cancellation).
+
 Sprite-sheet fields pass 1,824 controlled source rows: 456 canceled changes and 1,368 exact controls. Fresh whole original 79 cases qualify once; fresh final 79 plus documentation one gives 80 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-sheet-field-event-cancellation).
 
 Batch export fields pass 2,400 controlled source rows: 600 canceled changes and 1,800 exact controls. Fresh whole original 23 cases qualify once; fresh final 23 plus documentation one gives 24 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-field-event-cancellation).
