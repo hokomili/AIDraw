@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration text and range controls respect earlier event cancellation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-field-event-cancellation).
+
 Illustration object and layer filter fields respect earlier change cancellation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-filter-change-event-cancellation).
 
 The Illustration arc-conversion button respects earlier click cancellation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-path-arc-click-cancellation).

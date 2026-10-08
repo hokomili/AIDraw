@@ -1,5 +1,7 @@
 # Architecture
 
+TextInspector native content/selection/weight/italic/underline/color bindings check event?.defaultPrevented before their unchanged ownership and action blocks. State, refs, leases, helpers and confirmed inputs remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-field-event-cancellation).
+
 ObjectFilterStack and LayerFilterStack onChange bindings check event?.defaultPrevented before their unchanged ownership/value blocks. Field keys, refs, leases, state and helper bodies remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-filter-change-event-cancellation).
 
 The ObjectInspector arc-conversion click checks event?.defaultPrevented before its unchanged conversion/replacement block. The conversion helper and replacement bodies remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-path-arc-click-cancellation).

@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Illustration text fields preserve earlier ownership of the same change or selection event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-field-event-cancellation).
+
 Illustration object and layer filter fields preserve earlier ownership of the same change event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-filter-change-event-cancellation).
 
 The Illustration arc-conversion button preserves earlier ownership of the same click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-path-arc-click-cancellation).

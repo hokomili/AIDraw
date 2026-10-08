@@ -1,5 +1,7 @@
 # Changelog
 
+Earlier-canceled Illustration text changes and selections stop before ownership, field reads and action or range-setter handoffs. Ordinary text, typography, alpha and selection behavior remain.
+
 Earlier-canceled Illustration filter range and new-type changes stop before ownership/value reads and replacement or state handoffs. Ordinary stack order, conversions and labels remain.
 
 Earlier-canceled Illustration arc conversion stops before conversion-helper and replacement handoffs. Ordinary converted fields, labels, void results and helper errors remain.
