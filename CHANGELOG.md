@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled pixel-layer field changes stop before ownership, values, conversion or action handoffs. Ordinary group, opacity and blend behavior remain.
+
 Cancelled new-map-object type changes stop before field ownership or the local choice update. Ordinary shape choices and creation behavior remain.
 
 Cancelled pixel-conversion changes stop before field ownership, values, threshold conversion or setting handoffs. Ordinary dithering and threshold behavior remain.

@@ -4954,7 +4954,7 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
             <select
               value={selectedLayer.parentId ?? ""}
               ref={bindLayerGroupField}
-              onChange={(event) => {
+              onChange={(event) => { if (event?.defaultPrevented) return;
                 if (!ownsLayerGroupField(event.currentTarget)) return;
                 return moveLayer(selectedLayer, event.currentTarget.value || undefined);
               }}
@@ -4982,7 +4982,7 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
               max="100"
               value={Math.round(selectedLayer.opacity * 100)}
               ref={bindLayerOpacityField}
-              onChange={(event) => {
+              onChange={(event) => { if (event?.defaultPrevented) return;
                 if (!ownsLayerOpacityField(event.currentTarget)) return;
                 return updateLayer(selectedLayer, { opacity: Number(event.currentTarget.value) / 100 }, "Change layer opacity");
               }}
@@ -4994,7 +4994,7 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
               <select
                 value={selectedLayer.blendMode}
                 ref={bindLayerBlendField}
-                onChange={(event) => {
+                onChange={(event) => { if (event?.defaultPrevented) return;
                   if (!ownsLayerBlendField(event.currentTarget)) return;
                   return updateLayer(selectedLayer, { blendMode: event.currentTarget.value as PixelLayer["blendMode"] }, "Change blend mode");
                 }}

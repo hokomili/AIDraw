@@ -1,5 +1,7 @@
 # Architecture
 
+Three PixelLayers native field change arrows guard before exact ownership/raw-value/Number/patch/action-return bodies. Field binding, source rules and update/move implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-field-event-cancellation).
+
 The PixelLayers native object-type change arrow guards before its exact field-ownership/value/local-setter body. Binding, source and pending checks and creation implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-type-event-cancellation).
 
 Two PalettePanel native conversion-field change arrows guard before exact ownership/value/Number/partial-setting bodies. Actual source binding, conversion admission and async update implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-conversion-field-event-cancellation).

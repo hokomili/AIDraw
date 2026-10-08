@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Pixel-layer field cancellation passes 576 controlled source rows: 144 cancelled changes and 432 exact controls. Fresh whole original 12 cases qualify once; final 12 plus documentation one gives 13 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-field-event-cancellation).
+
 Map-object type cancellation passes 192 controlled source rows: 48 cancelled changes and 144 exact controls. Fresh whole original 62 cases qualify once; final 62 plus documentation one gives 63 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-type-event-cancellation).
 
 Pixel-conversion fields pass 336 controlled source rows: 84 cancelled changes and 252 exact controls. Fresh whole original 89 cases qualify once; final 89 plus documentation one gives 90 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-conversion-field-event-cancellation).
