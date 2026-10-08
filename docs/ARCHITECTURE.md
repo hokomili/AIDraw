@@ -1,5 +1,7 @@
 # Architecture
 
+Three native-bound TilesetPanel opening handlers accept an optional button event and guard before their exact try/factory/setter/catch bodies. Public opening, proof, review and admission implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-opening-event-cancellation).
+
 The native Delete Terrain click arrow guards before its exact no-set/pending/planner/void-replacement body and fresh inline selection confirmation. The planner, admission and replacement implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-terrain-delete-button-event-cancellation).
 
 The native Wang Add Color click arrow guards before its exact no-set/255-color-limit/discarded-result handoff body. The allocator, pending and replacement implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-color-button-event-cancellation).

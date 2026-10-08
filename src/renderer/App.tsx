@@ -5419,21 +5419,24 @@ function TilesetPanel({
       return false;
     }
   };
-  const openSourceReplacement = () => {
+  const openSourceReplacement = (event?: React.MouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented) return;
     try {
       setSourceOpening(createImageCollectionSourceOpening(document, "replace", { tileset, tileId: effectiveSelectedTileId }));
     } catch (error) {
       notify(error instanceof Error ? error.message : "The document-wide replacement impact could not be counted safely.", "warning");
     }
   };
-  const openSourceRemoval = () => {
+  const openSourceRemoval = (event?: React.MouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented) return;
     try {
       setSourceOpening(createImageCollectionSourceOpening(document, "remove", { tileset, tileId: effectiveSelectedTileId }));
     } catch (error) {
       notify(error instanceof Error ? error.message : "The selected source could not be proven unused.", "warning");
     }
   };
-  const openTileMove = () => {
+  const openTileMove = (event?: React.MouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented) return;
     try {
       setTileMoveOpening(createImageCollectionTileMoveOpening(document, tileset, effectiveSelectedTileId));
     } catch (error) {

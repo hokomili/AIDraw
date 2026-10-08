@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Collection openings pass 216 controlled source rows: 54 cancelled changes and 162 exact controls. Fresh whole original eleven cases qualify once; final eleven plus documentation one gives twelve passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-opening-event-cancellation).
+
 Wang Delete Terrain passes 288 controlled source rows: 72 cancelled changes and 216 exact controls. Fresh whole original eight cases qualify once; final eight plus documentation one gives nine passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-terrain-delete-button-event-cancellation).
 
 Wang Add Color passes 96 controlled source rows: 24 cancelled changes and 72 exact controls. Fresh whole original eight cases qualify once; final eight plus documentation one gives nine passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-color-button-event-cancellation).

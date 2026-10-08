@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Image-collection Replace, Remove and Move preserve earlier cancellation of the same native click event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-opening-event-cancellation).
+
 Tileset Delete Terrain preserves earlier cancellation of the same native click event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-terrain-delete-button-event-cancellation).
 
 Tileset Add Color preserves earlier cancellation of the same native click event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-color-button-event-cancellation).

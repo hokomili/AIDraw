@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled image-collection Replace, Remove and Move clicks stop before opening factories, local dialog setters or warning handling. Ordinary opening and warning behavior remains.
+
 Cancelled Wang Delete Terrain clicks stop before active-set/pending reads, deletion planning or the selection follow-up. Ordinary deletion behavior remains.
 
 Cancelled Wang Add Color clicks stop before active-set/color-count reads or the existing add action. Ordinary availability checks remain.
