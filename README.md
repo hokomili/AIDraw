@@ -1,5 +1,7 @@
 # AIDraw
 
+Onion-skin Close respects earlier click cancellation before reading the source or closing the panel. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#onion-close-click-cancellation).
+
 Onion-skin Reset respects earlier click cancellation before checking panel activity or copying display defaults. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#onion-reset-click-cancellation).
 
 Pixel asset chooser keys respect earlier cancellation before dispatching navigation or checking button ownership. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-asset-chooser-key-event-cancellation).

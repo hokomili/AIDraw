@@ -22,7 +22,7 @@ export function OnionSkinSettingsPanel({ settings, onChange, onClose }: OnionSki
       if (!active.current || event.defaultPrevented || event.nativeEvent.isComposing || event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       event.preventDefault(); event.stopPropagation(); close(event.currentTarget);
     }}>
-    <header><span><strong>Onion skin</strong><small>Saved locally across restarts · shared by pixel documents · document pixels do not change</small></span><button type="button" aria-label="Close onion skin settings" onClick={(event) => close(event?.currentTarget)}><X size={EDITOR_DENSITY.secondaryIcon} /></button></header>
+    <header><span><strong>Onion skin</strong><small>Saved locally across restarts · shared by pixel documents · document pixels do not change</small></span><button type="button" aria-label="Close onion skin settings" onClick={(event) => { if (event?.defaultPrevented) return; return close(event?.currentTarget); }}><X size={EDITOR_DENSITY.secondaryIcon} /></button></header>
     <div className="onion-settings-columns">
       <fieldset><legend>Previous frames</legend>
         <label><span>Count</span><select ref={(source) => register('previousFrames', source)} autoFocus value={settings.previousFrames} onChange={(event) => update('previousFrames', Number(event.currentTarget.value), event.currentTarget)}>{countOptions.map((value) => <option value={value} key={value}>{value}</option>)}</select></label>
