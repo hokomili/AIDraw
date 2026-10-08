@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Symmetry Apply, Reset draft and Center preserve earlier cancellation of the same click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-draft-action-click-cancellation).
+
 Symmetry axis inputs preserve earlier cancellation of the same native change. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-axis-change-cancellation).
 
 Symmetry Mode preserves earlier cancellation of the same native change. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-mode-change-cancellation).

@@ -1,5 +1,7 @@
 # Architecture
 
+The existing symmetry apply/reset/center actions accept an optional typed button event and guard earlier cancellation before their unchanged body statements. Keyboard and internal calls still omit the event. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-draft-action-click-cancellation).
+
 The two SpriteSymmetrySettingsPanel axis native onChange arrows guard earlier cancellation before explicitly returning their exact existing updateAxis expressions. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-axis-change-cancellation).
 
 The SpriteSymmetrySettingsPanel Mode native onChange arrow guards earlier cancellation before its unchanged activity, ownsField and onModeChange statement; delegate replies remain discarded. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-mode-change-cancellation).

@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled symmetry Apply, Reset draft and Center clicks leave the draft and settings untouched. Ordinary clicks and deliberate keyboard confirmation retain existing validation and retirement behavior.
+
 Cancelled horizontal and vertical symmetry axis changes leave the draft unchanged. Ordinary edits retain current field ownership and deliberate confirmation.
 
 Cancelled symmetry Mode changes preserve the selected mode. Ordinary changes retain current field ownership checks.

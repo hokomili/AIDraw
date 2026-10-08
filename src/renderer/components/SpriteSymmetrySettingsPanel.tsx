@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { isHalfPixelAxis, type SpriteSymmetryMode } from '../../common/sprite-symmetry';
 import { usePointerState } from '../canvas/use-pointer-state';
 
@@ -47,13 +47,13 @@ export function SpriteSymmetrySettingsPanel({
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   useLayoutEffect(() => { currentSource.current = { horizontalAxis, verticalAxis, width, height, commit: onAxesChange }; }, [horizontalAxis, verticalAxis, width, height, onAxesChange]);
   const close = (source?: HTMLElement) => { if (active.current) { active.current = false; onClose(source); } };
-  const reset = () => { if (active.current && draftRef.current) { setDraft(undefined); setError(undefined); } };
+  const reset = (event?: MouseEvent<HTMLButtonElement>) => { if (event?.defaultPrevented) return; if (active.current && draftRef.current) { setDraft(undefined); setError(undefined); } };
   const updateAxis = (axis: 'horizontal' | 'vertical', value: string, source: HTMLInputElement) => {
     if (!active.current || !ownsField(axis, source)) return;
     setDraft((current) => ({ ...(current ?? { horizontalAxis, verticalAxis, width, height, horizontal: String(horizontalAxis), vertical: String(verticalAxis), commit: onAxesChange }), [axis]: value }));
     setError(undefined);
   };
-  const apply = () => {
+  const apply = (event?: MouseEvent<HTMLButtonElement>) => { if (event?.defaultPrevented) return;
     const pending = draftRef.current;
     if (!active.current || !pending) return;
     const invalid = axesDraftError(pending, currentSource.current);
@@ -73,7 +73,7 @@ export function SpriteSymmetrySettingsPanel({
     event.preventDefault(); event.stopPropagation();
     if (event.key === 'Escape') reset(); else apply();
   };
-  const center = () => {
+  const center = (event?: MouseEvent<HTMLButtonElement>) => { if (event?.defaultPrevented) return;
     if (!active.current || draftRef.current) return;
     const current = currentSource.current, horizontal = (current.width - 1) / 2, vertical = (current.height - 1) / 2;
     if (current.horizontalAxis === horizontal && current.verticalAxis === vertical) return;

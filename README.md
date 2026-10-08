@@ -1,5 +1,7 @@
 # AIDraw
 
+Symmetry Apply, Reset draft and Center respect earlier click cancellation before reading or changing draft state. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-draft-action-click-cancellation).
+
 Symmetry axis inputs respect earlier change cancellation before reading the value or updating the draft. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-axis-change-cancellation).
 
 Symmetry Mode respects earlier change cancellation before checking the active field or updating its value. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-mode-change-cancellation).
