@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Illustration search, opacity, blend mode, parent group and clipping-mask changes preserve earlier ownership of the same event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-layer-change-event-cancellation).
+
 Illustration layer-mask creation preserves earlier click ownership before allocating its mask controls or forwarding operations. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-layer-mask-click-cancellation).
 
 Illustration outliner search clearing, object double-click rename and layer movement preserve earlier ownership of that same event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-outliner-utility-event-cancellation).

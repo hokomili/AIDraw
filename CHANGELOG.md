@@ -1,5 +1,7 @@
 # Changelog
 
+Earlier-canceled Illustration layer changes stop before reading the field value or making a setter/operation handoff. Ordinary field values, captured revisions and callback results remain.
+
 Earlier-canceled Create editable layer mask clicks perform no allocation, cloning or operation handoff. Ordinary three-operation mask payloads and captured layer revisions remain.
 
 Earlier-canceled Illustration outliner utility events preserve search and rename state and make no layer-movement handoff. Ordinary callback results and movement directions remain.

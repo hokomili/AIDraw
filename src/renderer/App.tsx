@@ -2698,7 +2698,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
           placeholder="Filter layers and objects"
           aria-label="Filter layers and objects"
           ref={objectSearchRef}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => { if (event?.defaultPrevented) return; return setQuery(event.target.value); }}
         />
         {query && (
           <button
@@ -3064,14 +3064,13 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
               min="0"
               max="100"
               value={Math.round(selectedLayer.opacity * 100)}
-              onChange={(event) =>
-                replace(
+              onChange={(event) => { if (event?.defaultPrevented) return; return replace(
                   {
                     ...selectedLayer,
                     opacity: Number(event.target.value) / 100,
                   },
                   "Change layer opacity",
-                )
+                ); }
               }
             />
           </label>
@@ -3079,15 +3078,14 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
             <span>Blend mode</span>
             <select
               value={selectedLayer.blendMode}
-              onChange={(event) =>
-                replace(
+              onChange={(event) => { if (event?.defaultPrevented) return; return replace(
                   {
                     ...selectedLayer,
                     blendMode: event.target
                       .value as IllustrationLayer["blendMode"],
                   },
                   "Change blend mode",
-                )
+                ); }
               }
             >
               <option value="normal">Normal</option>
@@ -3113,15 +3111,14 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
             <span>Parent group</span>
             <select
               value={selectedLayer.parentId ?? ""}
-              onChange={(event) =>
-                void apply("Move layer", [
+              onChange={(event) => { if (event?.defaultPrevented) return; return void apply("Move layer", [
                   {
                     kind: "illustration.layer.move",
                     layerId: selectedLayer.id,
                     parentId: event.target.value || undefined,
                     expectedRevision: selectedLayer.revision,
                   },
-                ])
+                ]); }
               }
             >
               <option value="">Artboard root</option>
@@ -3141,14 +3138,13 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
             <span>Clipping mask layer</span>
             <select
               value={selectedLayer.maskLayerId ?? ""}
-              onChange={(event) =>
-                replace(
+              onChange={(event) => { if (event?.defaultPrevented) return; return replace(
                   {
                     ...selectedLayer,
                     maskLayerId: event.target.value || undefined,
                   },
                   "Set clipping mask",
-                )
+                ); }
               }
             >
               <option value="">None</option>
