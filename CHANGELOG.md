@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled drawing-offset Apply and Reset clicks stop before pending/draft reads or action handoffs. Ordinary pending, unchanged, stale and absent-draft checks remain.
+
 Cancelled tileset field changes stop before ownership, values, draft/tileset spreads or setting handoffs. Ordinary collision, offset, alignment and transformation behavior remain.
 
 Cancelled pixel-layer field changes stop before ownership, values, conversion or action handoffs. Ordinary group, opacity and blend behavior remain.

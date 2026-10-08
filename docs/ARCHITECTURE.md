@@ -1,5 +1,7 @@
 # Architecture
 
+The two TilesetPanel drawing-offset native click arrows guard before their exact pending/draft checks and discarded-result action bodies. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-offset-button-event-cancellation).
+
 Four TilesetPanel native change arrows across seven fields guard before exact ownership/getter/spread/patch/void-handoff bodies. Field binding, source and draft/action implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-field-event-cancellation).
 
 Three PixelLayers native field change arrows guard before exact ownership/raw-value/Number/patch/action-return bodies. Field binding, source rules and update/move implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-field-event-cancellation).

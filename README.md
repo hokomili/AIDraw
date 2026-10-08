@@ -1,5 +1,7 @@
 # AIDraw
 
+Tileset drawing-offset Apply and Reset respect earlier click cancellation while retaining their existing pending and draft checks. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-offset-button-event-cancellation).
+
 Tileset collision, drawing-offset, alignment and transformation fields respect earlier change-event cancellation while retaining existing drafts and source rules. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-field-event-cancellation).
 
 Pixel layer group, opacity and blend fields respect earlier change-event cancellation while retaining field ownership and revision-bound actions. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-field-event-cancellation).
