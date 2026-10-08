@@ -1,5 +1,7 @@
 # Changelog
 
+Add a remembered Object properties disclosure for selected generic map objects, retaining draft fields across collapse and reopening. Legacy workspace settings retain their expanded presentation until an explicit choice.
+
 Earlier-canceled clicks on either tab-scroll button make no scroll handoff, while ordinary clicks retain the existing distance and smooth behavior.
 
 A document-tab Close click that was already canceled makes no close handoff; ordinary clicks retain the captured document and active-tab focus-recovery intent.

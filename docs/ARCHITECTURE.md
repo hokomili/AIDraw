@@ -1,5 +1,7 @@
 # Architecture
 
+MapObjectPropertyEditor reuses MapSetupDisclosure and stores mapObjectPropertiesExpanded in the strict human-local workspace prefix. An explicit choice uses private envelope version 11; versions 1–10 retain hydration without automatic rewriting. The current workspace choice gates new property handoffs, while dispatched replies settle. Canonical document formats and parent mutation/protection wiring are unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-properties-disclosure).
+
 Both left/right tab-scroll click bindings check event?.defaultPrevented before scrollTabs(-1 or 1). The viewport ref and scrollTabs body retain their existing missing-viewport return, 220 minimum, 72-percent width scaling and smooth behavior. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#document-tab-scroll-click-cancellation).
 
 The tab-close onClick binding checks event?.defaultPrevented before closeDocumentTab(document.id, active). The close implementation and its pending/mounted/focus-recovery/reply policy remain byte-exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#document-tab-close-click-cancellation).

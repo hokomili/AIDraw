@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+A remembered map-object property disclosure extends workspace customization and progressive inspector disclosure. The property count remains visible, and hidden draft controls stay mounted. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-properties-disclosure).
+
 Tab-scroll buttons preserve earlier click ownership without changing their disabled/overflow or distance policy. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#document-tab-scroll-click-cancellation).
 
 Single-tab Close preserves earlier click ownership while retaining the existing close-admission and focus-recovery policy. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#document-tab-close-click-cancellation).

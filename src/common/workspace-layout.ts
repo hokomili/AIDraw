@@ -26,6 +26,8 @@ export interface WorkspaceLayoutPreferences {
   illustrationTextStyleExpanded?: boolean;
   /** Legacy values keep object shadow controls expanded until explicitly chosen. */
   illustrationShadowExpanded?: boolean;
+  /** Legacy values keep map-object properties expanded until explicitly chosen. */
+  mapObjectPropertiesExpanded?: boolean;
 }
 
 export const DEFAULT_WORKSPACE_LAYOUT_PREFERENCES: Readonly<WorkspaceLayoutPreferences> = Object.freeze({
@@ -39,7 +41,7 @@ export const MINIMUM_EDITOR_CANVAS_WIDTH = EDITOR_CONTENT_VIEWPORT.minimumWidth
   - EDITOR_DENSITY.toolRailWidth
   - EDITOR_DENSITY.compactSidebarWidth;
 
-const WORKSPACE_LAYOUT_PREFERENCE_KEYS = new Set(['inspectorCollapsed', 'inspectorExpandedWidth', 'mapSetupExpanded', 'inspectorPanel', 'paletteCyclesExpanded', 'tilesetSetupExpanded', 'illustrationGuidesExpanded', 'illustrationLayerFiltersExpanded', 'illustrationObjectFiltersExpanded', 'illustrationTextStyleExpanded', 'illustrationShadowExpanded']);
+const WORKSPACE_LAYOUT_PREFERENCE_KEYS = new Set(['inspectorCollapsed', 'inspectorExpandedWidth', 'mapSetupExpanded', 'inspectorPanel', 'paletteCyclesExpanded', 'tilesetSetupExpanded', 'illustrationGuidesExpanded', 'illustrationLayerFiltersExpanded', 'illustrationObjectFiltersExpanded', 'illustrationTextStyleExpanded', 'illustrationShadowExpanded', 'mapObjectPropertiesExpanded']);
 const INSPECTOR_PANELS = new Set<string>(['layers', 'assets', 'animation', 'activity']);
 
 /** Strictly admit one complete renderer-independent human workspace layout value. */
@@ -54,7 +56,8 @@ export function parseWorkspaceLayoutPreferences(value: unknown): WorkspaceLayout
   const hasObjectFiltersChoice = keys.includes('illustrationObjectFiltersExpanded');
   const hasTextStyleChoice = keys.includes('illustrationTextStyleExpanded');
   const hasShadowChoice = keys.includes('illustrationShadowExpanded');
-  if (keys.length !== (hasShadowChoice ? 11 : hasTextStyleChoice ? 10 : hasObjectFiltersChoice ? 9 : hasLayerFiltersChoice ? 8 : hasGuidesChoice ? 7 : hasTilesetChoice ? 6 : hasCycleChoice ? 5 : 4)
+  const hasMapObjectPropertiesChoice = keys.includes('mapObjectPropertiesExpanded');
+  if (keys.length !== (hasMapObjectPropertiesChoice ? 12 : hasShadowChoice ? 11 : hasTextStyleChoice ? 10 : hasObjectFiltersChoice ? 9 : hasLayerFiltersChoice ? 8 : hasGuidesChoice ? 7 : hasTilesetChoice ? 6 : hasCycleChoice ? 5 : 4)
     || keys.some((key) => !WORKSPACE_LAYOUT_PREFERENCE_KEYS.has(key))
     || (hasTilesetChoice && (!hasCycleChoice || typeof source.tilesetSetupExpanded !== 'boolean'))
     || (hasGuidesChoice && (!hasTilesetChoice || typeof source.illustrationGuidesExpanded !== 'boolean'))
@@ -62,6 +65,7 @@ export function parseWorkspaceLayoutPreferences(value: unknown): WorkspaceLayout
     || (hasObjectFiltersChoice && (!hasLayerFiltersChoice || typeof source.illustrationObjectFiltersExpanded !== 'boolean'))
     || (hasTextStyleChoice && (!hasObjectFiltersChoice || typeof source.illustrationTextStyleExpanded !== 'boolean'))
     || (hasShadowChoice && (!hasTextStyleChoice || typeof source.illustrationShadowExpanded !== 'boolean'))
+    || (hasMapObjectPropertiesChoice && (!hasShadowChoice || typeof source.mapObjectPropertiesExpanded !== 'boolean'))
     || (hasCycleChoice && typeof source.paletteCyclesExpanded !== 'boolean')
     || typeof source.inspectorCollapsed !== 'boolean'
     || typeof source.mapSetupExpanded !== 'boolean'
@@ -83,6 +87,7 @@ export function parseWorkspaceLayoutPreferences(value: unknown): WorkspaceLayout
     ...(hasObjectFiltersChoice ? { illustrationObjectFiltersExpanded: source.illustrationObjectFiltersExpanded as boolean } : {}),
     ...(hasTextStyleChoice ? { illustrationTextStyleExpanded: source.illustrationTextStyleExpanded as boolean } : {}),
     ...(hasShadowChoice ? { illustrationShadowExpanded: source.illustrationShadowExpanded as boolean } : {}),
+    ...(hasMapObjectPropertiesChoice ? { mapObjectPropertiesExpanded: source.mapObjectPropertiesExpanded as boolean } : {}),
   };
 }
 
@@ -117,9 +122,12 @@ export function preserveWorkspaceDisclosurePreferences(
   const withTextStyle = withObjectFilters.illustrationTextStyleExpanded === undefined && typeof current.illustrationTextStyleExpanded === 'boolean'
     ? { ...withObjectFilters, illustrationTextStyleExpanded: current.illustrationTextStyleExpanded }
     : withObjectFilters;
-  return withTextStyle.illustrationShadowExpanded === undefined && typeof current.illustrationShadowExpanded === 'boolean'
+  const withShadow = withTextStyle.illustrationShadowExpanded === undefined && typeof current.illustrationShadowExpanded === 'boolean'
     ? { ...withTextStyle, illustrationShadowExpanded: current.illustrationShadowExpanded }
     : withTextStyle;
+  return withShadow.mapObjectPropertiesExpanded === undefined && typeof current.mapObjectPropertiesExpanded === 'boolean'
+    ? { ...withShadow, mapObjectPropertiesExpanded: current.mapObjectPropertiesExpanded }
+    : withShadow;
 }
 
 export function clampInspectorExpandedWidth(value: number): number {

@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Map-object disclosure passes 92 selected cases (70 unchanged original cases plus 22 new migration/component cases) and documentation one. Two new fixtures are separately bound; original fixture bytes and matcher/whole case-call AST remain exact. Controlled source comparison has 144 renderer records and ten workspace-contract records per version. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-properties-disclosure).
+
 Tab scrolling passes 96 controlled source records: 24 canceled callback records change and 72 controls remain exact. Retained exact-parent nine qualifies once; fresh final nine plus documentation one gives ten final passes. Existing fixture bytes and matcher/whole case-call AST remain exact. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#document-tab-scroll-click-cancellation).
 
 Document-tab Close passes 48 controlled source records: 12 canceled records change and 36 controls remain exact. Fresh parent nine qualifies once; fresh final nine plus documentation one gives ten final passes. One existing unchanged fixture adds 12 matcher ASTs; no test or predicate is added. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#document-tab-close-click-cancellation).

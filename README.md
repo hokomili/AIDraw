@@ -1,5 +1,7 @@
 # AIDraw
 
+Selected map-object properties can be collapsed with a remembered local workspace choice. Draft fields remain mounted while hidden. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-properties-disclosure).
+
 Both document-tab scroll buttons preserve earlier click cancellation before scrolling intent. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#document-tab-scroll-click-cancellation).
 
 The document-tab Close button preserves earlier click cancellation before handing off a close request. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#document-tab-close-click-cancellation).
