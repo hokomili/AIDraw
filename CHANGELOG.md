@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled Pack Project clicks stop before pending-state reads and link planning. Ordinary packing payloads, pending refusal and warning feedback remain.
+
 Cancelled Image collection clicks stop before asset counting and source-dialog opening. Ordinary default naming and existing source-selection ownership remain.
 
 Cancelled Embed, Extract and Relink clicks stop before project-link work. Ordinary link routing and existing pending/completion ownership remain.

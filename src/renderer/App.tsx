@@ -7023,7 +7023,8 @@ function AssetsPanel({ document }: { document: AIDrawDocument }) {
       .map((asset) => asset.id);
     void apply("Add tilemap", [{ kind: "pixel.asset.add", asset: map }]);
   };
-  const packProject = () => {
+  const packProject = (event?: React.MouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented) return;
     if (linkLifetime.current.pending) return;
     try {
       const linkedAssets = packPixelLinks(document);

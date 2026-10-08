@@ -1,5 +1,7 @@
 # Architecture
 
+The named AssetsPanel packProject action accepts an optional button event and guards earlier cancellation before its exact pending/try body. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-pack-project-event-cancellation).
+
 The native AssetsPanel Image collection arrow guards earlier cancellation before returning its exact asset-filter, source-opening builder and setter expression. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-image-collection-event-cancellation).
 
 The three native AssetsPanel project-link arrows guard earlier cancellation before their exact link.id and void manageLink expressions. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-project-link-event-cancellation).

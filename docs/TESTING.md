@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Pack Project passes 288 source rows: 72 cancelled changes and 216 exact controls. Fresh whole original seventeen project-action cases qualify once; final seventeen plus documentation one gives eighteen passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-pack-project-event-cancellation).
+
 The Image collection opener passes 240 source rows: 60 cancelled changes and 180 exact controls. Fresh whole original seven authoring cases qualify once; final seven plus documentation one gives eight passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-image-collection-event-cancellation).
 
 Project-link controls pass 288 source rows: 72 cancelled changes and 216 exact controls. Fresh whole original five ownership cases qualify once; final five plus documentation one gives six passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-project-link-event-cancellation).
