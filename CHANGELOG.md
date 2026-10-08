@@ -1,5 +1,7 @@
 # Changelog
 
+The All Documents disclosure respects an already-canceled click before toggling its menu or changing its selected focus index.
+
 New Document respects an already-canceled click before focusing its button or opening creation.
 
 All Documents: Batch export respects an already-canceled click before closing the menu or opening its dialog.

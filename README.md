@@ -1,5 +1,7 @@
 # AIDraw
 
+All Documents preserves earlier click cancellation before changing menu or focus intent. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#all-documents-toggle-click-cancellation).
+
 New Document preserves earlier click cancellation before focus or creation intent. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-open-click-cancellation).
 
 Batch Export in All Documents preserves earlier click cancellation before focus, menu closure or dialog opening. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-menu-click-cancellation).

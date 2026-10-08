@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+All Documents preserves earlier disclosure-click ownership while retaining its menu and active-document focus policy. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#all-documents-toggle-click-cancellation).
+
 New Document preserves earlier click ownership before focus/creation callbacks. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-open-click-cancellation).
 
 All Documents Batch export preserves earlier click ownership before focus/menu/dialog callbacks. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-menu-click-cancellation).

@@ -1,5 +1,7 @@
 # Architecture
 
+toggleAllTabs accepts an optional button mouse event and checks defaultPrevented before its existing showAll and active-document focus calculation. Its onClick reference remains unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#all-documents-toggle-click-cancellation).
+
 The DocumentTabs New Document binding checks event?.defaultPrevented before the existing current-target focus and setCreating("illustration") calls. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-open-click-cancellation).
 
 The Batch export menu binding checks event?.defaultPrevented before the unchanged closeAllTabs(true) and setBatchExporting(true) calls. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-menu-click-cancellation).

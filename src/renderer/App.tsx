@@ -1268,7 +1268,8 @@ function DocumentTabs() {
     }
   };
 
-  const toggleAllTabs = () => {
+  const toggleAllTabs = (event?: React.MouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented) return;
     if (showAll) {
       setShowAll(false);
       return;

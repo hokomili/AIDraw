@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+All Documents disclosure passes 576 controlled source records: 144 canceled records change and 432 controls remain exact. Fresh parent 40 qualifies once; fresh final 40 plus documentation one gives 41 final passes. Two existing fixtures enter the unchanged-byte AST audit; no test or predicate is added. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#all-documents-toggle-click-cancellation).
+
 New Document opening passes 60 source records: 15 canceled outcomes change and 45 controls remain exact, including expected missing-event errors. Fresh parent 116 qualifies once; fresh final 116 plus documentation one gives 117 final passes. Two postqualification receipt preparation failures and 79 preserved original copies are recorded; source qualification failures remain zero. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-open-click-cancellation).
 
 Batch Export opening passes 96 source records: 24 canceled callback/write outcomes change and 72 controls remain exact. Exact-parent source union 45+8 qualifies once; fresh final 53 and documentation one give 54 final passes. One post-qualification receipt preparation failure retains 54 originals; source qualification failures are zero; prior literal correction/failure remain preserved. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-menu-click-cancellation).
