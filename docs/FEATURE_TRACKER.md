@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Tileset collision, drawing-offset, alignment and transformation fields preserve earlier cancellation of the same native change event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-field-event-cancellation).
+
 Pixel layer group, opacity and blend fields preserve earlier cancellation of the same native change event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-field-event-cancellation).
 
 The new-map-object type picker preserves cancellation of the same native change event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-type-event-cancellation).

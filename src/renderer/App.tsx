@@ -5657,7 +5657,7 @@ function TilesetPanel({
       </WangTerrainSetEditor>}
       </>
       <div className="section-heading"><span>Tile {effectiveSelectedTileId} collisions</span><small>{selectedTile.collisions.length}</small></div>
-      <div className="tileset-actions"><select aria-label="Collision shape type" value={collisionType} ref={bindCollisionTypeField} onChange={(event) => { if (!ownsCollisionTypeField(event.currentTarget)) return; setCollisionType(event.currentTarget.value as typeof collisionType); }}><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="polygon">Polygon</option><option value="polyline">Polyline</option></select><button ref={addCollisionButton} aria-disabled={tilesetActionPending} onClick={addCollision}>+ Shape</button></div>
+      <div className="tileset-actions"><select aria-label="Collision shape type" value={collisionType} ref={bindCollisionTypeField} onChange={(event) => { if (event?.defaultPrevented) return; if (!ownsCollisionTypeField(event.currentTarget)) return; setCollisionType(event.currentTarget.value as typeof collisionType); }}><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="polygon">Polygon</option><option value="polyline">Polyline</option></select><button ref={addCollisionButton} aria-disabled={tilesetActionPending} onClick={addCollision}>+ Shape</button></div>
       <CollisionShapeManager
         key={JSON.stringify([document.id, tileset.id, selectedTile.id])}
         tileId={effectiveSelectedTileId}
@@ -5716,7 +5716,7 @@ function TilesetPanel({
               readOnly={drawingOffsetPending}
               value={currentDrawingOffsetDraft[axis]}
               ref={bindDrawingOffsetField(axis)}
-              onChange={(event) => { if (ownsDrawingOffsetField(axis, event.currentTarget)) setDrawingOffsetDraft({ ...getDrawingOffsetDraft(), [axis]: event.currentTarget.value }); }}
+              onChange={(event) => { if (event?.defaultPrevented) return; if (ownsDrawingOffsetField(axis, event.currentTarget)) setDrawingOffsetDraft({ ...getDrawingOffsetDraft(), [axis]: event.currentTarget.value }); }}
               onKeyDown={(event) => {
                 if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.key !== "Enter" || !ownsDrawingOffsetField(axis, event.currentTarget)) return;
                 event.preventDefault();
@@ -5734,7 +5734,7 @@ function TilesetPanel({
       <div className="section-heading"><span>Tile-object alignment</span><small>Tiled anchor</small></div>
       <label className="field tileset-object-alignment">
         <span>Object anchor</span>
-        <select aria-label="Tileset tile-object alignment" value={tileset.objectAlignment} ref={bindAtlasSetupField('alignment')} onChange={(event) => { if (ownsAtlasSetupField('alignment', event.currentTarget)) replace({ ...tileset, objectAlignment: event.currentTarget.value as TileObjectAlignment }, "Change tileset object alignment"); }}>
+        <select aria-label="Tileset tile-object alignment" value={tileset.objectAlignment} ref={bindAtlasSetupField('alignment')} onChange={(event) => { if (event?.defaultPrevented) return; if (ownsAtlasSetupField('alignment', event.currentTarget)) replace({ ...tileset, objectAlignment: event.currentTarget.value as TileObjectAlignment }, "Change tileset object alignment"); }}>
           {TILE_OBJECT_ALIGNMENT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
       </label>
@@ -5755,7 +5755,7 @@ function TilesetPanel({
               type="checkbox"
               checked={tileset.transformations[key]}
               ref={bindAtlasSetupField('transform:' + key)}
-              onChange={(event) => {
+              onChange={(event) => { if (event?.defaultPrevented) return;
                 if (!ownsAtlasSetupField('transform:' + key, event.currentTarget)) return;
                 replace(
                   {
