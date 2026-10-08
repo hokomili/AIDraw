@@ -1,5 +1,7 @@
 # Architecture
 
+The native-bound collision creation handler guards optional mouse-event cancellation before its exact geometry constructor and tile update. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-collision-add-event-cancellation).
+
 The native-bound Add Terrain handler guards optional mouse-event cancellation before its exact constructor and replacement flow. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-terrain-add-event-cancellation).
 
 The native Append click arrow guards before explicitly returning its exact original opening/setter expression. Public opening, proof, lifecycle and admission implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-append-event-cancellation).

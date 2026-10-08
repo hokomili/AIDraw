@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled + Shape clicks stop before IDs, dimensions, geometry or tile edits. Ordinary shape defaults, prior collision order and selection confirmation remain.
+
 Cancelled Add Terrain clicks stop before ID allocation, terrain construction or replacement. Ordinary local color IDs, palette fallback and selection confirmation remain.
 
 Cancelled image-collection Append clicks stop before opening factories or local dialog setters. Ordinary setter returns and factory throws remain.

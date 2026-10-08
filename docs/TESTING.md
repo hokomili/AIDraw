@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Collision creation passes 1,152 controlled source rows: 288 cancelled changes and 864 exact controls. Fresh whole original eighteen cases qualify once; final eighteen plus documentation one gives nineteen passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-collision-add-event-cancellation).
+
 Add Terrain passes 648 controlled source rows: 162 cancelled changes and 486 exact controls. Fresh whole original seven cases qualify once; final seven plus documentation one gives eight passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-terrain-add-event-cancellation).
 
 Collection Append passes 72 controlled source rows: 18 cancelled changes and 54 exact controls. Fresh whole original seven cases qualify once; final seven plus documentation one gives eight passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#collection-append-event-cancellation).

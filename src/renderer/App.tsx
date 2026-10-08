@@ -5524,7 +5524,8 @@ function TilesetPanel({
     };
     void replaceWang(upsertWangSet(tileset, wangSet), "Add Wang terrain", () => setSelectedWangSetId(wangSet.id));
   };
-  const addCollision = () => {
+  const addCollision = (event?: React.MouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented) return;
     const shape = {
       id: createId("collision"),
       type: collisionType,
