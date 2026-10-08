@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration path split/join, boolean and Polished Gold buttons respect earlier click cancellation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-path-operation-click-cancellation).
+
 Illustration alignment and distribution buttons respect earlier click cancellation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-arrangement-click-cancellation).
 
 Selected-object mask creation and clearing respect earlier-canceled clicks before preparing replacement operations or confirmation callbacks. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-mask-click-cancellation).

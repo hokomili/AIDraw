@@ -1,5 +1,7 @@
 # Changelog
 
+Earlier-canceled Illustration split/join, boolean and material clicks stop before the operation-helper handoff. Ordinary arguments and discarded helper results remain.
+
 Earlier-canceled Illustration alignment and distribution clicks stop before the geometry-helper handoff. Ordinary alignment modes, distribution axes and callback results remain.
 
 Earlier-canceled Use top object as mask and Clear selected masks clicks make no operation or confirmation handoff. Ordinary mask field copies, revisions and controlled selection callbacks remain.

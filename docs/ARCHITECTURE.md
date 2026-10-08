@@ -1,5 +1,7 @@
 # Architecture
 
+Four ObjectInspector path/material/boolean onClick bindings check event?.defaultPrevented before returning their unchanged void expressions. Operation helpers and path-split state remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-path-operation-click-cancellation).
+
 Eight ObjectInspector arrangement onClick bindings check event?.defaultPrevented before returning their unchanged helper calls. Helper and state declarations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-arrangement-click-cancellation).
 
 Two ObjectInspector mask-button click bindings check event?.defaultPrevented before their original block or void expression. The selectionMask predicate and apply/selection-hook declarations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-mask-click-cancellation).

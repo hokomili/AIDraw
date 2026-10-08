@@ -4130,12 +4130,12 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
                 </label>
                 <button
                   disabled={pathSplitMaximum < pathSplitMinimum}
-                  onClick={() => void splitSelectedPath()}
+                  onClick={(event) => { if (event?.defaultPrevented) return; return void splitSelectedPath(); }}
                 >
                   {object.closed ? "Cut open" : "Split path"}
                 </button>
                 {pathObjects.length === 2 && (
-                  <button onClick={() => void joinSelectedPaths()}>
+                  <button onClick={(event) => { if (event?.defaultPrevented) return; return void joinSelectedPaths(); }}>
                     Join nearest ends
                   </button>
                 )}
@@ -4151,7 +4151,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
           </div>
           <button
             className="material-preset-button"
-            onClick={() => void applyPolishedGold()}
+            onClick={(event) => { if (event?.defaultPrevented) return; return void applyPolishedGold(); }}
           >
             <span className="material-swatch gold" />
             <span>
@@ -4170,7 +4170,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
           <div className="boolean-grid">
             {(["union", "subtract", "intersect", "exclude"] as const).map(
               (mode) => (
-                <button key={mode} onClick={() => void boolean(mode)}>
+                <button key={mode} onClick={(event) => { if (event?.defaultPrevented) return; return void boolean(mode); }}>
                   {mode}
                 </button>
               ),

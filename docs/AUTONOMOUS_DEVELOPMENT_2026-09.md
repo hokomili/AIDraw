@@ -7105,6 +7105,28 @@ The checkpoint binds 289 immutable inputs, 158 exact parent snapshots and 573 se
 
 Returned-marker spies establish the helper handoff contract, without exercising geometric correctness, selection admission or asynchronous transactions. Whole App/JSX, React refs/effects/queues, mounted/disabled controls, event propagation, native input, package/vendor/Computer Use, assistive, hardware, pre-RC and release acceptance remain outside this comparison. The inspector fixture retains its separate actual-core/source/store and mocked-bridge limits. UX-01 remains Working and UX-08 remains Partial. Sole developer, existing twelve-hour review, immutable P1, one development slot and protected/external-action boundaries remain.
 
+## Illustration path operation click cancellation
+
+Checkpoint 479 follows completed 20050b0 under the verified October 8 resumption. Source discovery finds split/join, boolean and Polished Gold click handlers still forward an earlier-canceled event. Four exact App pairs add event?.defaultPrevented guards before their original void expressions.
+
+### Illustration path operation click cancellation behavior
+
+Canceled clicks make no splitSelectedPath, joinSelectedPaths, boolean or applyPolishedGold handoff. Ordinary clicks, missing defaultPrevented fields, whole-event omission and fresh/shared repeated delivery retain their exact behavior. Split, join and material calls retain zero arguments; boolean retains its captured mode. Returning the original void expression preserves undefined callback results and discards helper return values. Actual operation-helper bodies, pathSplitNode state, existing arrangement/mask/layer guards, keyboard/ref routes and every other App byte remain exact. No per-render age guard or helper is introduced.
+
+### Illustration path operation click cancellation evidence
+
+Source, fixture and helper hashes and the selected original fixture's 84 matcher/eighteen whole-case AST nodes were declared before one complete retained exact-parent 478 inspector report supplied 30 once. No fresh parent, separate qualification/counting replay, fixture preparation, test/facade, skip, predicate or oracle change occurs. Fresh final the same 30 identities plus documentation one gives 31 final passes. The original registry remains 151/6,618; two prior private fixtures retain fifty matchers/twelve whole cases outside it.
+
+TypeScript AST extracts and evaluates the four actual click initializers and bodies. A reused probe programme supplies the recording harness. Opaque helper spies record argument arrays and return a marker that each actual void expression discards. Split, join, material and four boolean modes, four event shapes and three deliveries give 84 records per version: 21 canceled changes and 63 exact controls. Handoffs are 140/105: split 20/15, join 20/15, material 20/15 and boolean 80/60. Callback initializer evaluations are 84/84. No selected-object or document DTO is used in these controls.
+
+Actual operation-helper declarations and the path-split state hook remain read-only, hash-bound and unexecuted; geometry and dynamic-import module execution are zero. Product module helper inputs are zero; all eighteen protected core inputs remain outside that empty set. The protected retained factory/engine model is not required or executed. Canonical document/admission/transaction, native focus/scroll/bridge and runtime file/service calls are zero in the comparison. The existing inspector fixture separately executes actual core document creation/schema/reducer/migration, source apply/replace/delete/move callbacks, store and mocked bridge/Undo checks, within its separate limits.
+
+The checkpoint binds 289 immutable inputs, 158 exact parent snapshots and 573 selected paths, unchanged, with four runtime pairs, zero fixture pairs and seven changed paths. Actual membership precedes all six documentation plans, saved and validated before any documentation write. Fresh source 30, types, App lint, documentation truth, 1,665 journal references, 1,184 tracked/zero untracked portability paths and whitespace pass. Current preparation/qualification failures and preserved originals are zero; predecessor 478's 206 sealed reports remain exact. No passing source gate was replayed for bookkeeping.
+
+### Illustration path operation click cancellation limits
+
+Opaque helper spies establish the call/argument/void contract, without exercising geometry, path topology, material construction, selection admission or asynchronous transactions. Whole App/JSX, React refs/effects/queues, mounted/disabled controls, event propagation, native input, package/vendor/Computer Use, assistive, hardware, pre-RC and release acceptance remain outside this comparison. The inspector fixture retains its separate actual-core/source/store and mocked-bridge limits. UX-01 remains Working and UX-08 remains Partial. Sole developer, existing twelve-hour review, immutable P1, one development slot and protected/external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

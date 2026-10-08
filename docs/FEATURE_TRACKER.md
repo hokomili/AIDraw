@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Illustration split/join, boolean and material buttons preserve earlier ownership of the same click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-path-operation-click-cancellation).
+
 Illustration alignment and distribution buttons preserve earlier ownership of the same click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-arrangement-click-cancellation).
 
 Selected-object mask creation and clearing preserve earlier click ownership before preparing operations and selection completion callbacks. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-mask-click-cancellation).
