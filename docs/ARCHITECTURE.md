@@ -1,5 +1,7 @@
 # Architecture
 
+The native Delete Terrain click arrow guards before its exact no-set/pending/planner/void-replacement body and fresh inline selection confirmation. The planner, admission and replacement implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-terrain-delete-button-event-cancellation).
+
 The native Wang Add Color click arrow guards before its exact no-set/255-color-limit/discarded-result handoff body. The allocator, pending and replacement implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-color-button-event-cancellation).
 
 The PixelLayers native Orientation change arrow guards before its exact ownership, asset-spread, value and returned updateMapMode body. Binding, pending/admission and mode replacement implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-orientation-event-cancellation).

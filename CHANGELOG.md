@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled Wang Delete Terrain clicks stop before active-set/pending reads, deletion planning or the selection follow-up. Ordinary deletion behavior remains.
+
 Cancelled Wang Add Color clicks stop before active-set/color-count reads or the existing add action. Ordinary availability checks remain.
 
 Cancelled map-orientation changes stop before field ownership, asset/value reads or mode-update handoffs. Ordinary orthogonal/isometric choices and returned results remain.

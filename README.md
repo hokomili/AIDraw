@@ -1,5 +1,7 @@
 # AIDraw
 
+The tileset Delete Terrain button respects earlier click cancellation while retaining no-selection and pending-action refusal. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-terrain-delete-button-event-cancellation).
+
 The tileset Add Color button respects earlier click cancellation while retaining no-set and full-set refusal. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-color-button-event-cancellation).
 
 Map-orientation changes respect earlier native event cancellation while retaining ownership, compact mode updates and history. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-orientation-event-cancellation).
