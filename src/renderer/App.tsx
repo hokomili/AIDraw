@@ -4963,8 +4963,8 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
           </label>
           <div className="layer-order-controls" role="group" aria-label="Layer stacking order">
             <small>Within the current group</small>
-            <button type="button" aria-disabled={deletionPending || layerSiblingMoveIndex(layerTable, asset.layerIds, selectedLayer.id, 1) === undefined} ref={bindLayerMoveButton(1)} onClick={(event) => { if (ownsLayerMoveButton(1, event.currentTarget)) void moveSelectedLayerBy(1); }}><ArrowUp size={13} /> Move up</button>
-            <button type="button" aria-disabled={deletionPending || layerSiblingMoveIndex(layerTable, asset.layerIds, selectedLayer.id, -1) === undefined} ref={bindLayerMoveButton(-1)} onClick={(event) => { if (ownsLayerMoveButton(-1, event.currentTarget)) void moveSelectedLayerBy(-1); }}><ArrowDown size={13} /> Move down</button>
+            <button type="button" aria-disabled={deletionPending || layerSiblingMoveIndex(layerTable, asset.layerIds, selectedLayer.id, 1) === undefined} ref={bindLayerMoveButton(1)} onClick={(event) => { if (event?.defaultPrevented) return; if (ownsLayerMoveButton(1, event.currentTarget)) void moveSelectedLayerBy(1); }}><ArrowUp size={13} /> Move up</button>
+            <button type="button" aria-disabled={deletionPending || layerSiblingMoveIndex(layerTable, asset.layerIds, selectedLayer.id, -1) === undefined} ref={bindLayerMoveButton(-1)} onClick={(event) => { if (event?.defaultPrevented) return; if (ownsLayerMoveButton(-1, event.currentTarget)) void moveSelectedLayerBy(-1); }}><ArrowDown size={13} /> Move down</button>
           </div>
           <label className="field">
             <span>Group</span>

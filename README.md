@@ -1,5 +1,7 @@
 # AIDraw
 
+Layer Move Up/Down buttons respect earlier-canceled clicks before checking their registered source or handing off movement. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-move-click-cancellation).
+
 Add Object and Delete Object respect an earlier-canceled click before handing off an action; ordinary creation/deletion retain their confirmation and selection policies. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-action-click-cancellation).
 
 Map-object row and select-button clicks preserve earlier cancellation before selecting an object or resetting its name-search prefix. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-selection-click-cancellation).

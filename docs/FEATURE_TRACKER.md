@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Layer order clicks preserve earlier event ownership before their existing source-admission and transaction routes. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-move-click-cancellation).
+
 Map-object Add/Delete clicks preserve earlier cancellation before their existing pending and confirmed transaction routes. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-action-click-cancellation).
 
 Map-object pointer selection preserves earlier event ownership while the existing keyboard and protected-inspection routes remain exact. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-selection-click-cancellation).

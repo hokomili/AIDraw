@@ -1,5 +1,7 @@
 # Changelog
 
+Earlier-canceled layer Move Up/Down clicks stop before source ownership checks and movement handoff; ordinary order, focus and pending-operation policies remain.
+
 Earlier-canceled Add Object and Delete Object clicks no longer hand off an action. Delete also preserves propagation ownership before its existing confirmed removal route.
 
 Earlier-canceled map-object selection clicks leave selection and its search prefix unchanged. Ordinary and protected-inspection selection retain their existing behavior.
