@@ -7068,9 +7068,9 @@ function AssetsPanel({ document }: { document: AIDrawDocument }) {
         <span className="asset-add-actions">
           <button onClick={addSprite}>Sprite</button>
           <button onClick={addTileset}>Tileset</button>
-          <button onClick={() => setCreateCollectionOpening(createImageCollectionSourceOpening(document, "create", {
+          <button onClick={(event) => { if (event?.defaultPrevented) return; return setCreateCollectionOpening(createImageCollectionSourceOpening(document, "create", {
             defaultName: `Image collection ${assets.filter((asset) => asset.type === "tileset" && !asset.spriteAssetId).length + 1}`,
-          }))}>Image collection</button>
+          })); }}>Image collection</button>
           <button onClick={addMap}>Map</button>
         </span>
       </div>

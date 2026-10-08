@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+The Image collection opener preserves earlier cancellation of the same native event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-image-collection-event-cancellation).
+
 Project-link controls preserve earlier cancellation of the same native event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-project-link-event-cancellation).
 
 Illustration layer creation controls preserve earlier cancellation of the same event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-illustration-layer-add-event-cancellation).

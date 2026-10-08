@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled Image collection clicks stop before asset counting and source-dialog opening. Ordinary default naming and existing source-selection ownership remain.
+
 Cancelled Embed, Extract and Relink clicks stop before project-link work. Ordinary link routing and existing pending/completion ownership remain.
 
 Cancelled Add vector, paint and group layer clicks stop before Illustration layer creation. Ordinary type routing and existing document ownership remain.

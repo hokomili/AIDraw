@@ -1,5 +1,7 @@
 # AIDraw
 
+The Image collection button respects earlier click cancellation before counting existing collections or opening its source dialog. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-image-collection-event-cancellation).
+
 Project link buttons respect earlier click cancellation before reading the link ID or starting an update. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-project-link-event-cancellation).
 
 Illustration layer Add buttons respect earlier click cancellation before the creation handoff. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-illustration-layer-add-event-cancellation).
