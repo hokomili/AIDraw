@@ -1,5 +1,7 @@
 # Changelog
 
+Earlier-canceled Illustration outliner utility events preserve search and rename state and make no layer-movement handoff. Ordinary callback results and movement directions remain.
+
 Earlier-canceled Illustration object-row clicks preserve search/selection and collapse state and make no reveal, metadata, movement, duplicate or delete handoff. Ordinary modifier selection and returned callback values remain.
 
 Earlier-canceled Illustration layer clicks preserve selection/search and collapse state and make no visibility, lock or deletion handoff. Ordinary returned callback values and collapse restrictions remain.

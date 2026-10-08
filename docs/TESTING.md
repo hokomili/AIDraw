@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Illustration outliner utility events pass 384 controlled source records: 96 canceled records change and 288 controls remain exact. One retained exact-parent 48 qualifies once; fresh final the same 48 plus documentation one gives 49 final passes. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-outliner-utility-event-cancellation).
+
 Illustration object-row clicks pass 3,456 controlled source records: 768 canceled records change and 2,688 controls remain exact. Retained exact-parent keyboard 48 qualifies once; fresh final the same 48 plus documentation one gives 49 final passes. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-row-click-cancellation).
 
 Illustration layer clicks pass 1,440 controlled source records: 312 canceled records change and 1,128 controls remain exact. One complete fresh original parent 48 qualifies once; fresh final the same 48 plus documentation one gives 49 final passes. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-layer-click-cancellation).

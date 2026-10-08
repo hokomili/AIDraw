@@ -2705,7 +2705,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
             type="button"
             title="Clear filter"
             aria-label="Clear outliner filter"
-            onClick={() => setQuery("")}
+            onClick={(event) => { if (event?.defaultPrevented) return; return setQuery(""); }}
           >
             <X size={12} />
           </button>
@@ -2830,7 +2830,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                       title={`${object.name} · ${object.type} · F2 to rename`}
                       aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home End F2"
                       onClick={(event) => { if (event?.defaultPrevented) return; return selectObject(event, object.id, layer); }}
-                      onDoubleClick={() => setRenamingObjectId(object.id)}
+                      onDoubleClick={(event) => { if (event?.defaultPrevented) return; return setRenamingObjectId(object.id); }}
                       onKeyDown={(event) => {
                         navigateOutliner(event);
                         if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== "F2" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -3106,8 +3106,8 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
           </label>
           <div className="layer-order-controls" role="group" aria-label="Layer stacking order">
             <small>Within the current group</small>
-            <button type="button" aria-disabled={layerSiblingMoveIndex(document.layers, document.layerIds, selectedLayer.id, 1) === undefined} onClick={() => { void moveSelectedLayerBy(1); }}><ArrowUp size={13} /> Move up</button>
-            <button type="button" aria-disabled={layerSiblingMoveIndex(document.layers, document.layerIds, selectedLayer.id, -1) === undefined} onClick={() => { void moveSelectedLayerBy(-1); }}><ArrowDown size={13} /> Move down</button>
+            <button type="button" aria-disabled={layerSiblingMoveIndex(document.layers, document.layerIds, selectedLayer.id, 1) === undefined} onClick={(event) => { if (event?.defaultPrevented) return; void moveSelectedLayerBy(1); }}><ArrowUp size={13} /> Move up</button>
+            <button type="button" aria-disabled={layerSiblingMoveIndex(document.layers, document.layerIds, selectedLayer.id, -1) === undefined} onClick={(event) => { if (event?.defaultPrevented) return; void moveSelectedLayerBy(-1); }}><ArrowDown size={13} /> Move down</button>
           </div>
           <label className="field">
             <span>Parent group</span>
