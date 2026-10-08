@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+The Illustration arc-conversion button preserves earlier ownership of the same click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-path-arc-click-cancellation).
+
 Illustration crop buttons preserve earlier ownership of the same click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-image-crop-click-cancellation).
 
 The Illustration path Open/Close button preserves earlier ownership of the same click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-path-closure-click-cancellation).

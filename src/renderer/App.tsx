@@ -4108,7 +4108,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
               >
                 {object.closed ? "Open path" : "Close path"}
               </button>
-              {/[aA]/.test(object.pathData) && <button onClick={() => { const converted = convertPathArcsToCubics(object.pathData); replace({ ...object, ...converted }, "Convert path arcs to cubics"); }}>Convert arcs to editable curves</button>}
+              {/[aA]/.test(object.pathData) && <button onClick={(event) => { if (event?.defaultPrevented) return; const converted = convertPathArcsToCubics(object.pathData); replace({ ...object, ...converted }, "Convert path arcs to cubics"); }}>Convert arcs to editable curves</button>}
               <div className="path-topology-row">
                 <label>
                   <span>Cut anchor</span>

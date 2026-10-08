@@ -1,5 +1,7 @@
 # Changelog
 
+Earlier-canceled Illustration arc conversion stops before conversion-helper and replacement handoffs. Ordinary converted fields, labels, void results and helper errors remain.
+
 Earlier-canceled Illustration crop clicks stop before crop-helper and replacement handoffs. Ordinary reset/square selection, preset ratios, labels and returned results remain.
 
 Earlier-canceled Illustration path Open/Close clicks stop before closure and replacement handoffs. Ordinary toggles, labels and returned results remain.

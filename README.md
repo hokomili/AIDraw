@@ -1,5 +1,7 @@
 # AIDraw
 
+The Illustration arc-conversion button respects earlier click cancellation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-path-arc-click-cancellation).
+
 Illustration Square/Reset crop and aspect-preset buttons respect earlier click cancellation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-image-crop-click-cancellation).
 
 The Illustration path Open/Close button respects earlier click cancellation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-path-closure-click-cancellation).
