@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Illustration object-row clicks pass 3,456 controlled source records: 768 canceled records change and 2,688 controls remain exact. Retained exact-parent keyboard 48 qualifies once; fresh final the same 48 plus documentation one gives 49 final passes. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-row-click-cancellation).
+
 Illustration layer clicks pass 1,440 controlled source records: 312 canceled records change and 1,128 controls remain exact. One complete fresh original parent 48 qualifies once; fresh final the same 48 plus documentation one gives 49 final passes. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-layer-click-cancellation).
 
 Pixel layer selection passes 576 controlled source records: 144 canceled traces change and 432 controls remain exact. The predeclared keyboard 47 qualifies once from the exact-parent report; fresh final the same 47 plus documentation one gives 48 final passes. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-layer-selection-click-cancellation).

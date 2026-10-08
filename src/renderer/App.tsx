@@ -2802,7 +2802,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                     aria-label={isGroup ? normalizedQuery ? `${object.name}: expanded for filter results` : `${isCollapsed ? "Expand" : "Collapse"} ${object.name}` : undefined}
                     aria-expanded={isGroup ? !isCollapsed || Boolean(normalizedQuery) : undefined}
                     disabled={!isGroup || Boolean(normalizedQuery)}
-                    onClick={() => isGroup && !normalizedQuery && toggleCollapsed(object.id)}
+                    onClick={(event) => { if (event?.defaultPrevented) return; return isGroup && !normalizedQuery && toggleCollapsed(object.id); }}
                   >
                     {isGroup &&
                       (isCollapsed && !normalizedQuery ? (
@@ -2829,7 +2829,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                       data-object-id={object.id}
                       title={`${object.name} · ${object.type} · F2 to rename`}
                       aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home End F2"
-                      onClick={(event) => selectObject(event, object.id, layer)}
+                      onClick={(event) => { if (event?.defaultPrevented) return; return selectObject(event, object.id, layer); }}
                       onDoubleClick={() => setRenamingObjectId(object.id)}
                       onKeyDown={(event) => {
                         navigateOutliner(event);
@@ -2853,18 +2853,17 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                     <button
                       type="button"
                       title="Reveal on canvas"
-                      onClick={() => revealObject(object.id)}
+                      onClick={(event) => { if (event?.defaultPrevented) return; return revealObject(object.id); }}
                     >
                       <LocateFixed size={12} />
                     </button>
                     <button
                       type="button"
                       title={object.visible ? "Hide object" : "Show object"}
-                      onClick={() =>
-                        replaceObject(
+                      onClick={(event) => { if (event?.defaultPrevented) return; return replaceObject(
                           { ...object, visible: !object.visible },
                           object.visible ? "Hide object" : "Show object",
-                        )
+                        ); }
                       }
                     >
                       {object.visible ? (
@@ -2876,11 +2875,10 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                     <button
                       type="button"
                       title={object.locked ? "Unlock object" : "Lock object"}
-                      onClick={() =>
-                        replaceObject(
+                      onClick={(event) => { if (event?.defaultPrevented) return; return replaceObject(
                           { ...object, locked: !object.locked },
                           object.locked ? "Unlock object" : "Lock object",
-                        )
+                        ); }
                       }
                     >
                       {object.locked ? (
@@ -2893,8 +2891,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                       type="button"
                       title="Move object up"
                       disabled={!moveUp}
-                      onClick={() =>
-                        moveUp && void apply(`Move ${object.name}`, [moveUp])
+                      onClick={(event) => { if (event?.defaultPrevented) return; return moveUp && void apply(`Move ${object.name}`, [moveUp]); }
                       }
                     >
                       <ArrowUp size={11} />
@@ -2903,8 +2900,7 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                       type="button"
                       title="Move object down"
                       disabled={!moveDown}
-                      onClick={() =>
-                        moveDown && void apply(`Move ${object.name}`, [moveDown])
+                      onClick={(event) => { if (event?.defaultPrevented) return; return moveDown && void apply(`Move ${object.name}`, [moveDown]); }
                       }
                     >
                       <ArrowDown size={11} />
@@ -2912,14 +2908,14 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                     <button
                       type="button"
                       title="Duplicate object"
-                      onClick={() => duplicateObject(object)}
+                      onClick={(event) => { if (event?.defaultPrevented) return; return duplicateObject(object); }}
                     >
                       <Copy size={11} />
                     </button>
                     <button
                       type="button"
                       title="Delete object"
-                      onClick={() => deleteObject(object)}
+                      onClick={(event) => { if (event?.defaultPrevented) return; return deleteObject(object); }}
                     >
                       <Trash2 size={11} />
                     </button>

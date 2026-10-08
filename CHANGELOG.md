@@ -1,5 +1,7 @@
 # Changelog
 
+Earlier-canceled Illustration object-row clicks preserve search/selection and collapse state and make no reveal, metadata, movement, duplicate or delete handoff. Ordinary modifier selection and returned callback values remain.
+
 Earlier-canceled Illustration layer clicks preserve selection/search and collapse state and make no visibility, lock or deletion handoff. Ordinary returned callback values and collapse restrictions remain.
 
 Earlier-canceled pixel layer selection clicks preserve the search query and selected layer. Existing stale-target refusals and ordinary clicks retain their behavior.
