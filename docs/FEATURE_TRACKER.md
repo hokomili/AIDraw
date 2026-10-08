@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+The Illustration object-inspector Group button preserves earlier ownership of the same click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-group-click-cancellation).
+
 The Illustration object-inspector Delete button preserves earlier ownership of the same click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-delete-click-cancellation).
 
 Illustration solid and gradient fill buttons preserve earlier ownership of the same click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-fill-click-cancellation).

@@ -3839,7 +3839,7 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
             ? `${objects.length} objects selected`
             : object.type}
         </span>
-        <button onClick={groupSelected} title="Group selected objects">
+        <button onClick={(event) => { if (event?.defaultPrevented) return; return groupSelected(); }} title="Group selected objects">
           <Layers3 size={12} /> Group
         </button>
         <button

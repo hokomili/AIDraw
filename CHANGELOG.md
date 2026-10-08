@@ -1,5 +1,7 @@
 # Changelog
 
+Earlier-canceled Illustration grouping stops before entering the grouping helper, constructing a group or issuing refusal warnings. Ordinary grouping data, indexes and confirmation selection remain.
+
 Earlier-canceled Illustration object deletion stops before reading captured object IDs/revisions or submitting its selection-edit handoff. Ordinary deletion order and confirmation clearing remain.
 
 Earlier-canceled Illustration fill clicks stop before bounds lookup and replacement-data construction. Ordinary colors, gradient coordinates, stops, labels and callback results remain.
