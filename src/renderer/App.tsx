@@ -1321,7 +1321,7 @@ function DocumentTabs() {
         aria-label="Scroll document tabs left"
         title="Earlier documents"
         disabled={!scrollState.left}
-        onClick={() => scrollTabs(-1)}
+        onClick={(event) => { if (event?.defaultPrevented) return; scrollTabs(-1); }}
       >
         <ChevronLeft size={15} />
       </button>
@@ -1397,7 +1397,7 @@ function DocumentTabs() {
         aria-label="Scroll document tabs right"
         title="Later documents"
         disabled={!scrollState.right}
-        onClick={() => scrollTabs(1)}
+        onClick={(event) => { if (event?.defaultPrevented) return; scrollTabs(1); }}
       >
         <ChevronRight size={15} />
       </button>

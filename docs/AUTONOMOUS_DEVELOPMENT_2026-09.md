@@ -6785,6 +6785,30 @@ Selected membership is derived before all six documentation plans. One runtime p
 
 Controlled ID/active/event captures and close-handoff spies do not establish mounted tab/focus/close behavior, whole JSX/App, real React queues/effects, actual store/close or DTO validity, native input/focus/bridge/IPC/files/services, engine/history/transactions/storage, installed/package/vendor clients, Computer Use, assistive behavior, pre-RC or release readiness. Existing close-action source fixtures retain their separate controlled-bridge limits. UX-01 remains Working and UX-08 remains Partial. October 8 resumption, sole developer, existing twelve-hour manager review, immutable P1, one development slot and protected/external-action boundaries remain.
 
+## Document tab scroll click cancellation
+
+Checkpoint 465 follows completed faa4ee3 under the independently verified October 8 user resumption. Discovery executes both actual tab-scroll click bindings and scrollTabs body with a controlled viewport/scrollBy spy. Earlier-canceled clicks still request scrolling in both directions. Discovery executes no native scrolling, mounted viewport, whole component, focus, bridge or file service.
+
+### Document tab scroll click cancellation behavior
+
+Two source pairs check event?.defaultPrevented before the existing left/right scroll handoffs. A canceled click makes no handoff or scroll callback. Ordinary clicks, missing defaultPrevented fields, legacy no-argument calls and repeated deliveries retain their directions and distances. The actual scrollTabs body, viewport-ref declaration, disabled/overflow bindings, all other App bytes, keyboard policy, earlier cancellation/ownership guards and private file/dialog bodies remain exact. No ref, helper or per-render guard is added.
+
+### Document tab scroll click cancellation evidence
+
+Checkpoint 464's retained complete exact-current-parent final report qualifies nine once: two document-tab and seven close-action cases. Current source, fixture/helper bytes, report/source receipt and matcher/whole case-call AST are bound before observation. There is no fresh parent, separate qualification or counting replay. A fresh final passes the same nine identities; documentation one gives ten final passes. Registry 147/6,444 is unchanged, with no new audit, repository test, facade, skip, predicate or oracle. There are 277 immutable inputs, 154 exact parent snapshots and 567 selected paths, unchanged. Current preparation/qualification failures and original copies are zero; checkpoint 464's 206 sealed reports retain their exact roles.
+
+There are 96 complete records per version across both directions, missing/zero-width/narrow/wide viewport seeds, four event shapes and once/fresh-two/shared-replay-two deliveries. All 24 canceled callback records change and all 72 controls remain exact. Eighteen canceled records suppress scroll-spy calls; six missing-viewport records change only by suppressing the handoff, since the unchanged body previously returned without scrolling. The actual viewport-ref initializer and scrollTabs declaration execute in a controlled factory, then its returned mutable ref receives a width-only viewport object or null. Both onClick bindings are AST-extracted and executed. This executes no whole JSX/App or real React scheduler/effect/mount behavior.
+
+Scroll handoffs are 160/120 and scroll-spy callbacks 120/90. Controlled factory executions and ref initializations are each 96/96. Widths zero and 200 retain the 220 minimum, while width 800 retains 576; left/right signs and smooth behavior remain exact. Ordinary events remain unconsumed. Shared replay retains the callback and ref rather than asserting a repaint, disabled-button delivery or native double-click/scroll policy. Width-only objects and missing/zero-width seeds are source controls, not native viewport measurements or visibility acceptance.
+
+Observation module helpers and private DTO inputs are zero. The separately selected existing tab/close fixtures retain their own helper and controlled-bridge limits. No native scrolling/focus/bridge, DTO/document schema, file I/O/service, canonical engine, transaction or admission executes in the scroll comparison. The retained factory/engine model is not required or executed, with zero canonical document inputs. All eighteen protected core paths remain outside the empty observation-helper set. Earlier evidence remains identified without new execution claims.
+
+Selected membership is derived before all six documentation plans. Two runtime pairs, zero fixture pairs and seven changed paths bind this increment. Retained parent/fresh final source, types, App lint, documentation, 1,609 journal links, 1,182 tracked/zero untracked portability paths and whitespace bind the receipt. Passing gates are not replayed for bookkeeping.
+
+### Document tab scroll click cancellation limits
+
+Controlled ref providers/width-only viewport objects/scroll callbacks/events/captured bindings do not establish mounted or disabled tab-scroll controls, viewport measurements/resizing/native scrolling, whole JSX/App, real React queues/effects, actual store or DTO validity, native input/focus/bridge/IPC/files/services, engine/history/transactions/storage, installed/package/vendor clients, Computer Use, assistive behavior, pre-RC or release readiness. Existing source fixtures retain their separate limits. UX-01 remains Working and UX-08 remains Partial. October 8 resumption, sole developer, existing twelve-hour manager review, immutable P1, one development slot and protected/external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

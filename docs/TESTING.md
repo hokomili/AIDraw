@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Tab scrolling passes 96 controlled source records: 24 canceled callback records change and 72 controls remain exact. Retained exact-parent nine qualifies once; fresh final nine plus documentation one gives ten final passes. Existing fixture bytes and matcher/whole case-call AST remain exact. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#document-tab-scroll-click-cancellation).
+
 Document-tab Close passes 48 controlled source records: 12 canceled records change and 36 controls remain exact. Fresh parent nine qualifies once; fresh final nine plus documentation one gives ten final passes. One existing unchanged fixture adds 12 matcher ASTs; no test or predicate is added. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#document-tab-close-click-cancellation).
 
 Document activation passes 192 controlled source records: 48 canceled records change and 144 controls remain exact. Retained exact-parent 40 qualifies once; fresh final 40 plus documentation one gives 41 final passes. Existing fixture bytes and matcher/whole case-call AST remain exact. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#document-activation-click-cancellation).
