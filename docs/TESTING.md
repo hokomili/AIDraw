@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Project-link controls pass 288 source rows: 72 cancelled changes and 216 exact controls. Fresh whole original five ownership cases qualify once; final five plus documentation one gives six passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-project-link-event-cancellation).
+
 Illustration layer Add controls pass 144 source rows: 36 cancelled changes and 108 exact controls. Fresh whole original seventeen project-action cases qualify once; final seventeen plus documentation one gives eighteen passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-illustration-layer-add-event-cancellation).
 
 Inspector panel tab controls pass 192 source rows: 48 cancelled changes and 144 exact controls. Fresh whole original six preference cases qualify once; final six plus documentation one gives seven passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-panel-tab-event-cancellation).

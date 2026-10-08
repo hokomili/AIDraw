@@ -1,5 +1,7 @@
 # Architecture
 
+The three native AssetsPanel project-link arrows guard earlier cancellation before their exact link.id and void manageLink expressions. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-project-link-event-cancellation).
+
 The three native RightSidebar Illustration layer Add arrows guard earlier cancellation before their exact delegate expressions and retain returns. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-illustration-layer-add-event-cancellation).
 
 The four native RightSidebar panel-tab arrows guard earlier cancellation before their exact setPanel calls and retain setter returns. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-panel-tab-event-cancellation).

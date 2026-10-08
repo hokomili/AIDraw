@@ -7107,11 +7107,11 @@ function AssetsPanel({ document }: { document: AIDrawDocument }) {
                   </span>
                   <span className="project-link-actions">
                     {link.mode === "linked" ? (
-                      <button type="button" disabled={health !== "ready"} aria-disabled={linkPending} onClick={() => void manageLink(link.id, "embed")}>Embed</button>
+                      <button type="button" disabled={health !== "ready"} aria-disabled={linkPending} onClick={(event) => { if (event?.defaultPrevented) return; void manageLink(link.id, "embed"); }}>Embed</button>
                     ) : (
-                      <button type="button" disabled={health !== "ready"} aria-disabled={linkPending} onClick={() => void manageLink(link.id, "extract")}>Extract</button>
+                      <button type="button" disabled={health !== "ready"} aria-disabled={linkPending} onClick={(event) => { if (event?.defaultPrevented) return; void manageLink(link.id, "extract"); }}>Extract</button>
                     )}
-                    <button type="button" aria-disabled={linkPending} onClick={() => void manageLink(link.id, "relink")}>Relink</button>
+                    <button type="button" aria-disabled={linkPending} onClick={(event) => { if (event?.defaultPrevented) return; void manageLink(link.id, "relink"); }}>Relink</button>
                   </span>
                 </div>
               );

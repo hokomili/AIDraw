@@ -1,5 +1,7 @@
 # AIDraw
 
+Project link buttons respect earlier click cancellation before reading the link ID or starting an update. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-project-link-event-cancellation).
+
 Illustration layer Add buttons respect earlier click cancellation before the creation handoff. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-illustration-layer-add-event-cancellation).
 
 Inspector panel tabs respect earlier click cancellation before changing the remembered panel. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sidebar-panel-tab-event-cancellation).

@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled Embed, Extract and Relink clicks stop before project-link work. Ordinary link routing and existing pending/completion ownership remain.
+
 Cancelled Add vector, paint and group layer clicks stop before Illustration layer creation. Ordinary type routing and existing document ownership remain.
 
 Cancelled Layers, Assets, Animation and Activity tab clicks stop before changing the inspector panel. Ordinary choices and remembered layout behavior remain.
