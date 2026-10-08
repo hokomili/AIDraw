@@ -1,5 +1,7 @@
 # Changelog
 
+Document activation respects an already-canceled tab or All Documents entry click; canceled menu entries also preserve the menu and focus intent.
+
 The All Documents disclosure respects an already-canceled click before toggling its menu or changing its selected focus index.
 
 New Document respects an already-canceled click before focusing its button or opening creation.

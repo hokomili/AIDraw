@@ -1,5 +1,7 @@
 # Architecture
 
+Both DocumentTabs activation click bindings check event?.defaultPrevented before their existing activation bodies. The menu route returns before closeAllTabs(true), preserving its focus/close/activation order for ordinary clicks. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#document-activation-click-cancellation).
+
 toggleAllTabs accepts an optional button mouse event and checks defaultPrevented before its existing showAll and active-document focus calculation. Its onClick reference remains unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#all-documents-toggle-click-cancellation).
 
 The DocumentTabs New Document binding checks event?.defaultPrevented before the existing current-target focus and setCreating("illustration") calls. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-open-click-cancellation).

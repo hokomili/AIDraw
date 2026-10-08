@@ -1342,7 +1342,7 @@ function DocumentTabs() {
               <button
                 type="button"
                 className={`document-tab ${active ? "is-active" : ""}`}
-                onClick={() => void activate(document.id)}
+                onClick={(event) => { if (event?.defaultPrevented) return; void activate(document.id); }}
                 onKeyDown={(event) => {
                   if (
                     event.defaultPrevented ||
@@ -1443,7 +1443,8 @@ function DocumentTabs() {
                   key={document.id}
                   title={document.name}
                   data-menu-label={document.name}
-                  onClick={() => {
+                  onClick={(event) => {
+                    if (event?.defaultPrevented) return;
                     closeAllTabs(true);
                     void activate(document.id);
                   }}
