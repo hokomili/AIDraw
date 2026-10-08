@@ -743,7 +743,7 @@ function NewDocumentDialog({
                 aria-label="Document name"
                 value={name}
                 maxLength={200}
-                ref={bindDraftField("name")} onChange={(event) => { if (ownsDraftField("name", event.currentTarget)) setDraftField("name", event.currentTarget.value); }}
+                ref={bindDraftField("name")} onChange={(event) => { if (event?.defaultPrevented) return; if (ownsDraftField("name", event.currentTarget)) setDraftField("name", event.currentTarget.value); }}
                 placeholder={
                   kind === "illustration"
                     ? "Untitled illustration"
@@ -769,7 +769,7 @@ function NewDocumentDialog({
                     min="1"
                     max="8192"
                     value={width}
-                    ref={bindDraftField("width")} onChange={(event) => { if (ownsDraftField("width", event.currentTarget)) setDraftField("width", event.currentTarget.value); }}
+                    ref={bindDraftField("width")} onChange={(event) => { if (event?.defaultPrevented) return; if (ownsDraftField("width", event.currentTarget)) setDraftField("width", event.currentTarget.value); }}
                   />
                   <em>{kind === "tilemap" ? "tiles" : "px"}</em>
                 </div>
@@ -790,7 +790,7 @@ function NewDocumentDialog({
                     min="1"
                     max="8192"
                     value={height}
-                    ref={bindDraftField("height")} onChange={(event) => { if (ownsDraftField("height", event.currentTarget)) setDraftField("height", event.currentTarget.value); }}
+                    ref={bindDraftField("height")} onChange={(event) => { if (event?.defaultPrevented) return; if (ownsDraftField("height", event.currentTarget)) setDraftField("height", event.currentTarget.value); }}
                   />
                   <em>{kind === "tilemap" ? "tiles" : "px"}</em>
                 </div>
@@ -835,7 +835,7 @@ function NewDocumentDialog({
               })}
             </div>}
             <div className="save-document-preset">
-              <label className="dialog-field"><span>Reusable preset name</span><input value={presetName} maxLength={80} placeholder={`${pixelDimension(width, definition.width)} × ${pixelDimension(height, definition.height)}`} ref={bindDraftField("presetName")} onChange={(event) => { if (ownsDraftField("presetName", event.currentTarget)) setDraftField("presetName", event.currentTarget.value); }} /></label>
+              <label className="dialog-field"><span>Reusable preset name</span><input value={presetName} maxLength={80} placeholder={`${pixelDimension(width, definition.width)} × ${pixelDimension(height, definition.height)}`} ref={bindDraftField("presetName")} onChange={(event) => { if (event?.defaultPrevented) return; if (ownsDraftField("presetName", event.currentTarget)) setDraftField("presetName", event.currentTarget.value); }} /></label>
               <button type="button" disabled={busy || !configuration.options || !presetName.trim() || presetName.trim().length > 80} onClick={() => void savePreset()}>{savingPreset ? "Saving…" : "Save current"}</button>
             </div>
 
@@ -885,7 +885,7 @@ function NewDocumentDialog({
                   <select
                     aria-label="Tilemap orientation"
                     value={orientation}
-                    ref={bindDraftField("orientation")} onChange={(event) => { if (ownsDraftField("orientation", event.currentTarget)) setDraftField("orientation", event.currentTarget.value as "orthogonal" | "isometric"); }}
+                    ref={bindDraftField("orientation")} onChange={(event) => { if (event?.defaultPrevented) return; if (ownsDraftField("orientation", event.currentTarget)) setDraftField("orientation", event.currentTarget.value as "orthogonal" | "isometric"); }}
                   >
                     <option value="orthogonal">Orthogonal</option>
                     <option value="isometric">Isometric</option>
@@ -900,7 +900,7 @@ function NewDocumentDialog({
                       min="1"
                       max="1024"
                       value={tileWidth}
-                      ref={bindDraftField("tileWidth")} onChange={(event) => { if (ownsDraftField("tileWidth", event.currentTarget)) setDraftField("tileWidth", event.currentTarget.value); }}
+                      ref={bindDraftField("tileWidth")} onChange={(event) => { if (event?.defaultPrevented) return; if (ownsDraftField("tileWidth", event.currentTarget)) setDraftField("tileWidth", event.currentTarget.value); }}
                     />
                     <em>px</em>
                   </div>
@@ -914,7 +914,7 @@ function NewDocumentDialog({
                       min="1"
                       max="1024"
                       value={tileHeight}
-                      ref={bindDraftField("tileHeight")} onChange={(event) => { if (ownsDraftField("tileHeight", event.currentTarget)) setDraftField("tileHeight", event.currentTarget.value); }}
+                      ref={bindDraftField("tileHeight")} onChange={(event) => { if (event?.defaultPrevented) return; if (ownsDraftField("tileHeight", event.currentTarget)) setDraftField("tileHeight", event.currentTarget.value); }}
                     />
                     <em>px</em>
                   </div>

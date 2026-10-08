@@ -1,5 +1,7 @@
 # AIDraw
 
+New Document fields respect earlier change cancellation while preserving physical field ownership and raw drafts. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-field-event-cancellation).
+
 Illustration artboard, guide and snap fields respect earlier change cancellation while retaining ownership checks and deferred draft parsing. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-artboard-field-event-cancellation).
 
 Illustration Add/Delete gradient-stop controls respect earlier click cancellation while retaining stop limits and ordering. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-gradient-stop-click-cancellation).

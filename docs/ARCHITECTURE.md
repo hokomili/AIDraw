@@ -1,5 +1,7 @@
 # Architecture
 
+Seven owned NewDocumentDialog change bindings guard before their exact original bodies. Field leases, draft/configuration helpers, state/ref and creation/preset bodies stay exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-field-event-cancellation).
+
 Eight ArtboardInspector change bindings guard before their exact original bodies. Actual field leases/actions/states and deferred parse body stay exact; the source comparison executes an isolated public RGB declaration. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-artboard-field-event-cancellation).
 
 GradientEditor Add checks an optional event before its exact updateDraft expression; Delete checks before its exact version/update body. Other action/state/ref declarations stay exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-gradient-stop-click-cancellation).

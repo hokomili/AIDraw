@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+New Document fields pass 1,152 controlled source rows: 288 canceled changes and 864 exact controls. Fresh whole original 51 expanded cases qualify once; fresh final 51 plus documentation one gives 52 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#new-document-field-event-cancellation).
+
 Artboard fields pass 1,344 controlled source rows: 336 canceled changes and 1,008 exact controls. Fresh whole original eleven expanded cases qualify once; fresh final eleven plus documentation one gives twelve passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-artboard-field-event-cancellation).
 
 Gradient Add/Delete pass 384 controlled source rows: 96 canceled changes and 288 exact controls. Retained whole exact-parent twelve qualifies once; fresh final twelve plus documentation one gives thirteen passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-gradient-stop-click-cancellation).
