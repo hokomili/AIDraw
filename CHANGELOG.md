@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled layer offset changes and Apply/Reset clicks stop before control reads, ownership checks or draft actions. Ordinary source, pending, validation and keyboard behavior remain.
+
 Cancelled + Shape clicks stop before IDs, dimensions, geometry or tile edits. Ordinary shape defaults, prior collision order and selection confirmation remain.
 
 Cancelled Add Terrain clicks stop before ID allocation, terrain construction or replacement. Ordinary local color IDs, palette fallback and selection confirmation remain.

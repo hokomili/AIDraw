@@ -1,5 +1,7 @@
 # Architecture
 
+The four native map layer offset arrows guard earlier cancellation before their exact committed ownership and draft/action routing. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-layer-offset-event-cancellation).
+
 The native-bound collision creation handler guards optional mouse-event cancellation before its exact geometry constructor and tile update. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-collision-add-event-cancellation).
 
 The native-bound Add Terrain handler guards optional mouse-event cancellation before its exact constructor and replacement flow. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-terrain-add-event-cancellation).
