@@ -3336,13 +3336,13 @@ function GradientEditor({ fill, newColor, onApply }: { fill: GradientFill; newCo
     if (draftVersionRef.current !== draftVersion) return;
     updateDraft((current) => ({ ...current, stops: current.stops.map((stop, stopIndex) => stopIndex === index ? { ...stop, ...patch } : stop) }));
   };
-  const addStop = () => updateDraft((current) => {
+  const addStop = (event?: { defaultPrevented: boolean }) => { if (event?.defaultPrevented) return; return updateDraft((current) => {
     if (current.stops.length >= 32) return current;
     setDraftVersion((version) => version + 1);
     const ordered = [...current.stops].sort((left, right) => left.offset - right.offset); let offset = 0.5; let gap = -1;
     for (let index = 1; index < ordered.length; index += 1) { const candidate = ordered[index].offset - ordered[index - 1].offset; if (candidate > gap) { gap = candidate; offset = (ordered[index].offset + ordered[index - 1].offset) / 2; } }
     return { ...current, stops: [...current.stops, { offset, color: newColor, opacity: 1 }].sort((left, right) => left.offset - right.offset) };
-  });
+  }); };
   const applyGradient = async () => {
     const submitted = editRef.current;
     if (!mounted.current || pendingRef.current || !submitted) return;
@@ -3369,7 +3369,7 @@ function GradientEditor({ fill, newColor, onApply }: { fill: GradientFill; newCo
           <input aria-label={`Gradient stop ${index + 1} color`} type="color" disabled={pending} value={stop.color.slice(0, 7)} onChange={(event) => { if (event?.defaultPrevented) return; return updateStop(index, { color: colorWithRgb(stop.color, event.target.value) }); }} />
           <label onFocusCapture={beginDraft}><span>Position</span><ConfirmedNumberInput key={`${draftVersion}:${index}:position`} aria-label={`Gradient stop ${index + 1} position percent`} disabled={pending} min={0} max={100} step="any" value={stop.offset * 100} onCommit={(value) => stageNumber((current) => ({ ...current, stops: current.stops.map((entry, position) => position === index ? { ...entry, offset: value / 100 } : entry) }))} /></label>
           <label onFocusCapture={beginDraft}><span>Opacity</span><ConfirmedNumberInput key={`${draftVersion}:${index}:opacity`} aria-label={`Gradient stop ${index + 1} opacity percent`} disabled={pending} min={0} max={100} step="any" value={(stop.opacity ?? 1) * 100} onCommit={(value) => stageNumber((current) => ({ ...current, stops: current.stops.map((entry, position) => position === index ? { ...entry, opacity: value / 100 } : entry) }))} /></label>
-          <button title="Delete gradient stop" disabled={pending || draft.stops.length <= 2} onClick={() => { if (draftVersionRef.current !== draftVersion) return; updateDraft((current) => { if (current.stops.length <= 2) return current; setDraftVersion((version) => version + 1); return { ...current, stops: current.stops.filter((_, stopIndex) => stopIndex !== index) }; }); }}><Trash2 size={12} /></button>
+          <button title="Delete gradient stop" disabled={pending || draft.stops.length <= 2} onClick={(event) => { if (event?.defaultPrevented) return; if (draftVersionRef.current !== draftVersion) return; updateDraft((current) => { if (current.stops.length <= 2) return current; setDraftVersion((version) => version + 1); return { ...current, stops: current.stops.filter((_, stopIndex) => stopIndex !== index) }; }); }}><Trash2 size={12} /></button>
         </div>)}
       </div>
       <small>{draft.stops.length} / 32 stops</small>

@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration Add/Delete gradient-stop controls respect earlier click cancellation while retaining stop limits and ordering. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-gradient-stop-click-cancellation).
+
 Illustration Reset and Apply gradient controls respect earlier click cancellation; programmatic Reset remains available. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-gradient-draft-click-cancellation).
 
 Illustration gradient-stop color controls respect earlier change cancellation while retaining RGB alpha. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-gradient-color-event-cancellation).

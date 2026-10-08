@@ -1,5 +1,7 @@
 # Changelog
 
+Earlier-canceled Add/Delete gradient-stop clicks stop before draft/version handoffs; ordinary stop limits, ordering, returned Add result and stale Delete refusal remain.
+
 Earlier-canceled Reset and Apply gradient clicks stop before draft clearing or apply handoffs; the existing programmatic Reset and draft lifecycle remain.
 
 Earlier-canceled gradient-stop color changes stop before stop/target reads, RGB conversion and draft-update handoffs. The existing numeric gradient test helper now binds input refs and forwards source-bearing events; all original cases and assertions remain.

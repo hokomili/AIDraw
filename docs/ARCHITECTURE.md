@@ -1,5 +1,7 @@
 # Architecture
 
+GradientEditor Add checks an optional event before its exact updateDraft expression; Delete checks before its exact version/update body. Other action/state/ref declarations stay exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-gradient-stop-click-cancellation).
+
 GradientEditor Reset accepts an optional event guard before its exact body; Apply guards before the exact void action expression. Seven other action/four state declarations stay exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-gradient-draft-click-cancellation).
 
 GradientEditor color onChange checks event?.defaultPrevented before returning its unchanged updateStop/colorWithRgb expression. Gradient action/state/ref bodies remain exact; the isolated source comparison executes the public RGB declaration and body. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-gradient-color-event-cancellation).

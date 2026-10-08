@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Illustration Add/Delete gradient stops preserve earlier ownership of the same click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-gradient-stop-click-cancellation).
+
 Illustration gradient Reset/Apply preserve earlier ownership of the same click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-gradient-draft-click-cancellation).
 
 Illustration gradient-stop colors preserve earlier ownership of the same change event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-gradient-color-event-cancellation).

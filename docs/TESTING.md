@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Gradient Add/Delete pass 384 controlled source rows: 96 canceled changes and 288 exact controls. Retained whole exact-parent twelve qualifies once; fresh final twelve plus documentation one gives thirteen passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-gradient-stop-click-cancellation).
+
 Gradient Reset/Apply pass 72 controlled source rows: eighteen canceled changes and 54 exact controls. Retained whole exact-parent twelve qualifies once; fresh final twelve plus documentation one gives thirteen passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-gradient-draft-click-cancellation).
 
 Gradient colors pass 96 controlled source records: 24 canceled changes and 72 exact controls. Original parent 8 passed/4 failed remains preserved; one helper-only prepared parent 12 qualifies, and fresh final the same 12 plus documentation one gives 13 final passes. The existing fixture adds 36 matcher/12 whole-case AST nodes without oracle changes. [Detailed boundaries](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-gradient-color-event-cancellation).
