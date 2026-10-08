@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Tileset Add Color preserves earlier cancellation of the same native click event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-color-button-event-cancellation).
+
 The native map-orientation field preserves earlier cancellation of the same change event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-orientation-event-cancellation).
 
 Drawing-offset Apply and Reset preserve earlier cancellation of the same native click event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-offset-button-event-cancellation).

@@ -1,5 +1,7 @@
 # AIDraw
 
+The tileset Add Color button respects earlier click cancellation while retaining no-set and full-set refusal. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-color-button-event-cancellation).
+
 Map-orientation changes respect earlier native event cancellation while retaining ownership, compact mode updates and history. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-orientation-event-cancellation).
 
 Tileset drawing-offset Apply and Reset respect earlier click cancellation while retaining their existing pending and draft checks. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-offset-button-event-cancellation).

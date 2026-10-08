@@ -1,5 +1,7 @@
 # Architecture
 
+The native Wang Add Color click arrow guards before its exact no-set/255-color-limit/discarded-result handoff body. The allocator, pending and replacement implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-color-button-event-cancellation).
+
 The PixelLayers native Orientation change arrow guards before its exact ownership, asset-spread, value and returned updateMapMode body. Binding, pending/admission and mode replacement implementations remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-orientation-event-cancellation).
 
 The two TilesetPanel drawing-offset native click arrows guard before their exact pending/draft checks and discarded-result action bodies. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#tileset-offset-button-event-cancellation).
