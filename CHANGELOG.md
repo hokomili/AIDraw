@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled new-map-object type changes stop before field ownership or the local choice update. Ordinary shape choices and creation behavior remain.
+
 Cancelled pixel-conversion changes stop before field ownership, values, threshold conversion or setting handoffs. Ordinary dithering and threshold behavior remain.
 
 Cancelled palette-cycle field changes stop before source/lease reads or raw draft patches. Ordinary draft editing, validation and Save/Undo/Redo behavior remain.

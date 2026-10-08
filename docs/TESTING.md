@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Map-object type cancellation passes 192 controlled source rows: 48 cancelled changes and 144 exact controls. Fresh whole original 62 cases qualify once; final 62 plus documentation one gives 63 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-type-event-cancellation).
+
 Pixel-conversion fields pass 336 controlled source rows: 84 cancelled changes and 252 exact controls. Fresh whole original 89 cases qualify once; final 89 plus documentation one gives 90 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-conversion-field-event-cancellation).
 
 Palette-cycle fields pass 2,040 controlled source rows: 510 cancelled changes and 1,530 exact controls. Fresh whole original 44 cases qualify once; final 44 plus documentation one gives 45 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-field-event-cancellation).

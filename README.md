@@ -1,5 +1,7 @@
 # AIDraw
 
+The new-map-object type selector respects earlier change-event cancellation while retaining all four choices and existing field ownership rules. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-type-event-cancellation).
+
 Dithering and alpha-threshold fields respect earlier change-event cancellation while preserving conversion ownership and pending-request rules. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-conversion-field-event-cancellation).
 
 Palette-cycle name, range, direction and timing fields respect earlier change-event cancellation while preserving raw drafts and existing save rules. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#palette-cycle-field-event-cancellation).
