@@ -1,5 +1,7 @@
 # Architecture
 
+The PixelAssetChooser native key arrow guards earlier cancellation and explicitly returns its exact existing navigate(event, index) expression. The existing navigation routine remains unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-asset-chooser-key-event-cancellation).
+
 The PixelAssetChooser native click arrow guards earlier cancellation before its exact existing ownership and selection statement. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-asset-chooser-click-cancellation).
 
 The named AssetsPanel addMap action accepts an optional button event and guards earlier cancellation before its exact three-statement planning body. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-add-map-event-cancellation).

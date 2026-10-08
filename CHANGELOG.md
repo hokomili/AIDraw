@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled pixel asset chooser keys stop in the native wrapper before the navigation routine and its ownership check. Ordinary keyboard navigation and typeahead remain.
+
 Cancelled pixel asset chooser clicks stop before reading the button, checking its ownership or selecting an asset. Ordinary clicks retain current-source and recovery behavior.
 
 Cancelled Map creation clicks stop before map naming, creation, tileset selection and apply. Ordinary tileset order and canonical source ownership remain.
