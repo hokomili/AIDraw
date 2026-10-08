@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled Tileset creation clicks stop before source selection, fallback creation, grid calculation, GID planning and apply or warning feedback. Ordinary payloads and warnings remain.
+
 Cancelled Sprite creation clicks stop before asset counting, sprite creation and the apply handoff. Ordinary default naming and canonical source ownership remain.
 
 Cancelled Pack Project clicks stop before pending-state reads and link planning. Ordinary packing payloads, pending refusal and warning feedback remain.

@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Tileset creation passes 720 source rows: 180 cancelled changes and 540 exact controls. Fresh whole original seventeen project-action cases qualify once; final seventeen plus documentation one gives eighteen passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-add-tileset-event-cancellation).
+
 Sprite creation passes 240 source rows: 60 cancelled changes and 180 exact controls. Fresh whole original seventeen project-action cases qualify once; final seventeen plus documentation one gives eighteen passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-add-sprite-event-cancellation).
 
 Pack Project passes 288 source rows: 72 cancelled changes and 216 exact controls. Fresh whole original seventeen project-action cases qualify once; final seventeen plus documentation one gives eighteen passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-pack-project-event-cancellation).

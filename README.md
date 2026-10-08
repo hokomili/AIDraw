@@ -1,5 +1,7 @@
 # AIDraw
 
+The Tileset button respects earlier click cancellation before finding a source sprite, creating assets or planning a GID range. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-add-tileset-event-cancellation).
+
 The Sprite button respects earlier click cancellation before counting assets or creating a sprite. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-add-sprite-event-cancellation).
 
 Pack Project respects earlier click cancellation before checking pending state or planning link changes. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#assets-pack-project-event-cancellation).

@@ -6965,7 +6965,8 @@ function AssetsPanel({ document }: { document: AIDrawDocument }) {
       },
     ]);
   };
-  const addTileset = () => {
+  const addTileset = (event?: React.MouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented) return;
     let sprite = assets.find((asset) => asset.type === "sprite");
     const operations: Parameters<typeof apply>[1] = [];
     if (!sprite || sprite.type !== "sprite") {
