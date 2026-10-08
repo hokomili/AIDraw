@@ -1,5 +1,7 @@
 # Architecture
 
+ObjectInspector crop click bindings check event?.defaultPrevented before returning their unchanged replacement expressions. Crop-helper bodies and preset values remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-image-crop-click-cancellation).
+
 The ObjectInspector path Open/Close binding checks event?.defaultPrevented before returning its unchanged replacement expression. The path helper and replacement bodies remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-path-closure-click-cancellation).
 
 The ObjectInspector name onBlur checks event?.defaultPrevented before its unchanged ownership, trim and replacement block. Field keys, refs and helper bodies remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-name-blur-cancellation).

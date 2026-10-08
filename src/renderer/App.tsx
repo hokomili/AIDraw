@@ -4290,17 +4290,16 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
           />
           <button
             className="crop-button"
-            onClick={() =>
-              replace(
+            onClick={(event) => { if (event?.defaultPrevented) return; return replace(
                 object.crop ? resetImageCrop(object) : cropImageToAspect(object, 1),
                 object.crop ? "Reset image crop" : "Square crop image",
-              )
+              ); }
             }
           >
             {object.crop ? "Reset to full image" : "Square crop"}
           </button>
           <div className="crop-aspect-grid">
-            {[{ label: "1:1", value: 1 }, { label: "4:3", value: 4 / 3 }, { label: "3:2", value: 3 / 2 }, { label: "16:9", value: 16 / 9 }].map((preset) => <button key={preset.label} onClick={() => replace(cropImageToAspect(object, preset.value), `Crop image ${preset.label}`)}>{preset.label}</button>)}
+            {[{ label: "1:1", value: 1 }, { label: "4:3", value: 4 / 3 }, { label: "3:2", value: 3 / 2 }, { label: "16:9", value: 16 / 9 }].map((preset) => <button key={preset.label} onClick={(event) => { if (event?.defaultPrevented) return; return replace(cropImageToAspect(object, preset.value), `Crop image ${preset.label}`); }}>{preset.label}</button>)}
           </div>
           <small className="crop-summary">{object.crop ? `Source crop ${object.crop.x.toFixed(1)}, ${object.crop.y.toFixed(1)} · ${object.crop.width.toFixed(1)} × ${object.crop.height.toFixed(1)} px` : `Full source ${object.sourceWidth ?? object.width} × ${object.sourceHeight ?? object.height} px`} · drag on canvas with Crop; hold Shift to preserve the current aspect.</small>
         </>

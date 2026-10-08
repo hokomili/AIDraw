@@ -7261,6 +7261,28 @@ The checkpoint binds 289 immutable inputs, 158 exact parent snapshots and 573 se
 
 Controlled helper results and callback replay do not exercise actual path parsing/serialization, replacement bodies, hooks, canonical admission, asynchronous completion or transaction replay. Whole App/JSX, React refs/effects/queues, mounted/disabled controls, propagation, native input, geometry/rendering, package/vendor/Computer Use, assistive, hardware, pre-RC and release acceptance remain outside this comparison. The inspector fixture retains its separate actual-core/source/store and mocked-bridge limits. UX-01 remains Working and UX-08 remains Partial. Sole developer, existing twelve-hour review, immutable P1, one development slot and protected/external-action boundaries remain.
 
+## Illustration image crop click cancellation
+
+Checkpoint 486 follows completed 7569065 under the verified October 8 resumption. Source discovery finds that Square/Reset crop and aspect-preset buttons still call crop helpers and replacement after earlier click cancellation. Two exact App pairs add event?.defaultPrevented and return their unchanged expressions.
+
+### Illustration image crop click cancellation behavior
+
+Canceled clicks stop before crop-helper and replacement handoffs. Ordinary reset/square selection, literal square ratio, preset ratios, labels, helper-result identity and returned replacement values remain exact. Missing defaultPrevented fields, whole-event omission and fresh/shared repeated delivery remain. Actual helper bodies, preset-list bytes, existing guards, keys, refs and every other App byte remain exact. No per-render age guard or helper is introduced.
+
+### Illustration image crop click cancellation evidence
+
+Source, fixture and helper hashes and the inspector fixture's 84 matcher/eighteen whole-case AST nodes were declared before one complete retained exact-parent 485 inspector report supplied 30 once. No fresh parent, separate qualification/counting replay, fixture preparation, new test/facade, skip, predicate or oracle change occurs. Fresh final the same 30 identities plus documentation one gives 31 final passes. The registry remains 151/6,618; two prior private fixtures retain fifty matchers/twelve whole cases outside it.
+
+TypeScript AST extracts and evaluates the actual two click initializers/expressions and the actual four-entry preset-list initializer. Controlled partial image objects use opaque resetImageCrop/cropImageToAspect and replacement spies. Five route/preset controls, two partial objects, two crop states, four event shapes and three deliveries give 240 records/version: sixty canceled changes and 180 exact controls. Replacement handoffs are 400/300, reset helper spy calls 40/30, aspect helper spy calls 360/270 and callback initializers 240/240. Actual preset-list initializer evaluations are 1/1; JSX and map execution are excluded. Captured object controls stay unchanged. Partial objects, prior crop controls and opaque helper results are not canonical documents or crop-geometry inputs.
+
+Actual common image-crop helper declarations/module and local replace initializer remain read-only, hash-bound and unexecuted. The unchanged common image-crop source becomes one newly bound read-only contract and immutable/selected input, rather than an executed helper input. Product module helper inputs are zero, with eighteen protected core inputs outside that empty set. The protected retained factory/engine model is not required or executed. Canonical document/admission/transaction, actual crop geometry/clone, native focus/scroll/bridge and runtime file/service calls are zero in the comparison. The existing inspector fixture retains separate actual core/schema/reducer/migration/source/store and mocked bridge/Undo limits; it supplies no new crop-geometry acceptance.
+
+The checkpoint binds 290 immutable inputs, 158 exact parent snapshots and 574 selected paths, up from 573 only through that unchanged read-only source contract. It has two runtime pairs, zero fixture pairs and seven changed paths. Actual membership precedes all six documentation plans, saved and validated before any documentation write. Source 30, types, App lint, documentation truth, 1,693 journal references, 1,184 tracked/zero untracked portability paths and whitespace pass. Current preparation/qualification failures and preserved originals are zero; predecessor 485's 204 sealed reports remain exact. Historical 484's two preparation failures and 778 originals remain in the lineage. No passing source gate was replayed for bookkeeping.
+
+### Illustration image crop click cancellation limits
+
+Opaque crop-helper results and callback replay do not exercise actual crop geometry/clone, replacement bodies, hooks, canonical admission, asynchronous completion or transaction replay. Whole App/JSX/map, React refs/effects/queues, mounted/disabled controls, propagation, native input, geometry/rendering, package/vendor/Computer Use, assistive, hardware, pre-RC and release acceptance remain outside this comparison. The inspector fixture retains its separate actual-core/source/store and mocked-bridge limits. UX-01 remains Working and UX-08 remains Partial. Sole developer, existing twelve-hour review, immutable P1, one development slot and protected/external-action boundaries remain.
+
 ## Current continuation
 
 The user resumed autonomous development on October 2 from 5d2880c. Continue the adopted defect-first workspace/keyboard and practical sprite/map animation direction with focused source checks and local checkpoints. Preserve the pause history; native and pre-RC acceptance remain deferred.

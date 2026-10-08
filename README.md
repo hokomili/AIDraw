@@ -1,5 +1,7 @@
 # AIDraw
 
+Illustration Square/Reset crop and aspect-preset buttons respect earlier click cancellation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-image-crop-click-cancellation).
+
 The Illustration path Open/Close button respects earlier click cancellation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-path-closure-click-cancellation).
 
 The Illustration object-name field respects earlier blur cancellation. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-object-name-blur-cancellation).
