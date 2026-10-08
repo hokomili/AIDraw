@@ -1,5 +1,7 @@
 # Changelog
 
+Cancelled symmetry Mode changes preserve the selected mode. Ordinary changes retain current field ownership checks.
+
 Cancelled symmetry-panel Close clicks leave the panel open. Ordinary Close clicks still forward the same source and retire axis controls.
 
 Cancelled onion-skin setting changes leave display preferences unchanged. Ordinary count, tint and opacity changes preserve their value conversion, current source and retirement checks.

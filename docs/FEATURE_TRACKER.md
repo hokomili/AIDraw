@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Symmetry Mode preserves earlier cancellation of the same native change. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-mode-change-cancellation).
+
 Symmetry-panel Close preserves earlier cancellation of the same native click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-close-click-cancellation).
 
 All six onion-skin setting controls preserve earlier cancellation of the same native change. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#onion-setting-change-cancellation).

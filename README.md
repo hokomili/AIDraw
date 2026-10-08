@@ -1,5 +1,7 @@
 # AIDraw
 
+Symmetry Mode respects earlier change cancellation before checking the active field or updating its value. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-mode-change-cancellation).
+
 Symmetry-panel Close respects earlier click cancellation before reading the source or closing the panel. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-close-click-cancellation).
 
 Onion-skin count, tint and opacity controls respect earlier change-event cancellation before reading values or updating preferences. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#onion-setting-change-cancellation).

@@ -1,5 +1,7 @@
 # Architecture
 
+The SpriteSymmetrySettingsPanel Mode native onChange arrow guards earlier cancellation before its unchanged activity, ownsField and onModeChange statement; delegate replies remain discarded. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-mode-change-cancellation).
+
 The SpriteSymmetrySettingsPanel Close native arrow guards earlier cancellation before explicitly returning its existing close(event?.currentTarget) expression. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-close-click-cancellation).
 
 All six OnionSkinSettingsPanel native change arrows guard earlier cancellation before explicitly returning their existing update expressions. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#onion-setting-change-cancellation).
