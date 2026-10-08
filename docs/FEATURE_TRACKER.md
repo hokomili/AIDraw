@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Sprite-sheet slice fields preserve earlier cancellation of the same native change event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-sheet-field-event-cancellation).
+
 Batch export settings preserve earlier cancellation of the same native change event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-field-event-cancellation).
 
 Pixel canvas drafts and Resize preserve earlier cancellation of the same native event. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-canvas-size-event-cancellation).

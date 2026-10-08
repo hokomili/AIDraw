@@ -1,5 +1,7 @@
 # AIDraw
 
+Sprite-sheet numeric drafts, read order and toggles respect earlier change-event cancellation while preserving existing ownership and import rules. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-sheet-field-event-cancellation).
+
 Batch export format, scale and animation-tag settings respect earlier change-event cancellation while keeping existing ownership and pending checks. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#batch-export-field-event-cancellation).
 
 Pixel canvas width, height and Resize controls respect earlier event cancellation while preserving raw drafts and resize eligibility. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#pixel-canvas-size-event-cancellation).

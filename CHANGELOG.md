@@ -1,5 +1,7 @@
 # Changelog
 
+Canceled sprite-sheet slice field changes stop before currentTarget, ownership, value/checked or setting handoffs. Ordinary raw numeric drafts, order and checkbox patches remain.
+
 Canceled batch-export setting changes stop before source/lease reads, settings eligibility, scale conversion or setter handoffs. Ordinary setting values and export rules remain.
 
 Canceled sprite canvas field changes and Resize clicks stop before input/review getters or draft/resize handoffs. Ordinary raw values, pending/unchanged refusal, button routing and results remain.
