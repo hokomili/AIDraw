@@ -1,5 +1,7 @@
 # AIDraw
 
+Map-object row and select-button clicks preserve earlier cancellation before selecting an object or resetting its name-search prefix. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-selection-click-cancellation).
+
 Selected map-object properties can be collapsed with a remembered local workspace choice. Draft fields remain mounted while hidden. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#map-object-properties-disclosure).
 
 Both document-tab scroll buttons preserve earlier click cancellation before scrolling intent. [Source evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#document-tab-scroll-click-cancellation).
