@@ -1,5 +1,7 @@
 # Changelog
 
+Earlier-canceled Reset and Apply gradient clicks stop before draft clearing or apply handoffs; the existing programmatic Reset and draft lifecycle remain.
+
 Earlier-canceled gradient-stop color changes stop before stop/target reads, RGB conversion and draft-update handoffs. The existing numeric gradient test helper now binds input refs and forwards source-bearing events; all original cases and assertions remain.
 
 Earlier-canceled text-draft Reset clicks stop before ref reads and state setters; canceled Apply clicks stop before the asynchronous action handoff. Ordinary pending/unmount guards and programmatic Reset remain.

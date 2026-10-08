@@ -1,5 +1,7 @@
 # Architecture
 
+GradientEditor Reset accepts an optional event guard before its exact body; Apply guards before the exact void action expression. Seven other action/four state declarations stay exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-gradient-draft-click-cancellation).
+
 GradientEditor color onChange checks event?.defaultPrevented before returning its unchanged updateStop/colorWithRgb expression. Gradient action/state/ref bodies remain exact; the isolated source comparison executes the public RGB declaration and body. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-gradient-color-event-cancellation).
 
 TextInspector reset accepts an optional event and checks event?.defaultPrevented before its unchanged mounted/pending body; the Apply click arrow checks the same flag before its unchanged void expression. Other action, state, ref and lease bytes remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#illustration-text-draft-click-cancellation).

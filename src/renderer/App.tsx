@@ -3326,7 +3326,7 @@ function GradientEditor({ fill, newColor, onApply }: { fill: GradientFill; newCo
     setEdit({ value: next, original: current?.original ?? fill, commit: current?.commit ?? onApply }); setError(undefined);
   };
   const clear = () => { setEdit(undefined); setDraftVersion((version) => version + 1); };
-  const reset = () => { if (!mounted.current || pendingRef.current) return; clear(); setError(undefined); };
+  const reset = (event?: { defaultPrevented: boolean }) => { if (event?.defaultPrevented) return; if (!mounted.current || pendingRef.current) return; clear(); setError(undefined); };
   const beginDraft = () => { if (draftVersionRef.current === draftVersion && !editRef.current) updateDraft((current) => ({ ...current })); };
   const stageNumber = (update: (value: GradientFill) => GradientFill) => {
     if (!mounted.current || pendingRef.current || draftVersionRef.current !== draftVersion) return false;
@@ -3373,7 +3373,7 @@ function GradientEditor({ fill, newColor, onApply }: { fill: GradientFill; newCo
         </div>)}
       </div>
       <small>{draft.stops.length} / 32 stops</small>
-      <div className="gradient-actions"><button type="button" disabled={pending || draft.stops.length >= 32} onClick={addStop}>Add stop</button><button type="button" disabled={pending || !edit} onClick={reset}>Reset gradient draft</button><button type="button" className="primary-button" disabled={pending || !edit} onClick={() => void applyGradient()}>Apply gradient</button></div>
+      <div className="gradient-actions"><button type="button" disabled={pending || draft.stops.length >= 32} onClick={addStop}>Add stop</button><button type="button" disabled={pending || !edit} onClick={reset}>Reset gradient draft</button><button type="button" className="primary-button" disabled={pending || !edit} onClick={(event) => { if (event?.defaultPrevented) return; return void applyGradient(); }}>Apply gradient</button></div>
       {error && <small role="alert">{error}</small>}
     </div>
   );
