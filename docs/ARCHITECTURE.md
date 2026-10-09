@@ -1,5 +1,7 @@
 # Architecture
 
+The CollisionShapeManager browseShapes action guards earlier cancellation before its seven unchanged statements. Its native identifier binding, typed parameter and ownership/card checks remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-browse-click-cancellation).
+
 Five CollisionShapeManager native click arrows guard prior cancellation before their exact old statements or deletion expression. Captured selection guards and interactive-child handling remain unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-click-cancellation).
 
 The remaining four CelExposureGrid click arrows guard prior cancellation before returning their exact old expressions, including the frame resolved-layer short circuit and void link discard. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-selection-link-click-cancellation).

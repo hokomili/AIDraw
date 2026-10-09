@@ -61,7 +61,7 @@ export function CollisionShapeManager({
   const shapesAreCurrent = () => shapeOwner.current?.tileId === tileId && shapeOwner.current.shapes === shapes && shapeOwner.current.selectedIds === selectedIds
     && shapeOwner.current.onSelect === onSelect && shapeOwner.current.onChange === onChange && shapeOwner.current.onInvalid === onInvalid
     && shapeOwner.current.onDelete === onDelete && shapeOwner.current.onDeleteSelected === onDeleteSelected;
-  const browseShapes = (event: MouseEvent<HTMLButtonElement>) => {
+  const browseShapes = (event: MouseEvent<HTMLButtonElement>) => { if (event?.defaultPrevented) return;
     const source = event.currentTarget, list = shapeList.current, dom = source.ownerDocument;
     if (!shapesAreCurrent() || !source.isConnected || source.disabled || source !== browseButton.current || !dom.hasFocus() || dom.activeElement !== source
       || !list?.isConnected || list.ownerDocument !== dom || list.closest('[hidden]') || shapes.length === 0) return;

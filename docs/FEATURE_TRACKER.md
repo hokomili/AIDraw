@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Collision browsing respects earlier click cancellation. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-browse-click-cancellation).
+
 Collision selection and deletion retain earlier click cancellation. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-click-cancellation).
 
 Cel/header selection and cel links retain earlier click cancellation. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-selection-link-click-cancellation).

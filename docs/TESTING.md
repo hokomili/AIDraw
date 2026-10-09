@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Collision browsing cancellation passes 384 source rows: 96 canceled changes and 288 exact controls. The 84 unchanged original keyboard cases qualify once; final 84 plus documentation one gives 85 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-browse-click-cancellation).
+
 Collision click cancellation passes 672 source rows: 108 canceled changes and 564 exact controls. The seven unchanged original manager cases qualify once; final seven plus documentation one gives eight passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-click-cancellation).
 
 Cel exposure selection/link passes 384 source rows: 84 canceled changes and 300 exact controls. Fresh whole original 57 navigation cases qualify once; final 57 plus documentation one gives 58 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-selection-link-click-cancellation).

@@ -1,5 +1,7 @@
 # AIDraw
 
+Browse shapes respects earlier click cancellation before reading the event, checking ownership or moving focus. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-browse-click-cancellation).
+
 Collision selection and deletion controls respect earlier click cancellation. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-click-cancellation).
 
 Cel exposure selection and links respect earlier click cancellation. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-selection-link-click-cancellation).
