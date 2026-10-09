@@ -1,5 +1,7 @@
 # Changelog
 
+Canceled collision bulk, card-selection and individual deletion clicks stop before reading targets or requesting an action. Ordinary and Shift-click selection preserve exact shape IDs and existing availability checks.
+
 Canceled cel, frame/header and link clicks stop before selection or link delegation. Ordinary clicks retain their coordinates, resolved-layer guard and link handling.
 
 Canceled cel exposure page clicks stop before browsing. Ordinary previous/next clicks retain bounded pages, source ownership and focus behavior.

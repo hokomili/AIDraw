@@ -1,5 +1,7 @@
 # Architecture
 
+Five CollisionShapeManager native click arrows guard prior cancellation before their exact old statements or deletion expression. Captured selection guards and interactive-child handling remain unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-click-cancellation).
+
 The remaining four CelExposureGrid click arrows guard prior cancellation before returning their exact old expressions, including the frame resolved-layer short circuit and void link discard. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-selection-link-click-cancellation).
 
 The four CelExposureGrid paging onClick arrows guard earlier cancellation before explicitly returning their exact existing Math-clamped browse expressions. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-paging-click-cancellation).

@@ -113,7 +113,7 @@ export function CollisionShapeManager({
           aria-label={`Select all collision shapes for tile ${tileId}`}
           aria-disabled={allSelected}
           data-selection-unavailable={allSelected}
-          onClick={() => { if (allSelected) return; onSelect(shapes.map((shape) => shape.id)); }}
+          onClick={(event) => { if (event?.defaultPrevented) return; if (allSelected) return; onSelect(shapes.map((shape) => shape.id)); }}
         >
           Select all
         </button>
@@ -122,7 +122,7 @@ export function CollisionShapeManager({
           aria-label={`Clear collision selection for tile ${tileId}`}
           aria-disabled={noSelection}
           data-selection-unavailable={noSelection}
-          onClick={() => { if (noSelection) return; onSelect([]); }}
+          onClick={(event) => { if (event?.defaultPrevented) return; if (noSelection) return; onSelect([]); }}
         >
           Clear
         </button>
@@ -132,7 +132,7 @@ export function CollisionShapeManager({
           aria-label={`Delete ${activeSelectedIds.length} selected collision shape${activeSelectedIds.length === 1 ? "" : "s"} from tile ${tileId}`}
           aria-disabled={noSelection || pending}
           data-selection-unavailable={noSelection}
-          onClick={() => { if (noSelection || pending) return; onDeleteSelected(activeSelectedIds); }}
+          onClick={(event) => { if (event?.defaultPrevented) return; if (noSelection || pending) return; onDeleteSelected(activeSelectedIds); }}
         >
           <Trash2 aria-hidden="true" />
           <span>Delete selected</span>
@@ -162,7 +162,7 @@ export function CollisionShapeManager({
               tabIndex={-1}
               data-collision-shape-id={shape.id}
               onKeyDown={(event) => navigateShape(event, shapeIndex)}
-              onClick={(event) => {
+              onClick={(event) => { if (event?.defaultPrevented) return;
                 const target = event.target as { closest?: (selector: string) => Element | null };
                 if (target.closest?.("input, select, button, label")) return;
                 selectShape(shape.id, event.shiftKey);
@@ -208,7 +208,7 @@ export function CollisionShapeManager({
                   aria-label={`Delete collision shape ${shapeNumber}, ID ${shape.id}`}
                   title={`Delete collision shape ${shapeNumber}, ID ${shape.id}`}
                   aria-disabled={pending}
-                  onClick={(event) => onDelete(shape.id, event.currentTarget)}
+                  onClick={(event) => { if (event?.defaultPrevented) return; return onDelete(shape.id, event.currentTarget); }}
                 >
                   <Trash2 aria-hidden="true" />
                   <span>Delete shape {shapeNumber}</span>
