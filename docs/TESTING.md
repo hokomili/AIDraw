@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Wang set click cancellation passes 192 source rows: 48 canceled changes and 144 exact controls. The 66 unchanged keyboard cases qualify once; final 66 plus documentation one gives 67 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-set-click-cancellation).
+
 Collision checkbox cancellation passes 192 source rows: 48 canceled changes and 144 exact controls. The seven unchanged original manager cases qualify once; final seven plus documentation one gives eight passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-checkbox-change-cancellation).
 
 Collision browsing cancellation passes 384 source rows: 96 canceled changes and 288 exact controls. The 84 unchanged original keyboard cases qualify once; final 84 plus documentation one gives 85 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-browse-click-cancellation).

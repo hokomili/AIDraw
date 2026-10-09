@@ -1,5 +1,7 @@
 # Changelog
 
+Canceled Wang terrain-set clicks stop before reading the set ID or requesting selection. Ordinary selection preserves exact IDs and the existing event-free callback activation path.
+
 Canceled collision selection-checkbox changes stop before checked-state and shape-ID reads or selection requests. Ordinary checking and unchecking preserve exact shape IDs, selection order and the existing selected-array identity.
 
 Canceled Browse shapes clicks stop before reading the source or refs, resetting collision typeahead, focusing a card or scrolling it. Ordinary browsing keeps its existing ownership and card checks.

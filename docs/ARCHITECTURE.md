@@ -1,5 +1,7 @@
 # Architecture
 
+The native WangTerrainSetList selection arrow guards earlier cancellation and explicitly returns its exact old onSelect(set.id) expression. Native button props/children, keyboard ownership and the set editor remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-set-click-cancellation).
+
 The native CollisionShapeManager checkbox change arrow guards earlier cancellation and explicitly returns its exact old selection expression. The checked/selected ternary, private-observed filter, checkbox props and other callbacks remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-checkbox-change-cancellation).
 
 The CollisionShapeManager browseShapes action guards earlier cancellation before its seven unchanged statements. Its native identifier binding, typed parameter and ownership/card checks remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-browse-click-cancellation).
