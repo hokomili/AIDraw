@@ -220,7 +220,7 @@ export function WangTerrainSetEditor({
                   value={color.color.slice(0, 7)}
                   aria-disabled={pending}
                   onChange={(event) => { if (event?.defaultPrevented) return;
-                    if (pending || !event.currentTarget.isConnected || colorInput !== event.currentTarget) return;
+                    if (pending || !event.currentTarget.isConnected || event.currentTarget.disabled || colorInput !== event.currentTarget) return;
                     const rgb = event.currentTarget.value;
                     if (rgb.toLowerCase() === color.color.slice(0, 7).toLowerCase()) return;
                     onChangeColor(colorIndex, { color: colorWithRgb(color.color, rgb) }, "Change Wang color");

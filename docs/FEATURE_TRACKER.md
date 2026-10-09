@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Wang RGB changes now refuse a disabled registered input before reading RGB. The qualified 55 source cases combine 21 corrected fresh cases and 34 unchanged original passes; three observations change and 52 controls remain. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-rgb-disabled-source-admission).
+
 Wang mode changes now require the current connected, enabled select and render owner. The 37 focused source cases pass, including 20 changed observations and 17 controls; UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-mode-source-ownership).
 
 Wang terrain keyboard browsing now requires the current focused row, a foreground document and a visible list, and refuses foreign-document destinations without consuming input or extending typeahead. The 97 focused source cases pass; UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-set-keyboard-focus-ownership).
