@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Wang set keyboard focus ownership passes 97 focused source cases: 31 new cases plus 66 existing keyboard cases. A separately bound unchanged production parent confirms 23 old refusal/prefix defects; the final source fixes those observations and retains 74 controls. The original fixture's 76 matcher ASTs and 27 complete case-call ASTs remain exact after focus-aware setup. [Qualification and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-set-keyboard-focus-ownership).
+
 Wang set click ownership passes 1,152 source rows: 576 changed event traces and 576 exact canceled/event-free controls. The 78 unchanged original cases qualify once; final 78 plus documentation one gives 79 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-set-click-source-ownership).
 
 Wang color browse cancellation passes 384 source rows: 96 canceled changes and 288 exact controls. The 77 unchanged original keyboard cases qualify once; final 77 plus documentation one gives 78 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-color-browse-click-cancellation).

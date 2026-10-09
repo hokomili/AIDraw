@@ -52,12 +52,14 @@ export function WangTerrainSetList({ sets, activeSetId, onSelect }: WangTerrainS
     target?.scrollIntoView({ block: "nearest", inline: "nearest" });
   });
   const navigate = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    if (!ownsSource(event.currentTarget, index) || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    const source = event.currentTarget, list = listRef.current, dom = source.ownerDocument;
+    if (!ownsSource(source, index) || event.target !== source || !dom.hasFocus() || dom.activeElement !== source
+      || !list || list.ownerDocument !== dom || list.closest('[hidden]') || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
     const match = menuTypeahead(event.key, index, sets.map(set => set.name), search.current, event.timeStamp);
     const next = match ? match.index : event.shiftKey ? undefined : menuFocusIndex(event.key, index, sets.length);
     if (!match && next === undefined) { search.current = { query: "", at: 0 }; return; }
-    const target = next === undefined ? undefined : listRef.current?.querySelectorAll<HTMLButtonElement>("button[data-wang-set-id]")[next];
-    if (next !== undefined && (!target?.isConnected || target.disabled || target.dataset.wangSetId !== sets[next].id)) return;
+    const target = next === undefined ? undefined : list.querySelectorAll<HTMLButtonElement>("button[data-wang-set-id]")[next];
+    if (next !== undefined && (!target?.isConnected || target.disabled || target.ownerDocument !== dom || target.dataset.wangSetId !== sets[next].id)) return;
     search.current = match?.state ?? { query: "", at: 0 };
     event.preventDefault(); event.stopPropagation();
     if (target && next !== index) {

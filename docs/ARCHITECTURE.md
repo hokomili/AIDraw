@@ -1,5 +1,7 @@
 # Architecture
 
+Wang terrain-set keyboard navigation validates focused source/target ownership, document focus, list visibility and destination document before typeahead mutation, event consumption or focus movement. Its selection click and canonical edit routes retain their contracts. [Controlled source evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-set-keyboard-focus-ownership).
+
 WangTerrainSetList uses its unchanged ownsSource/isCurrent arrows for native selection clicks. One guard is inserted between the exact original cancellation and selection statements; native button properties and other source bytes remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-set-click-source-ownership).
 
 Wang browseColors guards earlier cancellation before its exact seven original statements. Its typed parameter, native identifier/button contract and all other callbacks remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-color-browse-click-cancellation).

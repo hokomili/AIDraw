@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Wang terrain keyboard browsing now requires the current focused row, a foreground document and a visible list, and refuses foreign-document destinations without consuming input or extending typeahead. The 97 focused source cases pass; UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-set-keyboard-focus-ownership).
+
 Wang set clicks now refuse stale row ownership before selection. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-set-click-source-ownership).
 
 Wang color browsing respects earlier click cancellation. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-color-browse-click-cancellation).

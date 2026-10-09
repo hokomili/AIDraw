@@ -15,25 +15,27 @@ const names = ['Brick', 'Berry', 'Blade', 'Sand', ' Éclair'];
 function fixture(selected = 'berry', supplied?: WangSet[]) {
   const onSelect = vi.fn();
   const props: Parameters<typeof WangTerrainSetList>[0] = { sets: supplied ?? ids.map((id, index) => ({ id, name: names[index], type: index % 2 ? 'edge' : 'mixed', colors: [], tiles: [] })), activeSetId: selected, onSelect };
+  const dom = { activeElement: {} as unknown, hasFocus: () => true };
   const sources = new Map<string, any>(); let buttons: any[] = [];
-  let listSource: any = { isConnected: true, querySelectorAll: () => buttons.map(button => button.source), contains: (source: any) => buttons.some(button => button.source === source) };
+  let listSource: any = { isConnected: true, ownerDocument: dom, closest: () => null, querySelectorAll: () => buttons.map(button => button.source), contains: (source: any) => buttons.some(button => button.source === source) };
   const render = () => {
     hooks.cursor = 0; const tree = WangTerrainSetList(props), all = elements(tree);
     if (tree.props.ref) tree.props.ref.current = listSource;
     buttons = all.filter(element => element.type === 'button').map((button, index) => {
       const id = props.sets[index].id; let source = sources.get(id);
-      if (!source) { source = { isConnected: true, disabled: false, dataset: { wangSetId: id }, focus: vi.fn(), scrollIntoView: vi.fn() }; sources.set(id, source); }
+      if (!source) { source = { isConnected: true, disabled: false, ownerDocument: dom, dataset: { wangSetId: id }, focus: vi.fn(() => { dom.activeElement = source; }), scrollIntoView: vi.fn() }; sources.set(id, source); }
       return { id, source, props: button.props };
     });
     hooks.effects.splice(0).forEach(effect => effect());
     return { root: tree.props, source: listSource, buttons: [...buttons], all };
   };
   const key = (view: ReturnType<typeof render>, index: number, name: string, extra: Record<string, unknown> = {}) => {
+    dom.activeElement = view.buttons[index].source;
     const event = { currentTarget: view.buttons[index].source, target: view.buttons[index].source, key: name, timeStamp: 1000, defaultPrevented: false, nativeEvent: { isComposing: false }, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...extra };
     view.buttons[index].props.onKeyDown?.(event); return event;
   };
   const blur = (view: ReturnType<typeof render>, index: number, relatedTarget: unknown) => view.root.onBlur?.({ currentTarget: view.source, target: view.buttons[index].source, relatedTarget });
-  const replaceList = () => { sources.forEach(source => { source.isConnected = false; }); sources.clear(); listSource = { isConnected: true, querySelectorAll: () => buttons.map(button => button.source), contains: (source: any) => buttons.some(button => button.source === source) }; };
+  const replaceList = () => { sources.forEach(source => { source.isConnected = false; }); sources.clear(); listSource = { isConnected: true, ownerDocument: dom, closest: () => null, querySelectorAll: () => buttons.map(button => button.source), contains: (source: any) => buttons.some(button => button.source === source) }; };
   const unmount = () => hooks.cleanups.forEach(cleanup => cleanup());
   return { props, onSelect, render, key, blur, replaceList, unmount, first: render() };
 }
