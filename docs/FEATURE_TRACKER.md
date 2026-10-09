@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Wang signature changes now respect earlier cancellation in all eight slots. Fresh parent/final qualification each passes 50 source cases, with eight changed deliveries and 42 controls; UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-signature-change-cancellation).
+
 Adjacent Wang color deletion rejects pending and retired/detached/disabled/unregistered/foreign button deliveries while retaining current routing and replies. Fresh parent/final qualification each passes 37 source cases; UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-color-delete-source-ownership).
 
 Wang RGB changes now refuse a disabled registered input before reading RGB. The qualified 55 source cases combine 21 corrected fresh cases and 34 unchanged original passes; three observations change and 52 controls remain. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-rgb-disabled-source-admission).

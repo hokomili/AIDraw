@@ -47,7 +47,7 @@ export function WangSignatureFields({ tileId, wangId, colors, onChange, pending 
               title={`Current choice: ${selection.label}`}
               value={selection.colorId}
               aria-disabled={pending}
-              onChange={(event) => { if (!pending) onChange(slot.index, Number(event.currentTarget.value)); }}
+              onChange={(event) => { if (event?.defaultPrevented) return; if (!pending) onChange(slot.index, Number(event.currentTarget.value)); }}
             >
               <option value={0}>None</option>
               {colors.map((color) => <option key={color.id} value={color.id}>{wangColorChoiceLabel(color)}</option>)}

@@ -1,5 +1,7 @@
 # Architecture
 
+Wang signature fields now respect earlier change-event cancellation before reading the select or invoking the exact-slot callback. Clockwise order, numeric value conversion, native choices, discarded replies and pending reachability retain their semantics. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-signature-change-cancellation).
+
 Wang color deletion now admits only the connected, enabled, registered button belonging to its current render and set/color key. It preserves earlier cancellation, pending reachability, the exact current color ID and focus-source argument, and the delegate reply. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-color-delete-source-ownership).
 
 The Wang RGB change handler also requires an enabled registered input before reading its value. Its connection/ref/pending/cancellation checks, RGB/alpha conversion, indexed callback, no-op route and discarded reply retain their contracts. [Controlled source evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-rgb-disabled-source-admission).
