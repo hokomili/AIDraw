@@ -1,5 +1,7 @@
 # Architecture
 
+The remaining four CelExposureGrid click arrows guard prior cancellation before returning their exact old expressions, including the frame resolved-layer short circuit and void link discard. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-selection-link-click-cancellation).
+
 The four CelExposureGrid paging onClick arrows guard earlier cancellation before explicitly returning their exact existing Math-clamped browse expressions. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-paging-click-cancellation).
 
 CelExposureGrid guards earlier cancellation before returning the Close arrow's exact existing close(event?.currentTarget) expression. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-close-click-cancellation).

@@ -1,5 +1,7 @@
 # AIDraw
 
+Cel exposure selection and links respect earlier click cancellation. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-selection-link-click-cancellation).
+
 Cel exposure paging respects earlier cancellation of its click. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-paging-click-cancellation).
 
 The cel exposure grid respects earlier cancellation of its Close click. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-close-click-cancellation).

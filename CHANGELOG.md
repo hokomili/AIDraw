@@ -1,5 +1,7 @@
 # Changelog
 
+Canceled cel, frame/header and link clicks stop before selection or link delegation. Ordinary clicks retain their coordinates, resolved-layer guard and link handling.
+
 Canceled cel exposure page clicks stop before browsing. Ordinary previous/next clicks retain bounded pages, source ownership and focus behavior.
 
 Canceled Close clicks leave the cel exposure grid open. Ordinary Close clicks retain current ownership and focus handoffs.

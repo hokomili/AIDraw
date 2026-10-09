@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Cel/header selection and cel links retain earlier click cancellation. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-selection-link-click-cancellation).
+
 Cel exposure previous/next page buttons preserve earlier cancellation of the same click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-paging-click-cancellation).
 
 The cel exposure Close button preserves earlier cancellation of the same click. UX-01 remains Working and UX-08 remains Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-close-click-cancellation).
