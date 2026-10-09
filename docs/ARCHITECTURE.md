@@ -1,5 +1,7 @@
 # Architecture
 
+CelExposureGrid guards earlier cancellation before returning the Close arrow's exact existing close(event?.currentTarget) expression. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-close-click-cancellation).
+
 The two SpriteSymmetrySettingsPanel axis native onKeyDown arrows guard earlier cancellation before explicitly returning their exact existing handleDraftKey expressions. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-axis-keyboard-cancellation).
 
 The existing symmetry apply/reset/center actions accept an optional typed button event and guard earlier cancellation before their unchanged body statements. Keyboard and internal calls still omit the event. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-draft-action-click-cancellation).

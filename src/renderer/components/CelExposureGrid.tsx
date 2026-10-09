@@ -160,7 +160,7 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
         <small>Frames {frameStart + 1}–{Math.min(sprite.frameIds.length, frameStart + frames.length)}</small>
         <button aria-label="Next frame page" aria-disabled={boundedFramePage >= framePageCount - 1} onClick={() => browseFrames(Math.min(framePageCount - 1, boundedFramePage + 1))}><ChevronRight size={EDITOR_DENSITY.secondaryIcon} /></button>
       </span>
-      <button className="cel-exposure-close" aria-label="Close cel exposure grid" onClick={(event) => close(event?.currentTarget)}><X size={EDITOR_DENSITY.secondaryIcon} /></button>
+      <button className="cel-exposure-close" aria-label="Close cel exposure grid" onClick={(event) => { if (event?.defaultPrevented) return; return close(event?.currentTarget); }}><X size={EDITOR_DENSITY.secondaryIcon} /></button>
     </header>
     <span id={helpId} className="visually-hidden">Arrow keys select a cel across frames and layers. Home and End select the first or last frame in the layer. Control or Command with Home or End selects the first or last cel in the sprite. Selecting a cel pauses preview.</span>
     <div className="cel-exposure-grid" role="grid" aria-label="Layer and frame cel exposures" aria-describedby={helpId} aria-rowcount={layers.length + 1} aria-colcount={sprite.frameIds.length + 1}>

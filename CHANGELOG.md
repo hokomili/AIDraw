@@ -1,5 +1,7 @@
 # Changelog
 
+Canceled Close clicks leave the cel exposure grid open. Ordinary Close clicks retain current ownership and focus handoffs.
+
 Canceled symmetry axis key events stop before draft-handler delegation. Ordinary Enter and Escape retain current field ownership and deliberate confirmation.
 
 Cancelled symmetry Apply, Reset draft and Center clicks leave the draft and settings untouched. Ordinary clicks and deliberate keyboard confirmation retain existing validation and retirement behavior.

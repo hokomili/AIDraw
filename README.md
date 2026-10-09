@@ -1,5 +1,7 @@
 # AIDraw
 
+The cel exposure grid respects earlier cancellation of its Close click. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-close-click-cancellation).
+
 Symmetry axis fields respect earlier key-event cancellation before draft-handler delegation. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-axis-keyboard-cancellation).
 
 Symmetry Apply, Reset draft and Center respect earlier click cancellation before reading or changing draft state. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-draft-action-click-cancellation).
