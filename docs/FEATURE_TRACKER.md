@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Wang set clicks now refuse stale row ownership before selection. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-set-click-source-ownership).
+
 Wang color browsing respects earlier click cancellation. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-color-browse-click-cancellation).
 
 Wang editor fields respect earlier cancellation. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-editor-field-click-cancellation).

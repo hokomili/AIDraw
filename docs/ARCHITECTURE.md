@@ -1,5 +1,7 @@
 # Architecture
 
+WangTerrainSetList uses its unchanged ownsSource/isCurrent arrows for native selection clicks. One guard is inserted between the exact original cancellation and selection statements; native button properties and other source bytes remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-set-click-source-ownership).
+
 Wang browseColors guards earlier cancellation before its exact seven original statements. Its typed parameter, native identifier/button contract and all other callbacks remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-color-browse-click-cancellation).
 
 The Wang editor's native mode/RGB/delete arrows guard cancellation first. Mode and RGB keep their original blocks and discarded replies; deletion returns its original expression. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-editor-field-click-cancellation).

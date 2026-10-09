@@ -86,7 +86,7 @@ export function WangTerrainSetList({ sets, activeSetId, onSelect }: WangTerrainS
             key={set.id}
             aria-label={`Select Wang terrain set ${set.name}, ID ${set.id}, ${typeLabel} mode`}
             aria-pressed={selected}
-            onClick={(event) => { if (event?.defaultPrevented) return; return onSelect(set.id); }}
+            onClick={(event) => { if (event?.defaultPrevented) return; if (event && !ownsSource(event.currentTarget, index)) return; return onSelect(set.id); }}
             data-wang-set-id={set.id}
             onKeyDown={(event) => navigate(event, index)}
           >
