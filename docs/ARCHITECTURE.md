@@ -1,5 +1,7 @@
 # Architecture
 
+The four CelExposureGrid paging onClick arrows guard earlier cancellation before explicitly returning their exact existing Math-clamped browse expressions. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-paging-click-cancellation).
+
 CelExposureGrid guards earlier cancellation before returning the Close arrow's exact existing close(event?.currentTarget) expression. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-close-click-cancellation).
 
 The two SpriteSymmetrySettingsPanel axis native onKeyDown arrows guard earlier cancellation before explicitly returning their exact existing handleDraftKey expressions. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-axis-keyboard-cancellation).

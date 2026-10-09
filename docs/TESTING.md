@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Cel exposure paging passes 576 source rows: 144 canceled changes and 432 exact controls. Fresh whole original 57 navigation cases qualify once; final 57 plus documentation one gives 58 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-paging-click-cancellation).
+
 Cel exposure Close passes 96 source rows: 24 canceled changes and 72 exact controls. Fresh whole original 57 cel navigation cases qualify once; final 57 plus documentation one gives 58 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-close-click-cancellation).
 
 Symmetry axis keys pass 384 source rows: 96 canceled changes and 288 exact controls. Fresh whole original 47 field-source cases qualify once; final 47 plus documentation one gives 48 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-axis-keyboard-cancellation).

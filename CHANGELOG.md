@@ -1,5 +1,7 @@
 # Changelog
 
+Canceled cel exposure page clicks stop before browsing. Ordinary previous/next clicks retain bounded pages, source ownership and focus behavior.
+
 Canceled Close clicks leave the cel exposure grid open. Ordinary Close clicks retain current ownership and focus handoffs.
 
 Canceled symmetry axis key events stop before draft-handler delegation. Ordinary Enter and Escape retain current field ownership and deliberate confirmation.

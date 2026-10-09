@@ -153,12 +153,12 @@ export function CelExposureGrid({ sprite, activeFrameId, activeLayerId, onSelect
     <header>
       <span><strong>Cel exposure</strong><small>{layers.length} pixel layer{layers.length === 1 ? '' : 's'} × {sprite.frameIds.length} frame{sprite.frameIds.length === 1 ? '' : 's'}</small></span>
       <span className="cel-exposure-paging">
-        <button aria-label="Previous layer page" aria-disabled={boundedLayerPage === 0} onClick={() => browseLayers(Math.max(0, boundedLayerPage - 1))}><ChevronUp size={EDITOR_DENSITY.secondaryIcon} /></button>
+        <button aria-label="Previous layer page" aria-disabled={boundedLayerPage === 0} onClick={(event) => { if (event?.defaultPrevented) return; return browseLayers(Math.max(0, boundedLayerPage - 1)); }}><ChevronUp size={EDITOR_DENSITY.secondaryIcon} /></button>
         <small>Layers {layers.length ? layerStart + 1 : 0}–{Math.min(layers.length, layerStart + shownLayers.length)}</small>
-        <button aria-label="Next layer page" aria-disabled={boundedLayerPage >= layerPageCount - 1} onClick={() => browseLayers(Math.min(layerPageCount - 1, boundedLayerPage + 1))}><ChevronDown size={EDITOR_DENSITY.secondaryIcon} /></button>
-        <button aria-label="Previous frame page" aria-disabled={boundedFramePage === 0} onClick={() => browseFrames(Math.max(0, boundedFramePage - 1))}><ChevronLeft size={EDITOR_DENSITY.secondaryIcon} /></button>
+        <button aria-label="Next layer page" aria-disabled={boundedLayerPage >= layerPageCount - 1} onClick={(event) => { if (event?.defaultPrevented) return; return browseLayers(Math.min(layerPageCount - 1, boundedLayerPage + 1)); }}><ChevronDown size={EDITOR_DENSITY.secondaryIcon} /></button>
+        <button aria-label="Previous frame page" aria-disabled={boundedFramePage === 0} onClick={(event) => { if (event?.defaultPrevented) return; return browseFrames(Math.max(0, boundedFramePage - 1)); }}><ChevronLeft size={EDITOR_DENSITY.secondaryIcon} /></button>
         <small>Frames {frameStart + 1}–{Math.min(sprite.frameIds.length, frameStart + frames.length)}</small>
-        <button aria-label="Next frame page" aria-disabled={boundedFramePage >= framePageCount - 1} onClick={() => browseFrames(Math.min(framePageCount - 1, boundedFramePage + 1))}><ChevronRight size={EDITOR_DENSITY.secondaryIcon} /></button>
+        <button aria-label="Next frame page" aria-disabled={boundedFramePage >= framePageCount - 1} onClick={(event) => { if (event?.defaultPrevented) return; return browseFrames(Math.min(framePageCount - 1, boundedFramePage + 1)); }}><ChevronRight size={EDITOR_DENSITY.secondaryIcon} /></button>
       </span>
       <button className="cel-exposure-close" aria-label="Close cel exposure grid" onClick={(event) => { if (event?.defaultPrevented) return; return close(event?.currentTarget); }}><X size={EDITOR_DENSITY.secondaryIcon} /></button>
     </header>

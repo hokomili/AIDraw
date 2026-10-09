@@ -1,5 +1,7 @@
 # AIDraw
 
+Cel exposure paging respects earlier cancellation of its click. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-paging-click-cancellation).
+
 The cel exposure grid respects earlier cancellation of its Close click. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#cel-exposure-close-click-cancellation).
 
 Symmetry axis fields respect earlier key-event cancellation before draft-handler delegation. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#sprite-symmetry-axis-keyboard-cancellation).
