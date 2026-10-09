@@ -80,7 +80,7 @@ export function TilesetTileChooser({
             aria-pressed={selected}
             data-tile-id={tileId}
             tabIndex={index === selectedIndex ? 0 : -1}
-            onClick={(event) => { if (ownsSource(event.currentTarget, index)) onSelect(tileId); }}
+            onClick={(event) => { if (event?.defaultPrevented) return; if (ownsSource(event.currentTarget, index)) onSelect(tileId); }}
             onKeyDown={(event) => onTileKeyDown(event, index)}
           >
             {selected && <span className="tile-definition-state" aria-hidden="true"><Check /></span>}

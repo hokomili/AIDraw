@@ -1,5 +1,7 @@
 # Architecture
 
+The exact-ID tileset chooser now checks prior click cancellation before consulting its unchanged registered-source predicate or selecting the captured numeric ID. Existing atlas/sparse order, current source ownership, discarded replies, keyboard routing and focus behavior retain their contracts. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tileset-chooser-activation-cancellation).
+
 Wang signature fields now bind each select to its current render and existing tile/slot key. Changes require that exact registered, connected, enabled source before value reads or exact-slot dispatch; retired callbacks refuse after release, replacement or refreshed tile/set/color/signature/callback/pending state. Earlier cancellation, pending reachability, numeric choices and discarded replies retain their contracts. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-signature-source-ownership).
 
 Wang signature fields now respect earlier change-event cancellation before reading the select or invoking the exact-slot callback. Clockwise order, numeric value conversion, native choices, discarded replies and pending reachability retain their semantics. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-signature-change-cancellation).
