@@ -8,7 +8,7 @@ import { RECEIPT_LIMITS } from './receipt-capacity.mjs';
 
 // Commands must separately bound their filesystem outputs. This runner bounds
 // combined stdout/stderr and records actual completion, including launch failure.
-export async function runReceiptTool(budget, { command, args = [], cwd, name, outputDirectory = budget.directory, maximumBytes = RECEIPT_LIMITS.toolBytes }) {
+export async function runReceiptTool(budget, { command, args = [], cwd, env, name, outputDirectory = budget.directory, maximumBytes = RECEIPT_LIMITS.toolBytes }) {
   if (!/^[a-z0-9-]+$/.test(name) || !Number.isSafeInteger(maximumBytes) || maximumBytes < 1 || maximumBytes > RECEIPT_LIMITS.toolBytes) throw new Error('Invalid bounded tool declaration.');
   outputDirectory = resolve(outputDirectory);
   if ((outputDirectory !== budget.directory && !outputDirectory.startsWith(`${budget.directory}${sep}`)) || await realpath(outputDirectory) !== outputDirectory) throw new Error('Tool output needs an existing real directory inside its receipt store.');
@@ -16,7 +16,7 @@ export async function runReceiptTool(budget, { command, args = [], cwd, name, ou
   await budget.check(maximumBytes + RECEIPT_LIMITS.manifestBytes);
   const startedAt = new Date().toISOString(), streams = { stdout: [], stderr: [] }, streamHash = createHash('sha256');
   let seenBytes = 0, capturedBytes = 0, overflow = false, launchError, timer;
-  const child = spawn(command, args, { cwd, shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(command, args, { cwd, env, shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
   const capture = (channel, data) => {
     seenBytes += data.length;
     streamHash.update(Buffer.from(`${channel}:${data.length}:`)); streamHash.update(data);

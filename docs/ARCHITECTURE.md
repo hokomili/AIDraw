@@ -1,5 +1,7 @@
 # Architecture
 
+The Wang editor binds its native mode select to the current render owner and registered connected, enabled source. Retained handlers refuse changes after replacement, release, pending publication or set/callback/mode refresh; a late prior ref cleanup cannot release the current registration. Admitted values retain the existing mode callback and discarded reply. [Controlled source evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-mode-source-ownership).
+
 Wang terrain-set keyboard navigation validates focused source/target ownership, document focus, list visibility and destination document before typeahead mutation, event consumption or focus movement. Its selection click and canonical edit routes retain their contracts. [Controlled source evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-set-keyboard-focus-ownership).
 
 WangTerrainSetList uses its unchanged ownsSource/isCurrent arrows for native selection clicks. One guard is inserted between the exact original cancellation and selection statements; native button properties and other source bytes remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-set-click-source-ownership).

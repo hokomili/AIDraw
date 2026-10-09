@@ -118,6 +118,8 @@ export function WangTerrainSetEditor({
   onDeleteColor,
   pending = false,
 }: WangTerrainSetEditorProps) {
+  const modeInput = useRef<{ owner: object; source: HTMLSelectElement } | null>(null);
+  const modeOwner = {};
   const colorList = useRef<HTMLDivElement>(null);
   const browseButton = useRef<HTMLButtonElement>(null);
   const colorSearch = useRef<MenuTypeaheadState>({ query: "", at: 0 });
@@ -178,10 +180,18 @@ export function WangTerrainSetEditor({
         <label className="field">
           <span>Mode</span>
           <select
+            ref={(source) => {
+              if (source) modeInput.current = { owner: modeOwner, source };
+              else if (modeInput.current?.owner === modeOwner) modeInput.current = null;
+            }}
             aria-label={`Wang set ${set.id} mode`}
             value={set.type}
             aria-disabled={pending}
-            onChange={(event) => { if (event?.defaultPrevented) return; if (!pending) onChangeType(event.currentTarget.value as WangSet["type"]); }}
+            onChange={(event) => { if (event?.defaultPrevented) return;
+              const registration = modeInput.current;
+              if (pending || !event.currentTarget.isConnected || event.currentTarget.disabled || registration?.owner !== modeOwner || registration.source !== event.currentTarget) return;
+              onChangeType(event.currentTarget.value as WangSet["type"]);
+            }}
           >
             <option value="edge">Edge</option>
             <option value="corner">Corner</option>

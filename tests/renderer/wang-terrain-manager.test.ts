@@ -48,6 +48,10 @@ function changeRegisteredColor(input: ReactElement<any>, value: string) {
   input.props.onChange({ currentTarget: source });
 }
 
+function changeRegisteredMode(control: ReactElement<any>, value: string) {
+  changeRegisteredColor(control, value);
+}
+
 describe('Wang terrain set and color manager', () => {
   it.each(['', '00', '80', 'ff'])('preserves stored alpha %j when the RGB picker edits a Wang color', (alpha) => {
     const set = structuredClone(sets[0]); set.colors[0].color = `#123456${alpha}`;
@@ -134,7 +138,7 @@ describe('Wang terrain set and color manager', () => {
 
     const byLabel = (label: string) => controls.find((control) => control.props['aria-label'] === label)!;
     (byLabel(`Wang set ${sets[0].id} name`).props.onCommit as (value: string) => void)('Renamed set');
-    (byLabel(`Wang set ${sets[0].id} mode`).props.onChange as (event: { currentTarget: { value: string } }) => void)({ currentTarget: { value: 'corner' } });
+    changeRegisteredMode(byLabel(`Wang set ${sets[0].id} mode`), 'corner');
     changeRegisteredColor(byLabel('Wang color 7 value'), '#abcdef');
     (byLabel('Wang color 7 name').props.onCommit as (value: string) => void)('New color name');
     (byLabel('Wang color 7 probability').props.onCommit as (value: number) => void)(0);

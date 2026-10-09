@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Wang mode source ownership passes 37 focused cases: 35 new cases plus two affected original controls, with 20 changed observations and 17 controls. The corrected parent freshly qualifies the 35 new cases and retains the two unchanged original parent passes; ten unaffected final cases remain skipped. Five separate native receipt-runner checks qualify cache disable, zero filesystem writes and failed-output preservation. Types retain the unchanged passing TypeScript subject; lint passes freshly after an exact unused import deletion. Original failures and the separately admitted compiler-cache recovery remain explicit. [Qualification and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-mode-source-ownership).
+
 Wang set keyboard focus ownership passes 97 focused source cases: 31 new cases plus 66 existing keyboard cases. A separately bound unchanged production parent confirms 23 old refusal/prefix defects; the final source fixes those observations and retains 74 controls. The original fixture's 76 matcher ASTs and 27 complete case-call ASTs remain exact after focus-aware setup. [Qualification and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-set-keyboard-focus-ownership).
 
 Wang set click ownership passes 1,152 source rows: 576 changed event traces and 576 exact canceled/event-free controls. The 78 unchanged original cases qualify once; final 78 plus documentation one gives 79 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-set-click-source-ownership).

@@ -30,7 +30,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run --cache=false",
-    "test:receipts": "node --test scripts/receipt-v2.test.mjs",
+    "test:receipts": "node --test --test-reporter=tap scripts/receipt-v2.test.mjs scripts/receipt-readonly-tool.test.mjs",
     "test:watch": "vitest",
     "test:e2e": "npm run package && npm run test:e2e:only",
     "test:e2e:only": "playwright test",
