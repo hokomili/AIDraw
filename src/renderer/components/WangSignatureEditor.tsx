@@ -36,6 +36,7 @@ export function WangSignatureFields({ tileId, wangId, colors, onChange, pending 
     <div className="wang-signature-fields" role="group" aria-label={`Tile ${tileId} Wang signature colors`}>
       {WANG_SIGNATURE_SLOTS.map((slot) => {
         const selection = selectedColors[slot.index];
+        let slotInput: HTMLSelectElement | null = null;
         return (
           <label className={`wang-signature-slot is-${slot.kind}`} key={JSON.stringify([tileId, slot.index])}>
             <span className="wang-signature-slot-heading">
@@ -43,11 +44,15 @@ export function WangSignatureFields({ tileId, wangId, colors, onChange, pending 
               <em>{slot.kind === "edge" ? "Edge" : "Corner"}</em>
             </span>
             <select
+              ref={(source) => { slotInput = source; }}
               aria-label={`Tile ${tileId}, slot ${slot.index + 1}, ${slot.label}, Wang color`}
               title={`Current choice: ${selection.label}`}
               value={selection.colorId}
               aria-disabled={pending}
-              onChange={(event) => { if (event?.defaultPrevented) return; if (!pending) onChange(slot.index, Number(event.currentTarget.value)); }}
+              onChange={(event) => { if (event?.defaultPrevented) return;
+                if (pending || !event.currentTarget.isConnected || event.currentTarget.disabled || slotInput !== event.currentTarget) return;
+                onChange(slot.index, Number(event.currentTarget.value));
+              }}
             >
               <option value={0}>None</option>
               {colors.map((color) => <option key={color.id} value={color.id}>{wangColorChoiceLabel(color)}</option>)}

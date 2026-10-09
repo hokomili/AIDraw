@@ -22,6 +22,12 @@ function descendantElements(node: ReactNode): ReactElement[] {
   return [element, ...Children.toArray(element.props.children).flatMap(descendantElements)];
 }
 
+function changeRegisteredSignature(input: ReactElement<any>, event: { currentTarget: { value: string }; nativeEvent?: { type: string } }) {
+  const source = { isConnected: true, disabled: false, value: event.currentTarget.value };
+  if (typeof input.props.ref === 'function') input.props.ref(source);
+  input.props.onChange({ ...event, currentTarget: source });
+}
+
 describe('Wang signature editor', () => {
   it('keeps the canonical eight-slot clockwise order and changes only the addressed slot', () => {
     expect(WANG_SIGNATURE_SLOTS.map(({ index, label, kind, position }) => ({ index, label, kind, position }))).toEqual([
@@ -76,8 +82,8 @@ describe('Wang signature editor', () => {
     }>>;
     expect(selects).toHaveLength(8);
     expect(selects.every((select) => select.props.disabled !== true && select.props.tabIndex !== -1)).toBe(true);
-    selects[0].props.onChange({ currentTarget: { value: '2' }, nativeEvent: { type: 'click' } });
-    selects[7].props.onChange({ currentTarget: { value: '0' }, nativeEvent: { type: 'keydown' } });
+    changeRegisteredSignature(selects[0], { currentTarget: { value: '2' }, nativeEvent: { type: 'click' } });
+    changeRegisteredSignature(selects[7], { currentTarget: { value: '0' }, nativeEvent: { type: 'keydown' } });
     expect(changes).toEqual([[0, 2], [7, 0]]);
     expect(selects.map((select) => select.props['aria-label'])).toEqual([
       'Tile 300, slot 1, Top edge, Wang color',

@@ -1,5 +1,7 @@
 # Architecture
 
+Wang signature fields now bind each select to its current render and existing tile/slot key. Changes require that exact registered, connected, enabled source before value reads or exact-slot dispatch; retired callbacks refuse after release, replacement or refreshed tile/set/color/signature/callback/pending state. Earlier cancellation, pending reachability, numeric choices and discarded replies retain their contracts. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-signature-source-ownership).
+
 Wang signature fields now respect earlier change-event cancellation before reading the select or invoking the exact-slot callback. Clockwise order, numeric value conversion, native choices, discarded replies and pending reachability retain their semantics. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-signature-change-cancellation).
 
 Wang color deletion now admits only the connected, enabled, registered button belonging to its current render and set/color key. It preserves earlier cancellation, pending reachability, the exact current color ID and focus-source argument, and the delegate reply. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-color-delete-source-ownership).

@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Wang signature source ownership qualifies 154 cases: 104 changed deliveries and 50 controls, including 32 exact current edits with in-memory core Undo/Redo. The parent result combines 152 fresh new cases and two retained original passes; all 154 final cases run freshly. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-signature-source-ownership).
+
 Wang signature changes now respect earlier cancellation in all eight slots. Fresh parent/final qualification each passes 50 source cases, with eight changed deliveries and 42 controls; UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-signature-change-cancellation).
 
 Adjacent Wang color deletion rejects pending and retired/detached/disabled/unregistered/foreign button deliveries while retaining current routing and replies. Fresh parent/final qualification each passes 37 source cases; UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-color-delete-source-ownership).
