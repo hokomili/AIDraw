@@ -1,5 +1,7 @@
 # AIDraw testing workflow
 
+Wang color browse cancellation passes 384 source rows: 96 canceled changes and 288 exact controls. The 77 unchanged original keyboard cases qualify once; final 77 plus documentation one gives 78 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-color-browse-click-cancellation).
+
 Wang editor cancellation passes 672 source rows: 120 canceled changes and 552 exact controls. The 44 unchanged original cases qualify once; final 44 plus documentation one gives 45 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-editor-field-click-cancellation).
 
 Wang set click cancellation passes 192 source rows: 48 canceled changes and 144 exact controls. The 66 unchanged keyboard cases qualify once; final 66 plus documentation one gives 67 passes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-set-click-cancellation).

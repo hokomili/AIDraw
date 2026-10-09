@@ -128,7 +128,7 @@ export function WangTerrainSetEditor({
   }, [set, onRename, onChangeType, onChangeColor, onDeleteColor]);
   const colorsAreCurrent = () => colorOwner.current?.set === set && colorOwner.current.onRename === onRename
     && colorOwner.current.onChangeType === onChangeType && colorOwner.current.onChangeColor === onChangeColor && colorOwner.current.onDeleteColor === onDeleteColor;
-  const browseColors = (event: MouseEvent<HTMLButtonElement>) => {
+  const browseColors = (event: MouseEvent<HTMLButtonElement>) => { if (event?.defaultPrevented) return;
     const source = event.currentTarget, list = colorList.current, dom = source.ownerDocument;
     if (!colorsAreCurrent() || !source.isConnected || source.disabled || source !== browseButton.current || !dom.hasFocus() || dom.activeElement !== source
       || !list?.isConnected || list.ownerDocument !== dom || list.closest('[hidden]') || set.colors.length === 0) return;

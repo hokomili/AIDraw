@@ -1,5 +1,7 @@
 # Architecture
 
+Wang browseColors guards earlier cancellation before its exact seven original statements. Its typed parameter, native identifier/button contract and all other callbacks remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-color-browse-click-cancellation).
+
 The Wang editor's native mode/RGB/delete arrows guard cancellation first. Mode and RGB keep their original blocks and discarded replies; deletion returns its original expression. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-editor-field-click-cancellation).
 
 The native WangTerrainSetList selection arrow guards earlier cancellation and explicitly returns its exact old onSelect(set.id) expression. Native button props/children, keyboard ownership and the set editor remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-set-click-cancellation).

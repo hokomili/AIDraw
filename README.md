@@ -1,5 +1,7 @@
 # AIDraw
 
+Browse colors respects earlier click cancellation before reading focus state. Ordinary browsing retains current ownership checks and focus-only entry while edits are pending. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-color-browse-click-cancellation).
+
 Wang mode changes, RGB edits and color deletion respect earlier event cancellation while retaining pending and input-ownership checks. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-editor-field-click-cancellation).
 
 Wang terrain-set selection respects earlier click cancellation before reading the set ID or requesting selection. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-set-click-cancellation).
