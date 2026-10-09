@@ -1,5 +1,7 @@
 # Architecture
 
+The native CollisionShapeManager checkbox change arrow guards earlier cancellation and explicitly returns its exact old selection expression. The checked/selected ternary, private-observed filter, checkbox props and other callbacks remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-checkbox-change-cancellation).
+
 The CollisionShapeManager browseShapes action guards earlier cancellation before its seven unchanged statements. Its native identifier binding, typed parameter and ownership/card checks remain exact. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-browse-click-cancellation).
 
 Five CollisionShapeManager native click arrows guard prior cancellation before their exact old statements or deletion expression. Captured selection guards and interactive-child handling remain unchanged. [Source evidence](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-click-cancellation).

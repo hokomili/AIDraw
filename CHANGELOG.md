@@ -1,5 +1,7 @@
 # Changelog
 
+Canceled collision selection-checkbox changes stop before checked-state and shape-ID reads or selection requests. Ordinary checking and unchecking preserve exact shape IDs, selection order and the existing selected-array identity.
+
 Canceled Browse shapes clicks stop before reading the source or refs, resetting collision typeahead, focusing a card or scrolling it. Ordinary browsing keeps its existing ownership and card checks.
 
 Canceled collision bulk, card-selection and individual deletion clicks stop before reading targets or requesting an action. Ordinary and Shift-click selection preserve exact shape IDs and existing availability checks.

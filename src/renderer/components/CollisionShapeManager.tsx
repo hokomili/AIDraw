@@ -174,11 +174,11 @@ export function CollisionShapeManager({
                     aria-label={`Select collision shape ${shapeNumber}, ID ${shape.id}`}
                     type="checkbox"
                     checked={selected}
-                    onChange={(event) => onSelect(event.currentTarget.checked
+                    onChange={(event) => { if (event?.defaultPrevented) return; return onSelect(event.currentTarget.checked
                       ? selected
                         ? activeSelectedIds
                         : [...activeSelectedIds, shape.id]
-                      : activeSelectedIds.filter((id) => id !== shape.id))}
+                      : activeSelectedIds.filter((id) => id !== shape.id)); }}
                   />
                   <span>
                     <strong>Shape {shapeNumber}</strong>
