@@ -1,5 +1,7 @@
 # Architecture
 
+Wang color deletion now admits only the connected, enabled, registered button belonging to its current render and set/color key. It preserves earlier cancellation, pending reachability, the exact current color ID and focus-source argument, and the delegate reply. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-color-delete-source-ownership).
+
 The Wang RGB change handler also requires an enabled registered input before reading its value. Its connection/ref/pending/cancellation checks, RGB/alpha conversion, indexed callback, no-op route and discarded reply retain their contracts. [Controlled source evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-rgb-disabled-source-admission).
 
 The Wang editor binds its native mode select to the current render owner and registered connected, enabled source. Retained handlers refuse changes after replacement, release, pending publication or set/callback/mode refresh; a late prior ref cleanup cannot release the current registration. Admitted values retain the existing mode callback and discarded reply. [Controlled source evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-mode-source-ownership).

@@ -142,7 +142,9 @@ describe('Wang terrain set and color manager', () => {
     changeRegisteredColor(byLabel('Wang color 7 value'), '#abcdef');
     (byLabel('Wang color 7 name').props.onCommit as (value: string) => void)('New color name');
     (byLabel('Wang color 7 probability').props.onCommit as (value: number) => void)(0);
-    const deleteButton = {} as HTMLButtonElement;
+    const deleteButton = { isConnected: true, disabled: false } as HTMLButtonElement;
+    const deleteRef = byLabel(`Delete Wang color ${longColorName}, ID 7`).props.ref;
+    if (typeof deleteRef === 'function') deleteRef(deleteButton);
     (byLabel(`Delete Wang color ${longColorName}, ID 7`).props.onClick as (event: { currentTarget: HTMLButtonElement }) => void)({ currentTarget: deleteButton });
     expect(events).toEqual([
       ['rename', 'Renamed set'],

@@ -204,6 +204,7 @@ export function WangTerrainSetEditor({
       <div className="wang-color-list" role="group" aria-label={`Colors in Wang set ${set.name}, ID ${set.id}`} ref={colorList} aria-description="Browse colors focuses the first card. Up/Down and Home/End browse cards; type a color name to find it. Tab reaches their controls." onBlur={(event) => { if (colorsAreCurrent() && event.currentTarget === colorList.current && event.currentTarget.isConnected && !event.currentTarget.contains(event.relatedTarget)) colorSearch.current = { query: "", at: 0 }; }}>
         {set.colors.map((color, colorIndex) => {
           let colorInput: HTMLInputElement | null = null;
+          let deleteButton: HTMLButtonElement | null = null;
           return <fieldset className="wang-color-card" key={color.id} tabIndex={-1} data-wang-color-id={String(color.id)} onKeyDown={(event) => navigateColor(event, colorIndex)}>
             <legend>
               <strong>{color.name}</strong>
@@ -249,12 +250,17 @@ export function WangTerrainSetEditor({
                 />
               </label>
               <button
+                key={JSON.stringify([set.id, color.id])}
+                ref={(source) => { deleteButton = source; }}
                 type="button"
                 className="wang-color-delete"
                 aria-label={`Delete Wang color ${color.name}, ID ${color.id}`}
                 title={`Delete Wang color ${color.name}, ID ${color.id}`}
                 aria-disabled={pending}
-                onClick={(event) => { if (event?.defaultPrevented) return; return onDeleteColor(color.id, event.currentTarget); }}
+                onClick={(event) => { if (event?.defaultPrevented) return;
+                  if (pending || !event.currentTarget.isConnected || event.currentTarget.disabled || deleteButton !== event.currentTarget) return;
+                  return onDeleteColor(color.id, event.currentTarget);
+                }}
               >
                 <Trash2 aria-hidden="true" />
                 <span>Delete color {color.id}</span>
