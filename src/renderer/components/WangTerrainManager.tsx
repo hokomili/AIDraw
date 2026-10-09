@@ -179,7 +179,7 @@ export function WangTerrainSetEditor({
             aria-label={`Wang set ${set.id} mode`}
             value={set.type}
             aria-disabled={pending}
-            onChange={(event) => { if (!pending) onChangeType(event.currentTarget.value as WangSet["type"]); }}
+            onChange={(event) => { if (event?.defaultPrevented) return; if (!pending) onChangeType(event.currentTarget.value as WangSet["type"]); }}
           >
             <option value="edge">Edge</option>
             <option value="corner">Corner</option>
@@ -207,7 +207,7 @@ export function WangTerrainSetEditor({
                   type="color"
                   value={color.color.slice(0, 7)}
                   aria-disabled={pending}
-                  onChange={(event) => {
+                  onChange={(event) => { if (event?.defaultPrevented) return;
                     if (pending || !event.currentTarget.isConnected || colorInput !== event.currentTarget) return;
                     const rgb = event.currentTarget.value;
                     if (rgb.toLowerCase() === color.color.slice(0, 7).toLowerCase()) return;
@@ -242,7 +242,7 @@ export function WangTerrainSetEditor({
                 aria-label={`Delete Wang color ${color.name}, ID ${color.id}`}
                 title={`Delete Wang color ${color.name}, ID ${color.id}`}
                 aria-disabled={pending}
-                onClick={(event) => onDeleteColor(color.id, event.currentTarget)}
+                onClick={(event) => { if (event?.defaultPrevented) return; return onDeleteColor(color.id, event.currentTarget); }}
               >
                 <Trash2 aria-hidden="true" />
                 <span>Delete color {color.id}</span>

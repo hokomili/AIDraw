@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Wang editor fields respect earlier cancellation. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-editor-field-click-cancellation).
+
 Wang terrain-set selection respects earlier click cancellation. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-set-click-cancellation).
 
 Collision selection checkboxes respect earlier change cancellation. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-checkbox-change-cancellation).

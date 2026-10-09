@@ -1,5 +1,7 @@
 # Changelog
 
+Canceled Wang mode, RGB and delete-color events stop before reading fields or requesting edits. Ordinary edits retain their pending, source-ownership, alpha and deletion behavior.
+
 Canceled Wang terrain-set clicks stop before reading the set ID or requesting selection. Ordinary selection preserves exact IDs and the existing event-free callback activation path.
 
 Canceled collision selection-checkbox changes stop before checked-state and shape-ID reads or selection requests. Ordinary checking and unchecking preserve exact shape IDs, selection order and the existing selected-array identity.

@@ -1,5 +1,7 @@
 # AIDraw
 
+Wang mode changes, RGB edits and color deletion respect earlier event cancellation while retaining pending and input-ownership checks. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-editor-field-click-cancellation).
+
 Wang terrain-set selection respects earlier click cancellation before reading the set ID or requesting selection. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-set-click-cancellation).
 
 Collision selection checkboxes respect earlier change cancellation before reading the checked value or requesting selection. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#collision-checkbox-change-cancellation).
