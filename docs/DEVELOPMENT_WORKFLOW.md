@@ -14,7 +14,7 @@ Use the complete app in place with consumer-owned isolated profiles and output r
 
 ## One Mac development package
 
-The only reusable development slot is `/Users/hokomili/AIDraw/out/`, with its app at `out/AIDraw-darwin-arm64/AIDraw.app` on this host. It may remain empty. Do not build merely to occupy it. Do not use this slot as a game project's consumer pin.
+The only reusable development slot is `/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/`, with its app at `out/AIDraw-darwin-arm64/AIDraw.app` on this host. The October 9 adoption moved active development to this external checkout; preserved original source/Git/private/evidence and consumer paths retain their historical locations. Existing chat APIs can still report the internal path, so use the external checkout explicitly for every repository command. The slot may remain empty. Do not build merely to occupy it. Do not use this slot as a game project's consumer pin.
 
 Run `npm run package` or `npm run make` with Node 24 from the primary checkout. The maintained runner serializes builds, rejects alternate Mac output roots and linked worktrees, and retains mandatory package verification. Forge's Mac pre-package hook requires that runner's live lease. Non-Mac output-generation rules remain unchanged.
 
@@ -31,6 +31,10 @@ At the next RC, freeze one candidate, preserve its receipts/evidence and mark th
 No Computer Use or independent tester starts during this setup. Future Computer Use occurs at the next pre-RC gate, using a fresh separate visible `gpt-6-sol` task. Keep the task's configured reasoning setting; record the actual effective setting rather than prescribing a new override. No subagents, duplicate campaigns or routine status loops. Historical Luna/Astra results remain untouched.
 
 During development use focused non-CU checks appropriate to actual code changes. They are not formal Level 1/2/3 certificates. Use [the current tester brief](testing/SOL_PRE_RC_PROMPT.md) only when the next pre-RC gate is actually assigned. The release verifier now expects Sol for a new candidate and a recorded reasoning setting; it does not rewrite old certificates.
+
+## Receipt storage
+
+October 10 infrastructure uses [bounded receipt-v2](RECEIPTS_V2.md), anchored to completed 545. New deltas retain sealed history, complete membership and fresh byte proofs, with independent current-original preservation and enforced capacity/growth guards. The compact `test-results/receipts-v2/checkpoint-v2.json` explicitly supersedes the frozen historical v1 index for current development. Existing v1 receipts, validators, failures and physical-copy identities remain intact.
 
 ## First resumed product slice
 
