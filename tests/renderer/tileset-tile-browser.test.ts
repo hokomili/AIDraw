@@ -18,7 +18,8 @@ function descendants(value: any): ReactElement<any>[] { if (Array.isArray(value)
 const key = (value: string, flags: Record<string, unknown> = {}) => ({ key: value, defaultPrevented: false, nativeEvent: { isComposing: false }, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...flags });
 function fixture(overrides: Partial<TilesetTileBrowserProps> = {}) {
   const onSelect = vi.fn(); const props: TilesetTileBrowserProps = { sourceKey: 'document/atlas/revision-0/tile-0', sourceKind: 'atlas', tileCount: 600, selectedTileId: 0, onSelect, ...overrides };
-  const inputSource = { isConnected: true, value: '' };
+  const ownerDocument = { hasFocus: () => true, activeElement: undefined as unknown };
+  const inputSource = { isConnected: true, value: '', ownerDocument }; ownerDocument.activeElement = inputSource;
   const render = () => {
     hooks.cursor = 0; const elements = descendants(TilesetTileBrowser(props)), input = elements.find((entry) => entry.type === 'input')?.props;
     input?.ref?.(inputSource);

@@ -16,11 +16,12 @@ const retirements = ['detached', 'unregistered', 'connected replacement', 'chang
 function fixture(sourceKind: typeof kinds[number]) {
   const onSelect = vi.fn<(tileId: number) => void>();
   const props: TilesetTileBrowserProps = { sourceKey: 'document/tileset/revision-0/tile-0', sourceKind, tileCount: 600, collectionTileIds: [0, 3, 9], selectedTileId: 0, onSelect };
-  let source = { isConnected: true, value: '' };
+  const ownerDocument = { hasFocus: () => true, activeElement: undefined as unknown };
+  let source = { isConnected: true, value: '', ownerDocument }; ownerDocument.activeElement = source;
   const render = () => { hooks.cursor = 0; const elements = descendants(TilesetTileBrowser(props)), input = elements.find(element => element.type === 'input')?.props; input?.ref?.(source); return { input, choose: elements.find(element => element.type === 'button' && element.props.children === 'Choose tile')?.props }; };
   const change = (view: ReturnType<typeof render>, value: string, currentTarget = source, target = { value: '4' }) => { currentTarget.value = value; view.input!.onChange({ currentTarget, target }); };
   const key = (view: ReturnType<typeof render>, value: string, currentTarget = source, flags: Record<string, unknown> = {}) => { const event = { key: value, currentTarget, target: currentTarget, defaultPrevented: false, nativeEvent: { isComposing: false }, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...flags }; view.input!.onKeyDown(event); return event; };
-  const replace = () => { source = { isConnected: true, value: '' }; return source; };
+  const replace = () => { source = { isConnected: true, value: '', ownerDocument }; ownerDocument.activeElement = source; return source; };
   const retire = (mode: typeof retirements[number], view: ReturnType<typeof render>) => { if (mode === 'detached') source.isConnected = false; else if (mode === 'unregistered') view.input!.ref?.(null); else if (mode === 'connected replacement') { replace(); render(); } else if (mode === 'changed source') { props.sourceKey = 'document/tileset/revision-1/tile-0'; render(); } else hooks.cleanups.forEach(cleanup => cleanup()); };
   return { props, onSelect, render, change, key, replace, retire, get source() { return source; } };
 }

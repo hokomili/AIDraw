@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Tileset exact-ID keyboard ownership qualifies 137 fresh cases on each source subject: 36 changed observations and 101 controls, with no skips. Lost-focus Enter/Escape retain valid, invalid and expired drafts; current exact-ID confirmation/reset and deliberate activation retain their semantics. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tileset-exact-id-keyboard-focus-ownership).
+
 Animation tag background focus memory qualifies 218 fresh cases on each source subject: 27 changed observations and 191 controls. The foreground-document guard blocks background memory/roving capture and later sibling/Add focusing while preserving legitimate foreground memory, preview selection and empty recovery. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#animation-tag-background-focus-memory).
 
 Sprite frame background focus memory qualifies 199 fresh cases on each source subject: 27 changed observations and 172 controls. The foreground-document guard blocks background memory capture and later sibling focusing while preserving selection-driven reveal, surviving memory and empty retirement. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-background-focus-memory).

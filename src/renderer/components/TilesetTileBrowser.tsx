@@ -64,6 +64,7 @@ export function TilesetTileBrowser({ sourceKey, sourceKind, tileCount, collectio
           onKeyDown={(event) => {
             if (!ownsInputSource(event.currentTarget) || !owner.current.mounted || owner.current.sourceKey !== sourceKey) return;
             if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            if (!event.currentTarget.ownerDocument.hasFocus() || event.currentTarget.ownerDocument.activeElement !== event.currentTarget) return;
             if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); apply(); }
             if (event.key === 'Escape' && draftRef.current) { event.preventDefault(); event.stopPropagation(); reset(); }
           }}
