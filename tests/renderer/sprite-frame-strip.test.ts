@@ -40,7 +40,15 @@ function render(props: ReturnType<typeof fixture> & { addButtonRef?: { current: 
     next: elements.find((child) => child.props['aria-label'] === 'Next animation frames')?.props };
 }
 function pointer(button: ButtonProps, kind: 'onClick' | 'onDoubleClick') { const source = { isConnected: true }; button.ref?.(source); button[kind]({ currentTarget: source, target: source }); }
-function key(value: string, modifiers = {}) { return { key: value, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...modifiers }; }
+function key(value: string, modifiers = {}) {
+  const source = (modifiers as { currentTarget?: any }).currentTarget;
+  if (source) {
+    const dom: any = typeof document === 'undefined' ? { body: {}, activeElement: source, hasFocus: () => true } : document;
+    if (typeof document === 'undefined') vi.stubGlobal('document', dom);
+    source.ownerDocument ??= dom; source.ownerDocument.activeElement = source;
+  }
+  return { key: value, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...modifiers };
+}
 
 describe('sprite frame strip source interactions', () => {
   it('finds named frames with a prefix and cycles repeated letters', () => {
