@@ -231,7 +231,7 @@ describe("indexed palette controls", () => {
     ]);
     const panel = app.slice(app.indexOf("function PalettePanel"), app.indexOf("function AgentSetupResultDialog"));
     expect(panel).toContain("countPaletteIndexUsage(document, index, PALETTE_USAGE_REVIEW_LIMIT)");
-    expect(panel).toContain('applyPaletteSelection("Update palette color", [');
+    expect(panel).toContain('applyPaletteSelection(alpha === undefined ? "Update palette color" : "Update palette alpha", [');
     expect(panel).toContain('apply("Add palette color", [{');
     expect(panel).toContain('applyPaletteSelection("Delete unused palette color", [{ kind: "pixel.palette.reorder"');
     expect(panel).toContain('applyPaletteSelection("Replace and delete palette color", replaceAndDeletePaletteIndexOperations(document, index, target),');

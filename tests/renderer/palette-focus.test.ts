@@ -192,7 +192,7 @@ describe('palette focus source ownership', () => {
   });
   it.each(kinds.flatMap(kind => (['current', 'same-owner', 'current-after-replacement'] as const).map(context => ({ kind, context }))))('keeps current $kind focus through $context', ({ kind, context }) => {
     const f = paletteFocusFixture(); let handler = paletteFocusControl(f, kind).onFocus;
-    if (context === 'same-owner') { f.props.palette = f.props.palette.map(entry => ({ ...entry, name: entry.name + ' renamed', color: entry.id === 'blue' ? '#0044cc80' : entry.color })); f.props.onSelect = vi.fn(); f.render(); f.flush(); }
+    if (context === 'same-owner') { f.props.palette = f.props.palette.map(entry => ({ ...entry, name: entry.name + ' renamed', color: entry.id === 'blue' ? '#0044cc80' : entry.color })); f.props.onSelect = vi.fn(); f.render(); f.flush(); handler = paletteFocusControl(f, kind).onFocus; }
     if (context === 'current-after-replacement') { f.retireSource(kind); f.render(); f.flush(); handler = paletteFocusControl(f, kind).onFocus; }
     const source = currentPaletteFocusSource(f, kind); f.dom.activeElement = source;
     handler({ target: source, currentTarget: kind === 'grid' ? f.grid : source }); expectPaletteFocusRecovery(f, kind, source, true);

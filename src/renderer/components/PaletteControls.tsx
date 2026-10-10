@@ -223,6 +223,7 @@ export function PaletteControls({
     current.onSelect(index, current.palette[index].color);
   };
   const onPaletteKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (!active.current || navigation.current.palette[index]?.id !== palette[index]?.id) return;
     if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const buttons = paletteSourceButtons(event.currentTarget, index, palette[index]?.id);
     if (!buttons) return;
@@ -272,7 +273,7 @@ export function PaletteControls({
             index={entryIndex}
             selected={entryIndex === selectedIndex}
             tabIndex={entryIndex === selectedIndex ? 0 : -1}
-            onSelect={(event) => { if (!event.defaultPrevented) choosePaletteColor(event.currentTarget, entryIndex, entry.id); }}
+            onSelect={(event) => { if (!active.current || navigation.current.palette[entryIndex]?.id !== entry.id) return; if (!event.defaultPrevented) choosePaletteColor(event.currentTarget, entryIndex, entry.id); }}
             onKeyDown={(event) => onPaletteKeyDown(event, entryIndex)}
           />
         ))}
