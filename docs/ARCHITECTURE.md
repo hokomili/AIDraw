@@ -1,5 +1,7 @@
 # Architecture
 
+Tileset focus memory now requires a focused source ownerDocument before the unchanged connected, globally active and current-source checks can remember a tile or empty message. Selected-ID Tab entry, click/keyboard ownership, blur and removal recovery retain exact component bytes. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tileset-native-focus-memory-ownership).
+
 Palette focus memory now requires a focused source ownerDocument before the unchanged registered, connected, globally active source can replace the remembered control. Real alpha focus forwarding, keyboard ownership, blur, draft/commit and removal recovery keep their existing routes. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#palette-native-focus-memory-ownership).
 
 Project asset native focus now requires the unchanged registered-source predicate plus a focused source document before changing local Tab entry or remembered recovery source. Global active-element matching, keyboard/typeahead, click cancellation, source retirement and removal recovery retain exact component bytes. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#project-asset-native-focus-ownership).

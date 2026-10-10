@@ -17,7 +17,7 @@ function fixture(sourceKind: TilesetTileChooserProps['sourceKind'] = 'image-coll
   const tileIds = sourceKind === 'atlas' ? [0, 1, 2] : [0, 300, 1022];
   const props: TilesetTileChooserProps = { sourceKind, tileIds, selectedTileId: tileIds[2], onSelect };
   const replacement = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() };
-  const empty = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() };
+  const empty = { isConnected: true, ownerDocument: dom, focus: vi.fn(), scrollIntoView: vi.fn() };
   const sourceNodes = new Map<number, any>(); let buttons: any[] = [];
   const grid = { querySelector: vi.fn(() => replacement), querySelectorAll: vi.fn(() => buttons) };
   let previousRef: { current: unknown } | undefined;

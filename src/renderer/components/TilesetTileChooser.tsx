@@ -36,7 +36,7 @@ export function TilesetTileChooser({
   }, [tileIds, selectedTileId]);
   const onFocus = (event: FocusEvent<HTMLElement>) => {
     const source = event.target;
-    if (!source?.isConnected || document.activeElement !== source || !isCurrent()) return;
+    if (!source?.isConnected || !source.ownerDocument.hasFocus() || document.activeElement !== source || !isCurrent()) return;
     const index = Array.from(gridRef.current?.querySelectorAll<HTMLButtonElement>('button[data-tile-id]') ?? []).indexOf(source as HTMLButtonElement);
     if (tileIds.length ? ownsSource(source as HTMLButtonElement, index) : emptyRef.current === source) focusedTileRef.current = source;
   };
