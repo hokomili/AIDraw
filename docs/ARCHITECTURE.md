@@ -2666,3 +2666,9 @@ Tileset browser input change, key, Choose and paging now check mounted owner/sou
 Palette swatch key and click handlers check active/current slot ID before observing retained event/source fields. Two guards add 185 bytes while preserving current registered source admission and latest same-ID palette/callback refresh. [Controlled source evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#palette-current-input-admission).
 
 PaletteAlphaInput retires its explicit active owner on layout cleanup and checks it before event/source reads and focus/blur forwarding. The eight-prop source predicate, registration, availability and initiating draft callback remain; one contiguous replacement adds 169 bytes. [Controlled source evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#palette-alpha-current-lifecycle-admission).
+
+## Tile transform current input admission
+
+TileTransformPicker checks its existing active lifetime and committed document/active-asset/tileset/tile owner before grid focus, blur, key and Close read currentTarget. Later connected registration and current capability filtering retain their behavior; same-owner repaint and capability refresh continue to browse allowed choices. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-transform-current-input-admission).
+
+Checkpoint 590 additionally retains one failed receipt preflight and its 686 independent preservation copies; the R2 controller reads the completed source log at its actual path. The source guard and four original fixtures remain unchanged by this recovery. [Receipt recovery](AUTONOMOUS_DEVELOPMENT_2026-10.md#checkpoint-590-receipt-preflight-recovery).

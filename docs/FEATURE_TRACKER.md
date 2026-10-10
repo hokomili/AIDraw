@@ -2834,3 +2834,9 @@ Tileset browser current input admission has 370 fresh passes per source subject 
 Palette current input admission has 351 fresh passes per source subject (90 new; 30 changed, 321 controls), retaining five whole originals with two explicitly corrected existing fixtures. UX-01 Working, UX-08 Partial and MAP-10 Working remain. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#palette-current-input-admission).
 
 Palette alpha current lifecycle admission has 258 fresh passes per source subject (32 new; 12 changed, 246 controls), retaining three whole originals. UX-01 Working, UX-08 Partial and MAP-10 Working remain. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#palette-alpha-current-lifecycle-admission).
+
+## Tile transform current input admission
+
+255 fresh parent and 255 fresh final source cases qualify 24 changed read-order observations and 231 controls. Current transform navigation and Close retain exact sources, state, flags and capability admission. UX-01 remains Working and UX-08 Partial; native/package and release acceptance remain deferred. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-transform-current-input-admission).
+
+Checkpoint 590 records one actual readonly receipt preflight failure and 686 independently verified copies before a receipt-path correction. Its passed source qualification is reused without replay; product status remains unchanged. [Receipt recovery](AUTONOMOUS_DEVELOPMENT_2026-10.md#checkpoint-590-receipt-preflight-recovery).

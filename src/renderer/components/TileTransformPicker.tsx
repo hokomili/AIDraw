@@ -173,7 +173,7 @@ export function TileTransformPicker({ document, sprite, tileset, tileId, value, 
   }}>
     <header>
       <span><strong>Tile transform</strong><small>Choose one exact session-local transform for tile ID {tileId}.</small></span>
-      <button type="button" className="tile-transform-close" aria-label="Close tile transform preview" onFocus={onControlFocus} onBlur={onControlBlur} onClick={(event) => close(event?.currentTarget)}><X /><span>Close</span></button>
+      <button type="button" className="tile-transform-close" aria-label="Close tile transform preview" onFocus={onControlFocus} onBlur={onControlBlur} onClick={(event) => { if (!active.current || currentChoice.current.scope !== scope) return; close(event?.currentTarget); }}><X /><span>Close</span></button>
     </header>
     <div className="tile-transform-review" aria-label="Current tile transform review">
       <div><small>Selected tile source</small><strong>{sprite ? sprite.name : 'Source unavailable'}</strong><span>Tile ID {tileId} · {sprite ? sourceSize : `nominal ${sourceSize}`}</span></div>
@@ -181,14 +181,17 @@ export function TileTransformPicker({ document, sprite, tileset, tileId, value, 
     </div>
     <p className="tile-transform-order-note"><strong>Tiled transform order</strong><span>Diagonal is applied first, then horizontal and vertical. A diagonal rectangular preview therefore swaps the visible footprint axes.</span></p>
     <div ref={gridRef} className="tile-transform-grid" aria-label="Eight tile transform choices" aria-describedby="tile-transform-picker-keys" onFocus={event => {
+      if (!active.current || currentChoice.current.scope !== scope) return;
       if (!ownsGrid(event.currentTarget)) return;
       const button = availableChoiceButtons(event.currentTarget).find(button => button === (event.target as EventTarget));
       if (button) setFocusedChoice({ scope, id: button.dataset.tileTransformChoice as TileTransformChoice['id'] });
     }} onBlur={event => {
+      if (!active.current || currentChoice.current.scope !== scope) return;
       if (!ownsGrid(event.currentTarget)) return;
       const buttons = availableChoiceButtons(event.currentTarget);
       if (buttons.some(button => button === (event.target as EventTarget)) && !buttons.some(button => button === event.relatedTarget)) setFocusedChoice(undefined);
     }} onKeyDown={event => {
+      if (!active.current || currentChoice.current.scope !== scope) return;
       if (!ownsGrid(event.currentTarget) || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
       const buttons = availableChoiceButtons(event.currentTarget), index = buttons.findIndex(button => button === event.target);
