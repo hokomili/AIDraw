@@ -38,6 +38,7 @@ export function TilesetTileBrowser({ sourceKey, sourceKind, tileCount, collectio
     if (tileId !== selectedTileId || explicitButton) onSelect(tileId);
   };
   const apply = (event?: { defaultPrevented: boolean }) => {
+    if (!owner.current.mounted || owner.current.sourceKey !== sourceKey) return;
     if (event?.defaultPrevented) return;
     const submitted = draftRef.current;
     if (!owner.current.mounted || owner.current.sourceKey !== sourceKey || !submitted) return;
@@ -48,7 +49,7 @@ export function TilesetTileBrowser({ sourceKey, sourceKind, tileCount, collectio
     }
     choose(tileId);
   };
-  const page = (index: number, event?: { defaultPrevented: boolean }) => { if (!event?.defaultPrevented && index >= 0 && index < count) choose(ids ? ids[index] : index); };
+  const page = (index: number, event?: { defaultPrevented: boolean }) => { if (!owner.current.mounted || owner.current.sourceKey !== sourceKey) return; if (!event?.defaultPrevented && index >= 0 && index < count) choose(ids ? ids[index] : index); };
   const retainPages = (event?: { defaultPrevented: boolean; currentTarget: HTMLButtonElement }) => {
     if (!owner.current.mounted || owner.current.sourceKey !== sourceKey) return;
     if (event && (event.defaultPrevented || !event.currentTarget.isConnected || !event.currentTarget.ownerDocument.hasFocus() || event.currentTarget.ownerDocument.activeElement !== event.currentTarget)) return;
@@ -62,12 +63,14 @@ export function TilesetTileBrowser({ sourceKey, sourceKind, tileCount, collectio
         <label className="tile-collision-field"><span>Exact tile ID</span><input type="number" step={1} min={0} max={ids ? undefined : count - 1} aria-label="Tileset exact tile ID" value={draft?.value ?? String(selectedTileId)}
           ref={(node) => { if (node) { inputRefLease.current = inputLease; inputSource.current = node; } else if (inputRefLease.current === inputLease) { inputRefLease.current = undefined; inputSource.current = null; } }}
           onChange={(event) => {
+            if (!owner.current.mounted || owner.current.sourceKey !== sourceKey) return;
             if (event.defaultPrevented) return;
             if (!ownsInputSource(event.currentTarget)) return;
             if (!owner.current.mounted || owner.current.sourceKey !== sourceKey) return;
             setDraft({ sourceKey: draftRef.current?.sourceKey ?? sourceKey, value: event.currentTarget.value }); setError(undefined);
           }}
           onKeyDown={(event) => {
+            if (!owner.current.mounted || owner.current.sourceKey !== sourceKey) return;
             if (!ownsInputSource(event.currentTarget) || !owner.current.mounted || owner.current.sourceKey !== sourceKey) return;
             if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
             if (!event.currentTarget.ownerDocument.hasFocus() || event.currentTarget.ownerDocument.activeElement !== event.currentTarget) return;

@@ -2828,3 +2828,5 @@ Checkpoint 584 qualifies early project asset input admission in focused source c
 Weighted variant current input admission has 322 fresh passes on each source subject (96 new; 30 changed, 292 controls), with seven whole original fixtures. UX-01 Working, UX-08 Partial and MAP-10 Working retain their status. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#weighted-variant-current-input-admission).
 
 Tileset chooser current input admission has 487 fresh passes on each subject (144 new; 60 changed and 427 controls), retaining eight whole originals. UX-01 Working, UX-08 Partial and MAP-10 Working remain. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tileset-chooser-current-input-admission).
+
+Tileset browser current input admission has 370 fresh passes per source subject (100 new; 28 changed, 342 controls), retaining eight whole originals. UX-01 Working, UX-08 Partial and MAP-10 Working remain. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tileset-browser-current-input-admission).
