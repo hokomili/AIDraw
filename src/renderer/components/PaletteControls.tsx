@@ -179,7 +179,7 @@ export function PaletteControls({
   const colorRef = useRef<HTMLInputElement>(null);
   const remapRef = useRef<HTMLButtonElement>(null);
   const rememberFocus = (source: HTMLElement, registered: boolean) => {
-    if (active.current && registered && source?.isConnected && document.activeElement === source) focusedPaletteControl.current = source;
+    if (active.current && registered && source?.isConnected && source.ownerDocument.hasFocus() && document.activeElement === source) focusedPaletteControl.current = source;
   };
   useLayoutEffect(() => {
     if (!focusedPaletteControl.current || focusedPaletteControl.current.isConnected) return;

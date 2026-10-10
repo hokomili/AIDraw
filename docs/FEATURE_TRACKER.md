@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Palette native focus memory ownership qualifies 85 cases: eight changed observations and 77 controls. All 85 parent passes are retained from their actual run; all 85 final cases pass freshly. Background focus cannot replace remembered focus or create later removal recovery. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#palette-native-focus-memory-ownership).
+
 Project asset native focus ownership qualifies 45 source cases: eight changed observations and 37 controls. The parent combines 36 retained passes plus nine fresh omitted controls; all 45 final cases run freshly. Background focus preserves Tab entry and cannot create later removal recovery. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#project-asset-native-focus-ownership).
 
 Weighted variant native focus ownership passes 30 fresh cases on each source subject, with 15 changed observations and 15 controls. Late focus preserves the existing Tab entry; current focus and recovery keep exact sparse IDs and selected-ID props. UX-01 remains Working and UX-08 Partial; MAP-10 remains Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#weighted-variant-native-focus-ownership).
