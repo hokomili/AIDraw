@@ -78,7 +78,7 @@ describe('bounded animation-tag pages', () => {
     first.buttons[index % 64].ref(source); first.buttons[index % 64].onFocus({ currentTarget: source }); f.dom.activeElement = source;
     return { ...f, first, source, detach: () => { source.isConnected = false; first.buttons[index % 64].ref(null); f.dom.activeElement = f.dom.body; } };
   }
-  function key(name: string, currentTarget: unknown) { return { key: name, currentTarget, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn() }; }
+  function key(name: string, currentTarget: unknown) { const source = currentTarget as any; if (source) { source.ownerDocument ??= document; source.ownerDocument.activeElement = source; } return { key: name, currentTarget, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn() }; }
   function node() { return { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; }
 
   it.each(['Previous', 'Next'] as const)('keeps the %s tag page button focusable and inert at its reached boundary', (action) => {
@@ -169,6 +169,7 @@ describe('animation-tag name search', () => {
     return { ...f, nodes };
   }
   function key(name: string, timeStamp: number, currentTarget: unknown, extra = {}) {
+    const source = currentTarget as any; if (source) { source.ownerDocument ??= document; source.ownerDocument.activeElement = source; }
     return { key: name, timeStamp, currentTarget, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...extra };
   }
   it('moves named focus with prefixes and repeated letters without selecting preview', () => {

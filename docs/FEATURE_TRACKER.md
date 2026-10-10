@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Animation tag keyboard focus ownership qualifies 182 fresh cases on each source subject: 24 changed observations and 158 controls. Lost ownership cannot consume ordinary keys, change roving focus or name search, edit a tag or queue focus transfer. Selected preview tag and active frame remain unchanged. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#animation-tag-keyboard-focus-ownership).
+
 Sprite frame keyboard focus ownership qualifies 144 fresh cases on each source subject: 24 changed observations and 120 controls. Lost ownership cannot consume ordinary keys, select/edit a frame, extend name search or queue focus transfer. Current and page-key controls retain their routes. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-keyboard-focus-ownership).
 
 Wang set native focus memory ownership passes 72 fresh cases on each source subject: nine changed observations and 63 controls. Background focus cannot create removal recovery or replace surviving legitimate memory; foreground and selected/first/empty recovery controls remain. UX-01 remains Working and UX-08 Partial; MAP-10 remains Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-set-native-focus-memory-ownership).

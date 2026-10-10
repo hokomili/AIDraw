@@ -1,5 +1,7 @@
 # Architecture
 
+Tag-strip keyboard delivery now requires the registered source to remain active in its own focused document before tag order, roving/query state, pending-focus or callbacks change. Existing page-key checks, ref leases, click/toggle and preview meaning, pagination, membership markup and focus recovery retain exact component bytes. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#animation-tag-keyboard-focus-ownership).
+
 Frame-strip keyboard delivery now requires the registered source to remain active in its own focused document before frame order, query, pending-focus or callback work. Existing page-key checks, current/ref leases, clicks, selection meaning, pagination, jump/Add and focus recovery retain exact component bytes. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-keyboard-focus-ownership).
 
 Wang set focus memory now requires a focused source document after the unchanged current registered row and same-document checks, before the unchanged active-element predicate. Keyboard/typeahead ownership, explicit selection, blur/removal recovery and all set/color editor actions retain exact component bytes. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-set-native-focus-memory-ownership).
