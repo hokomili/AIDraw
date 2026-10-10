@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Tileset chooser keyboard focus ownership passes 75 fresh cases on each source subject, with 36 changed observations and 39 controls. Lost-focus deliveries preserve selection, focus and event ownership; current atlas/sparse navigation remains exact. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tileset-chooser-keyboard-focus-ownership).
+
 Tileset chooser activation cancellation passes 38 cases on each source subject, with eight changed observations and 30 controls. Atlas and sparse exact-ID activation remain intact; UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tileset-chooser-activation-cancellation).
 
 Wang signature source ownership qualifies 154 cases: 104 changed deliveries and 50 controls, including 32 exact current edits with in-memory core Undo/Redo. The parent result combines 152 fresh new cases and two retained original passes; all 154 final cases run freshly. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-signature-source-ownership).

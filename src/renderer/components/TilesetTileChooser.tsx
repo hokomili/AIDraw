@@ -54,6 +54,7 @@ export function TilesetTileChooser({
   const selectedIndex = Math.max(0, tileIds.indexOf(selectedTileId));
   const onTileKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (!ownsSource(event.currentTarget, index) || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!event.currentTarget.ownerDocument.hasFocus() || event.currentTarget.ownerDocument.activeElement !== event.currentTarget) return;
     const grid = event.currentTarget.closest(".tile-definition-grid");
     const buttons = Array.from(grid?.querySelectorAll<HTMLButtonElement>("button[data-tile-id]") ?? []);
     if (!buttons.length) return;

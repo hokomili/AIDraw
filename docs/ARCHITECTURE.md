@@ -1,5 +1,7 @@
 # Architecture
 
+The exact-ID tileset chooser now requires its keyboard source button to remain the active element in its own focused document before measuring rows or navigating. Existing source/cancellation/modifier checks precede that guard; the rest of the component remains byte exact. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tileset-chooser-keyboard-focus-ownership).
+
 The exact-ID tileset chooser now checks prior click cancellation before consulting its unchanged registered-source predicate or selecting the captured numeric ID. Existing atlas/sparse order, current source ownership, discarded replies, keyboard routing and focus behavior retain their contracts. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tileset-chooser-activation-cancellation).
 
 Wang signature fields now bind each select to its current render and existing tile/slot key. Changes require that exact registered, connected, enabled source before value reads or exact-slot dispatch; retired callbacks refuse after release, replacement or refreshed tile/set/color/signature/callback/pending state. Earlier cancellation, pending reachability, numeric choices and discarded replies retain their contracts. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-signature-source-ownership).

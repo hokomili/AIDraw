@@ -29,7 +29,7 @@ function fixture(sourceKind: TilesetTileChooserProps['sourceKind'] = 'image-coll
     if (previousRef) previousRef.current = props.tileIds.length ? grid : empty;
     buttons = descendants(element).filter(entry => entry.type === 'button').map((entry, index) => {
       const id = entry.props['data-tile-id']; let node = sourceNodes.get(id);
-      if (!node) { node = { isConnected: true, props: entry.props, closest: () => grid, focus: vi.fn(() => { dom.activeElement = node; }), scrollIntoView: vi.fn() }; sourceNodes.set(id, node); }
+      if (!node) { node = { isConnected: true, ownerDocument: dom, props: entry.props, closest: () => grid, focus: vi.fn(() => { dom.activeElement = node; }), scrollIntoView: vi.fn() }; sourceNodes.set(id, node); }
       node.props = entry.props; node.offsetTop = Math.floor(index / 3) * 40; return node;
     });
     return element.props;
