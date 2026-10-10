@@ -1,5 +1,7 @@
 # Architecture
 
+Weighted candidate keyboard browsing now requires its registered source button to remain active in its own focused document before geometry or local roving-state changes. Existing source/cancellation/modifier checks precede the guard; current sparse-ID ordering, ref leases, explicit selection and focus recovery retain their exact component bytes. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#weighted-variant-keyboard-focus-ownership).
+
 Palette keyboard navigation now requires its registered source swatch to remain active in its own focused document before row geometry or exact index/RGBA selection. Existing cancellation/modifier/source checks precede that guard; current palette/range/callback refresh and other component behavior remain byte exact. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#palette-keyboard-focus-ownership).
 
 The project asset chooser now requires its keyboard source to remain active in its own focused document before scanning names or changing cached search and roving focus. Existing source/cancellation/command checks precede that guard; blur clearing, current typeahead and activation keep their exact contracts. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#project-asset-chooser-keyboard-focus-ownership).

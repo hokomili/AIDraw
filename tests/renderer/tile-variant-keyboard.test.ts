@@ -21,6 +21,7 @@ function fixture(selectedTileId = 10, count = 5) {
   tileset.tiles = Object.fromEntries(candidates.map(candidate => [candidate.id, candidate]));
   const onSelect = vi.fn<(id: number) => void>();
   const props: Parameters<typeof TileVariantPreview>[0] = { document, tileset, selectedTileId, group: 'ground', candidates, onSelect };
+  const dom = { activeElement: undefined as unknown, hasFocus: () => true };
   const sources = new Map<number, any>();
   const render = () => {
     hooks.cursor = 0;
@@ -32,19 +33,19 @@ function fixture(selectedTileId = 10, count = 5) {
     const buttons = swatches.map(swatch => {
       const button = TileVariantSwatch(swatch.props), id = swatch.props.tile.id;
       let source = sources.get(id);
-      if (!source) { source = { id, isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; sources.set(id, source); }
+      if (!source) { source = { id, isConnected: true, ownerDocument: dom, focus: vi.fn(), scrollIntoView: vi.fn() }; sources.set(id, source); }
       button.props.ref?.(source);
       return { id, source, props: button.props };
     });
     return { strip, buttons, all: elements(tree) };
   };
   const event = (source: any, key = '', overrides: Record<string, unknown> = {}) => ({ currentTarget: source, target: source, relatedTarget: null, key, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, defaultPrevented: false, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides });
-  const key = (button: ReturnType<typeof render>['buttons'][number], value: string, overrides: Record<string, unknown> = {}) => { const delivery = event(button.source, value, overrides); button.props.onKeyDown?.(delivery); return delivery; };
+  const key = (button: ReturnType<typeof render>['buttons'][number], value: string, overrides: Record<string, unknown> = {}) => { dom.activeElement = button.source; const delivery = event(button.source, value, overrides); button.props.onKeyDown?.(delivery); return delivery; };
   const click = (button: ReturnType<typeof render>['buttons'][number], source = button.source) => button.props.onClick?.(event(source));
   const focus = (button: ReturnType<typeof render>['buttons'][number]) => button.props.onFocus?.(event(button.source));
   const blur = (button: ReturnType<typeof render>['buttons'][number], relatedTarget: any = null) => button.props.onBlur?.(event(button.source, '', { relatedTarget }));
   const unmount = () => hooks.cleanups.forEach(cleanup => cleanup());
-  const replace = (id: number) => { const source = { id, isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() }; sources.set(id, source); return source; };
+  const replace = (id: number) => { const source = { id, isConnected: true, ownerDocument: dom, focus: vi.fn(), scrollIntoView: vi.fn() }; sources.set(id, source); return source; };
   return { props, onSelect, render, key, click, focus, blur, unmount, replace, event };
 }
 

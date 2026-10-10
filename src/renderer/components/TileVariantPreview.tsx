@@ -95,6 +95,7 @@ function VariantCandidateStrip({ document, tileset, selectedTileId, group, visib
         }}
         onKeyDown={event => {
           if (!ownsSource(event.currentTarget, tile.id) || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          if (!event.currentTarget.ownerDocument.hasFocus() || event.currentTarget.ownerDocument.activeElement !== event.currentTarget) return;
           const candidates = current.current.visible, index = candidates.findIndex(candidate => candidate.id === tile.id);
           const next = paletteNavigationIndex(event.key, index, candidates.length, 2);
           if (next === undefined) return;
