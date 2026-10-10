@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Weighted variant activation cancellation passes 33 fresh cases on each source subject, with eight changed deliveries and 25 controls. Canceled events preserve local selection and avoid source access; current sparse-ID selections and callback adoption remain exact. UX-01 remains Working and UX-08 Partial; MAP-10 remains Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#weighted-variant-activation-cancellation).
+
 Weighted variant keyboard focus ownership passes 80 fresh cases on each source subject, with 18 changed observations and 62 controls. Lost-focus keys preserve browsing focus and input; current sparse IDs, canonical selected-ID props and recovery retain their behavior. UX-01 remains Working and UX-08 Partial; MAP-10 remains Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#weighted-variant-keyboard-focus-ownership).
 
 Palette keyboard focus ownership passes 57 fresh cases on each source subject, with 18 changed observations and 39 controls. Lost-focus keys preserve selection, focus and input; current exact indices/RGBA and surviving-source refreshes retain their behavior. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#palette-keyboard-focus-ownership).

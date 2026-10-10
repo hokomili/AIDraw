@@ -108,7 +108,7 @@ function VariantCandidateStrip({ document, tileset, selectedTileId, group, visib
             target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
           }
         }}
-        onSelect={event => { if (ownsSource(event.currentTarget, tile.id)) current.current.onSelect(tile.id); }}
+        onSelect={event => { if (event.defaultPrevented) return; if (ownsSource(event.currentTarget, tile.id)) current.current.onSelect(tile.id); }}
       />)}
     </div>
     <small id={helpId} className="tile-variant-keyboard-note">Arrow keys browse the two-column grid. Home/End reach its first/last tile. Enter or Space selects.</small>
