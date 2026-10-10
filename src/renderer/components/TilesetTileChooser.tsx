@@ -55,6 +55,7 @@ export function TilesetTileChooser({
   }
   const selectedIndex = Math.max(0, tileIds.indexOf(selectedTileId));
   const onTileKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (!isCurrent()) return;
     if (!ownsSource(event.currentTarget, index) || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (!event.currentTarget.ownerDocument.hasFocus() || event.currentTarget.ownerDocument.activeElement !== event.currentTarget) return;
     const grid = event.currentTarget.closest(".tile-definition-grid");
@@ -83,7 +84,7 @@ export function TilesetTileChooser({
             aria-pressed={selected}
             data-tile-id={tileId}
             tabIndex={index === selectedIndex ? 0 : -1}
-            onClick={(event) => { if (event?.defaultPrevented) return; if (ownsSource(event.currentTarget, index)) onSelect(tileId); }}
+            onClick={(event) => { if (!isCurrent()) return; if (event?.defaultPrevented) return; if (ownsSource(event.currentTarget, index)) onSelect(tileId); }}
             onKeyDown={(event) => onTileKeyDown(event, index)}
           >
             {selected && <span className="tile-definition-state" aria-hidden="true"><Check /></span>}

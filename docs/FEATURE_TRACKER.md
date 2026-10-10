@@ -2826,3 +2826,5 @@ Checkpoint 583 qualifies early Wang color input admission in focused source chec
 Checkpoint 584 qualifies early project asset input admission in focused source checks: 218 parent and 218 final passes, 66 new cases, 30 changed observations, 188 controls and no skips. UX-01 remains Working, UX-08 Partial and MAP-10 Working. See [Project asset current input admission](AUTONOMOUS_DEVELOPMENT_2026-10.md#project-asset-current-input-admission).
 
 Weighted variant current input admission has 322 fresh passes on each source subject (96 new; 30 changed, 292 controls), with seven whole original fixtures. UX-01 Working, UX-08 Partial and MAP-10 Working retain their status. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#weighted-variant-current-input-admission).
+
+Tileset chooser current input admission has 487 fresh passes on each subject (144 new; 60 changed and 427 controls), retaining eight whole originals. UX-01 Working, UX-08 Partial and MAP-10 Working remain. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tileset-chooser-current-input-admission).
