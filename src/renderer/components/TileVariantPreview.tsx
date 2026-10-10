@@ -71,9 +71,9 @@ function VariantCandidateStrip({ document, tileset, selectedTileId, group, visib
   const [focusedTile, setFocusedTile] = useState<{ scope: string; id: number }>();
   const buttons = useRef(new Map<number, { source: HTMLButtonElement; lease: object }>());
   const refLease = {};
-  const current = useRef({ active: true, scope, visible, onSelect });
+  const current = useRef({ active: true, scope, visible, onSelect, selectedTileId });
   useLayoutEffect(() => {
-    const owner = { active: true, scope, visible, onSelect };
+    const owner = { active: true, scope, visible, onSelect, selectedTileId };
     current.current = owner;
     return () => { owner.active = false; };
   });
@@ -89,6 +89,7 @@ function VariantCandidateStrip({ document, tileset, selectedTileId, group, visib
         buttonRef={source => { if (source) buttons.current.set(tile.id, { source, lease: refLease }); else if (buttons.current.get(tile.id)?.lease === refLease) buttons.current.delete(tile.id); }}
         onFocus={event => { if (ownsSource(event.currentTarget, tile.id) && event.currentTarget.ownerDocument.hasFocus() && event.currentTarget.ownerDocument.activeElement === event.currentTarget) setFocusedTile({ scope, id: tile.id }); }}
         onBlur={event => {
+          if (!current.current.active || current.current.scope !== scope || current.current.visible !== visible || current.current.onSelect !== onSelect || current.current.selectedTileId !== selectedTileId) return;
           if (!ownsSource(event.currentTarget, tile.id)) return;
           const next = event.relatedTarget;
           if (!current.current.visible.some(candidate => { const source = buttons.current.get(candidate.id)?.source; return source?.isConnected && source === next; })) setFocusedTile(undefined);
