@@ -95,6 +95,7 @@ function VariantCandidateStrip({ document, tileset, selectedTileId, group, visib
           if (!current.current.visible.some(candidate => { const source = buttons.current.get(candidate.id)?.source; return source?.isConnected && source === next; })) setFocusedTile(undefined);
         }}
         onKeyDown={event => {
+          if (!current.current.active || current.current.scope !== scope || !current.current.visible.some(candidate => candidate.id === tile.id)) return;
           if (!ownsSource(event.currentTarget, tile.id) || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
           if (!event.currentTarget.ownerDocument.hasFocus() || event.currentTarget.ownerDocument.activeElement !== event.currentTarget) return;
           const candidates = current.current.visible, index = candidates.findIndex(candidate => candidate.id === tile.id);
@@ -109,7 +110,7 @@ function VariantCandidateStrip({ document, tileset, selectedTileId, group, visib
             target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
           }
         }}
-        onSelect={event => { if (event.defaultPrevented) return; if (ownsSource(event.currentTarget, tile.id)) current.current.onSelect(tile.id); }}
+        onSelect={event => { if (!current.current.active || current.current.scope !== scope || !current.current.visible.some(candidate => candidate.id === tile.id)) return; if (event.defaultPrevented) return; if (ownsSource(event.currentTarget, tile.id)) current.current.onSelect(tile.id); }}
       />)}
     </div>
     <small id={helpId} className="tile-variant-keyboard-note">Arrow keys browse the two-column grid. Home/End reach its first/last tile. Enter or Space selects.</small>
