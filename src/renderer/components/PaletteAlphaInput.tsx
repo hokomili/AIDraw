@@ -16,7 +16,10 @@ export function PaletteAlphaInput({ label, title, value, disabled, pending, onCo
   const sourceRef = useRef<HTMLInputElement>(null);
   const currentSource = useRef({ label, title, value, disabled, pending, onCommit, onFocusSource, onBlurSource });
   useLayoutEffect(() => { currentSource.current = { label, title, value, disabled, pending, onCommit, onFocusSource, onBlurSource }; }, [label, title, value, disabled, pending, onCommit, onFocusSource, onBlurSource]);
+  const active = useRef(true);
+  useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const isCurrentSource = () => {
+    if (!active.current) return false;
     const current = currentSource.current;
     return current.label === label && current.title === title && Object.is(current.value, value)
       && current.disabled === disabled && current.pending === pending && current.onCommit === onCommit

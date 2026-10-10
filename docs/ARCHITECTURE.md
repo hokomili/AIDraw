@@ -2664,3 +2664,5 @@ Tileset chooser retained key/click input now checks its exact current sourceKind
 Tileset browser input change, key, Choose and paging now check mounted owner/sourceKey before observing retained event/source fields. Four guards add 336 bytes while preserving exact-ID, expired draft/error and paging behavior. [Controlled source evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tileset-browser-current-input-admission).
 
 Palette swatch key and click handlers check active/current slot ID before observing retained event/source fields. Two guards add 185 bytes while preserving current registered source admission and latest same-ID palette/callback refresh. [Controlled source evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#palette-current-input-admission).
+
+PaletteAlphaInput retires its explicit active owner on layout cleanup and checks it before event/source reads and focus/blur forwarding. The eight-prop source predicate, registration, availability and initiating draft callback remain; one contiguous replacement adds 169 bytes. [Controlled source evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#palette-alpha-current-lifecycle-admission).

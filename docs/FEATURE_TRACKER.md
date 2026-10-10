@@ -2832,3 +2832,5 @@ Tileset chooser current input admission has 487 fresh passes on each subject (14
 Tileset browser current input admission has 370 fresh passes per source subject (100 new; 28 changed, 342 controls), retaining eight whole originals. UX-01 Working, UX-08 Partial and MAP-10 Working remain. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tileset-browser-current-input-admission).
 
 Palette current input admission has 351 fresh passes per source subject (90 new; 30 changed, 321 controls), retaining five whole originals with two explicitly corrected existing fixtures. UX-01 Working, UX-08 Partial and MAP-10 Working remain. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#palette-current-input-admission).
+
+Palette alpha current lifecycle admission has 258 fresh passes per source subject (32 new; 12 changed, 246 controls), retaining three whole originals. UX-01 Working, UX-08 Partial and MAP-10 Working remain. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#palette-alpha-current-lifecycle-admission).
