@@ -25,7 +25,7 @@ function fixture() {
     buttons = descendants(tree).filter((element) => element.type === 'button').map((element) => {
       const id = element.props['data-asset-id']; let node = nodes.get(id);
       if (!node) {
-        node = { isConnected: true, props: element.props, scrollIntoView: vi.fn() };
+        node = { isConnected: true, ownerDocument: dom, props: element.props, scrollIntoView: vi.fn() };
         node.focus = vi.fn(() => { dom.activeElement = node; node.props.onFocus({ currentTarget: node }); }); nodes.set(id, node);
       }
       const click = element.props.onClick;
@@ -35,6 +35,7 @@ function fixture() {
   };
   const flush = () => hooks.effects.splice(0).forEach((effect) => effect());
   const key = (index: number, key: string, overrides: Record<string, unknown> = {}) => {
+    dom.activeElement = buttons[index];
     const event = { key, timeStamp: 1000, defaultPrevented: false, nativeEvent: { isComposing: false }, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides };
     buttons[index].props.onKeyDown({ ...event, currentTarget: buttons[index] }); return event;
   };

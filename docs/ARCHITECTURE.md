@@ -1,5 +1,7 @@
 # Architecture
 
+The project asset chooser now requires its keyboard source to remain active in its own focused document before scanning names or changing cached search and roving focus. Existing source/cancellation/command checks precede that guard; blur clearing, current typeahead and activation keep their exact contracts. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#project-asset-chooser-keyboard-focus-ownership).
+
 The exact-ID tileset chooser now requires its keyboard source button to remain the active element in its own focused document before measuring rows or navigating. Existing source/cancellation/modifier checks precede that guard; the rest of the component remains byte exact. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tileset-chooser-keyboard-focus-ownership).
 
 The exact-ID tileset chooser now checks prior click cancellation before consulting its unchanged registered-source predicate or selecting the captured numeric ID. Existing atlas/sparse order, current source ownership, discarded replies, keyboard routing and focus behavior retain their contracts. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tileset-chooser-activation-cancellation).

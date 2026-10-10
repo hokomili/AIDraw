@@ -31,6 +31,7 @@ export function PixelAssetChooser({ assets, activeAssetId, onSelect }: {
   }, [assets, tabStop]);
   const navigate = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (!ownsSource(event.currentTarget, index) || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!event.currentTarget.ownerDocument.hasFocus() || event.currentTarget.ownerDocument.activeElement !== event.currentTarget) return;
     let next: number | undefined;
     const match = menuTypeahead(event.key, index, assets.map((asset) => asset.name), search.current, event.timeStamp);
     if (match) {
