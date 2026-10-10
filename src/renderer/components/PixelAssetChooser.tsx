@@ -60,7 +60,7 @@ export function PixelAssetChooser({ assets, activeAssetId, onSelect }: {
     {assets.map((asset, index) => <button
       key={asset.id} type="button" data-asset-id={asset.id} tabIndex={asset.id === tabStop ? 0 : -1}
       className={asset.id === activeAssetId ? 'is-active' : ''} aria-pressed={asset.id === activeAssetId}
-      onFocus={(event) => { if (ownsSource(event.currentTarget, index) && event.currentTarget.ownerDocument.hasFocus() && document.activeElement === event.currentTarget) { focusedButton.current = event.currentTarget; setFocusedId(asset.id); } }}
+      onFocus={(event) => { if (currentSource.current.assets !== assets || currentSource.current.activeAssetId !== activeAssetId || currentSource.current.onSelect !== onSelect) return; if (ownsSource(event.currentTarget, index) && event.currentTarget.ownerDocument.hasFocus() && document.activeElement === event.currentTarget) { focusedButton.current = event.currentTarget; setFocusedId(asset.id); } }}
       onKeyDown={(event) => { if (event?.defaultPrevented) return; return navigate(event, index); }} onClick={(event) => { if (event?.defaultPrevented) return; if (ownsSource(event.currentTarget, index)) onSelect(asset.id); }}>
       <span className={`asset-kind ${asset.type}`} aria-hidden="true">
         {asset.type === 'sprite' ? <Grid3X3 size={16} /> : asset.type === 'tilemap' ? <Shapes size={16} /> : <Layers3 size={16} />}
