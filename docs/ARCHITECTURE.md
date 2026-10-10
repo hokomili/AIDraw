@@ -1,5 +1,7 @@
 # Architecture
 
+Wang set focus memory now requires a focused source document after the unchanged current registered row and same-document checks, before the unchanged active-element predicate. Keyboard/typeahead ownership, explicit selection, blur/removal recovery and all set/color editor actions retain exact component bytes. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-set-native-focus-memory-ownership).
+
 Tileset focus memory now requires a focused source ownerDocument before the unchanged connected, globally active and current-source checks can remember a tile or empty message. Selected-ID Tab entry, click/keyboard ownership, blur and removal recovery retain exact component bytes. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tileset-native-focus-memory-ownership).
 
 Palette focus memory now requires a focused source ownerDocument before the unchanged registered, connected, globally active source can replace the remembered control. Real alpha focus forwarding, keyboard ownership, blur, draft/commit and removal recovery keep their existing routes. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#palette-native-focus-memory-ownership).

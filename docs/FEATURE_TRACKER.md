@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Wang set native focus memory ownership passes 72 fresh cases on each source subject: nine changed observations and 63 controls. Background focus cannot create removal recovery or replace surviving legitimate memory; foreground and selected/first/empty recovery controls remain. UX-01 remains Working and UX-08 Partial; MAP-10 remains Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-set-native-focus-memory-ownership).
+
 Tileset native focus memory ownership qualifies 82 cases: eight changed observations and 74 controls. All 82 parent passes are retained from their actual run; all 82 final cases pass freshly. Background focus cannot create removal recovery or replace surviving legitimate memory. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tileset-native-focus-memory-ownership).
 
 Palette native focus memory ownership qualifies 85 cases: eight changed observations and 77 controls. All 85 parent passes are retained from their actual run; all 85 final cases pass freshly. Background focus cannot replace remembered focus or create later removal recovery. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#palette-native-focus-memory-ownership).

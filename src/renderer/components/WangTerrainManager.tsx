@@ -72,7 +72,7 @@ export function WangTerrainSetList({ sets, activeSetId, onSelect }: WangTerrainS
       if (!isCurrent() || event.currentTarget !== listRef.current || !event.currentTarget.isConnected) return;
       const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button[data-wang-set-id]"));
       const source = buttons.find(button => button === (event.target as EventTarget));
-      if (source && ownsSource(source, buttons.indexOf(source)) && source.ownerDocument === event.currentTarget.ownerDocument && source.ownerDocument.activeElement === source) focusedRow.current = source;
+      if (source && ownsSource(source, buttons.indexOf(source)) && source.ownerDocument === event.currentTarget.ownerDocument && source.ownerDocument.hasFocus() && source.ownerDocument.activeElement === source) focusedRow.current = source;
     }} onBlur={event => {
       if (isCurrent() && event.currentTarget === listRef.current && event.currentTarget.isConnected && !event.currentTarget.contains(event.relatedTarget)) search.current = { query: "", at: 0 };
       if (isCurrent() && event.currentTarget === listRef.current && focusedRow.current === (event.target as EventTarget) && event.target.isConnected) focusedRow.current = null;
