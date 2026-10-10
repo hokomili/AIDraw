@@ -87,7 +87,7 @@ function VariantCandidateStrip({ document, tileset, selectedTileId, group, visib
       {visible.map(tile => <TileVariantSwatch key={tile.id} document={document} tileset={tileset} tile={tile} selected={tile.id === selectedTileId}
         tabIndex={tile.id === entryTile ? 0 : -1}
         buttonRef={source => { if (source) buttons.current.set(tile.id, { source, lease: refLease }); else if (buttons.current.get(tile.id)?.lease === refLease) buttons.current.delete(tile.id); }}
-        onFocus={event => { if (ownsSource(event.currentTarget, tile.id)) setFocusedTile({ scope, id: tile.id }); }}
+        onFocus={event => { if (ownsSource(event.currentTarget, tile.id) && event.currentTarget.ownerDocument.hasFocus() && event.currentTarget.ownerDocument.activeElement === event.currentTarget) setFocusedTile({ scope, id: tile.id }); }}
         onBlur={event => {
           if (!ownsSource(event.currentTarget, tile.id)) return;
           const next = event.relatedTarget;

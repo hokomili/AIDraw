@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Weighted variant native focus ownership passes 30 fresh cases on each source subject, with 15 changed observations and 15 controls. Late focus preserves the existing Tab entry; current focus and recovery keep exact sparse IDs and selected-ID props. UX-01 remains Working and UX-08 Partial; MAP-10 remains Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#weighted-variant-native-focus-ownership).
+
 Weighted variant activation cancellation passes 33 fresh cases on each source subject, with eight changed deliveries and 25 controls. Canceled events preserve local selection and avoid source access; current sparse-ID selections and callback adoption remain exact. UX-01 remains Working and UX-08 Partial; MAP-10 remains Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#weighted-variant-activation-cancellation).
 
 Weighted variant keyboard focus ownership passes 80 fresh cases on each source subject, with 18 changed observations and 62 controls. Lost-focus keys preserve browsing focus and input; current sparse IDs, canonical selected-ID props and recovery retain their behavior. UX-01 remains Working and UX-08 Partial; MAP-10 remains Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#weighted-variant-keyboard-focus-ownership).

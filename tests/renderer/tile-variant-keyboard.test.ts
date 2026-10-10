@@ -42,7 +42,7 @@ function fixture(selectedTileId = 10, count = 5) {
   const event = (source: any, key = '', overrides: Record<string, unknown> = {}) => ({ currentTarget: source, target: source, relatedTarget: null, key, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, defaultPrevented: false, nativeEvent: { isComposing: false }, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides });
   const key = (button: ReturnType<typeof render>['buttons'][number], value: string, overrides: Record<string, unknown> = {}) => { dom.activeElement = button.source; const delivery = event(button.source, value, overrides); button.props.onKeyDown?.(delivery); return delivery; };
   const click = (button: ReturnType<typeof render>['buttons'][number], source = button.source) => button.props.onClick?.(event(source));
-  const focus = (button: ReturnType<typeof render>['buttons'][number]) => button.props.onFocus?.(event(button.source));
+  const focus = (button: ReturnType<typeof render>['buttons'][number]) => { dom.activeElement = button.source; return button.props.onFocus?.(event(button.source)); };
   const blur = (button: ReturnType<typeof render>['buttons'][number], relatedTarget: any = null) => button.props.onBlur?.(event(button.source, '', { relatedTarget }));
   const unmount = () => hooks.cleanups.forEach(cleanup => cleanup());
   const replace = (id: number) => { const source = { id, isConnected: true, ownerDocument: dom, focus: vi.fn(), scrollIntoView: vi.fn() }; sources.set(id, source); return source; };

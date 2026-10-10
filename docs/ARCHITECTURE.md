@@ -1,5 +1,7 @@
 # Architecture
 
+Weighted candidate native focus now requires the unchanged registered-source predicate plus an active source in its own focused document before writing local roving state. The rest of the component, including keyboard ownership, canceled activation and blur recovery, remains exact. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#weighted-variant-native-focus-ownership).
+
 Weighted candidate activation now declines an earlier-canceled click before event-source access or the unchanged registered-source predicate. Ordinary exact-ID/current-callback selection and every other component byte retain their behavior. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#weighted-variant-activation-cancellation).
 
 Weighted candidate keyboard browsing now requires its registered source button to remain active in its own focused document before geometry or local roving-state changes. Existing source/cancellation/modifier checks precede the guard; current sparse-ID ordering, ref leases, explicit selection and focus recovery retain their exact component bytes. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#weighted-variant-keyboard-focus-ownership).
