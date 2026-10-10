@@ -52,6 +52,7 @@ export function WangTerrainSetList({ sets, activeSetId, onSelect }: WangTerrainS
     target?.scrollIntoView({ block: "nearest", inline: "nearest" });
   });
   const navigate = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (!isCurrent()) return;
     const source = event.currentTarget, list = listRef.current, dom = source.ownerDocument;
     if (!ownsSource(source, index) || event.target !== source || !dom.hasFocus() || dom.activeElement !== source
       || !list || list.ownerDocument !== dom || list.closest('[hidden]') || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -88,7 +89,7 @@ export function WangTerrainSetList({ sets, activeSetId, onSelect }: WangTerrainS
             key={set.id}
             aria-label={`Select Wang terrain set ${set.name}, ID ${set.id}, ${typeLabel} mode`}
             aria-pressed={selected}
-            onClick={(event) => { if (event?.defaultPrevented) return; if (event && !ownsSource(event.currentTarget, index)) return; return onSelect(set.id); }}
+            onClick={(event) => { if (!isCurrent()) return; if (event?.defaultPrevented) return; if (event && !ownsSource(event.currentTarget, index)) return; return onSelect(set.id); }}
             data-wang-set-id={set.id}
             onKeyDown={(event) => navigate(event, index)}
           >
