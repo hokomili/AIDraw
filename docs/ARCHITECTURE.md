@@ -1,5 +1,7 @@
 # Architecture
 
+Palette keyboard navigation now requires its registered source swatch to remain active in its own focused document before row geometry or exact index/RGBA selection. Existing cancellation/modifier/source checks precede that guard; current palette/range/callback refresh and other component behavior remain byte exact. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#palette-keyboard-focus-ownership).
+
 The project asset chooser now requires its keyboard source to remain active in its own focused document before scanning names or changing cached search and roving focus. Existing source/cancellation/command checks precede that guard; blur clearing, current typeahead and activation keep their exact contracts. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#project-asset-chooser-keyboard-focus-ownership).
 
 The exact-ID tileset chooser now requires its keyboard source button to remain the active element in its own focused document before measuring rows or navigating. Existing source/cancellation/modifier checks precede that guard; the rest of the component remains byte exact. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tileset-chooser-keyboard-focus-ownership).

@@ -224,6 +224,7 @@ export function PaletteControls({
     if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const buttons = paletteSourceButtons(event.currentTarget, index, palette[index]?.id);
     if (!buttons) return;
+    if (!event.currentTarget.ownerDocument.hasFocus() || event.currentTarget.ownerDocument.activeElement !== event.currentTarget) return;
     const current = navigation.current;
     const nextRow = buttons.findIndex((button) => button.offsetTop !== buttons[0].offsetTop);
     const columns = nextRow > 0 ? nextRow : buttons.length;

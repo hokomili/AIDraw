@@ -14,6 +14,7 @@ function elements(node: ReactNode): ReactElement<Record<string, any>>[] {
   const result: ReactElement<Record<string, any>>[] = []; Children.forEach(node, (child) => { if (isValidElement<Record<string, any>>(child)) { result.push(child); result.push(...elements(child.props.children)); } }); return result;
 }
 function fixture(columns = 8, count = 16, selectedIndex = 2) {
+  const dom = { activeElement: undefined as unknown, hasFocus: () => true };
   const onSelect = vi.fn(); const noop = () => undefined;
   const props: PaletteControlsProps = { palette: Array.from({ length: count }, (_, index) => ({ id: `entry-${index}`, name: `Color ${index}`, color: index === 0 ? '#00000000' : '#123456' })), selectedIndex, importMode: 'replace-slots', replacementIndex: 0, selectedUsage: 0, hasCustomOverride: false, onImportModeChange: noop, onImport: noop, onExportJson: noop, onExportGpl: noop, onSelect, onColorChange: noop, onPrevious: noop, onNext: noop, onMoveEarlier: noop, onMoveLater: noop, onAdd: noop, onDeleteUnused: noop, onReplacementChange: noop, onReplaceAndDelete: noop };
   let buttons: any[] = [];
@@ -25,7 +26,7 @@ function fixture(columns = 8, count = 16, selectedIndex = 2) {
     const swatches = elements(tree).filter(entry => entry.type === PaletteSwatch) as Array<ReactElement<Parameters<typeof PaletteSwatch>[0]>>;
     buttons = swatches.map((entry, index) => {
       let button = registered.get(entry.props.entry.id);
-      if (!button) { button = { isConnected: true, closest: () => grid, focus: vi.fn(), scrollIntoView: vi.fn() }; registered.set(entry.props.entry.id, button); }
+      if (!button) { button = { isConnected: true, ownerDocument: dom, closest: () => grid, focus: vi.fn(), scrollIntoView: vi.fn() }; registered.set(entry.props.entry.id, button); }
       Object.assign(button, { offsetTop: Math.floor(index / columns) * 40, dataset: { paletteIndex: String(index) }, props: (PaletteSwatch(entry.props) as ReactElement<Record<string, any>>).props }); return button;
     });
     const ref = elements(tree).find(entry => entry.props.className === 'palette-grid')!.props.ref; ref.current = grid;
@@ -33,6 +34,7 @@ function fixture(columns = 8, count = 16, selectedIndex = 2) {
   };
   render();
   const savedKey = (handler: (event: any) => void, source: any, key: string, overrides: Record<string, unknown> = {}) => {
+    dom.activeElement = source;
     const event = { key, defaultPrevented: false, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, nativeEvent: { isComposing: false }, currentTarget: source, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...overrides };
     handler(event); return event;
   };

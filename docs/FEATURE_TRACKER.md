@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Palette keyboard focus ownership passes 57 fresh cases on each source subject, with 18 changed observations and 39 controls. Lost-focus keys preserve selection, focus and input; current exact indices/RGBA and surviving-source refreshes retain their behavior. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#palette-keyboard-focus-ownership).
+
 Project asset chooser keyboard focus ownership passes 77 fresh cases on each source subject, with 27 changed observations and 50 controls. Non-owning keys preserve browsing and the current name prefix; focused navigation/typeahead remain exact. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#project-asset-chooser-keyboard-focus-ownership).
 
 Tileset chooser keyboard focus ownership passes 75 fresh cases on each source subject, with 36 changed observations and 39 controls. Lost-focus deliveries preserve selection, focus and event ownership; current atlas/sparse navigation remains exact. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tileset-chooser-keyboard-focus-ownership).
