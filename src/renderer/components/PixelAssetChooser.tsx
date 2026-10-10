@@ -53,6 +53,7 @@ export function PixelAssetChooser({ assets, activeAssetId, onSelect }: {
   return <div ref={listRef} className="pixel-asset-list" role="group" aria-label="Project assets"
     aria-description="Use Up and Down, Home and End, or type an asset name to move focus. Enter or Space opens the focused asset."
     onBlur={(event) => {
+      if (currentSource.current.assets !== assets || currentSource.current.activeAssetId !== activeAssetId || currentSource.current.onSelect !== onSelect) return;
       if (!event.currentTarget.contains(event.relatedTarget)) search.current = { query: '', at: 0 };
       if (focusedButton.current === (event.target as HTMLElement) && event.target.isConnected) focusedButton.current = null;
     }}>
