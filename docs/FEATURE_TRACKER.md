@@ -1,5 +1,7 @@
 # AIDraw feature tracker
 
+Project asset native focus ownership qualifies 45 source cases: eight changed observations and 37 controls. The parent combines 36 retained passes plus nine fresh omitted controls; all 45 final cases run freshly. Background focus preserves Tab entry and cannot create later removal recovery. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#project-asset-native-focus-ownership).
+
 Weighted variant native focus ownership passes 30 fresh cases on each source subject, with 15 changed observations and 15 controls. Late focus preserves the existing Tab entry; current focus and recovery keep exact sparse IDs and selected-ID props. UX-01 remains Working and UX-08 Partial; MAP-10 remains Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#weighted-variant-native-focus-ownership).
 
 Weighted variant activation cancellation passes 33 fresh cases on each source subject, with eight changed deliveries and 25 controls. Canceled events preserve local selection and avoid source access; current sparse-ID selections and callback adoption remain exact. UX-01 remains Working and UX-08 Partial; MAP-10 remains Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#weighted-variant-activation-cancellation).
