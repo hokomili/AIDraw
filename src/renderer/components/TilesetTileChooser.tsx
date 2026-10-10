@@ -41,6 +41,7 @@ export function TilesetTileChooser({
     if (tileIds.length ? ownsSource(source as HTMLButtonElement, index) : emptyRef.current === source) focusedTileRef.current = source;
   };
   const onBlur = (event: FocusEvent<HTMLElement>) => {
+    if (!isCurrent()) return;
     if (focusedTileRef.current === event.target && event.target.isConnected) focusedTileRef.current = null;
   };
   const sourceLabel = sourceKind === "image-collection" ? "image-collection" : "atlas";
