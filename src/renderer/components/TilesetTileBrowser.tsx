@@ -49,7 +49,11 @@ export function TilesetTileBrowser({ sourceKey, sourceKind, tileCount, collectio
     choose(tileId);
   };
   const page = (index: number, event?: { defaultPrevented: boolean }) => { if (!event?.defaultPrevented && index >= 0 && index < count) choose(ids ? ids[index] : index); };
-  const retainPages = () => { if (owner.current.mounted && owner.current.sourceKey === sourceKey) setPagesUsed(true); };
+  const retainPages = (event?: { defaultPrevented: boolean; currentTarget: HTMLButtonElement }) => {
+    if (!owner.current.mounted || owner.current.sourceKey !== sourceKey) return;
+    if (event && (event.defaultPrevented || !event.currentTarget.isConnected || !event.currentTarget.ownerDocument.hasFocus() || event.currentTarget.ownerDocument.activeElement !== event.currentTarget)) return;
+    setPagesUsed(true);
+  };
   return <div className="tileset-tile-browser">
     {count > 0 && <>
       <div className="tileset-tile-navigation">
