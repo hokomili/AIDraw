@@ -37,7 +37,8 @@ export function TilesetTileBrowser({ sourceKey, sourceKind, tileCount, collectio
     reset();
     if (tileId !== selectedTileId || explicitButton) onSelect(tileId);
   };
-  const apply = () => {
+  const apply = (event?: { defaultPrevented: boolean }) => {
+    if (event?.defaultPrevented) return;
     const submitted = draftRef.current;
     if (!owner.current.mounted || owner.current.sourceKey !== sourceKey || !submitted) return;
     if (submitted.sourceKey !== owner.current.sourceKey) { setError('The tileset selection changed. Reset the tile ID before choosing.'); return; }
