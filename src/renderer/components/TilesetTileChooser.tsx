@@ -35,6 +35,7 @@ export function TilesetTileChooser({
     target.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [tileIds, selectedTileId]);
   const onFocus = (event: FocusEvent<HTMLElement>) => {
+    if (!isCurrent()) return;
     const source = event.target;
     if (!source?.isConnected || !source.ownerDocument.hasFocus() || document.activeElement !== source || !isCurrent()) return;
     const index = Array.from(gridRef.current?.querySelectorAll<HTMLButtonElement>('button[data-tile-id]') ?? []).indexOf(source as HTMLButtonElement);
