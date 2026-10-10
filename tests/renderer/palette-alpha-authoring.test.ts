@@ -68,7 +68,7 @@ function fieldFixture(commit: FieldCommit<number> = vi.fn(() => false)) {
     hooks.values = child; hooks.cursor = 0;
     const tree = (field!.type as (props: any) => ReactElement<any>)(field!.props), children = descendants(tree);
     const input = children.find(element => element.type === 'input')!;
-    node ??= { isConnected: true, value: '' }; input.props.ref.current = node;
+    node ??= { isConnected: true, value: '', ownerDocument: dom }; input.props.ref.current = node;
     [...hooks.effects.splice(0), ...effects].forEach(effect => effect());
     const source = node;
     return {
