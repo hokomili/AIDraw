@@ -2820,3 +2820,5 @@ Checkpoint 580 qualifies early variant focus admission in focused source checks:
 Checkpoint 581 qualifies current-source palette focus memory in focused source checks: 199 parent and 199 final passes, 48 new cases, 24 changed observations, 175 controls and no skips. UX-01 remains Working, UX-08 Partial and MAP-10 Working. See [Palette focus projection ownership](AUTONOMOUS_DEVELOPMENT_2026-10.md#palette-focus-projection-ownership) for evidence and limits.
 
 Checkpoint 582 qualifies early Wang-set current input admission in focused source checks: 265 parent and 265 final passes, 84 new cases, 36 changed observations, 229 controls and no skips. UX-01 remains Working, UX-08 Partial and MAP-10 Working. See [Wang set current input admission](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-set-current-input-admission).
+
+Checkpoint 583 qualifies early Wang color input admission in focused source checks: 492 parent and 492 final passes, 100 new cases, 40 changed observations, 452 controls and no skips. UX-01 remains Working, UX-08 Partial and MAP-10 Working. See [Wang color current input admission](AUTONOMOUS_DEVELOPMENT_2026-10.md#wang-color-current-input-admission).
