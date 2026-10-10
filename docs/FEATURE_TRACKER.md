@@ -2787,3 +2787,5 @@ September 28 resumed development preserves this product order. First complete [l
 ## Maintenance rule
 
 Every feature change should update this file in the same change set. Record the automated acceptance that justifies **Verified**; if a regression invalidates an exit criterion, move the item back immediately. Design documents may remain aspirational, but this tracker must remain literal.
+
+Tileset exact-ID change cancellation qualifies 169 fresh cases on each source subject: 16 changed observations and 153 controls, with no skips. Canceled delivery preserves clean, valid, invalid and expired drafts and avoids native value getter access; uncanceled admission retains its semantics. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tileset-exact-id-change-cancellation).

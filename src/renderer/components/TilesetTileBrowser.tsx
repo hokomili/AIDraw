@@ -57,6 +57,7 @@ export function TilesetTileBrowser({ sourceKey, sourceKind, tileCount, collectio
         <label className="tile-collision-field"><span>Exact tile ID</span><input type="number" step={1} min={0} max={ids ? undefined : count - 1} aria-label="Tileset exact tile ID" value={draft?.value ?? String(selectedTileId)}
           ref={(node) => { if (node) { inputRefLease.current = inputLease; inputSource.current = node; } else if (inputRefLease.current === inputLease) { inputRefLease.current = undefined; inputSource.current = null; } }}
           onChange={(event) => {
+            if (event.defaultPrevented) return;
             if (!ownsInputSource(event.currentTarget)) return;
             if (!owner.current.mounted || owner.current.sourceKey !== sourceKey) return;
             setDraft({ sourceKey: draftRef.current?.sourceKey ?? sourceKey, value: event.currentTarget.value }); setError(undefined);
