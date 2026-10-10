@@ -1,5 +1,7 @@
 # Architecture
 
+Frame-strip focus memory now requires its existing recovery document to have foreground focus before remembering a currently registered source. Background delivery cannot replace surviving memory or seed later sibling focusing. Selected-ID and reveal meaning, keyboard guards, ref leases, pagination, jump/Add and empty retirement retain exact component bytes. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-background-focus-memory).
+
 Tag-strip keyboard delivery now requires the registered source to remain active in its own focused document before tag order, roving/query state, pending-focus or callbacks change. Existing page-key checks, ref leases, click/toggle and preview meaning, pagination, membership markup and focus recovery retain exact component bytes. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#animation-tag-keyboard-focus-ownership).
 
 Frame-strip keyboard delivery now requires the registered source to remain active in its own focused document before frame order, query, pending-focus or callback work. Existing page-key checks, current/ref leases, clicks, selection meaning, pagination, jump/Add and focus recovery retain exact component bytes. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-keyboard-focus-ownership).
