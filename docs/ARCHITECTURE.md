@@ -2758,3 +2758,7 @@ The checkpoint records 142 fresh parent and 142 fresh final cases, type/lint pas
 ### Collision canvas button admission
 
 The collision canvas evaluates its existing pending/action/mounted/source-key refusal before the pointer button getter. This preserves current button, selection, lock, capture, gesture and captured-commit contracts without adding ownership state. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-canvas-button-admission).
+
+### Collision canvas move admission
+
+An absent collision gesture returns before move-pointer ID and geometry reads. Current pointer matching, movement and captured commits retain their contracts without adding ownership state. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-canvas-move-admission).

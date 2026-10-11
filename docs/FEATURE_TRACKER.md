@@ -2926,3 +2926,7 @@ UX-01 remains Working and UX-08 Partial; native, client, package and release gat
 ### Collision canvas button admission
 
 Retired or busy collision canvas delivery now returns before the button read using the existing refusal guard. Qualification records 41 fresh parent and 41 fresh final cases: 18 new, 8 changed observations and 33 controls, plus types/lint passes and two whole byte-exact originals. UX-01 remains Working, UX-08 Partial. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-canvas-button-admission).
+
+### Collision canvas move admission
+
+Idle or retired collision gestures return before move-pointer reads using the existing absence condition. Qualification records 103 fresh parent and 103 fresh final cases: 28 new, 15 changed observations and 88 controls, plus types/lint passes and three whole byte-exact originals. UX-01 remains Working, UX-08 Partial. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-canvas-move-admission).

@@ -172,7 +172,7 @@ export function CollisionShapeEditor(props: CollisionShapeEditorProps) {
     catch { cancelAction(); return; }
     props.onSelect(movingIds); setGesture({ shapes, selectedIds: movingIds, primaryId: hit.id, mode: movingIds.length > 1 ? 'move' : mode, pointIndex, start: point, current: point, action });
   };
-  const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => { const current = gestureRef.current; if (current?.action.pointer?.id === event.pointerId) setGesture({ ...current, current: toPoint(event) }); };
+  const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => { const current = gestureRef.current; if (!current) return; if (current.action.pointer?.id === event.pointerId) setGesture({ ...current, current: toPoint(event) }); };
   const finishGesture = async (event: ReactPointerEvent<HTMLCanvasElement>, commit: boolean) => {
     const current = gestureRef.current;
     if (!current || current.action.pointer?.id !== event.pointerId) return;
