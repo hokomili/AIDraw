@@ -62,8 +62,9 @@ export function CollisionShapeManager({
     && shapeOwner.current.onSelect === onSelect && shapeOwner.current.onChange === onChange && shapeOwner.current.onInvalid === onInvalid
     && shapeOwner.current.onDelete === onDelete && shapeOwner.current.onDeleteSelected === onDeleteSelected;
   const browseShapes = (event: MouseEvent<HTMLButtonElement>) => { if (event?.defaultPrevented) return;
+    if (!shapesAreCurrent()) return;
     const source = event.currentTarget, list = shapeList.current, dom = source.ownerDocument;
-    if (!shapesAreCurrent() || !source.isConnected || source.disabled || source !== browseButton.current || !dom.hasFocus() || dom.activeElement !== source
+    if (!source.isConnected || source.disabled || source !== browseButton.current || !dom.hasFocus() || dom.activeElement !== source
       || !list?.isConnected || list.ownerDocument !== dom || list.closest('[hidden]') || shapes.length === 0) return;
     const cards = list.querySelectorAll<HTMLFieldSetElement>('.tile-collision-card'), target = cards[0];
     if (cards.length !== shapes.length || !target?.isConnected || target.disabled || target.ownerDocument !== dom || target.dataset.collisionShapeId !== shapes[0].id) return;
@@ -71,8 +72,9 @@ export function CollisionShapeManager({
     target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
   const navigateShape = (event: KeyboardEvent<HTMLFieldSetElement>, index: number) => {
+    if (!shapesAreCurrent()) return;
     const source = event.currentTarget, list = shapeList.current, dom = source.ownerDocument;
-    if (!shapesAreCurrent() || !source.isConnected || source.disabled || event.target !== source || !dom.hasFocus() || dom.activeElement !== source
+    if (!source.isConnected || source.disabled || event.target !== source || !dom.hasFocus() || dom.activeElement !== source
       || !list?.isConnected || list.ownerDocument !== dom || list.closest('[hidden]') || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
     const cards = list.querySelectorAll<HTMLFieldSetElement>('.tile-collision-card');
     if (index < 0 || index >= shapes.length || cards.length !== shapes.length || cards[index] !== source || source.dataset.collisionShapeId !== shapes[index].id) return;
