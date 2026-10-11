@@ -191,15 +191,17 @@ export function TileAnimationFrameManager({
   }, [animation, focusVersion, pageStart, pending]);
   const isCurrent = () => mounted.current && currentAnimation.current === animation;
   const browseFrames = (event: MouseEvent<HTMLButtonElement>) => {
+    if (!isCurrent()) return;
     const source = event.currentTarget, list = frameList.current, dom = source.ownerDocument;
-    if (!isCurrent() || event.defaultPrevented || !source.isConnected || source !== browseFramesButton.current || !dom.hasFocus() || dom.activeElement !== source || !list?.isConnected || list.ownerDocument !== dom || visibleFrames.length === 0) return;
+    if (event.defaultPrevented || !source.isConnected || source !== browseFramesButton.current || !dom.hasFocus() || dom.activeElement !== source || !list?.isConnected || list.ownerDocument !== dom || visibleFrames.length === 0) return;
     const target = list.querySelectorAll<HTMLElement>('.tile-animation-frame-card')[0];
     if (!target?.isConnected || target.ownerDocument !== dom || target.dataset.frameIndex !== String(pageStart)) return;
     target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
   const navigateFrame = (event: KeyboardEvent<HTMLElement>, pageIndex: number) => {
+    if (!isCurrent()) return;
     const source = event.currentTarget, list = frameList.current, dom = source.ownerDocument;
-    if (!isCurrent() || !source.isConnected || event.target !== source || !dom.hasFocus() || dom.activeElement !== source || !list?.isConnected || list.ownerDocument !== dom || source.dataset.frameIndex !== String(pageStart + pageIndex) || list.querySelectorAll<HTMLElement>('.tile-animation-frame-card')[pageIndex] !== source || event.defaultPrevented || event.nativeEvent.isComposing || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!source.isConnected || event.target !== source || !dom.hasFocus() || dom.activeElement !== source || !list?.isConnected || list.ownerDocument !== dom || source.dataset.frameIndex !== String(pageStart + pageIndex) || list.querySelectorAll<HTMLElement>('.tile-animation-frame-card')[pageIndex] !== source || event.defaultPrevented || event.nativeEvent.isComposing || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === 'PageUp' || event.key === 'PageDown') {
       const owner = pageNavigationOwner.current;
       if (!owner || owner.animation !== animation || owner.pending || !owner.canNavigate()) return;

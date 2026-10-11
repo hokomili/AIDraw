@@ -2774,3 +2774,7 @@ An absent or committing collision action returns before keyboard field reads. Cu
 ### Disclosure committed click admission
 
 Absent committed disclosure callback state returns before click currentTarget/defaultPrevented reads. Current source ownership, collapse focus and successive/latest committed intent retain their contracts without adding ownership state. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#disclosure-committed-click-admission).
+
+### Tile animation browse read admission
+
+Inactive frame-manager callbacks return before browse-click and card-key source/document reads using their existing mounted/animation identity condition. Focus-only navigation and page-keyboard policy retain their contracts without adding ownership state. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-animation-browse-read-admission).

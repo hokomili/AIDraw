@@ -2942,3 +2942,7 @@ Absent or committing collision actions return before keyboard fields using the e
 ### Disclosure committed click admission
 
 Before-commit or retired disclosure callbacks return before click fields using the existing committed-state absence condition. Qualification records 211 fresh parent and 211 fresh final cases: 150 new, 72 changed observations and 139 controls, plus types/lint passes and three whole byte-exact originals. UX-01 remains Working, UX-08 Partial. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#disclosure-committed-click-admission).
+
+### Tile animation browse read admission
+
+Retired frame-manager browse and card navigation callbacks return before event-source fields using their existing isCurrent condition. Qualification records 182 fresh parent and 182 fresh final cases: 38 new, 18 changed observations and 164 controls, plus types/lint passes and three whole byte-exact originals. UX-01 remains Working, UX-08 Partial. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-animation-browse-read-admission).
