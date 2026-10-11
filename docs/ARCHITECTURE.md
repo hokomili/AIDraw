@@ -2742,3 +2742,9 @@ The slice-review source change retains its 172 passing cases and existing owners
 TilesetSliceEditor keeps its current native field ownership check and moves its second currentTarget/value read into a synchronous string reader invoked only after the existing mounted/source-key/pending-ref setField admission. The guard still allows a callback retained across a draft refresh, and draft, acknowledgment and error updates retain their contracts. No new registry, render lease, epoch or ownership expansion is introduced.
 
 The source checkpoint records 264 fresh parent and 264 fresh final passes, type/lint passes, three whole byte-exact original fixtures and zero helper adaptations. Its direct controlled evidence and limits are recorded in [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#slice-field-current-value-admission).
+
+## Collision point current read admission
+
+CollisionPointEditor takes a synchronous deferred coordinate reader and invokes it after its existing mounted/disabled/external-pending/local-pending/source-key guard. Both axes keep exact string drafting and the original draft's captured commit, including callbacks retained across valid refreshes. The change adds no new registry, lease, epoch or ownership rule.
+
+The checkpoint records 146 fresh parent and 146 fresh final passes, type/lint passes and a whole byte-exact affected original fixture without helper adaptation. Its direct controlled evidence and limits are recorded in [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-point-current-read-admission).

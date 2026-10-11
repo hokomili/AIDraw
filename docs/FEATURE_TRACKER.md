@@ -2910,3 +2910,9 @@ Two setup invocations are preserved in 1,330 independent copies across two catal
 The four source slicing numeric fields stop before the value read when the existing editor lifetime, source-key or pending admission has retired. Current drafting and valid callbacks retained across draft refresh remain controls. Qualification records 264 fresh parent and 264 fresh final passes, including 92 new cases, 24 changed observations and 240 controls, plus fresh type/lint passes. Three affected originals remain whole-file byte exact without helper adaptation.
 
 UX-01 remains Working and UX-08 Partial; this source evidence does not close installed-client, package, native delivery or release gates. See [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#slice-field-current-value-admission).
+
+## Collision point current read admission
+
+Collision/map-object coordinate drafting now declines retired or busy source delivery before currentTarget/value reads under the existing admission guard. Current fractional drafting, getter faults, valid retained callbacks and the original draft commit remain controls. The checkpoint records 146 fresh parent and 146 fresh final cases: 100 new, 60 changed observations and 86 controls, plus fresh type/lint passes and a whole byte-exact original fixture.
+
+UX-01 remains Working and UX-08 Partial; native delivery, installed-client, package and release gates retain their status. See [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-point-current-read-admission).
