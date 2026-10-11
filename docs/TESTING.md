@@ -4915,3 +4915,13 @@ Membership is 664 sources. Actual qualification records 142 fresh parent and 142
 The 36 final control files, all current sources, three frozen originals and prototype seals precede full working/staged/committed byte proofs. Documentation is an exact EOF append with a 2 MiB per-file limit. Direct controlled results do not establish mounted React/native delivery, installed/vendor-client acceptance, package behavior or release readiness.
 
 See [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#custom-property-current-read-admission).
+
+### Collision canvas button admission
+
+The collision-button-read-admission fixture probes button delivery under the existing pending/action/mounted/source-key refusal. Counting and throwing button probes distinguish admission before event reads across unmount, external pending, source revision and active gesture. Quiet refusal, current buttons/read counts, getter faults and valid retained callbacks across palette or callback refresh remain controls alongside unchanged gesture lifecycle and multi-selection source cases.
+
+Membership is 665 sources. Actual qualification records 41 fresh parent and 41 fresh final cases: 18 new and 23 selected affected originals, 8 changed read-order observations and 33 controls, 34 unselected original cases. Both originals remain whole-file byte exact with zero helper adaptations: 96 matcher ASTs, 26 complete case calls and 8 it.each builder nodes. The new fixture contributes 31 matcher ASTs, 5 complete case calls and 4 it.each builder nodes. Types and targeted lint pass; all three final children disable compilation caching and report zero filesystem writes. One case-collection preparation failure; zero product qualification, finalizer preparation and document preparation failures.
+
+The 38 final control files, all current sources, two frozen originals and prototype seals precede full working/staged/committed byte proofs. Documentation is an exact EOF append with a 2 MiB per-file limit. Direct controlled results do not establish mounted React/native delivery, installed/vendor-client acceptance, package behavior or release readiness. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-canvas-button-admission).
+
+The initial collection failure and its 678-copy catalogue remain inherited with 19 finalized control members. The corrected new fixture changes one complete outer case-call title; all matcher and builder texts are retained. No earlier product cases are credited. The local result records one failed native collection and two V8 orchestration diagnostics separately.

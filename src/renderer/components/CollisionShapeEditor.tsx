@@ -152,7 +152,7 @@ export function CollisionShapeEditor(props: CollisionShapeEditorProps) {
 
   const toPoint = (event: ReactPointerEvent<HTMLCanvasElement>): MapPoint => { const bounds = event.currentTarget.getBoundingClientRect(); return { x: (event.clientX - bounds.left) * props.width / bounds.width, y: (event.clientY - bounds.top) * props.height / bounds.height }; };
   const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    if (event.button !== 0 || pending.current || actionRef.current || !owner.current.mounted || owner.current.sourceKey !== props.sourceKey) return;
+    if (pending.current || actionRef.current || !owner.current.mounted || owner.current.sourceKey !== props.sourceKey || event.button !== 0) return;
     event.currentTarget.focus({ preventScroll: true });
     const point = toPoint(event); const threshold = 7 / scale; const onlySelected = selectedIds.length === 1 ? props.shapes.find((shape) => shape.id === selectedIds[0]) : undefined;
     let hit: CollisionShape | undefined; let mode: CollisionGesture['mode'] = 'move'; let pointIndex: number | undefined;

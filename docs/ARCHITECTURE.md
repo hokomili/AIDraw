@@ -2754,3 +2754,7 @@ The checkpoint records 146 fresh parent and 146 fresh final passes, type/lint pa
 CustomPropertyEditor defers name/value/type event evaluation until its existing mounted/disabled/local-pending/external-pending unavailable guard admits delivery. Current drafting, type transitions and captured callback behavior stay unchanged; this adds no source-key admission, registry, epoch, lease or ownership rule.
 
 The checkpoint records 142 fresh parent and 142 fresh final cases, type/lint passes and three whole byte-exact original fixtures without helper adaptation. The direct controlled scope and its limits are in [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#custom-property-current-read-admission).
+
+### Collision canvas button admission
+
+The collision canvas evaluates its existing pending/action/mounted/source-key refusal before the pointer button getter. This preserves current button, selection, lock, capture, gesture and captured-commit contracts without adding ownership state. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-canvas-button-admission).

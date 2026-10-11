@@ -2922,3 +2922,7 @@ UX-01 remains Working and UX-08 Partial; native delivery, installed-client, pack
 Name, value and type drafting now decline retired or busy delivery before currentTarget/value reads under CustomPropertyEditor's existing unavailable guard. Current type choices, exact strings, getter faults, valid retained callbacks and confirmed property-edit controls retain their contracts. Qualification records 142 fresh parent and 142 fresh final cases: 69 new, 36 changed observations and 106 controls, plus types/lint passes and three whole byte-exact originals.
 
 UX-01 remains Working and UX-08 Partial; native, client, package and release gates keep their status. See [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#custom-property-current-read-admission).
+
+### Collision canvas button admission
+
+Retired or busy collision canvas delivery now returns before the button read using the existing refusal guard. Qualification records 41 fresh parent and 41 fresh final cases: 18 new, 8 changed observations and 33 controls, plus types/lint passes and two whole byte-exact originals. UX-01 remains Working, UX-08 Partial. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-canvas-button-admission).
