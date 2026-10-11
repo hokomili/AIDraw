@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { usePointerState } from '../canvas/use-pointer-state';
 import type { ImageObject } from '@aidraw/core';
 import { imageSourceBounds, setImageSourceCrop, type CropRectangle } from '../../common/image-crop';
@@ -20,8 +20,9 @@ export function ImageCropFields({ object, onApply }: { object: ImageObject; onAp
   const mounted = useRef(true);
   useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const reset = () => { if (!mounted.current || pendingRef.current || !editRef.current) return; setEdit(undefined); setError(undefined); };
-  const update = (field: CropField, value: string) => {
+  const update = (field: CropField, event: ChangeEvent<HTMLInputElement>) => {
     if (!mounted.current || pendingRef.current) return;
+    const value = event.target.value;
     setEdit((current) => ({ object: current?.object ?? object, commit: current?.commit ?? onApply, values: { ...(current?.values ?? cropDraft(object)), [field]: value } })); setError(undefined);
   };
   const apply = async (event: FormEvent) => {
@@ -59,7 +60,7 @@ export function ImageCropFields({ object, onApply }: { object: ImageObject; onAp
               min={0}
               value={draft[field]}
               readOnly={pending}
-              onChange={(event) => update(field, event.target.value)}
+              onChange={(event) => update(field, event)}
             />
           </label>
         ))}

@@ -2694,3 +2694,7 @@ ForegroundColorInput defers change-event target.value until its existing connect
 ## Onion value current read admission
 
 OnionSkinSettingsPanel invokes six field value readers after its existing active, connected, registered, exact-lease admission guard. Current-source numeric conversion and tint patches retain their behavior; currentTarget remains read at delivery. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#onion-value-current-read-admission).
+
+## Image crop value current read admission
+
+ImageCropFields checks its existing mounted lifetime and pending confirmation lane before reading a complete change event's target value. Raw fractional source-coordinate drafts and the initiating image geometry/callback remain bound until the existing Apply/Reset/confirmation flow settles. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#image-crop-value-current-read-admission).

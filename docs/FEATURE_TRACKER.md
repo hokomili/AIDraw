@@ -2862,3 +2862,7 @@ The fifth pre-body setup failure is the R5 finalizer preflight's rejection of tw
 ## Onion value current read admission
 
 258 fresh parent and 258 fresh final source cases qualify 60 changed value/conversion read-order observations and 198 controls. Current onion preferences and parent admission retain their exercised behavior. UX-01 remains Working and UX-08 Partial. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#onion-value-current-read-admission).
+
+## Image crop value current read admission
+
+86 fresh parent and 86 fresh final source cases bind16 changed target/value-read observations and 70 controls while retaining initiating numeric crop edits and pending-lane refusal. UX-01 remains Working and UX-08 Partial; native/package and release acceptance remain deferred. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#image-crop-value-current-read-admission).
