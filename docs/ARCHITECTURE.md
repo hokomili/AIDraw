@@ -2710,3 +2710,7 @@ SpriteFrameRangeTimingDialog admits the current active, non-pending and unsettle
 ## Frame properties current input admission
 
 SpriteFramePropertiesDialog admits the current active, non-pending and unsettled lane before retained input callbacks read event/source fields. Existing exact registration and field leases follow that admission. The rendering-props submission callback and initiated reply remain bound to their existing routes. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#frame-properties-current-input-admission).
+
+## Entry input current read admission
+
+EntryDialog checks its current active/non-pending lane before retained input callbacks read currentTarget or connection state. Existing registration/lease and guarded value reads follow that admission. Raw-value validation and failed/resolved reply availability retain their existing routes. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#entry-input-current-read-admission).

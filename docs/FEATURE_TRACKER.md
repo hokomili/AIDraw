@@ -2878,3 +2878,7 @@ The fifth pre-body setup failure is the R5 finalizer preflight's rejection of tw
 ## Frame properties current input admission
 
 95 fresh parent and 95 fresh final source cases cover 24 changed early-read observations and 71 controls across frame property inputs and current reply lanes. Existing raw name/duration drafts and confirmation routes remain controlled source evidence. UX-01 remains Working and UX-08 Partial. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#frame-properties-current-input-admission).
+
+## Entry input current read admission
+
+101 fresh parent and 101 fresh final source cases cover twelve changed early-source-read observations and 89 controls. Retired value reads and editable resolved entry replies retain their existing behavior. UX-01 remains Working and UX-08 Partial. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#entry-input-current-read-admission).

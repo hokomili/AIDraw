@@ -129,7 +129,7 @@ export function EntryDialog({
         <div className="entry-dialog-body">
           <label className="dialog-field">
             <span>{label}</span>
-            <input ref={(source) => { if (source) inputSourceRef.current = { source, lease: fieldLease }; else if (inputSourceRef.current?.lease === fieldLease) inputSourceRef.current = undefined; }} autoFocus type={type} min={min} max={max} maxLength={type === 'text' ? maxLength : undefined} value={value} readOnly={submitting} onChange={(event) => { if (!event.currentTarget.isConnected || inputSourceRef.current?.source !== event.currentTarget || inputSourceRef.current?.lease !== fieldLease) return; if (active.current && !pendingSubmit.current) { setValue(event.currentTarget.value); setSubmissionError(undefined); } }} aria-invalid={Boolean(validationError)} />
+            <input ref={(source) => { if (source) inputSourceRef.current = { source, lease: fieldLease }; else if (inputSourceRef.current?.lease === fieldLease) inputSourceRef.current = undefined; }} autoFocus type={type} min={min} max={max} maxLength={type === 'text' ? maxLength : undefined} value={value} readOnly={submitting} onChange={(event) => { if (!active.current || pendingSubmit.current) return; if (!event.currentTarget.isConnected || inputSourceRef.current?.source !== event.currentTarget || inputSourceRef.current?.lease !== fieldLease) return; if (active.current && !pendingSubmit.current) { setValue(event.currentTarget.value); setSubmissionError(undefined); } }} aria-invalid={Boolean(validationError)} />
           </label>
           {preview && <div className="entry-dialog-preview">{preview(value)}</div>}
           {error && <p className="entry-dialog-error" role="alert">{error}</p>}
