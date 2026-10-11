@@ -2962,3 +2962,9 @@ UX-01 remains Working and UX-08 Partial; native, client, package and release gat
 ### Final receipt metadata recovery
 
 A full read-only preflight metadata comparison was retained and corrected after the green R2 checks. Five historical native failures, 3,398 independent copies across five catalogues and 61 final controls are documented in [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#final-receipt-metadata-recovery). Current R2 product qualification remains successful; no source case is replayed and product/status boundaries are unchanged.
+
+## Tile animation preview read admission
+
+Retired or static preview controls decline cancellation getter reads under the existing mounted/frame-count eligibility. Eligible playback, explicit reduced-motion play, displayed-frame scheduling and restored controls retain behavior. Qualification records 68 fresh parent and 68 fresh final cases: 38 new, 18 changed observations and 50 controls, plus types/lint and three whole byte-exact originals.
+
+UX-01 remains Working and UX-08 Partial. [Source evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-animation-preview-read-admission).

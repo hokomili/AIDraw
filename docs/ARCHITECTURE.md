@@ -2794,3 +2794,9 @@ The checkpoint records 152 fresh parent and 152 fresh final cases, type/lint pas
 ### Final receipt metadata recovery
 
 A full read-only preflight metadata comparison was retained and corrected after the green R2 checks. Five historical native failures, 3,398 independent copies across five catalogues and 61 final controls are documented in [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#final-receipt-metadata-recovery). Current R2 product qualification remains successful; no source case is replayed and product/status boundaries are unchanged.
+
+## Tile animation preview read admission
+
+TileAnimationPreview's existing mounted and latest frame-count predicates now precede its optional cancellation getter. The unchanged predicates keep retired/static controls inert while eligible current playback retains cancellation, faults, restoration and timer behavior. One exact reorder has zero byte growth and adds no state.
+
+The checkpoint records 68 fresh parent and 68 fresh final cases, types/lint and three whole byte-exact original fixtures without helper adaptation. [Source evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-animation-preview-read-admission).
