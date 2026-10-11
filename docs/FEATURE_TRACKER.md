@@ -2952,3 +2952,13 @@ Retired frame-manager browse and card navigation callbacks return before event-s
 Frame drop delivery now checks the existing mounted and animation identity predicate before defaultPrevented. Current policy refusal, draft admission, drag cleanup, getter faults, restored animation identity and repeated current delivery retain their contracts. Qualification records 116 fresh parent and 116 fresh final cases: 20 new, 6 changed observations and 110 controls, plus types/lint passes and three whole byte-exact originals.
 
 UX-01 remains Working and UX-08 Partial; native, client, package and release gates keep their status. See [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-animation-drop-read-admission).
+
+## Tile animation blur read admission
+
+Add, move-up, move-down, delete and card blur cleanup now decline an absent focus request before currentTarget or connection reads. Present getter faults, matching pending blur cleanup and foreign/detached/nested refusal retain their behavior. Qualification records 152 fresh parent and 152 fresh final cases: 48 new, 24 changed observations and 128 controls, plus types/lint passes and three whole byte-exact originals.
+
+UX-01 remains Working and UX-08 Partial; native, client, package and release gates keep their status. See [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-animation-blur-read-admission).
+
+### Final receipt metadata recovery
+
+A full read-only preflight metadata comparison was retained and corrected after the green R2 checks. Five historical native failures, 3,398 independent copies across five catalogues and 61 final controls are documented in [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#final-receipt-metadata-recovery). Current R2 product qualification remains successful; no source case is replayed and product/status boundaries are unchanged.

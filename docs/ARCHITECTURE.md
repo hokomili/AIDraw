@@ -2784,3 +2784,13 @@ Inactive frame-manager callbacks return before browse-click and card-key source/
 TileAnimationFrameManager declines a drop under its existing mounted and animation identity predicate before defaultPrevented is read. Current pending, drop/draft admission and drag cleanup behavior retain their contracts. This is one condition reorder with zero component byte growth and no new ownership state.
 
 The checkpoint records 116 fresh parent and 116 fresh final cases, type/lint passes and three whole byte-exact original fixtures without helper adaptation. The direct controlled scope and its limits are in [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-animation-drop-read-admission).
+
+## Tile animation blur read admission
+
+TileAnimationFrameManager's five blur cleanup callbacks return for the existing absent deferred moveFocus request before reading event fields. Present requests retain their connected-source, matching-button and card page-navigation checks. Five exact additions grow the component by 160 bytes and add no ownership state.
+
+The checkpoint records 152 fresh parent and 152 fresh final cases, type/lint passes and three whole byte-exact original fixtures without helper adaptation. The direct controlled scope and its limits are in [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-animation-blur-read-admission).
+
+### Final receipt metadata recovery
+
+A full read-only preflight metadata comparison was retained and corrected after the green R2 checks. Five historical native failures, 3,398 independent copies across five catalogues and 61 final controls are documented in [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#final-receipt-metadata-recovery). Current R2 product qualification remains successful; no source case is replayed and product/status boundaries are unchanged.
