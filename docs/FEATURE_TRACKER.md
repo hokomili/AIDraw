@@ -2916,3 +2916,9 @@ UX-01 remains Working and UX-08 Partial; this source evidence does not close ins
 Collision/map-object coordinate drafting now declines retired or busy source delivery before currentTarget/value reads under the existing admission guard. Current fractional drafting, getter faults, valid retained callbacks and the original draft commit remain controls. The checkpoint records 146 fresh parent and 146 fresh final cases: 100 new, 60 changed observations and 86 controls, plus fresh type/lint passes and a whole byte-exact original fixture.
 
 UX-01 remains Working and UX-08 Partial; native delivery, installed-client, package and release gates retain their status. See [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-point-current-read-admission).
+
+## Custom property current read admission
+
+Name, value and type drafting now decline retired or busy delivery before currentTarget/value reads under CustomPropertyEditor's existing unavailable guard. Current type choices, exact strings, getter faults, valid retained callbacks and confirmed property-edit controls retain their contracts. Qualification records 142 fresh parent and 142 fresh final cases: 69 new, 36 changed observations and 106 controls, plus types/lint passes and three whole byte-exact originals.
+
+UX-01 remains Working and UX-08 Partial; native, client, package and release gates keep their status. See [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#custom-property-current-read-admission).

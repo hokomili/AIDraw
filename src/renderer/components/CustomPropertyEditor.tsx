@@ -133,12 +133,14 @@ export function CustomPropertyEditor({
     draftRef.current = { name: '', value: '', type: draftRef.current.type, version: draftRef.current.version + 1 };
     setEditing(undefined); setError(undefined); onNameDraftChange(''); onValueDraftChange('');
   };
-  const changeType = (type: CustomPropertyDraftType) => {
+  const changeType = (readType: () => CustomPropertyDraftType) => {
     if (unavailable()) return;
+    const type = readType();
     draftRef.current.type = type; draftRef.current.version++; setValueType(type); setError(undefined);
   };
-  const changeDraft = (field: 'name' | 'value', value: string) => {
+  const changeDraft = (field: 'name' | 'value', readValue: () => string) => {
     if (unavailable()) return;
+    const value = readValue();
     draftRef.current[field] = value; draftRef.current.version++; setError(undefined);
     if (field === 'name' && editing.current && editing.current.key !== value) setEditing(undefined);
     if (field === 'name') onNameDraftChange(value); else onValueDraftChange(value);
@@ -150,13 +152,13 @@ export function CustomPropertyEditor({
       <div className="custom-property-fields">
         <label className="custom-property-field">
           <span>Name</span>
-          <input ref={nameInput} aria-label={`${scopeLabel} property name`} placeholder="Property name" value={nameDraft} disabled={disabled} readOnly={busy} aria-busy={busy} onChange={(event) => changeDraft('name', event.currentTarget.value)} />
+          <input ref={nameInput} aria-label={`${scopeLabel} property name`} placeholder="Property name" value={nameDraft} disabled={disabled} readOnly={busy} aria-busy={busy} onChange={(event) => changeDraft('name', () => event.currentTarget.value)} />
         </label>
         <label className="custom-property-field">
           <span>Value</span>
-          <input aria-label={`${scopeLabel} property value`} placeholder="Property value" value={valueDraft} disabled={disabled} readOnly={busy} aria-busy={busy} onChange={(event) => changeDraft('value', event.currentTarget.value)} />
+          <input aria-label={`${scopeLabel} property value`} placeholder="Property value" value={valueDraft} disabled={disabled} readOnly={busy} aria-busy={busy} onChange={(event) => changeDraft('value', () => event.currentTarget.value)} />
         </label>
-        <label className="custom-property-field custom-property-type-choice"><span>Value type</span><select aria-label={`${scopeLabel} property value type`} value={valueType} disabled={disabled} aria-disabled={disabled || busy} aria-busy={busy} onPointerDown={(event) => { if (unavailable()) event.preventDefault(); }} onKeyDown={(event) => { if (unavailable() && event.key !== 'Tab') event.preventDefault(); }} onChange={(event) => changeType(event.currentTarget.value as CustomPropertyDraftType)}><option value="auto">Automatic</option><option value="string">String</option><option value="number">Number</option><option value="boolean">Boolean</option></select></label>
+        <label className="custom-property-field custom-property-type-choice"><span>Value type</span><select aria-label={`${scopeLabel} property value type`} value={valueType} disabled={disabled} aria-disabled={disabled || busy} aria-busy={busy} onPointerDown={(event) => { if (unavailable()) event.preventDefault(); }} onKeyDown={(event) => { if (unavailable() && event.key !== 'Tab') event.preventDefault(); }} onChange={(event) => changeType(() => event.currentTarget.value as CustomPropertyDraftType)}><option value="auto">Automatic</option><option value="string">String</option><option value="number">Number</option><option value="boolean">Boolean</option></select></label>
         <button type="button" className="custom-property-set" disabled={disabled} aria-disabled={disabled || busy || draftUnavailable} data-draft-unavailable={draftUnavailable} aria-label={`${overwriting ? 'Overwrite' : 'Add'} ${scope} property${submittedKey ? ` ${submittedKey}` : ''}`} onClick={setProperty}><Plus aria-hidden="true" /><span>{pending ? 'Applying…' : overwriting ? 'Overwrite property' : 'Add property'}</span></button>
         <button type="button" className="custom-property-reset" disabled={disabled} aria-disabled={disabled || busy || (!editing.current && !nameDraft && !valueDraft)} onClick={resetDraft}>Reset property draft</button>
       </div>

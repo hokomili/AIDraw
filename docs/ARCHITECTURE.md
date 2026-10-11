@@ -2748,3 +2748,9 @@ The source checkpoint records 264 fresh parent and 264 fresh final passes, type/
 CollisionPointEditor takes a synchronous deferred coordinate reader and invokes it after its existing mounted/disabled/external-pending/local-pending/source-key guard. Both axes keep exact string drafting and the original draft's captured commit, including callbacks retained across valid refreshes. The change adds no new registry, lease, epoch or ownership rule.
 
 The checkpoint records 146 fresh parent and 146 fresh final passes, type/lint passes and a whole byte-exact affected original fixture without helper adaptation. Its direct controlled evidence and limits are recorded in [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-point-current-read-admission).
+
+## Custom property current read admission
+
+CustomPropertyEditor defers name/value/type event evaluation until its existing mounted/disabled/local-pending/external-pending unavailable guard admits delivery. Current drafting, type transitions and captured callback behavior stay unchanged; this adds no source-key admission, registry, epoch, lease or ownership rule.
+
+The checkpoint records 142 fresh parent and 142 fresh final cases, type/lint passes and three whole byte-exact original fixtures without helper adaptation. The direct controlled scope and its limits are in [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#custom-property-current-read-admission).
