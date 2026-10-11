@@ -2840,3 +2840,17 @@ Palette alpha current lifecycle admission has 258 fresh passes per source subjec
 255 fresh parent and 255 fresh final source cases qualify 24 changed read-order observations and 231 controls. Current transform navigation and Close retain exact sources, state, flags and capability admission. UX-01 remains Working and UX-08 Partial; native/package and release acceptance remain deferred. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-transform-current-input-admission).
 
 Checkpoint 590 records one actual readonly receipt preflight failure and 686 independently verified copies before a receipt-path correction. Its passed source qualification is reused without replay; product status remains unchanged. [Receipt recovery](AUTONOMOUS_DEVELOPMENT_2026-10.md#checkpoint-590-receipt-preflight-recovery).
+
+## Tile seed current input admission
+
+111 fresh cases per source subject bind18 changed input-read observations and 93 controls, preserving initiating seed edits and blocked confirmation/publication lanes. UX-01 remains Working and UX-08 Partial; native/package and release acceptance remain deferred. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-seed-current-input-admission).
+
+One controller writer failure and 660 independent preservation copies retain their provenance before the first product body; source acceptance remains bounded to the listed controls.
+
+A separate finalizer preflight failure retains 677 independently verified copies before its versioned-log correction. Two failed native subjects and two catalogs/1337 copies remain distinct; the final prototype checks 50 controls without qualification replay.
+
+The intermediate R4 controller also retains the third pre-body checker failure: three actual failed subjects, three catalogs/2023 independent copies, with 59 distinct controls and no product qualification replay.
+
+The fourth pre-body setup failure is the R4 builder-programme creator's duplicated body assignment. All 698 new independent copies are verified before correction; the unexecuted R5 preservation programme and prospective control-list correction remain retained separately. The attempted R5 prototype declares 71 control entries and carries all four catalogs/2721 copies: one controller preparation failure / 660 copies and three finalizer preparation failures / 2061 copies, with zero product qualification replay. The existing whole fixtures and source contracts remain unchanged.
+
+The fifth pre-body setup failure is the R5 finalizer preflight's rejection of two duplicated historical control entries. All 707 new copies and live originals are verified before correction. The final R6 prototype checks its exact 80-entry distinct control array before native preflight, retaining all five catalogs/3428 copies: one controller preparation failure / 660 copies and four finalizer preparation failures / 2768 copies. No product qualification result is replayed or historical failure reclassified.

@@ -2672,3 +2672,17 @@ PaletteAlphaInput retires its explicit active owner on layout cleanup and checks
 TileTransformPicker checks its existing active lifetime and committed document/active-asset/tileset/tile owner before grid focus, blur, key and Close read currentTarget. Later connected registration and current capability filtering retain their behavior; same-owner repaint and capability refresh continue to browse allowed choices. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-transform-current-input-admission).
 
 Checkpoint 590 additionally retains one failed receipt preflight and its 686 independent preservation copies; the R2 controller reads the completed source log at its actual path. The source guard and four original fixtures remain unchanged by this recovery. [Receipt recovery](AUTONOMOUS_DEVELOPMENT_2026-10.md#checkpoint-590-receipt-preflight-recovery).
+
+## Tile seed current input admission
+
+TileVariantSeedControl checks the existing active lifetime and busy lane before change, blur and key handlers read the event's source. Exact registered input ownership and the initiating confirmed draft remain in force; pending and confirmed-before-publication states stay blocked without retargeting the edit after source revision refresh. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-seed-current-input-admission).
+
+This checkpoint also binds one pre-body controller writer failure and its 660 verified independent copies before the R2 prototype correction. The existing source/configuration semantics remain the same.
+
+A separate finalizer preflight failure retains 677 independently verified copies before its versioned-log correction. Two failed native subjects and two catalogs/1337 copies remain distinct; the final prototype checks 50 controls without qualification replay.
+
+The intermediate R4 controller also retains the third pre-body checker failure: three actual failed subjects, three catalogs/2023 independent copies, with 59 distinct controls and no product qualification replay.
+
+The fourth pre-body setup failure is the R4 builder-programme creator's duplicated body assignment. All 698 new independent copies are verified before correction; the unexecuted R5 preservation programme and prospective control-list correction remain retained separately. The attempted R5 prototype declares 71 control entries and carries all four catalogs/2721 copies: one controller preparation failure / 660 copies and three finalizer preparation failures / 2061 copies, with zero product qualification replay. The existing whole fixtures and source contracts remain unchanged.
+
+The fifth pre-body setup failure is the R5 finalizer preflight's rejection of two duplicated historical control entries. All 707 new copies and live originals are verified before correction. The final R6 prototype checks its exact 80-entry distinct control array before native preflight, retaining all five catalogs/3428 copies: one controller preparation failure / 660 copies and four finalizer preparation failures / 2768 copies. No product qualification result is replayed or historical failure reclassified.
