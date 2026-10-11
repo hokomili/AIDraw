@@ -2978,3 +2978,7 @@ UX-01 remains Working and UX-08 Partial. [Source evidence and limits](AUTONOMOUS
 ### Tile animation preview post-cancellation admission
 
 UX-01 remains Working, UX-08 Partial. The preview now rechecks existing eligibility after a cancellation getter can retire it. The early retired/static admission and current cancellation/fault behavior remain. Qualification records 81 fresh parent and 81 fresh final cases: 18 new, 6 changed observations and 75 controls, plus types/lint and three whole byte-exact original fixtures. Native pre-RC acceptance remains deferred. See [the checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-animation-preview-post-cancellation-admission).
+
+### Sprite frame Add read admission
+
+UX-01 remains Working, UX-08 Partial. Already-retired or edit-pending frame Add callbacks now decline cancellation reads; the original post-getter current check and existing Add contracts remain. Qualification records 202 fresh parent and 202 fresh final cases: 33 new, 12 changed observations and 190 controls, plus types/lint and three whole byte-exact original fixtures. Native pre-RC acceptance remains deferred. See [the checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-add-read-admission).
