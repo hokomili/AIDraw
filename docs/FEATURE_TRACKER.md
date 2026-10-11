@@ -2870,3 +2870,7 @@ The fifth pre-body setup failure is the R5 finalizer preflight's rejection of tw
 ## Symmetry axis current value admission
 
 145 fresh parent and 145 fresh final source cases bind12 changed axis-value-read observations and 133 controls, retaining deliberate numeric axis drafts and current source admission. UX-01 remains Working and UX-08 Partial; native/package and release acceptance remain deferred. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#symmetry-axis-current-value-admission).
+
+## Frame timing current input admission
+
+114 fresh parent and 114 fresh final source cases cover 36 changed early-read observations and 78 controls across timing inputs and current reply lanes. Existing raw range/timing drafts and confirmation routes remain controlled source evidence. UX-01 remains Working and UX-08 Partial. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#frame-timing-current-input-admission).

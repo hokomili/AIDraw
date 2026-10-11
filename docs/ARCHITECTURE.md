@@ -2702,3 +2702,7 @@ ImageCropFields checks its existing mounted lifetime and pending confirmation la
 ## Symmetry axis current value admission
 
 SpriteSymmetrySettingsPanel reads each axis value after its existing active lifetime and connected registered field/lease guard admits the source. Current raw half-pixel drafts retain initiating geometry/callback and existing confirmation behavior; currentTarget remains read at delivery. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#symmetry-axis-current-value-admission).
+
+## Frame timing current input admission
+
+SpriteFrameRangeTimingDialog admits the current active, non-pending and unsettled lane before retained input callbacks read event/source fields. Existing exact registration and field leases follow that admission. The rendering-props submission callback and initiated reply remain bound to their existing routes. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#frame-timing-current-input-admission).
