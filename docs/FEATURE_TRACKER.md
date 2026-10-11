@@ -2930,3 +2930,7 @@ Retired or busy collision canvas delivery now returns before the button read usi
 ### Collision canvas move admission
 
 Idle or retired collision gestures return before move-pointer reads using the existing absence condition. Qualification records 103 fresh parent and 103 fresh final cases: 28 new, 15 changed observations and 88 controls, plus types/lint passes and three whole byte-exact originals. UX-01 remains Working, UX-08 Partial. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-canvas-move-admission).
+
+### Collision canvas lost-capture admission
+
+Idle or retired collision gestures return before lost-capture pointer reads using the existing absence condition. Qualification records 131 fresh parent and 131 fresh final cases: 28 new, 15 changed observations and 116 controls, plus types/lint passes and four whole byte-exact originals. UX-01 remains Working, UX-08 Partial. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-canvas-lost-capture-admission).

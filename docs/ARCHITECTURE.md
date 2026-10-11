@@ -2762,3 +2762,7 @@ The collision canvas evaluates its existing pending/action/mounted/source-key re
 ### Collision canvas move admission
 
 An absent collision gesture returns before move-pointer ID and geometry reads. Current pointer matching, movement and captured commits retain their contracts without adding ownership state. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-canvas-move-admission).
+
+### Collision canvas lost-capture admission
+
+An absent collision gesture returns before lost-capture pointer ID reads. Current pointer matching, cancellation and captured lease release retain their contracts without adding ownership state. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-canvas-lost-capture-admission).
