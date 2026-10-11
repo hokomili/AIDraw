@@ -2698,3 +2698,7 @@ OnionSkinSettingsPanel invokes six field value readers after its existing active
 ## Image crop value current read admission
 
 ImageCropFields checks its existing mounted lifetime and pending confirmation lane before reading a complete change event's target value. Raw fractional source-coordinate drafts and the initiating image geometry/callback remain bound until the existing Apply/Reset/confirmation flow settles. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#image-crop-value-current-read-admission).
+
+## Symmetry axis current value admission
+
+SpriteSymmetrySettingsPanel reads each axis value after its existing active lifetime and connected registered field/lease guard admits the source. Current raw half-pixel drafts retain initiating geometry/callback and existing confirmation behavior; currentTarget remains read at delivery. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#symmetry-axis-current-value-admission).
