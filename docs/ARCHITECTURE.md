@@ -2726,3 +2726,13 @@ The image-collection source dialog defers currentTarget/checked reads for replac
 Collision-card browse entry and keyboard navigation check their existing captured shapesAreCurrent owner before currentTarget/ownerDocument reads. Exact authored shape order, current getter visibility, pending focus-only browsing, typeahead timing and unchanged-owner retained callbacks keep their existing contracts. See [collision browse current read admission](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-browse-current-read-admission).
 
 Three setup invocations have failed and been independently preserved before correction. The third full read-only preflight compared the live checkpoint-601 index with the prior checkpoint-600 snapshot. Its 660 qualified sources, 48 finalized controls, 46 prepared/qualified controls, live index and failure record were preserved in 756 verified independent copies; cumulative preservation is 2,132 copies in three catalogues. All copies then all live originals were checked before correcting the snapshot reference. Product source, fixtures and the passing 234-case parent/final, type and focused lint results are retained without replay. Versioned finalizers bind the last recovery reference, retain all earlier controls and use 52 control files. The original programs, snapshots, callers and document admission remain intact; this addendum records the later failure and correction.
+
+### Slice review event-read admission — checkpoint 603
+
+TilesetSliceReview checks its existing pending flag and current render lease before invoking a synchronous event-source reader. The two remap radios and acknowledgment retain their exact registered-field/ref-lease and connectivity checks. Current acknowledgment still forwards checked through its existing second currentTarget read. The parent slicing inputs retain their separate ownership contract.
+
+The direct source checks, read-order observations and evidence limits are recorded in [Slice review current read admission](AUTONOMOUS_DEVELOPMENT_2026-10.md#slice-review-current-read-admission).
+
+### Checkpoint 603 recovery evidence
+
+The slice-review source change retains its 172 passing cases and existing ownership contract. Corrected r2 finalization inherits both preserved setup failures through verified receipt-root members; the first finalizer's shortened fixture assertion is corrected before retry. See [Slice review current read admission](AUTONOMOUS_DEVELOPMENT_2026-10.md#slice-review-current-read-admission).

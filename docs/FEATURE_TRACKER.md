@@ -2894,3 +2894,13 @@ Maintainer checkpoint 601 checks the collection confirmation lane before event r
 Maintainer checkpoint 602 checks collision browse ownership before event reads: 234 cases per source subject, 96 new, 40 changed read-order observations and 194 controls. UX-01 remains Working and UX-08 Partial; release acceptance remains deferred. See [collision browse current read admission](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-browse-current-read-admission).
 
 Three setup invocations have failed and been independently preserved before correction. The third full read-only preflight compared the live checkpoint-601 index with the prior checkpoint-600 snapshot. Its 660 qualified sources, 48 finalized controls, 46 prepared/qualified controls, live index and failure record were preserved in 756 verified independent copies; cumulative preservation is 2,132 copies in three catalogues. All copies then all live originals were checked before correcting the snapshot reference. Product source, fixtures and the passing 234-case parent/final, type and focused lint results are retained without replay. Versioned finalizers bind the last recovery reference, retain all earlier controls and use 52 control files. The original programs, snapshots, callers and document admission remain intact; this addendum records the later failure and correction.
+
+### Slice review input admission — checkpoint 603
+
+The review controls decline retired or pending event-source reads using their existing admission gate. Focused source qualification covers 172 fresh parent cases and 172 fresh final cases, including 24 changed read-order observations and 148 controls. Both existing fixtures remain whole-file byte exact. UX-01 remains Working, UX-08 Partial; the physical/native and pre-RC gates retain their status.
+
+See [Slice review current read admission](AUTONOMOUS_DEVELOPMENT_2026-10.md#slice-review-current-read-admission) for the exact scope and evidence boundary.
+
+### Checkpoint 603 setup recovery
+
+Two setup invocations are preserved in 1,330 independent copies across two catalogues. Source cases, type checking and lint retain their passing records without replay; UX-01 remains Working and UX-08 Partial. See [Slice review current read admission](AUTONOMOUS_DEVELOPMENT_2026-10.md#slice-review-current-read-admission) for the corrected finalizer and evidence limits.

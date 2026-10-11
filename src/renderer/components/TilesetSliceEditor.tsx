@@ -88,15 +88,19 @@ export function TilesetSliceReview({
   const fieldRefLease = {};
   const currentLease = useRef(fieldRefLease);
   useLayoutEffect(() => { currentLease.current = fieldRefLease; });
-  const ownsFieldSource = (source: HTMLInputElement, field: string) => Boolean(!pending && currentLease.current === fieldRefLease && source?.isConnected && fieldSources.current.get(field) === source && fieldRefLeases.current.get(field) === fieldRefLease);
+  const ownsFieldSource = (readSource: () => HTMLInputElement, field: string) => {
+    if (pending || currentLease.current !== fieldRefLease) return false;
+    const source = readSource();
+    return Boolean(source?.isConnected && fieldSources.current.get(field) === source && fieldRefLeases.current.get(field) === fieldRefLease);
+  };
   const plan = result.kind === 'plan' ? result : undefined;
   const applyDisabled = !plan || !layoutChanged || (requiresAcknowledgement && !acknowledged);
   const resetDisabled = !layoutChanged && !draftChanged;
   return <>
     <fieldset className="tileset-remap-options">
       <legend>Metadata remap</legend>
-      <label><input type="radio" name={radioName} aria-disabled={pending} checked={remap === 'source-position'} ref={(node) => { if (node) { fieldRefLeases.current.set('source-position', fieldRefLease); fieldSources.current.set('source-position', node); } else if (fieldRefLeases.current.get('source-position') === fieldRefLease) { fieldRefLeases.current.delete('source-position'); fieldSources.current.delete('source-position'); } }} onChange={(event) => { if (ownsFieldSource(event.currentTarget, 'source-position')) onRemapChange('source-position'); }} /><span><strong>Follow source positions</strong><small>Keep metadata on cells whose top-left source pixel still exists.</small></span></label>
-      <label><input type="radio" name={radioName} aria-disabled={pending} checked={remap === 'tile-id'} ref={(node) => { if (node) { fieldRefLeases.current.set('tile-id', fieldRefLease); fieldSources.current.set('tile-id', node); } else if (fieldRefLeases.current.get('tile-id') === fieldRefLease) { fieldRefLeases.current.delete('tile-id'); fieldSources.current.delete('tile-id'); } }} onChange={(event) => { if (ownsFieldSource(event.currentTarget, 'tile-id')) onRemapChange('tile-id'); }} /><span><strong>Keep tile IDs</strong><small>Keep metadata on the same numbered tiles when those IDs still exist.</small></span></label>
+      <label><input type="radio" name={radioName} aria-disabled={pending} checked={remap === 'source-position'} ref={(node) => { if (node) { fieldRefLeases.current.set('source-position', fieldRefLease); fieldSources.current.set('source-position', node); } else if (fieldRefLeases.current.get('source-position') === fieldRefLease) { fieldRefLeases.current.delete('source-position'); fieldSources.current.delete('source-position'); } }} onChange={(event) => { if (ownsFieldSource(() => event.currentTarget, 'source-position')) onRemapChange('source-position'); }} /><span><strong>Follow source positions</strong><small>Keep metadata on cells whose top-left source pixel still exists.</small></span></label>
+      <label><input type="radio" name={radioName} aria-disabled={pending} checked={remap === 'tile-id'} ref={(node) => { if (node) { fieldRefLeases.current.set('tile-id', fieldRefLease); fieldSources.current.set('tile-id', node); } else if (fieldRefLeases.current.get('tile-id') === fieldRefLease) { fieldRefLeases.current.delete('tile-id'); fieldSources.current.delete('tile-id'); } }} onChange={(event) => { if (ownsFieldSource(() => event.currentTarget, 'tile-id')) onRemapChange('tile-id'); }} /><span><strong>Keep tile IDs</strong><small>Keep metadata on the same numbered tiles when those IDs still exist.</small></span></label>
     </fieldset>
     {result.kind === 'error'
       ? <p className="tileset-reslice-error" role="alert"><strong>Re-slice unavailable</strong><span>{result.message}</span></p>
@@ -108,7 +112,7 @@ export function TilesetSliceReview({
           <div><dt>Dropped metadata</dt><dd>{result.impact.droppedMetadataTiles} tiles · {result.impact.droppedAnimationFrames} animation frames · {result.impact.droppedCollisionShapes} collisions · {result.impact.droppedCustomProperties} properties · {result.impact.droppedWangColors} Wang colors · {result.impact.droppedWangTiles} Wang assignments</dd></div>
         </dl>
       </section>}
-    {requiresAcknowledgement && <label className="tileset-reslice-ack"><input type="checkbox" aria-disabled={pending} checked={acknowledged} ref={(node) => { if (node) { fieldRefLeases.current.set('acknowledged', fieldRefLease); fieldSources.current.set('acknowledged', node); } else if (fieldRefLeases.current.get('acknowledged') === fieldRefLease) { fieldRefLeases.current.delete('acknowledged'); fieldSources.current.delete('acknowledged'); } }} onChange={(event) => { if (ownsFieldSource(event.currentTarget, 'acknowledged')) onAcknowledgedChange(event.currentTarget.checked); }} /><span><strong>Review required</strong><small>I reviewed how this re-slice moves or drops metadata.</small></span></label>}
+    {requiresAcknowledgement && <label className="tileset-reslice-ack"><input type="checkbox" aria-disabled={pending} checked={acknowledged} ref={(node) => { if (node) { fieldRefLeases.current.set('acknowledged', fieldRefLease); fieldSources.current.set('acknowledged', node); } else if (fieldRefLeases.current.get('acknowledged') === fieldRefLease) { fieldRefLeases.current.delete('acknowledged'); fieldSources.current.delete('acknowledged'); } }} onChange={(event) => { if (ownsFieldSource(() => event.currentTarget, 'acknowledged')) onAcknowledgedChange(event.currentTarget.checked); }} /><span><strong>Review required</strong><small>I reviewed how this re-slice moves or drops metadata.</small></span></label>}
     <div className="tileset-reslice-actions"><button type="button" aria-disabled={pending || resetDisabled} data-review-unavailable={resetDisabled || undefined} onClick={() => { if (!pending && !resetDisabled) onReset(); }}>Reset</button><button type="button" className="primary" aria-disabled={pending || applyDisabled} data-review-unavailable={applyDisabled || undefined} onClick={() => { if (!pending && !applyDisabled) onApply(); }}>{pending ? 'Applying re-slice…' : 'Apply re-slice'}</button></div>
   </>;
 }
