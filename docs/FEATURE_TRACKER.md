@@ -2982,3 +2982,5 @@ UX-01 remains Working, UX-08 Partial. The preview now rechecks existing eligibil
 ### Sprite frame Add read admission
 
 UX-01 remains Working, UX-08 Partial. Already-retired or edit-pending frame Add callbacks now decline cancellation reads; the original post-getter current check and existing Add contracts remain. Qualification records 202 fresh parent and 202 fresh final cases: 33 new, 12 changed observations and 190 controls, plus types/lint and three whole byte-exact original fixtures. Native pre-RC acceptance remains deferred. See [the checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-add-read-admission).
+
+Sprite frame jump post-cancellation admission has 164 fresh parent and 164 fresh final passes, three changed observations and 161 controls. Existing ownership predicates are rechecked after cancellation. UX-01 remains Working and UX-08 Partial. Source-only evidence and limits are recorded in [the checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-jump-post-cancellation-admission).

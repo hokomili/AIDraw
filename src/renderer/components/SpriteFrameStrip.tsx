@@ -83,6 +83,7 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
 
   const openFrameJump = (event: MouseEvent<HTMLButtonElement>) => {
     if (!isCurrent() || currentJumpLease.current !== jumpLease || event.defaultPrevented || !sprite.frameIds.length || frameJumpRequest.current) return;
+    if (!isCurrent() || currentJumpLease.current !== jumpLease) return;
     const source = event.currentTarget;
     if (!source.isConnected || source.ownerDocument !== document || jumpButton.current !== source) return;
     const request = { sequence: ++frameJumpSequence.current, spriteId: sprite.id, frameIds: [...sprite.frameIds], initialValue: String(selectedIndex + 1) };
