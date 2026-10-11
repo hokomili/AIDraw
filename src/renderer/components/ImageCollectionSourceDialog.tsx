@@ -79,8 +79,9 @@ export function ImageCollectionSourceDialog({
     setError(toggleError);
     setSelectionVersion((value) => value + 1);
   };
-  const confirmImpact = (confirmed: boolean) => {
+  const confirmImpact = (readConfirmed: () => boolean) => {
     if (busyRef.current || !active.current || lifecycle.observe(currentDocument, currentTilesetId).contextError) return;
+    const confirmed = readConfirmed();
     const confirmationError = removing ? lifecycle.confirmRemoval(confirmed) : lifecycle.confirmReplacement(confirmed);
     setError(confirmationError);
     setSelectionVersion((value) => value + 1);
@@ -126,13 +127,13 @@ export function ImageCollectionSourceDialog({
           <strong>Stable tile {opening.target?.tileId} · base GID {impact.baseGid}</strong>
           <p>The new artwork will resolve for {impact.directMapCellCount.toLocaleString('en-US')} direct map cell{impact.directMapCellCount === 1 ? '' : 's'} across {impact.attachedMapCount.toLocaleString('en-US')} attached map{impact.attachedMapCount === 1 ? '' : 's'}, plus {impact.animationReferenceCount.toLocaleString('en-US')} ordered animation reference{impact.animationReferenceCount === 1 ? '' : 's'}.</p>
           <p>Probability, properties, animation, collisions, raw GIDs, transforms, offsets, and source sprites remain unchanged.</p>
-          <label><input type="checkbox" checked={view.impactConfirmed} disabled={busy || Boolean(view.contextError) || view.selectedInAuthoredOrder.length === 0} onChange={(event) => confirmImpact(event.currentTarget.checked)} /> I understand this replaces tile {opening.target?.tileId} artwork everywhere it is referenced.</label>
+          <label><input type="checkbox" checked={view.impactConfirmed} disabled={busy || Boolean(view.contextError) || view.selectedInAuthoredOrder.length === 0} onChange={(event) => confirmImpact(() => event.currentTarget.checked)} /> I understand this replaces tile {opening.target?.tileId} artwork everywhere it is referenced.</label>
         </section>}
         {removing && removalProof && <section className="image-collection-replacement-impact" aria-label="Unused source removal confirmation">
           <strong>Tile {opening.target?.tileId} · {opening.target?.sourceName ?? removalProof.sourceName} · source {removalProof.sourceId}</strong>
           <p>The bounded proof found no retained use of base GID {removalProof.baseGid} after scanning {removalProof.scannedReferenceCount.toLocaleString('en-US')} canonical reference entr{removalProof.scannedReferenceCount === 1 ? 'y' : 'ies'} across map cells, tile objects, retained animations, and reusable tile stamps.</p>
           <p>Only this tile record is removed. Its local ID becomes a sparse gap; the source sprite and every map cell, raw transformed GID, other tile record, and unrelated asset remain byte-for-byte owned by their current records.</p>
-          <label><input type="checkbox" checked={view.impactConfirmed} disabled={busy || Boolean(view.contextError)} onChange={(event) => confirmImpact(event.currentTarget.checked)} /> I understand tile {opening.target?.tileId} is detached without cascading, rewriting references, or deleting its source sprite.</label>
+          <label><input type="checkbox" checked={view.impactConfirmed} disabled={busy || Boolean(view.contextError)} onChange={(event) => confirmImpact(() => event.currentTarget.checked)} /> I understand tile {opening.target?.tileId} is detached without cascading, rewriting references, or deleting its source sprite.</label>
         </section>}
         <p className="fine-print">{removing ? 'Removal is admitted only after an exact bounded reference proof and leaves at least one source in the collection.' : 'Only one-frame canonical sprites are eligible. Existing source pixels, layers, frames, IDs, and history remain owned by their source assets.'}</p>
         {nameError && <p className="entry-dialog-error" role="alert">{nameError}</p>}
