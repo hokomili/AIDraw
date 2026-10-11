@@ -2858,3 +2858,7 @@ The fifth pre-body setup failure is the R5 finalizer preflight's rejection of tw
 ## Foreground RGB current read admission
 
 132 fresh parent and 132 fresh final source cases qualify 24 changed target/value read-order observations and 108 controls. Existing foreground RGB routes and physical source admission remain bounded to controlled evidence. UX-01 remains Working and UX-08 Partial. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#foreground-rgb-current-read-admission).
+
+## Onion value current read admission
+
+258 fresh parent and 258 fresh final source cases qualify 60 changed value/conversion read-order observations and 198 controls. Current onion preferences and parent admission retain their exercised behavior. UX-01 remains Working and UX-08 Partial. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#onion-value-current-read-admission).

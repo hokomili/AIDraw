@@ -2690,3 +2690,7 @@ The fifth pre-body setup failure is the R5 finalizer preflight's rejection of tw
 ## Foreground RGB current read admission
 
 ForegroundColorInput defers change-event target.value until its existing connected, registered source guard admits the event. currentTarget remains read at delivery. Existing palette, frame override and illustration routes retain their exercised operations and alpha/revision behavior. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#foreground-rgb-current-read-admission).
+
+## Onion value current read admission
+
+OnionSkinSettingsPanel invokes six field value readers after its existing active, connected, registered, exact-lease admission guard. Current-source numeric conversion and tint patches retain their behavior; currentTarget remains read at delivery. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#onion-value-current-read-admission).
