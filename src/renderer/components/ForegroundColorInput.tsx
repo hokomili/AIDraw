@@ -1,5 +1,5 @@
 import { pixelFramePaletteOverride, type AIDrawDocument, type CanvasOperation } from '@aidraw/core';
-import type { InputHTMLAttributes, RefObject } from 'react';
+import type { ChangeEvent, InputHTMLAttributes, RefObject } from 'react';
 import { paletteSelectionIndex } from '../../common/palette-selection-index';
 import { paletteColorWithRgb } from '../../common/palette-color';
 
@@ -28,8 +28,9 @@ export function ForegroundColorInput({ document, primaryColor, pixelIndex, anima
   const index = paletteSelectionIndex(pixelIndex, palette?.length ?? 0);
   const entry = palette?.[index];
   const color = document.kind === 'pixel' ? entry?.color ?? '#000000' : primaryColor;
-  const change = (source: HTMLInputElement, rgb: string) => {
+  const change = (source: HTMLInputElement, event: ChangeEvent<HTMLInputElement>) => {
     if (!source?.isConnected || (inputRef && inputRef.current !== source)) return;
+    const rgb = event.target.value;
     if (document.kind === 'illustration') { setColor(rgb); return; }
     if (!palette || !entry) return;
     const nextPalette = structuredClone(palette);
@@ -43,5 +44,5 @@ export function ForegroundColorInput({ document, primaryColor, pixelIndex, anima
   const colorOwner = document.kind === 'pixel'
     ? JSON.stringify([document.id, override ? ['frame-palette', asset?.id, frameId] : ['document-palette'], entry?.id, index])
     : 'illustration-foreground';
-  return <input key={colorOwner} ref={inputRef} {...focusHandlers} aria-label="Foreground color" title={document.kind === 'pixel' ? 'Change RGB; existing opacity is preserved' : undefined} type="color" value={color.slice(0, 7)} disabled={document.kind === 'pixel' && !entry} onChange={(event) => change(event.currentTarget, event.target.value)} />;
+  return <input key={colorOwner} ref={inputRef} {...focusHandlers} aria-label="Foreground color" title={document.kind === 'pixel' ? 'Change RGB; existing opacity is preserved' : undefined} type="color" value={color.slice(0, 7)} disabled={document.kind === 'pixel' && !entry} onChange={(event) => change(event.currentTarget, event)} />;
 }
