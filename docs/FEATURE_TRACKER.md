@@ -2968,3 +2968,9 @@ A full read-only preflight metadata comparison was retained and corrected after 
 Retired or static preview controls decline cancellation getter reads under the existing mounted/frame-count eligibility. Eligible playback, explicit reduced-motion play, displayed-frame scheduling and restored controls retain behavior. Qualification records 68 fresh parent and 68 fresh final cases: 38 new, 18 changed observations and 50 controls, plus types/lint and three whole byte-exact originals.
 
 UX-01 remains Working and UX-08 Partial. [Source evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-animation-preview-read-admission).
+
+## Tile animation structural click read admission
+
+Retired frame move/delete wrappers now decline source arguments before their existing helper ownership check. Current source faults and structural/pending behavior remain. Qualification records 66 fresh parent and 66 fresh final cases: 30 new, 12 changed observations and 54 controls, plus types/lint and three whole byte-exact originals.
+
+UX-01 remains Working and UX-08 Partial. [Source evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-animation-structural-click-read-admission).

@@ -2800,3 +2800,9 @@ A full read-only preflight metadata comparison was retained and corrected after 
 TileAnimationPreview's existing mounted and latest frame-count predicates now precede its optional cancellation getter. The unchanged predicates keep retired/static controls inert while eligible current playback retains cancellation, faults, restoration and timer behavior. One exact reorder has zero byte growth and adds no state.
 
 The checkpoint records 68 fresh parent and 68 fresh final cases, types/lint and three whole byte-exact original fixtures without helper adaptation. [Source evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-animation-preview-read-admission).
+
+## Tile animation structural click read admission
+
+TileAnimationFrameManager's move-up, move-down and delete click wrappers apply the existing isCurrent predicate before evaluating currentTarget arguments. Three exact wrapper additions grow the component by 93 bytes. Retired/unmounted or animation-renewed wrappers decline source getter reads. Current synchronous getter faults, current pending source reads/refusal and exact structural callback intents retain their behavior. The existing helpers, draft/navigation policy and async completion flow remain unchanged; no state, registry, epoch or lease is added.
+
+The checkpoint records 66 fresh parent and 66 fresh final cases, types/lint and three whole byte-exact originals without helper adaptation. [Source evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-animation-structural-click-read-admission).

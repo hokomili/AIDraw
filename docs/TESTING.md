@@ -4999,3 +4999,15 @@ Membership is 673 sources. Qualification records 68 fresh parent passes and 68 f
 The 41 final control files, current source vector, three frozen originals and programme seals precede full working/staged/committed byte proofs. Documents receive exact EOF appends with a 2 MiB per-file limit. These direct controlled checks do not establish mounted React/native delivery, client/package behavior or release readiness.
 
 [Source evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-animation-preview-read-admission).
+
+## Tile animation structural click read admission
+
+The structural-click fixture directly controls the three move-up/move-down/delete wrappers. Counting and throwing currentTarget probes distinguish unmounted and animation-renewed callbacks. Quiet retirement, current synchronous getter faults, current pending source admission and exact live structural intents remain controls. Original reorder focus, presentation and transaction fixtures are unchanged.
+
+Membership is 674 sources. Qualification records 66 fresh parent passes and 66 fresh final passes: 30 new cases and 36 whole affected original cases, with 12 changed read-order observations and 54 controls and zero unselected skips. Three original fixtures are whole-file byte exact with zero helper adaptations: 148 matcher ASTs, 21 complete case calls and 6 it.each builder nodes. The new fixture has 21 matcher ASTs, 5 complete case calls and 5 it.each builder nodes. Types and targeted lint pass. All three final children disable compilation caching and report zero filesystem writes. Zero controller preparation, product qualification, finalizer preparation and document preparation failures.
+
+No native failure, independent failure copies, fixture correction or qualification replay is recorded. One V8 input-header readback diagnostic occurred before any native call; it caused no writes or cases. The 36 final control files, current source vector, three frozen originals and prototype seals precede full working/staged/committed byte proofs. Documents receive exact EOF appends with a 2 MiB per-file limit.
+
+These are direct controlled frame-manager callback and mocked-hook source results. UX-01 remains Working, UX-08 Partial. Existing reorder focus, editor presentation and source transaction fixtures retain exact bytes. No mounted React/native/App/client/package/release acceptance is established. The immutable September 11 P1 lock and future pre-RC Sol gate remain; ordinary outcomes stay local under existing sparse manager oversight.
+
+[Source evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-animation-structural-click-read-admission).
