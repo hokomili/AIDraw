@@ -2934,3 +2934,7 @@ Idle or retired collision gestures return before move-pointer reads using the ex
 ### Collision canvas lost-capture admission
 
 Idle or retired collision gestures return before lost-capture pointer reads using the existing absence condition. Qualification records 131 fresh parent and 131 fresh final cases: 28 new, 15 changed observations and 116 controls, plus types/lint passes and four whole byte-exact originals. UX-01 remains Working, UX-08 Partial. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-canvas-lost-capture-admission).
+
+### Collision canvas key admission
+
+Absent or committing collision actions return before keyboard fields using the existing refusal terms. Qualification records 183 fresh parent and 183 fresh final cases: 52 new, 32 changed observations and 151 controls, plus types/lint passes and five whole byte-exact originals. UX-01 remains Working, UX-08 Partial. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-canvas-key-admission).

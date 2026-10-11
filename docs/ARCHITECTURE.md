@@ -2766,3 +2766,7 @@ An absent collision gesture returns before move-pointer ID and geometry reads. C
 ### Collision canvas lost-capture admission
 
 An absent collision gesture returns before lost-capture pointer ID reads. Current pointer matching, cancellation and captured lease release retain their contracts without adding ownership state. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-canvas-lost-capture-admission).
+
+### Collision canvas key admission
+
+An absent or committing collision action returns before keyboard field reads. Current key/modifier/default/composition policy, cancellation and captured lease release retain their contracts without adding ownership state. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-canvas-key-admission).

@@ -188,7 +188,7 @@ export function CollisionShapeEditor(props: CollisionShapeEditorProps) {
   };
 
   return <div className="collision-shape-editor"><canvas ref={canvasRef} tabIndex={0} aria-disabled={Boolean(props.pending)} aria-busy={Boolean(props.pending)} aria-label="Tile collision canvas" aria-keyshortcuts="Escape" onKeyDown={(event) => {
-    if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !actionRef.current || actionRef.current.committing) return;
+    if (!actionRef.current || actionRef.current.committing || event.defaultPrevented || event.nativeEvent.isComposing || event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault(); event.stopPropagation(); cancelAction(); setGesture(undefined);
   }} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={(event) => void finishGesture(event, true)} onPointerCancel={(event) => void finishGesture(event, false)} onLostPointerCapture={(event) => { const current = gestureRef.current; if (!current) return; if (current.action.pointer?.id === event.pointerId) { cancelAction(); setGesture(undefined); } }} /><small>Shift-click to add or remove shapes · drag the selection together · Alt-click an edge to insert · Ctrl-click a point to delete · Escape cancels.</small></div>;
 }
