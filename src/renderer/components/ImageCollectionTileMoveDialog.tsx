@@ -74,9 +74,9 @@ export function ImageCollectionTileMoveDialog({
     && destinationTileId >= 0
     && destinationTileId <= opening.target.maximumLocalId;
 
-  const changeDestination = (value: string) => {
+  const changeDestination = (readValue: () => string) => {
     if (busyRef.current || !active.current || contextError) return;
-    setDestinationDraft(value);
+    setDestinationDraft(readValue());
     setReview(undefined);
     setConfirmed(false);
     setError(undefined);
@@ -151,7 +151,7 @@ export function ImageCollectionTileMoveDialog({
             aria-invalid={!draftValid}
             readOnly={busy}
             disabled={Boolean(contextError)}
-            onChange={(event) => changeDestination(event.currentTarget.value)}
+            onChange={(event) => changeDestination(() => event.currentTarget.value)}
           />
           <small>The destination must be an unused gap inside 0–{opening.target.maximumLocalId}. Tile {opening.target.sourceTileId}, the current highest ID, and occupied IDs are refused.</small>
         </label>

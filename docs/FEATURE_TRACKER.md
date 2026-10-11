@@ -2882,3 +2882,7 @@ The fifth pre-body setup failure is the R5 finalizer preflight's rejection of tw
 ## Entry input current read admission
 
 101 fresh parent and 101 fresh final source cases cover twelve changed early-source-read observations and 89 controls. Retired value reads and editable resolved entry replies retain their existing behavior. UX-01 remains Working and UX-08 Partial. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#entry-input-current-read-admission).
+
+## Tile move destination current read admission
+
+72 fresh parent and 72 fresh final source cases cover twelve changed destination-read observations and 60 controls across current opening context and retired reply lanes. Exact sparse-ID review and confirmation routes retain their source evidence. UX-01 remains Working and UX-08 Partial. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-move-destination-current-read-admission).

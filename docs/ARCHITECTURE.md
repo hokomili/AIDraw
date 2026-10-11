@@ -2714,3 +2714,7 @@ SpriteFramePropertiesDialog admits the current active, non-pending and unsettled
 ## Entry input current read admission
 
 EntryDialog checks its current active/non-pending lane before retained input callbacks read currentTarget or connection state. Existing registration/lease and guarded value reads follow that admission. Raw-value validation and failed/resolved reply availability retain their existing routes. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#entry-input-current-read-admission).
+
+## Tile move destination current read admission
+
+ImageCollectionTileMoveDialog invokes its destination value reader after the existing busy/active/opening-context guard. Raw pointer drafts and exact review/confirmation invalidation retain their established routes. Retained valid-context callbacks preserve their existing behavior; no physical registration or render lease is added. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-move-destination-current-read-admission).
