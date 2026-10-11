@@ -2904,3 +2904,9 @@ See [Slice review current read admission](AUTONOMOUS_DEVELOPMENT_2026-10.md#slic
 ### Checkpoint 603 setup recovery
 
 Two setup invocations are preserved in 1,330 independent copies across two catalogues. Source cases, type checking and lint retain their passing records without replay; UX-01 remains Working and UX-08 Partial. See [Slice review current read admission](AUTONOMOUS_DEVELOPMENT_2026-10.md#slice-review-current-read-admission) for the corrected finalizer and evidence limits.
+
+## Slice field current value admission
+
+The four source slicing numeric fields stop before the value read when the existing editor lifetime, source-key or pending admission has retired. Current drafting and valid callbacks retained across draft refresh remain controls. Qualification records 264 fresh parent and 264 fresh final passes, including 92 new cases, 24 changed observations and 240 controls, plus fresh type/lint passes. Three affected originals remain whole-file byte exact without helper adaptation.
+
+UX-01 remains Working and UX-08 Partial; this source evidence does not close installed-client, package, native delivery or release gates. See [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#slice-field-current-value-admission).

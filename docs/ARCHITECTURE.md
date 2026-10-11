@@ -2736,3 +2736,9 @@ The direct source checks, read-order observations and evidence limits are record
 ### Checkpoint 603 recovery evidence
 
 The slice-review source change retains its 172 passing cases and existing ownership contract. Corrected r2 finalization inherits both preserved setup failures through verified receipt-root members; the first finalizer's shortened fixture assertion is corrected before retry. See [Slice review current read admission](AUTONOMOUS_DEVELOPMENT_2026-10.md#slice-review-current-read-admission).
+
+## Slice field current value admission
+
+TilesetSliceEditor keeps its current native field ownership check and moves its second currentTarget/value read into a synchronous string reader invoked only after the existing mounted/source-key/pending-ref setField admission. The guard still allows a callback retained across a draft refresh, and draft, acknowledgment and error updates retain their contracts. No new registry, render lease, epoch or ownership expansion is introduced.
+
+The source checkpoint records 264 fresh parent and 264 fresh final passes, type/lint passes, three whole byte-exact original fixtures and zero helper adaptations. Its direct controlled evidence and limits are recorded in [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#slice-field-current-value-admission).
