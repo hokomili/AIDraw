@@ -2706,3 +2706,7 @@ SpriteSymmetrySettingsPanel reads each axis value after its existing active life
 ## Frame timing current input admission
 
 SpriteFrameRangeTimingDialog admits the current active, non-pending and unsettled lane before retained input callbacks read event/source fields. Existing exact registration and field leases follow that admission. The rendering-props submission callback and initiated reply remain bound to their existing routes. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#frame-timing-current-input-admission).
+
+## Frame properties current input admission
+
+SpriteFramePropertiesDialog admits the current active, non-pending and unsettled lane before retained input callbacks read event/source fields. Existing exact registration and field leases follow that admission. The rendering-props submission callback and initiated reply remain bound to their existing routes. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#frame-properties-current-input-admission).
