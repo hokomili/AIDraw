@@ -2718,3 +2718,5 @@ EntryDialog checks its current active/non-pending lane before retained input cal
 ## Tile move destination current read admission
 
 ImageCollectionTileMoveDialog invokes its destination value reader after the existing busy/active/opening-context guard. Raw pointer drafts and exact review/confirmation invalidation retain their established routes. Retained valid-context callbacks preserve their existing behavior; no physical registration or render lease is added. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-move-destination-current-read-admission).
+
+The image-collection tile move impact-review checkbox checks its current rendered disabled prop before reading currentTarget/checked or delivering confirmation. Current enabled handlers and retained earlier enabled handlers keep their original boolean reads and rendering callback; reenabled current handlers use the current rendering callback. See [tile move impact review current read admission](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-move-impact-review-current-read-admission).

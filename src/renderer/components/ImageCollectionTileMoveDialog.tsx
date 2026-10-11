@@ -46,7 +46,7 @@ export function ImageCollectionTileMoveImpactReview({
     {impact.wangSets.length > 0 && <p>Wang sets: {impact.wangSets.map((entry) => `${entry.setName} [${entry.setId}] (${entry.colorCount} representative, ${entry.tileCount} signature)`).join('; ')}.</p>}
     {impact.stamps.length > 0 && <p>Reusable stamps: {impact.stamps.map((entry) => `${entry.stampName} [${entry.stampId}] (${entry.cellCount})`).join('; ')}.</p>}
     <p>The sprite bytes, complete tile metadata, map/stamp geometry, H/V/diagonal flags, collection firstGid and authored span stay unchanged. Only the record ID and exact supported direct references above move.</p>
-    <label><input type="checkbox" checked={confirmed} disabled={disabled} onChange={(event) => onConfirm(event.currentTarget.checked)} /> I reviewed tile {impact.sourceTileId} → {impact.destinationTileId} and understand every named reference is rewritten atomically.</label>
+    <label><input type="checkbox" checked={confirmed} disabled={disabled} onChange={(event) => { if (disabled) return; onConfirm(event.currentTarget.checked); }} /> I reviewed tile {impact.sourceTileId} → {impact.destinationTileId} and understand every named reference is rewritten atomically.</label>
   </section>;
 }
 

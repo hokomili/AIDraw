@@ -2886,3 +2886,5 @@ The fifth pre-body setup failure is the R5 finalizer preflight's rejection of tw
 ## Tile move destination current read admission
 
 72 fresh parent and 72 fresh final source cases cover twelve changed destination-read observations and 60 controls across current opening context and retired reply lanes. Exact sparse-ID review and confirmation routes retain their source evidence. UX-01 remains Working and UX-08 Partial. [Source checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-move-destination-current-read-admission).
+
+Maintainer checkpoint 600 checks the current disabled review-checkbox lane before event reads: 54 cases per source subject, 25 new, 8 changed read-order observations and 46 controls. UX-01 remains Working and UX-08 Partial; release acceptance remains deferred. See [tile move impact review current read admission](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-move-impact-review-current-read-admission).
