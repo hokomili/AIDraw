@@ -2946,3 +2946,9 @@ Before-commit or retired disclosure callbacks return before click fields using t
 ### Tile animation browse read admission
 
 Retired frame-manager browse and card navigation callbacks return before event-source fields using their existing isCurrent condition. Qualification records 182 fresh parent and 182 fresh final cases: 38 new, 18 changed observations and 164 controls, plus types/lint passes and three whole byte-exact originals. UX-01 remains Working, UX-08 Partial. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-animation-browse-read-admission).
+
+## Tile animation drop read admission
+
+Frame drop delivery now checks the existing mounted and animation identity predicate before defaultPrevented. Current policy refusal, draft admission, drag cleanup, getter faults, restored animation identity and repeated current delivery retain their contracts. Qualification records 116 fresh parent and 116 fresh final cases: 20 new, 6 changed observations and 110 controls, plus types/lint passes and three whole byte-exact originals.
+
+UX-01 remains Working and UX-08 Partial; native, client, package and release gates keep their status. See [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-animation-drop-read-admission).

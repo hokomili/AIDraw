@@ -257,7 +257,7 @@ export function TileAnimationFrameManager({
     onDraggedFrameIndexChange(index);
   };
   const dropFrame = (event: DragEvent<HTMLElement>, toIndex: number) => {
-    if (event.defaultPrevented || !isCurrent() || pending || !canDropFrame() || !fieldsAreClear()) { endDrag(); return; }
+    if (!isCurrent() || event.defaultPrevented || pending || !canDropFrame() || !fieldsAreClear()) { endDrag(); return; }
     event.preventDefault();
     onDropFrame(toIndex);
     endDrag();

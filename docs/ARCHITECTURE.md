@@ -2778,3 +2778,9 @@ Absent committed disclosure callback state returns before click currentTarget/de
 ### Tile animation browse read admission
 
 Inactive frame-manager callbacks return before browse-click and card-key source/document reads using their existing mounted/animation identity condition. Focus-only navigation and page-keyboard policy retain their contracts without adding ownership state. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-animation-browse-read-admission).
+
+## Tile animation drop read admission
+
+TileAnimationFrameManager declines a drop under its existing mounted and animation identity predicate before defaultPrevented is read. Current pending, drop/draft admission and drag cleanup behavior retain their contracts. This is one condition reorder with zero component byte growth and no new ownership state.
+
+The checkpoint records 116 fresh parent and 116 fresh final cases, type/lint passes and three whole byte-exact original fixtures without helper adaptation. The direct controlled scope and its limits are in [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-animation-drop-read-admission).
