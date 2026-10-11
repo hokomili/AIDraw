@@ -2974,3 +2974,7 @@ UX-01 remains Working and UX-08 Partial. [Source evidence and limits](AUTONOMOUS
 Retired frame move/delete wrappers now decline source arguments before their existing helper ownership check. Current source faults and structural/pending behavior remain. Qualification records 66 fresh parent and 66 fresh final cases: 30 new, 12 changed observations and 54 controls, plus types/lint and three whole byte-exact originals.
 
 UX-01 remains Working and UX-08 Partial. [Source evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-animation-structural-click-read-admission).
+
+### Tile animation preview post-cancellation admission
+
+UX-01 remains Working, UX-08 Partial. The preview now rechecks existing eligibility after a cancellation getter can retire it. The early retired/static admission and current cancellation/fault behavior remain. Qualification records 81 fresh parent and 81 fresh final cases: 18 new, 6 changed observations and 75 controls, plus types/lint and three whole byte-exact original fixtures. Native pre-RC acceptance remains deferred. See [the checkpoint](AUTONOMOUS_DEVELOPMENT_2026-10.md#tile-animation-preview-post-cancellation-admission).

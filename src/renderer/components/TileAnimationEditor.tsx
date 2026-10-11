@@ -92,6 +92,7 @@ function TileAnimationPreview({ document, tileset, tile }: Pick<TileAnimationEdi
 
   const togglePlayback = (event?: MouseEvent<HTMLButtonElement>) => {
     if (!mounted.current || frameCount.current < 2 || event?.defaultPrevented) return;
+    if (!mounted.current || frameCount.current < 2) return;
     setTransportUsed(true);
     stopTimer();
     // Pause freezes what the user saw, including over a queued timer update.
