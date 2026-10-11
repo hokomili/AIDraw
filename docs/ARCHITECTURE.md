@@ -2770,3 +2770,7 @@ An absent collision gesture returns before lost-capture pointer ID reads. Curren
 ### Collision canvas key admission
 
 An absent or committing collision action returns before keyboard field reads. Current key/modifier/default/composition policy, cancellation and captured lease release retain their contracts without adding ownership state. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-canvas-key-admission).
+
+### Disclosure committed click admission
+
+Absent committed disclosure callback state returns before click currentTarget/defaultPrevented reads. Current source ownership, collapse focus and successive/latest committed intent retain their contracts without adding ownership state. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#disclosure-committed-click-admission).

@@ -28,9 +28,10 @@ export function MapSetupDisclosure({
   const summaryId = `${idPrefix}-summary`;
 
   const toggle = (event: MouseEvent<HTMLButtonElement>) => {
-    const source = event.currentTarget;
     const current = committed.current;
-    if (event.defaultPrevented || !current || !source.isConnected || source !== triggerRef.current) return;
+    if (!current) return;
+    const source = event.currentTarget;
+    if (event.defaultPrevented || !source.isConnected || source !== triggerRef.current) return;
     if (current.expanded) {
       focusDisclosureTriggerBeforeCollapse(
         current.expanded,

@@ -2938,3 +2938,7 @@ Idle or retired collision gestures return before lost-capture pointer reads usin
 ### Collision canvas key admission
 
 Absent or committing collision actions return before keyboard fields using the existing refusal terms. Qualification records 183 fresh parent and 183 fresh final cases: 52 new, 32 changed observations and 151 controls, plus types/lint passes and five whole byte-exact originals. UX-01 remains Working, UX-08 Partial. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#collision-canvas-key-admission).
+
+### Disclosure committed click admission
+
+Before-commit or retired disclosure callbacks return before click fields using the existing committed-state absence condition. Qualification records 211 fresh parent and 211 fresh final cases: 150 new, 72 changed observations and 139 controls, plus types/lint passes and three whole byte-exact originals. UX-01 remains Working, UX-08 Partial. See [qualification evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#disclosure-committed-click-admission).
