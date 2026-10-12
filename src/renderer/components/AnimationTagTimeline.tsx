@@ -76,7 +76,7 @@ export function AnimationTagStrip({
   const isTagButton = (id: string, source: HTMLButtonElement | undefined) => isCurrent() && Boolean(source?.isConnected) && buttonRefs.current.get(id) === source;
   const edit = (tagId: string) => { if (isCurrent()) { search.current = { query: '', at: 0 }; pendingFocus.current = undefined; onEdit(tagId); } };
   const page = (start: number, event?: MouseEvent<HTMLButtonElement>) => {
-    if (!isCurrent() || event?.defaultPrevented || start < 0 || start >= spans.length) return;
+    if (!isCurrent() || event?.defaultPrevented || !isCurrent() || start < 0 || start >= spans.length) return;
     search.current = { query: '', at: 0 }; pendingFocus.current = undefined; setPagesUsed(true); setRovingTagId(spans[start].tag.id);
   };
 

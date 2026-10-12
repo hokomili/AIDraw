@@ -3016,3 +3016,5 @@ Sprite-frame keyboard admission rechecks existing mounted/current-sprite eligibi
 UX-01 remains Working, UX-08 Partial; MAP-10 remains Working.
 
 Animation-tag keyboard post gate admission qualifies 305 fresh cases on each source subject: 96 changed observations and 209 controls, with no skips. Gate-triggered retirement blocks stale source reads and navigation while preserving selected preview meaning and current browsing/editing. UX-01 remains Working, UX-08 Partial and MAP-10 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#animation-tag-keyboard-post-gate-admission).
+
+Animation tag page post cancellation admission is source-qualified: cancellation retirement is refused before span evaluation or browsing effects, with current, held and reentrant browsing controls retained. Status remains UX-01 Working and UX-08 Partial. See [qualification and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#animation-tag-page-post-cancellation-admission).
