@@ -176,8 +176,8 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
         onFocus={(event) => { if (isFrameButton(id, event?.currentTarget) && document.hasFocus()) focusedButton.current = event.currentTarget; }}
         onBlur={(event) => { if (event.currentTarget.isConnected) { if (focusedButton.current === event.currentTarget) focusedButton.current = null; if (pendingFocus.current?.source === event.currentTarget) pendingFocus.current = undefined; } }}
         onKeyDown={(event) => navigate(event, id)}
-        onClick={(event) => { if (!event?.defaultPrevented && isFrameButton(id, event?.currentTarget)) select(id); }}
-        onDoubleClick={(event) => { if (!event?.defaultPrevented && isFrameButton(id, event?.currentTarget)) edit(id); }}
+        onClick={(event) => { if (!isCurrent()) return; if (!event?.defaultPrevented && isFrameButton(id, event?.currentTarget)) select(id); }}
+        onDoubleClick={(event) => { if (!isCurrent()) return; if (!event?.defaultPrevented && isFrameButton(id, event?.currentTarget)) edit(id); }}
         title={`${label}. ${summary} Double-click or press F2 to edit name and duration.`}
       ><SpriteFrameThumbnail sprite={sprite} frameId={id} palette={palette} /><AnimationFrameTagMembership membership={membership} /><small>{index + 1}</small><em>{sprite.frames[id]?.durationMs ?? 100}ms</em></button>;
     })}
