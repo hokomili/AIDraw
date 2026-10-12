@@ -2996,3 +2996,9 @@ UX-01 remains Working and UX-08 Partial; native, client, package and release gat
 Frame focus now declines retired callback delivery before optional source evaluation under SpriteFrameStrip's existing eligibility check. Current and reentrant source/document focus contracts retain their order and behavior. Qualification records 181 fresh parent passes and 181 fresh final passes: 36 new cases and 145 whole affected original cases, with 6 changed read-order observations and 175 controls and zero unselected skips. Types/lint pass; all three originals remain byte exact.
 
 UX-01 remains Working and UX-08 Partial; native, client, package and release gates keep their status. See [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-focus-read-admission).
+
+## Sprite frame blur read admission
+
+Retired frame blur callbacks now decline source evaluation and focus cleanup under SpriteFrameStrip's existing eligibility check. Current cleanup identities, faults, missing-event faults and reentrant behavior remain controls. Qualification records 175 fresh parent passes and 175 fresh final passes: 46 new cases and 129 whole affected original cases, with 20 changed read-order observations and 155 controls and zero unselected skips. Types/lint pass; all three originals remain byte exact.
+
+UX-01 remains Working and UX-08 Partial; native, client, package and release gates keep their status. See [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-blur-read-admission).

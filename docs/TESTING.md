@@ -5057,3 +5057,13 @@ Membership is 679 sources. Qualification records 181 fresh parent passes and 181
 The 36 final control files, all current sources, three frozen originals and prototype seals precede full working/staged/committed byte proofs. Documentation is an exact EOF append with a 2 MiB per-file limit. Direct controlled results do not establish mounted React/native delivery, installed/vendor-client acceptance, package behavior or release readiness.
 
 See [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-focus-read-admission).
+
+## Sprite frame blur read admission
+
+The sprite-frame-blur-read-admission fixture checks source reads and focused/pending-focus cleanup after unmount and sprite refresh. Fresh pending focus is produced by current keyboard navigation. Connected, detached, throwing target/connection and missing-event probes distinguish early eligibility. Current cleanup/read counts and faults, current missing-event faults, cleanup identity across registration changes or another source, reentrant source retirement and same-sprite held cleanup remain controls alongside unchanged strip, focus-read and page-keyboard cases. Current registry checks use the latest render's ref callback.
+
+Membership is 680 sources. Qualification records 175 fresh parent passes and 175 fresh final passes: 46 new cases and 129 whole affected original cases, with 20 changed read-order observations and 155 controls and zero unselected skips. All three original fixtures are whole-file byte exact with zero helper adaptations: 224 matcher ASTs, 45 complete case calls and 21 it.each builder nodes. The new fixture has 35 matcher ASTs, 7 complete case calls and 7 it.each builder nodes. Types and targeted lint pass; all three final children disable compilation caching and report zero filesystem writes. Zero controller preparation, product qualification, finalizer preparation and document preparation failures. One V8 metadata-composition syntax diagnostic occurred before any native controller preflight, source/fixture writes or product cases. Its raw and corrected mapper text is retained separately; actual failed native calls, fixture corrections and passing-result replay are zero.
+
+The 37 final control files, all current sources, three frozen originals, diagnostic and prototype seals precede full working/staged/committed byte proofs. Documentation is an exact EOF append with a 2 MiB per-file limit. Direct controlled results do not establish mounted React/native delivery, installed/vendor-client acceptance, package behavior or release readiness.
+
+See [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-blur-read-admission).
