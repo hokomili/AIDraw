@@ -128,7 +128,7 @@ export function AnimationTagStrip({
 
   if (!spans.length && !pagesUsed) return null;
   return <div className="timeline-tags-workspace" role="toolbar" aria-label="Independent animation tags" aria-describedby={helpId} onBlur={(event) => {
-    if (isCurrent() && !event.currentTarget.contains(event.relatedTarget)) search.current = { query: '', at: 0 };
+    if (isCurrent() && !event.currentTarget.contains(event.relatedTarget) && isCurrent()) search.current = { query: '', at: 0 };
   }}>
     <span id={helpId} className="timeline-tags-help">Each tag is an independent inclusive frame range. Left/Right or typing a name moves focus across pages; repeat a letter to cycle matching names. Home/End goes to the first/last tag. Page Up/Down moves focus to the adjacent page. Enter/Space selects that tag for preview; F2 edits it. Page buttons only browse tags.</span>
     {(spans.length > MAX_VISIBLE_ANIMATION_TAGS || pagesUsed) && <div className="timeline-tag-pages" role="group" aria-label="Animation tag pages" onFocus={() => { if (isCurrent()) setPagesUsed(true); }}>
