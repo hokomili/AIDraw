@@ -2990,3 +2990,9 @@ Sprite frame jump post-cancellation admission has 164 fresh parent and 164 fresh
 Frame selection and property-opening clicks now decline retired delivery before cancellation reads under SpriteFrameStrip's existing eligibility check. Current cancellation and source argument evaluation retain their order. Qualification records 221 fresh parent passes and 221 fresh final passes: 52 new cases and 169 whole affected original cases, with 12 changed read-order observations and 209 controls and zero unselected skips. Types/lint pass and all three originals remain byte exact.
 
 UX-01 remains Working and UX-08 Partial; native, client, package and release gates keep their status. See [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-click-read-admission).
+
+## Sprite frame focus read admission
+
+Frame focus now declines retired callback delivery before optional source evaluation under SpriteFrameStrip's existing eligibility check. Current and reentrant source/document focus contracts retain their order and behavior. Qualification records 181 fresh parent passes and 181 fresh final passes: 36 new cases and 145 whole affected original cases, with 6 changed read-order observations and 175 controls and zero unselected skips. Types/lint pass; all three originals remain byte exact.
+
+UX-01 remains Working and UX-08 Partial; native, client, package and release gates keep their status. See [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-focus-read-admission).

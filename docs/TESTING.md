@@ -5047,3 +5047,13 @@ Membership is 678 sources. Qualification records 221 fresh parent passes and 221
 The 46 final control files, all current sources, three frozen originals and prototype seals precede full working/staged/committed byte proofs. Documentation is an exact EOF append with a 2 MiB per-file limit. Direct controlled results do not establish mounted React/native delivery, installed/vendor-client acceptance, package behavior or release readiness.
 
 See [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-click-read-admission).
+
+## Sprite frame focus read admission
+
+The sprite-frame-focus-read-admission fixture checks optional source evaluation after unmount and sprite refresh. Counting, undefined and throwing source probes distinguish early eligibility. Current source reads/faults, document focus true/false/fault behavior, pending edit delivery, detached/unregistered/replaced source refusal, reentrant source and document-focus retirement, quiet refusal and held callbacks after a harmless selection commit remain controls alongside the unchanged strip, click-read and page-keyboard cases. The original focus-tracking behavior after reentrant document-focus retirement is explicitly retained.
+
+Membership is 679 sources. Qualification records 181 fresh parent passes and 181 fresh final passes: 36 new cases and 145 whole affected original cases, with 6 changed read-order observations and 175 controls and zero unselected skips. All three original fixtures are whole-file byte exact with zero helper adaptations: 218 matcher ASTs, 45 complete case calls and 21 it.each builder nodes. The new fixture has 41 matcher ASTs, 8 complete case calls and 8 it.each builder nodes. Types and targeted lint pass; all three final children disable compilation caching and report zero filesystem writes. Zero controller preparation, product qualification, finalizer preparation and document preparation failures. No fixture correction or passing-result replay.
+
+The 36 final control files, all current sources, three frozen originals and prototype seals precede full working/staged/committed byte proofs. Documentation is an exact EOF append with a 2 MiB per-file limit. Direct controlled results do not establish mounted React/native delivery, installed/vendor-client acceptance, package behavior or release readiness.
+
+See [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-focus-read-admission).
