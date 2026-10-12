@@ -103,6 +103,7 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
 
   const navigate = (event: KeyboardEvent<HTMLButtonElement>, id: string) => {
     if (!isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!isCurrent()) return;
     if (!event.currentTarget?.isConnected || buttons.current.get(id) !== event.currentTarget) return;
     if (!event.currentTarget.ownerDocument.hasFocus() || event.currentTarget.ownerDocument.activeElement !== event.currentTarget) return;
     const index = sprite.frameIds.indexOf(id);

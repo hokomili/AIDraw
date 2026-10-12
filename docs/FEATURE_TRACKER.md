@@ -3008,3 +3008,9 @@ UX-01 remains Working and UX-08 Partial; native, client, package and release gat
 Page clicks recheck existing eligibility after cancellation evaluation before recording page use. Current ordinary, canceled, throwing, missing-event and same-sprite delivery remain controls. Qualification records 231 fresh parent passes and 231 fresh final passes: 124 new cases and 107 whole affected original cases, with 16 changed observations, 215 controls and zero unselected skips. All four page routes cover pending and idle edits. Current ordinary/canceled/throwing/missing events, retiring canceled/throwing getters, already-inactive callbacks, same-sprite held/reentrant renders, page boundaries and missing destinations remain controls.
 
 Types/lint pass and all three originals remain byte exact. UX-01 remains Working, UX-08 Partial; native, client, package and release gates retain their status. See [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-page-post-cancellation-admission).
+
+## Sprite frame keyboard post gate admission
+
+Sprite-frame keyboard admission rechecks existing mounted/current-sprite eligibility after the complete cancellation/composition/modifier gate and before source reads. Parent/final qualification each has 355 fresh source cases: 222 new, 133 whole originals, 96 changed observations and 259 controls. Original source/focus rules, current/pending browsing, short circuits and same-sprite callbacks remain. Two preparation failures and 1,395 independently preserved copies retain exact qualifications. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-keyboard-post-gate-admission).
+
+UX-01 remains Working, UX-08 Partial; MAP-10 remains Working.

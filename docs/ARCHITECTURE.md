@@ -2848,3 +2848,7 @@ The checkpoint records 175 fresh parent and 175 fresh final cases, types/lint pa
 SpriteFrameStrip rechecks its existing mounted and current-sprite eligibility after a page click's cancellation value is evaluated and before writing pages-used state. One exact replacement adds 26 component bytes after the complete original id/current/cancellation gate. Route boundaries and frame-id argument evaluation retain their original order. A cancellation getter that unmounts the strip or refreshes its sprite and returns false no longer records page use. No new state, registry, epoch or lease is introduced.
 
 The checkpoint records 231 fresh parent and 231 fresh final cases, passing types/lint and three whole byte-exact original fixtures. The direct controlled scope and exact controls are recorded in [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-page-post-cancellation-admission).
+
+## Sprite frame keyboard post gate admission
+
+Sprite-frame keyboard admission rechecks existing mounted/current-sprite eligibility after the complete cancellation/composition/modifier gate and before source reads. Parent/final qualification each has 355 fresh source cases: 222 new, 133 whole originals, 96 changed observations and 259 controls. Original source/focus rules, current/pending browsing, short circuits and same-sprite callbacks remain. Two preparation failures and 1,395 independently preserved copies retain exact qualifications. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-keyboard-post-gate-admission).
