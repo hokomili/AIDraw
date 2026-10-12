@@ -79,7 +79,7 @@ export function SpriteFrameStrip({ sprite, palette, activeFrameId, memberships, 
   const isFrameButton = (id: string, source: HTMLButtonElement | undefined) => isCurrent() && Boolean(source?.isConnected) && buttons.current.get(id) === source;
   const select = (id: string) => { if (isCurrent()) { search.current = { query: '', at: 0 }; pendingFocus.current = undefined; onSelect(id); } };
   const edit = (id: string) => { if (isCurrent()) { search.current = { query: '', at: 0 }; pendingFocus.current = undefined; onEditProperties(id); } };
-  const selectPage = (id: string | undefined, event?: MouseEvent<HTMLButtonElement>) => { if (id && isCurrent() && !event?.defaultPrevented) { setPagesUsed(true); select(id); } };
+  const selectPage = (id: string | undefined, event?: MouseEvent<HTMLButtonElement>) => { if (id && isCurrent() && !event?.defaultPrevented) { if (!isCurrent()) return; setPagesUsed(true); select(id); } };
 
   const openFrameJump = (event: MouseEvent<HTMLButtonElement>) => {
     if (!isCurrent() || currentJumpLease.current !== jumpLease || event.defaultPrevented || !sprite.frameIds.length || frameJumpRequest.current) return;

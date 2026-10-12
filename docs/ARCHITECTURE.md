@@ -2842,3 +2842,9 @@ The checkpoint records 181 fresh parent and 181 fresh final cases, types/lint pa
 SpriteFrameStrip checks its existing mounted and current-sprite eligibility before a frame blur callback evaluates its source or clears focused/pending-focus tracking. One exact replacement adds 26 component bytes. The complete original connected-source cleanup clause remains intact for current delivery, including read order, cleanup identity, getter faults, current missing-event faults, reentrant retirement and harmless held callbacks. Already-retired missing events now decline quietly. Fresh pending focus is established through existing keyboard navigation.
 
 The checkpoint records 175 fresh parent and 175 fresh final cases, types/lint passes and three whole byte-exact original fixtures without helper adaptation. No new state, registry, epoch or lease is introduced. The direct controlled scope and diagnostic qualification are in [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-blur-read-admission).
+
+## Sprite frame page post cancellation admission
+
+SpriteFrameStrip rechecks its existing mounted and current-sprite eligibility after a page click's cancellation value is evaluated and before writing pages-used state. One exact replacement adds 26 component bytes after the complete original id/current/cancellation gate. Route boundaries and frame-id argument evaluation retain their original order. A cancellation getter that unmounts the strip or refreshes its sprite and returns false no longer records page use. No new state, registry, epoch or lease is introduced.
+
+The checkpoint records 231 fresh parent and 231 fresh final cases, passing types/lint and three whole byte-exact original fixtures. The direct controlled scope and exact controls are recorded in [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-page-post-cancellation-admission).

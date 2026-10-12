@@ -3002,3 +3002,9 @@ UX-01 remains Working and UX-08 Partial; native, client, package and release gat
 Retired frame blur callbacks now decline source evaluation and focus cleanup under SpriteFrameStrip's existing eligibility check. Current cleanup identities, faults, missing-event faults and reentrant behavior remain controls. Qualification records 175 fresh parent passes and 175 fresh final passes: 46 new cases and 129 whole affected original cases, with 20 changed read-order observations and 155 controls and zero unselected skips. Types/lint pass; all three originals remain byte exact.
 
 UX-01 remains Working and UX-08 Partial; native, client, package and release gates keep their status. See [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-blur-read-admission).
+
+## Sprite frame page post cancellation admission
+
+Page clicks recheck existing eligibility after cancellation evaluation before recording page use. Current ordinary, canceled, throwing, missing-event and same-sprite delivery remain controls. Qualification records 231 fresh parent passes and 231 fresh final passes: 124 new cases and 107 whole affected original cases, with 16 changed observations, 215 controls and zero unselected skips. All four page routes cover pending and idle edits. Current ordinary/canceled/throwing/missing events, retiring canceled/throwing getters, already-inactive callbacks, same-sprite held/reentrant renders, page boundaries and missing destinations remain controls.
+
+Types/lint pass and all three originals remain byte exact. UX-01 remains Working, UX-08 Partial; native, client, package and release gates retain their status. See [the development journal](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-page-post-cancellation-admission).
