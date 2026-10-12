@@ -3022,3 +3022,5 @@ Animation tag page post cancellation admission is source-qualified: cancellation
 Animation tag toolbar blur post containment admission is source-qualified: retired blur callbacks leave the current prefix intact after containment; current and internal-focus controls remain unchanged. Status remains UX-01 Working and UX-08 Partial. See [qualification and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#animation-tag-toolbar-blur-post-containment-admission).
 
 Animation tag focus post document admission is source-qualified: a document-focus call that retires mounted/current-spans eligibility leaves focus state intact; current and same-spans controls retain behavior. Status remains UX-01 Working and UX-08 Partial. See [qualification and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#animation-tag-focus-post-document-admission).
+
+Animation tag button blur early admission is source-qualified: retired handlers leave current focus memories intact before reading the event; current and same-spans controls retain behavior. Status remains UX-01 Working and UX-08 Partial. See [qualification and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#animation-tag-button-blur-early-admission).
