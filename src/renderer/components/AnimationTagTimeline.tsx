@@ -134,8 +134,10 @@ export function AnimationTagStrip({
       return;
     }
     event.preventDefault(); event.stopPropagation();
+    if (!isCurrent()) return;
     if (nextIndex === undefined) return;
     const nextId = spans[nextIndex].tag.id;
+    if (!isCurrent()) return;
     const target = buttonRefs.current.get(nextId);
     pendingFocus.current = target?.isConnected ? undefined : { id: nextId, source: event.currentTarget, spans };
     setRovingTagId(nextId);
