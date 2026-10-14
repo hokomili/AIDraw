@@ -93,6 +93,7 @@ export function AnimationTagStrip({
     if (!isCurrent()) return;
     if (pageKey) {
       const source = event.currentTarget;
+      if (!isCurrent()) return;
       if (event.shiftKey || currentIndex < 0 || event.target !== source || source.ownerDocument !== document || document.activeElement !== source || !document.hasFocus()) return;
       event.preventDefault(); event.stopPropagation();
       search.current = { query: '', at: 0 };
