@@ -73,7 +73,7 @@ export function AnimationTagStrip({
   }, [resolvedRovingTagId, spans, emptyFocusRef]);
 
   const isCurrent = () => active.current && currentSpans.current === spans;
-  const isTagButton = (id: string, source: HTMLButtonElement | undefined) => isCurrent() && Boolean(source?.isConnected) && buttonRefs.current.get(id) === source;
+  const isTagButton = (id: string, source: HTMLButtonElement | undefined) => isCurrent() && Boolean(source?.isConnected) && isCurrent() && buttonRefs.current.get(id) === source;
   const edit = (tagId: string) => { if (isCurrent()) { search.current = { query: '', at: 0 }; pendingFocus.current = undefined; onEdit(tagId); } };
   const page = (start: number, event?: MouseEvent<HTMLButtonElement>) => {
     if (!isCurrent() || event?.defaultPrevented || !isCurrent() || start < 0 || start >= spans.length) return;
