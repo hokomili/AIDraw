@@ -164,7 +164,7 @@ describe('keyboard shortcut reference', () => {
     expect(app).toContain('getState().undo()');
     expect(app).toContain('getState().redo()');
     expect(app).toContain('"aidraw:pixel-selection-command"');
-    expect(illustration).toContain("event.key === 'Enter' && tool === 'select'");
+    expect(illustration).toContain("event.key === 'Enter' && current.selectedTool === 'select'");
     expect(pixel).toContain("event.key === 'Escape'");
     for (const source of [illustration, pixel]) {
       expect(source).toContain('id="aidraw-canvas"');
