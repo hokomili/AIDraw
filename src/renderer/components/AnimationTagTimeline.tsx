@@ -110,6 +110,7 @@ export function AnimationTagStrip({
       const nextId = spans[Math.min(spans.length - 1, nextPage * MAX_VISIBLE_ANIMATION_TAGS + currentIndex % MAX_VISIBLE_ANIMATION_TAGS)].tag.id;
       if (!isCurrent()) return;
       pendingFocus.current = { id: nextId, source, spans, pageNavigation: true };
+      if (!isCurrent()) return;
       setPagesUsed(true); setRovingTagId(nextId); return;
     }
     let nextIndex = animationTagFocusIndex(event.key, currentIndex, spans.length);
