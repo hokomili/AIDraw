@@ -53,6 +53,7 @@ import { illustrationTextEditorStyle, illustrationTextObjectIsEditable } from '.
 import { usePointerState } from './use-pointer-state';
 import { useCanvasWheel } from './use-canvas-wheel';
 import { resolveIllustrationPaintLayer } from './illustration-paint-target';
+import { resolveIllustrationVectorLayer } from './illustration-vector-target';
 import { planIllustrationSelectionNudge } from '../../common/illustration-selection-nudge';
 import { useIllustrationSelectionEdit } from '../illustration-selection-edit';
 import { pixelSelectionNudgeOffset as illustrationSelectionNudgeOffset } from '../shortcuts';
@@ -773,7 +774,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       if (pathCommitPendingRef.current) return;
       const points = pathPointsRef.current;
       const pathData = cubicPath(points);
-      const layer = Object.values(currentDocument.layers).find((entry) => entry.type === 'vector' && entry.visible && !entry.locked);
+      const layer = resolveIllustrationVectorLayer(currentDocument);
       if (!pathData || layer?.type !== 'vector') return;
       const object: PathObject = {
         ...objectBase(layer.id, 'Bézier path'), type: 'path', pathData: event.altKey ? setPathClosed(pathData, true) : pathData, closed: event.altKey, fillRule: 'nonzero',
@@ -1100,7 +1101,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         if (!ownsSource()) return;
         const currentDocument = useEditorStore.getState().snapshot?.activeDocument;
         if (currentDocument?.kind !== 'illustration') return;
-        const layer = Object.values(currentDocument.layers).find((entry) => entry.type === 'vector' && entry.visible && !entry.locked);
+        const layer = resolveIllustrationVectorLayer(currentDocument);
         if (!layer || layer.type !== 'vector') return;
         const object: VectorStrokeObject = {
           ...objectBase(layer.id, tool === 'pen' ? 'Pressure stroke' : 'Pencil stroke'),
@@ -1156,7 +1157,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     if (!point || !value) return;
     const currentDocument = useEditorStore.getState().snapshot?.activeDocument;
     if (!mountedRef.current || currentDocument?.kind !== 'illustration' || currentDocument.id !== document.id) return;
-    const layer = Object.values(currentDocument.layers).find((entry) => entry.type === 'vector' && entry.visible && !entry.locked);
+    const layer = resolveIllustrationVectorLayer(currentDocument);
     if (layer?.type !== 'vector') return;
     const object: TextObject = {
       ...objectBase(layer.id, 'Text'), type: 'text', text: value, width: 600, height: 80, align: 'left', lineHeight: 1.2,
@@ -1271,7 +1272,7 @@ function gestureToShape(
   brushSize: number,
   opacity: number,
 ): ShapeObject | undefined {
-  const layer = Object.values(document.layers).find((entry) => entry.type === 'vector' && entry.visible && !entry.locked);
+  const layer = resolveIllustrationVectorLayer(document);
   if (!layer || layer.type !== 'vector') return undefined;
   const shapeType = tool === 'line' ? gesture.arrow ? 'arrow' : 'line' : tool === 'rectangle' ? 'rectangle' : tool === 'ellipse' ? 'ellipse' : tool === 'polygon' ? 'polygon' : 'star';
   const isLine = shapeType === 'line' || shapeType === 'arrow';

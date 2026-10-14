@@ -6,6 +6,7 @@ import { DOMMatrix, DOMPoint } from '@napi-rs/canvas';
 import { HUMAN_ACTOR, IDENTITY_TRANSFORM, createId, createIllustrationDocument, nowIso, type PointSample } from '@aidraw/core';
 import { convertPathNode, inspectPathNodes, movePathPoint, setPathClosed } from '../../src/common/path-nodes';
 import { worldToLocal } from '../../src/renderer/canvas/illustration-hit-test';
+import { resolveIllustrationVectorLayer } from '../../src/renderer/canvas/illustration-vector-target';
 
 const source = readFileSync(new URL('../../src/renderer/canvas/IllustrationCanvas.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('IllustrationCanvas.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -43,7 +44,7 @@ function fixture() {
     toWorld: (event: { point: PointSample }) => event.point,
     apply, color: '#123456', brushSize: 4, opacity: 0.75, noPaint: { kind: 'none' },
     selectedIds: [], view: { scale: 1 }, canvasRef: { current: canvas },
-    HUMAN_ACTOR, IDENTITY_TRANSFORM, createId, nowIso, structuredClone,
+    HUMAN_ACTOR, IDENTITY_TRANSFORM, createId, nowIso, structuredClone, resolveIllustrationVectorLayer,
     useEditorStore: { getState: () => ({ snapshot: { activeDocument: document }, selectedTool: context.tool, selectedEntityIds: context.selectedIds }) }, worldToLocal, convertPathNode, movePathPoint, setPathClosed,
     window: { aidraw: { acquireHumanLock, releaseHumanLock } },
     illustrationTextObjectIsEditable: vi.fn(() => true), hitTest: vi.fn(), beginTextEdit: vi.fn(),
