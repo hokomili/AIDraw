@@ -3078,3 +3078,7 @@ UX-08 illustration canvas nudging: Select plus arrows moves visible unlocked sel
 ## Illustration creation layer protection
 
 Defect-first canvas creation now excludes vector layers beneath hidden/locked groups and detached or invalid layer branches. The existing first-eligible creation order, object geometry and Undo behavior remain. Controlled source checks cover all ten creation modes; native/installed acceptance is still deferred. UX-01 remains Working, UX-08 Partial and MAP-10 Working. See [evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-creation-layer-protection).
+
+## Illustration line and arrow direction geometry
+
+Defect-first illustration authoring corrects leftward/upward line and arrow gestures that previously reached the strict transaction boundary with negative extents. Positive extents plus signed transforms retain world direction and existing stroke styling. Focused source/store/core checks preserve area shapes, layer protection, limits and Undo. UX-01 remains Working, UX-08 Partial and MAP-10 Working; native/installed acceptance remains separate. See [evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-line-and-arrow-direction-geometry).

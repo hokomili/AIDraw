@@ -1278,8 +1278,8 @@ function gestureToShape(
   const isLine = shapeType === 'line' || shapeType === 'arrow';
   const x = isLine ? gesture.start.x : Math.min(gesture.start.x, gesture.end.x);
   const y = isLine ? gesture.start.y : Math.min(gesture.start.y, gesture.end.y);
-  const width = isLine ? gesture.end.x - gesture.start.x : Math.abs(gesture.end.x - gesture.start.x);
-  const height = isLine ? gesture.end.y - gesture.start.y : Math.abs(gesture.end.y - gesture.start.y);
+  const width = Math.abs(gesture.end.x - gesture.start.x);
+  const height = Math.abs(gesture.end.y - gesture.start.y);
   if (Math.abs(width) < 1 && Math.abs(height) < 1) return undefined;
   const subtypeFields = shapeType === 'rectangle'
     ? { cornerRadius: 12 }
@@ -1295,5 +1295,9 @@ function gestureToShape(
     stroke: strokeStyle(color, Math.max(1, Math.min(brushSize, 24)), opacity),
   };
   object.transform.x = x; object.transform.y = y;
+  if (isLine) {
+    object.transform.scaleX = gesture.end.x < gesture.start.x ? -1 : 1;
+    object.transform.scaleY = gesture.end.y < gesture.start.y ? -1 : 1;
+  }
   return object;
 }

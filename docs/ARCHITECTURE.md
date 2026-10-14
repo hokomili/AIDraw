@@ -2916,3 +2916,7 @@ Illustration selection nudging plans world-space arrow offsets through sampled p
 ## Illustration creation layer protection
 
 The illustration canvas shares one vector-destination resolver across shape previews, shape commits, vector pen/pencil strokes, Bézier completion and text creation. It retains first-eligible insertion order while requiring visible, unlocked ancestry, parent-child membership, a reachable document root and an acyclic chain. No eligible destination yields no object-add request; uncommitted Bézier/text drafts remain. Paint targeting, selection routing and canonical add/Undo contracts are unchanged. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-creation-layer-protection).
+
+## Illustration line and arrow direction geometry
+
+Canvas line/arrow construction stores nonnegative local extents with per-axis signed unit scales and the original gesture-start translation. The existing renderer matrix preserves the world endpoint and arrow direction while the producer satisfies canonical nonnegative shape dimensions. Shape schemas, IPC parsing, stored document interpretation, layer targeting and area-shape construction remain unchanged. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-line-and-arrow-direction-geometry).
