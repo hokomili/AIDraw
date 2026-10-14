@@ -116,6 +116,7 @@ export function AnimationTagStrip({
     let nextIndex = animationTagFocusIndex(event.key, currentIndex, spans.length);
     if (!isCurrent()) return;
     if (nextIndex !== undefined || event.key === 'F2') {
+      if (!isCurrent()) return;
       if (event.shiftKey) return;
       search.current = { query: '', at: 0 };
     } else {
