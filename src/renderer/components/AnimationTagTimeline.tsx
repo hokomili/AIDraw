@@ -105,6 +105,7 @@ export function AnimationTagStrip({
       const pageIndex = Math.floor(currentIndex / MAX_VISIBLE_ANIMATION_TAGS);
       const lastPage = Math.floor((spans.length - 1) / MAX_VISIBLE_ANIMATION_TAGS);
       const nextPage = Math.max(0, Math.min(lastPage, pageIndex + (event.key === 'PageUp' ? -1 : 1)));
+      if (!isCurrent()) return;
       if (nextPage === pageIndex) return;
       const nextId = spans[Math.min(spans.length - 1, nextPage * MAX_VISIBLE_ANIMATION_TAGS + currentIndex % MAX_VISIBLE_ANIMATION_TAGS)].tag.id;
       pendingFocus.current = { id: nextId, source, spans, pageNavigation: true };
