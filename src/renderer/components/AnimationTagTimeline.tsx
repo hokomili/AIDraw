@@ -88,6 +88,7 @@ export function AnimationTagStrip({
     if (!event.currentTarget.ownerDocument.hasFocus() || !isCurrent() || event.currentTarget.ownerDocument.activeElement !== event.currentTarget) return;
     if (!isCurrent()) return;
     const currentIndex = spans.findIndex((span) => span.tag.id === tagId);
+    if (!isCurrent()) return;
     if (event.key === 'PageUp' || event.key === 'PageDown') {
       const source = event.currentTarget;
       if (event.shiftKey || currentIndex < 0 || event.target !== source || source.ownerDocument !== document || document.activeElement !== source || !document.hasFocus()) return;
