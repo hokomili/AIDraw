@@ -118,6 +118,7 @@ export function AnimationTagStrip({
     if (nextIndex !== undefined || event.key === 'F2') {
       if (!isCurrent()) return;
       if (event.shiftKey) return;
+      if (!isCurrent()) return;
       search.current = { query: '', at: 0 };
     } else {
       const match = menuTypeahead(event.key, currentIndex, spans.map((span) => span.tag.name), search.current, event.timeStamp);
@@ -125,7 +126,9 @@ export function AnimationTagStrip({
       search.current = match.state;
       nextIndex = match.index;
     }
+    if (!isCurrent()) return;
     if (event.key === 'F2') {
+      if (!isCurrent()) return;
       event.preventDefault(); event.stopPropagation();
       edit(tagId);
       return;
