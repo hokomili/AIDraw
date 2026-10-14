@@ -53,6 +53,7 @@ const fixedShortcutSections: ShortcutSection[] = [
       { id: 'select-all-pixels', label: 'Select all finite pixel cells', keys: ['Ctrl/Cmd + A'], scope: 'pixel', fixedReason: nativeMenuReason },
       { id: 'clear-pixels', label: 'Clear pixel selection or cancel a canvas gesture', keys: ['Escape'], scope: 'pixel' },
       { id: 'move-pixel-selection', label: 'Move selected pixels or tiles on the focused canvas (1 cell; Shift: 10)', keys: ['Arrow keys', 'Shift + Arrow keys'], scope: 'pixel', fixedReason: 'Fixed canvas editing keys; available when a pixel or tile selection exists.' },
+      { id: 'move-illustration-selection', label: 'Move selected illustration objects on the focused canvas (1 unit; Shift: 10)', keys: ['Arrow keys', 'Shift + Arrow keys'], scope: 'illustration', fixedReason: 'Fixed focused-canvas keys with Select and visible, unlocked objects. Pause animation first; moves at a paused timeline time edit keyframes.' },
     ],
   },
   {

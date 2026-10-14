@@ -65,13 +65,13 @@ describe('illustration in-canvas text editor', () => {
     const styles = readFileSync(new URL('../../src/renderer/styles.css', import.meta.url), 'utf8');
     expect(source).toContain('onDoubleClick={(event) => void onDoubleClick(event)}');
     expect(source).toContain('if (illustrationTextObjectIsEditable(document, object)) beginTextEdit(object)');
-    expect(source).toContain("event.key === 'Enter' && tool === 'select'");
+    expect(source).toContain("event.key === 'Enter' && current.selectedTool === 'select'");
     expect(source).toContain("replaceStyledText(session.object, session.draft)");
     expect(source).toContain('illustrationTextObjectIsEditable(currentDocument, currentObject)');
     expect(source).toContain('maxLength={MAX_ILLUSTRATION_TEXT_LENGTH}');
     expect(source).toContain("event.key === 'Escape'");
     expect(source).toContain("event.key === 'Enter' && (event.ctrlKey || event.metaKey)");
-    expect(source).toContain('onBlur={() => void commitTextEdit()}');
+    expect(source).toContain("onBlur={(event) => {\n          if (event?.currentTarget?.isConnected === false || !textEdit || textEditRef.current?.id !== textEdit.id) return;\n          const currentDocument = useEditorStore.getState().snapshot?.activeDocument;\n          if (!mountedRef.current || currentDocument?.kind !== 'illustration' || currentDocument.id !== document.id) return;\n          void commitTextEdit();\n        }}");
     expect(source).toContain("gesture.kind === 'move' && gesture.start.x === gesture.end.x && gesture.start.y === gesture.end.y");
     expect(styles).toContain('.illustration-text-editor');
   });

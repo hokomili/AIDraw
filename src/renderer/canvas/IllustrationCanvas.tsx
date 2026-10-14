@@ -53,6 +53,9 @@ import { illustrationTextEditorStyle, illustrationTextObjectIsEditable } from '.
 import { usePointerState } from './use-pointer-state';
 import { useCanvasWheel } from './use-canvas-wheel';
 import { resolveIllustrationPaintLayer } from './illustration-paint-target';
+import { planIllustrationSelectionNudge } from '../../common/illustration-selection-nudge';
+import { useIllustrationSelectionEdit } from '../illustration-selection-edit';
+import { pixelSelectionNudgeOffset as illustrationSelectionNudgeOffset } from '../shortcuts';
 
 interface ViewTransform {
   scale: number;
@@ -301,6 +304,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [gesture, setGesture, gestureRef] = usePointerState<Gesture | undefined>(undefined);
   const mountedRef = useRef(true);
+  const selectionNudgePendingRef = useRef<object | undefined>(undefined);
   const [pathPoints, setPathPoints, pathPointsRef] = usePointerState<PointSample[]>([]);
   const pathCommitPendingRef = useRef(false);
   const pointerFinishRef = useRef<Promise<void>>(Promise.resolve());
@@ -321,6 +325,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   const applyToActiveDocument = useEditorStore((state) => state.apply);
   const apply = useCallback((label: string, operations: CanvasOperation[], expectedDocumentRevision?: number) => mountedRef.current ? applyToActiveDocument(label, operations, document.id, expectedDocumentRevision) : Promise.resolve(false), [applyToActiveDocument, document.id]);
   const selectedIds = useEditorStore((state) => state.selectedEntityIds);
+  const nudgeSelection = useIllustrationSelectionEdit(document, selectedIds);
   const setSelectedId = useEditorStore((state) => state.setSelectedEntity);
   const setSelectedIds = useEditorStore((state) => state.setSelectedEntities);
   const toggleSelectedId = useEditorStore((state) => state.toggleSelectedEntity);
@@ -684,6 +689,47 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     if (event.key === 'Enter' && (event.altKey || event.ctrlKey === event.metaKey || event.shiftKey)) return;
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancelTextEdit(); }
     else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); event.stopPropagation(); void commitTextEdit(true); }
+  };
+
+  const onCanvasNudgeKeyDownCapture = (event: ReactKeyboardEvent<HTMLCanvasElement>) => {
+    const canvas = event.currentTarget;
+    if (!mountedRef.current || event.defaultPrevented || event.nativeEvent.isComposing || event.target !== canvas || canvas !== canvasRef.current || canvas?.isConnected === false) return;
+    const state = useEditorStore.getState(), active = state.snapshot?.activeDocument;
+    if (active?.kind !== 'illustration' || active.id !== document.id || active.revision !== document.revision || state.selectedTool !== 'select' || state.selectedEntityIds !== selectedIds) return;
+    const offset = illustrationSelectionNudgeOffset(event.nativeEvent);
+    if (!offset) {
+      if (selectionNudgePendingRef.current && (event.key === 'Enter' || event.key === 'Escape') && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+        event.preventDefault(); event.stopPropagation();
+      }
+      return;
+    }
+    if (!selectedIds.length || !selectedIds.some(id => Object.hasOwn(active.objects, id))) return;
+    event.preventDefault(); event.stopPropagation();
+    if (selectionNudgePendingRef.current || gestureRef.current || textEditRef.current || pathCommitPendingRef.current || state.canvasAnimation?.playing) return;
+    const current = useEditorStore.getState();
+    if (!mountedRef.current || canvas !== canvasRef.current || !canvas.isConnected || current.snapshot?.activeDocument !== active || current.selectedTool !== 'select' || current.selectedEntityIds !== selectedIds || current.canvasAnimation !== state.canvasAnimation) return;
+    let plan: ReturnType<typeof planIllustrationSelectionNudge>;
+    try { plan = planIllustrationSelectionNudge(active, selectedIds, offset, state.canvasAnimation?.illustrationTimeMs); }
+    catch (error) {
+      current.notify(error instanceof Error ? error.message : 'The selected illustration objects cannot be moved.', 'warning');
+      return;
+    }
+    const token = {};
+    selectionNudgePendingRef.current = token;
+    void nudgeSelection(plan.label, plan.operations, () => undefined)
+      .catch(() => {
+        const latest = useEditorStore.getState().snapshot?.activeDocument;
+        if (mountedRef.current && selectionNudgePendingRef.current === token && latest?.kind === 'illustration' && latest.id === document.id) current.notify('The move could not be confirmed. Check the document before trying again.', 'warning');
+      })
+      .finally(() => { if (selectionNudgePendingRef.current === token) selectionNudgePendingRef.current = undefined; });
+  };
+
+  const onCanvasNudgePointerCapture = (event: ReactMouseEvent<HTMLCanvasElement>) => {
+    const canvas = event.currentTarget;
+    if (!selectionNudgePendingRef.current || !mountedRef.current || event.defaultPrevented || event.target !== canvas || canvas !== canvasRef.current || canvas?.isConnected === false) return;
+    const active = useEditorStore.getState().snapshot?.activeDocument;
+    if (active?.kind !== 'illustration' || active.id !== document.id) return;
+    event.preventDefault(); event.stopPropagation();
   };
 
   const onCanvasKeyDown = (event: ReactKeyboardEvent<HTMLCanvasElement>) => {
@@ -1138,6 +1184,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         aria-describedby="aidraw-canvas-keyboard-help"
         tabIndex={0}
         className={`drawing-canvas tool-${tool}`}
+        onPointerDownCapture={onCanvasNudgePointerCapture}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={(event) => {
@@ -1150,6 +1197,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
             }
           });
         }}
+        onDoubleClickCapture={onCanvasNudgePointerCapture}
         onDoubleClick={(event) => void onDoubleClick(event)}
         onPointerCancel={(event) => {
           const canvas = event.currentTarget;
@@ -1164,6 +1212,8 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
             if (ownsSource()) useEditorStore.getState().notify('Could not confirm the drawing action. Check the canvas before trying again.', 'warning');
           });
         }}
+        aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown"
+        onKeyDownCapture={onCanvasNudgeKeyDownCapture}
         onKeyDown={onCanvasKeyDown}
       />
       {textEdit && <textarea
