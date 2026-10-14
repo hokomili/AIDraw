@@ -99,6 +99,7 @@ export function AnimationTagStrip({
       event.preventDefault(); event.stopPropagation();
       if (!isCurrent()) return;
       search.current = { query: '', at: 0 };
+      if (!isCurrent()) return;
       if (pendingFocus.current?.pageNavigation && pendingFocus.current.source === source) return;
       const pageIndex = Math.floor(currentIndex / MAX_VISIBLE_ANIMATION_TAGS);
       const lastPage = Math.floor((spans.length - 1) / MAX_VISIBLE_ANIMATION_TAGS);
