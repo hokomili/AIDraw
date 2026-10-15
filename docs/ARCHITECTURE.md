@@ -2928,3 +2928,7 @@ The illustration canvas exposes typed start/end coordinates for its five primiti
 ## Illustration coordinate drawing guide
 
 The fixed illustration guide includes a coordinate drawing workflow row. Its searchable label names the five supported tools, while explanatory text describes ordinary button/dialog navigation. Existing guide builders, search matching, forty remap definitions, native action handlers and drawing transactions remain unchanged. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-coordinate-drawing-guide).
+
+## Open Bézier path drawing at typed coordinates
+
+The shared illustration coordinate lifecycle adds an open Bézier branch. A bounded point-list parser precedes the unchanged cubicPath producer and exact editable-path inspection. Creation reuses eligible vector targeting, captured style and the expected-revision selection-edit lifetime; pointer drafts and existing shape behavior remain. Twelve legacy callbacks, five producers and five guide helpers are unchanged. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#open-bezier-path-drawing-at-typed-coordinates).

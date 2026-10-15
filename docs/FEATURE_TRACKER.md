@@ -3090,3 +3090,7 @@ Line, rectangle, ellipse, polygon and star now have a visible native coordinate 
 ## Illustration coordinate drawing guide
 
 The illustration shortcut guide now makes typed-coordinate primitive drawing searchable by coordinates and each supported shape name. It explains the existing button/dialog path without adding a shortcut binding. Focused guide checks retain mode separation, prior rows and all forty preferences. UX-01 remains Working, UX-08 Partial and MAP-10 Working; native focus/input acceptance remains deferred. See [evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-coordinate-drawing-guide).
+
+## Open Bézier path drawing at typed coordinates
+
+Bézier gains a native open-path coordinate action and searchable guide workflow. Typed points use the existing curve producer, strict path inspection and ordinary Undo, with captured context and pending/refusal ownership. Existing pointer creation and shape-coordinate routes remain. UX-01 remains Working, UX-08 Partial and MAP-10 Working; closed-path keyboard and native acceptance remain separate. See [evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#open-bezier-path-drawing-at-typed-coordinates).

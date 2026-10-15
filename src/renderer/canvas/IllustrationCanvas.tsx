@@ -8,6 +8,7 @@ import {
   createId,
   generatedEntityName,
   illustrationKeyframesForObject,
+  inspectEditableSvgPathData,
   nowIso,
   rasterBrushDynamics,
   replaceStyledText,
@@ -57,13 +58,14 @@ import { resolveIllustrationVectorLayer } from './illustration-vector-target';
 import { planIllustrationSelectionNudge } from '../../common/illustration-selection-nudge';
 import { applyIllustrationSelectionEdit, useIllustrationSelectionEdit, type IllustrationSelectionLifetime } from '../illustration-selection-edit';
 import { parseIllustrationShapeCoordinates, type IllustrationShapeTool } from '../../common/illustration-shape-placement';
+import { parseIllustrationPathCoordinates } from '../../common/illustration-path-placement';
 import { pixelSelectionNudgeOffset as illustrationSelectionNudgeOffset } from '../shortcuts';
 
 interface IllustrationShapePlacementOpening {
   id: string;
   document: IllustrationDocument;
   selection: string[];
-  tool: IllustrationShapeTool;
+  tool: IllustrationShapeTool | 'bezier';
   color: string;
   brushSize: number;
   opacity: number;
@@ -747,12 +749,12 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     const source = event.currentTarget;
     if (event.defaultPrevented || !source.isConnected || shapePlacementSourceRef.current?.source !== source || shapePlacementSourceRef.current?.lease !== shapePlacementSourceLease
       || !mountedRef.current || shapePlacementOpeningRef.current || shapePlacementPendingRef.current || selectionNudgePendingRef.current || gestureRef.current || textEditRef.current || textDialogPoint || pathCommitPendingRef.current || pathPointsRef.current.length
-      || tool !== 'line' && tool !== 'rectangle' && tool !== 'ellipse' && tool !== 'polygon' && tool !== 'star') return;
+      || tool !== 'line' && tool !== 'rectangle' && tool !== 'ellipse' && tool !== 'polygon' && tool !== 'star' && tool !== 'bezier') return;
     const current = useEditorStore.getState(), active = current.snapshot?.activeDocument;
     if (active?.kind !== 'illustration' || active.id !== document.id || active.revision !== document.revision || current.selectedTool !== tool || current.selectedEntityIds !== selectedIds
       || current.primaryColor !== color || current.brushSize !== brushSize || current.opacity !== opacity) return;
     const layer = resolveIllustrationVectorLayer(active);
-    if (!layer) { current.notify('Create or unlock a visible vector layer before drawing a shape.', 'warning'); return; }
+    if (!layer) { current.notify(tool === 'bezier' ? 'Create or unlock a visible vector layer before drawing a path.' : 'Create or unlock a visible vector layer before drawing a shape.', 'warning'); return; }
     const opening: IllustrationShapePlacementOpening = {
       id: createId('shape-placement'), document: active, selection: selectedIds, tool, color, brushSize, opacity,
       layerId: layer.id, layerRevision: layer.revision, layerName: layer.name,
@@ -763,10 +765,24 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   };
   const shapePlacementError = (opening: IllustrationShapePlacementOpening, value: string): string | undefined => {
     if (!shapePlacementDocument(opening, opening.pending)) return 'The document, vector layer or drawing settings changed. Reopen this coordinate dialog.';
-    try { parseIllustrationShapeCoordinates(value, opening.tool); return undefined; }
+    try {
+      if (opening.tool === 'bezier') {
+        const inspection = inspectEditableSvgPathData(cubicPath(parseIllustrationPathCoordinates(value)));
+        if (inspection.closed) return 'Use an open path for this coordinate action.';
+      } else parseIllustrationShapeCoordinates(value, opening.tool);
+      return undefined;
+    }
     catch (error) { return error instanceof Error ? error.message : 'Enter valid artboard coordinates.'; }
   };
   const previewShapePlacement = (opening: IllustrationShapePlacementOpening, value: string) => {
+    if (opening.tool === 'bezier') {
+      try {
+        const points = parseIllustrationPathCoordinates(value), inspection = inspectEditableSvgPathData(cubicPath(points));
+        if (inspection.closed) throw new Error('Expected an open path.');
+        const start = points[0], end = points[points.length - 1];
+        return <><strong>Open Bézier path geometry</strong><span>{points.length} points along an open curve · from {start.x}, {start.y} to {end.x}, {end.y}</span><small>Vector layer: {opening.layerName} · No fill · stroke {opening.color} · width {Math.max(1, Math.min(opening.brushSize, 24))} · opacity {Math.round(opening.opacity * 100)}%</small></>;
+      } catch { return <span>Enter 2–32 decimal X, Y points separated by semicolons to check the open curve.</span>; }
+    }
     let coordinates: ReturnType<typeof parseIllustrationShapeCoordinates>;
     try { coordinates = parseIllustrationShapeCoordinates(value, opening.tool); }
     catch { return <span>Enter start X, Y; end X, Y to check the geometry.</span>; }
@@ -776,16 +792,24 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     if (opening.pending || shapePlacementPendingRef.current) return;
     const active = shapePlacementDocument(opening);
     if (!active) throw new Error('The document, vector layer or drawing settings changed. Reopen this coordinate dialog.');
-    const coordinates = parseIllustrationShapeCoordinates(value, opening.tool);
-    const object = gestureToShape({ kind: 'shape', start: coordinates.start, end: coordinates.end, points: [coordinates.start, coordinates.end] }, opening.tool, active, opening.color, opening.brushSize, opening.opacity);
-    if (!object || object.layerId !== opening.layerId) throw new Error('The shape target is unavailable. Reopen this coordinate dialog.');
+    let preparedObject: PathObject | ShapeObject | undefined;
+    if (opening.tool === 'bezier') {
+      const pathData = cubicPath(parseIllustrationPathCoordinates(value)), inspection = inspectEditableSvgPathData(pathData);
+      if (inspection.closed) throw new Error('Use an open path for this coordinate action.');
+      preparedObject = { ...objectBase(opening.layerId, 'Bézier path'), type: 'path', pathData, closed: false, fillRule: 'nonzero', fill: noPaint, stroke: strokeStyle(opening.color, Math.max(1, Math.min(opening.brushSize, 24)), opening.opacity) };
+    } else {
+      const coordinates = parseIllustrationShapeCoordinates(value, opening.tool);
+      preparedObject = gestureToShape({ kind: 'shape', start: coordinates.start, end: coordinates.end, points: [coordinates.start, coordinates.end] }, opening.tool, active, opening.color, opening.brushSize, opening.opacity);
+    }
+    const object = preparedObject;
+    if (!object || object.layerId !== opening.layerId) throw new Error(opening.tool === 'bezier' ? 'The path target is unavailable. Reopen this coordinate dialog.' : 'The shape target is unavailable. Reopen this coordinate dialog.');
     const token = {}; opening.pending = true; shapePlacementPendingRef.current = token; setShapePlacementSubmitting(true);
     try {
-      const accepted = await applyIllustrationSelectionEdit(useEditorStore, opening.lifetime, opening.document, opening.selection, 'Draw ' + opening.tool + ' at coordinates', [{ kind: 'illustration.object.add', object }], () => {
+      const accepted = await applyIllustrationSelectionEdit(useEditorStore, opening.lifetime, opening.document, opening.selection, opening.tool === 'bezier' ? 'Draw open Bézier path at coordinates' : 'Draw ' + opening.tool + ' at coordinates', [{ kind: 'illustration.object.add', object }], () => {
         if (shapePlacementDocument(opening, true)) { closeShapePlacement(opening); setSelectedId(object.id); }
       });
       if (accepted && mountedRef.current && shapePlacementOpeningRef.current === opening && useEditorStore.getState().snapshot?.activeDocument?.id === opening.document.id) closeShapePlacement(opening);
-      else if (!accepted && mountedRef.current && shapePlacementOpeningRef.current === opening) throw new Error('The shape could not be confirmed. Check the document before trying again.');
+      else if (!accepted && mountedRef.current && shapePlacementOpeningRef.current === opening) throw new Error(opening.tool === 'bezier' ? 'The path could not be confirmed. Check the document before trying again.' : 'The shape could not be confirmed. Check the document before trying again.');
     } finally {
       opening.pending = false;
       if (shapePlacementPendingRef.current === token) { shapePlacementPendingRef.current = undefined; if (mountedRef.current) setShapePlacementSubmitting(false); }
@@ -1343,17 +1367,17 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         }}
         onKeyDown={onTextEditorKeyDown}
       />}
-      {(['line', 'rectangle', 'ellipse', 'polygon', 'star'].includes(tool)) && <div className="pixel-floating-controls illustration-floating-controls">
-        <button ref={bindShapePlacementSource} type="button" aria-expanded={Boolean(shapePlacementOpen)} aria-disabled={Boolean(shapePlacementOpen) || shapePlacementSubmitting || !resolveIllustrationVectorLayer(document) || undefined} onClick={openShapePlacement} title="Draw a vector shape from typed artboard coordinates">Draw {tool} at coordinates</button>
+      {(['line', 'rectangle', 'ellipse', 'polygon', 'star', 'bezier'].includes(tool)) && <div className="pixel-floating-controls illustration-floating-controls">
+        <button ref={bindShapePlacementSource} type="button" aria-expanded={Boolean(shapePlacementOpen)} aria-disabled={Boolean(shapePlacementOpen) || shapePlacementSubmitting || (tool === 'bezier' && Boolean(pathPointsRef.current.length)) || !resolveIllustrationVectorLayer(document) || undefined} onClick={openShapePlacement} title={tool === 'bezier' ? (pathPointsRef.current.length ? 'Cancel the current point draft with Escape on the canvas before using coordinates' : 'Draw an open Bézier curve through typed artboard points') : 'Draw a vector shape from typed artboard coordinates'}>{tool === 'bezier' ? 'Draw open path at coordinates' : <>Draw {tool} at coordinates</>}</button>
       </div>}
       {shapePlacementOpen && <EntryDialog
         key={shapePlacementOpen.id}
-        title={'Draw ' + shapePlacementOpen.tool + ' at coordinates'}
-        description="Use decimal artboard coordinates. Vector layer, color, stroke and opacity stay captured until you reopen."
-        label="Start X, Y; end X, Y"
-        initialValue="0, 0; 100, 100"
-        submitLabel="Draw shape"
-        maxLength={96}
+        title={shapePlacementOpen.tool === 'bezier' ? 'Draw open Bézier path at coordinates' : 'Draw ' + shapePlacementOpen.tool + ' at coordinates'}
+        description={shapePlacementOpen.tool === 'bezier' ? 'Enter 2–32 points, each within ±1,000,000 artboard units and more than 0.1 units from its neighbor. Vector layer and stroke settings stay captured until you reopen.' : 'Use decimal artboard coordinates. Vector layer, color, stroke and opacity stay captured until you reopen.'}
+        label={shapePlacementOpen.tool === 'bezier' ? 'Points X, Y; X, Y; …' : 'Start X, Y; end X, Y'}
+        initialValue={shapePlacementOpen.tool === 'bezier' ? '0, 0; 50, 50; 100, 0' : '0, 0; 100, 100'}
+        submitLabel={shapePlacementOpen.tool === 'bezier' ? 'Draw path' : 'Draw shape'}
+        maxLength={shapePlacementOpen.tool === 'bezier' ? 2048 : 96}
         returnFocusRef={shapePlacementButtonRef}
         validate={(value) => shapePlacementError(shapePlacementOpen, value)}
         preview={(value) => previewShapePlacement(shapePlacementOpen, value)}
