@@ -2986,3 +2986,19 @@ Node geometry samples the canonical path and ancestors through the existing illu
 Frames and previews are query-local renderer data. Canonical transforms, keyframes and file/MCP contracts gain no new state. New checks execute actual node callbacks and node marker/preview source fragments, unchanged Canvas transform/draw helpers, real path geometry, in-memory Canvas matrices and drawing, shared eligibility and core pose sampling. The explicit parent frame adapter uses real legacy objectMatrix/worldToLocal with identity parent; actual parent production callbacks are exercised separately. Lock/store/backend replies are controlled and establish no actual service/canonical transaction. Mounted/native/full-App delivery, persistence, package and release acceptance remain outside this scope. UX-01 stays Working, UX-08 Partial and illustration feature statuses are unchanged.
 
 See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-node-world-coordinates-and-captured-poses).
+
+## Illustration selection transform source and lifetime ownership
+
+Move, scale and rotate gestures bind the starting document ID/revision, selection-array identity, own target IDs/revisions, connected canvas, rendered timeline time and post-pointer-pause animation state. Shared scene eligibility is checked before a selection handle can acquire a lock and again after a delayed lock reply. Completion submits the captured document revision and uses the captured keyframe time.
+
+Store publications that invalidate the source retire it permanently, so selection, tool, document or timeline cycles cannot revive an old gesture. A successor Select gesture, cancellation, unmount or admitted arrow nudge retires the previous source. Held previews and selection controls stop using retired geometry. Each path retains one owned lock release; an old completion cannot clear or release a successor.
+
+Thirty-nine unrelated Canvas functions remain source exact, including node source/world-coordinate helpers, text and lasso actions, drawing helpers and the existing transform planner. The inverse patch restores the complete original Canvas module. Selection geometry, snapping, labels and keyframe-name generation remain unchanged. Group world-coordinate geometry and sampled-pose selection geometry are separate existing limitations.
+
+The source inventory distinguishes the original 731-source qualification cohort from the complete 732-source checkpoint cohort; the additional naming fixture remains bound by its original raw/adapted evidence.
+
+Lifetime tokens and subscriptions remain private to the Canvas component. The canonical model, file format and MCP schema gain no state or operation changes.
+
+New checks bind actual Select pointer/completion/cancellation/nudge callbacks, unmount cleanup and transform preview/display source fragments to real unchanged selection, snapping and nudge planners. Store, handle/hit, lock and backend replies are controlled. Existing keyframe-naming and selection-hook fixtures retain their declared core/Undo scopes. These checks establish no mounted/native/full-App input delivery, actual lock service, persistence, package behavior or release acceptance. UX-01 stays Working, UX-08 Partial and illustration feature statuses are unchanged.
+
+See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-selection-transform-source-and-lifetime-ownership).

@@ -86,7 +86,7 @@ function fixture() {
     document, selectedIds: selection, mountedRef, canvasRef: { current: canvas }, selectionNudgePendingRef: nudgePending,
     gestureRef: { current: undefined }, textEditRef: { current: undefined }, pathCommitPendingRef: { current: false }, pathPointsRef: { current: [] },
     setPathPoints: vi.fn(), beginTextEdit, illustrationTextObjectIsEditable, planIllustrationSelectionNudge, illustrationSelectionNudgeOffset: pixelSelectionNudgeOffset,
-    useEditorStore: { getState: () => state },
+    useEditorStore: { getState: () => state }, retireTransformEditSource: vi.fn(),
     nudgeSelection: (label: string, operations: CanvasOperation[], confirmed: () => void) => {
       const promise = applyIllustrationSelectionEdit(host, lifetime, context.document as IllustrationDocument, context.selectedIds as string[], label, operations, confirmed);
       pending.push(promise); return promise;

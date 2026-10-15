@@ -107,6 +107,18 @@ interface IllustrationNodeEditSource {
   animationTimeMs?: number;
 }
 
+interface IllustrationTransformEditSource {
+  documentId: string;
+  documentRevision: number;
+  selection: string[];
+  canvas: HTMLCanvasElement;
+  targets: Array<{ id: string; revision: number }>;
+  animation?: ReturnType<typeof useEditorStore.getState>['canvasAnimation'];
+  animationTimeMs?: number;
+  retired: boolean;
+  unsubscribe?: () => void;
+}
+
 interface Gesture {
   kind: 'stroke' | 'shape' | 'move' | 'scale' | 'rotate' | 'pan' | 'lasso' | 'gradient' | 'crop' | 'node' | 'guide';
   start: PointSample;
@@ -128,6 +140,7 @@ interface Gesture {
   pathNodeIndex?: number;
   pathPointKind?: PathPointKind;
   nodeEditSource?: IllustrationNodeEditSource;
+  transformEditSource?: IllustrationTransformEditSource;
   guideId?: string;
   selectionCombination?: SelectionCombination;
   containment?: boolean;
@@ -379,6 +392,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   const [pathPoints, setPathPoints, pathPointsRef] = usePointerState<PointSample[]>([]);
   const pathCommitPendingRef = useRef(false);
   const pointerFinishRef = useRef<Promise<void>>(Promise.resolve());
+  const transformEditSourceRef = useRef<IllustrationTransformEditSource | undefined>(undefined);
   const [textDialogPoint, setTextDialogPoint, textDialogPointRef] = usePointerState<PointSample | undefined>(undefined);
   const textPlacementSourceRef = useRef<{ source: HTMLButtonElement; lease: object } | undefined>(undefined);
   const textPlacementSourceLease = {};
@@ -431,6 +445,8 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      const transformSource = transformEditSourceRef.current;
+      if (transformSource) { transformSource.retired = true; transformSource.unsubscribe?.(); transformSource.unsubscribe = undefined; transformEditSourceRef.current = undefined; }
       if (publishedViewport.current && useEditorStore.getState().canvasViewport === publishedViewport.current) setCanvasViewport(undefined);
       publishedViewport.current = undefined;
       const pendingLock = pendingGesture.current?.lockPromise;
@@ -650,6 +666,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         const shape = gestureToShape(gesture, tool, document, color, brushSize, opacity);
         if (shape) drawShape(context, shape);
       } else if (gesture.kind === 'move' || gesture.kind === 'scale' || gesture.kind === 'rotate') {
+        if (gesture.transformEditSource && currentTransformEditDocument(gesture.transformEditSource)) {
         const previews = transformedGestureObjects(gesture, document);
         context.globalAlpha = 0.72;
         for (const preview of previews) drawObject(context, preview, false, imageCacheRef.current);
@@ -660,6 +677,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
           if (snapped.guideY !== undefined) { context.beginPath(); context.moveTo(0, snapped.guideY); context.lineTo(document.artboard.width, snapped.guideY); context.stroke(); }
           context.setLineDash([]);
         }
+      }
       } else if (gesture.kind === 'lasso') {
         const polygon = [...gesture.points, gesture.end]; context.fillStyle = 'rgba(130, 104, 221, .08)'; context.strokeStyle = '#7454d8'; context.lineWidth = 1.5 / view.scale; context.setLineDash([6 / view.scale, 4 / view.scale]); context.beginPath(); polygon.forEach((point, index) => index ? context.lineTo(point.x, point.y) : context.moveTo(point.x, point.y)); if (polygon.length > 2) context.closePath(); context.fill(); context.stroke(); context.setLineDash([]);
       } else if (gesture.kind === 'gradient') {
@@ -701,7 +719,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     }
     if (tool === 'select') {
       const selectedObjects = selectedIds.map((id) => document.objects[id]).filter((object): object is IllustrationObject => Boolean(object?.visible));
-      const displayedObjects = gesture && (gesture.kind === 'move' || gesture.kind === 'scale' || gesture.kind === 'rotate') ? transformedGestureObjects(gesture, document) : selectedObjects;
+      const displayedObjects = gesture && (gesture.kind === 'move' || gesture.kind === 'scale' || gesture.kind === 'rotate') && gesture.transformEditSource && currentTransformEditDocument(gesture.transformEditSource) ? transformedGestureObjects(gesture, document) : selectedObjects;
       const bounds = selectionWorldBounds(displayedObjects);
       if (bounds) drawSelectionControls(context, bounds, view.scale);
     }
@@ -879,6 +897,45 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     } finally { opening.pending = false; }
   };
 
+  const retireTransformEditSource = (source = transformEditSourceRef.current, releaseGesture = true) => {
+    if (!source) return;
+    source.retired = true; source.unsubscribe?.(); source.unsubscribe = undefined;
+    if (transformEditSourceRef.current === source) transformEditSourceRef.current = undefined;
+    const pending = gestureRef.current;
+    if (releaseGesture && pending?.transformEditSource === source) {
+      setGesture(undefined);
+      void pending.lockPromise?.then((lock) => lock?.lockId ? window.aidraw.releaseHumanLock(lock.lockId) : undefined).catch(() => {
+        const active = useEditorStore.getState().snapshot?.activeDocument;
+        if (mountedRef.current && active?.kind === 'illustration' && active.id === source.documentId) useEditorStore.getState().notify('Could not confirm the drawing action. Check the canvas before trying again.', 'warning');
+      });
+    }
+  };
+  const currentTransformEditDocument = (source: IllustrationTransformEditSource, requireOwner = true): IllustrationDocument | undefined => {
+    if (source.retired || !mountedRef.current || requireOwner && transformEditSourceRef.current !== source
+      || canvasRef.current !== source.canvas || source.canvas.isConnected === false) return undefined;
+    const current = useEditorStore.getState(), active = current.snapshot?.activeDocument;
+    if (active?.kind !== 'illustration' || active.id !== source.documentId || active.revision !== source.documentRevision
+      || current.selectedTool !== 'select' || current.selectedEntityIds !== source.selection
+      || current.canvasAnimation !== source.animation || current.canvasAnimation?.illustrationTimeMs !== source.animationTimeMs) return undefined;
+    const eligible = createIllustrationSelectionEligibility(active);
+    return source.targets.every((target) => {
+      const object = Object.hasOwn(active.objects, target.id) ? active.objects[target.id] : undefined;
+      return Boolean(object && object.revision === target.revision && eligible(object));
+    }) ? active : undefined;
+  };
+  const captureTransformEditSource = (document: IllustrationDocument, selection: string[], objects: IllustrationObject[], canvas: HTMLCanvasElement): IllustrationTransformEditSource | undefined => {
+    const animation = useEditorStore.getState().canvasAnimation;
+    if (!objects.length || new Set(objects.map((object) => object.id)).size !== objects.length
+      || objects.some((object) => !Object.hasOwn(document.objects, object.id) || document.objects[object.id] !== object)
+      || animation?.illustrationTimeMs !== nodeRenderTimeMs || nodeRenderTimeMs !== undefined && !Number.isFinite(nodeRenderTimeMs)) return undefined;
+    const source: IllustrationTransformEditSource = { documentId: document.id, documentRevision: document.revision, selection, canvas,
+      targets: objects.map((object) => ({ id: object.id, revision: object.revision })), animation, animationTimeMs: nodeRenderTimeMs, retired: false };
+    if (!currentTransformEditDocument(source, false)) return undefined;
+    retireTransformEditSource(); transformEditSourceRef.current = source;
+    source.unsubscribe = useEditorStore.subscribe(() => { if (!currentTransformEditDocument(source)) retireTransformEditSource(source); });
+    return source;
+  };
+
   const currentNodeEditDocument = (source: IllustrationNodeEditSource): IllustrationDocument | undefined => {
     if (!mountedRef.current) return undefined;
     const current = useEditorStore.getState(), active = current.snapshot?.activeDocument;
@@ -1003,6 +1060,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       current.notify(error instanceof Error ? error.message : 'The selected illustration objects cannot be moved.', 'warning');
       return;
     }
+    retireTransformEditSource();
     const token = {};
     selectionNudgePendingRef.current = token;
     void nudgeSelection(plan.label, plan.operations, () => undefined)
@@ -1191,9 +1249,11 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       const selectionCombination: SelectionCombination = event.shiftKey && event.altKey ? 'intersect' : event.shiftKey ? 'add' : event.altKey ? 'subtract' : 'replace'; setGesture({ kind: 'lasso', start: point, end: point, points: [point], selectionCombination, containment: event.ctrlKey || event.metaKey }); return; }
     if (tool === 'select') {
       if (!ownsSource()) return;
+      retireTransformEditSource();
       const current = useEditorStore.getState();
       const document = current.snapshot?.activeDocument;
       if (document?.kind !== 'illustration') return;
+      if (current.canvasAnimation?.illustrationTimeMs !== nodeRenderTimeMs || nodeRenderTimeMs !== undefined && !Number.isFinite(nodeRenderTimeMs)) return;
       const selectedIds = current.selectedEntityIds;
       const guide = (document.guides ?? []).find((entry) => !entry.locked && Math.abs((entry.orientation === 'vertical' ? point.x : point.y) - entry.position) <= 5 / view.scale);
       if (guide) { setGesture({ kind: 'guide', start: point, end: point, points: [point], guideId: guide.id }); return; }
@@ -1202,9 +1262,11 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       const selectedObjects = selectedIds
         .map((id) => document.objects[id])
         .filter((object): object is IllustrationObject => Boolean(object?.visible && !object.locked));
-      const selectedBounds = selectionWorldBounds(selectedObjects);
+      const selectedSource = captureTransformEditSource(document, selectedIds, selectedObjects, canvas);
+      const selectedBounds = selectedSource ? selectionWorldBounds(selectedObjects) : undefined;
       const handle = selectedBounds ? hitSelectionHandle(point, selectedBounds, view.scale) : undefined;
       if (handle) {
+        if (!selectedSource || !currentTransformEditDocument(selectedSource)) return;
         const lockPromise = window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: selectedObjects.map((object) => object.id) });
         setGesture({
           kind: handle === 'rotate' ? 'rotate' : 'scale',
@@ -1216,6 +1278,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
           scaleHandle: handle === 'rotate' ? undefined : handle,
           constrain: event.shiftKey,
           lockPromise,
+          transformEditSource: selectedSource,
         });
         return;
       }
@@ -1224,8 +1287,10 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       setSelectedId(object?.id);
       if (object) {
         const movingObjects = selectedIds.includes(object.id) && selectedObjects.length ? selectedObjects : [object];
+        const source = captureTransformEditSource(document, useEditorStore.getState().selectedEntityIds, movingObjects, canvas);
+        if (!source) return;
         const lockPromise = window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: movingObjects.map((entry) => entry.id) });
-        setGesture({ kind: 'move', start: point, end: point, points: [point], originalObjects: movingObjects.map((entry) => structuredClone(entry)), lockPromise });
+        setGesture({ kind: 'move', start: point, end: point, points: [point], originalObjects: movingObjects.map((entry) => structuredClone(entry)), lockPromise, transformEditSource: source });
       }
       return;
     }
@@ -1317,18 +1382,21 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       await apply('Move guide', [{ kind: 'illustration.guides.replace', guides: currentDocument.guides.map((entry) => entry.id === guide.id ? { ...entry, position } : entry), expectedRevision: currentDocument.revision }]); return;
     }
     if ((gesture.kind === 'move' || gesture.kind === 'scale' || gesture.kind === 'rotate') && gesture.originalObjects?.length) {
+      const source = gesture.transformEditSource;
+      try {
       const lock = await gesture.lockPromise;
       if (lock?.acquired) {
         try {
           if (!ownsSource()) return;
           if (gesture.kind === 'move' && gesture.start.x === gesture.end.x && gesture.start.y === gesture.end.y) return;
+          if (!source) return;
+          const currentDocument = currentTransformEditDocument(source);
+          if (!currentDocument) return;
           const objects = transformedGestureObjects(gesture, document);
           const label = gesture.kind === 'move' ? `Move ${objects.length === 1 ? 'object' : `${objects.length} objects`}` : gesture.kind === 'scale' ? `Scale ${objects.length === 1 ? 'object' : `${objects.length} objects`}` : `Rotate ${objects.length === 1 ? 'object' : `${objects.length} objects`}`;
-          const animationTime = useEditorStore.getState().canvasAnimation?.illustrationTimeMs;
-          if (animationTime === undefined) await apply(label, objects.map((object, index) => ({ kind: 'illustration.object.replace' as const, object, expectedRevision: gesture.originalObjects![index].revision })));
+          const animationTime = source.animationTimeMs;
+          if (animationTime === undefined) await apply(label, objects.map((object, index) => ({ kind: 'illustration.object.replace' as const, object, expectedRevision: gesture.originalObjects![index].revision })), source.documentRevision);
           else {
-            const currentDocument = useEditorStore.getState().snapshot?.activeDocument;
-            if (currentDocument?.kind !== 'illustration') return;
             const timestamp = nowIso(); const timeMs = Math.round(animationTime);
             await apply(`${label} at ${timeMs} ms`, objects.map((object) => {
               const existing = illustrationKeyframesForObject(currentDocument, object.id).find((keyframe) => keyframe.timeMs === timeMs);
@@ -1341,12 +1409,13 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
                 },
                 expectedRevision: existing?.revision,
               };
-            }));
+            }), source.documentRevision);
           }
         } finally {
           if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId);
         }
       }
+      } finally { if (source) retireTransformEditSource(source); }
       return;
     }
     if (gesture.kind === 'lasso') {
@@ -1471,6 +1540,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
 
   const cancelGesture = async () => {
     const pending = gestureRef.current;
+    retireTransformEditSource(undefined, false);
     setGesture(undefined);
     const lock = await pending?.lockPromise;
     if (lock?.lockId) await window.aidraw.releaseHumanLock(lock.lockId);

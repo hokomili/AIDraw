@@ -3142,3 +3142,19 @@ Node geometry samples the canonical path and ancestors through the existing illu
 The qualified parent union of 227 cases consists of 13 fresh corrected cases and 214 retained passes from the stricter numeric oracle; all 227 final cases are fresh. It covers 97 new and 130 existing cases, 82 changed observations and 145 controls, with no unresolved skips. Four original fixtures stay whole-file byte exact; two have only declared context additions at final source. All 145 original matcher ASTs, 37 complete case ASTs and 10 builders remain unchanged. The new fixture has 78 matcher ASTs, 19 complete case ASTs and 10 builders.
 
 An additional 97-case run uses the actual root configuration with all thirteen subject selectors absent at primary process entry, verified by a Node preload probe. It adds no unique focused cases. Fresh types/lint and working/staged/committed proofs bind 730 selected sources; all four final children disable compile cache and write zero observed bytes. UX-01 stays Working, UX-08 Partial and illustration statuses remain unchanged. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-node-world-coordinates-and-captured-poses).
+
+## Illustration selection transform source and lifetime ownership
+
+Move, scale and rotate gestures bind the starting document ID/revision, selection-array identity, own target IDs/revisions, connected canvas, rendered timeline time and post-pointer-pause animation state. Shared scene eligibility is checked before a selection handle can acquire a lock and again after a delayed lock reply. Completion submits the captured document revision and uses the captured keyframe time.
+
+Store publications that invalidate the source retire it permanently, so selection, tool, document or timeline cycles cannot revive an old gesture. A successor Select gesture, cancellation, unmount or admitted arrow nudge retires the previous source. Held previews and selection controls stop using retired geometry. Each path retains one owned lock release; an old completion cannot clear or release a successor.
+
+442 fresh parent and 442 fresh final cases cover 125 new and 317 existing cases, 83 changed observations and 359 controls, with zero skips.
+
+Six original fixtures remain whole-file byte exact. Two declared host-context adapters are installed as common inputs before both parent and final runs; their raw originals remain separate. All 298 original matcher ASTs, 68 complete case ASTs and 31 original builder nodes remain unchanged. The new fixture has 117 matcher ASTs, 25 complete case ASTs and no builders.
+
+An additional 125-case run uses the actual root configuration with all fourteen subject selectors absent at primary process entry, verified by a Node preload probe. It adds no unique focused cases. Fresh types/lint and the original qualification declarations cover 731 selected sources, with the keyframe-naming fixture also bound by its separate raw/adapted snapshots and pre/post-run fixture seals. Working/staged/committed checkpoint proofs bind the complete 732-source cohort; all four final children disable compile cache and write zero observed bytes.
+
+The source-inventory correction preserves the separately declared 731-source qualification evidence and includes the naming fixture in the complete 732-source checkpoint cohort. No passing case is replayed.
+
+UX-01 stays Working, UX-08 Partial and illustration feature statuses remain unchanged. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-selection-transform-source-and-lifetime-ownership).

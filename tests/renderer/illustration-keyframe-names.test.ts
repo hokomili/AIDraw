@@ -1,9 +1,33 @@
 import { readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
+import { runInNewContext as runBoundContext } from 'node:vm';
 import ts from 'typescript';
 import * as core from '@aidraw/core';
 import { describe, expect, it, vi } from 'vitest';
 import { snapObjectTransform } from '@common/snapping';
+import { createIllustrationSelectionEligibility } from '../../src/common/illustration-selection-eligibility';
+
+const transformSubject = process.env.AIDRAW_SELECTION_TRANSFORM_SUBJECT ?? 'final';
+const transformFinalSubject = transformSubject === 'final';
+// This naming/core-Undo fixture supplies a controlled host, not native input admission.
+function runInNewContext(code: string, original: Record<string, any>): any {
+  const animation = original.useEditorStore.getState().canvasAnimation;
+  const selection = original.selectedObjects.map((object: core.IllustrationObject) => object.id);
+  const state = { snapshot: { activeDocument: original.document }, selectedTool: 'select', selectedEntityIds: selection, canvasAnimation: animation };
+  const context: Record<string, any> = { ...original, tool: 'select', sourceCurrent: () => true, nodeRenderTimeMs: animation?.illustrationTimeMs,
+    mountedRef: { current: true }, canvasRef: { current: undefined }, transformEditSourceRef: { current: undefined },
+    createIllustrationSelectionEligibility, fixtureTransformBindings: {},
+    useEditorStore: { getState: () => state, subscribe: () => () => undefined } };
+  const callback = runBoundContext(code, context);
+  return (event: any) => {
+    context.canvasRef.current = event.currentTarget;
+    const capture = context.fixtureTransformBindings.captureTransformEditSource;
+    if (capture && context.gestureRef.current?.kind === 'move') {
+      context.gestureRef.current.transformEditSource = capture(context.document, selection, context.gestureRef.current.originalObjects, event.currentTarget);
+    }
+    return callback(event);
+  };
+}
+
 
 function extract(path: string, names: string[]) {
   const source = readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -15,11 +39,12 @@ function extract(path: string, names: string[]) {
     ts.forEachChild(node, visit);
   }
   visit(parsed); expect(parts).toHaveLength(names.length);
+  if (names.includes('captureTransformEditSource')) parts.push('Object.assign(fixtureTransformBindings, { captureTransformEditSource });');
   return ts.transpileModule(parts.join('\n'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 }
 const timeFormat = extract('../../src/common/animation-time-label.ts', ['animationTimeLabel']).replace('export ', '');
 const panel = timeFormat + extract('../../src/renderer/components/IllustrationAnimationPanel.tsx', ['captureKeyframes']);
-const canvas = timeFormat + extract('../../src/renderer/canvas/IllustrationCanvas.tsx', ['finishGesture', 'transformedGestureObjects']);
+const canvas = timeFormat + extract('../../src/renderer/canvas/IllustrationCanvas.tsx', ['finishGesture', 'transformedGestureObjects', ...(transformFinalSubject ? ['retireTransformEditSource', 'currentTransformEditDocument', 'captureTransformEditSource'] : [])]);
 const names = [
   { label: 'maximum ASCII', name: 'A'.repeat(200) },
   { label: 'maximum Unicode', name: '🎨'.repeat(100) },
