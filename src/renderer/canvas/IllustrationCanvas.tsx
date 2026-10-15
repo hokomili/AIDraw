@@ -1257,7 +1257,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       const selectedIds = current.selectedEntityIds;
       const guide = (document.guides ?? []).find((entry) => !entry.locked && Math.abs((entry.orientation === 'vertical' ? point.x : point.y) - entry.position) <= 5 / view.scale);
       if (guide) { setGesture({ kind: 'guide', start: point, end: point, points: [point], guideId: guide.id }); return; }
-      const hits = hitTestAll(document, point, canvasRef.current?.getContext('2d') ?? undefined, view.scale);
+      const hits = hitTestAll(document, point, canvasRef.current?.getContext('2d') ?? undefined, view.scale, nodeRenderTimeMs);
       const object = hits[0];
       const selectedObjects = selectedIds
         .map((id) => document.objects[id])

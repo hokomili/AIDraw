@@ -1,6 +1,7 @@
 import { illustrationObjectAtTime, type IllustrationDocument, type IllustrationObject, type PointSample } from '@aidraw/core';
 import { CANVAS_STROKE_MITER_LIMIT } from '../../common/canvas-stroke';
 import { objectWorldBounds } from '../../common/selection-transform';
+import { approximateLocalObjectBounds } from '../../common/illustration-geometry';
 import { outlinePath, pressureOutline } from './geometry';
 import { createIllustrationSelectionEligibility } from '../../common/illustration-selection-eligibility';
 
@@ -69,7 +70,7 @@ export interface IllustrationObjectWorldFrame {
 }
 
 /** Query-local canonical membership, optionally sampled at one captured timeline time. */
-export function createIllustrationObjectWorldFrames(document: IllustrationDocument, timeMs?: number): (object: IllustrationObject) => IllustrationObjectWorldFrame | undefined {
+export function createIllustrationObjectWorldFrames(document: IllustrationDocument, timeMs?: number, options: { allowSingularBounds?: boolean } = {}): (object: IllustrationObject) => IllustrationObjectWorldFrame | undefined {
   if (timeMs !== undefined && !Number.isFinite(timeMs)) return () => undefined;
   const eligible = createIllustrationSelectionEligibility(document), parents = new Map<string, IllustrationObject>();
   for (const object of Object.values(document.objects)) if (object.type === 'group') for (const childId of object.childIds) parents.set(childId, object);
@@ -85,9 +86,9 @@ export function createIllustrationObjectWorldFrames(document: IllustrationDocume
     c: left.a * right.c + left.c * right.d, d: left.b * right.c + left.d * right.d,
     e: left.a * right.e + left.c * right.f + left.e, f: left.b * right.e + left.d * right.f + left.f,
   });
-  const invertible = (matrix: IllustrationAffineMatrix) => {
+  const admittedMatrix = (matrix: IllustrationAffineMatrix) => {
     const determinant = matrix.a * matrix.d - matrix.b * matrix.c;
-    return Object.values(matrix).every(Number.isFinite) && Number.isFinite(determinant) && determinant !== 0;
+    return Object.values(matrix).every(Number.isFinite) && Number.isFinite(determinant) && (determinant !== 0 || options.allowSingularBounds === true);
   };
   return (object) => {
     if (!eligible(object)) return undefined;
@@ -105,10 +106,10 @@ export function createIllustrationObjectWorldFrames(document: IllustrationDocume
       const displayed = pose(source), local = objectMatrix(displayed);
       const affine: IllustrationAffineMatrix = { a: local.a!, b: local.b!, c: local.c!, d: local.d!, e: local.e!, f: local.f! };
       const parentMatrix = matrix, world = multiply(parentMatrix, affine);
-      if (invalid || !displayed.visible || !invertible(world)) { frames.set(source.id, undefined); invalid = true; continue; }
+      if (invalid || !displayed.visible || !admittedMatrix(world)) { frames.set(source.id, undefined); invalid = true; continue; }
       matrix = world;
       const frame: IllustrationObjectWorldFrame = { matrix: world, parentMatrix, toLocal: (point) => {
-        if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return undefined;
+        if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || world.a * world.d - world.b * world.c === 0) return undefined;
         try { const localPoint = matrixToLocal(world, point); return Number.isFinite(localPoint.x) && Number.isFinite(localPoint.y) ? localPoint : undefined; }
         catch { return undefined; }
       } };
@@ -116,6 +117,15 @@ export function createIllustrationObjectWorldFrames(document: IllustrationDocume
     }
     return frames.get(object.id);
   };
+}
+
+function objectWorldFrameBounds(object: IllustrationObject, matrix: IllustrationAffineMatrix) {
+  const local = approximateLocalObjectBounds(object);
+  const corners = [{ x: local.x, y: local.y }, { x: local.x + local.width, y: local.y }, { x: local.x + local.width, y: local.y + local.height }, { x: local.x, y: local.y + local.height }]
+    .map(point => ({ x: matrix.a * point.x + matrix.c * point.y + matrix.e, y: matrix.b * point.x + matrix.d * point.y + matrix.f }));
+  const left = Math.min(...corners.map(point => point.x)), right = Math.max(...corners.map(point => point.x));
+  const top = Math.min(...corners.map(point => point.y)), bottom = Math.max(...corners.map(point => point.y));
+  return { x: left, y: top, width: Math.max(0.001, right - left), height: Math.max(0.001, bottom - top) };
 }
 
 function invertibleObjectMatrix(object: IllustrationObject): DOMMatrix2DInit | undefined {
@@ -130,12 +140,14 @@ function invertibleObjectMatrix(object: IllustrationObject): DOMMatrix2DInit | u
  * deliberate fallback for groups, malformed paths, non-invertible transforms,
  * paintless objects, and a temporarily unavailable Canvas hit-test context.
  */
-export function hitTestAll(document: IllustrationDocument, point: PointSample, context?: CanvasRenderingContext2D, viewScale = 1): IllustrationObject[] {
-  const selectable = createIllustrationSelectionEligibility(document);
+export function hitTestAll(document: IllustrationDocument, point: PointSample, context?: CanvasRenderingContext2D, viewScale = 1, timeMs?: number): IllustrationObject[] {
+  const frames = createIllustrationObjectWorldFrames(document, timeMs, { allowSingularBounds: true });
   return Object.values(document.objects).reverse().filter((object) => {
     if (!object.visible || object.locked) return false;
-    if (!selectable(object)) return false;
-    const bounds = objectWorldBounds(object); const tolerance = 8 / Math.max(0.05, viewScale);
+    const frame = frames(object);
+    if (!frame) return false;
+    const parent = frame.parentMatrix, rootFrame = timeMs === undefined && parent.a === 1 && parent.b === 0 && parent.c === 0 && parent.d === 1 && parent.e === 0 && parent.f === 0;
+    const bounds = rootFrame ? objectWorldBounds(object) : objectWorldFrameBounds(object, frame.matrix); const tolerance = 8 / Math.max(0.05, viewScale);
     const boundsHit = () => point.x >= bounds.x - tolerance && point.y >= bounds.y - tolerance && point.x <= bounds.x + bounds.width + tolerance && point.y <= bounds.y + bounds.height + tolerance;
     let localPath: Path2D | undefined;
     try { localPath = localObjectPath(object, true); } catch { return boundsHit(); }
@@ -146,10 +158,12 @@ export function hitTestAll(document: IllustrationDocument, point: PointSample, c
     const hasStroke = (object.type === 'shape' || object.type === 'path') && object.stroke.paint.kind !== 'none' && object.stroke.width > 0;
     if (!hasFill && !hasStroke) return boundsHit();
     try {
-      const matrix = invertibleObjectMatrix(object);
-      if (!matrix) return boundsHit();
-      const local = matrixToLocal(matrix, point);
-      const localTolerance = 8 / Math.max(0.05, viewScale * Math.max(Math.abs(object.transform.scaleX), Math.abs(object.transform.scaleY), 0.05));
+      let local: { x: number; y: number } | undefined;
+      if (rootFrame) { const matrix = invertibleObjectMatrix(object); if (matrix) local = matrixToLocal(matrix, point); }
+      else local = frame.toLocal(point);
+      if (!local) return boundsHit();
+      const scale = rootFrame ? Math.max(Math.abs(object.transform.scaleX), Math.abs(object.transform.scaleY), 0.05) : Math.max(Math.hypot(frame.matrix.a, frame.matrix.b), Math.hypot(frame.matrix.c, frame.matrix.d), 0.05);
+      const localTolerance = 8 / Math.max(0.05, viewScale * scale);
       context.save();
       try {
         context.setTransform(1, 0, 0, 1, 0, 0);

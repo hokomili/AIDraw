@@ -1558,3 +1558,27 @@ Current own counts: {"actualFailedNativeInvocations":1,"v8OrchestrationFailures"
 New checks bind actual Select pointer/completion/cancellation/nudge callbacks, unmount cleanup and transform preview/display source fragments to real unchanged selection, snapping and nudge planners. Store, handle/hit, lock and backend replies are controlled. Existing keyframe-naming and selection-hook fixtures retain their declared core/Undo scopes. These checks establish no mounted/native/full-App input delivery, actual lock service, persistence, package behavior or release acceptance. UX-01 stays Working, UX-08 Partial and illustration feature statuses are unchanged.
 
 The designated manager owns the shared summary. This ordinary adjacent increment stays in the local journal under the communication adjustment; existing twelve-hour oversight remains active.
+
+## Illustration grouped and sampled click geometry
+
+Click testing now uses the same composed object/ancestor frame index as node editing. Supported painted paths map the canvas point through the world inverse, while fallback bounds are evaluated in that world frame. One query caches canonical membership, ancestry and existing core pose samples.
+
+Select supplies the validated rendered timeline time after its existing playback pause. Hit results retain canonical object references, so the admitted transform source still binds the original object IDs/revisions and document revision. A sampled hidden object or ancestor cannot produce a click hit.
+
+Ordinary four-argument root queries retain the established bounds, inverse and edge tolerance. Click queries explicitly admit finite singular matrices for their bounds fallback and decline inverse conversion; the default node-frame query retains its strict singular rejection. Groups, malformed paths, paintless objects and a temporarily unavailable Canvas context keep their declared fallback behavior.
+
+Forty-five Canvas functions and five established hit-test helpers remain source exact, including drawing, node editing, transform completion, cancellation and source ownership. Inverting the declared patch restores both complete original modules. Approximate group extents and broader tool/manipulation coordinates remain separate limitations.
+
+476 fresh parent and 476 fresh final cases cover 109 new and 367 existing cases, 71 changed observations and 405 controls, with zero skips.
+
+All seven original fixtures remain whole-file byte exact. Their 298 original matcher ASTs, 76 complete case ASTs and 23 builder nodes remain unchanged. The new fixture has 67 matcher ASTs, 25 complete case ASTs and one builder.
+
+An additional 109-case run uses the actual root configuration with all fifteen subject selectors absent at primary process entry, verified by a Node preload probe. It adds no unique focused cases. Fresh types/lint and working/staged/committed proofs bind 735 selected sources; all four final children disable compile cache and write zero observed bytes.
+
+Cases cover parent translation, rotation, scale, skew, nesting, reflection and canceling transforms; canonical ghost positions; ellipse silhouettes, even-odd holes, arrowheads, malformed and paintless paths, unsupported group bounds and missing contexts; sampled poses and hidden ancestors; fresh and frozen queries, canonical reference/order retention, strict node inverses, singular click bounds, Canvas state restoration and actual Select/cancellation callbacks.
+
+Current own counts: {"actualFailedNativeInvocations":0,"v8OrchestrationFailures":0,"virtualTypeAdmissionRefusals":0,"virtualLintAdmissionRefusals":0,"metadataAdmissionRefusals":0,"independentPreservationCopies":0,"preservationCatalogues":0,"fixtureMatcherCorrections":0,"originalFixtureContextAdaptations":0,"adaptedOriginalCases":0}.
+
+New checks use real in-memory Canvas paths and fill/stroke tests against the unchanged Canvas transform drawing source and existing core pose sampling. Select pointer/cancellation source callbacks use controlled store, canvas and lock replies. This establishes no mounted/native/full-App delivery, actual lock/service/transaction, persistence, package behavior or release acceptance. UX-01 stays Working, UX-08 Partial and illustration feature statuses are unchanged.
+
+The designated manager owns the shared summary. This ordinary adjacent increment stays in the local journal under the communication adjustment; existing twelve-hour oversight remains active.

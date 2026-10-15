@@ -3002,3 +3002,19 @@ Lifetime tokens and subscriptions remain private to the Canvas component. The ca
 New checks bind actual Select pointer/completion/cancellation/nudge callbacks, unmount cleanup and transform preview/display source fragments to real unchanged selection, snapping and nudge planners. Store, handle/hit, lock and backend replies are controlled. Existing keyframe-naming and selection-hook fixtures retain their declared core/Undo scopes. These checks establish no mounted/native/full-App input delivery, actual lock service, persistence, package behavior or release acceptance. UX-01 stays Working, UX-08 Partial and illustration feature statuses are unchanged.
 
 See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-selection-transform-source-and-lifetime-ownership).
+
+## Illustration grouped and sampled click geometry
+
+Click testing now uses the same composed object/ancestor frame index as node editing. Supported painted paths map the canvas point through the world inverse, while fallback bounds are evaluated in that world frame. One query caches canonical membership, ancestry and existing core pose samples.
+
+Select supplies the validated rendered timeline time after its existing playback pause. Hit results retain canonical object references, so the admitted transform source still binds the original object IDs/revisions and document revision. A sampled hidden object or ancestor cannot produce a click hit.
+
+Ordinary four-argument root queries retain the established bounds, inverse and edge tolerance. Click queries explicitly admit finite singular matrices for their bounds fallback and decline inverse conversion; the default node-frame query retains its strict singular rejection. Groups, malformed paths, paintless objects and a temporarily unavailable Canvas context keep their declared fallback behavior.
+
+Forty-five Canvas functions and five established hit-test helpers remain source exact, including drawing, node editing, transform completion, cancellation and source ownership. Inverting the declared patch restores both complete original modules. Approximate group extents and broader tool/manipulation coordinates remain separate limitations.
+
+The optional hit-query time and singular-bounds option are renderer helpers. Canonical objects, file schemas and MCP operations gain no persistent state.
+
+New checks use real in-memory Canvas paths and fill/stroke tests against the unchanged Canvas transform drawing source and existing core pose sampling. Select pointer/cancellation source callbacks use controlled store, canvas and lock replies. This establishes no mounted/native/full-App delivery, actual lock/service/transaction, persistence, package behavior or release acceptance. UX-01 stays Working, UX-08 Partial and illustration feature statuses are unchanged.
+
+See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-grouped-and-sampled-click-geometry).

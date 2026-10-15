@@ -3158,3 +3158,17 @@ An additional 125-case run uses the actual root configuration with all fourteen 
 The source-inventory correction preserves the separately declared 731-source qualification evidence and includes the naming fixture in the complete 732-source checkpoint cohort. No passing case is replayed.
 
 UX-01 stays Working, UX-08 Partial and illustration feature statuses remain unchanged. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-selection-transform-source-and-lifetime-ownership).
+
+## Illustration grouped and sampled click geometry
+
+Click testing now uses the same composed object/ancestor frame index as node editing. Supported painted paths map the canvas point through the world inverse, while fallback bounds are evaluated in that world frame. One query caches canonical membership, ancestry and existing core pose samples.
+
+Select supplies the validated rendered timeline time after its existing playback pause. Hit results retain canonical object references, so the admitted transform source still binds the original object IDs/revisions and document revision. A sampled hidden object or ancestor cannot produce a click hit.
+
+476 fresh parent and 476 fresh final cases cover 109 new and 367 existing cases, 71 changed observations and 405 controls, with zero skips.
+
+All seven original fixtures remain whole-file byte exact. Their 298 original matcher ASTs, 76 complete case ASTs and 23 builder nodes remain unchanged. The new fixture has 67 matcher ASTs, 25 complete case ASTs and one builder.
+
+An additional 109-case run uses the actual root configuration with all fifteen subject selectors absent at primary process entry, verified by a Node preload probe. It adds no unique focused cases. Fresh types/lint and working/staged/committed proofs bind 735 selected sources; all four final children disable compile cache and write zero observed bytes.
+
+UX-01 stays Working, UX-08 Partial and illustration feature statuses remain unchanged. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-grouped-and-sampled-click-geometry).
