@@ -2932,3 +2932,7 @@ The fixed illustration guide includes a coordinate drawing workflow row. Its sea
 ## Open Bézier path drawing at typed coordinates
 
 The shared illustration coordinate lifecycle adds an open Bézier branch. A bounded point-list parser precedes the unchanged cubicPath producer and exact editable-path inspection. Creation reuses eligible vector targeting, captured style and the expected-revision selection-edit lifetime; pointer drafts and existing shape behavior remain. Twelve legacy callbacks, five producers and five guide helpers are unchanged. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#open-bezier-path-drawing-at-typed-coordinates).
+
+## Illustration text creation dialog completion ownership
+
+Text creation uses a functional state update after accepted apply: only the submitting point identity retires. Later or closed dialog state survives an older reply, including replacement points with equal coordinates. Object construction and the canonical transaction route stay unchanged. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-text-creation-dialog-completion-ownership).

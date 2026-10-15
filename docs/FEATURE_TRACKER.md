@@ -3094,3 +3094,7 @@ The illustration shortcut guide now makes typed-coordinate primitive drawing sea
 ## Open Bézier path drawing at typed coordinates
 
 Bézier gains a native open-path coordinate action and searchable guide workflow. Typed points use the existing curve producer, strict path inspection and ordinary Undo, with captured context and pending/refusal ownership. Existing pointer creation and shape-coordinate routes remain. UX-01 remains Working, UX-08 Partial and MAP-10 Working; closed-path keyboard and native acceptance remain separate. See [evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#open-bezier-path-drawing-at-typed-coordinates).
+
+## Illustration text creation dialog completion ownership
+
+A text-add reply now preserves a replacement dialog opened while the earlier add was pending. Its own accepted reply still closes the originating dialog; geometry, style, eligible target selection and Undo stay unchanged. UX-01 remains Working, UX-08 Partial and MAP-10 Working, with native acceptance deferred. See [evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-text-creation-dialog-completion-ownership).

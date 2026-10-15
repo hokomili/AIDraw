@@ -1289,7 +1289,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     };
     object.transform.x = point.x;
     object.transform.y = point.y;
-    if (await apply('Add text', [{ kind: 'illustration.object.add', object }])) setTextDialogPoint(undefined);
+    if (await apply('Add text', [{ kind: 'illustration.object.add', object }])) setTextDialogPoint((current) => current === point ? undefined : current);
   };
 
   const cancelGesture = async () => {
