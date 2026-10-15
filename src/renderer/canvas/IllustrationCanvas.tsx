@@ -314,6 +314,13 @@ function cubicPath(points: PointSample[]): string {
   return path;
 }
 
+function illustrationTextPointAtViewCenter(size: { width: number; height: number }, view: ViewTransform): PointSample | undefined {
+  if (![size.width, size.height, view.scale, view.offsetX, view.offsetY].every(Number.isFinite) || size.width <= 0 || size.height <= 0 || view.scale <= 0) return undefined;
+  const x = (size.width / 2 - view.offsetX) / view.scale, y = (size.height / 2 - view.offsetY) / view.scale;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || Math.abs(x) > 1_000_000 || Math.abs(y) > 1_000_000) return undefined;
+  return { x, y, pressure: 0.5, time: 0 };
+}
+
 function safePathNodes(pathData: string) { try { return inspectPathNodes(pathData); } catch { return []; } }
 
 export function IllustrationCanvas({ document }: { document: IllustrationDocument }) {
@@ -348,7 +355,13 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   const [pathPoints, setPathPoints, pathPointsRef] = usePointerState<PointSample[]>([]);
   const pathCommitPendingRef = useRef(false);
   const pointerFinishRef = useRef<Promise<void>>(Promise.resolve());
-  const [textDialogPoint, setTextDialogPoint] = useState<PointSample>();
+  const [textDialogPoint, setTextDialogPoint, textDialogPointRef] = usePointerState<PointSample | undefined>(undefined);
+  const textPlacementSourceRef = useRef<{ source: HTMLButtonElement; lease: object } | undefined>(undefined);
+  const textPlacementSourceLease = {};
+  const bindTextPlacementSource = (source: HTMLButtonElement | null) => {
+    if (source) textPlacementSourceRef.current = { source, lease: textPlacementSourceLease };
+    else if (textPlacementSourceRef.current?.lease === textPlacementSourceLease) textPlacementSourceRef.current = undefined;
+  };
   const [textEdit, setTextEdit, textEditRef] = usePointerState<TextEditSession | undefined>(undefined);
   const [textEditPending, setTextEditPending] = useState(false);
   const textEditObject = textEdit?.object;
@@ -731,6 +744,32 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); event.stopPropagation(); void commitTextEdit(true); }
   };
 
+  const openTextPlacementInView = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    if (event.defaultPrevented) return;
+    const source = event.currentTarget;
+    const ownsSource = () => mountedRef.current && source.isConnected && textPlacementSourceRef.current?.source === source && textPlacementSourceRef.current?.lease === textPlacementSourceLease
+      && !textDialogPointRef.current && !textEditRef.current && !shapePlacementOpeningRef.current && !shapePlacementPendingRef.current
+      && !selectionNudgePendingRef.current && !gestureRef.current && !pathCommitPendingRef.current && !pathPointsRef.current.length;
+    const ownsOpening = () => {
+      if (!ownsSource()) return false;
+      const current = useEditorStore.getState(), active = current.snapshot?.activeDocument;
+      return tool === 'text' && current.selectedTool === tool && active?.kind === 'illustration' && active.id === document.id && active.revision === document.revision
+        && current.selectedEntityIds === selectedIds && current.primaryColor === color && current.brushSize === brushSize && current.opacity === opacity && ownsSource();
+    };
+    if (!ownsOpening()) return;
+    const current = useEditorStore.getState(), active = current.snapshot?.activeDocument;
+    if (active?.kind !== 'illustration' || !resolveIllustrationVectorLayer(active)) {
+      if (ownsOpening()) current.notify('Create or unlock a visible vector layer before adding text.', 'warning');
+      return;
+    }
+    const point = illustrationTextPointAtViewCenter(size, view);
+    if (!point) {
+      if (ownsOpening()) current.notify('Move the view closer to the artboard before adding text at its center.', 'warning');
+      return;
+    }
+    if (!ownsOpening()) return;
+    setTextDialogPoint(point);
+  };
   const shapePlacementDocument = (opening: IllustrationShapePlacementOpening, ownPublication = false): IllustrationDocument | undefined => {
     if (!mountedRef.current || !opening.lifetime.mounted || opening.retired || shapePlacementOpeningRef.current !== opening) return undefined;
     const current = useEditorStore.getState(), active = current.snapshot?.activeDocument;
@@ -1367,6 +1406,9 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         }}
         onKeyDown={onTextEditorKeyDown}
       />}
+      {tool === 'text' && <div className="pixel-floating-controls illustration-floating-controls">
+        <button ref={bindTextPlacementSource} type="button" aria-expanded={Boolean(textDialogPoint)} aria-disabled={Boolean(textDialogPoint || textEdit || shapePlacementOpen || shapePlacementSubmitting || gesture || pathCommitPendingRef.current || pathPoints.length || selectionNudgePendingRef.current || !resolveIllustrationVectorLayer(document) || !illustrationTextPointAtViewCenter(size, view)) || undefined} onClick={openTextPlacementInView} title="Add editable text at the center of the visible canvas">Add text in view</button>
+      </div>}
       {(['line', 'rectangle', 'ellipse', 'polygon', 'star', 'bezier'].includes(tool)) && <div className="pixel-floating-controls illustration-floating-controls">
         <button ref={bindShapePlacementSource} type="button" aria-expanded={Boolean(shapePlacementOpen)} aria-disabled={Boolean(shapePlacementOpen) || shapePlacementSubmitting || (tool === 'bezier' && Boolean(pathPointsRef.current.length)) || !resolveIllustrationVectorLayer(document) || undefined} onClick={openShapePlacement} title={tool === 'bezier' ? (pathPointsRef.current.length ? 'Cancel the current point draft with Escape on the canvas before using coordinates' : 'Draw an open Bézier curve through typed artboard points') : 'Draw a vector shape from typed artboard coordinates'}>{tool === 'bezier' ? 'Draw open path at coordinates' : <>Draw {tool} at coordinates</>}</button>
       </div>}
@@ -1396,6 +1438,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         label="Text"
         initialValue="A bright idea"
         submitLabel="Add text"
+        returnFocusRef={canvasRef}
         validate={(value) => value.trim() ? undefined : 'Enter at least one visible character.'}
         preview={(value) => <><strong>Preview</strong><span className="illustration-text-preview">{value || 'Your text'}</span></>}
         onSubmit={addTextAtPoint}
