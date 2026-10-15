@@ -3082,3 +3082,7 @@ Defect-first canvas creation now excludes vector layers beneath hidden/locked gr
 ## Illustration line and arrow direction geometry
 
 Defect-first illustration authoring corrects leftward/upward line and arrow gestures that previously reached the strict transaction boundary with negative extents. Positive extents plus signed transforms retain world direction and existing stroke styling. Focused source/store/core checks preserve area shapes, layer protection, limits and Undo. UX-01 remains Working, UX-08 Partial and MAP-10 Working; native/installed acceptance remains separate. See [evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-line-and-arrow-direction-geometry).
+
+## Illustration shape drawing at typed coordinates
+
+Line, rectangle, ellipse, polygon and star now have a visible native coordinate action with a geometry/style preview and ordinary Undo. Captured context, stale-action admission and pending/refusal ownership use the existing illustration transaction path. Focused source checks retain all prior 172 illustration controls. UX-01 remains Working, UX-08 Partial and MAP-10 Working; native/installed acceptance remains separate. See [evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-shape-drawing-at-typed-coordinates).

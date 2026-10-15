@@ -2920,3 +2920,7 @@ The illustration canvas shares one vector-destination resolver across shape prev
 ## Illustration line and arrow direction geometry
 
 Canvas line/arrow construction stores nonnegative local extents with per-axis signed unit scales and the original gesture-start translation. The existing renderer matrix preserves the world endpoint and arrow direction while the producer satisfies canonical nonnegative shape dimensions. Shape schemas, IPC parsing, stored document interpretation, layer targeting and area-shape construction remain unchanged. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-line-and-arrow-direction-geometry).
+
+## Illustration shape drawing at typed coordinates
+
+The illustration canvas exposes typed start/end coordinates for its five primitive tools through the shared EntryDialog. A pure parser checks decimal grammar and the canonical producer limits. Creation reuses gestureToShape, first-eligible protected vector targeting and the selection-edit transaction lifetime. A per-opening snapshot and sticky context retirement protect the captured document/layer/style; synchronous pending ownership and reactive UI state guard submissions. Existing pointer/nudge/text callbacks remain byte exact. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-shape-drawing-at-typed-coordinates).

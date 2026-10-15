@@ -1,5 +1,5 @@
 import { animationTimeLabel } from '../../common/animation-time-label';
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   HUMAN_ACTOR,
   IDENTITY_TRANSFORM,
@@ -55,8 +55,26 @@ import { useCanvasWheel } from './use-canvas-wheel';
 import { resolveIllustrationPaintLayer } from './illustration-paint-target';
 import { resolveIllustrationVectorLayer } from './illustration-vector-target';
 import { planIllustrationSelectionNudge } from '../../common/illustration-selection-nudge';
-import { useIllustrationSelectionEdit } from '../illustration-selection-edit';
+import { applyIllustrationSelectionEdit, useIllustrationSelectionEdit, type IllustrationSelectionLifetime } from '../illustration-selection-edit';
+import { parseIllustrationShapeCoordinates, type IllustrationShapeTool } from '../../common/illustration-shape-placement';
 import { pixelSelectionNudgeOffset as illustrationSelectionNudgeOffset } from '../shortcuts';
+
+interface IllustrationShapePlacementOpening {
+  id: string;
+  document: IllustrationDocument;
+  selection: string[];
+  tool: IllustrationShapeTool;
+  color: string;
+  brushSize: number;
+  opacity: number;
+  layerId: string;
+  layerRevision: number;
+  layerName: string;
+  retired: boolean;
+  pending: boolean;
+  lifetime: IllustrationSelectionLifetime;
+  unsubscribe?: () => void;
+}
 
 interface ViewTransform {
   scale: number;
@@ -306,6 +324,25 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   const [gesture, setGesture, gestureRef] = usePointerState<Gesture | undefined>(undefined);
   const mountedRef = useRef(true);
   const selectionNudgePendingRef = useRef<object | undefined>(undefined);
+  const [shapePlacementOpen, setShapePlacementOpen, shapePlacementOpeningRef] = usePointerState<IllustrationShapePlacementOpening | undefined>(undefined);
+  const shapePlacementPendingRef = useRef<object | undefined>(undefined);
+  const [shapePlacementSubmitting, setShapePlacementSubmitting] = useState(false);
+  const shapePlacementButtonRef = useRef<HTMLButtonElement>(null);
+  const shapePlacementSourceRef = useRef<{ source: HTMLButtonElement; lease: object } | undefined>(undefined);
+  const shapePlacementSourceLease = {};
+  const bindShapePlacementSource = (source: HTMLButtonElement | null) => {
+    if (source) { shapePlacementSourceRef.current = { source, lease: shapePlacementSourceLease }; shapePlacementButtonRef.current = source; }
+    else if (shapePlacementSourceRef.current?.lease === shapePlacementSourceLease) { shapePlacementSourceRef.current = undefined; shapePlacementButtonRef.current = null; }
+  };
+  useLayoutEffect(() => {
+    setShapePlacementOpen(undefined);
+    return () => {
+      const opening = shapePlacementOpeningRef.current;
+      if (opening) { opening.retired = true; opening.lifetime.mounted = false; opening.lifetime.retire?.(); opening.unsubscribe?.(); }
+      shapePlacementOpeningRef.current = undefined;
+    };
+  }, [document.id, setShapePlacementOpen, shapePlacementOpeningRef]);
+
   const [pathPoints, setPathPoints, pathPointsRef] = usePointerState<PointSample[]>([]);
   const pathCommitPendingRef = useRef(false);
   const pointerFinishRef = useRef<Promise<void>>(Promise.resolve());
@@ -690,6 +727,69 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     if (event.key === 'Enter' && (event.altKey || event.ctrlKey === event.metaKey || event.shiftKey)) return;
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancelTextEdit(); }
     else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); event.stopPropagation(); void commitTextEdit(true); }
+  };
+
+  const shapePlacementDocument = (opening: IllustrationShapePlacementOpening, ownPublication = false): IllustrationDocument | undefined => {
+    if (!mountedRef.current || !opening.lifetime.mounted || opening.retired || shapePlacementOpeningRef.current !== opening) return undefined;
+    const current = useEditorStore.getState(), active = current.snapshot?.activeDocument;
+    if (active?.kind !== 'illustration' || active.id !== opening.document.id || current.selectedTool !== opening.tool || current.selectedEntityIds !== opening.selection
+      || current.primaryColor !== opening.color || current.brushSize !== opening.brushSize || current.opacity !== opening.opacity
+      || active.revision !== opening.document.revision && !(ownPublication && active.revision === opening.document.revision + 1)) return undefined;
+    const layer = resolveIllustrationVectorLayer(active);
+    if (!layer || layer.id !== opening.layerId || layer.revision !== opening.layerRevision && !(ownPublication && layer.revision === opening.layerRevision + 1)) return undefined;
+    return active;
+  };
+  const closeShapePlacement = (opening: IllustrationShapePlacementOpening) => {
+    if (shapePlacementOpeningRef.current !== opening) return;
+    opening.retired = true; opening.lifetime.mounted = false; opening.lifetime.retire?.(); opening.unsubscribe?.(); setShapePlacementOpen(undefined);
+  };
+  const openShapePlacement = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    const source = event.currentTarget;
+    if (event.defaultPrevented || !source.isConnected || shapePlacementSourceRef.current?.source !== source || shapePlacementSourceRef.current?.lease !== shapePlacementSourceLease
+      || !mountedRef.current || shapePlacementOpeningRef.current || shapePlacementPendingRef.current || selectionNudgePendingRef.current || gestureRef.current || textEditRef.current || textDialogPoint || pathCommitPendingRef.current || pathPointsRef.current.length
+      || tool !== 'line' && tool !== 'rectangle' && tool !== 'ellipse' && tool !== 'polygon' && tool !== 'star') return;
+    const current = useEditorStore.getState(), active = current.snapshot?.activeDocument;
+    if (active?.kind !== 'illustration' || active.id !== document.id || active.revision !== document.revision || current.selectedTool !== tool || current.selectedEntityIds !== selectedIds
+      || current.primaryColor !== color || current.brushSize !== brushSize || current.opacity !== opacity) return;
+    const layer = resolveIllustrationVectorLayer(active);
+    if (!layer) { current.notify('Create or unlock a visible vector layer before drawing a shape.', 'warning'); return; }
+    const opening: IllustrationShapePlacementOpening = {
+      id: createId('shape-placement'), document: active, selection: selectedIds, tool, color, brushSize, opacity,
+      layerId: layer.id, layerRevision: layer.revision, layerName: layer.name,
+      retired: false, pending: false, lifetime: { mounted: true, pending: false },
+    };
+    setShapePlacementOpen(opening);
+    opening.unsubscribe = useEditorStore.subscribe(() => { if (!shapePlacementDocument(opening, opening.pending)) opening.retired = true; });
+  };
+  const shapePlacementError = (opening: IllustrationShapePlacementOpening, value: string): string | undefined => {
+    if (!shapePlacementDocument(opening, opening.pending)) return 'The document, vector layer or drawing settings changed. Reopen this coordinate dialog.';
+    try { parseIllustrationShapeCoordinates(value, opening.tool); return undefined; }
+    catch (error) { return error instanceof Error ? error.message : 'Enter valid artboard coordinates.'; }
+  };
+  const previewShapePlacement = (opening: IllustrationShapePlacementOpening, value: string) => {
+    let coordinates: ReturnType<typeof parseIllustrationShapeCoordinates>;
+    try { coordinates = parseIllustrationShapeCoordinates(value, opening.tool); }
+    catch { return <span>Enter start X, Y; end X, Y to check the geometry.</span>; }
+    return <><strong>{opening.tool[0].toUpperCase() + opening.tool.slice(1)} geometry</strong><span>From {coordinates.start.x}, {coordinates.start.y} to {coordinates.end.x}, {coordinates.end.y} · {coordinates.width} × {coordinates.height} artboard units</span><small>Vector layer: {opening.layerName} · {opening.tool === 'line' ? 'No fill' : 'Fill ' + opening.color} · stroke {Math.max(1, Math.min(opening.brushSize, 24))} · opacity {Math.round(opening.opacity * 100)}%</small></>;
+  };
+  const createShapePlacement = async (opening: IllustrationShapePlacementOpening, value: string) => {
+    if (opening.pending || shapePlacementPendingRef.current) return;
+    const active = shapePlacementDocument(opening);
+    if (!active) throw new Error('The document, vector layer or drawing settings changed. Reopen this coordinate dialog.');
+    const coordinates = parseIllustrationShapeCoordinates(value, opening.tool);
+    const object = gestureToShape({ kind: 'shape', start: coordinates.start, end: coordinates.end, points: [coordinates.start, coordinates.end] }, opening.tool, active, opening.color, opening.brushSize, opening.opacity);
+    if (!object || object.layerId !== opening.layerId) throw new Error('The shape target is unavailable. Reopen this coordinate dialog.');
+    const token = {}; opening.pending = true; shapePlacementPendingRef.current = token; setShapePlacementSubmitting(true);
+    try {
+      const accepted = await applyIllustrationSelectionEdit(useEditorStore, opening.lifetime, opening.document, opening.selection, 'Draw ' + opening.tool + ' at coordinates', [{ kind: 'illustration.object.add', object }], () => {
+        if (shapePlacementDocument(opening, true)) { closeShapePlacement(opening); setSelectedId(object.id); }
+      });
+      if (accepted && mountedRef.current && shapePlacementOpeningRef.current === opening && useEditorStore.getState().snapshot?.activeDocument?.id === opening.document.id) closeShapePlacement(opening);
+      else if (!accepted && mountedRef.current && shapePlacementOpeningRef.current === opening) throw new Error('The shape could not be confirmed. Check the document before trying again.');
+    } finally {
+      opening.pending = false;
+      if (shapePlacementPendingRef.current === token) { shapePlacementPendingRef.current = undefined; if (mountedRef.current) setShapePlacementSubmitting(false); }
+    }
   };
 
   const onCanvasNudgeKeyDownCapture = (event: ReactKeyboardEvent<HTMLCanvasElement>) => {
@@ -1242,6 +1342,23 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
           void commitTextEdit();
         }}
         onKeyDown={onTextEditorKeyDown}
+      />}
+      {(['line', 'rectangle', 'ellipse', 'polygon', 'star'].includes(tool)) && <div className="pixel-floating-controls illustration-floating-controls">
+        <button ref={bindShapePlacementSource} type="button" aria-expanded={Boolean(shapePlacementOpen)} aria-disabled={Boolean(shapePlacementOpen) || shapePlacementSubmitting || !resolveIllustrationVectorLayer(document) || undefined} onClick={openShapePlacement} title="Draw a vector shape from typed artboard coordinates">Draw {tool} at coordinates</button>
+      </div>}
+      {shapePlacementOpen && <EntryDialog
+        key={shapePlacementOpen.id}
+        title={'Draw ' + shapePlacementOpen.tool + ' at coordinates'}
+        description="Use decimal artboard coordinates. Vector layer, color, stroke and opacity stay captured until you reopen."
+        label="Start X, Y; end X, Y"
+        initialValue="0, 0; 100, 100"
+        submitLabel="Draw shape"
+        maxLength={96}
+        returnFocusRef={shapePlacementButtonRef}
+        validate={(value) => shapePlacementError(shapePlacementOpen, value)}
+        preview={(value) => previewShapePlacement(shapePlacementOpen, value)}
+        onSubmit={(value) => createShapePlacement(shapePlacementOpen, value)}
+        onClose={() => closeShapePlacement(shapePlacementOpen)}
       />}
       <PlaybackLanes playbacks={playbacks} />
       <div className="canvas-ruler horizontal" /><div className="canvas-ruler vertical" />
