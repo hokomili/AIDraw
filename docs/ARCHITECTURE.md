@@ -2954,3 +2954,11 @@ Click hit testing creates a query-local eligibility guard from one immutable ill
 ## Illustration lasso scene eligibility
 
 After the existing deferred geometry binding and current-source/document-kind checks, illustration lasso completion creates one scene-eligibility guard and filters the geometry-result IDs to own eligible document objects. The stable subset then enters the unchanged combineSelection call. The geometry API, module-load position, combination/containment behavior and canonical transaction path stay unchanged. This local selection update does not rewrite artwork or prior selection semantics. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-lasso-scene-eligibility).
+
+## Keyboard illustration lasso selection
+
+With Lasso active, Select polygon at coordinates opens a named EntryDialog for 3–32 decimal artboard vertices, bounded to 2,048 characters and ±1,000,000 units per coordinate. An explicit closing vertex and consecutive geometry-equivalent points normalize before the bound/distinct-point checks. The draft previews only the closed polygon outline and count; it does not traverse scene geometry per keystroke. Select objects runs the existing deferred canonical lasso geometry, filters through shared inherited visibility/lock/membership eligibility, and replaces only the local object selection. Canonical artwork, transactions, geometry, pointer combination and containment behavior remain unchanged.
+
+The opening uses the synchronous pointer-state reference to prevent duplicate activation before paint. Mounted/connected source leases, captured document ID/revision, Lasso tool, selection identity and competing local-work guards protect activation and completion. A real store subscription permanently retires a document/tool/selection cycle, while stale drafts remain available with a validation error. Pending submissions cannot duplicate; close/unmount unsubscribes, and late completion cannot close a newer opening. Geometry-load failures keep the draft available for retry. The existing dialog owns focus return with the canvas fallback. A searchable fixed guide row preserves all 40 remappable actions.
+
+See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#keyboard-illustration-lasso-selection).

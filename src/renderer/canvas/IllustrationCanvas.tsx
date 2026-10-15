@@ -60,7 +60,10 @@ import { applyIllustrationSelectionEdit, useIllustrationSelectionEdit, type Illu
 import { parseIllustrationShapeCoordinates, type IllustrationShapeTool } from '../../common/illustration-shape-placement';
 import { parseIllustrationPathCoordinates } from '../../common/illustration-path-placement';
 import { createIllustrationSelectionEligibility } from '../../common/illustration-selection-eligibility';
+import { parseIllustrationLassoCoordinates } from '../../common/illustration-lasso-coordinates';
 import { pixelSelectionNudgeOffset as illustrationSelectionNudgeOffset } from '../shortcuts';
+
+const loadIllustrationLassoGeometry = () => import('../../common/illustration-lasso');
 
 interface IllustrationShapePlacementOpening {
   id: string;
@@ -76,6 +79,15 @@ interface IllustrationShapePlacementOpening {
   retired: boolean;
   pending: boolean;
   lifetime: IllustrationSelectionLifetime;
+  unsubscribe?: () => void;
+}
+
+interface IllustrationLassoPlacementOpening {
+  id: string;
+  document: IllustrationDocument;
+  selection: string[];
+  retired: boolean;
+  pending: boolean;
   unsubscribe?: () => void;
 }
 
@@ -363,6 +375,18 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     if (source) textPlacementSourceRef.current = { source, lease: textPlacementSourceLease };
     else if (textPlacementSourceRef.current?.lease === textPlacementSourceLease) textPlacementSourceRef.current = undefined;
   };
+  const [lassoPlacementOpen, setLassoPlacementOpen, lassoPlacementOpeningRef] = usePointerState<IllustrationLassoPlacementOpening | undefined>(undefined);
+  const lassoPlacementSourceRef = useRef<{ source: HTMLButtonElement; lease: object } | undefined>(undefined);
+  const lassoPlacementSourceLease = {};
+  const bindLassoPlacementSource = (source: HTMLButtonElement | null) => {
+    if (source) lassoPlacementSourceRef.current = { source, lease: lassoPlacementSourceLease };
+    else if (lassoPlacementSourceRef.current?.lease === lassoPlacementSourceLease) lassoPlacementSourceRef.current = undefined;
+  };
+  useLayoutEffect(() => () => {
+    const opening = lassoPlacementOpeningRef.current;
+    if (opening) { opening.retired = true; opening.unsubscribe?.(); }
+  }, [lassoPlacementOpeningRef]);
+
   const [textEdit, setTextEdit, textEditRef] = usePointerState<TextEditSession | undefined>(undefined);
   const [textEditPending, setTextEditPending] = useState(false);
   const textEditObject = textEdit?.object;
@@ -771,6 +795,67 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     if (!ownsOpening()) return;
     setTextDialogPoint(point);
   };
+  const lassoPlacementDocument = (opening: IllustrationLassoPlacementOpening): IllustrationDocument | undefined => {
+    const ownsOpening = () => mountedRef.current && !opening.retired && lassoPlacementOpeningRef.current === opening
+      && !textDialogPointRef.current && !textEditRef.current && !shapePlacementOpeningRef.current && !shapePlacementPendingRef.current
+      && !selectionNudgePendingRef.current && !gestureRef.current && !pathCommitPendingRef.current && !pathPointsRef.current.length;
+    if (!ownsOpening()) return undefined;
+    const current = useEditorStore.getState(), active = current.snapshot?.activeDocument;
+    return active?.kind === 'illustration' && active.id === opening.document.id && active.revision === opening.document.revision
+      && current.selectedTool === 'lasso' && current.selectedEntityIds === opening.selection && ownsOpening() ? active : undefined;
+  };
+  const closeLassoPlacement = (opening: IllustrationLassoPlacementOpening) => {
+    if (lassoPlacementOpeningRef.current !== opening) return;
+    opening.retired = true; opening.unsubscribe?.(); opening.unsubscribe = undefined; setLassoPlacementOpen(undefined);
+  };
+  const openLassoPlacement = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    if (event.defaultPrevented) return;
+    const source = event.currentTarget;
+    const ownsSource = () => mountedRef.current && source.isConnected && lassoPlacementSourceRef.current?.source === source && lassoPlacementSourceRef.current?.lease === lassoPlacementSourceLease
+      && !lassoPlacementOpeningRef.current && !textDialogPointRef.current && !textEditRef.current && !shapePlacementOpeningRef.current && !shapePlacementPendingRef.current
+      && !selectionNudgePendingRef.current && !gestureRef.current && !pathCommitPendingRef.current && !pathPointsRef.current.length;
+    const activationDocument = () => {
+      if (!ownsSource()) return undefined;
+      const current = useEditorStore.getState(), active = current.snapshot?.activeDocument;
+      return tool === 'lasso' && current.selectedTool === tool && active?.kind === 'illustration' && active.id === document.id
+        && active.revision === document.revision && current.selectedEntityIds === selectedIds && ownsSource() ? active : undefined;
+    };
+    const active = activationDocument(); if (!active) return;
+    const opening: IllustrationLassoPlacementOpening = { id: createId('lasso-placement'), document: active, selection: selectedIds, retired: false, pending: false };
+    if (activationDocument() !== active) return;
+    setLassoPlacementOpen(opening);
+    const unsubscribe = useEditorStore.subscribe(() => { if (!lassoPlacementDocument(opening)) opening.retired = true; });
+    opening.unsubscribe = unsubscribe;
+    if (!lassoPlacementDocument(opening)) opening.retired = true;
+    if (lassoPlacementOpeningRef.current !== opening) { opening.retired = true; unsubscribe(); opening.unsubscribe = undefined; }
+  };
+  const lassoPlacementError = (opening: IllustrationLassoPlacementOpening, value: string): string | undefined => {
+    if (!lassoPlacementDocument(opening)) return 'The document, tool or selection changed. Reopen Select polygon at coordinates.';
+    try { parseIllustrationLassoCoordinates(value); }
+    catch (error) { return error instanceof Error ? error.message : 'The lasso vertices could not be read.'; }
+  };
+  const previewLassoPlacement = (value: string) => {
+    try {
+      const points = parseIllustrationLassoCoordinates(value), left = Math.min(...points.map(point => point.x)), top = Math.min(...points.map(point => point.y));
+      const width = Math.max(1, Math.max(...points.map(point => point.x)) - left), height = Math.max(1, Math.max(...points.map(point => point.y)) - top);
+      return <><span>{points.length} polygon vertices · artboard coordinates</span><svg role="img" aria-label="Illustration lasso polygon outline preview" viewBox={left + ' ' + top + ' ' + width + ' ' + height} width="240" height="160"><polygon points={points.map(point => point.x + ',' + point.y).join(' ')} fill="none" stroke="#55aaff" strokeWidth={Math.max(width, height) / 120} /></svg><small>Outline preview. Select replaces the current object selection using intersecting visible geometry. Artwork stays unchanged.</small></>;
+    } catch { return <span>Enter 3–32 decimal X, Y vertices separated by semicolons to preview the closed polygon.</span>; }
+  };
+  const confirmLassoPlacement = async (opening: IllustrationLassoPlacementOpening, value: string) => {
+    if (opening.pending) return;
+    const error = lassoPlacementError(opening, value); if (error) throw new Error(error);
+    const points = parseIllustrationLassoCoordinates(value); opening.pending = true;
+    try {
+      const { lassoSelectsIllustrationObjects } = await loadIllustrationLassoGeometry();
+      const active = lassoPlacementDocument(opening);
+      if (!active) throw new Error('The document, tool or selection changed. Reopen Select polygon at coordinates.');
+      const selectable = createIllustrationSelectionEligibility(active);
+      const ids = lassoSelectsIllustrationObjects(points, Object.values(active.objects)).filter((id) => Object.hasOwn(active.objects, id) && selectable(active.objects[id]));
+      if (!lassoPlacementDocument(opening)) throw new Error('The document, tool or selection changed. Reopen Select polygon at coordinates.');
+      setSelectedIds(ids); closeLassoPlacement(opening);
+    } finally { opening.pending = false; }
+  };
+
   const shapePlacementDocument = (opening: IllustrationShapePlacementOpening, ownPublication = false): IllustrationDocument | undefined => {
     if (!mountedRef.current || !opening.lifetime.mounted || opening.retired || shapePlacementOpeningRef.current !== opening) return undefined;
     const current = useEditorStore.getState(), active = current.snapshot?.activeDocument;
@@ -1409,12 +1494,29 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         }}
         onKeyDown={onTextEditorKeyDown}
       />}
+      {tool === 'lasso' && <div className="pixel-floating-controls illustration-floating-controls">
+        <button ref={bindLassoPlacementSource} type="button" aria-expanded={Boolean(lassoPlacementOpen)} aria-disabled={Boolean(lassoPlacementOpen || textDialogPoint || textEdit || shapePlacementOpen || shapePlacementSubmitting || gesture || pathCommitPendingRef.current || pathPoints.length || selectionNudgePendingRef.current) || undefined} onClick={openLassoPlacement} title="Preview a closed polygon in artboard coordinates, then replace the object selection">Select polygon at coordinates</button>
+      </div>}
       {tool === 'text' && <div className="pixel-floating-controls illustration-floating-controls">
         <button ref={bindTextPlacementSource} type="button" aria-expanded={Boolean(textDialogPoint)} aria-disabled={Boolean(textDialogPoint || textEdit || shapePlacementOpen || shapePlacementSubmitting || gesture || pathCommitPendingRef.current || pathPoints.length || selectionNudgePendingRef.current || !resolveIllustrationVectorLayer(document) || !illustrationTextPointAtViewCenter(size, view)) || undefined} onClick={openTextPlacementInView} title="Add editable text at the center of the visible canvas">Add text in view</button>
       </div>}
       {(['line', 'rectangle', 'ellipse', 'polygon', 'star', 'bezier'].includes(tool)) && <div className="pixel-floating-controls illustration-floating-controls">
         <button ref={bindShapePlacementSource} type="button" aria-expanded={Boolean(shapePlacementOpen)} aria-disabled={Boolean(shapePlacementOpen) || shapePlacementSubmitting || (tool === 'bezier' && Boolean(pathPointsRef.current.length)) || !resolveIllustrationVectorLayer(document) || undefined} onClick={openShapePlacement} title={tool === 'bezier' ? (pathPointsRef.current.length ? 'Cancel the current point draft with Escape on the canvas before using coordinates' : 'Draw an open Bézier curve through typed artboard points') : 'Draw a vector shape from typed artboard coordinates'}>{tool === 'bezier' ? 'Draw open path at coordinates' : <>Draw {tool} at coordinates</>}</button>
       </div>}
+      {lassoPlacementOpen && <EntryDialog
+        key={lassoPlacementOpen.id}
+        title="Select polygon at coordinates"
+        description="Enter 3–32 decimal X, Y vertices with at least three distinct points within ±1,000,000 artboard units. Select replaces the object selection where the polygon intersects visible, unlocked artwork, just like an unmodified pointer lasso. Artwork stays unchanged."
+        label="Vertices X, Y; X, Y; X, Y"
+        initialValue="0, 0; 100, 0; 100, 100; 0, 100"
+        submitLabel="Select objects"
+        maxLength={2048}
+        returnFocusRef={canvasRef}
+        validate={(value) => lassoPlacementError(lassoPlacementOpen, value)}
+        preview={previewLassoPlacement}
+        onSubmit={(value) => confirmLassoPlacement(lassoPlacementOpen, value)}
+        onClose={() => closeLassoPlacement(lassoPlacementOpen)}
+      />}
       {shapePlacementOpen && <EntryDialog
         key={shapePlacementOpen.id}
         title={shapePlacementOpen.tool === 'bezier' ? 'Draw open Bézier path at coordinates' : 'Draw ' + shapePlacementOpen.tool + ' at coordinates'}
