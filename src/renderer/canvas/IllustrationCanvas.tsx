@@ -97,6 +97,14 @@ interface ViewTransform {
   offsetY: number;
 }
 
+interface IllustrationNodeEditSource {
+  documentId: string;
+  documentRevision: number;
+  selection: string[];
+  pathId: string;
+  pathRevision: number;
+}
+
 interface Gesture {
   kind: 'stroke' | 'shape' | 'move' | 'scale' | 'rotate' | 'pan' | 'lasso' | 'gradient' | 'crop' | 'node' | 'guide';
   start: PointSample;
@@ -117,6 +125,7 @@ interface Gesture {
   pathObject?: PathObject;
   pathNodeIndex?: number;
   pathPointKind?: PathPointKind;
+  nodeEditSource?: IllustrationNodeEditSource;
   guideId?: string;
   selectionCombination?: SelectionCombination;
   containment?: boolean;
@@ -856,6 +865,19 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     } finally { opening.pending = false; }
   };
 
+  const currentNodeEditDocument = (source: IllustrationNodeEditSource): IllustrationDocument | undefined => {
+    if (!mountedRef.current) return undefined;
+    const current = useEditorStore.getState(), active = current.snapshot?.activeDocument;
+    if (active?.kind !== 'illustration' || active.id !== source.documentId || active.revision !== source.documentRevision
+      || current.selectedTool !== 'node' || current.selectedEntityIds !== source.selection) return undefined;
+    const path = Object.hasOwn(active.objects, source.pathId) ? active.objects[source.pathId] : undefined;
+    return path?.type === 'path' && path.revision === source.pathRevision && createIllustrationSelectionEligibility(active)(path) ? active : undefined;
+  };
+  const captureNodeEditSource = (document: IllustrationDocument, selection: string[], path: PathObject): IllustrationNodeEditSource | undefined => {
+    const source: IllustrationNodeEditSource = { documentId: document.id, documentRevision: document.revision, selection, pathId: path.id, pathRevision: path.revision };
+    return currentNodeEditDocument(source) ? source : undefined;
+  };
+
   const shapePlacementDocument = (opening: IllustrationShapePlacementOpening, ownPublication = false): IllustrationDocument | undefined => {
     if (!mountedRef.current || !opening.lifetime.mounted || opening.retired || shapePlacementOpeningRef.current !== opening) return undefined;
     const current = useEditorStore.getState(), active = current.snapshot?.activeDocument;
@@ -1046,6 +1068,8 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       const selectedIds = current.selectedEntityIds;
       const selectedPath = selectedIds.map((id) => document.objects[id]).find((entry): entry is PathObject => entry?.type === 'path');
       if (!selectedPath) return;
+      const nodeSource = captureNodeEditSource(document, selectedIds, selectedPath);
+      if (!nodeSource) return;
       const local = worldToLocal(selectedPath, point);
       const nearest = safePathNodes(selectedPath.pathData)
         .map((node) => ({ node, distance: Math.hypot(node.anchor.x - local.x, node.anchor.y - local.y) }))
@@ -1054,14 +1078,14 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       if (!nearest || event.ctrlKey || event.metaKey) return;
       // The preceding pointer-up must release its gesture lock before conversion.
       await pointerFinishRef.current;
-      if (!ownsSource()) return;
+      if (!ownsSource() || !currentNodeEditDocument(nodeSource)) return;
       const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [selectedPath.id] });
       if (!lock.acquired) return;
       try {
-        if (!ownsSource()) return;
+        if (!ownsSource() || !currentNodeEditDocument(nodeSource)) return;
         const nodeKind = nearest.node.kind === 'smooth' ? 'corner' : 'smooth';
         const object = { ...selectedPath, pathData: convertPathNode(selectedPath.pathData, nearest.node.index, nodeKind) };
-        await apply(`Convert to ${nodeKind} node`, [{ kind: 'illustration.object.replace', object, expectedRevision: selectedPath.revision }]);
+        await apply(`Convert to ${nodeKind} node`, [{ kind: 'illustration.object.replace', object, expectedRevision: selectedPath.revision }], nodeSource.documentRevision);
       } catch { /* Invalid endpoint conversions remain unchanged. */ }
       finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
       return;
@@ -1110,6 +1134,8 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       const reportNodeActionFailure = () => { if (ownsSource()) useEditorStore.getState().notify('Could not confirm the drawing action. Check the canvas before trying again.', 'warning'); };
       const selectedPath = selectedIds.map((id) => document.objects[id]).find((entry): entry is PathObject => entry?.type === 'path');
       if (selectedPath) {
+        const nodeSource = captureNodeEditSource(document, selectedIds, selectedPath);
+        if (!nodeSource) return;
         const local = worldToLocal(selectedPath, point); const nodes = safePathNodes(selectedPath.pathData); let best: { nodeIndex: number; pointKind: PathPointKind; distance: number; nodeKind: 'corner' | 'smooth' } | undefined; const threshold = 12 / view.scale;
         for (const node of nodes) for (const candidate of [{ pointKind: 'anchor' as const, point: node.anchor, present: true }, { pointKind: 'in' as const, point: node.handleIn, present: node.hasHandleIn }, { pointKind: 'out' as const, point: node.handleOut, present: node.hasHandleOut }]) {
           if (!candidate.present) continue; const candidateDistance = Math.hypot(candidate.point.x - local.x, candidate.point.y - local.y);
@@ -1117,15 +1143,15 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         }
         if (best) {
           if (best.pointKind === 'anchor' && (event.ctrlKey || event.metaKey)) {
-            void (async () => { const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [selectedPath.id] }); if (!lock.acquired) return; try { if (!ownsSource()) return; const object = { ...selectedPath, pathData: deletePathNode(selectedPath.pathData, best.nodeIndex) }; await apply('Delete path node', [{ kind: 'illustration.object.replace', object, expectedRevision: selectedPath.revision }]); } catch { /* Minimum-node paths remain unchanged. */ } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); } })().catch(reportNodeActionFailure);
+            void (async () => { const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [selectedPath.id] }); if (!lock.acquired) return; try { if (!ownsSource() || !currentNodeEditDocument(nodeSource)) return; const object = { ...selectedPath, pathData: deletePathNode(selectedPath.pathData, best.nodeIndex) }; await apply('Delete path node', [{ kind: 'illustration.object.replace', object, expectedRevision: selectedPath.revision }], nodeSource.documentRevision); } catch { /* Minimum-node paths remain unchanged. */ } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); } })().catch(reportNodeActionFailure);
             return;
           }
-          const lockPromise = window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [selectedPath.id] }); setGesture({ kind: 'node', start: point, end: point, points: [point], pathObject: selectedPath, pathNodeIndex: best.nodeIndex, pathPointKind: best.pointKind, lockPromise }); return;
+          const lockPromise = window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [selectedPath.id] }); setGesture({ kind: 'node', start: point, end: point, points: [point], pathObject: selectedPath, pathNodeIndex: best.nodeIndex, pathPointKind: best.pointKind, lockPromise, nodeEditSource: nodeSource }); return;
         }
         if (event.altKey) {
           try {
             const location = nearestPathLocation(selectedPath.pathData, local.x, local.y);
-            if (location.distance < threshold) { void (async () => { const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [selectedPath.id] }); if (!lock.acquired) return; try { if (!ownsSource()) return; const object = { ...selectedPath, pathData: insertPathNode(selectedPath.pathData, location.segmentIndex, location.time) }; await apply('Insert path node', [{ kind: 'illustration.object.replace', object, expectedRevision: selectedPath.revision }]); } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); } })().catch(reportNodeActionFailure); return; }
+            if (location.distance < threshold) { void (async () => { const lock = await window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [selectedPath.id] }); if (!lock.acquired) return; try { if (!ownsSource() || !currentNodeEditDocument(nodeSource)) return; const object = { ...selectedPath, pathData: insertPathNode(selectedPath.pathData, location.segmentIndex, location.time) }; await apply('Insert path node', [{ kind: 'illustration.object.replace', object, expectedRevision: selectedPath.revision }], nodeSource.documentRevision); } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); } })().catch(reportNodeActionFailure); return; }
           } catch { /* Unsupported path data falls through to object selection. */ }
         }
       }
@@ -1341,9 +1367,11 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       try {
         if (!ownsSource()) return;
         if (gesture.start.x === gesture.end.x && gesture.start.y === gesture.end.y) return;
+        const nodeSource = gesture.nodeEditSource;
+        if (!nodeSource || !currentNodeEditDocument(nodeSource)) return;
         const local = worldToLocal(gesture.pathObject, gesture.end);
         const object = { ...gesture.pathObject, pathData: movePathPoint(gesture.pathObject.pathData, gesture.pathNodeIndex, gesture.pathPointKind, local.x, local.y, Boolean(gesture.constrain) && gesture.pathPointKind !== 'anchor') };
-        await apply(gesture.pathPointKind === 'anchor' ? 'Move path node' : 'Move path handle', [{ kind: 'illustration.object.replace', object, expectedRevision: gesture.pathObject.revision }]);
+        await apply(gesture.pathPointKind === 'anchor' ? 'Move path node' : 'Move path handle', [{ kind: 'illustration.object.replace', object, expectedRevision: gesture.pathObject.revision }], nodeSource.documentRevision);
       } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
       return;
     }

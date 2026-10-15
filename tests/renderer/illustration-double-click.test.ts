@@ -7,6 +7,7 @@ import { HUMAN_ACTOR, IDENTITY_TRANSFORM, createId, createIllustrationDocument, 
 import { convertPathNode, inspectPathNodes, movePathPoint, setPathClosed } from '../../src/common/path-nodes';
 import { worldToLocal } from '../../src/renderer/canvas/illustration-hit-test';
 import { resolveIllustrationVectorLayer } from '../../src/renderer/canvas/illustration-vector-target';
+import { createIllustrationSelectionEligibility } from '../../src/common/illustration-selection-eligibility';
 
 const source = readFileSync(new URL('../../src/renderer/canvas/IllustrationCanvas.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('IllustrationCanvas.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -44,13 +45,14 @@ function fixture() {
     toWorld: (event: { point: PointSample }) => event.point,
     apply, color: '#123456', brushSize: 4, opacity: 0.75, noPaint: { kind: 'none' },
     selectedIds: [], view: { scale: 1 }, canvasRef: { current: canvas },
-    HUMAN_ACTOR, IDENTITY_TRANSFORM, createId, nowIso, structuredClone, resolveIllustrationVectorLayer,
+    HUMAN_ACTOR, IDENTITY_TRANSFORM, createId, nowIso, structuredClone, resolveIllustrationVectorLayer, createIllustrationSelectionEligibility,
     useEditorStore: { getState: () => ({ snapshot: { activeDocument: document }, selectedTool: context.tool, selectedEntityIds: context.selectedIds }) }, worldToLocal, convertPathNode, movePathPoint, setPathClosed,
     window: { aidraw: { acquireHumanLock, releaseHumanLock } },
     illustrationTextObjectIsEditable: vi.fn(() => true), hitTest: vi.fn(), beginTextEdit: vi.fn(),
     onPointerMove: vi.fn(), setGesture: vi.fn(), gestureRef: { current: undefined },
   };
   for (const name of ['objectBase', 'solid', 'strokeStyle', 'cubicPath']) context[name] = sourceFunction(name, context);
+  for (const name of ['currentNodeEditDocument', 'captureNodeEditSource']) context[name] = sourceFunction(name, context);
   context.safePathNodes = inspectPathNodes;
   const down = sourceFunction('onPointerDown', context);
   const double = sourceFunction('onDoubleClick', context);
@@ -127,9 +129,11 @@ describe('illustration canvas double-click routing', () => {
 
   it('waits for the preceding gesture before one revision-checked node conversion', async () => {
     const f = fixture(); f.context.tool = 'node';
-    const base = (f.context.objectBase as (id: string, name: string) => object)(Object.keys(f.document.layers)[0], 'Path');
+    const layer = Object.values(f.document.layers).find((item) => item.type === 'vector');
+    if (!layer || layer.type !== 'vector') throw new Error('Expected vector layer');
+    const base = (f.context.objectBase as (id: string, name: string) => object)(layer.id, 'Path');
     const path = { ...base, id: 'path', revision: 7, type: 'path', pathData: 'M 10 10 C 20 10 30 20 40 20 C 50 20 60 10 70 10', closed: false };
-    f.document.objects.path = path as typeof f.document.objects[string];
+    f.document.objects.path = path as typeof f.document.objects[string]; layer.objectIds.push(path.id);
     f.context.selectedIds = ['path'];
     let release!: () => void;
     f.context.pointerFinishRef = { current: new Promise<void>((done) => { release = done; }) };
@@ -137,7 +141,7 @@ describe('illustration canvas double-click routing', () => {
     expect(f.acquireHumanLock).not.toHaveBeenCalled();
     release(); await converted;
     expect(f.apply).toHaveBeenCalledTimes(1);
-    expect(f.apply).toHaveBeenCalledWith('Convert to corner node', [expect.objectContaining({ kind: 'illustration.object.replace', expectedRevision: 7 })]);
+    expect(f.apply).toHaveBeenCalledWith('Convert to corner node', [expect.objectContaining({ kind: 'illustration.object.replace', expectedRevision: 7 })], f.document.revision);
     expect(f.releaseHumanLock).toHaveBeenCalledWith('owned-lock');
     expect(f.document.objects.path).toEqual(path);
   });

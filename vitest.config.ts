@@ -29,6 +29,7 @@ export default defineConfig({
       AIDRAW_LASSO_SCENE_SUBJECT: process.env.AIDRAW_LASSO_SCENE_SUBJECT ?? 'final',
       AIDRAW_LASSO_OPEN_SUBJECT: process.env.AIDRAW_LASSO_OPEN_SUBJECT ?? 'final',
       AIDRAW_TEXT_SCENE_SUBJECT: process.env.AIDRAW_TEXT_SCENE_SUBJECT ?? 'final',
+      AIDRAW_NODE_SCENE_SUBJECT: process.env.AIDRAW_NODE_SCENE_SUBJECT ?? 'final',
     },
     ...(receiptTemporary ? {
       cache: false as const,
