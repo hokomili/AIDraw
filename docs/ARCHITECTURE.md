@@ -2924,3 +2924,7 @@ Canvas line/arrow construction stores nonnegative local extents with per-axis si
 ## Illustration shape drawing at typed coordinates
 
 The illustration canvas exposes typed start/end coordinates for its five primitive tools through the shared EntryDialog. A pure parser checks decimal grammar and the canonical producer limits. Creation reuses gestureToShape, first-eligible protected vector targeting and the selection-edit transaction lifetime. A per-opening snapshot and sticky context retirement protect the captured document/layer/style; synchronous pending ownership and reactive UI state guard submissions. Existing pointer/nudge/text callbacks remain byte exact. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-shape-drawing-at-typed-coordinates).
+
+## Illustration coordinate drawing guide
+
+The fixed illustration guide includes a coordinate drawing workflow row. Its searchable label names the five supported tools, while explanatory text describes ordinary button/dialog navigation. Existing guide builders, search matching, forty remap definitions, native action handlers and drawing transactions remain unchanged. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-coordinate-drawing-guide).

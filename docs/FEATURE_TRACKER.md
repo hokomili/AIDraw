@@ -3086,3 +3086,7 @@ Defect-first illustration authoring corrects leftward/upward line and arrow gest
 ## Illustration shape drawing at typed coordinates
 
 Line, rectangle, ellipse, polygon and star now have a visible native coordinate action with a geometry/style preview and ordinary Undo. Captured context, stale-action admission and pending/refusal ownership use the existing illustration transaction path. Focused source checks retain all prior 172 illustration controls. UX-01 remains Working, UX-08 Partial and MAP-10 Working; native/installed acceptance remains separate. See [evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-shape-drawing-at-typed-coordinates).
+
+## Illustration coordinate drawing guide
+
+The illustration shortcut guide now makes typed-coordinate primitive drawing searchable by coordinates and each supported shape name. It explains the existing button/dialog path without adding a shortcut binding. Focused guide checks retain mode separation, prior rows and all forty preferences. UX-01 remains Working, UX-08 Partial and MAP-10 Working; native focus/input acceptance remains deferred. See [evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-coordinate-drawing-guide).
