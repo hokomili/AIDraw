@@ -3018,3 +3018,17 @@ The optional hit-query time and singular-bounds option are renderer helpers. Can
 New checks use real in-memory Canvas paths and fill/stroke tests against the unchanged Canvas transform drawing source and existing core pose sampling. Select pointer/cancellation source callbacks use controlled store, canvas and lock replies. This establishes no mounted/native/full-App delivery, actual lock/service/transaction, persistence, package behavior or release acceptance. UX-01 stays Working, UX-08 Partial and illustration feature statuses are unchanged.
 
 See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-grouped-and-sampled-click-geometry).
+
+## Illustration gradient world frames and source lifetime
+
+Gradient pointer admission and completion now use the composed object/ancestor frame at the captured rendered time. World endpoints are converted into canonical shape/path fill coordinates while canonical object transforms and existing gradient colors/radial mode retain their semantics. Singular, hidden or otherwise ineligible frames are refused before acquiring a gradient lock.
+
+The private transform-source token now records whether Select or Gradient captured it. Gradient capture binds the post-selection array, document/object revisions, canvas, rendered time and post-pointer-pause animation identity. Store invalidation, cancellation, unmount or a successor action permanently retires delivery. Completion re-resolves the canonical target, submits the captured document revision and releases its owned lock; an older completion cannot clear a successor. Retired gradient previews stop painting.
+
+The capture helper still defaults to Select, preserving the existing move/scale/rotate routes. Forty-one unrelated Canvas functions remain source exact, including node conversion/editing, drawing and cancellation. Inverting the declared patch restores the complete original Canvas module. The shared world-frame module, crop branches and file/MCP operation contracts remain unchanged.
+
+The private tool discriminator and lifetime subscription remain Canvas-local; no token state enters canonical documents or persisted formats.
+
+New checks bind actual gradient pointer/completion/cancellation, preview and cleanup source to real composed Canvas transforms, shared conversion and core pose sampling; store/canvas/lock/backend replies are controlled. Positive root operations also run real core validation, migration and Undo in memory. This establishes no mounted/native/full-App delivery, actual service/persistence/package behavior or release acceptance. Crop rebasing and broader selection manipulation geometry remain separate work. UX-01 stays Working, UX-08 Partial and illustration feature statuses are unchanged.
+
+See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-gradient-world-frames-and-source-lifetime).

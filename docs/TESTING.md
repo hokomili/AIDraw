@@ -5315,3 +5315,23 @@ Current own counts: {"actualFailedNativeInvocations":0,"v8OrchestrationFailures"
 New checks use real in-memory Canvas paths and fill/stroke tests against the unchanged Canvas transform drawing source and existing core pose sampling. Select pointer/cancellation source callbacks use controlled store, canvas and lock replies. This establishes no mounted/native/full-App delivery, actual lock/service/transaction, persistence, package behavior or release acceptance. UX-01 stays Working, UX-08 Partial and illustration feature statuses are unchanged.
 
 See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-grouped-and-sampled-click-geometry).
+
+## Illustration gradient world frames and source lifetime
+
+580 fresh parent and 580 fresh final cases cover 97 new and 483 existing cases, 70 changed observations and 510 controls, with zero skips.
+
+All six original fixtures remain whole-file byte exact. Their 353 original matcher ASTs, 93 complete case ASTs and 25 builder nodes remain unchanged. The new fixture has 111 matcher ASTs, 27 complete case ASTs and no builders.
+
+An additional 97-case run uses the actual root configuration with all sixteen subject selectors absent at primary process entry, verified by a Node preload probe. It adds no unique focused cases. Fresh types/lint and working/staged/committed proofs bind 736 selected sources; all four final children disable compile cache and write zero observed bytes.
+
+The capture helper still defaults to Select, preserving the existing move/scale/rotate routes. Forty-one unrelated Canvas functions remain source exact, including node conversion/editing, drawing and cancellation. Inverting the declared patch restores the complete original Canvas module. The shared world-frame module, crop branches and file/MCP operation contracts remain unchanged.
+
+Cases cover linear/radial fills on shapes and paths; parent translation, rotation, scale, skew and nesting; sampled poses, playback pause and canonical transform retention; in-memory core validation/migration/Undo; delayed document/object/selection/tool/time changes and cycles; successor actions, cancellation, unmount and preview retirement; lock refusal/acquisition errors, apply/release errors, singular frames, stale/non-finite rendered time, frozen targets, stationary clicks and input ownership.
+
+The first virtual admission returned Native exit 0 with one unused fixture import. Its refused proposal, programme, full raw log and completed caller records were preserved in five independent copies and one catalogue. A separate completed gate verified all five copies first and all five live originals second before removing that import. Every new matcher and complete case AST remained exact; no product case or passing collection was replayed.
+
+Current own counts: {"actualFailedNativeInvocations":0,"v8OrchestrationFailures":0,"virtualTypeAdmissionRefusals":0,"virtualLintAdmissionRefusals":1,"metadataAdmissionRefusals":0,"independentPreservationCopies":5,"preservationCatalogues":1,"fixtureMatcherCorrections":0,"originalFixtureContextAdaptations":0,"adaptedOriginalCases":0,"fixtureUnusedImportCorrections":1}.
+
+New checks bind actual gradient pointer/completion/cancellation, preview and cleanup source to real composed Canvas transforms, shared conversion and core pose sampling; store/canvas/lock/backend replies are controlled. Positive root operations also run real core validation, migration and Undo in memory. This establishes no mounted/native/full-App delivery, actual service/persistence/package behavior or release acceptance. Crop rebasing and broader selection manipulation geometry remain separate work. UX-01 stays Working, UX-08 Partial and illustration feature statuses are unchanged.
+
+See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-gradient-world-frames-and-source-lifetime).

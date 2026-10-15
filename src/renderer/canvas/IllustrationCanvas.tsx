@@ -108,6 +108,7 @@ interface IllustrationNodeEditSource {
 }
 
 interface IllustrationTransformEditSource {
+  tool: 'select' | 'gradient';
   documentId: string;
   documentRevision: number;
   selection: string[];
@@ -294,7 +295,7 @@ function approximateBounds(object: IllustrationObject): { x: number; y: number; 
   return approximateLocalObjectBounds(object);
 }
 
-function hitTest(document: IllustrationDocument, point: PointSample, context?: CanvasRenderingContext2D, viewScale = 1): IllustrationObject | undefined { return hitTestAll(document, point, context, viewScale)[0]; }
+function hitTest(document: IllustrationDocument, point: PointSample, context?: CanvasRenderingContext2D, viewScale = 1, timeMs?: number): IllustrationObject | undefined { return hitTestAll(document, point, context, viewScale, timeMs)[0]; }
 
 function transformedGestureObjects(gesture: Gesture, document: IllustrationDocument): IllustrationObject[] {
   if (!gesture.originalObjects?.length) return [];
@@ -681,8 +682,10 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       } else if (gesture.kind === 'lasso') {
         const polygon = [...gesture.points, gesture.end]; context.fillStyle = 'rgba(130, 104, 221, .08)'; context.strokeStyle = '#7454d8'; context.lineWidth = 1.5 / view.scale; context.setLineDash([6 / view.scale, 4 / view.scale]); context.beginPath(); polygon.forEach((point, index) => index ? context.lineTo(point.x, point.y) : context.moveTo(point.x, point.y)); if (polygon.length > 2) context.closePath(); context.fill(); context.stroke(); context.setLineDash([]);
       } else if (gesture.kind === 'gradient') {
+        if (gesture.transformEditSource && currentTransformEditDocument(gesture.transformEditSource)) {
         context.strokeStyle = '#8268dd'; context.lineWidth = 2 / view.scale; context.beginPath(); context.moveTo(gesture.start.x, gesture.start.y); context.lineTo(gesture.end.x, gesture.end.y); context.stroke(); context.fillStyle = '#fff';
         for (const point of [gesture.start, gesture.end]) { context.beginPath(); context.arc(point.x, point.y, 5 / view.scale, 0, Math.PI * 2); context.fill(); context.stroke(); }
+      }
       } else if (gesture.kind === 'crop') {
         if (gesture.object?.type === 'image') {
           const start = worldToLocal(gesture.object, gesture.start); const end = worldToLocal(gesture.object, gesture.end); const rect = normalizedDisplayCrop(gesture.object, start, end, gesture.constrain ? gesture.object.width / gesture.object.height : undefined); const matrix = objectMatrix(gesture.object);
@@ -915,7 +918,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       || canvasRef.current !== source.canvas || source.canvas.isConnected === false) return undefined;
     const current = useEditorStore.getState(), active = current.snapshot?.activeDocument;
     if (active?.kind !== 'illustration' || active.id !== source.documentId || active.revision !== source.documentRevision
-      || current.selectedTool !== 'select' || current.selectedEntityIds !== source.selection
+      || current.selectedTool !== source.tool || current.selectedEntityIds !== source.selection
       || current.canvasAnimation !== source.animation || current.canvasAnimation?.illustrationTimeMs !== source.animationTimeMs) return undefined;
     const eligible = createIllustrationSelectionEligibility(active);
     return source.targets.every((target) => {
@@ -923,12 +926,12 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       return Boolean(object && object.revision === target.revision && eligible(object));
     }) ? active : undefined;
   };
-  const captureTransformEditSource = (document: IllustrationDocument, selection: string[], objects: IllustrationObject[], canvas: HTMLCanvasElement): IllustrationTransformEditSource | undefined => {
+  const captureTransformEditSource = (document: IllustrationDocument, selection: string[], objects: IllustrationObject[], canvas: HTMLCanvasElement, tool: IllustrationTransformEditSource['tool'] = 'select'): IllustrationTransformEditSource | undefined => {
     const animation = useEditorStore.getState().canvasAnimation;
     if (!objects.length || new Set(objects.map((object) => object.id)).size !== objects.length
       || objects.some((object) => !Object.hasOwn(document.objects, object.id) || document.objects[object.id] !== object)
       || animation?.illustrationTimeMs !== nodeRenderTimeMs || nodeRenderTimeMs !== undefined && !Number.isFinite(nodeRenderTimeMs)) return undefined;
-    const source: IllustrationTransformEditSource = { documentId: document.id, documentRevision: document.revision, selection, canvas,
+    const source: IllustrationTransformEditSource = { tool, documentId: document.id, documentRevision: document.revision, selection, canvas,
       targets: objects.map((object) => ({ id: object.id, revision: object.revision })), animation, animationTimeMs: nodeRenderTimeMs, retired: false };
     if (!currentTransformEditDocument(source, false)) return undefined;
     retireTransformEditSource(); transformEditSourceRef.current = source;
@@ -1236,9 +1239,19 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     }
     if (tool === 'gradient') {
       if (!ownsSource()) return;
-      const document = useEditorStore.getState().snapshot?.activeDocument;
-      if (document?.kind !== 'illustration') return;
-      const object = hitTest(document, point, canvasRef.current?.getContext('2d') ?? undefined, view.scale); if (object && (object.type === 'shape' || object.type === 'path')) { setSelectedId(object.id); setGesture({ kind: 'gradient', start: point, end: point, points: [point], object, radial: event.altKey, lockPromise: window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [object.id] }) }); } return; }
+      retireTransformEditSource();
+      const current = useEditorStore.getState(), document = current.snapshot?.activeDocument;
+      if (document?.kind !== 'illustration' || current.canvasAnimation?.illustrationTimeMs !== nodeRenderTimeMs
+        || nodeRenderTimeMs !== undefined && !Number.isFinite(nodeRenderTimeMs)) return;
+      const object = hitTest(document, point, canvasRef.current?.getContext('2d') ?? undefined, view.scale, nodeRenderTimeMs);
+      if (!object || object.type !== 'shape' && object.type !== 'path' || !createIllustrationObjectWorldFrames(document, nodeRenderTimeMs)(object)) return;
+      setSelectedId(object.id);
+      const source = captureTransformEditSource(document, useEditorStore.getState().selectedEntityIds, [object], canvas, 'gradient');
+      if (!source) return;
+      setGesture({ kind: 'gradient', start: point, end: point, points: [point], object, radial: event.altKey,
+        lockPromise: window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [object.id] }), transformEditSource: source });
+      return;
+    }
     if (tool === 'crop') {
       if (!ownsSource()) return;
       const document = useEditorStore.getState().snapshot?.activeDocument;
@@ -1432,12 +1445,24 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       setSelectedIds(combineSelection(selectedIds, ids, gesture.selectionCombination ?? 'replace')); return;
     }
     if (gesture.kind === 'gradient' && gesture.object && (gesture.object.type === 'shape' || gesture.object.type === 'path')) {
-      const lock = await gesture.lockPromise; if (!lock?.acquired) return;
+      const source = gesture.transformEditSource;
       try {
-        if (!ownsSource()) return;
-        const start = worldToLocal(gesture.object, gesture.start); const end = worldToLocal(gesture.object, gesture.end); const object = { ...gesture.object, fill: { kind: gesture.radial ? 'radial-gradient' as const : 'linear-gradient' as const, x1: start.x, y1: start.y, x2: end.x, y2: end.y, stops: [{ offset: 0, color }, { offset: 1, color: useEditorStore.getState().secondaryColor }] } };
-        await apply('Edit gradient', [{ kind: 'illustration.object.replace', object, expectedRevision: gesture.object.revision }]);
-      } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
+        const lock = await gesture.lockPromise; if (!lock?.acquired) return;
+        try {
+          if (!ownsSource() || !source) return;
+          const active = currentTransformEditDocument(source);
+          if (!active) return;
+          const captured = source.targets[0];
+          if (!captured) return;
+          const target = active.objects[captured.id];
+          if (!target || target.type !== 'shape' && target.type !== 'path') return;
+          const frame = createIllustrationObjectWorldFrames(active, source.animationTimeMs)(target);
+          const start = frame?.toLocal(gesture.start), end = frame?.toLocal(gesture.end);
+          if (!start || !end) return;
+          const object = { ...target, fill: { kind: gesture.radial ? 'radial-gradient' as const : 'linear-gradient' as const, x1: start.x, y1: start.y, x2: end.x, y2: end.y, stops: [{ offset: 0, color }, { offset: 1, color: useEditorStore.getState().secondaryColor }] } };
+          await apply('Edit gradient', [{ kind: 'illustration.object.replace', object, expectedRevision: captured.revision }], source.documentRevision);
+        } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
+      } finally { if (source) retireTransformEditSource(source); }
       return;
     }
     if (gesture.kind === 'crop' && gesture.object?.type === 'image') {

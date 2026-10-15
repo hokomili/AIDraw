@@ -3172,3 +3172,17 @@ All seven original fixtures remain whole-file byte exact. Their 298 original mat
 An additional 109-case run uses the actual root configuration with all fifteen subject selectors absent at primary process entry, verified by a Node preload probe. It adds no unique focused cases. Fresh types/lint and working/staged/committed proofs bind 735 selected sources; all four final children disable compile cache and write zero observed bytes.
 
 UX-01 stays Working, UX-08 Partial and illustration feature statuses remain unchanged. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-grouped-and-sampled-click-geometry).
+
+## Illustration gradient world frames and source lifetime
+
+Gradient pointer admission and completion now use the composed object/ancestor frame at the captured rendered time. World endpoints are converted into canonical shape/path fill coordinates while canonical object transforms and existing gradient colors/radial mode retain their semantics. Singular, hidden or otherwise ineligible frames are refused before acquiring a gradient lock.
+
+The private transform-source token now records whether Select or Gradient captured it. Gradient capture binds the post-selection array, document/object revisions, canvas, rendered time and post-pointer-pause animation identity. Store invalidation, cancellation, unmount or a successor action permanently retires delivery. Completion re-resolves the canonical target, submits the captured document revision and releases its owned lock; an older completion cannot clear a successor. Retired gradient previews stop painting.
+
+580 fresh parent and 580 fresh final cases cover 97 new and 483 existing cases, 70 changed observations and 510 controls, with zero skips.
+
+All six original fixtures remain whole-file byte exact. Their 353 original matcher ASTs, 93 complete case ASTs and 25 builder nodes remain unchanged. The new fixture has 111 matcher ASTs, 27 complete case ASTs and no builders.
+
+An additional 97-case run uses the actual root configuration with all sixteen subject selectors absent at primary process entry, verified by a Node preload probe. It adds no unique focused cases. Fresh types/lint and working/staged/committed proofs bind 736 selected sources; all four final children disable compile cache and write zero observed bytes.
+
+UX-01 stays Working, UX-08 Partial and illustration feature statuses remain unchanged. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-gradient-world-frames-and-source-lifetime).
