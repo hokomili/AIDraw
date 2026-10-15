@@ -3112,3 +3112,7 @@ The Text tool has a keyboard-reachable Add text in view action that opens the ex
 ## Illustration canvas selection eligibility
 
 Canvas click hit testing now respects inherited object-group and vector/layer-group visibility, locks and membership before geometry selection. Valid candidates retain existing silhouette, stroke tolerance, fallback and topmost-first behavior. UX-01 remains Working, UX-08 Partial and ILL-02 Working; native application acceptance remains deferred. See [evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-canvas-selection-eligibility).
+
+## Illustration lasso scene eligibility
+
+Illustration lasso hits now respect the same inherited visibility, locks and membership as click hit testing before selection combination. Existing geometry, containment and replace/add/subtract/intersect semantics remain. UX-01 remains Working, UX-08 Partial and ILL-02 Working; mounted/native acceptance remains deferred. See [evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-lasso-scene-eligibility).

@@ -59,6 +59,7 @@ import { planIllustrationSelectionNudge } from '../../common/illustration-select
 import { applyIllustrationSelectionEdit, useIllustrationSelectionEdit, type IllustrationSelectionLifetime } from '../illustration-selection-edit';
 import { parseIllustrationShapeCoordinates, type IllustrationShapeTool } from '../../common/illustration-shape-placement';
 import { parseIllustrationPathCoordinates } from '../../common/illustration-path-placement';
+import { createIllustrationSelectionEligibility } from '../../common/illustration-selection-eligibility';
 import { pixelSelectionNudgeOffset as illustrationSelectionNudgeOffset } from '../shortcuts';
 
 interface IllustrationShapePlacementOpening {
@@ -1226,7 +1227,9 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       const document = current.snapshot?.activeDocument;
       if (document?.kind !== 'illustration') return;
       const selectedIds = current.selectedEntityIds;
-      const ids = lassoSelectsIllustrationObjects(polygon, Object.values(document.objects), Boolean(gesture.containment));
+      let ids = lassoSelectsIllustrationObjects(polygon, Object.values(document.objects), Boolean(gesture.containment));
+      const selectable = createIllustrationSelectionEligibility(document);
+      ids = ids.filter((id) => Object.hasOwn(document.objects, id) && selectable(document.objects[id]));
       setSelectedIds(combineSelection(selectedIds, ids, gesture.selectionCombination ?? 'replace')); return;
     }
     if (gesture.kind === 'gradient' && gesture.object && (gesture.object.type === 'shape' || gesture.object.type === 'path')) {

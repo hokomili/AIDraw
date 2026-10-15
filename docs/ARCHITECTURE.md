@@ -2950,3 +2950,7 @@ A native Add text in view button in the Text tool converts the CSS viewport cent
 ## Illustration canvas selection eligibility
 
 Click hit testing creates a query-local eligibility guard from one immutable illustration snapshot before testing painted geometry. Object groups and vector/layer-group ancestry must stay visible, unlocked and connected through the canonical ownership lists; ambiguous membership and cycles refuse selection. Indexed membership and memoized iterative lineage avoid rebuilding or recursively walking the scene for each candidate. Eligible candidates enter the unchanged silhouette, tolerance, fallback and ordering code. The five existing geometry helpers stay byte exact. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-canvas-selection-eligibility).
+
+## Illustration lasso scene eligibility
+
+After the existing deferred geometry binding and current-source/document-kind checks, illustration lasso completion creates one scene-eligibility guard and filters the geometry-result IDs to own eligible document objects. The stable subset then enters the unchanged combineSelection call. The geometry API, module-load position, combination/containment behavior and canonical transaction path stay unchanged. This local selection update does not rewrite artwork or prior selection semantics. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-lasso-scene-eligibility).
