@@ -2,6 +2,7 @@ import type { IllustrationDocument, IllustrationObject, PointSample } from '@aid
 import { CANVAS_STROKE_MITER_LIMIT } from '../../common/canvas-stroke';
 import { objectWorldBounds } from '../../common/selection-transform';
 import { outlinePath, pressureOutline } from './geometry';
+import { createIllustrationSelectionEligibility } from '../../common/illustration-selection-eligibility';
 
 /**
  * Builds the established local path used by transformed masks. Click testing
@@ -68,8 +69,10 @@ function invertibleObjectMatrix(object: IllustrationObject): DOMMatrix2DInit | u
  * paintless objects, and a temporarily unavailable Canvas hit-test context.
  */
 export function hitTestAll(document: IllustrationDocument, point: PointSample, context?: CanvasRenderingContext2D, viewScale = 1): IllustrationObject[] {
+  const selectable = createIllustrationSelectionEligibility(document);
   return Object.values(document.objects).reverse().filter((object) => {
     if (!object.visible || object.locked) return false;
+    if (!selectable(object)) return false;
     const bounds = objectWorldBounds(object); const tolerance = 8 / Math.max(0.05, viewScale);
     const boundsHit = () => point.x >= bounds.x - tolerance && point.y >= bounds.y - tolerance && point.x <= bounds.x + bounds.width + tolerance && point.y <= bounds.y + bounds.height + tolerance;
     let localPath: Path2D | undefined;

@@ -25,6 +25,7 @@ export default defineConfig({
       AIDRAW_ILLUSTRATION_PATH_SUBJECT: process.env.AIDRAW_ILLUSTRATION_PATH_SUBJECT ?? 'final',
       AIDRAW_TEXT_CREATION_SUBJECT: process.env.AIDRAW_TEXT_CREATION_SUBJECT ?? 'final',
       AIDRAW_TEXT_OPEN_SUBJECT: process.env.AIDRAW_TEXT_OPEN_SUBJECT ?? 'final',
+      AIDRAW_SCENE_SELECTION_SUBJECT: process.env.AIDRAW_SCENE_SELECTION_SUBJECT ?? 'final',
     },
     ...(receiptTemporary ? {
       cache: false as const,
