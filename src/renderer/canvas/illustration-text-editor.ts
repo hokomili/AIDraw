@@ -1,6 +1,7 @@
-import { textStyleAt, type GroupObject, type IllustrationDocument, type IllustrationLayer, type IllustrationObject, type TextObject } from '@aidraw/core';
+import { textStyleAt, type GroupObject, type IllustrationDocument, type IllustrationObject, type TextObject } from '@aidraw/core';
 import type { CSSProperties } from 'react';
 import { canvasFont } from '../../common/canvas-font';
+import { createIllustrationSelectionEligibility } from '../../common/illustration-selection-eligibility';
 import { objectMatrix } from './illustration-hit-test';
 
 export interface IllustrationTextEditorView {
@@ -58,25 +59,8 @@ function parentGroupChain(document: IllustrationDocument, objectId: string): { p
 }
 
 export function illustrationTextObjectIsEditable(document: IllustrationDocument, object: IllustrationObject | undefined): object is TextObject {
-  if (object?.type !== 'text' || !object.visible || object.locked) return false;
-  const hierarchy = parentGroupChain(document, object.id);
-  if (!hierarchy.valid || hierarchy.parents.some((parent) => parent.layerId !== object.layerId || !parent.visible || parent.locked)) return false;
-  let layer = document.layers[object.layerId];
-  if (layer?.type !== 'vector') return false;
-  const rootObjectId = hierarchy.parents[0]?.id ?? object.id;
-  if (!layer.objectIds.includes(rootObjectId)) return false;
-  const seen = new Set<string>();
-  let childLayerId = layer.id;
-  while (layer) {
-    if (seen.has(layer.id) || !layer.visible || layer.locked) return false;
-    seen.add(layer.id);
-    if (!layer.parentId) return document.layerIds.includes(layer.id);
-    const parent: IllustrationLayer | undefined = document.layers[layer.parentId];
-    if (parent?.type !== 'group' || !parent.childIds.includes(childLayerId)) return false;
-    childLayerId = parent.id;
-    layer = parent;
-  }
-  return false;
+  if (object?.type !== 'text') return false;
+  return createIllustrationSelectionEligibility(document)(object);
 }
 
 export function illustrationTextWorldMatrix(document: IllustrationDocument, object: TextObject): AffineMatrix {

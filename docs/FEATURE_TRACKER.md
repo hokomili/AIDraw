@@ -3120,3 +3120,7 @@ Illustration lasso hits now respect the same inherited visibility, locks and mem
 ## Keyboard illustration lasso selection
 
 The illustration Lasso tool now offers a keyboard-reachable typed polygon preview and local replace-selection action. Inherited locks and visibility use the established scene guard. Pointer geometry, modifiers and containment remain intact. UX-01 remains Working, UX-08 Partial and ILL-02 Working; mounted/native acceptance remains deferred. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#keyboard-illustration-lasso-selection).
+
+## Illustration text editing scene eligibility
+
+Illustration text editing now uses shared snapshot/ancestry ownership to refuse ambiguous or foreign descriptors before opening or applying a draft. Valid editing, captured revisions and draft retention retain their existing routes. UX-01 remains Working, UX-08 Partial and illustration feature status is unchanged; mounted/native and release acceptance remain deferred. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-text-editing-scene-eligibility).

@@ -2962,3 +2962,9 @@ With Lasso active, Select polygon at coordinates opens a named EntryDialog for 3
 The opening uses the synchronous pointer-state reference to prevent duplicate activation before paint. Mounted/connected source leases, captured document ID/revision, Lasso tool, selection identity and competing local-work guards protect activation and completion. A real store subscription permanently retires a document/tool/selection cycle, while stale drafts remain available with a validation error. Pending submissions cannot duplicate; close/unmount unsubscribes, and late completion cannot close a newer opening. Geometry-load failures keep the draft available for retry. The existing dialog owns focus return with the canvas fallback. A searchable fixed guide row preserves all 40 remappable actions.
 
 See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#keyboard-illustration-lasso-selection).
+
+## Illustration text editing scene eligibility
+
+Text editability now checks text kind and delegates snapshot ownership to the shared illustration scene guard. The previous parent map could select the last group claiming a child, admitting an ambiguous branch; non-own or mismatched object/layer descriptors could also pass the separate walk. The shared guard refuses those cases while retaining valid root/group/layer membership, visibility and locks. Focused Enter and begin refuse local opening, and a commit that has lost eligibility keeps its existing draft open with the established warning before any apply call. Valid revision-bound editing retains the existing apply route. The text transform/style code and canvas module stay unchanged.
+
+The shared query-local guard is recreated for the current snapshot; no cross-snapshot eligibility cache is introduced. Existing group/world-matrix and CSS helpers remain intact. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-text-editing-scene-eligibility).
