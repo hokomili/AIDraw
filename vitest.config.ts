@@ -1,17 +1,35 @@
 import { defineConfig } from 'vitest/config';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const configurationDirectory = fileURLToPath(new URL('.', import.meta.url));
+const receiptTemporary = process.env.AIDRAW_RECEIPT_TEMPORARY;
 
 export default defineConfig({
+  cacheDir: receiptTemporary,
   resolve: {
     alias: {
-      '@aidraw/core': resolve(__dirname, 'packages/core/src/index.ts'),
-      '@common': resolve(__dirname, 'src/common'),
-      '@main': resolve(__dirname, 'src/main'),
+      '@aidraw/core': resolve(configurationDirectory, 'packages/core/src/index.ts'),
+      '@common': resolve(configurationDirectory, 'src/common'),
+      '@main': resolve(configurationDirectory, 'src/main'),
     },
   },
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    env: {
+      AIDRAW_NUDGE_SUBJECT: process.env.AIDRAW_NUDGE_SUBJECT ?? 'final',
+      AIDRAW_VECTOR_TARGET_SUBJECT: process.env.AIDRAW_VECTOR_TARGET_SUBJECT ?? 'final',
+      AIDRAW_SIGNED_LINE_SUBJECT: process.env.AIDRAW_SIGNED_LINE_SUBJECT ?? 'final',
+      AIDRAW_ILLUSTRATION_SHAPE_SUBJECT: process.env.AIDRAW_ILLUSTRATION_SHAPE_SUBJECT ?? 'final',
+      AIDRAW_ILLUSTRATION_PATH_SUBJECT: process.env.AIDRAW_ILLUSTRATION_PATH_SUBJECT ?? 'final',
+      AIDRAW_TEXT_CREATION_SUBJECT: process.env.AIDRAW_TEXT_CREATION_SUBJECT ?? 'final',
+    },
+    ...(receiptTemporary ? {
+      cache: false as const,
+      experimental: { fsModuleCache: false },
+      maxWorkers: 1,
+    } : {}),
     coverage: {
       reporter: ['text', 'html'],
     },

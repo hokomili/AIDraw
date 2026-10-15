@@ -2936,3 +2936,7 @@ The shared illustration coordinate lifecycle adds an open Bézier branch. A boun
 ## Illustration text creation dialog completion ownership
 
 Text creation uses a functional state update after accepted apply: only the submitting point identity retires. Later or closed dialog state survives an older reply, including replacement points with equal coordinates. Object construction and the canonical transaction route stay unchanged. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-text-creation-dialog-completion-ownership).
+
+## Default test subjects for illustration comparisons
+
+The root test config supplies missing illustration comparison selectors as final while preserving explicit values. Module-relative URLs retain alias targets for the native loader. Receipt-only cache/worker settings activate through the declared temporary. Product/runtime contracts and fixture bodies remain. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#default-test-subjects-for-illustration-comparisons).

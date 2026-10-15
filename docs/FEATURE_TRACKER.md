@@ -3098,3 +3098,7 @@ Bézier gains a native open-path coordinate action and searchable guide workflow
 ## Illustration text creation dialog completion ownership
 
 A text-add reply now preserves a replacement dialog opened while the earlier add was pending. Its own accepted reply still closes the originating dialog; geometry, style, eligible target selection and Undo stay unchanged. UX-01 remains Working, UX-08 Partial and MAP-10 Working, with native acceptance deferred. See [evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-text-creation-dialog-completion-ownership).
+
+## Default test subjects for illustration comparisons
+
+The ordinary test configuration now supplies defaults for six strict illustration fixture selectors. The selected 308-case route runs with those inputs absent before config loading; fixture assertions stay unchanged. Product statuses remain UX-01 Working, UX-08 Partial and MAP-10 Working. See [evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#default-test-subjects-for-illustration-comparisons).
