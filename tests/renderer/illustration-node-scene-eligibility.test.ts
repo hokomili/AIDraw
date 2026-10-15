@@ -62,7 +62,7 @@ function editing() {
   const gestureRef = { current: undefined as any }, mountedRef = { current: true }, pointerFinishRef = { current: Promise.resolve() }, selected = vi.fn();
   const setGesture = vi.fn((value: any) => { gestureRef.current = typeof value === 'function' ? value(gestureRef.current) : value; });
   const geometry = vi.fn(worldToLocal);
-  const context: Record<string, any> = { tool: 'node', document: s.document, selectedIds: selection, mountedRef, canvasRef: { current: canvas }, gestureRef, setGesture, pointerFinishRef,
+  const context: Record<string, any> = { nodeRenderTimeMs: undefined, tool: 'node', document: s.document, selectedIds: selection, mountedRef, canvasRef: { current: canvas }, gestureRef, setGesture, pointerFinishRef,
     view: { scale: 4 }, toWorld: (event: { point: PointSample }) => event.point, useEditorStore: { getState: () => state },
     applyToActiveDocument: backend, useCallback: (callback: any) => callback, window: { aidraw: { acquireHumanLock: acquire, releaseHumanLock: release } },
     worldToLocal: geometry, safePathNodes: inspectPathNodes, convertPathNode, deletePathNode, insertPathNode, nearestPathLocation, movePathPoint, createIllustrationSelectionEligibility,

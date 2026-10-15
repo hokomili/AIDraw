@@ -1,4 +1,4 @@
-import type { IllustrationDocument, IllustrationObject, PointSample } from '@aidraw/core';
+import { illustrationObjectAtTime, type IllustrationDocument, type IllustrationObject, type PointSample } from '@aidraw/core';
 import { CANVAS_STROKE_MITER_LIMIT } from '../../common/canvas-stroke';
 import { objectWorldBounds } from '../../common/selection-transform';
 import { outlinePath, pressureOutline } from './geometry';
@@ -52,8 +52,70 @@ function matrixToLocal(value: DOMMatrix2DInit, point: PointSample): { x: number;
   return { x: local.x, y: local.y };
 }
 
-export function worldToLocal(object: IllustrationObject, point: PointSample): { x: number; y: number } {
+export function worldToLocal(object: IllustrationObject, point: PointSample): { x: number; y: number };
+export function worldToLocal(object: IllustrationObject, point: PointSample, document: IllustrationDocument, timeMs?: number): { x: number; y: number } | undefined;
+export function worldToLocal(object: IllustrationObject, point: PointSample, document?: IllustrationDocument, timeMs?: number): { x: number; y: number } | undefined {
+  if (document) return createIllustrationObjectWorldFrames(document, timeMs)(object)?.toLocal(point);
   return matrixToLocal(objectMatrix(object), point);
+}
+
+export interface IllustrationAffineMatrix {
+  readonly a: number; readonly b: number; readonly c: number; readonly d: number; readonly e: number; readonly f: number;
+}
+export interface IllustrationObjectWorldFrame {
+  readonly matrix: IllustrationAffineMatrix;
+  readonly parentMatrix: IllustrationAffineMatrix;
+  toLocal(point: PointSample): { x: number; y: number } | undefined;
+}
+
+/** Query-local canonical membership, optionally sampled at one captured timeline time. */
+export function createIllustrationObjectWorldFrames(document: IllustrationDocument, timeMs?: number): (object: IllustrationObject) => IllustrationObjectWorldFrame | undefined {
+  if (timeMs !== undefined && !Number.isFinite(timeMs)) return () => undefined;
+  const eligible = createIllustrationSelectionEligibility(document), parents = new Map<string, IllustrationObject>();
+  for (const object of Object.values(document.objects)) if (object.type === 'group') for (const childId of object.childIds) parents.set(childId, object);
+  const frames = new Map<string, IllustrationObjectWorldFrame | undefined>(), poses = new Map<string, IllustrationObject>();
+  const pose = (object: IllustrationObject) => {
+    let value = poses.get(object.id);
+    if (!value) { value = timeMs === undefined ? object : illustrationObjectAtTime(document, object, timeMs); poses.set(object.id, value); }
+    return value;
+  };
+  const identity: IllustrationAffineMatrix = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+  const multiply = (left: IllustrationAffineMatrix, right: IllustrationAffineMatrix): IllustrationAffineMatrix => ({
+    a: left.a * right.a + left.c * right.b, b: left.b * right.a + left.d * right.b,
+    c: left.a * right.c + left.c * right.d, d: left.b * right.c + left.d * right.d,
+    e: left.a * right.e + left.c * right.f + left.e, f: left.b * right.e + left.d * right.f + left.f,
+  });
+  const invertible = (matrix: IllustrationAffineMatrix) => {
+    const determinant = matrix.a * matrix.d - matrix.b * matrix.c;
+    return Object.values(matrix).every(Number.isFinite) && Number.isFinite(determinant) && determinant !== 0;
+  };
+  return (object) => {
+    if (!eligible(object)) return undefined;
+    if (frames.has(object.id)) return frames.get(object.id);
+    const chain: IllustrationObject[] = [], visited = new Set<string>();
+    let current: IllustrationObject | undefined = object, matrix = identity, invalid = false;
+    while (current) {
+      if (visited.has(current.id)) return undefined;
+      visited.add(current.id);
+      if (frames.has(current.id)) { const frame = frames.get(current.id); if (frame) matrix = frame.matrix; else invalid = true; break; }
+      chain.push(current); current = parents.get(current.id);
+    }
+    for (const source of chain.reverse()) {
+      if (invalid) { frames.set(source.id, undefined); continue; }
+      const displayed = pose(source), local = objectMatrix(displayed);
+      const affine: IllustrationAffineMatrix = { a: local.a!, b: local.b!, c: local.c!, d: local.d!, e: local.e!, f: local.f! };
+      const parentMatrix = matrix, world = multiply(parentMatrix, affine);
+      if (invalid || !displayed.visible || !invertible(world)) { frames.set(source.id, undefined); invalid = true; continue; }
+      matrix = world;
+      const frame: IllustrationObjectWorldFrame = { matrix: world, parentMatrix, toLocal: (point) => {
+        if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return undefined;
+        try { const localPoint = matrixToLocal(world, point); return Number.isFinite(localPoint.x) && Number.isFinite(localPoint.y) ? localPoint : undefined; }
+        catch { return undefined; }
+      } };
+      frames.set(source.id, frame);
+    }
+    return frames.get(object.id);
+  };
 }
 
 function invertibleObjectMatrix(object: IllustrationObject): DOMMatrix2DInit | undefined {

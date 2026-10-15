@@ -49,7 +49,7 @@ import {
 } from '../../common/selection-transform';
 import { convertPathNode, deletePathNode, inspectPathNodes, insertPathNode, movePathPoint, nearestPathLocation, setPathClosed, type PathPointKind } from '../../common/path-nodes';
 import { outlinePath, pressureOutline } from './geometry';
-import { hitTestAll, localObjectPath, objectMatrix, worldToLocal } from './illustration-hit-test';
+import { createIllustrationObjectWorldFrames, hitTestAll, localObjectPath, objectMatrix, worldToLocal } from './illustration-hit-test';
 import { illustrationTextEditorStyle, illustrationTextObjectIsEditable } from './illustration-text-editor';
 import { usePointerState } from './use-pointer-state';
 import { useCanvasWheel } from './use-canvas-wheel';
@@ -103,6 +103,8 @@ interface IllustrationNodeEditSource {
   selection: string[];
   pathId: string;
   pathRevision: number;
+  animation?: ReturnType<typeof useEditorStore.getState>['canvasAnimation'];
+  animationTimeMs?: number;
 }
 
 interface Gesture {
@@ -403,6 +405,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   const textEditorRef = useRef<HTMLTextAreaElement>(null);
   const textEditClosingRef = useRef(false);
   const tool = useEditorStore((state) => state.selectedTool);
+  const nodeRenderTimeMs = useEditorStore((state) => state.canvasAnimation?.illustrationTimeMs);
   const color = useEditorStore((state) => state.primaryColor);
   const brushSize = useEditorStore((state) => state.brushSize);
   const brushPreset = useEditorStore((state) => state.brushPreset);
@@ -550,6 +553,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         paintPreviews.set(layer.id, previews);
       }
     }
+    const nodeFrames = tool === 'node' ? createIllustrationObjectWorldFrames(document) : undefined;
     const objectChildren = new Set(Object.values(document.objects).flatMap((object) => object.type === 'group' ? object.childIds : []));
     const surface = () => { const value = window.document.createElement('canvas'); value.width = document.artboard.width; value.height = document.artboard.height; return value; };
     const drawObjectEntry = (target: CanvasRenderingContext2D, objectId: string, visiting = new Set<string>()) => {
@@ -667,14 +671,24 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
           context.save(); context.transform(matrix.a!, matrix.b!, matrix.c!, matrix.d!, matrix.e!, matrix.f!); const shade = new Path2D(); shade.rect(0, 0, gesture.object.width, gesture.object.height); shade.rect(rect.x, rect.y, rect.width, rect.height); context.fillStyle = 'rgba(0,0,0,.32)'; context.fill(shade, 'evenodd'); context.strokeStyle = '#fff'; context.lineWidth = 1.5 / view.scale; context.setLineDash([6 / view.scale, 4 / view.scale]); context.strokeRect(rect.x, rect.y, rect.width, rect.height); context.setLineDash([]); for (const point of [{ x: rect.x, y: rect.y }, { x: rect.x + rect.width, y: rect.y }, { x: rect.x + rect.width, y: rect.y + rect.height }, { x: rect.x, y: rect.y + rect.height }]) { context.fillStyle = '#fff'; context.fillRect(point.x - 4 / view.scale, point.y - 4 / view.scale, 8 / view.scale, 8 / view.scale); context.strokeStyle = '#7454d8'; context.strokeRect(point.x - 4 / view.scale, point.y - 4 / view.scale, 8 / view.scale, 8 / view.scale); } context.restore();
         }
       } else if (gesture.kind === 'node' && gesture.pathObject && gesture.pathNodeIndex !== undefined && gesture.pathPointKind) {
-        const local = worldToLocal(gesture.pathObject, gesture.end); const preview = { ...gesture.pathObject, pathData: movePathPoint(gesture.pathObject.pathData, gesture.pathNodeIndex, gesture.pathPointKind, local.x, local.y, Boolean(gesture.constrain) && gesture.pathPointKind !== 'anchor') }; drawObject(context, preview, true, imageCacheRef.current);
+        const nodeSource = gesture.nodeEditSource, displayed = document.objects[gesture.pathObject.id];
+        const frame = nodeSource && currentNodeEditDocument(nodeSource) && displayed?.type === 'path' ? nodeFrames?.(displayed) : undefined;
+        const local = frame?.toLocal(gesture.end);
+        if (frame && local && displayed?.type === 'path') {
+          const preview = { ...displayed, pathData: movePathPoint(gesture.pathObject.pathData, gesture.pathNodeIndex, gesture.pathPointKind, local.x, local.y, Boolean(gesture.constrain) && gesture.pathPointKind !== 'anchor') };
+          const matrix = frame.parentMatrix;
+          context.save();
+          try { context.transform(matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f); drawObject(context, preview, true, imageCacheRef.current); }
+          finally { context.restore(); }
+        }
       }
       context.restore();
     }
 
     if (pathPoints.length) { context.save(); context.strokeStyle = '#8268dd'; context.lineWidth = 2 / view.scale; const preview = cubicPath(pathPoints); if (preview) context.stroke(new Path2D(preview)); context.fillStyle = '#fff'; for (const point of pathPoints) { context.beginPath(); context.arc(point.x, point.y, 4 / view.scale, 0, Math.PI * 2); context.fill(); context.stroke(); } context.restore(); }
     if (tool === 'node') for (const id of selectedIds) {
-      const object = document.objects[id]; if (object?.type !== 'path') continue; const nodes = safePathNodes(object.pathData); const matrix = objectMatrix(object);
+      const object = document.objects[id]; if (object?.type !== 'path') continue; const frame = nodeFrames?.(object); if (!frame) continue;
+      const nodes = safePathNodes(object.pathData); const matrix = frame.matrix;
       context.save(); context.transform(matrix.a!, matrix.b!, matrix.c!, matrix.d!, matrix.e!, matrix.f!); context.fillStyle = '#fff'; context.strokeStyle = '#7454d8'; context.lineWidth = 1.5 / view.scale;
       for (const node of nodes) {
         for (const handle of [{ present: node.hasHandleIn, point: node.handleIn }, { present: node.hasHandleOut, point: node.handleOut }]) if (handle.present) { context.beginPath(); context.moveTo(node.anchor.x, node.anchor.y); context.lineTo(handle.point.x, handle.point.y); context.stroke(); context.beginPath(); context.arc(handle.point.x, handle.point.y, 3.5 / view.scale, 0, Math.PI * 2); context.fill(); context.stroke(); }
@@ -869,12 +883,15 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     if (!mountedRef.current) return undefined;
     const current = useEditorStore.getState(), active = current.snapshot?.activeDocument;
     if (active?.kind !== 'illustration' || active.id !== source.documentId || active.revision !== source.documentRevision
-      || current.selectedTool !== 'node' || current.selectedEntityIds !== source.selection) return undefined;
+      || current.selectedTool !== 'node' || current.selectedEntityIds !== source.selection
+      || current.canvasAnimation !== source.animation || current.canvasAnimation?.illustrationTimeMs !== source.animationTimeMs) return undefined;
     const path = Object.hasOwn(active.objects, source.pathId) ? active.objects[source.pathId] : undefined;
     return path?.type === 'path' && path.revision === source.pathRevision && createIllustrationSelectionEligibility(active)(path) ? active : undefined;
   };
   const captureNodeEditSource = (document: IllustrationDocument, selection: string[], path: PathObject): IllustrationNodeEditSource | undefined => {
-    const source: IllustrationNodeEditSource = { documentId: document.id, documentRevision: document.revision, selection, pathId: path.id, pathRevision: path.revision };
+    const animation = useEditorStore.getState().canvasAnimation;
+    if (animation?.illustrationTimeMs !== nodeRenderTimeMs || (nodeRenderTimeMs !== undefined && !Number.isFinite(nodeRenderTimeMs))) return undefined;
+    const source: IllustrationNodeEditSource = { documentId: document.id, documentRevision: document.revision, selection, pathId: path.id, pathRevision: path.revision, animation, animationTimeMs: nodeRenderTimeMs };
     return currentNodeEditDocument(source) ? source : undefined;
   };
 
@@ -1070,7 +1087,8 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       if (!selectedPath) return;
       const nodeSource = captureNodeEditSource(document, selectedIds, selectedPath);
       if (!nodeSource) return;
-      const local = worldToLocal(selectedPath, point);
+      const local = worldToLocal(selectedPath, point, document, nodeSource.animationTimeMs);
+      if (!local) return;
       const nearest = safePathNodes(selectedPath.pathData)
         .map((node) => ({ node, distance: Math.hypot(node.anchor.x - local.x, node.anchor.y - local.y) }))
         .filter(({ distance }) => distance < 12 / view.scale)
@@ -1136,7 +1154,8 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       if (selectedPath) {
         const nodeSource = captureNodeEditSource(document, selectedIds, selectedPath);
         if (!nodeSource) return;
-        const local = worldToLocal(selectedPath, point); const nodes = safePathNodes(selectedPath.pathData); let best: { nodeIndex: number; pointKind: PathPointKind; distance: number; nodeKind: 'corner' | 'smooth' } | undefined; const threshold = 12 / view.scale;
+        const local = worldToLocal(selectedPath, point, document, nodeSource.animationTimeMs);
+      if (!local) return; const nodes = safePathNodes(selectedPath.pathData); let best: { nodeIndex: number; pointKind: PathPointKind; distance: number; nodeKind: 'corner' | 'smooth' } | undefined; const threshold = 12 / view.scale;
         for (const node of nodes) for (const candidate of [{ pointKind: 'anchor' as const, point: node.anchor, present: true }, { pointKind: 'in' as const, point: node.handleIn, present: node.hasHandleIn }, { pointKind: 'out' as const, point: node.handleOut, present: node.hasHandleOut }]) {
           if (!candidate.present) continue; const candidateDistance = Math.hypot(candidate.point.x - local.x, candidate.point.y - local.y);
           if (candidateDistance < threshold && (!best || candidateDistance < best.distance)) best = { nodeIndex: node.index, pointKind: candidate.pointKind, distance: candidateDistance, nodeKind: node.kind };
@@ -1368,8 +1387,11 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         if (!ownsSource()) return;
         if (gesture.start.x === gesture.end.x && gesture.start.y === gesture.end.y) return;
         const nodeSource = gesture.nodeEditSource;
-        if (!nodeSource || !currentNodeEditDocument(nodeSource)) return;
-        const local = worldToLocal(gesture.pathObject, gesture.end);
+        if (!nodeSource) return;
+        const active = currentNodeEditDocument(nodeSource);
+        if (!active) return;
+        const local = worldToLocal(gesture.pathObject, gesture.end, active, nodeSource.animationTimeMs);
+        if (!local) return;
         const object = { ...gesture.pathObject, pathData: movePathPoint(gesture.pathObject.pathData, gesture.pathNodeIndex, gesture.pathPointKind, local.x, local.y, Boolean(gesture.constrain) && gesture.pathPointKind !== 'anchor') };
         await apply(gesture.pathPointKind === 'anchor' ? 'Move path node' : 'Move path handle', [{ kind: 'illustration.object.replace', object, expectedRevision: gesture.pathObject.revision }], nodeSource.documentRevision);
       } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }

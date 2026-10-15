@@ -39,7 +39,7 @@ function fixture() {
   const releaseHumanLock = vi.fn(async () => undefined);
   const canvas = { isConnected: true, getContext: vi.fn(() => null), focus: vi.fn(), setPointerCapture: vi.fn(), hasPointerCapture: () => true, releasePointerCapture: vi.fn() };
   const context: Record<string, unknown> = {
-    tool: 'bezier', document, pathPointsRef, pathCommitPendingRef: { current: false },
+    nodeRenderTimeMs: undefined, tool: 'bezier', document, pathPointsRef, pathCommitPendingRef: { current: false },
     pointerFinishRef: { current: Promise.resolve() }, mountedRef: { current: true },
     setPathPoints: (points: PointSample[]) => { pathPointsRef.current = points; },
     toWorld: (event: { point: PointSample }) => event.point,
