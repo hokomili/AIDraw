@@ -39,6 +39,7 @@ export default defineConfig({
       AIDRAW_CROP_STATIC_WORLD_SUBJECT: process.env.AIDRAW_CROP_STATIC_WORLD_SUBJECT ?? 'final',
       AIDRAW_REVEAL_AFFINE_SUBJECT: process.env.AIDRAW_REVEAL_AFFINE_SUBJECT ?? 'final',
       AIDRAW_REVEAL_WORLD_SUBJECT: process.env.AIDRAW_REVEAL_WORLD_SUBJECT ?? 'final',
+      AIDRAW_CROP_IDLE_WORLD_SUBJECT: process.env.AIDRAW_CROP_IDLE_WORLD_SUBJECT ?? 'final',
     },
     ...(receiptTemporary ? {
       cache: false as const,

@@ -728,8 +728,11 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       }
       context.restore();
     }
-    if (tool === 'crop' && !gesture) for (const id of selectedIds) {
-      const object = document.objects[id]; if (object?.type !== 'image') continue; const matrix = objectMatrix(object); context.save(); context.transform(matrix.a!, matrix.b!, matrix.c!, matrix.d!, matrix.e!, matrix.f!); context.strokeStyle = '#7454d8'; context.lineWidth = 1.5 / view.scale; context.setLineDash([7 / view.scale, 4 / view.scale]); context.strokeRect(0, 0, object.width, object.height); context.setLineDash([]); for (const point of [{ x: 0, y: 0 }, { x: object.width, y: 0 }, { x: object.width, y: object.height }, { x: 0, y: object.height }]) { context.fillStyle = '#fff'; context.fillRect(point.x - 4 / view.scale, point.y - 4 / view.scale, 8 / view.scale, 8 / view.scale); context.strokeStyle = '#7454d8'; context.strokeRect(point.x - 4 / view.scale, point.y - 4 / view.scale, 8 / view.scale, 8 / view.scale); } context.restore();
+    if (tool === 'crop' && !gesture) {
+      const frames = nodeRenderTimeMs === undefined ? createIllustrationObjectWorldFrames(document) : undefined;
+      for (const id of selectedIds) {
+        const object = document.objects[id]; if (object?.type !== 'image') continue; const matrix = frames ? frames(object)?.matrix : objectMatrix(object); if (!matrix) continue; context.save(); context.transform(matrix.a!, matrix.b!, matrix.c!, matrix.d!, matrix.e!, matrix.f!); context.strokeStyle = '#7454d8'; context.lineWidth = 1.5 / view.scale; context.setLineDash([7 / view.scale, 4 / view.scale]); context.strokeRect(0, 0, object.width, object.height); context.setLineDash([]); for (const point of [{ x: 0, y: 0 }, { x: object.width, y: 0 }, { x: object.width, y: object.height }, { x: 0, y: object.height }]) { context.fillStyle = '#fff'; context.fillRect(point.x - 4 / view.scale, point.y - 4 / view.scale, 8 / view.scale, 8 / view.scale); context.strokeStyle = '#7454d8'; context.strokeRect(point.x - 4 / view.scale, point.y - 4 / view.scale, 8 / view.scale, 8 / view.scale); } context.restore();
+      }
     }
     if (tool === 'select') {
       const selectedObjects = selectedIds.map((id) => document.objects[id]).filter((object): object is IllustrationObject => Boolean(object?.visible));
@@ -743,7 +746,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     context.strokeStyle = 'rgba(67, 52, 86, .25)';
     context.strokeRect(0, 0, document.artboard.width, document.artboard.height);
     context.restore();
-  }, [brushPreset, brushSize, color, document, gesture, imageRevision, opacity, pathPoints, playbacks, selectedIds, size, tool, view.offsetX, view.offsetY, view.scale]);
+  }, [brushPreset, brushSize, color, document, gesture, imageRevision, nodeRenderTimeMs, opacity, pathPoints, playbacks, selectedIds, size, tool, view.offsetX, view.offsetY, view.scale]);
 
   const toWorld = useCallback((event: ReactPointerEvent<HTMLCanvasElement> | ReactMouseEvent<HTMLCanvasElement>): PointSample => ({
     x: (event.nativeEvent.offsetX - view.offsetX) / view.scale,

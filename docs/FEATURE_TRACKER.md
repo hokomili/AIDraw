@@ -3236,3 +3236,13 @@ Reveal on canvas now centers the current rendered object's existing local bounds
 An additional 60-case run uses the actual root configuration with all 21 subject selectors absent at primary process entry, verified by a Node preload probe. It adds no unique focused cases. Fresh types/lint and working/staged/committed proofs bind 743 selected sources; all four final children disable compile cache and write zero observed bytes.
 
 Source-level checks use controlled hosts. Group aggregate bounds, exact text/path geometry, additional timeline resampling, mounted/native/full-App input, actual service/persistence, exact-package and installed-client acceptance, release readiness and promotion remain separate. No Computer Use, native GUI, tester, package, Windows run, cleanup, push or release action was performed. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-reveal-follows-ancestor-object-frames).
+
+## Static idle crop handles follow the image world frame
+
+In the static base view, an image's idle crop border and four corner handles now use its composed ancestor/object frame. One query-local resolver serves the selected-image loop, preserving local display dimensions and the existing border, corner, dash and viewport-scale geometry. The drawing effect observes rendered time so stable-document transitions between static and timeline views choose the corresponding matrix path.
+
+244 fresh parent and 244 fresh final cases cover 57 new and 187 existing cases, 35 changed observations and 209 controls, with zero skips. 4 original fixtures remain whole-file byte exact, with no context, matcher or complete-case adaptations. All 182 original matcher ASTs, 51 complete case ASTs and 7 it.each builder ASTs remain unchanged. The new fixture has 35 matcher ASTs, 13 complete case ASTs and 0 builders.
+
+An additional 57-case run uses the actual root configuration with all 22 subject selectors absent at primary process entry, verified by a Node preload probe. It adds no unique focused cases. Fresh types/lint and working/staged/committed proofs bind 744 selected sources; all four final children disable compile cache and write zero observed bytes.
+
+Source-level checks use controlled drawing/context hosts. Additional timeline rebasing, exact visual/native input acceptance, selected-object move/scale/rotate geometry, aggregate group bounds, actual service/persistence, exact-package and installed-client acceptance, release readiness and promotion remain separate. No Computer Use, native GUI, tester, package, Windows run, cleanup, push or release action was performed. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#static-idle-crop-handles-follow-the-image-world-frame).
