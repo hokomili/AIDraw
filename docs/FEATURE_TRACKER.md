@@ -3196,3 +3196,13 @@ Click hits now follow the authored scene hierarchy: root layers, layer-group chi
 An additional 45-case run uses the actual root configuration with all seventeen subject selectors absent at primary process entry, verified by a Node preload probe. It adds no unique focused cases. Fresh types/lint and working/staged/committed proofs bind 737 selected sources; all four final children disable compile cache and write zero observed bytes.
 
 These are focused source and controlled callback results. They establish no mounted/native/full-App delivery, actual service/persistence, package or release acceptance. Paint-layer occlusion, masks/effects, selection manipulation geometry and crop rebasing remain separate work. UX-01 stays Working, UX-08 Partial and illustration feature statuses remain unchanged. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-click-order-follows-scene-drawing).
+
+## Illustration crop source lifetime
+
+Image cropping now captures the current document and object revisions, selection array, canvas owner, tool and animation state when the pointer starts. The shared source guard permanently retires a crop after a conflicting update. Completion rechecks that source after acquiring the lock, resolves the canonical image and sends the captured document and object revisions with the replacement. A later crop retains its own source while an older pending completion settles.
+
+The qualified parent cohort combines 1 fresh case and 387 retained passes. The fresh final run passes all 388 cases: 71 new and 317 existing, with 34 changed observations, 354 controls and zero final skips. The focused parent probe reports 70 filtered rows for cases already retained. All 6 original fixtures remain whole-file byte exact. Their 339 original matcher ASTs, 96 complete case ASTs and 6 builder nodes remain unchanged. The new fixture has 95 matcher ASTs, 19 complete case ASTs and 0 builders.
+
+An additional 71-case run uses the actual root configuration with all eighteen subject selectors absent at primary process entry, verified by a Node preload probe. It adds no unique focused cases. Fresh types/lint and working/staged/committed proofs bind 739 selected sources; all four final children disable compile cache and write zero observed bytes.
+
+These are focused source and controlled callback results. They establish no mounted/native/full-App input, actual service/persistence, package or release acceptance. Crop conversion through sampled or ancestor world frames and broader selection manipulation geometry remain separate work. UX-01 stays Working, UX-08 Partial and illustration feature statuses remain unchanged. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-crop-source-lifetime).

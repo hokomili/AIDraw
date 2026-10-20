@@ -108,7 +108,7 @@ interface IllustrationNodeEditSource {
 }
 
 interface IllustrationTransformEditSource {
-  tool: 'select' | 'gradient';
+  tool: 'select' | 'gradient' | 'crop';
   documentId: string;
   documentRevision: number;
   selection: string[];
@@ -687,7 +687,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         for (const point of [gesture.start, gesture.end]) { context.beginPath(); context.arc(point.x, point.y, 5 / view.scale, 0, Math.PI * 2); context.fill(); context.stroke(); }
       }
       } else if (gesture.kind === 'crop') {
-        if (gesture.object?.type === 'image') {
+        if (gesture.transformEditSource && currentTransformEditDocument(gesture.transformEditSource) && gesture.object?.type === 'image') {
           const start = worldToLocal(gesture.object, gesture.start); const end = worldToLocal(gesture.object, gesture.end); const rect = normalizedDisplayCrop(gesture.object, start, end, gesture.constrain ? gesture.object.width / gesture.object.height : undefined); const matrix = objectMatrix(gesture.object);
           context.save(); context.transform(matrix.a!, matrix.b!, matrix.c!, matrix.d!, matrix.e!, matrix.f!); const shade = new Path2D(); shade.rect(0, 0, gesture.object.width, gesture.object.height); shade.rect(rect.x, rect.y, rect.width, rect.height); context.fillStyle = 'rgba(0,0,0,.32)'; context.fill(shade, 'evenodd'); context.strokeStyle = '#fff'; context.lineWidth = 1.5 / view.scale; context.setLineDash([6 / view.scale, 4 / view.scale]); context.strokeRect(rect.x, rect.y, rect.width, rect.height); context.setLineDash([]); for (const point of [{ x: rect.x, y: rect.y }, { x: rect.x + rect.width, y: rect.y }, { x: rect.x + rect.width, y: rect.y + rect.height }, { x: rect.x, y: rect.y + rect.height }]) { context.fillStyle = '#fff'; context.fillRect(point.x - 4 / view.scale, point.y - 4 / view.scale, 8 / view.scale, 8 / view.scale); context.strokeStyle = '#7454d8'; context.strokeRect(point.x - 4 / view.scale, point.y - 4 / view.scale, 8 / view.scale, 8 / view.scale); } context.restore();
         }
@@ -1254,9 +1254,19 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     }
     if (tool === 'crop') {
       if (!ownsSource()) return;
-      const document = useEditorStore.getState().snapshot?.activeDocument;
-      if (document?.kind !== 'illustration') return;
-      const object = hitTest(document, point, canvasRef.current?.getContext('2d') ?? undefined, view.scale); if (object?.type === 'image') { setSelectedId(object.id); setGesture({ kind: 'crop', start: point, end: point, points: [point], object, lockPromise: window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [object.id] }) }); } return; }
+      retireTransformEditSource();
+      const current = useEditorStore.getState(), document = current.snapshot?.activeDocument;
+      if (document?.kind !== 'illustration' || current.canvasAnimation?.illustrationTimeMs !== nodeRenderTimeMs
+        || nodeRenderTimeMs !== undefined && !Number.isFinite(nodeRenderTimeMs)) return;
+      const object = hitTest(document, point, canvasRef.current?.getContext('2d') ?? undefined, view.scale);
+      if (object?.type !== 'image') return;
+      setSelectedId(object.id);
+      const source = captureTransformEditSource(document, useEditorStore.getState().selectedEntityIds, [object], canvas, 'crop');
+      if (!source) return;
+      setGesture({ kind: 'crop', start: point, end: point, points: [point], object,
+        lockPromise: window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [object.id] }), transformEditSource: source });
+      return;
+    }
     if (tool === 'lasso') {
       if (!ownsSource()) return;
       const selectionCombination: SelectionCombination = event.shiftKey && event.altKey ? 'intersect' : event.shiftKey ? 'add' : event.altKey ? 'subtract' : 'replace'; setGesture({ kind: 'lasso', start: point, end: point, points: [point], selectionCombination, containment: event.ctrlKey || event.metaKey }); return; }
@@ -1466,12 +1476,19 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       return;
     }
     if (gesture.kind === 'crop' && gesture.object?.type === 'image') {
-      const lock = await gesture.lockPromise; if (!lock?.acquired) return;
+      const source = gesture.transformEditSource;
       try {
-        if (!ownsSource()) return;
-        const start = worldToLocal(gesture.object, gesture.start); const end = worldToLocal(gesture.object, gesture.end); const rect = normalizedDisplayCrop(gesture.object, start, end, gesture.constrain ? gesture.object.width / gesture.object.height : undefined);
-        if (rect.width > 0 && rect.height > 0) await apply('Crop image', [{ kind: 'illustration.object.replace', object: cropImageObject(gesture.object, rect), expectedRevision: gesture.object.revision }]);
-      } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
+        const lock = await gesture.lockPromise; if (!lock?.acquired) return;
+        try {
+          if (!ownsSource() || !source) return;
+          const active = currentTransformEditDocument(source);
+          if (!active) return;
+          const captured = source.targets[0], target = captured && active.objects[captured.id];
+          if (!captured || target?.type !== 'image') return;
+          const start = worldToLocal(target, gesture.start); const end = worldToLocal(target, gesture.end); const rect = normalizedDisplayCrop(target, start, end, gesture.constrain ? target.width / target.height : undefined);
+          if (rect.width > 0 && rect.height > 0) await apply('Crop image', [{ kind: 'illustration.object.replace', object: cropImageObject(target, rect), expectedRevision: captured.revision }], source.documentRevision);
+        } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
+      } finally { if (source) retireTransformEditSource(source); }
       return;
     }
     if (gesture.kind === 'node' && gesture.pathObject && gesture.pathNodeIndex !== undefined && gesture.pathPointKind) {
