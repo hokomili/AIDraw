@@ -3160,3 +3160,7 @@ An optional transient document/map/layer/object owner accompanies raw renderer s
 ## Map object row selection state
 
 PixelLayers uses its resolved mapObjectSelection for both row highlight and aria-pressed, including the resolved layer identity. Bare layer/object ID equality does not establish object selection. This aligns presentation with the existing inspector resolver while preserving scoped/unique legacy object choice and all canonical namespaces, commands and history. [Qualification and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#map-object-row-selection-state).
+
+## Focused map-object deletion
+
+The focused Select-canvas key route prepares a layer-local object removal before admitting Delete/Backspace. It shares the selection action epoch/pending slot, whole-map human lock, captured document revision and existing inverse-preserving replacement helper. A current confirmed completion may select its parent layer; newer selections are retained. Explicit layer selection retains priority over a colliding object ID. The new helper is a declared shared prepared input during parent comparison; the old Canvas route remains exact. No canonical schema or transaction type changes. [Qualification](AUTONOMOUS_DEVELOPMENT_2026-10.md#focused-map-object-deletion).

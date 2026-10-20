@@ -18,6 +18,7 @@ import { assertPixelPreviewWork, mergePixelPreviewPoints, pixelPreviewLineLength
 import { isMapCanvasTool } from '../map-tool-availability';
 import { mapObjectLayerWriteError } from '../map-object-editing';
 import { prepareMapObjectKeyboardNudge } from '../map-object-keyboard-nudge';
+import { prepareMapObjectKeyboardDelete } from '../map-object-keyboard-delete';
 import { isWritableSpriteLayer, spriteCelEditDocumentRevision } from '../../common/sprite-layer-access';
 import { pixelLibraryEditDocumentRevision } from '../../common/pixel-library-edit';
 import { planSpriteCelExposureLink, planSpriteFrameCelLink, spriteFrameCelLinkBlockReason } from '../../common/sprite-frame-cel-link';
@@ -3147,6 +3148,24 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     }, offset);
   };
 
+  const prepareMapObjectDelete = () => {
+    const source: PixelSelectionAction = {
+      context: { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: tilemap?.id ?? '', entityId: selectedEntityId, mapObjectSelection: selectedMapObjectOwner, tool },
+      selection, epoch: gestureEpochRef.current,
+    };
+    return prepareMapObjectKeyboardDelete({
+      map: tilemap, tool, selectedEntityId, documentId: document.id, selectionOwner: selectedMapObjectOwner,
+      sourceCurrent: () => mountedRef.current && frameActions.isCurrent() && selectionActionCurrent(source),
+      beginAction: beginSelectionAction,
+      isCurrent: (action, committed) => mountedRef.current && frameActions.isCurrent() && selectionActionCurrent(action, committed),
+      acquireLock: (mapId) => window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [mapId] }),
+      apply: (operation, revision) => applyGuarded('Delete map object', [operation], revision),
+      releaseLock: (lockId) => window.aidraw.releaseHumanLock(lockId),
+      selectLayer: setSelectedEntity,
+      notify,
+    });
+  };
+
   const onCanvasKeyDown = (event: ReactKeyboardEvent<HTMLCanvasElement>) => {
     if (!mountedRef.current || !frameActions.isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.currentTarget?.isConnected === false || event.target !== event.currentTarget) return;
     const canvas = canvasRef.current;
@@ -3165,6 +3184,17 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     }
     if (event.key === 'Escape' && (startRef.current || mapObjectGestureRef.current || lockPromiseRef.current || selectionOffsetRef.current || selectionNudgePendingRef.current)) {
       event.preventDefault(); event.stopPropagation(); void cancelGesture(); return;
+    }
+    if ((event.key === 'Delete' || event.key === 'Backspace') && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      const removeObject = tilemap ? prepareMapObjectDelete() : undefined;
+      if (!removeObject) return;
+      event.preventDefault(); event.stopPropagation();
+      if (event.repeat || selectionNudgePendingRef.current) return;
+      const pending = removeObject(); const token = {};
+      selectionNudgePendingRef.current = token;
+      void pending.catch(() => { if (frameActions.isCurrent() && selectionNudgePendingRef.current === token) notify('Could not confirm the map-object deletion. Check the object before trying again.', 'warning'); })
+        .finally(() => { if (selectionNudgePendingRef.current === token) selectionNudgePendingRef.current = undefined; });
+      return;
     }
     const offset = pixelSelectionNudgeOffset(event.nativeEvent);
     if (!offset) return;

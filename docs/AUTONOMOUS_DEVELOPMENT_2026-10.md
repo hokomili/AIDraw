@@ -1844,3 +1844,27 @@ One initial candidate read capture was truncated and independently preserved as 
 Source parent: 1545cb59c56c6e74c072fd6042f41e7370375333. Aggregate own: {"actualFailedNativeInvocations":1,"actualFailedOuterNativeInvocations":1,"actualFailedNativeChildInvocations":0,"v8OrchestrationFailures":0,"toolOutputTruncations":1,"independentPreservationCopies":776,"preservationCatalogues":2,"candidateReadTruncations":1,"candidateDirectoryPreparationFailures":1,"failureRecorderDirectoryCascadeFailures":1,"prospectiveGateExpectedBindingCorrections":1}.
 
 Controlled actual JSX-expression/resolver/SSR controls and real in-memory canonical fixture acceptance do not establish mounted/native/CU, full-App input, service/persistence/vendor/package or release acceptance. UX-08 remains Partial and MAP-09 Working. The 63 integration cases deferred at682 remain deferred. P1 and twelve-hour oversight are unchanged.
+
+## Focused map-object deletion
+
+Checkpoint684 starts from completed683 at 40f423fe06f09a0b7549b7617e4027ab8eb36339. Its predecessor includes683 postcommit reporting recovery through the completed local continuation reference. A separate one-observation controlled diagnostic confirmed that the exact existing canvas key handler leaves focused plain Delete unhandled for map objects; it did not mount the UI or apply a canonical transaction.
+
+With Select active and the map canvas focused, unmodified Delete or Backspace now removes one resolved layer-local map object. Both keys are consumed only when this route has a target or a concrete refusal for an ambiguous/protected object selection. Sprite/tile Delete continues through the existing application route. Repeated keys and an already pending selection command start no second deletion. Escape retires an action waiting for its map lock.
+
+The new preparation helper resolves document/map/layer/object ownership, honors explicit layer-ID priority, checks writable ancestry and map-tree membership, and preserves duplicate IDs in other layers. It acquires the existing whole-map human lock and uses mapObjectReplacementOperation with the captured document revision, retaining compact replacement or its established exact-inverse asset fallback. Only a confirmed current completion selects the containing layer; a newer scoped choice survives. No canonical operation, ID, schema or remapping registry changes.
+
+445 fresh parent and 445 fresh final passes: 71 new cases, 374 unchanged original cases, 46 changed observations and 399 controls, with no focused skips.
+
+Parent and final use the same explicitly prepared new helper, regression fixture and root configuration; only the final Canvas gains the live import, preparation callback and key branch. The parent Canvas is otherwise byte exact. All four existing fixture files stay byte exact, with all233 matcher nodes and68 complete-case/builder nodes unchanged and no context or assertion adaptations.
+
+The 20 shape/orientation/key cases exercise rectangle, ellipse, polygon, polyline and tile objects on orthogonal/isometric maps, with duplicate IDs across sibling layers, group offsets, public operation admission and in-memory Undo/Redo. Other cases cover focus/native-event ownership, stale selections, locked/hidden/malformed ancestry, delayed lock retirement, denied lock IDs, repeat/pending/Escape, late selection choice, conflicts and failed replies, unique and ambiguous legacy selections, and layer/object ID collisions. Native APIs and the DOM are controlled adapters; gesture cleanup is represented by its epoch/pending effects.
+
+The root-default run passes71 new cases with all29 comparison selectors absent in the actual Node entry PID and pool threads. Types, targeted lint, disabled child compile caches and zero observed child writes pass. The selected source census is767. The broader63 integration cases remain outside this focused corpus.
+
+Preparation retained 2 failed Native outer invocations, 0 failed children, 0 V8 failures, 0 tool-output truncations, 4 independent copies and 2 preservation catalogues. The two source-inspection path mistakes occurred before any cases: each exact input/result pair was independently copied and separately verified before the corrected read. No product/qualification failure or replay is claimed when the qualified counts above hold.
+
+Diagnostic: 214a97c7411401b688c2f16980cf4bb0c17cd2e11dc4fa7456318db0b472b74c. Input proposal: 80714fe9db6249ceba324f2406b4648c710e3d9560e0d5ba9e77e3888e88f3cb. Parent source result: 441517bb13a4d9ff305c32c2a64cad81d704cfa0244e806481e03bbd7f380d74. Final source result: 229c23d5cac43a99ee5c5e17914602862eb6634c4d935d6754d1e670ee55ffcf.
+
+Actual extracted canvas callbacks, production helper, controlled DOM/native bridge and in-memory canonical transactions establish source behavior only. No mounted/native/CU/full-App, service/persistence/package/vendor or release acceptance. UX-08 remains Partial and MAP-09 Working; the 63 integration cases deferred at682 remain deferred. P1 and twelve-hour oversight are unchanged.
+
+Routine completion, adjacent diagnostics and recovered details remain in this local journal/outcome for scheduled twelve-hour review under the manager communication-cadence correction. No routine start/completion message is sent.

@@ -3296,3 +3296,7 @@ Map-object selection retains its exact document/map/layer when another layer reu
 ## Map object row selection state
 
 Map-object rows derive highlight and pressed state from the same scoped resolver as the inspector. Selecting a layer whose ID is reused by an object no longer presents that object as selected. Qualification has194 fresh cases per subject (25 new,169 existing; five changed observations,189 controls),25 root-default cases and six byte-exact original fixtures. UX-08 stays Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#map-object-row-selection-state).
+
+## Focused map-object deletion
+
+Focused canvas Delete/Backspace now removes one selected map object with scoped ownership and Undo. 445 fresh parent and 445 fresh final passes: 71 new cases, 374 unchanged original cases, 46 changed observations and 399 controls, with no focused skips. UX-08 stays Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#focused-map-object-deletion).

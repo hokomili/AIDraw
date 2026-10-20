@@ -810,3 +810,7 @@ Discovery also publishes complete closed `pixel.cel.region`, `pixel.tilemap.regi
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Focused map-object deletion
+
+With Select active and the map canvas focused, Delete or Backspace removes the selected map object in one undoable change. Escape cancels a deletion still waiting for its lock. A selected object is scoped to its containing layer. [Source evidence and current limits](docs/AUTONOMOUS_DEVELOPMENT_2026-10.md#focused-map-object-deletion).

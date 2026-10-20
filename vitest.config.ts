@@ -46,6 +46,7 @@ export default defineConfig({
       AIDRAW_MAP_OBJECT_CANVAS_NUDGE_SUBJECT: process.env.AIDRAW_MAP_OBJECT_CANVAS_NUDGE_SUBJECT ?? 'final',
       AIDRAW_MAP_OBJECT_SELECTION_SUBJECT: process.env.AIDRAW_MAP_OBJECT_SELECTION_SUBJECT ?? 'final',
       AIDRAW_MAP_OBJECT_ROW_PRESENTATION_SUBJECT: process.env.AIDRAW_MAP_OBJECT_ROW_PRESENTATION_SUBJECT ?? 'final',
+      AIDRAW_MAP_OBJECT_CANVAS_DELETE_SUBJECT: process.env.AIDRAW_MAP_OBJECT_CANVAS_DELETE_SUBJECT ?? 'final',
     },
     ...(receiptTemporary ? {
       cache: false as const,
