@@ -13,6 +13,7 @@ import { MAX_TRANSACTION_SERIALIZED_BYTES } from '../../src/common/transaction-l
 
 function canvasKeyboardFixtureContext<T extends (...args:any[])=>any>(callback:T,context:Record<string,any>,enabled:boolean):T {
   if(!enabled)return callback;
+  context.prepareMapObjectNudge ??= () => undefined;
   const syntheticRef=context.canvasRef===undefined,syntheticGlobal=context.globalThis===undefined;
   const reference=syntheticRef?{current:undefined as any}:context.canvasRef;
   if(syntheticRef)context.canvasRef=reference;

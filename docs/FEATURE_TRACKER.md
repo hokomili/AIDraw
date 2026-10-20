@@ -3280,3 +3280,11 @@ Pixel/map canvas keyboard delivery now requires the currently registered canvas,
 UX-01 remains Working and UX-08 Partial. The result qualifies the bounded source keyboard-ownership correction; native/assistive acceptance remains deferred.
 
 See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#pixel-canvas-keyboard-focus-ownership).
+
+## Map object canvas keyboard movement
+
+The focused map canvas now moves one unambiguous selected map object with Arrow keys by one authored X/Y unit, or ten with Shift, while Select is active. Object movement takes precedence over an older pixel/tile selection; the existing grid route keeps its one/ten-cell units. The five supported kinds are rectangle, ellipse, polygon, polyline and tile. Existing integer-delta movement preserves fractional starting coordinates, dimensions, points, properties, rotation, raw unsigned GID flags, layer offsets, parallax and orthogonal/isometric projection.
+
+This extends the practical MAP-09/UX-08 keyboard workflow through existing revision-checked move/Undo semantics. Current source, unique reachable writable selection, pending exclusion and Escape-before-lock cancellation remain guarded; previously admitted work can settle without replay. The old pixel/tile shortcut entry and remapping registry remain intact. No feature status is promoted: UX-08 remains Partial and MAP-09 Working, with packaged/native/assistive acceptance still open.
+
+713 fresh parent and 713 fresh final cases cover 143 new and 570 existing cases, 112 changed observations and 601 controls, with zero skips. Fresh types/lint, a 143-case root-default check with all 26 selectors absent, and 750-source proofs pass at this source boundary. [Exact qualification and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#map-object-canvas-keyboard-movement).

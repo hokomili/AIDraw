@@ -3142,3 +3142,13 @@ The earlier mounted/frame-owner, cancellation/composition, connected-source and 
 The controlled fixture invokes the actual PixelCanvas handler and frame-action guard against explicit event, canvas, document and route hosts. It covers six ownership refusals across eight sprite/map keyboard routes, current focus, a deliberate new key after focus returns, legacy refusal guards and already-dispatched moves settling after blur. Original fixtures retain the actual selection/frame operation and in-memory canonical transaction/Undo checks. No new focus transfer, transaction kernel, geometry, schema or artwork preference is introduced.
 
 See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#pixel-canvas-keyboard-focus-ownership).
+
+## Map object canvas keyboard movement
+
+The focused map canvas now moves one unambiguous selected map object with Arrow keys by one authored X/Y unit, or ten with Shift, while Select is active. Object movement takes precedence over an older pixel/tile selection; the existing grid route keeps its one/ten-cell units. The five supported kinds are rectangle, ellipse, polygon, polyline and tile. Existing integer-delta movement preserves fractional starting coordinates, dimensions, points, properties, rotation, raw unsigned GID flags, layer offsets, parallax and orthogonal/isometric projection.
+
+The human-only wrapper prepares a read-only selection lease before any gesture cancellation. Unambiguous own-array identity, attached root ancestry and existing visibility/lock protection must hold. The current document revision/asset/entity/tool, selected-array identity, mount/frame owner and gesture epoch guard admission and awaited lock completion. When no map object is selected, the existing grid movement route remains available. A recognized but protected or ambiguous object is refused without locking or canceling a gesture.
+
+The route composes the established integer move helper, map lock, expected document/map revisions and compact objects-replace/legacy asset inverse. It shares the existing pending token and Escape cancellation; work already dispatched is allowed to settle, and uncertainty is never replayed or rolled back. The one/ten-unit guide entry adds no remappable action, tool mode, schema, coordinate kernel, IPC or persistent preference.
+
+713 fresh parent and 713 fresh final cases cover 143 new and 570 existing cases, 112 changed observations and 601 controls, with zero skips. The proof binds 750 selected sources and retains 236 unrelated Canvas callbacks, the whole frame-action module and five shortcut helpers. Source/core evidence leaves native/package/live-service acceptance deferred. [Exact qualification and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#map-object-canvas-keyboard-movement).

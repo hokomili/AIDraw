@@ -16,6 +16,7 @@ import { pixelSelectionNudgeOffset } from '../shortcuts';
 import { assertPixelPreviewWork, mergePixelPreviewPoints, pixelPreviewLineLength } from '../../common/pixel-preview';
 import { isMapCanvasTool } from '../map-tool-availability';
 import { mapObjectLayerWriteError } from '../map-object-editing';
+import { prepareMapObjectKeyboardNudge } from '../map-object-keyboard-nudge';
 import { isWritableSpriteLayer, spriteCelEditDocumentRevision } from '../../common/sprite-layer-access';
 import { pixelLibraryEditDocumentRevision } from '../../common/pixel-library-edit';
 import { planSpriteCelExposureLink, planSpriteFrameCelLink, spriteFrameCelLinkBlockReason } from '../../common/sprite-frame-cel-link';
@@ -3119,6 +3120,25 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const canvasAvailable = Boolean(asset && (asset.type !== 'tileset' || (!isImageCollectionTileset(asset) && sprite)));
   useCanvasWheel(canvasRef, onWheel, canvasAvailable);
 
+  const prepareMapObjectNudge = (offset: PixelPoint) => {
+    const source: PixelSelectionAction = {
+      context: { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: tilemap?.id ?? '', entityId: selectedEntityId, tool },
+      selection, epoch: gestureEpochRef.current,
+    };
+    return prepareMapObjectKeyboardNudge({
+      map: tilemap,
+      tool,
+      selectedEntityId,
+      sourceCurrent: () => mountedRef.current && frameActions.isCurrent() && selectionActionCurrent(source),
+      beginAction: beginSelectionAction,
+      isCurrent: (action) => mountedRef.current && frameActions.isCurrent() && selectionActionCurrent(action),
+      acquireLock: (mapId) => window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: [mapId] }),
+      apply: (operation, revision) => applyGuarded('Move map object', [operation], revision),
+      releaseLock: (lockId) => window.aidraw.releaseHumanLock(lockId),
+      notify,
+    }, offset);
+  };
+
   const onCanvasKeyDown = (event: ReactKeyboardEvent<HTMLCanvasElement>) => {
     if (!mountedRef.current || !frameActions.isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.currentTarget?.isConnected === false || event.target !== event.currentTarget) return;
     const canvas = canvasRef.current;
@@ -3139,13 +3159,15 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       event.preventDefault(); event.stopPropagation(); void cancelGesture(); return;
     }
     const offset = pixelSelectionNudgeOffset(event.nativeEvent);
-    if (!offset || !selectionRef.current.length || (!sprite && !tilemap)) return;
+    if (!offset) return;
+    const moveObject = tilemap ? prepareMapObjectNudge(offset) : undefined;
+    if (!moveObject && (!selectionRef.current.length || (!sprite && !tilemap))) return;
     event.preventDefault(); event.stopPropagation();
     if (selectionNudgePendingRef.current) return;
     // Starting the transform cancels the previous gesture before this command owns the pending slot.
-    const pending = transformSelection('move', offset); const token = {};
+    const pending = moveObject ? moveObject() : transformSelection('move', offset); const token = {};
     selectionNudgePendingRef.current = token;
-    void pending.catch(() => { if (frameActions.isCurrent() && selectionNudgePendingRef.current === token) notify('Could not confirm the selection move. Check the canvas before trying again.', 'warning'); })
+    void pending.catch(() => { if (frameActions.isCurrent() && selectionNudgePendingRef.current === token) notify(moveObject ? 'Could not confirm the map-object move. Check the object before trying again.' : 'Could not confirm the selection move. Check the canvas before trying again.', 'warning'); })
       .finally(() => { if (selectionNudgePendingRef.current === token) selectionNudgePendingRef.current = undefined; });
   };
 
