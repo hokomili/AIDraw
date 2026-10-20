@@ -3216,3 +3216,13 @@ Static base-view image crops now convert pointer endpoints through the composed 
 An additional 35-case run uses the actual root configuration with all nineteen subject selectors absent at primary process entry, verified by a Node preload probe. It adds no unique focused cases. Fresh types/lint and working/staged/committed proofs bind 740 selected sources; all four final children disable compile cache and write zero observed bytes.
 
 These are focused source and controlled callback results. They establish no mounted/native/full-App input, actual service/persistence, package or release acceptance. The finite-time legacy crop path is explicitly retained; sampled image origin/keyframe rebasing, exact screen-distance handle sizing and broader selection manipulation geometry remain separate work. UX-01 stays Working, UX-08 Partial and illustration feature statuses remain unchanged. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#static-illustration-crop-world-frames).
+
+## Illustration reveal respects own rotation and skew
+
+Reveal on canvas now centers an illustration object's existing local bounds through the renderer's complete own-object affine matrix, including rotation and skew as well as translation, scale and mirroring. The effect reads the current rendered document pose and preserves the existing artboard-center and viewport-scale conversion.
+
+181 fresh parent and 181 fresh final cases cover 59 new and 122 existing cases, 38 changed observations and 143 controls, with zero skips. 4 original fixtures remain whole-file byte exact, with no context, matcher or complete-case adaptations. All 108 original matcher ASTs, 38 complete case ASTs and 1 it.each builder AST remain unchanged. The new fixture has 30 matcher ASTs, 11 complete case ASTs and 0 builders.
+
+An additional 59-case run uses the actual root configuration with all twenty subject selectors absent at primary process entry, verified by a Node preload probe. It adds no unique focused cases. Fresh types/lint and working/staged/committed proofs bind 742 selected sources; all four final children disable compile cache and write zero observed bytes.
+
+Source-level checks use controlled hosts. Ancestor-group reveal composition, group aggregate bounds, exact text/path geometry, mounted/native/full-App input, actual service/persistence, exact-package and installed-client acceptance, release readiness and promotion remain separate. No Computer Use, native GUI, tester, package, Windows run, cleanup, push or release action was performed. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-reveal-respects-own-rotation-and-skew).

@@ -500,8 +500,9 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     if (!object) return;
     handledRevealRef.current = revealRequest.id;
     const bounds = approximateLocalObjectBounds(object);
-    const centerX = object.transform.x + (bounds.x + bounds.width / 2) * object.transform.scaleX;
-    const centerY = object.transform.y + (bounds.y + bounds.height / 2) * object.transform.scaleY;
+    const matrix = objectMatrix(object), localX = bounds.x + bounds.width / 2, localY = bounds.y + bounds.height / 2;
+    const centerX = matrix.a! * localX + matrix.c! * localY + matrix.e!;
+    const centerY = matrix.b! * localX + matrix.d! * localY + matrix.f!;
     setPan({
       x: (document.artboard.width / 2 - centerX) * view.scale,
       y: (document.artboard.height / 2 - centerY) * view.scale,
