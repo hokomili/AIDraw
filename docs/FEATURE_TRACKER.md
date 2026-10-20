@@ -3292,3 +3292,7 @@ This extends the practical MAP-09/UX-08 keyboard workflow through existing revis
 ## Map object selection layer identity
 
 Map-object selection retains its exact document/map/layer when another layer reuses the ID. Sidebar/canvas selection, inspector edits, nudging and completion/focus ownership follow that scope. Qualification covers2,460 selected read-only cases: parent fresh2,460; final retained2,424 plus36 fresh cases from two repaired files. There are73 changed observations and2,387 controls;63 integration cases remain deferred. UX-08 stays Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#map-object-selection-layer-identity).
+
+## Map object row selection state
+
+Map-object rows derive highlight and pressed state from the same scoped resolver as the inspector. Selecting a layer whose ID is reused by an object no longer presents that object as selected. Qualification has194 fresh cases per subject (25 new,169 existing; five changed observations,189 controls),25 root-default cases and six byte-exact original fixtures. UX-08 stays Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#map-object-row-selection-state).

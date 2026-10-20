@@ -3156,3 +3156,7 @@ The route composes the established integer move helper, map lock, expected docum
 ## Map object selection layer identity
 
 An optional transient document/map/layer/object owner accompanies raw renderer selection IDs. Its reference identifies a selection visit: repeated selection is stable; ordinary selection, another owner or document/asset changes retire older work. Explicit ownership resolves the exact layer; ambiguous legacy IDs remain unresolved. Sidebar/creation/hit selection, overlay/handles, pixel gesture/nudge context, authoritative deletion commands and focus completion use this owner. Canonical per-layer namespaces, commands, geometry, Undo and persistence schemas are unchanged. [Qualification and model boundaries](AUTONOMOUS_DEVELOPMENT_2026-10.md#map-object-selection-layer-identity).
+
+## Map object row selection state
+
+PixelLayers uses its resolved mapObjectSelection for both row highlight and aria-pressed, including the resolved layer identity. Bare layer/object ID equality does not establish object selection. This aligns presentation with the existing inspector resolver while preserving scoped/unique legacy object choice and all canonical namespaces, commands and history. [Qualification and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#map-object-row-selection-state).
