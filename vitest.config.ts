@@ -40,6 +40,7 @@ export default defineConfig({
       AIDRAW_REVEAL_AFFINE_SUBJECT: process.env.AIDRAW_REVEAL_AFFINE_SUBJECT ?? 'final',
       AIDRAW_REVEAL_WORLD_SUBJECT: process.env.AIDRAW_REVEAL_WORLD_SUBJECT ?? 'final',
       AIDRAW_CROP_IDLE_WORLD_SUBJECT: process.env.AIDRAW_CROP_IDLE_WORLD_SUBJECT ?? 'final',
+      AIDRAW_MULTI_DRAG_SELECTION_SUBJECT: process.env.AIDRAW_MULTI_DRAG_SELECTION_SUBJECT ?? 'final',
     },
     ...(receiptTemporary ? {
       cache: false as const,

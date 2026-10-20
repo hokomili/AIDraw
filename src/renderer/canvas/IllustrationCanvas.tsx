@@ -1321,7 +1321,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       }
       if (event.altKey && hits.length) { const selectedIndex = hits.findIndex((entry) => selectedIds.includes(entry.id)); const next = hits[(selectedIndex + 1) % hits.length]; setSelectedId(next.id); return; }
       if (event.shiftKey && object) { toggleSelectedId(object.id); return; }
-      setSelectedId(object?.id);
+      if (!object || selectedIds.length <= 1 || !selectedIds.includes(object.id)) setSelectedId(object?.id);
       if (object) {
         const movingObjects = selectedIds.includes(object.id) && selectedObjects.length ? selectedObjects : [object];
         const source = captureTransformEditSource(document, useEditorStore.getState().selectedEntityIds, movingObjects, canvas);
