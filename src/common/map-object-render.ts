@@ -145,7 +145,7 @@ export function drawMapObjectOverlay(
     context.strokeStyle = '#7454d8';
     context.strokeRect(object.x + width - handleSize / 2, object.y + height - handleSize / 2, handleSize, handleSize);
   }
-  if (selected && object.points) {
+  if (selected && (object.type === 'polygon' || object.type === 'polyline') && object.points) {
     const radius = 4 / unitScale;
     for (const point of object.points) {
       context.fillStyle = '#fff';

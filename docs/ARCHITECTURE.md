@@ -3172,3 +3172,7 @@ The existing MapObjectTypeSelect and CollisionPointEditor JSX callbacks reject a
 ## Stationary map-object gesture completion
 
 Map-object completion validates and previews its captured target, then omits replacement submission when final local coordinates equal the start. Owned lock release and earlier source/revision/ancestry checks remain. The point-move helper validates the shape/index before preserving a cloned exact zero-delta source. Displaced gestures keep the existing geometry helpers and canonical replacement/expected-revision route; explicit canonical transactions retain their revision/inverse semantics. [Qualification](AUTONOMOUS_DEVELOPMENT_2026-10.md#stationary-map-object-gesture-completion).
+
+## Map-object point handles after shape conversion
+
+Canvas point-handle admission and selected-overlay drawing use the current polygon/polyline type. Retained rectangle/ellipse point arrays stay canonical data for later conversion; their existing body movement and width/height handles remain available. This aligns displayed handles with the point helpers without changing conversion, schemas, scoped ownership, locks, revision checks or canonical replacement/Undo. [Qualification](AUTONOMOUS_DEVELOPMENT_2026-10.md#map-object-point-handles-after-shape-conversion).

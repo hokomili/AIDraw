@@ -49,6 +49,7 @@ export default defineConfig({
       AIDRAW_MAP_OBJECT_CANVAS_DELETE_SUBJECT: process.env.AIDRAW_MAP_OBJECT_CANVAS_DELETE_SUBJECT ?? 'final',
       AIDRAW_SHAPE_EDITOR_CANCELLATION_SUBJECT: process.env.AIDRAW_SHAPE_EDITOR_CANCELLATION_SUBJECT ?? 'final',
       AIDRAW_MAP_OBJECT_STATIONARY_SUBJECT: process.env.AIDRAW_MAP_OBJECT_STATIONARY_SUBJECT ?? 'final',
+      AIDRAW_MAP_OBJECT_POINT_HANDLES_SUBJECT: process.env.AIDRAW_MAP_OBJECT_POINT_HANDLES_SUBJECT ?? 'final',
     },
     ...(receiptTemporary ? {
       cache: false as const,

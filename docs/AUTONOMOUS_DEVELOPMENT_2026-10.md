@@ -1918,3 +1918,29 @@ Diagnostic: f880764b14e7aba267f003cc0cb656c0aecfec01448a5b4e50bf868a607bc6df. In
 Actual extracted completion/preview/read-context functions, controlled gesture/native bridge and real in-memory canonical transactions establish source behavior only. Pointer admission, DOM/native delivery, service/persistence/package/vendor and release acceptance remain unestablished. UX-08 remains Partial and MAP-09 Working; the prior63 integration cases stay deferred. P1 and twelve-hour oversight are unchanged.
 
 Routine results remain in the local journal/outcome for scheduled twelve-hour review. No ordinary manager start/completion message is sent.
+
+## Map-object point handles after shape conversion
+
+Checkpoint687 starts from completed686 at 724699045b1b25fc3880db5af389960fc245f122. A separate one-case diagnostic used the actual canvas point-index expression and real conversion, geometry and overlay helpers. A polygon converted to a rectangle retained valid authored points, exposed four point handles, and selected point index0 even though the point-move helper correctly refused a rectangle. Conversion back preserved the exact source. This diagnosis did not mount a canvas or deliver native input.
+
+The canvas point-index decision and shared selected-overlay drawing now admit point handles for the current polygon/polyline type. Rectangles and ellipses retain their width/height resize handles and move through the existing body-drag route. Their optional authored point arrays remain exact, so later conversion back to polygon/polyline restores point editing. Canonical schemas, type conversion, point helpers, current document/map/layer/object ownership, gesture locks/revisions and replacement/inverse semantics are unchanged.
+
+207 fresh parent and 207 fresh final passes:64 new cases, 143 unchanged originals,14 changed observations and 193 controls, with no focused skips.
+
+The64 new cases include48 actual pointer-down/completion routes across four shape types, both map orientations, selected/unselected ownership and ordinary/Ctrl/Alt input; eight shared-overlay cases; four canonical type-conversion round trips; and four Alt edge-midpoint insertion controls. Parent observations retain the invalid rectangle/ellipse point route as caught expected rejections. Corrected selected bounded shapes move without touching retained points, while polygon/polyline point movement, Ctrl deletion and Alt insertion retain exact canonical data and Undo/Redo. The overlay keeps only the handles supported by the current type. Unrelated layers, group metadata, properties and source shapes remain unchanged.
+
+All six original files remain whole-file byte exact:176 matcher ASTs and57 complete-case/builder ASTs, with zero context, assertion or complete-case adaptations. Existing overlay geometry/culling, conversion/inspector, common geometry, core replacement/inverse, interactive/headless wiring and stationary-completion fixtures retain their existing subjects and limits. Filesystem/service capacity setup remains outside this focused corpus; the earlier63 integration-case deferral is not counted as passing.
+
+Prospective source admission adds two tracked selected inputs outside the inherited772-source census: src/common/map-object-render.ts (6729 bytes,SHA256cb264cfcfb9997d56b5bd1393688881bff726ff9625628e96d0251be7e21748a) and tests/common/map-object-render.test.ts (5594 bytes,SHA25688a460cf75849eb8a9c002c6b807532966b4efd23e751d19ac859a14f98b653b). Their current pins were declared before the diagnostic and input preparation. The baseline is774 inputs and the new regression makes775. Historical source references remain unchanged.
+
+Root defaults pass64 with all32 comparison selectors absent in the actual Node entry PID and pool threads. Types and targeted lint pass; all four final children disable compilation caches and report zero observed filesystem writes. The one-case diagnostic is separate from regression totals.
+
+Current687 own accounting: 0 failed Native outers, 0 failed children, 0 V8 failures, 0 tool-output truncations, 0 correction-preservation copies and 0 preservation catalogues.
+
+The preceding686 outcome also retains additive late context-read display evidence under b573211ba9b82d85692b1cfe5d56eee8557e311ff31f09581adfe8a66c9e86ff: two successful read commands exceeded Native display budgets, with eight independent preservation copies and two separate completed copies-first/applicable-live-originals-second gates. Its frozen source/commit qualification remains unchanged; the completed local outcome records the later effective counters. No failed Native/product invocation was introduced by those display observations.
+
+Diagnostic: 8c0f6490f00c60a4624a584d6cee9ea1c587aaf3835eaa82dc09a2d319732aee. Input proposal: 8ccc56832621c8501ac4c06e96c73b5e381ca6f4a595cb93ae75fa5b9b1dd9d5. Parent result: b76fa03cb98042d6b449a82cbc723286b2adde664b2a6f1fdd2f722cf69e3b4b. Final source result: bd74370342e193de53d97bd48869d26db6ffdd086302cb5e433d21bb8f412273.
+
+Actual extracted pointer-down/completion/preview/read-context callbacks use controlled map-point and native bridge adapters, with real shared overlay helpers and real in-memory canonical transactions/Undo/Redo. Mounted/native delivery and native coordinate projection, service/persistence/package/vendor and release acceptance remain unestablished. UX-08 stays Partial and MAP-09 Working; the prior63 integration cases remain deferred. P1 and twelve-hour oversight are unchanged.
+
+Routine results remain in the local journal/outcome for scheduled twelve-hour review. No ordinary manager start/completion message is sent.

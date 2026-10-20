@@ -3308,3 +3308,7 @@ Existing-type and shared point controls now honor earlier native-event cancellat
 ## Stationary map-object gesture completion
 
 Stationary map-object completions now preserve canonical geometry/history, and zero-delta point previews retain fractional coordinates. 109 fresh parent and 109 fresh final passes:53 new cases, 56 unchanged originals,25 changed observations and 84 controls, with no focused skips. UX-08 stays Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#stationary-map-object-gesture-completion).
+
+## Map-object point handles after shape conversion
+
+Point handles now follow the current polygon/polyline type after conversion. Rectangles and ellipses keep their resize/move routes while preserving authored points for conversion back. 207 fresh parent and 207 fresh final passes:64 new cases, 143 unchanged originals,14 changed observations and 193 controls, with no focused skips. UX-08 stays Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#map-object-point-handles-after-shape-conversion).
