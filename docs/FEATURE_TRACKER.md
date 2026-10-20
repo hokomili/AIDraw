@@ -3258,3 +3258,15 @@ The first parent run passed 323 of 324 cases. Its static replacement case expose
 An additional 48-case run uses the actual root configuration with all 23 subject selectors absent at primary process entry, verified by a Node preload probe. It adds no unique focused cases. Fresh types/lint and working/staged/committed proofs bind 745 selected sources; all four final children disable compile cache and write zero observed bytes.
 
 Source-level checks use controlled hosts. Ancestor-aware movement/snapping/resize/rotation geometry, mounted/native/full-App input and focus behavior, actual service/persistence, exact-package and installed-client acceptance, release readiness and promotion remain separate. No Computer Use, native GUI, tester, package, Windows run, cleanup, push or release action was performed. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#canvas-move-admission-preserves-an-existing-multi-selection).
+
+## Grouped canvas transforms use composed parent frames
+
+Select move, scale and rotate now use composed canvas-space bounds for selected groups and descendants. A captured plan converts the world gesture through each target's parent matrix, applies existing strict replacement normalization and verifies the resulting descendant corners. Selected ancestors own selected descendants, so effective targets are transformed once. Preview uses the existing layer/object traversal and the same result as commit; expected revisions follow target IDs.
+
+Static and integer-millisecond grouped samples, including time zero, are supported. A defined fractional time refuses grouped admission with “Grouped transforms require a whole-millisecond timeline position.” before locks, preview, canonical or history mutation. The playhead is not rounded or repositioned, and earlier keyframes/easing and schemas are not changed. Ordinary root routes retain their existing sampled-time behavior. A singular parent or an endpoint that cannot be represented safely refuses the grouped edit.
+
+419 fresh parent and 419 fresh final cases cover 95 new and 324 existing cases, 69 changed observations and 350 controls, with zero skips. No parent cases are retained in the final correction campaign.
+
+This bounded grouped-transform correction completes the admitted geometry issue. Broader illustration parity and additional transform modes remain outside this increment; subsequent priorities return to practical sprite/map and keyboard/workspace workflows.
+
+See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#grouped-canvas-transforms-use-composed-parent-frames).

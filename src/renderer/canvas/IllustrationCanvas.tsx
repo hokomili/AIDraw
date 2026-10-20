@@ -50,6 +50,7 @@ import {
 import { convertPathNode, deletePathNode, inspectPathNodes, insertPathNode, movePathPoint, nearestPathLocation, setPathClosed, type PathPointKind } from '../../common/path-nodes';
 import { outlinePath, pressureOutline } from './geometry';
 import { createIllustrationObjectWorldFrames, hitTestAll, localObjectPath, objectMatrix, worldToLocal } from './illustration-hit-test';
+import { createGroupedIllustrationTransformPlan, groupedIllustrationSelectionBounds, illustrationSelectionUsesGroups, illustrationSelectionOwnsObject, transformGroupedIllustrationSelection, type GroupedTransformPlan, type GroupedTransformResult } from './illustration-group-transform';
 import { illustrationTextEditorStyle, illustrationTextObjectIsEditable } from './illustration-text-editor';
 import { usePointerState } from './use-pointer-state';
 import { useCanvasWheel } from './use-canvas-wheel';
@@ -142,10 +143,17 @@ interface Gesture {
   pathPointKind?: PathPointKind;
   nodeEditSource?: IllustrationNodeEditSource;
   transformEditSource?: IllustrationTransformEditSource;
+  groupedTransformPlan?: GroupedTransformPlan;
   guideId?: string;
   selectionCombination?: SelectionCombination;
   containment?: boolean;
   paintTarget?: { layerId: string; layerRevision: number; documentRevision: number };
+}
+
+interface IllustrationTransformPreview {
+  objects: IllustrationDocument['objects'];
+  only: ReadonlySet<string>;
+  layers: ReadonlySet<string>;
 }
 
 interface TextEditSession {
@@ -297,8 +305,14 @@ function approximateBounds(object: IllustrationObject): { x: number; y: number; 
 
 function hitTest(document: IllustrationDocument, point: PointSample, context?: CanvasRenderingContext2D, viewScale = 1, timeMs?: number): IllustrationObject | undefined { return hitTestAll(document, point, context, viewScale, timeMs)[0]; }
 
+function groupedGestureResult(gesture: Gesture): GroupedTransformResult | undefined {
+  if (!gesture.groupedTransformPlan || gesture.kind !== 'move' && gesture.kind !== 'scale' && gesture.kind !== 'rotate') return undefined;
+  return transformGroupedIllustrationSelection(gesture.groupedTransformPlan, { kind: gesture.kind, start: gesture.start, end: gesture.end, scaleHandle: gesture.scaleHandle, constrain: gesture.constrain });
+}
+
 function transformedGestureObjects(gesture: Gesture, document: IllustrationDocument): IllustrationObject[] {
   if (!gesture.originalObjects?.length) return [];
+  if (gesture.groupedTransformPlan) return groupedGestureResult(gesture)?.objects ?? [];
   if (gesture.kind === 'scale' && gesture.selectionBounds && gesture.scaleHandle) {
     return scaleSelection(gesture.originalObjects, gesture.selectionBounds, gesture.scaleHandle, gesture.end, Boolean(gesture.constrain));
   }
@@ -574,28 +588,28 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     const nodeFrames = tool === 'node' ? createIllustrationObjectWorldFrames(document) : undefined;
     const objectChildren = new Set(Object.values(document.objects).flatMap((object) => object.type === 'group' ? object.childIds : []));
     const surface = () => { const value = window.document.createElement('canvas'); value.width = document.artboard.width; value.height = document.artboard.height; return value; };
-    const drawObjectEntry = (target: CanvasRenderingContext2D, objectId: string, visiting = new Set<string>()) => {
-      if (visiting.has(objectId) || replayMasks.objectIds.has(objectId)) return;
-      const object = document.objects[objectId]; if (!object?.visible) return;
+    const drawObjectEntry = (target: CanvasRenderingContext2D, objectId: string, visiting = new Set<string>(), preview?: IllustrationTransformPreview) => {
+      if (visiting.has(objectId) || replayMasks.objectIds.has(objectId) || preview && !preview.only.has(objectId)) return;
+      const object = (preview?.objects ?? document.objects)[objectId]; if (!object?.visible) return;
       if (object.type !== 'group') {
-        target.save(); const mask = object.maskObjectId ? document.objects[object.maskObjectId] : undefined; const maskPath = mask ? transformedObjectPath(mask) : undefined; if (maskPath) target.clip(maskPath); drawObject(target, object, tool !== 'select' && selectedIds.includes(object.id), imageCacheRef.current); target.restore(); return;
+        target.save(); const mask = object.maskObjectId ? (preview?.objects ?? document.objects)[object.maskObjectId] : undefined; const maskPath = mask ? transformedObjectPath(mask) : undefined; if (maskPath) target.clip(maskPath); drawObject(target, object, tool !== 'select' && selectedIds.includes(object.id), imageCacheRef.current); target.restore(); return;
       }
       const nextVisiting = new Set(visiting); nextVisiting.add(objectId);
       const transformed = illustrationObjectHasTransform(object); const isolate = illustrationGroupRequiresIsolation(object);
       if (!isolate) {
         target.save();
-        try { if (transformed) applyObjectTransform(target, object); for (const childId of object.childIds) drawObjectEntry(target, childId, nextVisiting); }
+        try { if (transformed) applyObjectTransform(target, object); for (const childId of object.childIds) drawObjectEntry(target, childId, nextVisiting, preview); }
         finally { target.restore(); }
         return;
       }
       const buffer = surface(); const bufferContext = buffer.getContext('2d'); if (!bufferContext) return;
-      for (const childId of object.childIds) drawObjectEntry(bufferContext, childId, nextVisiting);
-      target.save(); const mask = object.maskObjectId ? document.objects[object.maskObjectId] : undefined; const maskPath = mask ? transformedObjectPath(mask) : undefined; if (maskPath) target.clip(maskPath); applyObjectTransform(target, object); target.filter = objectFilter(object); target.drawImage(buffer, 0, 0); target.restore();
+      for (const childId of object.childIds) drawObjectEntry(bufferContext, childId, nextVisiting, preview);
+      target.save(); const mask = object.maskObjectId ? (preview?.objects ?? document.objects)[object.maskObjectId] : undefined; const maskPath = mask ? transformedObjectPath(mask) : undefined; if (maskPath) target.clip(maskPath); applyObjectTransform(target, object); target.filter = objectFilter(object); target.drawImage(buffer, 0, 0); target.restore();
     };
 
-    const drawLayer = (layerId: string, target = context) => {
+    const drawLayer = (layerId: string, target = context, preview?: IllustrationTransformPreview) => {
       const layer = document.layers[layerId];
-      if (!layer?.visible) return;
+      if (!layer?.visible || preview && !preview.layers.has(layerId)) return;
       const drawContents = (output: CanvasRenderingContext2D) => {
         if (layer.type === 'paint') {
           const plan = paintTileCachePlan(layer, document.assets);
@@ -612,14 +626,14 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
             catch { /* A malformed transient stroke must not take down the editor. */ }
           }
         } else if (layer.type === 'vector') {
-          for (const objectId of layer.objectIds) if (!objectChildren.has(objectId)) drawObjectEntry(output, objectId);
-        } else for (const childId of layer.childIds) drawLayer(childId, output);
+          for (const objectId of layer.objectIds) if (!objectChildren.has(objectId)) drawObjectEntry(output, objectId, new Set<string>(), preview);
+        } else for (const childId of layer.childIds) drawLayer(childId, output, preview);
       };
       const erasesPaint = layer.type === 'paint' && (layer.strokes.some((stroke) => stroke.mode === 'erase') || paintPreviews.get(layer.id)?.some((stroke) => stroke.mode === 'erase'));
       const isolated = erasesPaint || layer.opacity !== 1 || layer.blendMode !== 'normal' || Boolean(layer.filters?.length);
       target.save();
       const maskLayer = layer.maskLayerId ? document.layers[layer.maskLayerId] : undefined;
-      if (maskLayer?.type === 'vector') { const maskPath = new Path2D(); for (const objectId of maskLayer.objectIds) { const path = document.objects[objectId] ? transformedObjectPath(document.objects[objectId]) : undefined; if (path) maskPath.addPath(path); } target.clip(maskPath); }
+      if (maskLayer?.type === 'vector') { const maskPath = new Path2D(); for (const objectId of maskLayer.objectIds) { const path = (preview?.objects ?? document.objects)[objectId] ? transformedObjectPath((preview?.objects ?? document.objects)[objectId]) : undefined; if (path) maskPath.addPath(path); } target.clip(maskPath); }
       if (isolated) {
         const buffer = erasesPaint ? window.document.createElement('canvas') : surface();
         // Erasure belongs to this layer. Match the receiving bitmap and transform
@@ -656,6 +670,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       context.restore();
     }
 
+    let groupedTransformPreview: GroupedTransformResult | undefined;
     if (gesture) {
       context.save();
       if (gesture.kind === 'stroke') {
@@ -669,11 +684,21 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         if (shape) drawShape(context, shape);
       } else if (gesture.kind === 'move' || gesture.kind === 'scale' || gesture.kind === 'rotate') {
         if (gesture.transformEditSource && currentTransformEditDocument(gesture.transformEditSource)) {
-        const previews = transformedGestureObjects(gesture, document);
+        groupedTransformPreview = gesture.groupedTransformPlan ? groupedGestureResult(gesture) : undefined;
+        const previews = gesture.groupedTransformPlan ? groupedTransformPreview?.objects ?? [] : transformedGestureObjects(gesture, document);
         context.globalAlpha = 0.72;
-        for (const preview of previews) drawObject(context, preview, false, imageCacheRef.current);
+        if (gesture.groupedTransformPlan && groupedTransformPreview) {
+          const objects = { ...document.objects, ...Object.fromEntries(previews.map((object) => [object.id, object])) };
+          const layers = new Set<string>();
+          for (const object of previews) {
+            let layer = document.layers[object.layerId];
+            while (layer && !layers.has(layer.id)) { layers.add(layer.id); if (!layer.parentId) break; layer = document.layers[layer.parentId]; }
+          }
+          const preview: IllustrationTransformPreview = { objects, only: gesture.groupedTransformPlan.previewIds, layers };
+          for (const layerId of document.layerIds) drawLayer(layerId, context, preview);
+        } else if (!gesture.groupedTransformPlan) for (const preview of previews) drawObject(context, preview, false, imageCacheRef.current);
         if (gesture.kind === 'move' && previews.length === 1 && gesture.originalObjects?.[0]) {
-          const snapped = snapObjectTransform(document, gesture.originalObjects[0], previews[0].transform);
+          const snapped = gesture.groupedTransformPlan ? groupedTransformPreview! : snapObjectTransform(document, gesture.originalObjects[0], previews[0].transform);
           context.globalAlpha = 1; context.strokeStyle = '#ef6387'; context.lineWidth = 1 / view.scale; context.setLineDash([5 / view.scale, 4 / view.scale]);
           if (snapped.guideX !== undefined) { context.beginPath(); context.moveTo(snapped.guideX, 0); context.lineTo(snapped.guideX, document.artboard.height); context.stroke(); }
           if (snapped.guideY !== undefined) { context.beginPath(); context.moveTo(0, snapped.guideY); context.lineTo(document.artboard.width, snapped.guideY); context.stroke(); }
@@ -737,7 +762,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     if (tool === 'select') {
       const selectedObjects = selectedIds.map((id) => document.objects[id]).filter((object): object is IllustrationObject => Boolean(object?.visible));
       const displayedObjects = gesture && (gesture.kind === 'move' || gesture.kind === 'scale' || gesture.kind === 'rotate') && gesture.transformEditSource && currentTransformEditDocument(gesture.transformEditSource) ? transformedGestureObjects(gesture, document) : selectedObjects;
-      const bounds = selectionWorldBounds(displayedObjects);
+      const bounds = gesture?.groupedTransformPlan ? groupedTransformPreview?.bounds : illustrationSelectionUsesGroups(document, selectedObjects) ? groupedIllustrationSelectionBounds(document, selectedObjects, nodeRenderTimeMs) : selectionWorldBounds(displayedObjects);
       if (bounds) drawSelectionControls(context, bounds, view.scale);
     }
 
@@ -1286,6 +1311,26 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       const selectionCombination: SelectionCombination = event.shiftKey && event.altKey ? 'intersect' : event.shiftKey ? 'add' : event.altKey ? 'subtract' : 'replace'; setGesture({ kind: 'lasso', start: point, end: point, points: [point], selectionCombination, containment: event.ctrlKey || event.metaKey }); return; }
     if (tool === 'select') {
       if (!ownsSource()) return;
+      let sampledHits: IllustrationObject[] | undefined;
+      if (nodeRenderTimeMs !== undefined && Number.isFinite(nodeRenderTimeMs) && !Number.isInteger(nodeRenderTimeMs)) {
+        const sampledState = useEditorStore.getState(), sampledDocument = sampledState.snapshot?.activeDocument;
+        if (sampledDocument?.kind === 'illustration' && sampledState.canvasAnimation?.illustrationTimeMs === nodeRenderTimeMs) {
+          const guide = (sampledDocument.guides ?? []).find((entry) => !entry.locked && Math.abs((entry.orientation === 'vertical' ? point.x : point.y) - entry.position) <= 5 / view.scale);
+          if (!guide) {
+            const selected = sampledState.selectedEntityIds.map((id) => sampledDocument.objects[id]).filter((object): object is IllustrationObject => Boolean(object?.visible && !object.locked));
+            const grouped = illustrationSelectionUsesGroups(sampledDocument, selected);
+            const bounds = grouped ? groupedIllustrationSelectionBounds(sampledDocument, selected, nodeRenderTimeMs) : selectionWorldBounds(selected);
+            const handle = bounds ? hitSelectionHandle(point, bounds, view.scale) : undefined;
+            sampledHits = hitTestAll(sampledDocument, point, canvasRef.current?.getContext('2d') ?? undefined, view.scale, nodeRenderTimeMs);
+            const hit = sampledHits[0], ownsHit = hit && illustrationSelectionOwnsObject(sampledDocument, selected, hit.id);
+            const moving = hit ? ownsHit && selected.length ? selected : [hit] : [];
+            if (handle ? grouped : !event.altKey && !event.shiftKey && illustrationSelectionUsesGroups(sampledDocument, moving)) {
+              sampledState.notify('Grouped transforms require a whole-millisecond timeline position.', 'warning');
+              return;
+            }
+          }
+        }
+      }
       retireTransformEditSource();
       const current = useEditorStore.getState();
       const document = current.snapshot?.activeDocument;
@@ -1294,40 +1339,50 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       const selectedIds = current.selectedEntityIds;
       const guide = (document.guides ?? []).find((entry) => !entry.locked && Math.abs((entry.orientation === 'vertical' ? point.x : point.y) - entry.position) <= 5 / view.scale);
       if (guide) { setGesture({ kind: 'guide', start: point, end: point, points: [point], guideId: guide.id }); return; }
-      const hits = hitTestAll(document, point, canvasRef.current?.getContext('2d') ?? undefined, view.scale, nodeRenderTimeMs);
+      const hits = sampledHits ?? hitTestAll(document, point, canvasRef.current?.getContext('2d') ?? undefined, view.scale, nodeRenderTimeMs);
       const object = hits[0];
       const selectedObjects = selectedIds
         .map((id) => document.objects[id])
         .filter((object): object is IllustrationObject => Boolean(object?.visible && !object.locked));
-      const selectedSource = captureTransformEditSource(document, selectedIds, selectedObjects, canvas);
-      const selectedBounds = selectedSource ? selectionWorldBounds(selectedObjects) : undefined;
+      const groupedSelected = illustrationSelectionUsesGroups(document, selectedObjects);
+      const selectedPlan = groupedSelected ? createGroupedIllustrationTransformPlan(document, selectedObjects, nodeRenderTimeMs) : undefined;
+      const selectedTargets = selectedPlan ? selectedPlan.targets.map((target) => document.objects[target.source.id]) : selectedObjects;
+      const selectedSource = groupedSelected && !selectedPlan ? undefined : captureTransformEditSource(document, selectedIds, selectedTargets, canvas);
+      const selectedBounds = selectedSource ? selectedPlan?.bounds ?? selectionWorldBounds(selectedObjects) : undefined;
       const handle = selectedBounds ? hitSelectionHandle(point, selectedBounds, view.scale) : undefined;
       if (handle) {
         if (!selectedSource || !currentTransformEditDocument(selectedSource)) return;
-        const lockPromise = window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: selectedObjects.map((object) => object.id) });
+        const lockPromise = window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: selectedTargets.map((object) => object.id) });
         setGesture({
           kind: handle === 'rotate' ? 'rotate' : 'scale',
           start: point,
           end: point,
           points: [point],
-          originalObjects: selectedObjects.map((object) => structuredClone(object)),
+          originalObjects: selectedTargets.map((object) => structuredClone(object)),
           selectionBounds: selectedBounds,
           scaleHandle: handle === 'rotate' ? undefined : handle,
           constrain: event.shiftKey,
           lockPromise,
           transformEditSource: selectedSource,
+          ...(selectedPlan ? { groupedTransformPlan: selectedPlan } : {}),
         });
         return;
       }
       if (event.altKey && hits.length) { const selectedIndex = hits.findIndex((entry) => selectedIds.includes(entry.id)); const next = hits[(selectedIndex + 1) % hits.length]; setSelectedId(next.id); return; }
       if (event.shiftKey && object) { toggleSelectedId(object.id); return; }
-      if (!object || selectedIds.length <= 1 || !selectedIds.includes(object.id)) setSelectedId(object?.id);
+      const ownsGroupedHit = Boolean(object && groupedSelected && (selectedPlan ? selectedPlan.ownedIds.has(object.id) : illustrationSelectionOwnsObject(document, selectedObjects, object.id)));
+      if (ownsGroupedHit && !selectedPlan) return;
+      if (!ownsGroupedHit && (!object || selectedIds.length <= 1 || !selectedIds.includes(object.id))) setSelectedId(object?.id);
       if (object) {
-        const movingObjects = selectedIds.includes(object.id) && selectedObjects.length ? selectedObjects : [object];
-        const source = captureTransformEditSource(document, useEditorStore.getState().selectedEntityIds, movingObjects, canvas);
+        const movingObjects = (selectedIds.includes(object.id) || ownsGroupedHit) && selectedObjects.length ? selectedObjects : [object];
+        const groupedMove = illustrationSelectionUsesGroups(document, movingObjects);
+        const movingPlan = groupedMove ? movingObjects === selectedObjects ? selectedPlan : createGroupedIllustrationTransformPlan(document, movingObjects, nodeRenderTimeMs) : undefined;
+        if (groupedMove && !movingPlan) return;
+        const movingTargets = movingPlan ? movingPlan.targets.map((target) => document.objects[target.source.id]) : movingObjects;
+        const source = captureTransformEditSource(document, useEditorStore.getState().selectedEntityIds, movingTargets, canvas);
         if (!source) return;
-        const lockPromise = window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: movingObjects.map((entry) => entry.id) });
-        setGesture({ kind: 'move', start: point, end: point, points: [point], originalObjects: movingObjects.map((entry) => structuredClone(entry)), lockPromise, transformEditSource: source });
+        const lockPromise = window.aidraw.acquireHumanLock({ documentId: document.id, objectIds: movingTargets.map((entry) => entry.id) });
+        setGesture({ kind: 'move', start: point, end: point, points: [point], originalObjects: movingTargets.map((entry) => structuredClone(entry)), lockPromise, transformEditSource: source, ...(movingPlan ? { groupedTransformPlan: movingPlan } : {}) });
       }
       return;
     }
@@ -1430,9 +1485,12 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
           const currentDocument = currentTransformEditDocument(source);
           if (!currentDocument) return;
           const objects = transformedGestureObjects(gesture, document);
+          if (gesture.groupedTransformPlan && !objects.length) { useEditorStore.getState().notify('This selection cannot be transformed safely.', 'warning'); return; }
+          const expectedRevisions = gesture.groupedTransformPlan ? new Map<string, number>(source.targets.map((target) => [target.id, target.revision])) : undefined;
+          if (expectedRevisions && objects.some((object) => !expectedRevisions.has(object.id))) return;
           const label = gesture.kind === 'move' ? `Move ${objects.length === 1 ? 'object' : `${objects.length} objects`}` : gesture.kind === 'scale' ? `Scale ${objects.length === 1 ? 'object' : `${objects.length} objects`}` : `Rotate ${objects.length === 1 ? 'object' : `${objects.length} objects`}`;
           const animationTime = source.animationTimeMs;
-          if (animationTime === undefined) await apply(label, objects.map((object, index) => ({ kind: 'illustration.object.replace' as const, object, expectedRevision: gesture.originalObjects![index].revision })), source.documentRevision);
+          if (animationTime === undefined) await apply(label, objects.map((object, index) => ({ kind: 'illustration.object.replace' as const, object, expectedRevision: expectedRevisions ? expectedRevisions.get(object.id) : gesture.originalObjects![index].revision })), source.documentRevision);
           else {
             const timestamp = nowIso(); const timeMs = Math.round(animationTime);
             await apply(`${label} at ${timeMs} ms`, objects.map((object) => {

@@ -1,12 +1,20 @@
-import { readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
+import { readFileSync, readFileSync as groupedReadFileSync } from 'node:fs';
+import { runInNewContext, runInNewContext as groupedRunInNewContext } from 'node:vm';
 import ts from 'typescript';
-import { DOMMatrix, DOMPoint, Path2D, createCanvas } from '@napi-rs/canvas';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DOMMatrix, DOMPoint, Path2D, createCanvas, DOMMatrix as GroupedDOMMatrix, DOMPoint as GroupedDOMPoint, Path2D as GroupedPath2D } from '@napi-rs/canvas';
+import { afterEach, beforeEach, describe, expect, it, vi, beforeEach as groupedBeforeEach, afterEach as groupedAfterEach } from 'vitest';
 import { createIllustrationDocument, HUMAN_ACTOR, IDENTITY_TRANSFORM, illustrationObjectAtTime, illustrationAtTime, type GroupObject, type IllustrationObject, type PointSample, type Transform, type VectorLayer } from '@aidraw/core';
 import * as HitTest from '../../src/renderer/canvas/illustration-hit-test';
 import { selectionWorldBounds } from '../../src/common/selection-transform';
 import { createIllustrationSelectionEligibility } from '../../src/common/illustration-selection-eligibility';
+import { createGroupedIllustrationTransformPlan, groupedIllustrationSelectionBounds, illustrationSelectionUsesGroups, illustrationSelectionOwnsObject, transformGroupedIllustrationSelection } from "../../src/renderer/canvas/illustration-group-transform";
+
+const groupedCanvasSource=groupedReadFileSync(new URL('../../src/renderer/canvas/IllustrationCanvas.tsx',import.meta.url),'utf8'),groupedCanvasTree=ts.createSourceFile('grouped-canvas.tsx',groupedCanvasSource,99,true,ts.ScriptKind.TSX);let groupedResultSource='';
+function locateGroupedResult(node:ts.Node){if(ts.isFunctionDeclaration(node)&&node.name?.text==='groupedGestureResult')groupedResultSource=node.getText(groupedCanvasTree);ts.forEachChild(node,locateGroupedResult);}locateGroupedResult(groupedCanvasTree);
+groupedBeforeEach(()=>{if(typeof DOMMatrix==='undefined')vi.stubGlobal('DOMMatrix',GroupedDOMMatrix);if(typeof DOMPoint==='undefined')vi.stubGlobal('DOMPoint',GroupedDOMPoint);if(typeof Path2D==='undefined')vi.stubGlobal('Path2D',GroupedPath2D);});
+groupedAfterEach(()=>vi.unstubAllGlobals());
+function groupedTransformContext(context:Record<string,any>){Object.assign(context,{createGroupedIllustrationTransformPlan,groupedIllustrationSelectionBounds,illustrationSelectionUsesGroups,illustrationSelectionOwnsObject,transformGroupedIllustrationSelection});if(groupedResultSource&&typeof context.groupedGestureResult!=='function'){const code=ts.transpileModule('const value=('+groupedResultSource+');',{compilerOptions:{target:ts.ScriptTarget.ES2023,module:ts.ModuleKind.CommonJS}}).outputText;context.groupedGestureResult=groupedRunInNewContext('(()=>{'+code+';return value;})()',context);}return context;}
+
 
 const subject=process.env.AIDRAW_HIT_WORLD_SUBJECT;
 if(subject!=='parent'&&subject!=='final')throw new Error('An admitted world hit-test subject is required.');
@@ -16,7 +24,7 @@ afterEach(()=>vi.unstubAllGlobals());
 const source=readFileSync(new URL('../../src/renderer/canvas/IllustrationCanvas.tsx',import.meta.url),'utf8'),tree=ts.createSourceFile('canvas.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX),expressions=new Map<string,string>();
 function locate(n:ts.Node){if(ts.isFunctionDeclaration(n)&&n.name)expressions.set(n.name.text,n.getText(tree));if(ts.isVariableDeclaration(n)&&ts.isIdentifier(n.name)&&n.initializer)expressions.set(n.name.text,n.initializer.getText(tree));ts.forEachChild(n,locate);}
 locate(tree);
-function bind(name:string,context:Record<string,any>):(...args:any[])=>any{const text=expressions.get(name);if(!text)throw new Error('Missing actual source '+name);const code=ts.transpileModule('const value=('+text+');',{compilerOptions:{target:ts.ScriptTarget.ES2023,module:ts.ModuleKind.CommonJS}}).outputText;return runInNewContext('(()=>{'+code+';return value;})()',context);}
+function bind(name:string,context:Record<string,any>):(...args:any[])=>any{const text=expressions.get(name);if(!text)throw new Error('Missing actual source '+name);const code=ts.transpileModule('const value=('+text+');',{compilerOptions:{target:ts.ScriptTarget.ES2023,module:ts.ModuleKind.CommonJS}}).outputText;return runInNewContext('(()=>{'+code+';return value;})()',groupedTransformContext(context));}
 const applyTransform=bind('applyObjectTransform',{});
 const noStroke={paint:{kind:'none' as const},width:0,opacity:1,lineCap:'round' as const,lineJoin:'round' as const,dash:[]};
 const visibleStroke={...noStroke,paint:{kind:'solid' as const,color:'#123456'},width:2};

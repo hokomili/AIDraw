@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
+import { readFileSync, readFileSync as groupedReadFileSync } from 'node:fs';
+import { runInNewContext, runInNewContext as groupedRunInNewContext } from 'node:vm';
 import ts from 'typescript';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, beforeEach as groupedBeforeEach, afterEach as groupedAfterEach } from 'vitest';
 import { createIllustrationDocument, createPixelDocument, HUMAN_ACTOR, IDENTITY_TRANSFORM, createId, generatedEntityName, illustrationKeyframesForObject, nowIso, type CanvasOperation, type GroupObject, type GroupLayer, type ShapeObject, type VectorLayer } from '@aidraw/core';
 import { selectionWorldBounds, scaleSelection, rotateSelection } from '../../src/common/selection-transform';
 import { snapObjectTransform } from '../../src/common/snapping';
@@ -9,6 +9,15 @@ import { createIllustrationSelectionEligibility } from '../../src/common/illustr
 import { planIllustrationSelectionNudge } from '../../src/common/illustration-selection-nudge';
 import { pixelSelectionNudgeOffset } from '../../src/renderer/shortcuts';
 import { animationTimeLabel } from '../../src/common/animation-time-label';
+import { DOMMatrix as GroupedDOMMatrix, DOMPoint as GroupedDOMPoint, Path2D as GroupedPath2D } from "@napi-rs/canvas";
+import { createGroupedIllustrationTransformPlan, groupedIllustrationSelectionBounds, illustrationSelectionUsesGroups, illustrationSelectionOwnsObject, transformGroupedIllustrationSelection } from "../../src/renderer/canvas/illustration-group-transform";
+
+const groupedCanvasSource=groupedReadFileSync(new URL('../../src/renderer/canvas/IllustrationCanvas.tsx',import.meta.url),'utf8'),groupedCanvasTree=ts.createSourceFile('grouped-canvas.tsx',groupedCanvasSource,99,true,ts.ScriptKind.TSX);let groupedResultSource='';
+function locateGroupedResult(node:ts.Node){if(ts.isFunctionDeclaration(node)&&node.name?.text==='groupedGestureResult')groupedResultSource=node.getText(groupedCanvasTree);ts.forEachChild(node,locateGroupedResult);}locateGroupedResult(groupedCanvasTree);
+groupedBeforeEach(()=>{if(typeof DOMMatrix==='undefined')vi.stubGlobal('DOMMatrix',GroupedDOMMatrix);if(typeof DOMPoint==='undefined')vi.stubGlobal('DOMPoint',GroupedDOMPoint);if(typeof Path2D==='undefined')vi.stubGlobal('Path2D',GroupedPath2D);});
+groupedAfterEach(()=>vi.unstubAllGlobals());
+function groupedTransformContext(context:Record<string,any>){Object.assign(context,{createGroupedIllustrationTransformPlan,groupedIllustrationSelectionBounds,illustrationSelectionUsesGroups,illustrationSelectionOwnsObject,transformGroupedIllustrationSelection});if(groupedResultSource&&typeof context.groupedGestureResult!=='function'){const code=ts.transpileModule('const value=('+groupedResultSource+');',{compilerOptions:{target:ts.ScriptTarget.ES2023,module:ts.ModuleKind.CommonJS}}).outputText;context.groupedGestureResult=groupedRunInNewContext('(()=>{'+code+';return value;})()',context);}return context;}
+
 
 const subject=process.env.AIDRAW_SELECTION_TRANSFORM_SUBJECT;
 if(subject!=='parent'&&subject!=='final')throw new Error('An admitted selection transform source is required.');
@@ -18,14 +27,14 @@ let previewBody='',displayedExpression='',unmountBody='';
 function locate(n:ts.Node){
  if(ts.isVariableDeclaration(n)&&ts.isIdentifier(n.name)&&n.initializer){expressions.set(n.name.text,n.initializer.getText(tree));if(n.name.text==='displayedObjects')displayedExpression=n.initializer.getText(tree);}
  if(ts.isFunctionDeclaration(n)&&n.name)expressions.set(n.name.text,n.getText(tree));
- if(ts.isIfStatement(n)&&n.expression.getText(tree).includes("gesture.kind === 'move'")&&n.thenStatement.getText(tree).includes('const previews = transformedGestureObjects'))previewBody=n.thenStatement.getText(tree);
+ if(ts.isIfStatement(n)&&n.expression.getText(tree).includes("gesture.kind === 'move'")&&n.thenStatement.getText(tree).includes('const previews =')&&n.thenStatement.getText(tree).includes('context.globalAlpha = 0.72'))previewBody=n.thenStatement.getText(tree);
  if(ts.isArrowFunction(n)&&ts.isBlock(n.body)&&n.body.getText(tree).includes('mountedRef.current = false;')&&n.body.getText(tree).includes('pendingLock'))unmountBody=n.body.getText(tree);
  ts.forEachChild(n,locate);
 }
 locate(tree);
 function expression(text:string,context:Record<string,any>):(...args:any[])=>any{
  const code=ts.transpileModule('const result=('+text+');',{compilerOptions:{target:ts.ScriptTarget.ES2023,module:ts.ModuleKind.CommonJS}}).outputText;
- return runInNewContext('(()=>{'+code+';return result;})()',context);
+ return runInNewContext('(()=>{'+code+';return result;})()',groupedTransformContext(context));
 }
 function bind(name:string,context:Record<string,any>):(...args:any[])=>any{const value=expressions.get(name);if(!value)throw new Error('Missing actual source '+name);return expression(value,context);}
 const base=(id:string,layerId:string)=>({id,revision:0,name:id,layerId,createdAt:timestamp,updatedAt:timestamp,createdBy:HUMAN_ACTOR.id,visible:true,locked:false,opacity:1,blendMode:'normal' as const,transform:structuredClone(IDENTITY_TRANSFORM)});
