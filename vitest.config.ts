@@ -34,6 +34,7 @@ export default defineConfig({
       AIDRAW_SELECTION_TRANSFORM_SUBJECT: process.env.AIDRAW_SELECTION_TRANSFORM_SUBJECT ?? 'final',
       AIDRAW_HIT_WORLD_SUBJECT: process.env.AIDRAW_HIT_WORLD_SUBJECT ?? 'final',
       AIDRAW_GRADIENT_WORLD_SUBJECT: process.env.AIDRAW_GRADIENT_WORLD_SUBJECT ?? 'final',
+      AIDRAW_SCENE_HIT_ORDER_SUBJECT: process.env.AIDRAW_SCENE_HIT_ORDER_SUBJECT ?? 'final',
     },
     ...(receiptTemporary ? {
       cache: false as const,

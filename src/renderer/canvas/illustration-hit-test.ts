@@ -134,6 +134,40 @@ function invertibleObjectMatrix(object: IllustrationObject): DOMMatrix2DInit | u
   return Number.isFinite(determinant) && determinant !== 0 ? value : undefined;
 }
 
+/** Canonical scene order, traversed from the last painted leaf back to its group. */
+function illustrationSceneHitOrder(document: IllustrationDocument): IllustrationObject[] {
+  type Entry = { kind: 'layer'; id: string; parentId?: string } | { kind: 'object'; id: string; layerId: string; emit?: boolean };
+  const children = new Set(Object.values(document.objects).flatMap(object => object.type === 'group' ? object.childIds : []));
+  const stack: Entry[] = document.layerIds.map(id => ({ kind: 'layer', id }));
+  const seenLayers = new Set<string>(), seenObjects = new Set<string>(), ordered: IllustrationObject[] = [];
+  while (stack.length) {
+    const entry = stack.pop()!;
+    if (entry.kind === 'layer') {
+      if (seenLayers.has(entry.id) || !Object.hasOwn(document.layers, entry.id)) continue;
+      const layer = document.layers[entry.id];
+      if (layer.id !== entry.id || layer.parentId !== entry.parentId || !layer.visible || layer.locked) continue;
+      seenLayers.add(entry.id);
+      if (layer.type === 'group') {
+        for (const id of layer.childIds) stack.push({ kind: 'layer', id, parentId: layer.id });
+      } else if (layer.type === 'vector') {
+        for (const id of layer.objectIds) if (!children.has(id)) stack.push({ kind: 'object', id, layerId: layer.id });
+      }
+      continue;
+    }
+    if (!Object.hasOwn(document.objects, entry.id)) continue;
+    const object = document.objects[entry.id];
+    if (object.id !== entry.id || object.layerId !== entry.layerId) continue;
+    if (entry.emit) { ordered.push(object); continue; }
+    if (seenObjects.has(entry.id)) continue;
+    seenObjects.add(entry.id);
+    if (object.type === 'group') {
+      stack.push({ ...entry, emit: true });
+      for (const id of object.childIds) stack.push({ kind: 'object', id, layerId: entry.layerId });
+    } else ordered.push(object);
+  }
+  return ordered;
+}
+
 /**
  * Returns topmost-first click hits. Supported painted geometry is authoritative:
  * an exact miss does not degrade to its rectangular bounds. Bounds remain the
@@ -142,7 +176,7 @@ function invertibleObjectMatrix(object: IllustrationObject): DOMMatrix2DInit | u
  */
 export function hitTestAll(document: IllustrationDocument, point: PointSample, context?: CanvasRenderingContext2D, viewScale = 1, timeMs?: number): IllustrationObject[] {
   const frames = createIllustrationObjectWorldFrames(document, timeMs, { allowSingularBounds: true });
-  return Object.values(document.objects).reverse().filter((object) => {
+  return illustrationSceneHitOrder(document).filter((object) => {
     if (!object.visible || object.locked) return false;
     const frame = frames(object);
     if (!frame) return false;

@@ -3186,3 +3186,13 @@ All six original fixtures remain whole-file byte exact. Their 353 original match
 An additional 97-case run uses the actual root configuration with all sixteen subject selectors absent at primary process entry, verified by a Node preload probe. It adds no unique focused cases. Fresh types/lint and working/staged/committed proofs bind 736 selected sources; all four final children disable compile cache and write zero observed bytes.
 
 UX-01 stays Working, UX-08 Partial and illustration feature statuses remain unchanged. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-gradient-world-frames-and-source-lifetime).
+
+## Illustration click order follows scene drawing
+
+Click hits now follow the authored scene hierarchy: root layers, layer-group children, vector object order and object-group children. A reverse iterative traversal visits painted children before their group's bounds fallback. Numeric or reordered dictionary keys no longer determine the top hit, Select/Gradient target or Alt-click cycle. Canonical object references are retained and repeated traversal references do not duplicate hits.
+
+421 fresh parent and 421 fresh final cases cover 45 new and 376 existing cases, 36 changed observations and 385 controls, with zero skips. All 5 original fixtures remain whole-file byte exact. Their 343 original matcher ASTs, 96 complete case ASTs and 7 builder nodes remain unchanged. The new fixture has 44 matcher ASTs, 20 complete case ASTs and 0 builders.
+
+An additional 45-case run uses the actual root configuration with all seventeen subject selectors absent at primary process entry, verified by a Node preload probe. It adds no unique focused cases. Fresh types/lint and working/staged/committed proofs bind 737 selected sources; all four final children disable compile cache and write zero observed bytes.
+
+These are focused source and controlled callback results. They establish no mounted/native/full-App delivery, actual service/persistence, package or release acceptance. Paint-layer occlusion, masks/effects, selection manipulation geometry and crop rebasing remain separate work. UX-01 stays Working, UX-08 Partial and illustration feature statuses remain unchanged. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-click-order-follows-scene-drawing).
