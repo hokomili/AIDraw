@@ -11,6 +11,20 @@ import { paletteColorWithRgb } from '../../src/common/palette-color';
 import { createSpriteFrameActionGuard, observeSpriteFrameActionChoices } from '../../src/renderer/sprite-frame-action';
 import { MAX_TRANSACTION_SERIALIZED_BYTES } from '../../src/common/transaction-limits';
 
+function canvasKeyboardFixtureContext<T extends (...args:any[])=>any>(callback:T,context:Record<string,any>,enabled:boolean):T {
+  if(!enabled)return callback;
+  const syntheticRef=context.canvasRef===undefined,syntheticGlobal=context.globalThis===undefined;
+  const reference=syntheticRef?{current:undefined as any}:context.canvasRef;
+  if(syntheticRef)context.canvasRef=reference;
+  return ((event:any,...args:any[])=>{
+    const source=event?.currentTarget;
+    if(syntheticRef)reference.current=source;
+    if(source&&source.ownerDocument===undefined)source.ownerDocument={body:{},activeElement:source,hasFocus:()=>true};
+    if(syntheticGlobal)context.globalThis={document:source?.ownerDocument};
+    return callback(event,...args);
+  }) as T;
+}
+
 const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('PixelCanvas.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const expressions = new Map<string, string>();
@@ -22,7 +36,7 @@ visit(parsed);
 function evaluate(name: string, context: Record<string, any>): any {
   const expression = expressions.get(name);
   if (!expression) throw new Error(`Missing source callback ${name}`);
-  return runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText} return action; })()`, context);
+  return canvasKeyboardFixtureContext(runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText} return action; })()`, context), context, name === 'onCanvasKeyDown');
 }
 type Action = 'add' | 'linked' | 'duplicate';
 function fixture() {

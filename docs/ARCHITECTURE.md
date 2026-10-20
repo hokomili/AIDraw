@@ -3132,3 +3132,13 @@ Three existing fixtures receive context bindings only; two remain whole-file byt
 The controlled fixture extracts actual Canvas input, transform, drawing and lifetime functions, actual store selection/apply bodies, and the core transaction schema/engine. It compares composed matrices with the existing Canvas affine kernel and isolated preview pixels with committed fragment rendering. Coverage includes nested/mirrored parents, ancestor ownership, mixed targets, static/integer samples, fractional refusals on both sides of rounding, snapping, revision/Undo semantics and cancellation/lock/source retirement.
 
 See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#grouped-canvas-transforms-use-composed-parent-frames).
+
+## Pixel canvas keyboard focus ownership
+
+Pixel/map canvas keyboard delivery now requires the currently registered canvas, that canvas's editor document, the active element and a focused owner document before Page Up/Down, selection nudges or Escape can consume the key or dispatch work. Replaced or unregistered canvases, another control/body focus, background windows and foreign owner documents leave the input with its current owner.
+
+The earlier mounted/frame-owner, cancellation/composition, connected-source and target checks retain their order and behavior. Current frame stepping/clamping, exact one-cell or Shift ten-cell nudges, pending-move exclusion, cancellation, uncertainty reporting and previously dispatched work retain their existing semantics. The change inserts 231 bytes into one handler. Its inverse restores the whole PixelCanvas source; 236 other named function expressions and the whole frame-action module with three named functions remain unchanged.
+
+The controlled fixture invokes the actual PixelCanvas handler and frame-action guard against explicit event, canvas, document and route hosts. It covers six ownership refusals across eight sprite/map keyboard routes, current focus, a deliberate new key after focus returns, legacy refusal guards and already-dispatched moves settling after blur. Original fixtures retain the actual selection/frame operation and in-memory canonical transaction/Undo checks. No new focus transfer, transaction kernel, geometry, schema or artwork preference is introduced.
+
+See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#pixel-canvas-keyboard-focus-ownership).

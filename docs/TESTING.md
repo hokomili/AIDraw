@@ -5477,3 +5477,21 @@ Preparation retained one no-match Native lookup, one orchestration construction 
 This is controlled source/store/core/Canvas evidence. Mounted/full-App input, native GUI and focus behavior, actual service/persistence, exact-package and installed-client acceptance, release readiness and promotion remain separate. No Computer Use, independent tester, package, Windows run, cleanup, push or release action was performed.
 
 See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#grouped-canvas-transforms-use-composed-parent-frames).
+
+## Pixel canvas keyboard focus ownership
+
+570 fresh parent and 570 fresh final cases cover 114 new and 456 existing cases, 48 changed observations and 522 controls, with zero skips.
+
+Three original fixtures receive context-only bindings for their synthetic canvas/DOM hosts, with DOM global identity kept separate from canonical document bindings. All 283 original matcher ASTs, 71 complete case ASTs and 49 it.each builder ASTs remain unchanged. The fourth original fixture stays whole-file byte exact. The new fixture has 35 matcher ASTs, five complete case ASTs and no builders.
+
+An additional 114-case run uses the actual root configuration with all 25 subject selectors absent at primary process entry, verified by a Node preload probe. It adds no unique focused cases. Fresh types/lint and working/staged/committed proofs bind 748 selected sources; all four final children disable compile cache and write zero observed bytes.
+
+The controlled fixture invokes the actual PixelCanvas handler and frame-action guard against explicit event, canvas, document and route hosts. It covers six ownership refusals across eight sprite/map keyboard routes, current focus, a deliberate new key after focus returns, legacy refusal guards and already-dispatched moves settling after blur. Original fixtures retain the actual selection/frame operation and in-memory canonical transaction/Undo checks. No new focus transfer, transaction kernel, geometry, schema or artwork preference is introduced.
+
+The earlier mounted/frame-owner, cancellation/composition, connected-source and target checks retain their order and behavior. Current frame stepping/clamping, exact one-cell or Shift ten-cell nudges, pending-move exclusion, cancellation, uncertainty reporting and previously dispatched work retain their existing semantics. The change inserts 231 bytes into one handler. Its inverse restores the whole PixelCanvas source; 236 other named function expressions and the whole frame-action module with three named functions remain unchanged.
+
+Preparation retains two actual failed Native invocations: a lookup named a missing panel path, and the first metadata admission incorrectly compared the enclosing PixelCanvas function, which contains the intended edit, as unchanged. The corrected inventory excludes that wrapper while retaining whole-source inverse restoration and unrelated callback checks. One oversized roadmap read is retained explicitly as a partial output capture; its lost full stdout is not claimed as preserved. All 15 independent copies in three catalogues and the completed copy-first/live-original-second gates remain retained. Virtual type/lint admission has no refusals, and no fixture matcher or complete case was adapted.
+
+This is controlled source/store/core evidence. Mounted/full-App and native keyboard/focus delivery, assistive/high-DPI/hardware behavior, service/persistence, exact-package/vendor-client acceptance and release readiness remain separate. Computer Use and its independent tester remain deferred to the next pre-RC gate. No build, package, Windows run, cleanup or external Git/release action was performed.
+
+See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#pixel-canvas-keyboard-focus-ownership).

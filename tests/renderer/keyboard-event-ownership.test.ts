@@ -6,6 +6,20 @@ import { shortcutHelpRequested, pixelSelectionNudgeOffset } from '../../src/rend
 import { isMapCanvasTool } from '../../src/renderer/map-tool-availability';
 import { assignShortcut, defaultShortcutPreferences, SHORTCUT_ACTIONS, shortcutActionForEvent } from '../../src/common/shortcut-preferences';
 
+function canvasKeyboardFixtureContext<T extends (...args:any[])=>any>(callback:T,context:Record<string,any>,enabled:boolean):T {
+  if(!enabled)return callback;
+  const syntheticRef=context.canvasRef===undefined,syntheticGlobal=context.globalThis===undefined;
+  const reference=syntheticRef?{current:undefined as any}:context.canvasRef;
+  if(syntheticRef)context.canvasRef=reference;
+  return ((event:any,...args:any[])=>{
+    const source=event?.currentTarget;
+    if(syntheticRef)reference.current=source;
+    if(source&&source.ownerDocument===undefined)source.ownerDocument={body:{},activeElement:source,hasFocus:()=>true};
+    if(syntheticGlobal)context.globalThis={document:source?.ownerDocument};
+    return callback(event,...args);
+  }) as T;
+}
+
 function handler(path: string, name: string, marker: string, context: Record<string, unknown>): (event: unknown) => void {
   const source = readFileSync(new URL(`../../src/renderer/${path}`, import.meta.url), 'utf8');
   const parsed = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -15,7 +29,7 @@ function handler(path: string, name: string, marker: string, context: Record<str
     ts.forEachChild(node, visit);
   };
   visit(parsed); if (!expression) throw new Error(`Missing ${path} handler ${marker}`);
-  return runInNewContext(`(() => { ${ts.transpileModule(`const callback = (${expression});`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return callback; })()`, context);
+  return canvasKeyboardFixtureContext(runInNewContext(`(() => { ${ts.transpileModule(`const callback = (${expression});`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return callback; })()`, context), context, path === 'canvas/PixelCanvas.tsx' && name === 'onCanvasKeyDown');
 }
 const routes = ['application', 'tool', 'help', 'new', 'documents', 'export', 'new-dialog', 'editor-dialog', 'pixel-canvas', 'illustration-canvas'] as const;
 function fixture(route: typeof routes[number], pendingCanvasAction = true) {

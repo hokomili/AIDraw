@@ -3121,6 +3121,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
 
   const onCanvasKeyDown = (event: ReactKeyboardEvent<HTMLCanvasElement>) => {
     if (!mountedRef.current || !frameActions.isCurrent() || event.defaultPrevented || event.nativeEvent.isComposing || event.currentTarget?.isConnected === false || event.target !== event.currentTarget) return;
+    const canvas = canvasRef.current;
+    if (!canvas || event.currentTarget !== canvas) return;
+    const dom = canvas.ownerDocument;
+    if (dom !== globalThis.document || dom.activeElement !== canvas || !dom.hasFocus()) return;
     if (event.key === 'Escape' && (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)) return;
     if ((event.key === 'PageUp' || event.key === 'PageDown') && hasTimeline && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
       const current = currentTimelineSprite();

@@ -10,6 +10,20 @@ import { transformGridSelection } from '../../src/common/grid-selection';
 import { editableSpriteLayer } from '../../src/renderer/canvas/pixel-bitmap';
 import { createSpriteFrameActionGuard } from '../../src/renderer/sprite-frame-action';
 
+function canvasKeyboardFixtureContext<T extends (...args:any[])=>any>(callback:T,context:Record<string,any>,enabled:boolean):T {
+  if(!enabled)return callback;
+  const syntheticRef=context.canvasRef===undefined,syntheticGlobal=context.globalThis===undefined;
+  const reference=syntheticRef?{current:undefined as any}:context.canvasRef;
+  if(syntheticRef)context.canvasRef=reference;
+  return ((event:any,...args:any[])=>{
+    const source=event?.currentTarget;
+    if(syntheticRef)reference.current=source;
+    if(source&&source.ownerDocument===undefined)source.ownerDocument={body:{},activeElement:source,hasFocus:()=>true};
+    if(syntheticGlobal)context.globalThis={document:source?.ownerDocument};
+    return callback(event,...args);
+  }) as T;
+}
+
 const source = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('PixelCanvas.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 function handler(name: string, context: Record<string, unknown>): (...args: any[]) => any {
@@ -17,7 +31,7 @@ function handler(name: string, context: Record<string, unknown>): (...args: any[
   const visit = (node: ts.Node) => { if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === name && node.initializer) expression = node.initializer.getText(parsed); ts.forEachChild(node, visit); };
   visit(parsed); if (!expression) throw new Error('Missing production handler ' + name);
   const code = ts.transpileModule(`const callback = (${expression});`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-  return runInNewContext(`(() => { ${code}; return callback; })()`, context);
+  return canvasKeyboardFixtureContext(runInNewContext(`(() => { ${code}; return callback; })()`, context), context, name === 'onCanvasKeyDown');
 }
 function event(key: string, overrides: Record<string, unknown> = {}) {
   const canvas = {}; const nativeEvent = { key, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, isComposing: false, defaultPrevented: false, ...overrides };

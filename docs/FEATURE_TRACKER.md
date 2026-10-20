@@ -3270,3 +3270,13 @@ Static and integer-millisecond grouped samples, including time zero, are support
 This bounded grouped-transform correction completes the admitted geometry issue. Broader illustration parity and additional transform modes remain outside this increment; subsequent priorities return to practical sprite/map and keyboard/workspace workflows.
 
 See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#grouped-canvas-transforms-use-composed-parent-frames).
+
+## Pixel canvas keyboard focus ownership
+
+Pixel/map canvas keyboard delivery now requires the currently registered canvas, that canvas's editor document, the active element and a focused owner document before Page Up/Down, selection nudges or Escape can consume the key or dispatch work. Replaced or unregistered canvases, another control/body focus, background windows and foreign owner documents leave the input with its current owner.
+
+570 fresh parent and 570 fresh final cases cover 114 new and 456 existing cases, 48 changed observations and 522 controls, with zero skips.
+
+UX-01 remains Working and UX-08 Partial. The result qualifies the bounded source keyboard-ownership correction; native/assistive acceptance remains deferred.
+
+See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#pixel-canvas-keyboard-focus-ownership).

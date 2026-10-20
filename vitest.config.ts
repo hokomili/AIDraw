@@ -42,6 +42,7 @@ export default defineConfig({
       AIDRAW_CROP_IDLE_WORLD_SUBJECT: process.env.AIDRAW_CROP_IDLE_WORLD_SUBJECT ?? 'final',
       AIDRAW_MULTI_DRAG_SELECTION_SUBJECT: process.env.AIDRAW_MULTI_DRAG_SELECTION_SUBJECT ?? 'final',
       AIDRAW_GROUP_TRANSFORM_SUBJECT: process.env.AIDRAW_GROUP_TRANSFORM_SUBJECT ?? 'final',
+      AIDRAW_PIXEL_CANVAS_KEYBOARD_SUBJECT: process.env.AIDRAW_PIXEL_CANVAS_KEYBOARD_SUBJECT ?? 'final',
     },
     ...(receiptTemporary ? {
       cache: false as const,
