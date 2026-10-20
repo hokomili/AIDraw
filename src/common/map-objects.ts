@@ -59,7 +59,9 @@ export function moveMapObjectSelection<T extends MapObject>(source: readonly T[]
 export function moveMapObjectPoint(source: CollisionShape, pointIndex: number, delta: MapPoint): CollisionShape {
   if (source.type !== 'polygon' && source.type !== 'polyline') throw new Error('Only polygon and polyline map objects have editable points.');
   if (!source.points?.[pointIndex]) throw new Error(`Map object point ${pointIndex} does not exist.`);
-  const object = structuredClone(source); const point = object.points![pointIndex];
+  const object = structuredClone(source);
+  if (delta.x === 0 && delta.y === 0) return object;
+  const point = object.points![pointIndex];
   object.points![pointIndex] = { x: Math.round(point.x + delta.x), y: Math.round(point.y + delta.y) };
   return object;
 }

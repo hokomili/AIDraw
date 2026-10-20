@@ -1894,3 +1894,27 @@ Diagnostic: 96ef8972e49b7d7878241869d3b2f43d20f332d958bd3362d429c758adab07ea. In
 Production React element output with controlled hooks and synthetic callback delivery establishes source behavior only. The unchanged original core/canonical callback cases retain their exact scope. No mounted/native/CU/full-App, service/persistence/package/vendor or release acceptance. UX-08 remains Partial and MAP-09 Working; the 63 integration cases deferred at682 remain deferred. P1 and twelve-hour oversight are unchanged.
 
 Routine results and recovered preparation details remain in the local journal/outcome for scheduled twelve-hour review under the manager communication-cadence correction. No ordinary start/completion message is sent.
+
+## Stationary map-object gesture completion
+
+Checkpoint686 starts from completed685 at 1799086666815798d2e66329819539905c7d36fb. The separate one-case diagnostic bound the exact completion, preview and read-context functions to a controlled gesture and a real canonical map fixture. A stationary polygon point changed from(0.5,-2.25) to(1,-2), incremented document revision and submitted a replacement despite zero displacement. The unrelated layer and owned-lock release remained intact. This is completion-path evidence, not native pointer admission.
+
+The completion path now validates and previews its captured object as before, then returns before building or submitting a replacement when final and initial local coordinates are equal. Existing revision, document/map, ancestry and lock checks remain in place, and the finally block releases the returned owned lock. moveMapObjectPoint preserves the cloned original on an exact zero delta after validating shape kind and point index, so fractional point previews also remain exact. Real point motion retains integer snapping. Resize minimum handling and canonical schemas are unchanged.
+
+109 fresh parent and 109 fresh final passes:53 new cases, 56 unchanged originals,25 changed observations and 84 controls, with no focused skips.
+
+The53 new cases cover20 stationary and20 displaced gestures across rectangle/ellipse/polygon/polyline/tile mode pairs and orthogonal/isometric map documents; four zero-size rectangle/ellipse stationary resizes; three delayed/denied/retired lock cases; unsupported tile-point refusal; four invalid point-index refusals; and an explicit identical-array canonical replacement. Stationary cases preserve canonical geometry/revision without an edit; genuine moves/resizes/point edits retain exact expected geometry and in-memory Undo/Redo. The explicit canonical operation still increments revision and retains its inverse: this correction belongs to renderer gesture intent. Unrelated layers, group metadata, object identity/properties and source records remain unchanged.
+
+All three original files remain whole-file byte exact:56 matcher ASTs and25 complete-case/builder ASTs, with zero context, assertion or complete-case adaptations. The existing common geometry, core replacement/inverse/admission and interactive/headless source-parity tests retain their own limits. The service/capacity fixture is outside this declared corpus because its integration setup needs writes denied by the current source-check guard; the earlier63-case deferral is not reclassified as passing.
+
+Prospective source admission adds two already tracked selected tests outside the inherited769-input census: tests/common/map-objects.test.ts (4731 bytes,SHA256a53d314de52bd65bcfcccb04a028e811c1ece13392a73d5ec23d09d640bef7ff) and tests/core/map-objects.test.ts (10273 bytes,SHA256f53fba20f7e601163bda8e90eddaba0a116d62a27efde2fc3d015ce34d5f5f4d). Their pins were declared before input preparation. The baseline is771 inputs and the new regression makes772. Historical769-input receipts remain unchanged.
+
+Root defaults pass53 with all31 comparison selectors absent in the actual Node entry PID and pool threads. Types and targeted lint pass; the four final children disable compilation caches and report zero observed filesystem writes. The diagnostic is separate from regression totals.
+
+Current own accounting: 0 failed Native outers, 0 failed children, 0 V8 failures, 0 tool-output truncations, 0 correction-preservation copies and 0 preservation catalogues. One ordinary source-search no-match (rg exit1 with empty output) is retained as a normal search result, not a preparation or product failure. The initial shape-type-minimum hypothesis was rejected because the strict canonical schema and existing conversion helper both deliberately admit two-point polygons/polylines; no constraint was tightened.
+
+Diagnostic: f880764b14e7aba267f003cc0cb656c0aecfec01448a5b4e50bf868a607bc6df. Input proposal: 0beea218301c643157730f17fef3a48676f46857170b376c3e51d28a5b57b509. Parent result: 02bd115b59d8e19cc8c6955c966d19ba5d8561ca0e8bb52792ad2cdb9808fbf4. Final source result: bbf6a31e0530b41dec8358bf4fe0e26b35397465b08d43b875b5f6746d4c342d.
+
+Actual extracted completion/preview/read-context functions, controlled gesture/native bridge and real in-memory canonical transactions establish source behavior only. Pointer admission, DOM/native delivery, service/persistence/package/vendor and release acceptance remain unestablished. UX-08 remains Partial and MAP-09 Working; the prior63 integration cases stay deferred. P1 and twelve-hour oversight are unchanged.
+
+Routine results remain in the local journal/outcome for scheduled twelve-hour review. No ordinary manager start/completion message is sent.

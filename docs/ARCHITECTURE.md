@@ -3168,3 +3168,7 @@ The focused Select-canvas key route prepares a layer-local object removal before
 ## Shared shape editor event cancellation
 
 The existing MapObjectTypeSelect and CollisionPointEditor JSX callbacks reject already canceled native change/click deliveries before reading a value or invoking an editing/navigation/reset intent. The shared point coordinate keyboard wrapper and its existing cancellation/availability/source guards are unchanged. Normal callbacks continue through the same geometry helpers and canonical parent callbacks; no operation/schema changes. [Qualification](AUTONOMOUS_DEVELOPMENT_2026-10.md#shared-shape-editor-event-cancellation).
+
+## Stationary map-object gesture completion
+
+Map-object completion validates and previews its captured target, then omits replacement submission when final local coordinates equal the start. Owned lock release and earlier source/revision/ancestry checks remain. The point-move helper validates the shape/index before preserving a cloned exact zero-delta source. Displaced gestures keep the existing geometry helpers and canonical replacement/expected-revision route; explicit canonical transactions retain their revision/inverse semantics. [Qualification](AUTONOMOUS_DEVELOPMENT_2026-10.md#stationary-map-object-gesture-completion).

@@ -2987,7 +2987,9 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           try { requireWritableTileObject(liveMap, gesture.layerId, gesture.objectId); }
           catch (error) { notify(`${error instanceof Error ? error.message : 'This tile object is not writable.'} Nothing was moved or resized.`, 'warning'); return; }
         }
-        const layer = sourceMap.layers[gesture.layerId]; if (layer?.type !== 'object') return; const object = previewMapObject(gesture); const objects = (layer.objects ?? []).map((entry) => entry.id === object.id ? object : entry);
+        const layer = sourceMap.layers[gesture.layerId]; if (layer?.type !== 'object') return; const object = previewMapObject(gesture);
+        if (gesture.current.x === gesture.start.x && gesture.current.y === gesture.start.y) return;
+        const objects = (layer.objects ?? []).map((entry) => entry.id === object.id ? object : entry);
         await applyGuarded(gesture.mode === 'point' ? 'Move map object point' : gesture.mode === 'move' ? 'Move map object' : 'Resize map object', [mapObjectReplacementOperation(sourceMap, gesture.layerId, objects)], gestureContext.documentRevision);
       }
       finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
