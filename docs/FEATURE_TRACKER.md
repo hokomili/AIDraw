@@ -3226,3 +3226,13 @@ Reveal on canvas now centers an illustration object's existing local bounds thro
 An additional 59-case run uses the actual root configuration with all twenty subject selectors absent at primary process entry, verified by a Node preload probe. It adds no unique focused cases. Fresh types/lint and working/staged/committed proofs bind 742 selected sources; all four final children disable compile cache and write zero observed bytes.
 
 Source-level checks use controlled hosts. Ancestor-group reveal composition, group aggregate bounds, exact text/path geometry, mounted/native/full-App input, actual service/persistence, exact-package and installed-client acceptance, release readiness and promotion remain separate. No Computer Use, native GUI, tester, package, Windows run, cleanup, push or release action was performed. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-reveal-respects-own-rotation-and-skew).
+
+## Illustration reveal follows ancestor object frames
+
+Reveal on canvas now centers the current rendered object's existing local bounds through its complete structurally admitted ancestor/object frame. Translated, rotated, scaled, skewed, mirrored, nested and finite singular ancestor transforms use the same drawn coordinates as the renderer.
+
+301 fresh parent and 301 fresh final cases cover 60 new and 241 existing cases, 50 changed observations and 251 controls, with zero skips. 3 original fixtures remain whole-file byte exact; 1 fixture receives only the existing world-frame import/context binding. All 193 original matcher ASTs, 57 complete case ASTs and 7 it.each builder ASTs remain unchanged. The new fixture has 46 matcher ASTs, 14 complete case ASTs and 0 builders.
+
+An additional 60-case run uses the actual root configuration with all 21 subject selectors absent at primary process entry, verified by a Node preload probe. It adds no unique focused cases. Fresh types/lint and working/staged/committed proofs bind 743 selected sources; all four final children disable compile cache and write zero observed bytes.
+
+Source-level checks use controlled hosts. Group aggregate bounds, exact text/path geometry, additional timeline resampling, mounted/native/full-App input, actual service/persistence, exact-package and installed-client acceptance, release readiness and promotion remain separate. No Computer Use, native GUI, tester, package, Windows run, cleanup, push or release action was performed. See [focused evidence](AUTONOMOUS_DEVELOPMENT_2026-10.md#illustration-reveal-follows-ancestor-object-frames).

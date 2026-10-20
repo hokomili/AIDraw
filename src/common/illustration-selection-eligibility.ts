@@ -1,8 +1,8 @@
 import type { IllustrationDocument, IllustrationLayer, IllustrationObject } from '@aidraw/core';
 
 /** Query-local eligibility for one immutable illustration snapshot. Geometry stays with the caller. */
-export function createIllustrationSelectionEligibility(document: IllustrationDocument): (object: IllustrationObject) => boolean {
-  const objects = document.objects, layers = document.layers;
+export function createIllustrationSelectionEligibility(document: IllustrationDocument, options: { includeHiddenAndLocked?: boolean } = {}): (object: IllustrationObject) => boolean {
+  const objects = document.objects, layers = document.layers, includeHiddenAndLocked = options.includeHiddenAndLocked === true;
   const objectAt = (id: string) => Object.hasOwn(objects, id) ? objects[id] : undefined;
   const layerAt = (id: string) => Object.hasOwn(layers, id) ? layers[id] : undefined;
   const parentByChild = new Map<string, string>(), ambiguous = new Set<string>();
@@ -26,7 +26,7 @@ export function createIllustrationSelectionEligibility(document: IllustrationDoc
       if (seen.has(cursor)) break;
       seen.add(cursor); path.push(cursor);
       const layer: IllustrationLayer | undefined = layerAt(cursor);
-      if (!layer || layer.id !== cursor || !layer.visible || layer.locked) break;
+      if (!layer || layer.id !== cursor || (!includeHiddenAndLocked && (!layer.visible || layer.locked))) break;
       if (!layer.parentId) { result = rootLayers.has(layer.id); break; }
       const parent = layerAt(layer.parentId);
       if (parent?.type !== 'group' || parent.id !== layer.parentId || !layerChildren.get(parent.id)?.has(layer.id)) break;
@@ -43,7 +43,7 @@ export function createIllustrationSelectionEligibility(document: IllustrationDoc
       if (seen.has(cursor)) break;
       seen.add(cursor); path.push(cursor);
       const current = objectAt(cursor);
-      if (!current || current.id !== cursor || !current.visible || current.locked || ambiguous.has(cursor)) break;
+      if (!current || current.id !== cursor || (!includeHiddenAndLocked && (!current.visible || current.locked)) || ambiguous.has(cursor)) break;
       const parentId = parentByChild.get(cursor);
       if (parentId !== undefined) {
         const parent = objectAt(parentId);

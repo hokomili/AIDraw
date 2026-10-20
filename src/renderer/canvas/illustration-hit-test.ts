@@ -70,9 +70,9 @@ export interface IllustrationObjectWorldFrame {
 }
 
 /** Query-local canonical membership, optionally sampled at one captured timeline time. */
-export function createIllustrationObjectWorldFrames(document: IllustrationDocument, timeMs?: number, options: { allowSingularBounds?: boolean } = {}): (object: IllustrationObject) => IllustrationObjectWorldFrame | undefined {
+export function createIllustrationObjectWorldFrames(document: IllustrationDocument, timeMs?: number, options: { allowSingularBounds?: boolean; purpose?: 'selection' | 'reveal' } = {}): (object: IllustrationObject) => IllustrationObjectWorldFrame | undefined {
   if (timeMs !== undefined && !Number.isFinite(timeMs)) return () => undefined;
-  const eligible = createIllustrationSelectionEligibility(document), parents = new Map<string, IllustrationObject>();
+  const reveal = options.purpose === 'reveal', eligible = createIllustrationSelectionEligibility(document, { includeHiddenAndLocked: reveal }), parents = new Map<string, IllustrationObject>();
   for (const object of Object.values(document.objects)) if (object.type === 'group') for (const childId of object.childIds) parents.set(childId, object);
   const frames = new Map<string, IllustrationObjectWorldFrame | undefined>(), poses = new Map<string, IllustrationObject>();
   const pose = (object: IllustrationObject) => {
@@ -106,7 +106,7 @@ export function createIllustrationObjectWorldFrames(document: IllustrationDocume
       const displayed = pose(source), local = objectMatrix(displayed);
       const affine: IllustrationAffineMatrix = { a: local.a!, b: local.b!, c: local.c!, d: local.d!, e: local.e!, f: local.f! };
       const parentMatrix = matrix, world = multiply(parentMatrix, affine);
-      if (invalid || !displayed.visible || !admittedMatrix(world)) { frames.set(source.id, undefined); invalid = true; continue; }
+      if (invalid || (!displayed.visible && !reveal) || !admittedMatrix(world)) { frames.set(source.id, undefined); invalid = true; continue; }
       matrix = world;
       const frame: IllustrationObjectWorldFrame = { matrix: world, parentMatrix, toLocal: (point) => {
         if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || world.a * world.d - world.b * world.c === 0) return undefined;

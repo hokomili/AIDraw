@@ -500,7 +500,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     if (!object) return;
     handledRevealRef.current = revealRequest.id;
     const bounds = approximateLocalObjectBounds(object);
-    const matrix = objectMatrix(object), localX = bounds.x + bounds.width / 2, localY = bounds.y + bounds.height / 2;
+    const matrix = createIllustrationObjectWorldFrames(document, undefined, { allowSingularBounds: true, purpose: 'reveal' })(object)?.matrix ?? objectMatrix(object), localX = bounds.x + bounds.width / 2, localY = bounds.y + bounds.height / 2;
     const centerX = matrix.a! * localX + matrix.c! * localY + matrix.e!;
     const centerY = matrix.b! * localX + matrix.d! * localY + matrix.f!;
     setPan({

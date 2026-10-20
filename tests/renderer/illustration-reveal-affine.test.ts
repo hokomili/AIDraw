@@ -5,7 +5,7 @@ import { createCanvas, DOMPoint } from '@napi-rs/canvas';
 import { describe, expect, it, vi } from 'vitest';
 import { createIllustrationDocument, HUMAN_ACTOR, IDENTITY_TRANSFORM, type IllustrationObject, type PathObject, type ShapeObject, type StrokeStyle, type Transform, type VectorLayer } from '@aidraw/core';
 import { approximateLocalObjectBounds } from '../../src/common/illustration-geometry';
-import { objectMatrix } from '../../src/renderer/canvas/illustration-hit-test';
+import { createIllustrationObjectWorldFrames, objectMatrix } from '../../src/renderer/canvas/illustration-hit-test';
 
 const subject=process.env.AIDRAW_REVEAL_AFFINE_SUBJECT;
 if(subject!=='parent'&&subject!=='final')throw new Error('An admitted reveal affine subject is required.');
@@ -24,7 +24,7 @@ function scene(transform:Partial<Transform>={},path=false){
  document.objects={[object.id]:object};layer.objectIds=[object.id];return{document,layer,object};
 }
 function editing(transform:Partial<Transform>={},scale=1,path=false){
- const s=scene(transform,path),handledRevealRef={current:undefined as string|undefined},pan=vi.fn<(value:{x:number;y:number})=>void>(),context:Record<string,any>={document:s.document,revealRequest:{id:'reveal-1',documentId:s.document.id,objectId:s.object.id},handledRevealRef,view:{scale},setPan:pan,approximateLocalObjectBounds,objectMatrix},run=()=>expression(revealSource,context)();
+ const s=scene(transform,path),handledRevealRef={current:undefined as string|undefined},pan=vi.fn<(value:{x:number;y:number})=>void>(),context:Record<string,any>={document:s.document,revealRequest:{id:'reveal-1',documentId:s.document.id,objectId:s.object.id},handledRevealRef,view:{scale},setPan:pan,approximateLocalObjectBounds,objectMatrix,createIllustrationObjectWorldFrames},run=()=>expression(revealSource,context)();
  return{s,context,handledRevealRef,pan,run,scale};
 }
 type Editing=ReturnType<typeof editing>;
