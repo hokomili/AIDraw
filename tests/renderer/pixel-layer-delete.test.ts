@@ -1,5 +1,20 @@
+import { mapObjectReplacementOperation } from '../../src/common/map-object-replacement';
+
+import { mapObjectSelectionLayer, resolveMapObjectSelection } from '../../src/common/map-object-selection';
+// Unscoped legacy fixtures keep their original selections and assertions.
+function runInNewContext(code: string, context: Record<string, any> = {}, options?: any): any {
+  const defaults: Record<string, any> = {
+    selectedMapObjectOwner: undefined,
+    setSelectedMapObject: (owner: { objectId: string }) => { (context.setSelected ?? context.setSelectedEntity)?.(owner.objectId); },
+    mapObjectSelectionLayer, resolveMapObjectSelection, mapObjectReplacementOperation,
+  };
+  for (const [key, value] of Object.entries(defaults)) if (!(key in context)) context[key] = value;
+  if (!('selectedMapObject' in context)) Object.defineProperty(context, 'selectedMapObject', { configurable: true,
+    get: () => context.tilemap ? resolveMapObjectSelection(context.document?.id ?? '', context.tilemap, context.selectedEntityId, context.selectedMapObjectOwner) : undefined });
+  return runMapSelectionOriginalContext(code, context, options);
+}
 import { readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
+import { runInNewContext as runMapSelectionOriginalContext } from 'node:vm';
 import ts from 'typescript';
 import { CanvasTransactionSchema, HUMAN_ACTOR, applyTransaction, createId, nowIso, createPixelDocument, materializePixelCelDependents, migrateDocument, readPixel, resolvePixelCel, writePixels, type CanvasOperation, type PixelLayer, type PixelSprite } from '@aidraw/core';
 import { mapObjectLayerWriteError } from '../../src/renderer/map-object-editing';
@@ -10,6 +25,8 @@ const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.ur
 const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const panel = parsed.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'PixelLayers')!;
 function callback(name: string, context: Record<string, unknown>): (...args: any[]) => Promise<unknown> {
+  const selectionStore = context.useEditorStore as { getState: ReturnType<typeof vi.fn> } | undefined;
+  if (selectionStore && vi.isMockFunction(selectionStore.getState) && !selectionStore.getState.getMockImplementation()) selectionStore.getState.mockReturnValue({ selectedMapObjectOwner: undefined });
   let expression = ''; const visit = (node: ts.Node) => { if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === name) expression = node.initializer!.getText(parsed); ts.forEachChild(node, visit); }; visit(panel);
   return runInNewContext(`(() => { ${ts.transpileModule(`const action = ${expression};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return action; })()`, context);
 }
@@ -18,7 +35,15 @@ function fixture() {
   const survivor = { ...layer, id: 'survivor', name: 'Survivor' }; asset.layers.survivor = survivor; asset.layerIds.push(survivor.id);
   let settle!: (value: boolean) => void; const promise = new Promise<boolean>((resolve) => { settle = resolve; });
   const updateAsset = vi.fn(() => promise); const setSelected = vi.fn(); const deleteAssetSelection = vi.fn<(next: unknown, label: string, removed: Set<string>, fallback?: string, operations?: CanvasOperation[]) => Promise<boolean>>((next, label, removed, fallback) => promise.then((committed) => { if (committed && removed.has(context.selected as string)) setSelected(fallback); return committed; }));
-  const context: Record<string, unknown> = { document, asset, layers: Object.values(asset.layers), selected: layer.id, updateAsset, setSelected, notify: vi.fn(), structuredClone, nowIso, materializePixelCelDependents, compactNativePixelLayerDeletion, deleteAssetSelection };
+  const context: Record<string, unknown> = { document, asset, layers: Object.values(asset.layers), selected: layer.id, updateAsset, setSelected, notify: vi.fn(), structuredClone, nowIso, materializePixelCelDependents, compactNativePixelLayerDeletion, deleteAssetSelection: (next: any, label: string, removed: Set<string>, fallback?: string, operations?: CanvasOperation[]): Promise<boolean> => {
+    let after = next;
+    if (operations?.some(operation => operation.kind === 'pixel.tilemap.objects.replace')) {
+      const current = context.document as Parameters<typeof applyTransaction>[0];
+      const result = applyTransaction(current, { id: createId('tx'), clientOperationId: createId('op'), documentId: current.id, actor: HUMAN_ACTOR, createdAt: nowIso(), label, operations, expectedDocumentRevision: current.revision });
+      if (result.document.kind === 'pixel') after = result.document.pixelAssets[next.id];
+    }
+    return deleteAssetSelection(after, label, removed, fallback, operations);
+  } };
   return { document, asset, layer, context, updateAsset, setSelected, deleteAssetSelection, settle, remove: callback('removeLayer', context) };
 }
 

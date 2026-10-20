@@ -3288,3 +3288,7 @@ The focused map canvas now moves one unambiguous selected map object with Arrow 
 This extends the practical MAP-09/UX-08 keyboard workflow through existing revision-checked move/Undo semantics. Current source, unique reachable writable selection, pending exclusion and Escape-before-lock cancellation remain guarded; previously admitted work can settle without replay. The old pixel/tile shortcut entry and remapping registry remain intact. No feature status is promoted: UX-08 remains Partial and MAP-09 Working, with packaged/native/assistive acceptance still open.
 
 713 fresh parent and 713 fresh final cases cover 143 new and 570 existing cases, 112 changed observations and 601 controls, with zero skips. Fresh types/lint, a 143-case root-default check with all 26 selectors absent, and 750-source proofs pass at this source boundary. [Exact qualification and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#map-object-canvas-keyboard-movement).
+
+## Map object selection layer identity
+
+Map-object selection retains its exact document/map/layer when another layer reuses the ID. Sidebar/canvas selection, inspector edits, nudging and completion/focus ownership follow that scope. Qualification covers2,460 selected read-only cases: parent fresh2,460; final retained2,424 plus36 fresh cases from two repaired files. There are73 changed observations and2,387 controls;63 integration cases remain deferred. UX-08 stays Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#map-object-selection-layer-identity).

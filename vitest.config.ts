@@ -44,6 +44,7 @@ export default defineConfig({
       AIDRAW_GROUP_TRANSFORM_SUBJECT: process.env.AIDRAW_GROUP_TRANSFORM_SUBJECT ?? 'final',
       AIDRAW_PIXEL_CANVAS_KEYBOARD_SUBJECT: process.env.AIDRAW_PIXEL_CANVAS_KEYBOARD_SUBJECT ?? 'final',
       AIDRAW_MAP_OBJECT_CANVAS_NUDGE_SUBJECT: process.env.AIDRAW_MAP_OBJECT_CANVAS_NUDGE_SUBJECT ?? 'final',
+      AIDRAW_MAP_OBJECT_SELECTION_SUBJECT: process.env.AIDRAW_MAP_OBJECT_SELECTION_SUBJECT ?? 'final',
     },
     ...(receiptTemporary ? {
       cache: false as const,

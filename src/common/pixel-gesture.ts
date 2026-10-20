@@ -1,3 +1,5 @@
+import type { MapObjectSelection } from './map-object-selection';
+
 export interface PendingPixelLockResult {
   acquired: boolean;
   lockId?: string;
@@ -10,13 +12,14 @@ export interface PixelGestureContext {
   assetId: string;
   frameId?: string;
   entityId?: string;
+  mapObjectSelection?: MapObjectSelection;
   tool: string;
 }
 
 export function pixelGestureContextMatches(captured: PixelGestureContext, current: PixelGestureContext | undefined): boolean {
   return Boolean(current && captured.documentId === current.documentId && captured.documentRevision === current.documentRevision
     && captured.activeAssetId === current.activeAssetId && captured.assetId === current.assetId && captured.frameId === current.frameId
-    && captured.entityId === current.entityId && captured.tool === current.tool);
+    && captured.entityId === current.entityId && captured.mapObjectSelection === current.mapObjectSelection && captured.tool === current.tool);
 }
 
 /** Release a resolved lock even when a newer intent has retired the waiting edit. */

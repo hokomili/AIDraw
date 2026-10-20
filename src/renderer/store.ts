@@ -1,3 +1,4 @@
+import { sameMapObjectSelection, type MapObjectSelection } from '../common/map-object-selection';
 import { create } from 'zustand';
 import type { Actor, CanvasOperation, Id } from '@aidraw/core';
 import { CanvasOperationSchema, HUMAN_ACTOR, createId, generatedTransactionLabel, normalizeIllustrationObjectForReplacement, nowIso } from '@aidraw/core';
@@ -36,6 +37,7 @@ interface EditorState {
   shortcutPreferences: ShortcutPreferences;
   rightPanel: WorkspaceLayoutPreferences['inspectorPanel'];
   selectedEntityId?: Id;
+  selectedMapObjectOwner?: MapObjectSelection;
   selectedEntityIds: Id[];
   canvasViewport?: { x: number; y: number; width: number; height: number };
   canvasAnimation?: { activeAssetId?: Id; activeFrameId?: Id; activeTagId?: Id; illustrationTimeMs?: number; playing: boolean; onionSkin: boolean; direction: 'forward' | 'reverse' | 'ping-pong' };
@@ -61,6 +63,7 @@ interface EditorState {
   setShortcutPreferences(preferences: ShortcutPreferences): void;
   setRightPanel(panel: EditorState['rightPanel']): void;
   setSelectedEntity(id?: Id): void;
+  setSelectedMapObject(owner: MapObjectSelection): void;
   setSelectedEntities(ids: Id[]): void;
   toggleSelectedEntity(id: Id): void;
   setCanvasViewport(viewport?: EditorState['canvasViewport']): void;
@@ -81,7 +84,7 @@ let initialization: Promise<void> | undefined;
 let subscriptionGeneration = 0;
 
 type WorkspaceReconcileState = Pick<EditorState,
-  'snapshot' | 'selectedTool' | 'brushSize' | 'zoom' | 'selectedEntityId' | 'selectedEntityIds' |
+  'snapshot' | 'selectedTool' | 'brushSize' | 'zoom' | 'selectedEntityId' | 'selectedEntityIds' | 'selectedMapObjectOwner' |
   'canvasViewport' | 'canvasAnimation' | 'revealRequest'
 >;
 
@@ -89,13 +92,20 @@ export function reconcileWorkspaceSnapshot(state: WorkspaceReconcileState, snaps
   if (!Number.isSafeInteger(snapshot.workspaceRevision) || snapshot.workspaceRevision < 0) return {};
   if (snapshot.activeDocumentId !== snapshot.activeDocument?.id) return {};
   if (state.snapshot && snapshot.workspaceRevision < state.snapshot.workspaceRevision) return {};
-  if (state.snapshot?.activeDocumentId === snapshot.activeDocumentId) return { snapshot };
+  if (state.snapshot?.activeDocumentId === snapshot.activeDocumentId) {
+    const owner = state.selectedMapObjectOwner, document = snapshot.activeDocument;
+    if (owner && (document?.kind !== 'pixel' || document.id !== owner.documentId || document.activeAssetId !== owner.mapId || document.pixelAssets[owner.mapId]?.type !== 'tilemap')) {
+      return { snapshot, selectedMapObjectOwner: undefined, selectedEntityId: undefined, selectedEntityIds: [] };
+    }
+    return { snapshot };
+  }
   return {
     snapshot,
     selectedTool: snapshot.activeDocument?.kind === 'pixel' ? 'pencil' : 'select',
     brushSize: snapshot.activeDocument?.kind === 'pixel' ? 1 : state.brushSize,
     zoom: 1,
     selectedEntityId: undefined,
+    selectedMapObjectOwner: undefined,
     selectedEntityIds: [],
     canvasViewport: undefined,
     canvasAnimation: undefined,
@@ -240,9 +250,16 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       .catch(() => { if (get().shortcutPreferences === shortcutPreferences) get().notify('Keyboard shortcuts changed in this editor, but AIDraw could not save them. The previous saved mapping remains.', 'warning'); });
   },
   setRightPanel: (inspectorPanel) => get().setWorkspaceLayoutPreferences({ ...get().workspaceLayoutPreferences, inspectorPanel }),
-  setSelectedEntity: (selectedEntityId) => set({ selectedEntityId, selectedEntityIds: selectedEntityId ? [selectedEntityId] : [] }),
-  setSelectedEntities: (selectedEntityIds) => set({ selectedEntityIds, selectedEntityId: selectedEntityIds.at(-1) }),
-  toggleSelectedEntity: (id) => set((state) => { const selectedEntityIds = state.selectedEntityIds.includes(id) ? state.selectedEntityIds.filter((entry) => entry !== id) : [...state.selectedEntityIds, id]; return { selectedEntityIds, selectedEntityId: selectedEntityIds.at(-1) }; }),
+  setSelectedEntity: (selectedEntityId) => set({ selectedEntityId, selectedEntityIds: selectedEntityId ? [selectedEntityId] : [], selectedMapObjectOwner: undefined }),
+  setSelectedMapObject: (owner) => set((state) => {
+    const document = state.snapshot?.activeDocument;
+    const map = document?.kind === 'pixel' && Object.hasOwn(document.pixelAssets, owner.mapId) ? document.pixelAssets[owner.mapId] : undefined;
+    if (document?.kind !== 'pixel' || document.id !== owner.documentId || document.activeAssetId !== owner.mapId || map?.type !== 'tilemap' || !Object.hasOwn(map.layers, owner.layerId) || map.layers[owner.layerId].type !== 'object' || !owner.objectId) return {};
+    if (sameMapObjectSelection(state.selectedMapObjectOwner, owner) && state.selectedEntityId === owner.objectId && state.selectedEntityIds.length === 1 && state.selectedEntityIds[0] === owner.objectId) return {};
+    return { selectedMapObjectOwner: { ...owner }, selectedEntityId: owner.objectId, selectedEntityIds: [owner.objectId] };
+  }),
+  setSelectedEntities: (selectedEntityIds) => set({ selectedEntityIds, selectedEntityId: selectedEntityIds.at(-1), selectedMapObjectOwner: undefined }),
+  toggleSelectedEntity: (id) => set((state) => { const selectedEntityIds = state.selectedEntityIds.includes(id) ? state.selectedEntityIds.filter((entry) => entry !== id) : [...state.selectedEntityIds, id]; return { selectedEntityIds, selectedEntityId: selectedEntityIds.at(-1), selectedMapObjectOwner: undefined }; }),
   setCanvasViewport: (canvasViewport) => set({ canvasViewport }),
   setCanvasAnimation: (canvasAnimation) => set({ canvasAnimation }),
   revealEntity: (objectId) => set((state) => {
@@ -250,6 +267,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     if (!documentId) return state;
     return {
       selectedEntityId: objectId,
+      selectedMapObjectOwner: undefined,
       selectedEntityIds: [objectId],
       selectedTool: 'select',
       revealRequest: { id: createId('reveal'), documentId, objectId },

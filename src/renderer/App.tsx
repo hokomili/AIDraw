@@ -1,3 +1,4 @@
+import { mapObjectSelectionLayer, resolveMapObjectSelection, mapObjectSelectionRemovedByDeletion } from '../common/map-object-selection';
 import { planPaletteCycleEdit, type PaletteCycleEditSource } from "../common/palette-cycle-edit";
 import { createPaletteCycleDraft, reviewPaletteCycleDraft, type PaletteCycleDraft } from "./palette-cycle-draft";
 import { usePointerState } from "./canvas/use-pointer-state";
@@ -4392,6 +4393,8 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
     return () => { owner.mounted = false; };
   }, [document.id, asset?.id]);
   const selected = useEditorStore((state) => state.selectedEntityId);
+  const selectedMapObjectOwner = useEditorStore((state) => state.selectedMapObjectOwner);
+  const setSelectedMapObject = useEditorStore((state) => state.setSelectedMapObject);
   const setSelected = useEditorStore((state) => state.setSelectedEntity);
   const apply = useEditorStore((state) => state.apply);
   const notify = useEditorStore((state) => state.notify);
@@ -4452,8 +4455,8 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
   const spriteResizeButton = useRef<HTMLButtonElement | null>(null);
   const spriteResizeDraft = useRef({ version: 0 });
   const prepareSpriteResizeFocus = useSpriteResizeFocus(document, asset, spriteResizeButton, spriteResizeDraft);
-  const prepareMapObjectDeletionFocus = useMapObjectDeletionFocus(document, asset, selected, mapObjectButtons, layerButtons);
-  const prepareMapObjectCreationFocus = useMapObjectCreationFocus(document, asset, selected, mapObjectButtons, mapObjectCreationButton);
+  const prepareMapObjectDeletionFocus = useMapObjectDeletionFocus(document, asset, selected, mapObjectButtons, layerButtons, selectedMapObjectOwner);
+  const prepareMapObjectCreationFocus = useMapObjectCreationFocus(document, asset, selected, mapObjectButtons, mapObjectCreationButton, selectedMapObjectOwner);
   const [, setDraggedLayerId, currentDraggedLayerId] = useSourceDrag<string>(JSON.stringify([document.id, document.revision, asset?.id, asset?.revision]));
   const deletionLifetime = useRef({ mounted: true, pending: false });
   const [deletionPending, setDeletionPending] = useState(false);
@@ -4481,7 +4484,8 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
         : [];
   const layerTable = Object.fromEntries(layers.map((layer) => [layer.id, layer]));
   const flattenedLayers = asset?.type === "sprite" || asset?.type === "tilemap" ? flattenLayerTree(layerTable, asset.layerIds, collapsedLayerIds) : [];
-  const selectedLayer = layers.find((layer) => layer.id === selected) ?? (asset?.type === "tilemap" ? layers.find((layer) => layer.type === "object" && layer.objects?.some((object) => object.id === selected)) : undefined);
+  const selectedLayer = asset?.type === "tilemap" ? mapObjectSelectionLayer(document.id, asset, selected, selectedMapObjectOwner) : layers.find((layer) => layer.id === selected);
+  const mapObjectSelection = asset?.type === "tilemap" ? resolveMapObjectSelection(document.id, asset, selected, selectedMapObjectOwner) : undefined;
   const mapObjectSearch = useRef<MenuTypeaheadState>({ query: "", at: 0 });
   useLayoutEffect(() => {
     mapObjectSearch.current = { query: "", at: 0 };
@@ -4495,7 +4499,7 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
     const owner = mapGeometryOwner.current;
     if (!owner.mounted || owner.documentId !== document.id || owner.assetId !== asset.id) return false;
     const state = useEditorStore.getState(), active = state.snapshot?.activeDocument;
-    return state.selectedEntityId === selected && active?.kind === "pixel" && active.id === document.id && active.revision === document.revision && active.activeAssetId === asset.id && active.pixelAssets[asset.id]?.type === asset.type && active.pixelAssets[asset.id]?.revision === asset.revision;
+    return state.selectedMapObjectOwner === selectedMapObjectOwner && state.selectedEntityId === selected && active?.kind === "pixel" && active.id === document.id && active.revision === document.revision && active.activeAssetId === asset.id && active.pixelAssets[asset.id]?.type === asset.type && active.pixelAssets[asset.id]?.revision === asset.revision;
   };
   const ownsLayerGroupField = (source: HTMLSelectElement) => ownsLayerInspectorField(source, layerGroupFieldRef.current, layerGroupFieldLease);
   const layerOpacityFieldRef = useRef<{ source: HTMLInputElement; lease: object } | undefined>(undefined);
@@ -4568,11 +4572,12 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
     ], document.id, document.revision);
   const deleteAssetSelection = async (next: typeof asset, label: string, removedIds: ReadonlySet<string>, fallback?: string, operations?: CanvasOperation[], onCurrentCommit?: () => void) => {
     const lifetime = deletionLifetime.current;
-    if (!lifetime.mounted || lifetime.pending) return false;
+    if (!lifetime.mounted || lifetime.pending || useEditorStore.getState().selectedMapObjectOwner !== selectedMapObjectOwner) return false;
+    const commands: CanvasOperation[] = operations ?? [{ kind: "pixel.asset.replace", asset: next, expectedRevision: asset.revision }];
     lifetime.pending = true; setDeletionPending(true);
     try {
-      return await applyPixelDeletionSelection({ getState: useEditorStore.getState, subscribe: useEditorStore.subscribe, isCurrent: () => lifetime.mounted, onCurrentCommit }, document, label,
-        operations ?? [{ kind: "pixel.asset.replace", asset: next, expectedRevision: asset.revision }], removedIds, fallback);
+      return await applyPixelDeletionSelection({ getState: useEditorStore.getState, subscribe: useEditorStore.subscribe, isCurrent: () => lifetime.mounted, onCurrentCommit,
+        selectionWasRemoved: selectedMapObjectOwner && asset.type === "tilemap" ? mapObjectSelectionRemovedByDeletion(document.id, asset, selectedMapObjectOwner, commands) : undefined }, document, label, commands, removedIds, fallback);
     } finally {
       lifetime.pending = false;
       if (lifetime.mounted) setDeletionPending(false);
@@ -4610,9 +4615,10 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
       return apply(label, [{ kind: "pixel.layer.metadata.replace", assetId: asset.id, layerId: layer.id, changes: patch, expectedRevision: asset.revision }], document.id, document.revision);
     }
     const objectEdit = asset.type === "tilemap" && "objects" in patch;
+    if (objectEdit && useEditorStore.getState().selectedMapObjectOwner !== selectedMapObjectOwner) return;
     if (objectEdit) {
       const active = useEditorStore.getState().snapshot?.activeDocument;
-      if (active?.kind !== "pixel" || active.id !== document.id || active.pixelAssets[asset.id]?.revision !== asset.revision) {
+      if (active?.kind !== "pixel" || active.id !== document.id || active.activeAssetId !== asset.id || active.pixelAssets[asset.id]?.revision !== asset.revision) {
         notify("The map changed. Re-select the object layer before editing it.", "warning");
         return;
       }
@@ -4706,7 +4712,7 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
     if (index !== undefined) return moveLayer(selectedLayer, selectedLayer.parentId, index);
   };
   const selectedTileObject = asset.type === "tilemap" && selectedLayer?.type === "object"
-    ? selectedLayer.objects?.find((object): object is TileMapObject => object.id === selected && object.type === "tile")
+    ? mapObjectSelection?.object.type === "tile" ? mapObjectSelection.object : undefined
     : undefined;
   const addMapObject = async (button: HTMLButtonElement) => {
     const lifetime = objectCreationLifetime.current;
@@ -4717,7 +4723,7 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
     finally { completion?.dispose(); if (lifetime.mounted) setObjectCreationPending(false); }
   };
   const selectedMapShape = asset.type === "tilemap" && selectedLayer?.type === "object"
-    ? selectedLayer.objects?.find((object) => object.id === selected)
+    ? mapObjectSelection?.object
     : undefined;
   const tileObjectLayerError = asset.type === "tilemap" && selectedLayer?.type === "object"
     ? mapObjectLayerWriteError(asset, selectedLayer.id) : undefined;
@@ -4750,19 +4756,19 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
   };
   const selectMapObject = (objectId: string) => {
     if (!deletionLifetime.current.mounted || asset.type !== "tilemap" || selectedLayer?.type !== "object") return;
-    const live = useEditorStore.getState().snapshot?.activeDocument;
-    if (live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || live.activeAssetId !== asset.id) return;
+    const state = useEditorStore.getState(); const live = state.snapshot?.activeDocument;
+    if (state.selectedMapObjectOwner !== selectedMapObjectOwner || live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || live.activeAssetId !== asset.id) return;
     if (!selectedLayer.objects?.some((object) => object.id === objectId)) return;
     mapObjectSearch.current = { query: "", at: 0 };
-    setSelected(objectId);
+    setSelectedMapObject({ documentId: document.id, mapId: asset.id, layerId: selectedLayer.id, objectId });
   };
   const navigateMapObject = (event: React.KeyboardEvent<HTMLButtonElement>, objectId: string) => {
     if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.target !== event.currentTarget) return;
     if (!deletionLifetime.current.mounted || asset.type !== "tilemap" || selectedLayer?.type !== "object") return;
     const navigationKey = ["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key);
     if (navigationKey && event.shiftKey) return;
-    const live = useEditorStore.getState().snapshot?.activeDocument;
-    if (live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || live.activeAssetId !== asset.id || live.pixelAssets[asset.id]?.revision !== asset.revision) return;
+    const state = useEditorStore.getState(); const live = state.snapshot?.activeDocument;
+    if (state.selectedMapObjectOwner !== selectedMapObjectOwner || live?.kind !== "pixel" || live.id !== document.id || live.revision !== document.revision || live.activeAssetId !== asset.id || live.pixelAssets[asset.id]?.revision !== asset.revision) return;
     if (!event.currentTarget.isConnected || mapObjectButtons.current.get(objectId) !== event.currentTarget) return;
     const objects = selectedLayer.objects ?? []; const index = objects.findIndex((object) => object.id === objectId);
     if (index < 0) return;
@@ -4780,7 +4786,7 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
     const nextId = objects[nextIndex].id; const button = mapObjectButtons.current.get(nextId);
     if (!button?.isConnected) return;
     event.preventDefault(); event.stopPropagation();
-    setSelected(nextId); button.focus({ preventScroll: true }); button.scrollIntoView({ block: "nearest", inline: "nearest" });
+    setSelectedMapObject({ documentId: document.id, mapId: asset.id, layerId: selectedLayer.id, objectId: nextId }); button.focus({ preventScroll: true }); button.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
   if (asset.type === "tileset")
     return <TilesetPanel key={JSON.stringify([document.id, asset.id])} document={document} tileset={asset} />;

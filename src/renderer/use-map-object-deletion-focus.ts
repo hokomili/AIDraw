@@ -1,3 +1,4 @@
+import type { MapObjectSelection } from '../common/map-object-selection';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { PixelAsset, PixelDocument } from '@aidraw/core';
 import { useEditorStore } from './store';
@@ -11,6 +12,7 @@ interface FocusRequest {
   index: number;
   button: HTMLButtonElement;
   selection?: string;
+  selectionOwner?: MapObjectSelection;
   tool: ReturnType<typeof useEditorStore.getState>['selectedTool'];
   frame?: string;
   focused: boolean;
@@ -19,7 +21,7 @@ interface FocusRequest {
 export type MapObjectDeletionFocusCompletion = (() => void) & { dispose(): void };
 
 /** Recover only the focus lost by a confirmed deletion that still owns its UI choice. */
-export function useMapObjectDeletionFocus(document: PixelDocument, asset: PixelAsset | undefined, selected: string | undefined, objectButtons: RefObject<Map<string, HTMLButtonElement>>, layerButtons: RefObject<Map<string, HTMLButtonElement>>) {
+export function useMapObjectDeletionFocus(document: PixelDocument, asset: PixelAsset | undefined, selected: string | undefined, objectButtons: RefObject<Map<string, HTMLButtonElement>>, layerButtons: RefObject<Map<string, HTMLButtonElement>>, selectedOwner?: MapObjectSelection) {
   const scope = JSON.stringify([document.id, asset?.id, asset?.type]);
   const lifetime = useRef<FocusRequest['owner'] | undefined>(undefined);
   const request = useRef<FocusRequest | undefined>(undefined);
@@ -34,7 +36,7 @@ export function useMapObjectDeletionFocus(document: PixelDocument, asset: PixelA
     if (!pending) return;
     const state = useEditorStore.getState(); const live = state.snapshot?.activeDocument;
     const layer = asset?.type === 'tilemap' && Object.hasOwn(asset.layers, pending.layerId) ? asset.layers[pending.layerId] : undefined;
-    if (!pending.owner.active || pending.owner !== lifetime.current || !pending.focused || asset?.type !== 'tilemap' || layer?.type !== 'object' || selected !== pending.selection || state.selectedEntityId !== pending.selection
+    if (!pending.owner.active || pending.owner !== lifetime.current || !pending.focused || asset?.type !== 'tilemap' || layer?.type !== 'object' || selected !== pending.selection || state.selectedEntityId !== pending.selection || state.selectedMapObjectOwner !== pending.selectionOwner
       || state.selectedTool !== pending.tool || state.canvasAnimation?.activeFrameId !== pending.frame || live?.kind !== 'pixel' || live.id !== document.id || live.activeAssetId !== asset.id) { request.current = undefined; pending.disposeBlur(); return; }
     // A commit reply may precede the corresponding renderer snapshot. Keep the
     // request only while that exact observed source still has focus.
@@ -49,7 +51,7 @@ export function useMapObjectDeletionFocus(document: PixelDocument, asset: PixelA
     const target = nextId ? objectButtons.current.get(nextId) : layerButtons.current.get(layer.id);
     if (!target?.isConnected) return;
     target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [document, asset, selected, scope, objectButtons, layerButtons, version]);
+  }, [document, asset, selected, scope, objectButtons, layerButtons, selectedOwner, version]);
   return (layerId: string, objectId: string, button: HTMLButtonElement): MapObjectDeletionFocusCompletion | undefined => {
     const owner = lifetime.current;
     if (!owner?.active || owner.scope !== scope || asset?.type !== 'tilemap' || !button.isConnected || button.ownerDocument.activeElement !== button) return;
@@ -71,7 +73,7 @@ export function useMapObjectDeletionFocus(document: PixelDocument, asset: PixelA
       if (event.relatedTarget || !ownRemoval) pending.focused = false;
     };
     const disposeBlur = () => { if (!disposed) { disposed = true; pending.focused = false; button.removeEventListener('blur', onBlur); cleanups.current.delete(disposeBlur); } };
-    const pending: FocusRequest = { owner, documentRevision: document.revision, assetRevision: asset.revision, layerId, objectId, index, button, selection: state.selectedEntityId === objectId ? layerId : state.selectedEntityId, tool: state.selectedTool, frame: state.canvasAnimation?.activeFrameId, focused: true, disposeBlur };
+    const pending: FocusRequest = { owner, documentRevision: document.revision, assetRevision: asset.revision, layerId, objectId, index, button, selection: state.selectedEntityId === objectId ? layerId : state.selectedEntityId, selectionOwner: state.selectedEntityId === objectId ? undefined : state.selectedMapObjectOwner, tool: state.selectedTool, frame: state.canvasAnimation?.activeFrameId, focused: true, disposeBlur };
     button.addEventListener('blur', onBlur); cleanups.current.add(disposeBlur);
     return Object.assign(() => { if (owner.active && pending.focused) { request.current = pending; setVersion((value) => value + 1); } }, { dispose: () => { if (request.current !== pending) disposeBlur(); } });
   };

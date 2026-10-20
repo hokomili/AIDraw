@@ -1,3 +1,4 @@
+import { resolveMapObjectSelection } from '../../common/map-object-selection';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { usePointerState } from './use-pointer-state';
 import { useCanvasWheel } from './use-canvas-wheel';
@@ -674,13 +675,16 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     return mountedRef.current && current?.kind === 'pixel' && current.id === document.id;
   }, [document.id]);
   const selectedEntityId = useEditorStore((state) => state.selectedEntityId);
+  const selectedMapObjectOwner = useEditorStore((state) => state.selectedMapObjectOwner);
+  const setSelectedMapObject = useEditorStore((state) => state.setSelectedMapObject);
+  const selectedMapObject = useMemo(() => tilemap ? resolveMapObjectSelection(document.id, tilemap, selectedEntityId, selectedMapObjectOwner) : undefined, [document.id, tilemap, selectedEntityId, selectedMapObjectOwner]);
   const setSelectedEntity = useEditorStore((state) => state.setSelectedEntity);
   const setRightPanel = useEditorStore((state) => state.setRightPanel);
   const visibleMapLayers = useMemo(() => tilemap ? composedVisibleTilemapLayers(tilemap) : [], [tilemap]);
   const activeTileLayerEntry = useMemo(() => tilemap
-    ? resolveWritableMapTileLayer(tilemap, selectedEntityId, visibleMapLayers)
-    : undefined, [tilemap, selectedEntityId, visibleMapLayers]);
-  const activeObjectLayerEntry = useMemo(() => tilemap ? visibleMapLayers.find((entry) => entry.layer.id === selectedEntityId && entry.layer.type === 'object' && !mapObjectLayerWriteError(tilemap, entry.layer.id)) : undefined, [selectedEntityId, tilemap, visibleMapLayers]);
+    ? selectedMapObjectOwner ? undefined : resolveWritableMapTileLayer(tilemap, selectedEntityId, visibleMapLayers)
+    : undefined, [tilemap, selectedEntityId, selectedMapObjectOwner, visibleMapLayers]);
+  const activeObjectLayerEntry = useMemo(() => tilemap && !selectedMapObjectOwner ? visibleMapLayers.find((entry) => entry.layer.id === selectedEntityId && entry.layer.type === 'object' && !mapObjectLayerWriteError(tilemap, entry.layer.id)) : undefined, [selectedEntityId, selectedMapObjectOwner, tilemap, visibleMapLayers]);
   const playbackMap = useEditorStore((state) => state.playbacks);
   const playbacks = Object.values(playbackMap).filter((entry) => entry.documentId === document.id);
   const activeFrameId = sprite?.frameIds.includes(frameId ?? '') ? frameId : sprite?.frameIds[0];
@@ -1198,7 +1202,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           const viewport = { x: -view.offsetX - layerOffsetX, y: -view.offsetY - layerOffsetY, width: size.width, height: size.height };
           const unitScale = tilemap.orientation === 'orthogonal' ? view.scale / tilemap.tileWidth : view.scale / Math.max(tilemap.tileWidth, tilemap.tileHeight);
           for (const source of layer.objects ?? []) {
-            const object = mapObjectGesture?.layerId === layer.id && mapObjectGesture.objectId === source.id ? previewMapObject(mapObjectGesture) : source; const selected = selectedEntityId === object.id;
+            const object = mapObjectGesture?.layerId === layer.id && mapObjectGesture.objectId === source.id ? previewMapObject(mapObjectGesture) : source; const selected = selectedMapObject?.layerId === layer.id && selectedMapObject.object.id === object.id;
             if (object.type !== 'tile') {
               if (!mapObjectIntersectsRasterRegion(object, matrix, viewport, { selected, unitScale })) continue;
               context.save(); context.transform(matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f); drawMapObjectOverlay(context, object, { selected, unitScale }); context.restore();
@@ -1431,7 +1435,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       context.stroke();
     }
     context.restore();
-  }, [activeFrameId, activePaletteCycle, activePaletteOverride, activeTileLayerEntry, bulkPreview, ditherCoverage, ditherMatrixSize, ditherMixIndex, ditherPhaseX, ditherPhaseY, document, lassoPath, logical, mapLayerTranslations, mapObjectGesture, onionSettings, onionSkin, paletteCycling, paletteOffset, pixelIndex, playbacks, preview, selectedEntityId, selection, selectionOffset, size, sprite, stampPreview, symmetry, tileAnimationTimeMs, tilemap, tileStampPreview, tileset, tool, view, visibleMapLayers, wrapEditing]);
+  }, [activeFrameId, activePaletteCycle, activePaletteOverride, activeTileLayerEntry, bulkPreview, ditherCoverage, ditherMatrixSize, ditherMixIndex, ditherPhaseX, ditherPhaseY, document, lassoPath, logical, mapLayerTranslations, mapObjectGesture, onionSettings, onionSkin, paletteCycling, paletteOffset, pixelIndex, playbacks, preview, selectedEntityId, selectedMapObjectOwner, selectedMapObject, selection, selectionOffset, size, sprite, stampPreview, symmetry, tileAnimationTimeMs, tilemap, tileStampPreview, tileset, tool, view, visibleMapLayers, wrapEditing]);
 
   const toPixel = (event: ReactPointerEvent<HTMLCanvasElement>): PixelPoint => {
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -1485,7 +1489,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
   const beginSelectionAction = (): PixelSelectionAction => {
     void cancelGesture(); pauseFramePlayback(); frameActions.supersede();
     return {
-      context: { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: sprite?.id ?? tilemap?.id ?? '', frameId: sprite ? activeFrameId : undefined, entityId: selectedEntityId, tool },
+      context: { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: sprite?.id ?? tilemap?.id ?? '', frameId: sprite ? activeFrameId : undefined, entityId: selectedEntityId, mapObjectSelection: selectedMapObjectOwner, tool },
       selection, epoch: gestureEpochRef.current,
     };
   };
@@ -2181,11 +2185,11 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const active = current.pixelAssets[current.activeAssetId];
     const targetId = active?.type === 'tileset' ? active.spriteAssetId : active?.id;
     if (!targetId) return undefined;
-    return { documentId: current.id, documentRevision: current.revision, activeAssetId: current.activeAssetId, assetId: targetId, frameId: sprite ? activeFrameId : undefined, entityId: state.selectedEntityId, tool: state.selectedTool };
+    return { documentId: current.id, documentRevision: current.revision, activeAssetId: current.activeAssetId, assetId: targetId, frameId: sprite ? activeFrameId : undefined, entityId: state.selectedEntityId, mapObjectSelection: state.selectedMapObjectOwner, tool: state.selectedTool };
   };
 
   const placeTileObject = async (event: ReactPointerEvent<HTMLCanvasElement>): Promise<void> => {
-    if (!tilemap || event.button !== 0) return;
+    if (!tilemap || selectedMapObjectOwner || event.button !== 0) return;
     const action = beginSelectionAction();
     if (!selectionActionCurrent(action)) return;
     const snapshot = useEditorStore.getState().snapshot;
@@ -2234,7 +2238,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         const operations: CanvasOperation[] = [plan.operation];
         const committed = await applyGuarded('Place tile object', operations, plan.expectedDocumentRevision ?? action.context.documentRevision);
         if (committed && selectionActionCurrent(action, true)) {
-          setSelectedEntity(plan.object.id); setRightPanel('layers'); setTool('select');
+          setSelectedMapObject({ documentId: document.id, mapId: tilemap.id, layerId: liveEntry.layer.id, objectId: plan.object.id }); setRightPanel('layers'); setTool('select');
         }
       } finally {
         if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId);
@@ -2440,7 +2444,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       if (!tileObjectPlacementCurrent(opening)) throw new Error('The map, object layer or tile choice changed. Reopen Place tile object at coordinates.');
       if (!lock.acquired) throw new Error(lock.reason ?? 'The map or tileset is busy. No tile object was created.');
       const committed = await applySelectionAction(opening.action, 'Place tile object at coordinates', [plan.operation]);
-      if (committed && tileObjectPlacementCurrent(opening, true)) { closeTileObjectPlacement(opening); setSelectedEntity(plan.object.id); setRightPanel('layers'); setTool('select'); }
+      if (committed && tileObjectPlacementCurrent(opening, true)) { closeTileObjectPlacement(opening); setSelectedMapObject({ documentId: document.id, mapId: opening.request.mapId, layerId: opening.request.layerId, objectId: plan.object.id }); setRightPanel('layers'); setTool('select'); }
       else if (tileObjectPlacementCurrent(opening)) throw new Error('The tile object was not applied. Check the map before trying again.');
     } finally {
       try { if (lock?.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
@@ -2779,7 +2783,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     if (tool === 'zoom') { setZoom(useEditorStore.getState().zoom * (event.shiftKey ? 0.5 : 2)); return; }
     if (tool === 'hand' || event.button === 1) { panGestureRef.current = { clientX: event.clientX, clientY: event.clientY, origin: pan, pointerId: event.pointerId, source: event.currentTarget, owner: setPan }; setStart(point); setCursor(point); return; }
     if (!sprite && !tilemap) return;
-    const context: PixelGestureContext = { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: sprite?.id ?? tilemap!.id, frameId: sprite ? activeFrameId : undefined, entityId: selectedEntityId, tool };
+    const context: PixelGestureContext = { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: sprite?.id ?? tilemap!.id, frameId: sprite ? activeFrameId : undefined, entityId: selectedEntityId, mapObjectSelection: selectedMapObjectOwner, tool };
     if (!pixelGestureContextMatches(context, readGestureContext())) { notify('The canvas changed before the gesture began. Try again on the current canvas.', 'warning'); return; }
     gestureContextRef.current = context;
     if (sprite) { frameActions.supersede(); pauseFramePlayback(); }
@@ -2787,6 +2791,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       notify('This tool is available for sprites only. Choose a map tool; no map cell changed.', 'warning');
       return;
     }
+    if (tilemap && selectedMapObjectOwner && tool !== 'select') { notify('Select a map layer before using this tool.', 'warning'); return; }
     if (tilemap && tool === 'tile-object') { await placeTileObject(event); return; }
     if (tilemap && tool === 'select') {
       const objectLayers = visibleMapLayers.filter((entry) => entry.layer.type === 'object' && !mapObjectLayerWriteError(tilemap, entry.layer.id));
@@ -2811,14 +2816,14 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         if (hit) break;
       }
       if (hit) {
-        const objectBounds = hit.object.type === 'tile' ? { x: hit.object.x - hit.object.width, y: hit.object.y - hit.object.height, width: hit.object.width * 2, height: hit.object.height * 2 } : mapObjectBounds(hit.object); const unitScale = tilemap.orientation === 'orthogonal' ? view.scale / tilemap.tileWidth : view.scale / Math.max(tilemap.tileWidth, tilemap.tileHeight); const handleThreshold = 9 / Math.max(0.001, unitScale); const pointIndex = selectedEntityId === hit.object.id && hit.object.type !== 'tile' && hit.object.points ? hit.object.points.findIndex((entry) => Math.hypot(hit.object.x + entry.x - hit.point.x, hit.object.y + entry.y - hit.point.y) <= handleThreshold) : -1; const atHandle = selectedEntityId === hit.object.id && (hit.object.type === 'tile' ? Boolean(hit.tilePlacement && Math.hypot(hit.rasterPoint.x - hit.tilePlacement.resizeHandle.x, hit.rasterPoint.y - hit.tilePlacement.resizeHandle.y) <= 9) : (hit.object.type === 'rectangle' || hit.object.type === 'ellipse') && Math.hypot(hit.point.x - (objectBounds.x + objectBounds.width), hit.point.y - (objectBounds.y + objectBounds.height)) <= handleThreshold);
-        if (hit.object.type !== 'tile' && selectedEntityId === hit.object.id && pointIndex >= 0 && event.ctrlKey) {
+        const objectBounds = hit.object.type === 'tile' ? { x: hit.object.x - hit.object.width, y: hit.object.y - hit.object.height, width: hit.object.width * 2, height: hit.object.height * 2 } : mapObjectBounds(hit.object); const unitScale = tilemap.orientation === 'orthogonal' ? view.scale / tilemap.tileWidth : view.scale / Math.max(tilemap.tileWidth, tilemap.tileHeight); const handleThreshold = 9 / Math.max(0.001, unitScale); const pointIndex = selectedMapObject?.layerId === hit.layer.id && selectedMapObject.object.id === hit.object.id && hit.object.type !== 'tile' && hit.object.points ? hit.object.points.findIndex((entry) => Math.hypot(hit.object.x + entry.x - hit.point.x, hit.object.y + entry.y - hit.point.y) <= handleThreshold) : -1; const atHandle = selectedMapObject?.layerId === hit.layer.id && selectedMapObject.object.id === hit.object.id && (hit.object.type === 'tile' ? Boolean(hit.tilePlacement && Math.hypot(hit.rasterPoint.x - hit.tilePlacement.resizeHandle.x, hit.rasterPoint.y - hit.tilePlacement.resizeHandle.y) <= 9) : (hit.object.type === 'rectangle' || hit.object.type === 'ellipse') && Math.hypot(hit.point.x - (objectBounds.x + objectBounds.width), hit.point.y - (objectBounds.y + objectBounds.height)) <= handleThreshold);
+        if (hit.object.type !== 'tile' && selectedMapObject?.layerId === hit.layer.id && selectedMapObject.object.id === hit.object.id && pointIndex >= 0 && event.ctrlKey) {
           const minimum = hit.object.type === 'polygon' ? 3 : 2;
           if (!hit.object.points || hit.object.points.length <= minimum) return;
           void editMapPoint(hit.layer.id, deleteMapObjectPoint(hit.object, pointIndex), 'Delete map object point');
           return;
         }
-        if (hit.object.type !== 'tile' && selectedEntityId === hit.object.id && pointIndex < 0 && event.altKey && hit.object.points) {
+        if (hit.object.type !== 'tile' && selectedMapObject?.layerId === hit.layer.id && selectedMapObject.object.id === hit.object.id && pointIndex < 0 && event.altKey && hit.object.points) {
           const nearest = nearestMapObjectSegment(hit.object, hit.point);
           if (nearest && nearest.distance <= handleThreshold) {
             void editMapPoint(hit.layer.id, insertMapObjectPoint(hit.object, nearest.segmentIndex, nearest.point), 'Insert map object point');
@@ -2830,8 +2835,9 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           catch (error) { notify(`${error instanceof Error ? error.message : 'This tile object is not writable.'} Nothing was moved or resized.`, 'warning'); return; }
         }
         const region = { x: Math.floor(objectBounds.x / tilemap.tileWidth), y: Math.floor(objectBounds.y / tilemap.tileHeight), width: Math.max(1, Math.ceil(objectBounds.width / tilemap.tileWidth)), height: Math.max(1, Math.ceil(objectBounds.height / tilemap.tileHeight)) };
-        gestureContextRef.current = { ...context, entityId: hit.object.id };
-        setMapObjectGesture({ layerId: hit.layer.id, objectId: hit.object.id, mode: pointIndex >= 0 ? 'point' : atHandle ? 'resize' : 'move', pointIndex: pointIndex >= 0 ? pointIndex : undefined, start: hit.point, current: hit.point, original: structuredClone(hit.object), lockPromise: acquireGestureLock({ documentId: document.id, objectIds: [tilemap.id], region: { kind: 'tile', assetId: tilemap.id, ...region } }) }); setSelectedEntity(hit.object.id); setSelection([]); setCursor(point); return;
+        setSelectedMapObject({ documentId: document.id, mapId: tilemap.id, layerId: hit.layer.id, objectId: hit.object.id });
+        gestureContextRef.current = { ...context, entityId: hit.object.id, mapObjectSelection: useEditorStore.getState().selectedMapObjectOwner };
+        setMapObjectGesture({ layerId: hit.layer.id, objectId: hit.object.id, mode: pointIndex >= 0 ? 'point' : atHandle ? 'resize' : 'move', pointIndex: pointIndex >= 0 ? pointIndex : undefined, start: hit.point, current: hit.point, original: structuredClone(hit.object), lockPromise: acquireGestureLock({ documentId: document.id, objectIds: [tilemap.id], region: { kind: 'tile', assetId: tilemap.id, ...region } }) }); setSelection([]); setCursor(point); return;
       }
     }
     if (tool === 'eyedropper' && sprite && activeFrameId) {
@@ -3122,13 +3128,15 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
 
   const prepareMapObjectNudge = (offset: PixelPoint) => {
     const source: PixelSelectionAction = {
-      context: { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: tilemap?.id ?? '', entityId: selectedEntityId, tool },
+      context: { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: tilemap?.id ?? '', entityId: selectedEntityId, mapObjectSelection: selectedMapObjectOwner, tool },
       selection, epoch: gestureEpochRef.current,
     };
     return prepareMapObjectKeyboardNudge({
       map: tilemap,
       tool,
       selectedEntityId,
+      documentId: document.id,
+      selectionOwner: selectedMapObjectOwner,
       sourceCurrent: () => mountedRef.current && frameActions.isCurrent() && selectionActionCurrent(source),
       beginAction: beginSelectionAction,
       isCurrent: (action) => mountedRef.current && frameActions.isCurrent() && selectionActionCurrent(action),

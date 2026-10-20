@@ -58,7 +58,7 @@ describe('tile-object production source wiring', () => {
     expect(canvas).toContain('<CollectionTileChoice key={JSON.stringify([document.id, tilemap.id, tileObjectTileset.id])}');
     expect(canvas).toContain('availableTileIds={tileObjectCollectionIds}');
     expect(canvas).toContain('tilesetTileSourceAssetId(terrainTileset');
-    expect(canvas).toContain("setSelectedEntity(plan.object.id); setRightPanel('layers'); setTool('select')");
+    expect(canvas).toContain("setSelectedMapObject({ documentId: document.id, mapId: tilemap.id, layerId: liveEntry.layer.id, objectId: plan.object.id }); setRightPanel('layers'); setTool('select')");
     expect(canvas).not.toContain('Select one visible, unlocked object layer before placing a tile object. Choosing');
   });
 

@@ -1,6 +1,22 @@
+
+import { mapObjectSelectionLayer, resolveMapObjectSelection } from '../../src/common/map-object-selection';
+// Unscoped legacy fixtures keep their original selections and assertions.
+function runInNewContext(code: string, context: Record<string, any> = {}, options?: any): any {
+  const defaults: Record<string, any> = {
+    selectedMapObjectOwner: undefined,
+    tilesetActionPending: false, mapGeometryPending: false,
+    runMapGeometryAction: async (run: () => unknown) => run(),
+    setSelectedMapObject: (owner: { objectId: string }) => { (context.setSelected ?? context.setSelectedEntity)?.(owner.objectId); },
+    mapObjectSelectionLayer, resolveMapObjectSelection,
+  };
+  for (const [key, value] of Object.entries(defaults)) if (!(key in context)) context[key] = value;
+  if (!('selectedMapObject' in context)) Object.defineProperty(context, 'selectedMapObject', { configurable: true,
+    get: () => context.tilemap ? resolveMapObjectSelection(context.document?.id ?? '', context.tilemap, context.selectedEntityId, context.selectedMapObjectOwner) : undefined });
+  return runMapSelectionOriginalContext(code, context, options);
+}
 import { createElement, type ReactElement } from 'react';
 import { readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
+import { runInNewContext as runMapSelectionOriginalContext } from 'node:vm';
 import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ConfirmedNumberInput } from '../../src/renderer/components/ConfirmedNumberInput';
@@ -23,9 +39,28 @@ vi.mock('react', async (original) => ({
   },
 }));
 afterEach(() => { hooks.cleanups.forEach((cleanup) => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.cleanups = []; });
-function descendants(value: any): ReactElement<any>[] {
-  if (Array.isArray(value)) return value.flatMap(descendants);
-  return value?.props ? [value, ...descendants(value.props.children)] : [];
+const registeredFieldSources = new Map<string, any>();
+afterEach(() => { for (const source of registeredFieldSources.values()) source.isConnected = false; registeredFieldSources.clear(); });
+function registeredFieldProps(props: any, key: string): any {
+  const identity = key + '|' + String(props['aria-label'] ?? props.type ?? 'field');
+  let source = registeredFieldSources.get(identity);
+  if (!source) { source = { isConnected: true, value: '', disabled: false, readOnly: false }; registeredFieldSources.set(identity, source); }
+  source.value = String(props.value ?? ''); source.disabled = Boolean(props.disabled); source.readOnly = Boolean(props.readOnly);
+  if (typeof props.ref === 'function') props.ref(source); else if (props.ref) props.ref.current = source;
+  const next = { ...props };
+  for (const name of ['onChange', 'onBlur', 'onKeyDown']) if (typeof props[name] === 'function') next[name] = (event: any = {}) => {
+    if (name === 'onChange') source.value = String(event.currentTarget?.value ?? event.target?.value ?? source.value);
+    return props[name]({ defaultPrevented: false, nativeEvent: { isComposing: false }, preventDefault: () => undefined, stopPropagation: () => undefined, ...event, currentTarget: source, target: source });
+  };
+  return next;
+}
+function descendants(value: any, key = ''): ReactElement<any>[] {
+  if (Array.isArray(value)) return value.flatMap(child => descendants(child, key));
+  if (!value?.props) return [];
+  const identity = value.key == null ? key : String(value.key);
+  if (typeof value.type === 'function') return descendants(value.type(value.props), identity);
+  const node = value.type === 'input' ? { ...value, props: registeredFieldProps(value.props, identity) } : value;
+  return [node, ...descendants(node.props.children, identity)];
 }
 const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('App.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -48,7 +83,7 @@ function fixture(label: string) {
   const context = { document: { id: 'doc' }, tileset: { id: 'tiles' }, effectiveSelectedTileId: 3, selectedTile: { probability: 1, properties: { [TILE_VARIANT_GROUP_PROPERTY]: 'grass', retained: 'exact' } }, updateTile };
   const render = () => {
     hooks.cursor = 0; const control = field(label, context);
-    const elements = descendants(typeof control.type === 'function' ? (control.type as (props: any) => ReactElement<any>)(control.props) : control);
+    const elements = descendants(typeof control.type === 'function' ? (control.type as (props: any) => ReactElement<any>)(control.props) : control, String(control.key ?? ''));
     return { input: elements.find((element) => element.type === 'input')!.props, error: elements.find((element) => element.props.role === 'alert')?.props.children };
   };
   return { render, updateTile, context, resolve: (value: boolean) => resolve(value) };
@@ -78,7 +113,7 @@ describe('pixel map setup and layer metadata drafts', () => {
     let resolve!: (value: boolean) => void;
     const commit = vi.fn(() => new Promise<boolean>((done) => { resolve = done; }));
     const context = { document: { id: 'doc', revision: 3 }, asset: { id: 'map', revision: 2, width: 32, height: 16, tileWidth: 16, tileHeight: 16, name: 'Map' }, selectedLayer: { id: 'layer', name: 'Layer', parallaxX: 1, parallaxY: 1 }, updateAsset: commit, updateLayer: commit, apply: commit, mapGeometryReplacementOperation };
-    const render = () => { hooks.cursor = 0; const control = field(label, context, 'PixelLayers'); const tree = typeof control.type === 'function' ? (control.type as (props: any) => ReactElement<any>)(control.props) : control; const elements = descendants(tree); return { control, input: elements.find((element) => element.type === 'input')!.props, error: elements.find((element) => element.props.role === 'alert')?.props.children }; };
+    const render = () => { hooks.cursor = 0; const control = field(label, context, 'PixelLayers'); const tree = typeof control.type === 'function' ? (control.type as (props: any) => ReactElement<any>)(control.props) : control; const elements = descendants(tree, String(control.key ?? '')); return { control, input: elements.find((element) => element.type === 'input')!.props, error: elements.find((element) => element.props.role === 'alert')?.props.children }; };
     return { context, commit, render, resolve: (value: boolean) => resolve(value) };
   }
 

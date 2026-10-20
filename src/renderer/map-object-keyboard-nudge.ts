@@ -1,3 +1,4 @@
+import { resolveMapObjectSelection, type MapObjectSelection } from '../common/map-object-selection';
 import { requireWritableMapObjectLayer, type CanvasOperation, type MapObject, type PixelTilemap } from '@aidraw/core';
 import { transformMapObject } from '../common/map-objects';
 import { mapObjectReplacementOperation } from '../common/map-object-replacement';
@@ -8,6 +9,8 @@ interface MapObjectNudgeContext {
   map: PixelTilemap | undefined;
   tool: string;
   selectedEntityId: string | undefined;
+  documentId?: string;
+  selectionOwner?: MapObjectSelection;
   sourceCurrent: () => boolean;
   beginAction: () => PixelSelectionAction;
   isCurrent: (action: PixelSelectionAction) => boolean;
@@ -17,18 +20,12 @@ interface MapObjectNudgeContext {
   notify: (message: string, kind: 'warning') => void;
 }
 
-function selectedMapObject(map: PixelTilemap, selectedEntityId: string | undefined): { layerId: string; object: MapObject } | undefined {
-  if (!selectedEntityId) return;
-  let found: { layerId: string; object: MapObject } | undefined;
-  for (const [layerId, layer] of Object.entries(map.layers)) {
-    if (layer.type !== 'object') continue;
-    for (const object of layer.objects ?? []) {
-      if (object.id !== selectedEntityId) continue;
-      if (found || Object.hasOwn(map.layers, selectedEntityId)) throw new Error('The map-object selection is ambiguous.');
-      found = { layerId, object };
-    }
+function selectedMapObject(map: PixelTilemap, selectedEntityId: string | undefined, owner?: MapObjectSelection, documentId = ''): { layerId: string; object: MapObject } | undefined {
+  const found = resolveMapObjectSelection(documentId, map, selectedEntityId, owner);
+  if (!found) {
+    if (selectedEntityId && Object.values(map.layers).some(layer => layer.type === 'object' && layer.objects?.some(object => object.id === selectedEntityId))) throw new Error('The map-object selection is ambiguous.');
+    return;
   }
-  if (!found) return;
   const layer = requireWritableMapObjectLayer(map, found.layerId);
   let root = layer;
   while (root.parentId) root = map.layers[root.parentId];
@@ -41,7 +38,7 @@ export function prepareMapObjectKeyboardNudge(context: MapObjectNudgeContext, of
   const { map } = context;
   if (!map || context.tool !== 'select' || !context.sourceCurrent()) return;
   let target: ReturnType<typeof selectedMapObject>;
-  try { target = selectedMapObject(map, context.selectedEntityId); }
+  try { target = selectedMapObject(map, context.selectedEntityId, context.selectionOwner, context.documentId); }
   catch (error) {
     const message = `${error instanceof Error ? error.message : 'The selected map object is not writable.'} Nothing was moved.`;
     return async () => { if (context.sourceCurrent()) context.notify(message, 'warning'); };

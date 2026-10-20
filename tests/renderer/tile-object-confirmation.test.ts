@@ -1,6 +1,20 @@
+
+import { mapObjectSelectionLayer, resolveMapObjectSelection } from '../../src/common/map-object-selection';
+// Unscoped legacy fixtures keep their original selections and assertions.
+function runInNewContext(code: string, context: Record<string, any> = {}, options?: any): any {
+  const defaults: Record<string, any> = {
+    selectedMapObjectOwner: undefined,
+    setSelectedMapObject: (owner: { objectId: string }) => { (context.setSelected ?? context.setSelectedEntity)?.(owner.objectId); },
+    mapObjectSelectionLayer, resolveMapObjectSelection,
+  };
+  for (const [key, value] of Object.entries(defaults)) if (!(key in context)) context[key] = value;
+  if (!('selectedMapObject' in context)) Object.defineProperty(context, 'selectedMapObject', { configurable: true,
+    get: () => context.tilemap ? resolveMapObjectSelection(context.document?.id ?? '', context.tilemap, context.selectedEntityId, context.selectedMapObjectOwner) : undefined });
+  return runMapSelectionOriginalContext(code, context, options);
+}
 import { createElement, type ReactElement } from 'react';
 import { readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
+import { runInNewContext as runMapSelectionOriginalContext } from 'node:vm';
 import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TileMapObject } from '@aidraw/core';
