@@ -3164,3 +3164,7 @@ PixelLayers uses its resolved mapObjectSelection for both row highlight and aria
 ## Focused map-object deletion
 
 The focused Select-canvas key route prepares a layer-local object removal before admitting Delete/Backspace. It shares the selection action epoch/pending slot, whole-map human lock, captured document revision and existing inverse-preserving replacement helper. A current confirmed completion may select its parent layer; newer selections are retained. Explicit layer selection retains priority over a colliding object ID. The new helper is a declared shared prepared input during parent comparison; the old Canvas route remains exact. No canonical schema or transaction type changes. [Qualification](AUTONOMOUS_DEVELOPMENT_2026-10.md#focused-map-object-deletion).
+
+## Shared shape editor event cancellation
+
+The existing MapObjectTypeSelect and CollisionPointEditor JSX callbacks reject already canceled native change/click deliveries before reading a value or invoking an editing/navigation/reset intent. The shared point coordinate keyboard wrapper and its existing cancellation/availability/source guards are unchanged. Normal callbacks continue through the same geometry helpers and canonical parent callbacks; no operation/schema changes. [Qualification](AUTONOMOUS_DEVELOPMENT_2026-10.md#shared-shape-editor-event-cancellation).

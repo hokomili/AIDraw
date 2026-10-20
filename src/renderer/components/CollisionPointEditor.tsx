@@ -93,9 +93,9 @@ export function CollisionPointEditor({ shape, sourceKey, kind = 'collision', dis
   return <section className="collision-point-editor" aria-label={`Points for ${kind} ${shape.id}`} aria-busy={busy}>
     <div className="section-heading"><span>{title} points</span><small>{displayedIndex + 1} of {displayedCount}</small></div>
     <div className="collision-point-navigation">
-      <button type="button" aria-label={`Previous ${kind} point`} aria-disabled={controlsBusy || index === 0} onClick={() => navigate(index - 1)}>Previous</button>
+      <button type="button" aria-label={`Previous ${kind} point`} aria-disabled={controlsBusy || index === 0} onClick={(event) => { if (event?.defaultPrevented) return; return navigate(index - 1); }}>Previous</button>
       <label className="tile-collision-field"><span>Point number</span><ConfirmedNumberInput aria-label={`${title} point number`} integer min={1} max={displayedCount} value={displayedIndex + 1} pending={controlsBusy} onCommit={(value) => navigate(value - 1)} /></label>
-      <button type="button" aria-label={`Next ${kind} point`} aria-disabled={controlsBusy || index === points.length - 1} onClick={() => navigate(index + 1)}>Next</button>
+      <button type="button" aria-label={`Next ${kind} point`} aria-disabled={controlsBusy || index === points.length - 1} onClick={(event) => { if (event?.defaultPrevented) return; return navigate(index + 1); }}>Next</button>
     </div>
     <p>Coordinates are relative to the shape origin ({displayedShape.x}, {displayedShape.y}). Apply or reset edits before choosing another point.</p>
     <div className="collision-point-coordinates" onKeyDown={(event) => {
@@ -103,15 +103,15 @@ export function CollisionPointEditor({ shape, sourceKey, kind = 'collision', dis
       if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); void applyCoordinates(); }
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); reset(); }
     }}>
-      {(['x', 'y'] as const).map((axis) => <label className="tile-collision-field" key={JSON.stringify([displayedIndex, axis])}><span>{axis.toUpperCase()}</span><input aria-label={`${title} point ${displayedIndex + 1} ${axis.toUpperCase()}`} type="number" step="any" min={-MAX_COLLISION_POINT_COORDINATE} max={MAX_COLLISION_POINT_COORDINATE} readOnly={busy || disabled} aria-busy={busy} aria-disabled={busy || disabled} value={draft?.[axis] ?? point[axis]} onChange={(event) => changeDraft(axis, () => event.currentTarget.value)} /></label>)}
+      {(['x', 'y'] as const).map((axis) => <label className="tile-collision-field" key={JSON.stringify([displayedIndex, axis])}><span>{axis.toUpperCase()}</span><input aria-label={`${title} point ${displayedIndex + 1} ${axis.toUpperCase()}`} type="number" step="any" min={-MAX_COLLISION_POINT_COORDINATE} max={MAX_COLLISION_POINT_COORDINATE} readOnly={busy || disabled} aria-busy={busy} aria-disabled={busy || disabled} value={draft?.[axis] ?? point[axis]} onChange={(event) => { if (event.defaultPrevented) return; changeDraft(axis, () => event.currentTarget.value); }} /></label>)}
     </div>
     {stale && <p role="status">The {kind} changed. Reset to its current coordinates before editing.</p>}
     {error && <p role="alert">{error}</p>}
     <div className="collision-point-actions">
-      <button type="button" aria-disabled={disabled || busy || !draft || stale} onClick={() => void applyCoordinates()}>Apply coordinates</button>
-      <button type="button" aria-disabled={busy || !draft} onClick={reset}>Reset coordinates</button>
-      <button type="button" aria-disabled={disabled || controlsBusy || points.length >= MAX_COLLISION_POINTS || (shape.type === 'polyline' && index === points.length - 1)} onClick={insert} title="Insert at the next edge's midpoint, rounded to whole pixels">Insert point after</button>
-      <button type="button" aria-disabled={disabled || controlsBusy || points.length <= (shape.type === 'polygon' ? 3 : 2)} onClick={remove}>Delete point</button>
+      <button type="button" aria-disabled={disabled || busy || !draft || stale} onClick={(event) => { if (event?.defaultPrevented) return; void applyCoordinates(); }}>Apply coordinates</button>
+      <button type="button" aria-disabled={busy || !draft} onClick={(event) => { if (event?.defaultPrevented) return; reset(); }}>Reset coordinates</button>
+      <button type="button" aria-disabled={disabled || controlsBusy || points.length >= MAX_COLLISION_POINTS || (shape.type === 'polyline' && index === points.length - 1)} onClick={(event) => { if (event?.defaultPrevented) return; insert(); }} title="Insert at the next edge's midpoint, rounded to whole pixels">Insert point after</button>
+      <button type="button" aria-disabled={disabled || controlsBusy || points.length <= (shape.type === 'polygon' ? 3 : 2)} onClick={(event) => { if (event?.defaultPrevented) return; remove(); }}>Delete point</button>
     </div>
   </section>;
 }

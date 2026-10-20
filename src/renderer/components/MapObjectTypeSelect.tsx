@@ -22,7 +22,7 @@ export function MapObjectTypeSelect({ object, label, disabled, pending = false, 
     onPointerDown={(event) => { if (unavailable()) event.preventDefault(); }}
     onKeyDown={(event) => { if (unavailable() && event.key !== 'Tab') event.preventDefault(); }}
     onChange={(event) => {
-      if (unavailable()) return;
+      if (event.defaultPrevented || unavailable()) return;
       try { onChange(changeMapObjectType(object, event.target.value as CollisionShape['type'], creationAction)); }
       catch (error) { onInvalid(error instanceof Error ? error.message : 'This shape conversion is unavailable.'); }
     }}>
