@@ -687,9 +687,19 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         for (const point of [gesture.start, gesture.end]) { context.beginPath(); context.arc(point.x, point.y, 5 / view.scale, 0, Math.PI * 2); context.fill(); context.stroke(); }
       }
       } else if (gesture.kind === 'crop') {
-        if (gesture.transformEditSource && currentTransformEditDocument(gesture.transformEditSource) && gesture.object?.type === 'image') {
-          const start = worldToLocal(gesture.object, gesture.start); const end = worldToLocal(gesture.object, gesture.end); const rect = normalizedDisplayCrop(gesture.object, start, end, gesture.constrain ? gesture.object.width / gesture.object.height : undefined); const matrix = objectMatrix(gesture.object);
-          context.save(); context.transform(matrix.a!, matrix.b!, matrix.c!, matrix.d!, matrix.e!, matrix.f!); const shade = new Path2D(); shade.rect(0, 0, gesture.object.width, gesture.object.height); shade.rect(rect.x, rect.y, rect.width, rect.height); context.fillStyle = 'rgba(0,0,0,.32)'; context.fill(shade, 'evenodd'); context.strokeStyle = '#fff'; context.lineWidth = 1.5 / view.scale; context.setLineDash([6 / view.scale, 4 / view.scale]); context.strokeRect(rect.x, rect.y, rect.width, rect.height); context.setLineDash([]); for (const point of [{ x: rect.x, y: rect.y }, { x: rect.x + rect.width, y: rect.y }, { x: rect.x + rect.width, y: rect.y + rect.height }, { x: rect.x, y: rect.y + rect.height }]) { context.fillStyle = '#fff'; context.fillRect(point.x - 4 / view.scale, point.y - 4 / view.scale, 8 / view.scale, 8 / view.scale); context.strokeStyle = '#7454d8'; context.strokeRect(point.x - 4 / view.scale, point.y - 4 / view.scale, 8 / view.scale, 8 / view.scale); } context.restore();
+        const source = gesture.transformEditSource;
+        const active = source && currentTransformEditDocument(source);
+        const captured = source?.targets[0], object = active && captured ? active.objects[captured.id] : undefined;
+        if (source && active && object?.type === 'image') {
+          const useWorldFrame = source.animationTimeMs === undefined;
+          const frame = useWorldFrame ? createIllustrationObjectWorldFrames(active)(object) : undefined;
+          const start = useWorldFrame ? frame?.toLocal(gesture.start) : worldToLocal(object, gesture.start);
+          const end = useWorldFrame ? frame?.toLocal(gesture.end) : worldToLocal(object, gesture.end);
+          if (start && end) {
+            const rect = normalizedDisplayCrop(object, start, end, gesture.constrain ? object.width / object.height : undefined);
+            const matrix = frame?.matrix ?? objectMatrix(object);
+          context.save(); context.transform(matrix.a!, matrix.b!, matrix.c!, matrix.d!, matrix.e!, matrix.f!); const shade = new Path2D(); shade.rect(0, 0, object.width, object.height); shade.rect(rect.x, rect.y, rect.width, rect.height); context.fillStyle = 'rgba(0,0,0,.32)'; context.fill(shade, 'evenodd'); context.strokeStyle = '#fff'; context.lineWidth = 1.5 / view.scale; context.setLineDash([6 / view.scale, 4 / view.scale]); context.strokeRect(rect.x, rect.y, rect.width, rect.height); context.setLineDash([]); for (const point of [{ x: rect.x, y: rect.y }, { x: rect.x + rect.width, y: rect.y }, { x: rect.x + rect.width, y: rect.y + rect.height }, { x: rect.x, y: rect.y + rect.height }]) { context.fillStyle = '#fff'; context.fillRect(point.x - 4 / view.scale, point.y - 4 / view.scale, 8 / view.scale, 8 / view.scale); context.strokeStyle = '#7454d8'; context.strokeRect(point.x - 4 / view.scale, point.y - 4 / view.scale, 8 / view.scale, 8 / view.scale); } context.restore();
+          }
         }
       } else if (gesture.kind === 'node' && gesture.pathObject && gesture.pathNodeIndex !== undefined && gesture.pathPointKind) {
         const nodeSource = gesture.nodeEditSource, displayed = document.objects[gesture.pathObject.id];
@@ -1485,7 +1495,12 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
           if (!active) return;
           const captured = source.targets[0], target = captured && active.objects[captured.id];
           if (!captured || target?.type !== 'image') return;
-          const start = worldToLocal(target, gesture.start); const end = worldToLocal(target, gesture.end); const rect = normalizedDisplayCrop(target, start, end, gesture.constrain ? target.width / target.height : undefined);
+          const useWorldFrame = source.animationTimeMs === undefined;
+          const frame = useWorldFrame ? createIllustrationObjectWorldFrames(active)(target) : undefined;
+          const start = useWorldFrame ? frame?.toLocal(gesture.start) : worldToLocal(target, gesture.start);
+          const end = useWorldFrame ? frame?.toLocal(gesture.end) : worldToLocal(target, gesture.end);
+          if (!start || !end) return;
+          const rect = normalizedDisplayCrop(target, start, end, gesture.constrain ? target.width / target.height : undefined);
           if (rect.width > 0 && rect.height > 0) await apply('Crop image', [{ kind: 'illustration.object.replace', object: cropImageObject(target, rect), expectedRevision: captured.revision }], source.documentRevision);
         } finally { if (lock.lockId) await window.aidraw.releaseHumanLock(lock.lockId); }
       } finally { if (source) retireTransformEditSource(source); }
