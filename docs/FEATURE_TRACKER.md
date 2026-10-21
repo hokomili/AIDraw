@@ -3340,3 +3340,7 @@ Six local canvas toolbar callbacks now respect prior click cancellation: Wrap ed
 ## Sprite preview preference input cancellation
 
 Onion toggling, symmetry-mode selection and palette-cycle selection now respect prior cancellation before preference/playback access; selector cancellation also precedes target/value reads. Valid and eventless Onion routes retain their behavior. 139 fresh parent and 139 fresh final passes: 96 new cases, 43 unchanged originals, 46 changed observations and 93 controls, with zero focused skips. UX-08 remains Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-preview-preference-input-cancellation).
+
+## Owned canvas choice input cancellation
+
+Seven owned terrain, tile-object and reusable stamp fields now respect prior change cancellation before ownership probes and native field reads. Valid scoped choices, numeric/draft conversions and sibling resets retain their behavior. 124 fresh parent and 124 fresh final passes: 56 new cases, 68 unchanged originals, 28 changed observations and 96 controls, with zero focused skips. UX-08 remains Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#owned-canvas-choice-input-cancellation).

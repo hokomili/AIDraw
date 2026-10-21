@@ -2106,3 +2106,25 @@ Diagnostic: 91b0f7bf4fd76060ad0624ce3b92547a725f4b923ce97122cc95b708fe2e8d92. In
 Actual Onion callback and symmetry/palette select JSX routes with actual named source helpers and symmetry preference functions; controlled store, frame/visit admission and timer adapters. Native event/focus delivery, mount lifetime, real persistence/timer execution, canonical edits, package/vendor and release acceptance remain unestablished; prior63 integration cases remain deferred. UX-08 remains Partial and MAP-09 Working. P1 and twelve-hour oversight remain unchanged.
 
 Routine results remain in the local journal/outcome for scheduled twelve-hour review; no ordinary manager start/completion message is sent.
+
+## Owned canvas choice input cancellation
+
+Checkpoint 695 starts from completed 694 at 7b1a0cb9bd4f8184c50277a2a682fbb357bb413b. A separate one-case diagnostic drives the actual Wang terrain tileset JSX change callback with defaultPrevented already true and current ownership. The prior callback reads the field, changes the document/map-scoped tileset choice and clears the selected set/color. Controlled ownership/state adapters establish these observations without native delivery or canonical edits.
+
+Seven native input/select JSX handlers now decline prior cancellation before ownership probes or currentTarget/value access: three Wang terrain choices, tile-object tileset/tile ID, and pixel/tile reusable stamp choices. Existing ownership checks and valid setter commands remain. Scoped tile drafting/index conversion and reusable stamp parsing use the existing helpers; no ownership predicate or canonical operation changes.
+
+124 fresh parent and 124 fresh final passes: 56 new cases, 68 unchanged originals, 28 changed observations and 96 controls, with zero focused skips.
+
+The 56 new cases comprise 28 deliveries (seven fields, owned/unowned source and canceled/valid input) and 28 currentTarget/value getter-fault cases. The 28 changed canceled observations stop before probes, field reads, conversions and setter calls. Valid owned controls retain exact scoped choices, sibling resets, numeric color, raw tile draft/index and built-in/saved stamp meaning; valid unowned deliveries retain their refusal. Valid getter faults remain observable.
+
+Three existing fixture files remain whole-file byte exact: 30 matcher ASTs and 17 complete-case/builder ASTs, without helper/assertion/case adaptations. Their real source-registration, prop refresh and retirement harnesses retain their prior subjects and limits. The new cases use controlled ownership/native-like fields, with actual scoped tile/stamp conversion helpers. The source census inherits 783 inputs and adds the new fixture, making 784 selected inputs; no existing source is newly admitted.
+
+Root defaults pass 56 with all 40 comparison selectors absent in the actual Node entry PID and pool threads. Types and targeted lint pass. All four final children disable compilation caches and report zero observed filesystem writes. Diagnostic and root configuration remain separate from regression totals. No passed qualification case is replayed.
+
+Current 695 own accounting: 0 failed Native outers, 0 failed children, 0 V8 failures, 0 tool-output truncations, 0 independent preservation copies and 0 preservation catalogues.
+
+Diagnostic: 09f4408a5dde77ab66c71fcf82663ed94d915704419f86b4abf597c5c75b0617. Input proposal: 381a2ded284bcdc2577adbec4bce4606653e2f4c600389a5b14f3224f56e7ebb. Parent result: 582b34faaaad48061e24489c5fc9819a6f0c8c14dbc7f22efc72e94a8ba3b0e5. Final source result: f8aa3a8fc6e5a7d312ed6bc9c2aa30507fe688793a3dc9f9b5a2388f48db4f91.
+
+Actual seven owned map/stamp native-field JSX callbacks with controlled ownership, native-like field/state adapters and existing scoped tile/stamp conversion helpers. Native delivery/focus, real mount ownership, canonical edits and persistence/package/vendor/release acceptance remain unestablished; prior63 integration cases remain deferred. UX-08 remains Partial and MAP-09 Working. P1 and twelve-hour oversight remain unchanged.
+
+Routine results remain in the local journal/outcome for scheduled twelve-hour review; no ordinary manager start/completion message is sent.
