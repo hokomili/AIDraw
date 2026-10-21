@@ -2010,3 +2010,31 @@ Diagnostic: 35e6418b8d25186c1c51d262e99379cd2d766d0284a0c845804ba1207502df1c. In
 Actual extracted timeline mutation JSX handlers and frame ownership callbacks use controlled store/DOM adapters with real in-memory canonical transactions and Undo/Redo. Mounted/native delivery, service/persistence/package/vendor and release acceptance remain unestablished. UX-08 stays Partial and MAP-09 Working; prior63 integration cases remain deferred. P1 and twelve-hour oversight are unchanged.
 
 Routine results remain in the local journal/outcome for scheduled twelve-hour review. No ordinary manager start/completion message is sent.
+
+## Sprite timeline navigation event cancellation
+
+Checkpoint691 starts from completed690 at f87687f848dd07197fec8699e28acf2f3a0194a8. The separate original one-case diagnostic drove the actual + Tag JSX handler with a pre-canceled click while playback was active. It canceled the canvas gesture, paused playback and opened a tag draft while the canonical document stayed exact. Its asserted prior-action retirement was masked by consuming a one-shot acceptance before the click; that observation is explicitly limited. Six later source controls establish unmasked parent/current ownership behavior.
+
+Previous frame, Next frame and + Tag now check event.defaultPrevented before frame-index calculation or named callback dispatch. Existing selectFrame/openTagDialog source checks, valid frame clamping, draft construction, playback pause and action-completion supersession remain. Valid navigation and tag opening remain available during a pending canonical frame request; a canceled click preserves that request and its completion ownership.
+
+203 parent passes; final qualification covers203 cases using188 retained passes and15 fresh corrected passes:39 new cases,164 unchanged originals,15 changed observations and188 controls, with no focused skips.
+
+The39 new cases comprise18 canceled/valid cases across three controls and three frame positions, nine document/asset/unmount retirement controls, six pending-request cases and six playing-state cases. Canonical documents, palettes, cels, tags and activity remain exact. The adapters observe playback commands rather than establishing native clock delivery.
+
+The initial parent run passed203. Its UI dispatch/state observations are retained, with the one-shot ownership instrumentation limitation preserved. The first final child passed188 and failed15 cancellation cases because the fixture consumed begin() acceptance as a pre-click query, then incorrectly expected another acceptance. The guard contract is one-shot. After794 receipt preservation copies plus five independently captured Native/diagnostic artifacts and a separate completed all-copies-first/live-originals-second gate, fixtureV2 uses captureCurrentAction() for observation and invokes acceptance once after dispatch, then verifies consumption on the canceled route.
+
+The15-case private retry has an exact helper prefix and unchanged case-builder templates from the corrected full fixture; its collected IDs exactly match the15 prior failures. All188 passing final rows retain their original report/source provenance; only those15 failures are rerun in the core final qualification. The complete corrected39-case fixture is separately exercised through the required root-default role. The parent fixtureV1 and corrected final fixtureV2 are distinct recorded inputs; this is not a claim of one byte-identical common fixture across both roles.
+
+Six additional instrumentation controls use pinned parent/current JSX with identical named callback initializers. They observe epoch ownership without consuming it before the click, then verify the one-shot acceptance contract. Parent canceled handlers retire ownership and dispatch UI actions; current canceled handlers preserve ownership and avoid dispatch/index math. The sealed parent-source copy matches its original input pin. These six controls are separate from the203-case regression corpus.
+
+All four existing fixture files remain whole-file byte exact:199 matcher ASTs and59 complete-case/builder ASTs, with zero context, assertion or complete-case adaptations. Frame creation/action ownership, playback transport and completed690 frame-mutation cancellation retain their earlier subjects and limits. The source census inherits778 selected inputs; the corrected new fixture makes779, with no additional tracked existing input.
+
+Root defaults pass39 with all36 comparison selectors absent in actual Node entry PID59474 / thread0 and pool threads. Types and targeted lint pass; all four corrected final children disable compilation caches and report zero observed filesystem writes. The two collection/control children also pass with caches disabled and zero writes. No passed core final case is replayed.
+
+Current691 own accounting: 1 failed Native outers, 1 failed children, 0 V8 failures, 0 tool-output truncations, 799 correction-preservation copies and 2 preservation catalogues. The initial15 failed fixture cases and their one failed child/outer remain visible; the current qualified case set has no failures.
+
+Original diagnostic (ownership observation limited): b6565c47718abf67952bf04b6d5297be6b6a27b9f0442e89057c74066a5c3fe7. Instrumentation controls: 1f37293ec5fde18a4066bbf2816898f376a8e047c2cdd6579de113dcfb445243. Input proposal: 49d35559dae8da0ffe3111e91e05e9fff4bd269ed8eceda77f6cacf89976c881. Parent result: d5dde5569f02ebad6f8e1947ef2e17969c1c89fbbc69e6e65c83ef49ad3b5d60. Corrected final source result: fe39e369f0ce59cfa88aad5a96906dc91070744c709d87b17f6809ed1c98c8a3.
+
+Actual extracted navigation/draft JSX handlers and ownership callbacks use the real frame-action guard with controlled store/playback adapters. Canonical documents remain exact. Mounted/native event delivery, native focus and full playback-clock behavior, service/persistence/package/vendor and release acceptance remain unestablished. UX-08 stays Partial and MAP-09 Working; prior63 integration cases remain deferred. P1 and twelve-hour oversight are unchanged.
+
+Routine results remain in the local journal/outcome for scheduled twelve-hour review. No ordinary manager start/completion message is sent.

@@ -3828,13 +3828,13 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       {hasTimeline && sprite && (
         <section key={JSON.stringify([document.id, sprite.id])} className="timeline" aria-label="Sprite animation timeline">
           <div className="timeline-playback">
-            <button aria-label="Previous frame" onClick={() => selectFrame(sprite.frameIds[Math.max(0, sprite.frameIds.indexOf(activeFrameId ?? '') - 1)])}><ChevronLeft size={15} /></button>
+            <button aria-label="Previous frame" onClick={(event) => { if (!event.defaultPrevented) selectFrame(sprite.frameIds[Math.max(0, sprite.frameIds.indexOf(activeFrameId ?? '') - 1)]); }}><ChevronLeft size={15} /></button>
             <button aria-label={playing ? 'Pause animation' : 'Play animation'} className="play-button" onClick={toggleFramePlayback}>{playing ? <Pause size={15} /> : <Play size={15} />}</button>
-            <button aria-label="Next frame" onClick={() => selectFrame(sprite.frameIds[Math.min(sprite.frameIds.length - 1, sprite.frameIds.indexOf(activeFrameId ?? '') + 1)])}><ChevronRight size={15} /></button>
+            <button aria-label="Next frame" onClick={(event) => { if (!event.defaultPrevented) selectFrame(sprite.frameIds[Math.min(sprite.frameIds.length - 1, sprite.frameIds.indexOf(activeFrameId ?? '') + 1)]); }}><ChevronRight size={15} /></button>
             <button aria-label="Toggle ping-pong playback" aria-pressed={pingPong} className={pingPong ? 'is-active' : ''} title="Ping-pong playback" onClick={togglePingPongPlayback}><Repeat2 size={14} /></button>
           </div>
           <button ref={frameTimingButtonRef} className="timeline-range-timing" aria-label="Set frame range timing" aria-disabled={frameEditPending || undefined} title="Set a duration for a frame range or the whole animation" onClick={openFrameRangeTiming}>Timing</button>
-          <div className="timeline-label"><strong>Animation</strong><small>{sprite.frameIds.length} frames · {sprite.tags.length} tags</small><button ref={addAnimationTagRef} onClick={() => openTagDialog()}>+ Tag</button></div>
+          <div className="timeline-label"><strong>Animation</strong><small>{sprite.frameIds.length} frames · {sprite.tags.length} tags</small><button ref={addAnimationTagRef} onClick={(event) => { if (!event.defaultPrevented) openTagDialog(); }}>+ Tag</button></div>
           <div className="timeline-frame-actions" aria-busy={frameEditPending || undefined}>
             <button key={JSON.stringify([document.id, sprite.id, 'move-left'])} aria-label="Move active frame left" aria-disabled={frameEditPending || sprite.frameIds.indexOf(activeFrameId ?? '') <= 0} onClick={(event) => { if (!event.defaultPrevented) void moveFrame(-1); }} title="Move active frame left"><ArrowLeft size={12} /></button>
             <button key={JSON.stringify([document.id, sprite.id, 'move-right'])} aria-label="Move active frame right" aria-disabled={frameEditPending || sprite.frameIds.indexOf(activeFrameId ?? '') >= sprite.frameIds.length - 1} onClick={(event) => { if (!event.defaultPrevented) void moveFrame(1); }} title="Move active frame right"><ArrowRight size={12} /></button>

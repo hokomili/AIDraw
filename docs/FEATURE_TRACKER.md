@@ -3324,3 +3324,7 @@ Canvas pointer entry now refuses canceled, stale-canvas, disconnected and change
 ## Sprite frame mutation event cancellation
 
 Sprite timeline mutation controls now respect earlier event cancellation before reading a source/value or dispatching an edit. Existing pending, source, protection and valid-edit behavior remain. 249 fresh parent and 249 fresh final passes:64 new cases, 185 unchanged originals,9 changed observations and 240 controls, with no focused skips. UX-08 stays Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-mutation-event-cancellation).
+
+## Sprite timeline navigation event cancellation
+
+Previous/Next frame and + Tag now respect earlier click cancellation before computing a destination or dispatching navigation/draft opening. Valid pending-edit and playback behavior remain. 203 parent passes; final qualification covers203 cases using188 retained passes and15 fresh corrected passes:39 new cases,164 unchanged originals,15 changed observations and188 controls, with no focused skips. The root role validates all39 corrected new cases; six separate source controls repair an ownership-observation error. UX-08 stays Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-timeline-navigation-event-cancellation).
