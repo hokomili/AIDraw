@@ -1501,14 +1501,16 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     const context = { documentId: document.id, documentRevision: document.revision, activeAssetId: document.activeAssetId, assetId: sprite?.id ?? tilemap?.id ?? '', frameId: sprite ? activeFrameId : undefined, entityId: selectedEntityId, tool };
     return pixelGestureContextMatches(context, readGestureContext());
   };
-  const prepareSelectionMove = () => {
+  const prepareSelectionMove = (event?: ReactMouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented) return;
     if (!selectionViewIsCurrent()) return;
     beginSelectionAction();
     setTool('select');
     canvasRef.current?.focus({ preventScroll: true });
     notify('Drag inside the selection or use arrow keys to move it. Shift+arrow moves ten cells.', 'info');
   };
-  const openSelectionScale = () => {
+  const openSelectionScale = (event?: ReactMouseEvent<HTMLButtonElement>) => {
+    if (event?.defaultPrevented) return;
     if (selectionScaleOpeningRef.current || !selectionViewIsCurrent()) return;
     setSelectionScaleOpen({ id: createId('selection-scale'), action: beginSelectionAction() });
   };
@@ -3787,19 +3789,19 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         </>}
         {selection.length > 0 && <>
           <button onClick={prepareSelectionMove} title="Focus the canvas to move the selection by dragging or with arrow keys (Shift: ten cells)"><Move size={13} /> Move</button>
-          <button onClick={() => void runSelectionCommand(() => copyLocalSelection())} title="Copy exact indexed selection (Ctrl+C)"><Copy size={13} /> Copy</button>
-          <button onClick={() => void runSelectionCommand(() => cutLocalSelection())} title="Cut exact indexed selection (Ctrl+X)"><Scissors size={13} /> Cut</button>
-          <button onClick={() => void runSelectionCommand(() => transformSelection('flip-horizontal'))} title="Flip selected pixels horizontally"><FlipHorizontal2 size={13} /> H</button>
-          <button onClick={() => void runSelectionCommand(() => transformSelection('flip-vertical'))} title="Flip selected pixels vertically"><FlipVertical2 size={13} /> V</button>
-          <button onClick={() => void runSelectionCommand(() => transformSelection('rotate-clockwise'))} title="Rotate selected cells 90° clockwise"><RotateCw size={13} /> CW</button>
-          <button onClick={() => void runSelectionCommand(() => transformSelection('rotate-counterclockwise'))} title="Rotate selected cells 90° counterclockwise"><RotateCcw size={13} /> CCW</button>
+          <button onClick={(event) => { if (event?.defaultPrevented) return; void runSelectionCommand(() => copyLocalSelection()); }} title="Copy exact indexed selection (Ctrl+C)"><Copy size={13} /> Copy</button>
+          <button onClick={(event) => { if (event?.defaultPrevented) return; void runSelectionCommand(() => cutLocalSelection()); }} title="Cut exact indexed selection (Ctrl+X)"><Scissors size={13} /> Cut</button>
+          <button onClick={(event) => { if (event?.defaultPrevented) return; void runSelectionCommand(() => transformSelection('flip-horizontal')); }} title="Flip selected pixels horizontally"><FlipHorizontal2 size={13} /> H</button>
+          <button onClick={(event) => { if (event?.defaultPrevented) return; void runSelectionCommand(() => transformSelection('flip-vertical')); }} title="Flip selected pixels vertically"><FlipVertical2 size={13} /> V</button>
+          <button onClick={(event) => { if (event?.defaultPrevented) return; void runSelectionCommand(() => transformSelection('rotate-clockwise')); }} title="Rotate selected cells 90° clockwise"><RotateCw size={13} /> CW</button>
+          <button onClick={(event) => { if (event?.defaultPrevented) return; void runSelectionCommand(() => transformSelection('rotate-counterclockwise')); }} title="Rotate selected cells 90° counterclockwise"><RotateCcw size={13} /> CCW</button>
           <button onClick={openSelectionScale} title="Scale selected cells by independent integer factors"><Scaling size={13} /> Scale</button>
           {sprite && <button onClick={() => openGlyphMapper(false)} title="Map selected nonzero indexed cells to a reusable bitmap-font character"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Glyph</button>}
           {sprite && <button onClick={() => openGlyphMapper(true)} title="Divide the indexed selection into uniform row-major bitmap-font glyph cells"><Table2 size={EDITOR_DENSITY.secondaryIcon} /> Glyph sheet</button>}
-          <button onClick={() => void runSelectionCommand(() => deleteSelection())} title="Delete selected pixels"><Trash2 size={13} /></button>
-          <button onClick={() => { beginSelectionAction(); setSelection([]); setSelectionOffset(undefined); }} title="Clear selection">Clear</button>
+          <button onClick={(event) => { if (event?.defaultPrevented) return; void runSelectionCommand(() => deleteSelection()); }} title="Delete selected pixels"><Trash2 size={13} /></button>
+          <button onClick={(event) => { if (event?.defaultPrevented) return; beginSelectionAction(); setSelection([]); setSelectionOffset(undefined); }} title="Clear selection">Clear</button>
         </>}
-        {clipboardAvailable && <button onClick={() => void runSelectionCommand(() => pasteLocalSelection())} title={tilemap ? 'Paste the project-local tile selection at the cursor (Ctrl+V)' : 'Paste the private indexed selection or standard PNG at the cursor (Ctrl+V)'}><ClipboardPaste size={13} /> Paste</button>}
+        {clipboardAvailable && <button onClick={(event) => { if (event?.defaultPrevented) return; void runSelectionCommand(() => pasteLocalSelection()); }} title={tilemap ? 'Paste the project-local tile selection at the cursor (Ctrl+V)' : 'Paste the private indexed selection or standard PNG at the cursor (Ctrl+V)'}><ClipboardPaste size={13} /> Paste</button>}
         <span>{cursor ? `${cursor.x}, ${cursor.y}` : '—, —'}</span>
       </div>
       {tileTransformPickerVisible && tilemap && terrainTileset?.type === 'tileset' && validAuthoringTileId !== undefined && <TileTransformPicker

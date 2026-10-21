@@ -2150,3 +2150,25 @@ Diagnostic: dc1cb8fe141d8d64f762ae7ca4a8a8948f118ad1e5f4ffdf6dc6b216f9f04ed7. In
 Actual name/direction/color tag-draft JSX callbacks with controlled native-like fields, connection/source/lease refs and draft adapter; actual RGB-alpha helper. Native event/focus/disabled behavior, real mount/draft lifetime, canonical tag commit/Undo, persistence/package/vendor/release acceptance remain unestablished; prior63 integration cases remain deferred. UX-08 remains Partial and MAP-09 Working. P1 and twelve-hour oversight remain unchanged.
 
 Routine results remain in the local journal/outcome for scheduled twelve-hour review; no ordinary manager start/completion message is sent.
+
+## Pixel selection toolbar input cancellation
+
+Checkpoint 697 starts from completed 696 at dd2200cb6e5911ca91d5975ca630d613ce85874e. A separate one-case diagnostic drives the actual toolbar Clear callback with defaultPrevented already true. The prior callback still begins a selection action, empties selected cells and clears the offset through controlled adapters. This source observation does not establish real gesture/lock or canonical edit behavior.
+
+Eleven selection-toolbar routes now decline prior click cancellation: Copy, Cut, four flip/rotation operations, Delete, Paste, Clear, Move and Scale. Inline routes and named Move/Scale callbacks preserve eventless programmatic calls through optional event checks. Existing selection-view/Scale-opening guards, exact operation arguments and runSelectionCommand handling remain. Canceled delivery stops before command dispatch, selection-action begin, dialog opening or focus/notification adapters.
+
+264 fresh parent and 264 fresh final passes: 165 new cases, 99 unchanged originals, 55 changed observations and 209 controls, with zero focused skips.
+
+The 165 new cases comprise 144 operation deliveries (eight routes, success/false/rejection, current/stale error-reporting scope, canceled/valid/eventless input), six Move cases, 12 Scale cases and three Clear cases. The 55 canceled observations no longer dispatch. Valid/eventless controls retain exact action arguments, current-only rejection warnings, stale warning suppression, Move focus/tool behavior, Scale busy/current guards and Clear commands. Source error handling is actual; selection/action, operation, view/focus and dialog behavior is controlled. Settling captured promises observes one dispatch without replaying it.
+
+Three existing fixture files remain whole-file byte exact: 196 matcher ASTs and 29 complete-case/builder ASTs, without helper/assertion/case adaptations. Their selection command/error/tool subjects, including existing held-gesture and legacy scoped-context adapters, retain their exact prior identities and limits. No observer invokes a one-shot action. The source census inherits 785 inputs and adds the new fixture, making 786 selected inputs; no existing source is newly admitted.
+
+Root defaults pass 165 with all 42 comparison selectors absent in the actual Node entry PID and pool threads. Types and targeted lint pass. All four final children disable compilation caches and report zero observed filesystem writes. Diagnostic and root configuration remain separate from regression totals. No passed qualification case is replayed.
+
+Current 697 own accounting: 0 failed Native outers, 0 failed children, 0 V8 failures, 0 tool-output truncations, 0 independent preservation copies and 0 preservation catalogues.
+
+Diagnostic: 7e071cec9f1fa28277dce473d3360f97c6319085cdd0939c5f7ce4753d9888fd. Input proposal: c7debcbdb0190575c01d79becdc31e43d984a277119a43f0fedad10c8650c9a8. Parent result: eb2e8ac0735f09ff90468693c6fed642192bd34836fd911719c094b1daaa7018. Final source result: 284aa2a18e8f2321ccce03bc831fcb40c8f4ec8e3ea177756c7b7e7ccb5a87b7.
+
+Actual eight selection-operation JSX routes, clear route and named Move/Scale callbacks, plus actual runSelectionCommand error handling; controlled selection-action, operation, view, focus and dialog adapters. Eventless routes remain controls. Canonical selection edits/Undo, system clipboard, real gesture ownership/lock lifetime, native rendering/focus and persistence/package/vendor/release acceptance remain unestablished; prior63 integration cases remain deferred. UX-08 remains Partial and MAP-09 Working. P1 and twelve-hour oversight remain unchanged.
+
+Routine results remain in the local journal/outcome for scheduled twelve-hour review; no ordinary manager start/completion message is sent.

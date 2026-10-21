@@ -3348,3 +3348,7 @@ Seven owned terrain, tile-object and reusable stamp fields now respect prior cha
 ## Animation tag draft field input cancellation
 
 Animation tag name, direction and RGB fields now respect prior change cancellation before field reads and existing owner checks. Valid draft forwarding and RGB alpha preservation retain their behavior. 153 fresh parent and 153 fresh final passes: 60 new cases, 93 unchanged originals, 30 changed observations and 123 controls, with zero focused skips. UX-08 remains Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#animation-tag-draft-field-input-cancellation).
+
+## Pixel selection toolbar input cancellation
+
+Eleven pixel selection toolbar routes now respect prior click cancellation before dispatch, action begin, focus or dialog opening. Valid and eventless routes retain their behavior, including current-only error warnings and Scale admission. 264 fresh parent and 264 fresh final passes: 165 new cases, 99 unchanged originals, 55 changed observations and 209 controls, with zero focused skips. UX-08 remains Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#pixel-selection-toolbar-input-cancellation).
