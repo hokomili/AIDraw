@@ -3796,8 +3796,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
           <button onClick={(event) => { if (event?.defaultPrevented) return; void runSelectionCommand(() => transformSelection('rotate-clockwise')); }} title="Rotate selected cells 90° clockwise"><RotateCw size={13} /> CW</button>
           <button onClick={(event) => { if (event?.defaultPrevented) return; void runSelectionCommand(() => transformSelection('rotate-counterclockwise')); }} title="Rotate selected cells 90° counterclockwise"><RotateCcw size={13} /> CCW</button>
           <button onClick={openSelectionScale} title="Scale selected cells by independent integer factors"><Scaling size={13} /> Scale</button>
-          {sprite && <button onClick={() => openGlyphMapper(false)} title="Map selected nonzero indexed cells to a reusable bitmap-font character"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Glyph</button>}
-          {sprite && <button onClick={() => openGlyphMapper(true)} title="Divide the indexed selection into uniform row-major bitmap-font glyph cells"><Table2 size={EDITOR_DENSITY.secondaryIcon} /> Glyph sheet</button>}
+          {sprite && <button onClick={(event) => { if (event?.defaultPrevented) return; openGlyphMapper(false); }} title="Map selected nonzero indexed cells to a reusable bitmap-font character"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Glyph</button>}
+          {sprite && <button onClick={(event) => { if (event?.defaultPrevented) return; openGlyphMapper(true); }} title="Divide the indexed selection into uniform row-major bitmap-font glyph cells"><Table2 size={EDITOR_DENSITY.secondaryIcon} /> Glyph sheet</button>}
           <button onClick={(event) => { if (event?.defaultPrevented) return; void runSelectionCommand(() => deleteSelection()); }} title="Delete selected pixels"><Trash2 size={13} /></button>
           <button onClick={(event) => { if (event?.defaultPrevented) return; beginSelectionAction(); setSelection([]); setSelectionOffset(undefined); }} title="Clear selection">Clear</button>
         </>}

@@ -2172,3 +2172,25 @@ Diagnostic: 7e071cec9f1fa28277dce473d3360f97c6319085cdd0939c5f7ce4753d9888fd. In
 Actual eight selection-operation JSX routes, clear route and named Move/Scale callbacks, plus actual runSelectionCommand error handling; controlled selection-action, operation, view, focus and dialog adapters. Eventless routes remain controls. Canonical selection edits/Undo, system clipboard, real gesture ownership/lock lifetime, native rendering/focus and persistence/package/vendor/release acceptance remain unestablished; prior63 integration cases remain deferred. UX-08 remains Partial and MAP-09 Working. P1 and twelve-hour oversight remain unchanged.
 
 Routine results remain in the local journal/outcome for scheduled twelve-hour review; no ordinary manager start/completion message is sent.
+
+## Bitmap glyph toolbar input cancellation
+
+Checkpoint 698 starts from completed 697 at 8fac2fa6a0a6dfb623c8cc2ddb46ff737f16ce1b. A separate one-case diagnostic drives the actual Glyph button callback with defaultPrevented already true and a controlled sheet opening present. The prior callback still dispatches the actual openGlyphMapper helper, calls gesture-cancellation, playback and frame-action adapters, allocates a controlled opening ID and replaces the opening state. This establishes callback behavior with controlled adapters; real gesture/lock, playback and mounted-dialog lifetime are not established.
+
+The Glyph and Glyph sheet button callbacks now decline prior click cancellation before calling openGlyphMapper. Optional-event checks preserve eventless programmatic calls. The named opening helper, selection/sprite render conditions, ID prefixes and existing opening behavior remain unchanged.
+
+51 fresh parent and 51 fresh final passes: 18 new cases, 33 unchanged originals, six changed observations and 45 controls, with zero focused skips.
+
+The 18 new cases comprise two button routes, three prior opening states (none, single glyph or sheet) and canceled/valid/eventless delivery. Six canceled observations now preserve opening state without dispatching the helper or its adapters. Twelve valid/eventless controls retain the exact sheet boolean, controlled helper-call order, ID prefix and both dialog setters. The actual helper is evaluated from source; cancellation, playback, frame actions, IDs and dialog-state adapters are controlled. Each callback is invoked once per case.
+
+The existing bitmap-glyph-submission fixture remains whole-file byte exact: 88 matcher ASTs and 24 complete-case/builder ASTs, without helper/assertion/case adaptations. Its dialog submission, draft continuity and retirement subjects retain their existing identities and limits. The source census inherits 786 inputs and adds the new fixture, making 787 selected inputs; no existing source is newly admitted.
+
+Root defaults pass 18 with all 43 comparison selectors absent in the actual Node entry PID and pool threads. Types and targeted lint pass. All four final children disable compilation caches and report zero observed filesystem writes. Diagnostic and root configuration remain separate from regression totals. No passed qualification case is replayed.
+
+Current 698 own accounting: 0 failed Native outers, 0 failed children, 0 V8 failures, 0 tool-output truncations, 0 independent preservation copies and 0 preservation catalogues.
+
+Diagnostic: 5bdc175edad7f90e1d77c83b76c74739b96f2ce1fe18ecabe88f902da7db847a. Input proposal: ed78baefc7a1d29a10795a94183e293581917f32c38b4fccbe1dd820f2a6459c. Parent result: ef64ce16792ee06ba645516fe1c0225a71a6e72c354358d1c2c7af9d2fd4cae0. Final source result: 970fcdc412aa455ad4c5724c866d73eb04599bd04d2e57359a4b72f9245b3cd5.
+
+Actual two JSX callback expressions and unchanged openGlyphMapper helper with controlled gesture-cancellation, playback, frame-action, ID and dialog-state adapters. Real gesture/lock lifetime, playback, mounted dialog/source ownership, ID generation, canonical glyph edits/Undo, native rendering/focus and persistence/package/vendor/release acceptance remain unestablished. Prior63 integration cases remain deferred. UX-08 remains Partial and MAP-09 Working. P1 and twelve-hour oversight remain unchanged.
+
+Routine results remain in the local journal/outcome for scheduled twelve-hour review; no ordinary manager start/completion message is sent.

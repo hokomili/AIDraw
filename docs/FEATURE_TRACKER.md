@@ -3352,3 +3352,7 @@ Animation tag name, direction and RGB fields now respect prior change cancellati
 ## Pixel selection toolbar input cancellation
 
 Eleven pixel selection toolbar routes now respect prior click cancellation before dispatch, action begin, focus or dialog opening. Valid and eventless routes retain their behavior, including current-only error warnings and Scale admission. 264 fresh parent and 264 fresh final passes: 165 new cases, 99 unchanged originals, 55 changed observations and 209 controls, with zero focused skips. UX-08 remains Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#pixel-selection-toolbar-input-cancellation).
+
+## Bitmap glyph toolbar input cancellation
+
+The Glyph and Glyph sheet toolbar callbacks now respect prior click cancellation before dispatching the opening helper. Valid and eventless controls retain their opening behavior. 51 fresh parent and 51 fresh final passes: 18 new cases, 33 unchanged originals, six changed observations and 45 controls, with zero focused skips. UX-08 remains Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#bitmap-glyph-toolbar-input-cancellation).
