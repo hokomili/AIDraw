@@ -3356,3 +3356,7 @@ Eleven pixel selection toolbar routes now respect prior click cancellation befor
 ## Bitmap glyph toolbar input cancellation
 
 The Glyph and Glyph sheet toolbar callbacks now respect prior click cancellation before dispatching the opening helper. Valid and eventless controls retain their opening behavior. 51 fresh parent and 51 fresh final passes: 18 new cases, 33 unchanged originals, six changed observations and 45 controls, with zero focused skips. UX-08 remains Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#bitmap-glyph-toolbar-input-cancellation).
+
+## Bitmap font library toolbar input cancellation
+
+The Fonts toolbar callback now respects prior click cancellation before creating an opening ID or changing bitmap dialog state. Valid and eventless controls retain their opening behavior. 54 fresh parent and 54 fresh final passes: 15 new cases, 39 unchanged originals, five changed observations and 49 controls, with zero focused skips. UX-08 remains Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#bitmap-font-library-toolbar-input-cancellation).

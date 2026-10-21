@@ -3220,3 +3220,7 @@ Eight operation wrappers, Clear and the named Move/Scale callbacks gate on optio
 ## Bitmap glyph toolbar input cancellation
 
 The two glyph toolbar onClick callbacks gate optional-event defaultPrevented before calling openGlyphMapper. Eventless use remains valid; the opening helper and render conditions remain unchanged. Actual two JSX callback expressions and unchanged openGlyphMapper helper with controlled gesture-cancellation, playback, frame-action, ID and dialog-state adapters. Real gesture/lock lifetime, playback, mounted dialog/source ownership, ID generation, canonical glyph edits/Undo, native rendering/focus and persistence/package/vendor/release acceptance remain unestablished. Prior63 integration cases remain deferred. UX-08 remains Partial and MAP-09 Working. P1 and twelve-hour oversight remain unchanged.
+
+## Bitmap font library toolbar input cancellation
+
+The Fonts toolbar onClick callback gates optional-event defaultPrevented before ID creation and dialog-state setters. Eventless use remains valid; render conditions and other font actions remain unchanged. Actual Fonts JSX callback with controlled ID and font/glyph/sheet/text opening-state adapters. Render eligibility, real ID generation, mounted dialog ownership and lifetime, canonical font edits/Undo, native rendering/focus and persistence/package/vendor/release acceptance remain unestablished. Prior63 integration cases remain deferred. UX-08 remains Partial and MAP-09 Working. P1 and twelve-hour oversight remain unchanged.

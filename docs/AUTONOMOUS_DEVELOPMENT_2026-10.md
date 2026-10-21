@@ -2194,3 +2194,27 @@ Diagnostic: 5bdc175edad7f90e1d77c83b76c74739b96f2ce1fe18ecabe88f902da7db847a. In
 Actual two JSX callback expressions and unchanged openGlyphMapper helper with controlled gesture-cancellation, playback, frame-action, ID and dialog-state adapters. Real gesture/lock lifetime, playback, mounted dialog/source ownership, ID generation, canonical glyph edits/Undo, native rendering/focus and persistence/package/vendor/release acceptance remain unestablished. Prior63 integration cases remain deferred. UX-08 remains Partial and MAP-09 Working. P1 and twelve-hour oversight remain unchanged.
 
 Routine results remain in the local journal/outcome for scheduled twelve-hour review; no ordinary manager start/completion message is sent.
+
+## Bitmap font library toolbar input cancellation
+
+Checkpoint 699 starts from completed 698 at abbfb73ef9de78c0f6dccb97240eba29b7d3cc6b. A separate one-case diagnostic drives the actual Fonts toolbar callback with defaultPrevented already true and a controlled bitmap-text opening present. The prior callback still allocates a controlled font-dialog ID, opens the library and calls all other bitmap opening setters with undefined. This establishes callback behavior with controlled adapters; actual mounted-dialog retirement and real ID generation remain unestablished.
+
+The Fonts button callback now declines prior click cancellation before ID creation or opening setters. Optional-event checks preserve eventless programmatic calls. Valid activation still creates a new font library opening and clears glyph, glyph-sheet and bitmap-text openings in the existing order; render conditions and other font actions remain unchanged.
+
+54 fresh parent and 54 fresh final passes: 15 new cases, 39 unchanged originals, five changed observations and 49 controls, with zero focused skips.
+
+The 15 new cases comprise five prior opening states (none, font library, single glyph, glyph sheet or bitmap text) and canceled/valid/eventless delivery. Five canceled observations now preserve all opening state without ID/setter calls. Ten valid/eventless controls retain the exact ID prefix, setter arguments and call order. The actual JSX callback is evaluated from source with controlled IDs and state adapters. Each callback is invoked once per case.
+
+The existing bitmap-font-submission fixture remains whole-file byte exact: 102 matcher ASTs and 34 complete-case/builder ASTs, without helper/assertion/case adaptations. Its submission, draft, serialization and retirement subjects retain their existing identities and limits. The source census inherits 787 inputs and adds the new fixture, making 788 selected inputs; no existing source is newly admitted.
+
+Root defaults pass 15 with all 44 comparison selectors absent in the actual Node entry PID and pool threads. Types and targeted lint pass. All four final children disable compilation caches and report zero observed filesystem writes. Diagnostic and root configuration remain separate from regression totals. No passed qualification case is replayed.
+
+Current 699 own accounting: 0 failed Native outers, 0 failed children, 1 V8 failures, 0 tool-output truncations, 14 independent preservation copies and 1 preservation catalogues.
+
+A function-session continuation lost orchestration memory after the final Native run had already completed successfully. One V8 orchestration failure occurred before caller/document writes. Fourteen independent copies preserve the failed input/result, recorded successful outer observation, frozen accounting/programmes and final qualification/manifest. A separate completed gate verified all14 copies first and11 applicable live originals second before metadata correction. The final caller uses the recorded actual exit0 and the exact saved output projection; its recovered provenance explicitly distinguishes reconstructed raw output from recaptured Native data. Frozen qualification own remains zero; closing own appends one V8 failure,14 copies and one catalogue. No product source, fixture or passed test was corrected or replayed. The human requested pause at the next checkpoint; work pauses after this checkpoint closes.
+
+Diagnostic: 04d3210ea3af5b1a1bd2af309c80a7be7498ca8a287f7a8d238d605b999877e7. Input proposal: f4d053fc3a4916bc382c90229c4c3bc70229098a1176173aa76a7b4b08f6355f. Parent result: 703024a90df9ac080c5d06e54b656215beda59a47f9abafdc006afa232eafa33. Final source result: 9c819fb0aee7e2daab9f180cc30046b72291e2c5942d88149ec196f369f8db7e.
+
+Actual Fonts JSX callback with controlled ID and font/glyph/sheet/text opening-state adapters. Render eligibility, real ID generation, mounted dialog ownership and lifetime, canonical font edits/Undo, native rendering/focus and persistence/package/vendor/release acceptance remain unestablished. Prior63 integration cases remain deferred. UX-08 remains Partial and MAP-09 Working. P1 and twelve-hour oversight remain unchanged.
+
+Routine results remain in the local journal/outcome for scheduled twelve-hour review; no ordinary manager start/completion message is sent.
