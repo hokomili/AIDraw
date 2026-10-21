@@ -3180,3 +3180,7 @@ Canvas point-handle admission and selected-overlay drawing use the current polyg
 ## Visible map-object resize handles
 
 Map-object hit admission recognizes the current selected rectangle/ellipse resize handle before requiring a body hit. Its point and the resize-routing check use canonical x+width/y+height, matching the overlay even for zero/fractional dimensions; conservative bounds remain in use for region locking/culling. Existing handle tolerance, layer eligibility, scoped ownership, locks/revisions, point/tile routes, stationary completion and canonical replacement/Undo remain. [Qualification](AUTONOMOUS_DEVELOPMENT_2026-10.md#visible-map-object-resize-handles).
+
+## Pixel-canvas pointer entry ownership
+
+The canvas JSX pointer action validates cancellation, current connected target and selected tool before calling onPointerDown. It remains an async action within runGestureAction, so mounted/frame/epoch guards run first and its Promise/error contract is preserved. Rejected entry avoids gesture cancellation, capture, projection and lock requests; valid entries retain the inner source/revision/ownership and transaction paths. Existing inner pan/zoom guards remain. [Qualification](AUTONOMOUS_DEVELOPMENT_2026-10.md#pixel-canvas-pointer-entry-ownership).

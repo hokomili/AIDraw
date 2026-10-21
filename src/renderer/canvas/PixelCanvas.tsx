@@ -3699,7 +3699,10 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         tabIndex={0}
         className={`drawing-canvas pixel-canvas tool-${tool}`}
         style={{ width: size.width, height: size.height }}
-        onPointerDown={(event) => void runGestureAction(() => onPointerDown(event))}
+        onPointerDown={(event) => void runGestureAction(async () => {
+          if (event.defaultPrevented || event.currentTarget !== canvasRef.current || !event.currentTarget.isConnected || useEditorStore.getState().selectedTool !== tool) return;
+          await onPointerDown(event);
+        })}
         onPointerMove={onPointerMove}
         onPointerUp={(event) => void runGestureAction(() => finish(event))}
         onPointerCancel={() => void cancelGesture()}

@@ -3316,3 +3316,7 @@ Point handles now follow the current polygon/polyline type after conversion. Rec
 ## Visible map-object resize handles
 
 The selected rectangle/ellipse resize handle now participates in hit admission, using the same canonical dimensions as its drawing and resize route. Zero/fractional sizes and stationary history are preserved. 263 fresh parent and 263 fresh final passes:56 new cases, 207 unchanged originals,28 changed observations and 235 controls, with no focused skips. UX-08 stays Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#visible-map-object-resize-handles).
+
+## Pixel-canvas pointer entry ownership
+
+Canvas pointer entry now refuses canceled, stale-canvas, disconnected and changed-tool input before starting the inner gesture. Existing lifetime/frame validation and valid pointer behavior remain. 327 fresh parent and 327 fresh final passes:64 new cases, 263 unchanged originals,36 changed observations and 291 controls, with no focused skips. UX-08 stays Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#pixel-canvas-pointer-entry-ownership).
