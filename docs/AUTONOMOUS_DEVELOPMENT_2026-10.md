@@ -2062,3 +2062,25 @@ Diagnostic: f807a4664d9fd17f1d64496ea252c2eaecac10d2d1b6eb75ba6dc12d96157e50. In
 Actual extracted setup/exposure JSX toggle callbacks use controlled functional React-state adapters. Native rendering/focus, mount lifetime, full panel editing/persistence, canonical mutations, package/vendor and release acceptance remain unestablished. UX-08 stays Partial and MAP-09 Working; prior63 integration cases remain deferred. P1 and twelve-hour oversight are unchanged.
 
 Routine results remain in the local journal/outcome for scheduled twelve-hour review. No ordinary manager start/completion message is sent.
+
+## Canvas toolbar cancellation
+
+Checkpoint 693 starts from completed 692 at 2b38d3b7ad779b4830af099529bc39d9dd21dc10. A separate one-case diagnostic drives the actual Wrap edit JSX callback with defaultPrevented already true. The prior callback still toggled local wrap mode and invoked its functional setter. This is a controlled source observation, with native delivery and rendering unestablished.
+
+The six remaining direct local toolbar setters now return on event.defaultPrevented before invoking the existing setter: Wrap edit, terrain erase, the horizontal/vertical/diagonal tile flags and the transform picker. Valid mode/picker clicks retain their functional inversion; each valid tile-flag click forwards the exact candidate object computed by the existing tileTransformCandidates expression. Other flags and candidate objects remain unchanged.
+
+181 fresh parent and 181 fresh final passes: 60 new cases, 121 unchanged originals, 30 changed observations and 151 controls, with zero focused skips.
+
+The 60 new cases comprise 12 boolean-toggle cases (three controls, two initial states and canceled/valid delivery) and 48 tile-flag cases (three flags, eight initial combinations and canceled/valid delivery). The 30 canceled deliveries previously invoked their setters. Final canceled delivery retains state without a setter call; valid controls retain the previous exact state and command behavior.
+
+Four existing fixture files remain whole-file byte exact: 220 matcher ASTs and 43 complete-case/builder ASTs, without helper, assertion or complete-case adaptations. They retain their original wrap rendering, terrain choice, pixel tool routing and transform keyboard subjects and evidence limits. The source census inherits 780 inputs, prospectively admits the tracked 5,410-byte sprite-wrap-preview original on both subjects and adds the new fixture, making 782 selected inputs. No other existing input is added.
+
+Root defaults pass 60 with all 38 comparison selectors absent in the actual Node entry PID and pool threads. Types and targeted lint pass. All four final children disable compilation caches and report zero observed filesystem writes. The diagnostic and root configuration are separate from the regression totals. No passed qualification case is replayed.
+
+Current 693 own accounting: 0 failed Native outers, 0 failed children, 0 V8 failures, 0 tool-output truncations, 0 independent preservation copies and 0 preservation catalogues.
+
+Diagnostic: cf2bf1b0858b50775e47299824b3059819d92f6f8bb5f036ca3e548c9ff17a5d. Input proposal: 8d20bbf244fa97da1fd0c495746839348ab7266873c830cba240544f59b02115. Parent result: cbaa0bfec42590cf1c66ed11303b29e89700aa276c484142d19a653b955fef89. Final source result: 1c6370057878251f2a981cd8c777987d546a4248dd7d96ca43a77b934e070aab.
+
+Actual extracted six local toolbar JSX callbacks and actual tile-transform candidate expression, with controlled state setters. Native delivery/focus/disabled behavior, mount ownership, constrained-transform policy execution, canonical edits and package/vendor/release acceptance remain unestablished; prior63 integration cases remain deferred. UX-08 remains Partial and MAP-09 Working. P1 and twelve-hour oversight remain unchanged.
+
+Routine results remain in the local journal/outcome for scheduled twelve-hour review; no ordinary manager start/completion message is sent.

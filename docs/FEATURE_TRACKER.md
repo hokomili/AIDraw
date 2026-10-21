@@ -3332,3 +3332,7 @@ Previous/Next frame and + Tag now respect earlier click cancellation before comp
 ## Sprite setup panel toggle cancellation
 
 Onion setup, Symmetry setup and cel exposure grid toggles now respect earlier click cancellation before either UI-state update. Valid functional toggling and existing sibling-panel reset behavior remain. 96 fresh parent and 96 fresh final passes:48 new cases, 48 unchanged originals,24 changed observations and 72 controls, with no focused skips. UX-08 stays Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-setup-panel-toggle-cancellation).
+
+## Canvas toolbar cancellation
+
+Six local canvas toolbar callbacks now respect prior click cancellation: Wrap edit, terrain erase, three tile flips and the transform picker. Valid boolean inversion and exact tile-transform candidates retain their behavior. 181 fresh parent and 181 fresh final passes: 60 new cases, 121 unchanged originals, 30 changed observations and 151 controls, with zero focused skips. UX-08 remains Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#canvas-toolbar-cancellation).
