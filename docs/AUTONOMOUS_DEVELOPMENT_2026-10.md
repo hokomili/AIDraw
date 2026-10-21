@@ -2084,3 +2084,25 @@ Diagnostic: cf2bf1b0858b50775e47299824b3059819d92f6f8bb5f036ca3e548c9ff17a5d. In
 Actual extracted six local toolbar JSX callbacks and actual tile-transform candidate expression, with controlled state setters. Native delivery/focus/disabled behavior, mount ownership, constrained-transform policy execution, canonical edits and package/vendor/release acceptance remain unestablished; prior63 integration cases remain deferred. UX-08 remains Partial and MAP-09 Working. P1 and twelve-hour oversight remain unchanged.
 
 Routine results remain in the local journal/outcome for scheduled twelve-hour review; no ordinary manager start/completion message is sent.
+
+## Sprite preview preference input cancellation
+
+Checkpoint 694 starts from completed 693 at 9af7525d68c95f03b5d43f13b69a129b66088f36. A separate one-case diagnostic drives the actual Onion click callback with defaultPrevented already true. The prior callback still reads visit admission/current preferences and toggles enabled state through the preference setter. Store/visit adapters establish this source observation; real persistence and native delivery remain unestablished.
+
+The Onion callback now accepts an optional button event and declines prior cancellation before its existing readPlaying guard. Valid and eventless programmatic calls retain their existing routes. Symmetry-mode and active-palette-cycle select callbacks now decline cancellation before target/value access and their existing named helper. Valid symmetry selection uses the live preferences and existing normalization function; valid palette selection retains frame/visit guards, timer retirement, offset reset, playing state and exact cycle ID.
+
+139 fresh parent and 139 fresh final passes: 96 new cases, 43 unchanged originals, 46 changed observations and 93 controls, with zero focused skips.
+
+The 96 new cases cover eight Onion deliveries, 32 symmetry combinations, 48 palette-cycle deliveries, four field-getter fault cases and four eventless Onion controls. The 46 changed observations comprise canceled Onion/field dispatch, including cancellation before ownership probes and target/value reads. Valid getter faults remain observable; canceled getter faults stop before the read. Current and retired visit/frame controls retain their prior preference and playback semantics. Ordinary state snapshots are observers; no one-shot action is consumed for observation.
+
+Three existing fixture files remain whole-file byte exact: 88 matcher ASTs and 39 complete-case/builder ASTs, without helper/assertion/case adaptations. Their Onion store/bridge mocks, symmetry source and controlled palette clock retain their exact subjects and evidence limits. The source census inherits 782 inputs and adds the new fixture, making 783 selected inputs; no additional existing source is admitted.
+
+Root defaults pass 96 with all 39 comparison selectors absent in the actual Node entry PID and pool threads. Types and targeted lint pass. All four final children disable compilation caches and report zero observed filesystem writes. Diagnostic and root configuration remain separate from regression totals. No passed qualification case is replayed.
+
+Current 694 own accounting: 0 failed Native outers, 0 failed children, 0 V8 failures, 0 tool-output truncations, 0 independent preservation copies and 0 preservation catalogues.
+
+Diagnostic: 91b0f7bf4fd76060ad0624ce3b92547a725f4b923ce97122cc95b708fe2e8d92. Input proposal: af8945a6095501f3fb7c7919460307ed43f466e7be766b9acc5421ae4917ab68. Parent result: 117c2f0d6523d44903b4c4d121cc00b7466bd0be9e62d3902a8f52a3d14df1a4. Final source result: 7b52be2b04cd8fe8da7003ca7961db63f7bf8661357c7a102ad8f7cfab0a28f1.
+
+Actual Onion callback and symmetry/palette select JSX routes with actual named source helpers and symmetry preference functions; controlled store, frame/visit admission and timer adapters. Native event/focus delivery, mount lifetime, real persistence/timer execution, canonical edits, package/vendor and release acceptance remain unestablished; prior63 integration cases remain deferred. UX-08 remains Partial and MAP-09 Working. P1 and twelve-hour oversight remain unchanged.
+
+Routine results remain in the local journal/outcome for scheduled twelve-hour review; no ordinary manager start/completion message is sent.
