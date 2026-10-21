@@ -3328,3 +3328,7 @@ Sprite timeline mutation controls now respect earlier event cancellation before 
 ## Sprite timeline navigation event cancellation
 
 Previous/Next frame and + Tag now respect earlier click cancellation before computing a destination or dispatching navigation/draft opening. Valid pending-edit and playback behavior remain. 203 parent passes; final qualification covers203 cases using188 retained passes and15 fresh corrected passes:39 new cases,164 unchanged originals,15 changed observations and188 controls, with no focused skips. The root role validates all39 corrected new cases; six separate source controls repair an ownership-observation error. UX-08 stays Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-timeline-navigation-event-cancellation).
+
+## Sprite setup panel toggle cancellation
+
+Onion setup, Symmetry setup and cel exposure grid toggles now respect earlier click cancellation before either UI-state update. Valid functional toggling and existing sibling-panel reset behavior remain. 96 fresh parent and 96 fresh final passes:48 new cases, 48 unchanged originals,24 changed observations and 72 controls, with no focused skips. UX-08 stays Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-setup-panel-toggle-cancellation).

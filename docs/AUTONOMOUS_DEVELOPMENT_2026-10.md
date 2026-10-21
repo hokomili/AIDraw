@@ -2038,3 +2038,27 @@ Original diagnostic (ownership observation limited): b6565c47718abf67952bf04b6d5
 Actual extracted navigation/draft JSX handlers and ownership callbacks use the real frame-action guard with controlled store/playback adapters. Canonical documents remain exact. Mounted/native event delivery, native focus and full playback-clock behavior, service/persistence/package/vendor and release acceptance remain unestablished. UX-08 stays Partial and MAP-09 Working; prior63 integration cases remain deferred. P1 and twelve-hour oversight are unchanged.
 
 Routine results remain in the local journal/outcome for scheduled twelve-hour review. No ordinary manager start/completion message is sent.
+
+## Sprite setup panel toggle cancellation
+
+Checkpoint692 starts from completed691 at fc15b70910087956c7eefe1ccbde2b4fd016cd47. A separate one-case diagnostic drove the actual Onion setup JSX callback with defaultPrevented already true. It opened Onion setup and closed the exposure grid while leaving the symmetry setup flag unchanged. Functional state adapters establish these command/state observations; this is not native delivery or rendering acceptance.
+
+The Onion setup, Symmetry setup and cel exposure grid toggle callbacks now return on event.defaultPrevented before invoking either existing state setter. Valid callbacks retain functional inversion of their own flag and the exact existing other-panel reset: Onion setup closes exposure, while symmetry and exposure close Onion setup. The third panel flag remains untouched. The change adds cancellation gates to these three callbacks.
+
+96 fresh parent and 96 fresh final passes:48 new cases, 48 unchanged originals,24 changed observations and 72 controls, with no focused skips.
+
+The48 new cases combine three buttons, all eight initial boolean panel-state configurations and canceled/valid clicks. The24 changed observations are canceled callbacks that previously invoked both setters. Final canceled callbacks retain all flags and invoke no setter; valid controls invert the chosen current flag, reset the existing sibling with literal false and preserve the third flag. The tests inspect state and recorded setter calls without using one-shot completion functions as observers.
+
+All three existing fixture files remain whole-file byte exact:142 matcher ASTs and47 complete-case/builder ASTs, without context, assertion or complete-case adaptations. Onion preference/action behavior, symmetry draft editing and cel exposure rendering retain their prior subjects and limits. The source census inherits779 selected inputs; the new fixture makes780, with no additional tracked existing input.
+
+Root defaults pass48 with all37 comparison selectors absent in the actual Node entry PID and pool threads. Types and targeted lint pass; all four final children disable compilation caches and report zero observed filesystem writes. The diagnostic is separate from the regression totals. No passed qualification case is replayed.
+
+Current692 own accounting: 1 failed Native outers, 0 failed children, 0 V8 failures, 2 tool-output truncations, 7 correction-preservation copies and 2 preservation catalogues.
+
+The frozen qualification retains its zero-failure accounting. Later, an ancillary context read exited0 but exceeded the Native output limit. Its input/result and both read documents were independently copied (four copies, one catalogue), then a separate all-copies-first/live-originals-second gate verified four copies and two live originals. A subsequent reporting writer refused an existing accounting filename before writing any target; that Native command exited1 and its long diagnostic was truncated. Three further independent copies (input/result and the existing accounting file) and a second catalogue were verified by another separate copies-first/live-originals-second gate. Current totals are one failed Native outer, zero failed children/V8 failures, two truncations, seven copies and two catalogues. New filenames preserve the original accounting and closing programmes. No qualification case or product-source change was repeated. The original five closing syntax passes remain; five changed reporting programmes receive separate syntax checks.
+
+Diagnostic: f807a4664d9fd17f1d64496ea252c2eaecac10d2d1b6eb75ba6dc12d96157e50. Input proposal: 816548ba2961c62f37dc9c383b6b91aa2e2dd135852b39289ec8ba5290c3fe09. Parent result: 70d11bf4a70107695cd33beccd0f896a3790d44fc8bd60f933b93c43df4c1197. Final source result: 66f62119fe3e4678bbc3eae5535a2d6bd913af1872639a243cbd1b311f27ba5c.
+
+Actual extracted setup/exposure JSX toggle callbacks use controlled functional React-state adapters. Native rendering/focus, mount lifetime, full panel editing/persistence, canonical mutations, package/vendor and release acceptance remain unestablished. UX-08 stays Partial and MAP-09 Working; prior63 integration cases remain deferred. P1 and twelve-hour oversight are unchanged.
+
+Routine results remain in the local journal/outcome for scheduled twelve-hour review. No ordinary manager start/completion message is sent.
