@@ -2128,3 +2128,25 @@ Diagnostic: 09f4408a5dde77ab66c71fcf82663ed94d915704419f86b4abf597c5c75b0617. In
 Actual seven owned map/stamp native-field JSX callbacks with controlled ownership, native-like field/state adapters and existing scoped tile/stamp conversion helpers. Native delivery/focus, real mount ownership, canonical edits and persistence/package/vendor/release acceptance remain unestablished; prior63 integration cases remain deferred. UX-08 remains Partial and MAP-09 Working. P1 and twelve-hour oversight remain unchanged.
 
 Routine results remain in the local journal/outcome for scheduled twelve-hour review; no ordinary manager start/completion message is sent.
+
+## Animation tag draft field input cancellation
+
+Checkpoint 696 starts from completed 695 at 035584774b6665bc5a0eccff46d98849ac2df46d. A separate one-case diagnostic drives the actual tag-name JSX change callback with defaultPrevented already true and a connected, exact-source, current-lease field. The prior callback reads the field and forwards the new name to the draft adapter. This controlled source observation does not establish native delivery or canonical tag commit.
+
+Name, playback-direction and RGB tag-draft fields now decline prior cancellation before currentTarget, connection/source/lease checks or value reads. The existing owner predicates and changeTagDraft route remain. Valid edits retain exact text/direction, and the existing colorWithRgb helper preserves stored alpha for RGB changes. Metadata and color lease tokens remain separate.
+
+153 fresh parent and 153 fresh final passes: 60 new cases, 93 unchanged originals, 30 changed observations and 123 controls, with zero focused skips.
+
+The 60 new cases comprise 48 deliveries across three fields, eight connection/source/lease states and canceled/valid input, plus 12 currentTarget/value getter-fault cases. The 30 changed canceled observations stop before field reads, RGB conversion and draft forwarding. Valid current owners keep the exact partial-draft command; disconnected, replaced-source and retired-lease controls remain blocked. Valid getter faults remain observable. Draft state is controlled; the RGB-alpha helper is actual production code.
+
+Five existing fixture files remain whole-file byte exact: 119 matcher ASTs and 50 complete-case/builder ASTs, without helper/assertion/case adaptations. Their tag metadata/color source, authored-color, submission and focus subjects retain their original evidence limits. The source census inherits 784 inputs and adds the new fixture, making 785 selected inputs; no existing source is newly admitted.
+
+Root defaults pass 60 with all 41 comparison selectors absent in the actual Node entry PID and pool threads. Types and targeted lint pass. All four final children disable compilation caches and report zero observed filesystem writes. Diagnostic and root configuration remain separate from regression totals. No passed qualification case is replayed.
+
+Current 696 own accounting: 0 failed Native outers, 0 failed children, 0 V8 failures, 0 tool-output truncations, 0 independent preservation copies and 0 preservation catalogues.
+
+Diagnostic: dc1cb8fe141d8d64f762ae7ca4a8a8948f118ad1e5f4ffdf6dc6b216f9f04ed7. Input proposal: 2eb0e22abf5648f46aef0283c3359236dcc74ccf46c1a494b72ac47be1b18d00. Parent result: 2d9201a107da134ec7ad71ef4dc98bb1b191eca03080e9936180e847d0a8e5d1. Final source result: c3507d2c532f347a4b92c262ae43089dba0540de6e6278e78c3760bd137b9bb9.
+
+Actual name/direction/color tag-draft JSX callbacks with controlled native-like fields, connection/source/lease refs and draft adapter; actual RGB-alpha helper. Native event/focus/disabled behavior, real mount/draft lifetime, canonical tag commit/Undo, persistence/package/vendor/release acceptance remain unestablished; prior63 integration cases remain deferred. UX-08 remains Partial and MAP-09 Working. P1 and twelve-hour oversight remain unchanged.
+
+Routine results remain in the local journal/outcome for scheduled twelve-hour review; no ordinary manager start/completion message is sent.

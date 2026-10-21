@@ -3344,3 +3344,7 @@ Onion toggling, symmetry-mode selection and palette-cycle selection now respect 
 ## Owned canvas choice input cancellation
 
 Seven owned terrain, tile-object and reusable stamp fields now respect prior change cancellation before ownership probes and native field reads. Valid scoped choices, numeric/draft conversions and sibling resets retain their behavior. 124 fresh parent and 124 fresh final passes: 56 new cases, 68 unchanged originals, 28 changed observations and 96 controls, with zero focused skips. UX-08 remains Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#owned-canvas-choice-input-cancellation).
+
+## Animation tag draft field input cancellation
+
+Animation tag name, direction and RGB fields now respect prior change cancellation before field reads and existing owner checks. Valid draft forwarding and RGB alpha preservation retain their behavior. 153 fresh parent and 153 fresh final passes: 60 new cases, 93 unchanged originals, 30 changed observations and 123 controls, with zero focused skips. UX-08 remains Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#animation-tag-draft-field-input-cancellation).
