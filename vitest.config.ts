@@ -52,6 +52,7 @@ export default defineConfig({
       AIDRAW_MAP_OBJECT_POINT_HANDLES_SUBJECT: process.env.AIDRAW_MAP_OBJECT_POINT_HANDLES_SUBJECT ?? 'final',
       AIDRAW_MAP_OBJECT_RESIZE_HANDLES_SUBJECT: process.env.AIDRAW_MAP_OBJECT_RESIZE_HANDLES_SUBJECT ?? 'final',
       AIDRAW_PIXEL_POINTER_ENTRY_SUBJECT: process.env.AIDRAW_PIXEL_POINTER_ENTRY_SUBJECT ?? 'final',
+      AIDRAW_FRAME_ACTION_CANCELLATION_SUBJECT: process.env.AIDRAW_FRAME_ACTION_CANCELLATION_SUBJECT ?? 'final',
     },
     ...(receiptTemporary ? {
       cache: false as const,

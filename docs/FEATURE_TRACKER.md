@@ -3320,3 +3320,7 @@ The selected rectangle/ellipse resize handle now participates in hit admission, 
 ## Pixel-canvas pointer entry ownership
 
 Canvas pointer entry now refuses canceled, stale-canvas, disconnected and changed-tool input before starting the inner gesture. Existing lifetime/frame validation and valid pointer behavior remain. 327 fresh parent and 327 fresh final passes:64 new cases, 263 unchanged originals,36 changed observations and 291 controls, with no focused skips. UX-08 stays Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#pixel-canvas-pointer-entry-ownership).
+
+## Sprite frame mutation event cancellation
+
+Sprite timeline mutation controls now respect earlier event cancellation before reading a source/value or dispatching an edit. Existing pending, source, protection and valid-edit behavior remain. 249 fresh parent and 249 fresh final passes:64 new cases, 185 unchanged originals,9 changed observations and 240 controls, with no focused skips. UX-08 stays Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#sprite-frame-mutation-event-cancellation).
