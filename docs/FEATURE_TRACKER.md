@@ -3312,3 +3312,7 @@ Stationary map-object completions now preserve canonical geometry/history, and z
 ## Map-object point handles after shape conversion
 
 Point handles now follow the current polygon/polyline type after conversion. Rectangles and ellipses keep their resize/move routes while preserving authored points for conversion back. 207 fresh parent and 207 fresh final passes:64 new cases, 143 unchanged originals,14 changed observations and 193 controls, with no focused skips. UX-08 stays Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#map-object-point-handles-after-shape-conversion).
+
+## Visible map-object resize handles
+
+The selected rectangle/ellipse resize handle now participates in hit admission, using the same canonical dimensions as its drawing and resize route. Zero/fractional sizes and stationary history are preserved. 263 fresh parent and 263 fresh final passes:56 new cases, 207 unchanged originals,28 changed observations and 235 controls, with no focused skips. UX-08 stays Partial and MAP-09 Working. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#visible-map-object-resize-handles).

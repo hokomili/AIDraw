@@ -3176,3 +3176,7 @@ Map-object completion validates and previews its captured target, then omits rep
 ## Map-object point handles after shape conversion
 
 Canvas point-handle admission and selected-overlay drawing use the current polygon/polyline type. Retained rectangle/ellipse point arrays stay canonical data for later conversion; their existing body movement and width/height handles remain available. This aligns displayed handles with the point helpers without changing conversion, schemas, scoped ownership, locks, revision checks or canonical replacement/Undo. [Qualification](AUTONOMOUS_DEVELOPMENT_2026-10.md#map-object-point-handles-after-shape-conversion).
+
+## Visible map-object resize handles
+
+Map-object hit admission recognizes the current selected rectangle/ellipse resize handle before requiring a body hit. Its point and the resize-routing check use canonical x+width/y+height, matching the overlay even for zero/fractional dimensions; conservative bounds remain in use for region locking/culling. Existing handle tolerance, layer eligibility, scoped ownership, locks/revisions, point/tile routes, stationary completion and canonical replacement/Undo remain. [Qualification](AUTONOMOUS_DEVELOPMENT_2026-10.md#visible-map-object-resize-handles).

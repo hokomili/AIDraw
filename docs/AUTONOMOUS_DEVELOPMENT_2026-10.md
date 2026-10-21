@@ -1944,3 +1944,25 @@ Diagnostic: 8c0f6490f00c60a4624a584d6cee9ea1c587aaf3835eaa82dc09a2d319732aee. In
 Actual extracted pointer-down/completion/preview/read-context callbacks use controlled map-point and native bridge adapters, with real shared overlay helpers and real in-memory canonical transactions/Undo/Redo. Mounted/native delivery and native coordinate projection, service/persistence/package/vendor and release acceptance remain unestablished. UX-08 stays Partial and MAP-09 Working; the prior63 integration cases remain deferred. P1 and twelve-hour oversight are unchanged.
 
 Routine results remain in the local journal/outcome for scheduled twelve-hour review. No ordinary manager start/completion message is sent.
+
+## Visible map-object resize handles
+
+Checkpoint688 starts from completed687 at da07c0995218f122a882380109524ed35357efa6. A separate one-case diagnostic drove the actual pointer-down callback at the recorded center of a selected ellipse resize handle. The ellipse body test rejected that corner, no map-object gesture/lock/transaction was started, and grid selection began instead. The canonical document remained exact. This is controlled source evidence, without mounted/native pointer delivery.
+
+The object hit loop now also admits the visible rectangle/ellipse resize handle for the current selected layer/object. Its coordinates use canonical x+width and y+height, matching the existing overlay, with the existing map-point handle tolerance. The later resize-versus-move decision uses the same canonical dimensions instead of the conservative bounds helper, which clamps zero or fractional extents to at least1. Bounds remain unchanged for conservative region locking/culling. Existing writable-layer filtering, document/map/layer/object ownership, point/tile routes, locks/revisions, stationary completion and canonical replacement/inverse behavior remain in place.
+
+263 fresh parent and 263 fresh final passes:56 new cases, 207 unchanged originals,28 changed observations and 235 controls, with no focused skips.
+
+The56 new cases use14 literal body/handle scenarios across orthogonal/isometric maps and stationary/displaced gestures. Cases cover ellipse handle centers, rectangle outer handle pixels, exact ordinary corners, zero/fractional dimensions, controlled view scales16/1600, unselected bodies/outer pixels, body interiors and positions outside the handle tolerance. Expected parent routes retain the missed handle or unintended move. Corrected routes admit resize at the drawn handle, preserve exact stationary geometry/history and apply the expected dimensions for real drags. Real in-memory Undo/Redo restores zero/fractional dimensions and preserves relative points, properties, sibling objects, other layers and group metadata. These scale inputs do not establish native zoom-control behavior.
+
+All seven existing fixture files remain whole-file byte exact:225 matcher ASTs and61 complete-case/builder ASTs, with zero context, assertion or complete-case adaptations. The inherited overlay, conversion/inspector, geometry, core replacement, source wiring, stationary completion and point-handle fixtures keep their earlier subjects and limits. The source census inherits775 selected inputs unchanged; the new regression makes776, with no additional tracked input or historical receipt rewrite.
+
+Root defaults pass56 with all33 comparison selectors absent in the actual Node entry PID and pool threads. Types and targeted lint pass; all four final children disable compilation caches and report zero observed filesystem writes. The diagnostic is separate from regression totals. Filesystem/service capacity setup and the earlier63 integration cases remain deferred.
+
+Current688 own accounting: 0 failed Native outers, 0 failed children, 0 V8 failures, 0 tool-output truncations, 0 correction-preservation copies and 0 preservation catalogues.
+
+Diagnostic: a23eaae13b9d69ab594efd8352337684a25e4d4a9a5a62290cc941ffbe20413a. Input proposal: e5b4ce5532b591a609eee177692c748fd2df6ea2ec17e9205db29c819249adc5. Parent result: 316a57eeb10303b6999ebdf8c4753beb550d329e72ff13d8cd8e93e3939889e6. Final source result: 8e1e9519dc35cd73300d80bb34c897d3d3d3491782a3149239a6076aa71128aa.
+
+Actual extracted pointer-down/completion/preview/read-context callbacks use controlled map-point and native bridge adapters, recorded shared-overlay calls and real in-memory canonical transactions/Undo/Redo. Mounted/native delivery and coordinate projection, service/persistence/package/vendor and release acceptance remain unestablished. UX-08 stays Partial and MAP-09 Working; the prior63 integration cases remain deferred. P1 and twelve-hour oversight are unchanged.
+
+Routine results remain in the local journal/outcome for scheduled twelve-hour review. No ordinary manager start/completion message is sent.
