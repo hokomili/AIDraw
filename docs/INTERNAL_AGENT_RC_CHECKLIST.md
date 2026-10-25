@@ -7,7 +7,7 @@ This table executes the [October 25 frozen scope](INTERNAL_AGENT_RC_SCOPE.md). B
 - [x] Independently verify the original human instruction and completed Chief Secretary turn, then read the designated manager's frozen scope.
 - [x] Confirm the adopted external checkout is clean at the baseline and the sole reusable `out/` slot is absent.
 - [x] Preserve preflight read/refusal/truncation records and complete the applicable copies-first/live-originals-second recovery gates before correcting those reads.
-- [x] Match all 63 deferred case identities to the sealed original set and review their existing assertion groups; see the [case matrix](INTERNAL_AGENT_RC_DEFERRED_CASES.md). Evidence reconciliation and execution remain open.
+- [x] Close all 63 deferred case dispositions: 61 required-and-checked and 2 equivalent-current-evidence, with original assertions/refusals retained; see the [case matrix](INTERNAL_AGENT_RC_DEFERRED_CASES.md). Native persistence/recovery remains open.
 - [ ] Complete the six finite work items below; retain precise source, service, filesystem, package and native-evidence distinctions.
 
 ## Finite readiness and blocker table
@@ -17,11 +17,11 @@ An OPEN evidence review is a bounded preparation task, not a claim of a reproduc
 | ID | Workflow | Current disposition | Next required closure |
 | --- | --- | --- | --- |
 | B01 | A1: authenticated local access/discovery | OPEN — reconcile existing contract and retained source/service evidence | Verify applicability of the nine-tool, tools-only help, authority/session, attribution and ambiguous-delivery evidence; run only missing relevant checks. |
-| B02 | A2: sprite/animation and tileset-backed map | OPEN — representative current workflow evidence to select | Bind supported creation, observation and guarded editing to canonical revisions/IDs, idempotency, actor history and human-lock assertions; preserve illustration compatibility. |
-| B03 | A3: native persistence/recovery; 63-case disposition | OPEN — all 63 identities matched; assertion groups reviewed; evidence pending in the [case matrix](INTERNAL_AGENT_RC_DEFERRED_CASES.md) | Reconcile each case with attributable current evidence or a justified final disposition; close necessary real-filesystem/service gaps in prospectively admitted owned roots. Native save/reopen/recovery still needs separate coverage. |
+| B02 | A2: sprite/animation and tileset-backed map | OPEN — map editing/history and sprite-layer evidence recorded in the 63-case matrix | Complete representative authenticated agent creation/inspection, animation and guarded-edit coverage; preserve illustration compatibility. |
+| B03 | A3: native persistence/recovery; 63-case disposition | OPEN — all 63 final case dispositions closed; native persistence/recovery evidence still required | Retain the exact [case matrix](INTERNAL_AGENT_RC_DEFERRED_CASES.md), 31 passing children and 32 remaining checks without replay. Close save/save-as/open/reopen, journal recovery and denied/canceled/malformed/failed-save safety through declared owned-root service checks. |
 | B04 | A4: PNG, sprite-sheet image/JSON and Tiled | OPEN — reconcile exporter evidence with the representative assets | Inspect actual produced dimensions, timing, references and file-authority behavior; cover unsupported-option failure and retain other-export compatibility. |
-| B05 | A5: collaboration and handoff protections | OPEN — reconcile service/transaction and necessary UI evidence | Establish relevant lock/occupancy, actor history, approval, owner-job, cancellation and actionable-error behavior; repair UI only for a reproduced blocker. |
-| B06 | A6: exact local candidate/evidence/test brief | OPEN — no current candidate occupies the slot | After B01–B05 and any concrete prerequisite findings close, select coherent prerelease metadata, obtain applicable dependency/license/static evidence, prepare one maintained Mac generation and freeze its exact identities and test brief. |
+| B05 | A5: collaboration and handoff protections | OPEN — canonical history and modeled callback ownership evidence recorded | Complete relevant real lock/occupancy, actor history, approval, owner-job, cancellation and actionable-error checks; repair UI only for a reproduced blocker. |
+| B06 | A6: exact local candidate/evidence/test brief | OPEN — no current candidate occupies the slot | After B01–B05 close, select coherent prerelease metadata, obtain applicable dependency/license/static evidence and prepare one protected Mac generation. Include the bounded five-game consumer handoff: authenticated entry, per-game isolation/minimal authority, qualified concurrency or a serial lane, export limitations, ownership and release/repinning. |
 
 ## Evidence rules
 

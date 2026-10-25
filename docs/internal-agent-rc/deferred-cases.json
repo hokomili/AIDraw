@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "kind": "internal-agent-rc-deferred-case-matrix",
   "preparedAt": "2026-10-26",
-  "reviewSourceCommit": "f4e6ab083cf7777d506ac846f00b2f0748072205",
-  "boundary": "Source-reviewed inventory and assertion intent only; zero current integration cases executed. A3 save/reopen/recovery, A1 access and A4 outputs require their own evidence.",
+  "reviewSourceCommit": "d4732b659b6c94d6f9f2b5be0c8346925b5e6329",
+  "boundary": "Focused source/service/filesystem maintainer evidence using the declared in-process TypeScript transform, unchanged read-only runner, exact original case identities and assertions. Native save/reopen/recovery and exports require separate evidence; no app/CU/installed/formal RC acceptance.",
   "originalDeferral": {
     "checkpoint": 682,
     "sourceParent": "0653ad6b32c46c0b4c8c1f9ce319b5a91dbce540",
@@ -161,9 +161,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63347,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 135,
+          "sideEntriesCharged": 3,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d001-completion.json",
+            "sha256": "10b795b4858568985a554a1f3e1cee71e634cff86f29a4e877a8f9eef962080a",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d001-stdout.log",
+            "sha256": "a4e75984863ad1edfd7c07e61cc343f6aaeb807444331c762f30bde3e97f214b",
+            "bytes": 26749
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d001-stderr.log",
+            "sha256": "a9403ab9bdce86b408ba2fb7f7875fe71ed13a8b736cc8781313d9dfde9f41a0",
+            "bytes": 2011
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D002",
@@ -178,9 +207,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63349,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2691165,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d002-completion.json",
+            "sha256": "38cc2fdcbea0bf5fb0c9776eb6e49308c45c1d84a8527bddeb0a0671386bbc61",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d002-stdout.log",
+            "sha256": "f97b51e0e49d7d45cf3a3cfef766fcea5da6a66a0b47e6ac29d4bbec92ccc82a",
+            "bytes": 26751
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d002-stderr.log",
+            "sha256": "1af73687d747134bb206544e00c58652d256f8a75860c87cc81664286e60378b",
+            "bytes": 2017
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D003",
@@ -195,9 +253,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63350,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2691181,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d003-completion.json",
+            "sha256": "d464888d528f402030019b2ea1c89ba4096fc10d898657902ea2c4f1e9cfbb9e",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d003-stdout.log",
+            "sha256": "bde3d6d071c0a2d1888ce27f1e646f824c24d7203c18a51e8157f873af8a85da",
+            "bytes": 26752
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d003-stderr.log",
+            "sha256": "2da6bad26a37cb1b41563eb1845241360ab49976652a84e76004c6d8e57566f0",
+            "bytes": 2017
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D004",
@@ -212,9 +299,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63354,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2691599,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d004-completion.json",
+            "sha256": "41ad6b24e42ab9e691f0ac6b7f7723e55cc1dece6646c6924da45ed25e963d2b",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d004-stdout.log",
+            "sha256": "e9e643354d09c26b458b922afd0c4105199d6b779b961ab60f686bbe0e3ff6fd",
+            "bytes": 26751
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d004-stderr.log",
+            "sha256": "da38fc9fdf5560f0e144bfa831ecff3a9698335d207c3d3d2e1ff50d226bd425",
+            "bytes": 2017
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D005",
@@ -229,9 +345,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63361,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2691611,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d005-completion.json",
+            "sha256": "d73a19fb84a9f48549aa4e79ad366822c2ac9dda82dee639c9cfa822599ebda5",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d005-stdout.log",
+            "sha256": "2ac8a15ea18536bbc249e5cbd1a4b96f962e5515330066d25fce63c71a93da75",
+            "bytes": 26752
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d005-stderr.log",
+            "sha256": "2a5077981628d82928be9ba9104c0a9f4791fe266675ec36db90129c73d6f8ca",
+            "bytes": 2017
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D006",
@@ -246,9 +391,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63381,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2691674,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d006-completion.json",
+            "sha256": "bd7c61cf3d567ee0fe955a2d3001091aaa81bdacae76964ebf5b118f110d661f",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d006-stdout.log",
+            "sha256": "7585afeb492ee3fa2f446bc1473e8b1fdf239a6025f1aac306cfc7930294eb43",
+            "bytes": 26751
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d006-stderr.log",
+            "sha256": "5b07a61f71019aac14a0e8656f7b86b894f08b8f925115ee77b8c7e5494896c4",
+            "bytes": 2017
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D007",
@@ -263,9 +437,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63387,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2691738,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d007-completion.json",
+            "sha256": "dfed1a25fd05068546fcb737de372ea96cc0eb6c0f675901ca8a53fc50d5d468",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d007-stdout.log",
+            "sha256": "2d5c7224d074d86eb2da73429371e0e2393f872ae6c43377cd5bc24dfd62220d",
+            "bytes": 26751
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d007-stderr.log",
+            "sha256": "67ed4670a09b2d6e21b21d3b78a9619e1da7da159381f8951f71f2351f8197b0",
+            "bytes": 2017
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D008",
@@ -280,9 +483,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63391,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2691626,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d008-completion.json",
+            "sha256": "836843d3d696e6983a4d0384a5e1db21a643428897fc8b27e9c817498c04fa3a",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d008-stdout.log",
+            "sha256": "917a799394df1a40abcce6476dd37dc55810d2fb3c41caec417faf3b40c83bf4",
+            "bytes": 26752
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d008-stderr.log",
+            "sha256": "cb7272fa2b7a99f2dcc72d109e7928cc3f7bd8c969750e52f92bf8bcfdee1708",
+            "bytes": 2017
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D009",
@@ -297,9 +529,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63392,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2691464,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d009-completion.json",
+            "sha256": "3410c68de97f4a55f903b7f72756a8def9e737e921a81ec81915b446224c3ba4",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d009-stdout.log",
+            "sha256": "30836c158f188ea9dd7dafbb0d52ccb41a967ad38ec71939f0656acde38b4c02",
+            "bytes": 26751
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d009-stderr.log",
+            "sha256": "0865556914df11c52c9fff32a2e4738baf354eb733c54a38dced5984c3abe05c",
+            "bytes": 2017
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D010",
@@ -314,9 +575,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63397,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2691480,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d010-completion.json",
+            "sha256": "2323256c216358f6653c90a13a5adc8df66f85a2e4f5a1ce384e2616a7489ef7",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d010-stdout.log",
+            "sha256": "5fcefe7f77ac85c5e31e8d0f54da49b2e98084f8960dbc6503f3b4d06768ca58",
+            "bytes": 26751
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d010-stderr.log",
+            "sha256": "3764068da538b4813d8847aa10c1e9262fd63f90b467d0a23e77a6ddf5c25b98",
+            "bytes": 2017
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D011",
@@ -331,9 +621,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63401,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2691898,
+          "sideEntriesCharged": 14,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d011-completion.json",
+            "sha256": "84e1f10c30e7df4aed801f9c069f7babe479ec89dab1aff18faeaf13632eca00",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d011-stdout.log",
+            "sha256": "8e4d9e34090212bd3660709c2975c0aab97f0d1a945220c3b7a7c5f503b598ae",
+            "bytes": 26751
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d011-stderr.log",
+            "sha256": "2554ed4bbf8631720fc98187dd936641a1d16f7d32dcef7ce36b295aa954e716",
+            "bytes": 2017
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D012",
@@ -348,9 +667,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63402,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2691910,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d012-completion.json",
+            "sha256": "537fcd327254fa5b03ed21c3b3aa333c5bf41701ad8f2b4af517aa7fdfe7135d",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d012-stdout.log",
+            "sha256": "fdf4ee5bed2f84b7a94a305e209ee904673eef93ac02c2d5bd41c29cf3878dd7",
+            "bytes": 26750
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d012-stderr.log",
+            "sha256": "32259336238f1b7b68bc370a3dfd22788ef788d135d74bbb55c5dd5a9ed54d78",
+            "bytes": 2017
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D013",
@@ -365,9 +713,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63404,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2691973,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d013-completion.json",
+            "sha256": "36b89200624568f1bee1e710ede924f3b7447e3ec3f02ea9022c01d2b3d9e13c",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d013-stdout.log",
+            "sha256": "5d7d23bd5b8d495caab75542aee5299894a80f28d53d17992643048e14b22b46",
+            "bytes": 26750
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d013-stderr.log",
+            "sha256": "53674840dd2aee2a9ad160b7d36e054ef4df80a7d2f00b7316dbfc6c8ebe4252",
+            "bytes": 2017
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D014",
@@ -382,9 +759,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63407,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2692037,
+          "sideEntriesCharged": 14,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d014-completion.json",
+            "sha256": "fe2eff026743eba3d1de29f89c5088638a5bd1a180ee482d5aac584cab1f6d65",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d014-stdout.log",
+            "sha256": "7da18722e210ff2083f529b0edcb7e2841340c178be82e3baea64d09fd477ca9",
+            "bytes": 26750
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d014-stderr.log",
+            "sha256": "a525c0a52b5c5d5edc9b0924b64a9426ae7fe043d40b18061577bbbd10162fa2",
+            "bytes": 2017
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D015",
@@ -399,9 +805,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63411,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2691925,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d015-completion.json",
+            "sha256": "feb4ea2b7a36f0a88fa4003e3eb860aa646ea11125712c5ba3289c35b443fa66",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d015-stdout.log",
+            "sha256": "5670b0ab23ce39d6a7095735e47a34c7a262b187ced002946ae2b7cd69029b41",
+            "bytes": 26750
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d015-stderr.log",
+            "sha256": "f2f508fdced89d86b9d0588dce3ad684c42e9a3bcb85bd824094469efe7df924",
+            "bytes": 2017
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D016",
@@ -416,9 +851,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63412,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 18692,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d016-completion.json",
+            "sha256": "9d980f82720a784989ffce888ce66afd630cddd6ee047246c50eb9773636430f",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d016-stdout.log",
+            "sha256": "b88dc7e3c46d9d06c181b9bef023a863d2243e6ebe19dbf67df047bb48e28003",
+            "bytes": 26750
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d016-stderr.log",
+            "sha256": "b4e45a4470917427c921c63eafb8507061c7848e942daf7b0bcde357863e93e7",
+            "bytes": 2015
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D017",
@@ -433,9 +897,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63422,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 18708,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d017-completion.json",
+            "sha256": "bed43cd38bff089b297608ff4d165b67053cc24a37df582aeddfb92f81947292",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d017-stdout.log",
+            "sha256": "340440475d9687fc54d8747490ad68cdd4c67c4ac4f5699ff298100a56aad319",
+            "bytes": 26752
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d017-stderr.log",
+            "sha256": "f7124276d56d1e7b38e36d31a5e44fd02922539ff49c25a218c050305994583f",
+            "bytes": 2015
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D018",
@@ -450,9 +943,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63440,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 19126,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d018-completion.json",
+            "sha256": "945c42cb73c410501b87f3238e18f88ff135e76fdd8bc14b3b8c1ff925fa72db",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d018-stdout.log",
+            "sha256": "9a24d453969083628c67513e572cab0b3c9128d06f9c70f58a1b405b57df1324",
+            "bytes": 26751
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d018-stderr.log",
+            "sha256": "620ccaa6ebb9b5c877054343bae5f56797e4d4e50b4ca19f73289e3ff1d1c066",
+            "bytes": 2015
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D019",
@@ -467,9 +989,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63466,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 19138,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d019-completion.json",
+            "sha256": "962a74ac65a3020b0c200884854f0b79c7194092a389ad35577472503ecccd12",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d019-stdout.log",
+            "sha256": "3f424760e18fd72e355b5116ad129706dc927490b594ddb4501f948a0ac3eccf",
+            "bytes": 26751
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d019-stderr.log",
+            "sha256": "a6919289d65feb068f068a642a85d0531455e3372d85ee0d020aa5b3133471d1",
+            "bytes": 2015
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D020",
@@ -484,9 +1035,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63486,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 19201,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d020-completion.json",
+            "sha256": "264f90cd9b220dd41c22f49cc8f7df79edc2171b9428ca8b8d286907f8f91e77",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d020-stdout.log",
+            "sha256": "a8d7317e946b2a7957346eb7998b6dded4a49b4dd7310eee4fc0557555431573",
+            "bytes": 26751
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d020-stderr.log",
+            "sha256": "28f8aff3b6b635f1804e0d461e808114cfd495a693c177206283585701109928",
+            "bytes": 2015
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D021",
@@ -501,9 +1081,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63497,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 19265,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d021-completion.json",
+            "sha256": "d819da909c5994b950773be4a72f464806f21947abb9d83ef94b644a98fe1077",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d021-stdout.log",
+            "sha256": "a50c1c98a2fa8333c1aba1af05873566c54c09a6d97edeb467bd729105b23ce0",
+            "bytes": 26751
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d021-stderr.log",
+            "sha256": "4793352069cb46ad13332812c74b425bf8c1311ed376d54969b9faf632276eed",
+            "bytes": 2015
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D022",
@@ -518,9 +1127,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63508,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 19153,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d022-completion.json",
+            "sha256": "4c3f62e0d18221a73f45dc958e8699bff703e254992da923c6e2af9f15d420a0",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d022-stdout.log",
+            "sha256": "47a720b7cad4c4e656e120eae76edf99ba90a7e7f89d1a34a7aaf11272d8a842",
+            "bytes": 26752
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d022-stderr.log",
+            "sha256": "672985ddc4b16fe4f99806244fb2bedaa41ad4a9177eeecc8e36335633ff31cb",
+            "bytes": 2015
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D023",
@@ -535,9 +1173,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63513,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 18991,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d023-completion.json",
+            "sha256": "6861fcd41c1d5d189279c84e8623b35f1dfb3efc0edc56b03e5d4c4d27443357",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d023-stdout.log",
+            "sha256": "f422a5f69e0b9e07cee25b2c49e7f9620bb7b2a3f0762f57f86f09adde0f6e97",
+            "bytes": 26752
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d023-stderr.log",
+            "sha256": "b067652827e899fff222141f2d16bee7594125f03b7340e6a817b4e845546a16",
+            "bytes": 2015
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D024",
@@ -552,9 +1219,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63518,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 19007,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d024-completion.json",
+            "sha256": "36d093eb4ba204525cb73d23ab5e78816cc69f9526ff0f3528799ccc95470d1a",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d024-stdout.log",
+            "sha256": "6586f8f43953a4d13e389bdc968df4e75e8ee0217ccdef72bbc6bdb9cf7d7ebd",
+            "bytes": 26751
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d024-stderr.log",
+            "sha256": "6207ba2e6c5c6f1cda7e5d959ab5bda8cf00d9634751ac11349e14e613e17519",
+            "bytes": 2015
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D025",
@@ -569,9 +1265,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63521,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 19425,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d025-completion.json",
+            "sha256": "48dae79ba5c4533a630f807018b3d26a5984586a49925e04ed56ba436c7cb385",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d025-stdout.log",
+            "sha256": "bac6aaf3ba530dadb143fa15b586ba536ff6ab56a601e6628c405e2705f115bf",
+            "bytes": 26751
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d025-stderr.log",
+            "sha256": "cdc7d33f82b8a34a75118a1c6c03c8b6e69635578abd7691694048c551afffae",
+            "bytes": 2015
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D026",
@@ -586,9 +1311,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63524,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 19437,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d026-completion.json",
+            "sha256": "6ee0dbb1e7d8a37a1dc135b3f024d519ec44588d69da2fd74fa61427eb89d9df",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d026-stdout.log",
+            "sha256": "ffc07bd5716e232742b56620049d294fa8dc19d596868843036002f20e41bed1",
+            "bytes": 26752
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d026-stderr.log",
+            "sha256": "07ac9363d167e0a541038401b934cfe48421a76e70d7b0b3a00a039c98f7e309",
+            "bytes": 2015
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D027",
@@ -603,9 +1357,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63525,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 19500,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d027-completion.json",
+            "sha256": "c205ea10856f457fe64d0919ef857c02707c5191ad43f62b8c2099f6e00b1de6",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d027-stdout.log",
+            "sha256": "c704aaabc5d3de398b394011aef683d81d425d049cd6353761c02dcc8d54bfc0",
+            "bytes": 26750
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d027-stderr.log",
+            "sha256": "418d55984541b4455f4b73a98b0fc0be1c9779c2f95b112dad17cd7e52fa5dfa",
+            "bytes": 2015
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D028",
@@ -620,9 +1403,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63532,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 19564,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d028-completion.json",
+            "sha256": "0bb2d9bd6dcf3228b3409c1ab798c7862739ce9af3a2019a306e70de7ff6b678",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d028-stdout.log",
+            "sha256": "b7e4cb781a4fb4f5ba2657983356c3d830d672f8b65f43ff8cb38c2e00d45207",
+            "bytes": 26751
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d028-stderr.log",
+            "sha256": "d3aea180b95e346018227a1fdd5a9a76bea7c74fd7ab1a3ba43fe30d3dc01d0d",
+            "bytes": 2015
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D029",
@@ -637,9 +1449,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63538,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 19452,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d029-completion.json",
+            "sha256": "2b4a9d84bac1519b64e360871d27a0fea9a6a44b6a6ee5c5a41bb23a7eddad21",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d029-stdout.log",
+            "sha256": "5abcb17e54803edde1c401c6f0947b7e0c7923fbf979f6ca90006abc54af5b68",
+            "bytes": 26751
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d029-stderr.log",
+            "sha256": "3d55b78127af17c7880cf19ae616a1e13d80ab5ac2284d314ca435fdd973aea1",
+            "bytes": 2015
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D030",
@@ -654,9 +1495,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "equivalent-current-evidence",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63540,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "31b318ce1ea2cf4bb1b7b0e8d5a731c8728de4dbdbf6de44fa4e680074efc72b",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2688655,
+          "sideEntriesCharged": 8,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d030-completion.json",
+            "sha256": "7cfbadf057d1c3c44eb9fda83cea720a8bacc84c84c22c43c6601b388aa1566e",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d030-stdout.log",
+            "sha256": "be373cc34b893bea70df0d69fd9bec03a27d19a366eda3fac6227be0c941f0d5",
+            "bytes": 5526
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d030-stderr.log",
+            "sha256": "3eb59343415b0c1995baf893a24455cb64eeaa024bba93491017a645b51dc13d",
+            "bytes": 2016
+          }
+        }
+      ],
+      "justification": "Retained exact passing shape-edit child. The later fixture adapter only adds an initially undefined scoped owner and a setter called by shape creation; this edit path never invokes it. All 48 assertion call nodes, title nodes and product sources remain unchanged."
     },
     {
       "caseId": "D031",
@@ -671,9 +1541,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "equivalent-current-evidence",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "retained-v3",
+          "nativePid": 63542,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "31b318ce1ea2cf4bb1b7b0e8d5a731c8728de4dbdbf6de44fa4e680074efc72b",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2688682,
+          "sideEntriesCharged": 8,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d031-completion.json",
+            "sha256": "a4a38a5cb22051a9994dc663e6db671a2dd3d62c1de38d62f6f731e49ec849c0",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d031-stdout.log",
+            "sha256": "26c849fa7dd796da11428a418372d76760587a1abc71a177d1b6a619c59bacb2",
+            "bytes": 5518
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v3/d031-stderr.log",
+            "sha256": "ddf3b8ea246020d63925e8855796e70d6de142d97d60284814db321e40849bd7",
+            "bytes": 2016
+          }
+        }
+      ],
+      "justification": "Retained exact passing tile-edit child. The later fixture adapter only adds an initially undefined scoped owner and a setter called by shape creation; this edit path never invokes it. All 48 assertion call nodes, title nodes and product sources remain unchanged."
     },
     {
       "caseId": "D032",
@@ -688,9 +1587,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65386,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "a3e0da531efd6cffdd39551aa2ea8082578056cc25cc39697269fbbe6eadccc7",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2689044,
+          "sideEntriesCharged": 8,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d032-completion.json",
+            "sha256": "8b8039987e80061722fe6a40912ca0f719959f6118e5a60ef1d077f4e3ebf122",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d032-stdout.log",
+            "sha256": "25f4316a073e5b7c4a8da881ab4d649817d3ef8de37ed6a5e247c1230d48c44a",
+            "bytes": 5525
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d032-stderr.log",
+            "sha256": "4d429b5a718bb9c1f4cfae83d5fcf0c2f1d8c0d2db9511bb6dad3f4608745cad",
+            "bytes": 2016
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D033",
@@ -705,9 +1633,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65394,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "a3e0da531efd6cffdd39551aa2ea8082578056cc25cc39697269fbbe6eadccc7",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2688415,
+          "sideEntriesCharged": 8,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d033-completion.json",
+            "sha256": "c33a6ed415835e21cd56811381af685a9ad81ae86ef9478e9616af50dc4865d6",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d033-stdout.log",
+            "sha256": "8fbc383e8409a96932ab2b3d5b8d97309ac67c4e7c2696b5f87dc36b65ef931b",
+            "bytes": 5526
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d033-stderr.log",
+            "sha256": "f250f907e4127f3f8d4596584e72f72700dc0d9ae2a00b5235602ea3de121c6c",
+            "bytes": 2016
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D034",
@@ -722,9 +1679,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65398,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "a3e0da531efd6cffdd39551aa2ea8082578056cc25cc39697269fbbe6eadccc7",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2688953,
+          "sideEntriesCharged": 8,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d034-completion.json",
+            "sha256": "4f03a3b0250c7a3a2963c5c40f9bbaf44bf8081732e219baf9958ff4cd39746d",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d034-stdout.log",
+            "sha256": "9532a857612724bed0d75b34a7a16dd99172f7112dc9fdfeedf4a59f4afa3559",
+            "bytes": 5526
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d034-stderr.log",
+            "sha256": "4393c47753beeb23d2edded22ef6325356bdd28b3b315e5014fea31407ab487c",
+            "bytes": 2016
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D035",
@@ -739,9 +1725,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65401,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "a3e0da531efd6cffdd39551aa2ea8082578056cc25cc39697269fbbe6eadccc7",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2688980,
+          "sideEntriesCharged": 8,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d035-completion.json",
+            "sha256": "f5b6d254c8f0141a1e0c209e148e744a7e68da2b9ad14157d2ef54dd29ba5dbd",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d035-stdout.log",
+            "sha256": "ce44add549828b3c145b8f163125fd5fab8a4c8e7718b59b80b44ca112213f26",
+            "bytes": 5526
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d035-stderr.log",
+            "sha256": "1cab479d20165dd24f3df4399d46a538b76dc3f9ca612eff02f45d8e1697afa8",
+            "bytes": 2016
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D036",
@@ -756,9 +1771,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65402,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "a3e0da531efd6cffdd39551aa2ea8082578056cc25cc39697269fbbe6eadccc7",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2689342,
+          "sideEntriesCharged": 8,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d036-completion.json",
+            "sha256": "b4d86da990a87e50ea2ca05150c45d5b2a592b4d3c20963f359661a6b631cf52",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d036-stdout.log",
+            "sha256": "fe438f2cfc9465a4701a106308b054c6a317d160ee6f7d8feb1bcc27a823da61",
+            "bytes": 5524
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d036-stderr.log",
+            "sha256": "3a77d7cf0f69f62dfec3a2ea12b8cd78b8aef2b88398f4f168af0b92130c5979",
+            "bytes": 2016
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D037",
@@ -773,9 +1817,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65406,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "a3e0da531efd6cffdd39551aa2ea8082578056cc25cc39697269fbbe6eadccc7",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2688713,
+          "sideEntriesCharged": 8,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d037-completion.json",
+            "sha256": "c44f55f0aaba67baed5132ef2229664c418b3ec4efab6cc2e8e87ce0aca86206",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d037-stdout.log",
+            "sha256": "648662b4330dc27f6f613dfea19650781d0a7dd75e945ac4e89e463354ad1e60",
+            "bytes": 5526
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d037-stderr.log",
+            "sha256": "277b757f8a37ba6853ce69329a4e07717f2b66c53fa33771ea07735a7bb86761",
+            "bytes": 2016
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D038",
@@ -790,9 +1863,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65410,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "a3e0da531efd6cffdd39551aa2ea8082578056cc25cc39697269fbbe6eadccc7",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 16182,
+          "sideEntriesCharged": 8,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d038-completion.json",
+            "sha256": "900702e1b4132af81f91b7dc800b24152a63effe8889be8b41ecb5caea3dd50f",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d038-stdout.log",
+            "sha256": "412d0f087f4aee740034d4320b339dc1b3176c0f150871a2a047a2289a59e711",
+            "bytes": 5526
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d038-stderr.log",
+            "sha256": "fbeff22be8e5156151de42edaac8db0ad24be63828ede2e4abde244da149ca9f",
+            "bytes": 2014
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D039",
@@ -807,9 +1909,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65414,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "a3e0da531efd6cffdd39551aa2ea8082578056cc25cc39697269fbbe6eadccc7",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 16209,
+          "sideEntriesCharged": 8,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d039-completion.json",
+            "sha256": "646c263828678a5d1a19e920a6d9b7b77f8ff25000573a852a4f0148262bc84c",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d039-stdout.log",
+            "sha256": "a2f1d6fb1a9273cf448112025b2e1a9575f59042b484659fbd781ca15fcffc14",
+            "bytes": 5524
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d039-stderr.log",
+            "sha256": "9bba490391ae3239d5da814751d006f244d20bfed5b8ea3925e1804fef485e8a",
+            "bytes": 2014
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D040",
@@ -824,9 +1955,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65418,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "a3e0da531efd6cffdd39551aa2ea8082578056cc25cc39697269fbbe6eadccc7",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 16571,
+          "sideEntriesCharged": 8,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d040-completion.json",
+            "sha256": "9af04d2659ae85b4a18988026a104a8f8c308457e2ca5bdde4aab3792e05ed85",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d040-stdout.log",
+            "sha256": "7470087ff233e6591f7ef19ac1b2ea92bd45f5c5072b10d6662700c7e7cecda1",
+            "bytes": 5525
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d040-stderr.log",
+            "sha256": "00b5c97f79f733a2f4f1f0be6ceb9bd5a5ee61c8adfbc282c31e88c451b73960",
+            "bytes": 2014
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D041",
@@ -841,9 +2001,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65432,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "a3e0da531efd6cffdd39551aa2ea8082578056cc25cc39697269fbbe6eadccc7",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 15942,
+          "sideEntriesCharged": 8,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d041-completion.json",
+            "sha256": "dfa37e589c91dd0dd7cb3913236d3e019ec59cce6bd406aa50f5f691b89da295",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d041-stdout.log",
+            "sha256": "36a58989c34de574e14357cf807981e9c3cce3972d220cc6b09294e5d041891d",
+            "bytes": 5526
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d041-stderr.log",
+            "sha256": "3a02c0814ac31f2cf67a964b0ab65fe3dc106dda4a8222b22429334e77c252ad",
+            "bytes": 2014
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D042",
@@ -858,9 +2047,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65444,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "a3e0da531efd6cffdd39551aa2ea8082578056cc25cc39697269fbbe6eadccc7",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 16480,
+          "sideEntriesCharged": 8,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d042-completion.json",
+            "sha256": "99835151cc6fd2707c0ba5976860a2acb5652fbd5de30f0a199e1c1a19686d61",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d042-stdout.log",
+            "sha256": "d1acb6b6e61fc3bf59140bc35a2dd203fecf900564d9ba185027125ed348ba26",
+            "bytes": 5527
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d042-stderr.log",
+            "sha256": "983d113e8db9768d0fc524d50eba1babe932faa2142d42cdf5b1ffee9dc46373",
+            "bytes": 2014
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D043",
@@ -875,9 +2093,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65448,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "a3e0da531efd6cffdd39551aa2ea8082578056cc25cc39697269fbbe6eadccc7",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 16507,
+          "sideEntriesCharged": 8,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d043-completion.json",
+            "sha256": "00a151d1472972474ba4eec9d9d8226d46609c0cd150685cb93d3b4ea2afbda8",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d043-stdout.log",
+            "sha256": "1abd6f978b41db2813f4b6ed8c57f7b6d60d2361b61e772ed2023bf3377beef3",
+            "bytes": 5526
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d043-stderr.log",
+            "sha256": "1444a2ab4b183988fb68678b30047fdacfd5c136f0575bd5b993cee22591122a",
+            "bytes": 2014
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D044",
@@ -892,9 +2139,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65455,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "a3e0da531efd6cffdd39551aa2ea8082578056cc25cc39697269fbbe6eadccc7",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 16869,
+          "sideEntriesCharged": 8,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d044-completion.json",
+            "sha256": "b3f7e1a0b4c8ae50721b260f4abe09436a60a2956702e723bed438d1bc4b76bf",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d044-stdout.log",
+            "sha256": "59411051fcfe04ad6b38b16c31d350e2758019601ede282ca4c21fd49013eff7",
+            "bytes": 5525
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d044-stderr.log",
+            "sha256": "e222ce1841c08886fc6351da707cec94a3c8b2b9963ed833b78a20ea35a3e2a3",
+            "bytes": 2014
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D045",
@@ -909,9 +2185,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65456,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "a3e0da531efd6cffdd39551aa2ea8082578056cc25cc39697269fbbe6eadccc7",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 16240,
+          "sideEntriesCharged": 8,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d045-completion.json",
+            "sha256": "39387776b2d579d75ff8fb1387075e645315c7468b4c67eb02804e2cc58cbaaf",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d045-stdout.log",
+            "sha256": "bc07b1ac02be1a4a98e30e675819c926925c08f82237b6e43c4aead52397a382",
+            "bytes": 5526
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d045-stderr.log",
+            "sha256": "9234a94e4edce979a140ab8467d699f6d6149a0eb63d4bcef64ee706bad6796c",
+            "bytes": 2014
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D046",
@@ -926,9 +2231,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65463,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "a3e0da531efd6cffdd39551aa2ea8082578056cc25cc39697269fbbe6eadccc7",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2686194,
+          "sideEntriesCharged": 5,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d046-completion.json",
+            "sha256": "8b253c6bdfb2ef5749c6d4c19bc6b92c126746099993c9a0d607f7cb52861b8e",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d046-stdout.log",
+            "sha256": "de51928857dea4786116495aadffc49b370626cf86c774d97da20009819cb035",
+            "bytes": 5525
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d046-stderr.log",
+            "sha256": "e53322883b69f6f66aaaf2f2a21be3b895b2e34e9ee0535fd6f71f2bfd981a06",
+            "bytes": 2016
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D047",
@@ -943,9 +2277,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65464,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "a3e0da531efd6cffdd39551aa2ea8082578056cc25cc39697269fbbe6eadccc7",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 135,
+          "sideEntriesCharged": 3,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d047-completion.json",
+            "sha256": "390e3b412f3e7aced256d35016a755c3d3f18ccb3515b57ccfda58bc4500173f",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d047-stdout.log",
+            "sha256": "ee6df4ab5e2239df4e0614b6b2fb79cca5dbdcd2bf02b6fa4ec601844433f52b",
+            "bytes": 5526
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d047-stderr.log",
+            "sha256": "c2bd79bee19867df8678e3a794dd3e023bb214ab1d0722a483984d3ba9ba0051",
+            "bytes": 2011
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D048",
@@ -960,9 +2323,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65470,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "40b76c7b50edfbecc44433f3f301966e029f5790827dc62b980df6d4a089fb6d",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2295516,
+          "sideEntriesCharged": 7,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d048-completion.json",
+            "sha256": "89d5572e549cf38e016b8631aca22d15f88c75180a293b66c2b35353426c0109",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d048-stdout.log",
+            "sha256": "015fae204126c10d198b9a21624505832af4b429102469d4b0bfa1d9d80f20eb",
+            "bytes": 5636
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d048-stderr.log",
+            "sha256": "7a355c4aa1c32f2aeeb2e266dc13f845f038f43a452f8c36cd9f0279158e7943",
+            "bytes": 2016
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D049",
@@ -977,9 +2369,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65471,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "40b76c7b50edfbecc44433f3f301966e029f5790827dc62b980df6d4a089fb6d",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2295508,
+          "sideEntriesCharged": 7,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d049-completion.json",
+            "sha256": "8752134a47000f2502f593b64fceb45d57623dd3f6690f1f0929ea8a30664097",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d049-stdout.log",
+            "sha256": "25b7fe6ab94b347ffd3d8734a9df2782f7a1a9c3b80bea05ddd0a766b6812f9d",
+            "bytes": 5644
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d049-stderr.log",
+            "sha256": "d38037853c8d55c1572975d8148fcdc9a319bc447a46c67b76c8a7f207395b4f",
+            "bytes": 2016
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D050",
@@ -994,9 +2415,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65474,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "40b76c7b50edfbecc44433f3f301966e029f5790827dc62b980df6d4a089fb6d",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2295506,
+          "sideEntriesCharged": 7,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d050-completion.json",
+            "sha256": "882607e4ea360a3410a5ad1b5c55e8e07b31251e654536dd4d9eadceafb14609",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d050-stdout.log",
+            "sha256": "f7487b9bf47d9acbbf63b9cfeda294ffaad9dab0267f6bf528401ac4f113bfe6",
+            "bytes": 5644
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d050-stderr.log",
+            "sha256": "9023856baf73747db9c54f9733a11562e77743d1d3e189733ed6cba6d38f12e5",
+            "bytes": 2016
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D051",
@@ -1011,9 +2461,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65475,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "40b76c7b50edfbecc44433f3f301966e029f5790827dc62b980df6d4a089fb6d",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2295505,
+          "sideEntriesCharged": 7,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d051-completion.json",
+            "sha256": "f3e443ead3e6e3a3ce0af80893680c8d5dbfe38225e87efe5313241cb33b8b84",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d051-stdout.log",
+            "sha256": "1a7ce0857c2d5f1ee38be6c6482f7821623833312276b2941459f3d34925e3b0",
+            "bytes": 5645
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d051-stderr.log",
+            "sha256": "b78012c39cf3d9685eed7452c9b639e81ce7bc4818441b138b753f2f1df39160",
+            "bytes": 2016
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D052",
@@ -1028,9 +2507,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65480,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "40b76c7b50edfbecc44433f3f301966e029f5790827dc62b980df6d4a089fb6d",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2295521,
+          "sideEntriesCharged": 7,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d052-completion.json",
+            "sha256": "0e26cb6af6981f41fa14a3d51a54ae701efc584b6ed0b1679de6f09bd2eb5c8c",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d052-stdout.log",
+            "sha256": "18098767751167f424d66c8679368cfc432e46878310648e9c2b40331839f281",
+            "bytes": 5645
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d052-stderr.log",
+            "sha256": "ac8ff7abc6660bb5b1d629a36bd87e29ab0e7b2c6f6df44ac85df06719c87c1b",
+            "bytes": 2016
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D053",
@@ -1045,9 +2553,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65483,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "40b76c7b50edfbecc44433f3f301966e029f5790827dc62b980df6d4a089fb6d",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2686815,
+          "sideEntriesCharged": 7,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d053-completion.json",
+            "sha256": "51f939a7cd90bd8603be2d3455fb436b5cfb0b6a34b861e73191e7c1a6e462d7",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d053-stdout.log",
+            "sha256": "be8c149c310d9ba5a1e983affa1cd0d03042c40e8c36a7112f7ea2d0ea49e520",
+            "bytes": 5645
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d053-stderr.log",
+            "sha256": "5c5ddfffa06879254f43a019855f52a0914d5098b04210ed38dbdeb8279d8f8a",
+            "bytes": 2016
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D054",
@@ -1062,9 +2599,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65486,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "40b76c7b50edfbecc44433f3f301966e029f5790827dc62b980df6d4a089fb6d",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2686807,
+          "sideEntriesCharged": 7,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d054-completion.json",
+            "sha256": "1cb804a1c718232cc2976cab2562591e881bf845f6793bd89f0225495d6bda7f",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d054-stdout.log",
+            "sha256": "27343056232af4758487afad86939b17c6cf1fb0f3db8034f5d4502cedf71680",
+            "bytes": 5645
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d054-stderr.log",
+            "sha256": "dfcfef2fe0c973a1545454d1b15c45787298c519c98c2b8c336bf3a3f86495a1",
+            "bytes": 2016
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D055",
@@ -1079,9 +2645,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65488,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "40b76c7b50edfbecc44433f3f301966e029f5790827dc62b980df6d4a089fb6d",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2686805,
+          "sideEntriesCharged": 7,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d055-completion.json",
+            "sha256": "76a85a36ed87a7c36d04163bb77436e7a3ea8c20acd12597ddc15aa98b178a80",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d055-stdout.log",
+            "sha256": "d32de73eae49abb52dae7693df0239189d32fe5f52418440b51044111b4ecd58",
+            "bytes": 5644
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d055-stderr.log",
+            "sha256": "9ea5d502607ce1372ce302202911491ab226c7bbaa94a315cd9a4f28a0da7fb8",
+            "bytes": 2016
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D056",
@@ -1096,9 +2691,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65491,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "40b76c7b50edfbecc44433f3f301966e029f5790827dc62b980df6d4a089fb6d",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2686804,
+          "sideEntriesCharged": 7,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d056-completion.json",
+            "sha256": "5f2ec101b4248bee44fb499c0aa69b8eabc1289b3d7c20b2bf701ef6043cf806",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d056-stdout.log",
+            "sha256": "6462b2bfbceaf03640f5b2ed07520a03cff6c6a4c7e71ac1f3929be849cf7df8",
+            "bytes": 5645
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d056-stderr.log",
+            "sha256": "295b0c29cbf990d1ae5aedd1e2958c2a328aafdcdc45904b79a5cf303df3eeec",
+            "bytes": 2016
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D057",
@@ -1113,9 +2737,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65494,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "40b76c7b50edfbecc44433f3f301966e029f5790827dc62b980df6d4a089fb6d",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2686831,
+          "sideEntriesCharged": 7,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d057-completion.json",
+            "sha256": "8c2409cd3051c043edca4729c9a415a2ebaabf906ea1845f670d6de850508487",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d057-stdout.log",
+            "sha256": "a322b2c01cebb7d15222ac633cba1982d5988751cc871963ea68ad4e21dd4c2d",
+            "bytes": 5645
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d057-stderr.log",
+            "sha256": "c39ec8f437a1929e78741834de417854abe1fe5f0e7e4c9999e6cea3456655e8",
+            "bytes": 2016
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D058",
@@ -1130,9 +2783,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65498,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "40b76c7b50edfbecc44433f3f301966e029f5790827dc62b980df6d4a089fb6d",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2686809,
+          "sideEntriesCharged": 7,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d058-completion.json",
+            "sha256": "fc804000225aa03c38bb318e6dd1b2b89139fd31876aa63f0e6eadaf2e8e0cf0",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d058-stdout.log",
+            "sha256": "3109f7a5a8f8e63b3d49fb8146642dd09515cf8f2f0e7bd12d9b90e9fe497862",
+            "bytes": 5645
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d058-stderr.log",
+            "sha256": "a19dd5baab8c7012b9265de83c98b2132e8c16fb9efe03a4b18d862e11087cd6",
+            "bytes": 2016
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D059",
@@ -1147,9 +2829,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65508,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "40b76c7b50edfbecc44433f3f301966e029f5790827dc62b980df6d4a089fb6d",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2686808,
+          "sideEntriesCharged": 7,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d059-completion.json",
+            "sha256": "6862aa5d9baddfccf6213415d100062ed620043a52b93b797d03566ba2f99e68",
+            "bytes": 1167
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d059-stdout.log",
+            "sha256": "a0d35be2ccecbcc9d4f6b8d21d897c4cd50aa0b5b3c0346fe124db6cf9b7dcb0",
+            "bytes": 5645
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d059-stderr.log",
+            "sha256": "92cc204c8db290b66495659fbb12cc54011775107bf49f6f50aee5f20a0957d2",
+            "bytes": 2016
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D060",
@@ -1164,9 +2875,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65511,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "268105494cb68743d35b2bd391c7f9fac775cddb8fc3b7b8ace6d764d7c6b770",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2690420,
+          "sideEntriesCharged": 14,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d060-completion.json",
+            "sha256": "80469f9fd2f1b6cb9cd879ae6641d9d9f261be3c7cfc9f9b18ea8eb81ee14ee5",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d060-stdout.log",
+            "sha256": "01332c7c8857a90f7775a2619d6668ea10b401a810ee0cbfb0144a2f17bcfdb8",
+            "bytes": 14829
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d060-stderr.log",
+            "sha256": "4604c2d64201fd2e5608e3dc4f3bd19d81d77abc57d9eba5999a112078fcca29",
+            "bytes": 2017
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D061",
@@ -1181,9 +2921,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65515,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "268105494cb68743d35b2bd391c7f9fac775cddb8fc3b7b8ace6d764d7c6b770",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 2690719,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d061-completion.json",
+            "sha256": "a00eeb532f892cdb7bfde9a4afe9e79be19289add7ee981b18c327d9fcc2caa4",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d061-stdout.log",
+            "sha256": "1ee81e676bc810bec63fa769297190e6be045fe3cb643cebe6a29dae3986ed54",
+            "bytes": 14829
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d061-stderr.log",
+            "sha256": "24f2383b5a850d2ff3709642c51ce5a819816618474c9d40cceca85799e9ba9b",
+            "bytes": 2017
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D062",
@@ -1198,9 +2967,38 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65517,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "268105494cb68743d35b2bd391c7f9fac775cddb8fc3b7b8ace6d764d7c6b770",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 17947,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d062-completion.json",
+            "sha256": "b15d4ab5b46d26f9f5fcfa9b881301285cee8a624feb54a579fac26bc48bcd0b",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d062-stdout.log",
+            "sha256": "e21cd5199d27b9e40ba9cb829958b10874c9179365376d285258714d4bb8674e",
+            "bytes": 14829
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d062-stderr.log",
+            "sha256": "3bea2868ccbca2969a5ed784ada709b634bd55975c52ff13bf2452ba9da83f10",
+            "bytes": 2015
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     },
     {
       "caseId": "D063",
@@ -1215,9 +3013,112 @@
         "A5"
       ],
       "scopeReview": "in-scope",
-      "reviewStatus": "pending-evidence-reconciliation",
-      "finalDisposition": null,
-      "evidence": []
+      "reviewStatus": "evidence-reconciled",
+      "finalDisposition": "required-and-checked",
+      "evidence": [
+        {
+          "kind": "focused-owned-filesystem-service",
+          "run": "remaining-v4",
+          "nativePid": 65522,
+          "nativeExitCode": 0,
+          "nativeCaptureTruncated": false,
+          "fixtureSha256": "268105494cb68743d35b2bd391c7f9fac775cddb8fc3b7b8ace6d764d7c6b770",
+          "cacheObservations": 2,
+          "nativeCompileCache": "all DISABLED",
+          "sideWrittenBytesCharged": 18246,
+          "sideEntriesCharged": 13,
+          "completion": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d063-completion.json",
+            "sha256": "fceb4b981d13cf476bc97aa464ff7e3d84ecfb8a916fdb8402621001eed34fae",
+            "bytes": 1169
+          },
+          "stdout": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d063-stdout.log",
+            "sha256": "6504b78eb1ddcabbb2a48b39e2717b7cebb86bdc33eb097f667c404fde503f74",
+            "bytes": 14830
+          },
+          "stderr": {
+            "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/integration-cases-v4/d063-stderr.log",
+            "sha256": "898250e19632671a1944674b0a13bc9588fffcee2c473d7f2f8cb2102d63a888",
+            "bytes": 2015
+          }
+        }
+      ],
+      "justification": "The exact paired file/name passed its bounded native filesystem/service child with real journal writes and unchanged assertions."
     }
-  ]
+  ],
+  "currentFixtureSources": [
+    {
+      "path": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "bytes": 22342,
+      "sha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e"
+    },
+    {
+      "path": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "bytes": 11844,
+      "sha256": "a3e0da531efd6cffdd39551aa2ea8082578056cc25cc39697269fbbe6eadccc7"
+    },
+    {
+      "path": "tests/renderer/pixel-layer-metadata.test.ts",
+      "bytes": 8715,
+      "sha256": "40b76c7b50edfbecc44433f3f301966e029f5790827dc62b980df6d4a089fb6d"
+    },
+    {
+      "path": "tests/renderer/tile-object-placement-action.test.ts",
+      "bytes": 20550,
+      "sha256": "268105494cb68743d35b2bd391c7f9fac775cddb8fc3b7b8ace6d764d7c6b770"
+    }
+  ],
+  "fixtureAdaptations": [
+    {
+      "path": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "before": {
+        "bytes": 11478,
+        "sha256": "31b318ce1ea2cf4bb1b7b0e8d5a731c8728de4dbdbf6de44fa4e680074efc72b"
+      },
+      "after": {
+        "bytes": 11844,
+        "sha256": "a3e0da531efd6cffdd39551aa2ea8082578056cc25cc39697269fbbe6eadccc7"
+      },
+      "assertionCallNodesPreserved": 48,
+      "titleNodesPreserved": 3,
+      "change": "Add the current scoped map-object owner and selection setter to the real-service fixture host. Keep every test assertion and title unchanged.",
+      "directlyAffectedCaseIds": [
+        "D032",
+        "D036",
+        "D040",
+        "D044"
+      ],
+      "retainedUnaffectedCases": [
+        "D030",
+        "D031"
+      ],
+      "retentionReason": "Only shape creation calls the newly supplied setter; the new owner begins undefined, matching the former missing-property value. Shape/tile editing never invokes this setter. Product sources and their assertion paths remain byte exact.",
+      "recordPath": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/fixture-adapter-v1/input-declaration.json"
+    }
+  ],
+  "reconciliation": {
+    "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/deferred-case-reconciliation-v1.json",
+    "sha256": "01fab2a953a214f7bf7d46f0fa9a7cce16dae7aff213dde6e66ea66fe71a2b4a",
+    "bytes": 132084,
+    "sourceCommit": "d4732b659b6c94d6f9f2b5be0c8346925b5e6329",
+    "sourceWorkingOverride": {
+      "path": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "bytes": 11844,
+      "sha256": "a3e0da531efd6cffdd39551aa2ea8082578056cc25cc39697269fbbe6eadccc7"
+    },
+    "totals": {
+      "uniqueCases": 63,
+      "requiredAndChecked": 61,
+      "equivalentCurrent": 2,
+      "currentAssertionsPassed": 63,
+      "productCaseAttempts": 64,
+      "retainedFixtureFailureAttempts": 1,
+      "setupRefusalsAreNotProductCases": true,
+      "cacheObservations": 126,
+      "writtenBytesCharged": 97982755,
+      "entriesCharged": 642
+    },
+    "formalRcAcceptance": false
+  }
 }
