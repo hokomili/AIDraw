@@ -1,0 +1,1258 @@
+{
+  "kind": "internal-agent-rc-maintainer-evidence-index",
+  "schemaVersion": 1,
+  "scope": "October 25 frozen internal project agent preparation; pause before formal RC",
+  "baseline": "c65d39db54b6ecd61833e28a852056196ced5652",
+  "checkedSourceCommit": "860df11442e626a644b5b1f15debf47d0af50e6d",
+  "workflowFixture": {
+    "path": "tests/main/internal-agent-rc-workflow.test.ts",
+    "sha256": "b66fde3348735d2bd149eb30873fc3b74a4cfdb0186e94802f342206631cc2e1",
+    "bytes": 14591,
+    "signature": "16777240:11991866:14591:1792961185632989158:1792961185632989158"
+  },
+  "priorDeferredMatrix": "deferred-cases.json",
+  "priorDeferredDisposition": {
+    "total": 63,
+    "checked": 61,
+    "equivalentCurrentEvidence": 2
+  },
+  "additionalChecks": [
+    {
+      "id": "M01",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract rejects missing auth, creates a session, and exposes the planned tools",
+      "workflows": [
+        "A1"
+      ],
+      "run": "access-retained-v1",
+      "nativePid": 70611,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 1725,
+      "sideEntriesCharged": 10,
+      "bindings": [],
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access-v1/m01-completion.json",
+          "sha256": "c6075aa1226e449eab6f090c338dbd91dffeeeee13cceb56f122acd3e38be006",
+          "bytes": 1169,
+          "signature": "16777240:11732385:1169:1792957001830450200:1792957001830450200"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access-v1/m01-stdout.log",
+          "sha256": "0f20bb654457aabb4df65ee0ac0d8171ae1a3d3db244446efeba3248b6625344",
+          "bytes": 46907,
+          "signature": "16777240:11732383:46907:1792957001825342093:1792957001825342093"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access-v1/m01-stderr.log",
+          "sha256": "c6f2aeb0f9e17b5883abdb451f286050899cd23860cfd77fa08046b1f3290460",
+          "bytes": 2011,
+          "signature": "16777240:11732384:2011:1792957001828058500:1792957001828058500"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "M02",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract teaches a cold tools-only client to join, observe, mutate, and follow a human approval job without private leakage",
+      "workflows": [
+        "A1",
+        "A5"
+      ],
+      "run": "access-retained-v1",
+      "nativePid": 70615,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 2211,
+      "sideEntriesCharged": 11,
+      "bindings": [],
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access-v1/m02-completion.json",
+          "sha256": "aae59c09d8cd40a71624f41e047ad25a865dca732b7573a6cf35d381b08ebbe4",
+          "bytes": 1169,
+          "signature": "16777240:11732395:1169:1792957003500027380:1792957003500027380"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access-v1/m02-stdout.log",
+          "sha256": "a9b93b5a2edbd08f11ccff63d5be6458b5f3d0573d58098fd7664667ae5ea058",
+          "bytes": 46905,
+          "signature": "16777240:11732393:46905:1792957003480364033:1792957003480364033"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access-v1/m02-stderr.log",
+          "sha256": "df596fe5d51dcca0cf2dcce6e56d2425f29635a9348a807f7a5cb26b0a9cf91a",
+          "bytes": 2011,
+          "signature": "16777240:11732394:2011:1792957003483553980:1792957003483553980"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "M03",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract serves every operation schema on demand and admits a semantic edit constructed from public discovery",
+      "workflows": [
+        "A1",
+        "A2"
+      ],
+      "run": "access-retained-v1",
+      "nativePid": 70618,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 5697,
+      "sideEntriesCharged": 16,
+      "bindings": [],
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access-v1/m03-completion.json",
+          "sha256": "34fbbaee4217735794a1b312d3ef5009b92ee735b76dd984a0590b35deb464ec",
+          "bytes": 1169,
+          "signature": "16777240:11732407:1169:1792957005811733664:1792957005811733664"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access-v1/m03-stdout.log",
+          "sha256": "4ddb7863ef8a85002928d50a760bb5e52f7274eeb57018f4eb5f4819c0f866c7",
+          "bytes": 46914,
+          "signature": "16777240:11732405:46914:1792957005775636292:1792957005775636292"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access-v1/m03-stderr.log",
+          "sha256": "bf774229d07c3f1601ec33b790f4556206fb3c4424ffc86d950c10504218b306",
+          "bytes": 2011,
+          "signature": "16777240:11732406:2011:1792957005797244174:1792957005797244174"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "M04",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract rejects malformed JSON as an uncached parse error without retiring a healthy session",
+      "workflows": [
+        "A1"
+      ],
+      "run": "access-retained-v1",
+      "nativePid": 70623,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 1725,
+      "sideEntriesCharged": 10,
+      "bindings": [],
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access-v1/m04-completion.json",
+          "sha256": "0033c065bab55a868ccfdb692ded275d90fcc8c7e46b86a1f071666ffecefef7",
+          "bytes": 1169,
+          "signature": "16777240:11732417:1169:1792957007469291510:1792957007469291510"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access-v1/m04-stdout.log",
+          "sha256": "a0a9234366ba6d3fe5d5571c89aa6b9af877c1db10fac45a74dbcb4f75c3a972",
+          "bytes": 46912,
+          "signature": "16777240:11732415:46912:1792957007464896109:1792957007464896109"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access-v1/m04-stderr.log",
+          "sha256": "125608ed9d0d07d8b289feacd9c1063c0ccd870bedc8bf47bb9fe81da373ad68",
+          "bytes": 2011,
+          "signature": "16777240:11732416:2011:1792957007467562850:1792957007467562850"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "M05",
+      "file": "tests/main/mcp-authority.test.ts",
+      "name": "ephemeral MCP authority invalidates a real authenticated headless session across stop and restart",
+      "workflows": [
+        "A1"
+      ],
+      "run": "access-completed-v2",
+      "nativePid": 74811,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 5796,
+      "sideEntriesCharged": 33,
+      "bindings": [
+        {
+          "runtime": "test",
+          "removed": [
+            "process.env.NODE_ENV"
+          ],
+          "purpose": "Preserve the same Node environment value without an external compiler."
+        }
+      ],
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m05-completion.json",
+          "sha256": "6cd8a1f11f1440725abfd0fa46b154b5ecb019629aed15b930c83a2c3d56ea26",
+          "bytes": 1174,
+          "signature": "16777240:11843334:1174:1792958385112995347:1792958385112995347"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m05-stdout.log",
+          "sha256": "a61a11f28fa7a66ed9fd25b5a6f20df4e7a10cb115732f3482251ee3e6f2a60f",
+          "bytes": 1847,
+          "signature": "16777240:11843332:1847:1792958385081002491:1792958385081002491"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m05-stderr.log",
+          "sha256": "b92a8214ad8f7b2bd93383791ca2b0f3823b6a63123207dd9be437a3d9190741",
+          "bytes": 2172,
+          "signature": "16777240:11843333:2172:1792958385083982634:1792958385083982634"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "M06",
+      "file": "tests/main/mcp-stdio-bridge.test.ts",
+      "name": "stable MCP stdio bridge lifecycle uses one static no-secret setup before launch and reconnects it across fresh engine authority",
+      "workflows": [
+        "A1"
+      ],
+      "run": "access-completed-v2",
+      "nativePid": 74814,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 7763,
+      "sideEntriesCharged": 37,
+      "bindings": [
+        {
+          "runtime": "test",
+          "removed": [
+            "process.env.NODE_ENV"
+          ],
+          "purpose": "Preserve the same Node environment value without an external compiler."
+        }
+      ],
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m06-completion.json",
+          "sha256": "0ae69f0ede74da9cd0907a5598c87903b898eb2443b036c2f327e4e771069e6a",
+          "bytes": 1176,
+          "signature": "16777240:11843358:1176:1792958387140466071:1792958387140466071"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m06-stdout.log",
+          "sha256": "14d5e5291016b9e77567e1633a6cf99a95f7e8c68239b26da5deab302df60a60",
+          "bytes": 14236,
+          "signature": "16777240:11843356:14236:1792958387115301631:1792958387115301631"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m06-stderr.log",
+          "sha256": "e7ecad03ac9fd849ce1f1a17adbf6b09a89f0d74fc66d64f7ea32cce91c233f2",
+          "bytes": 2172,
+          "signature": "16777240:11843357:2172:1792958387117750895:1792958387117750895"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "M07",
+      "file": "tests/main/mcp-stdio-bridge.test.ts",
+      "name": "stable MCP stdio bridge lifecycle never replays a committed mutation when its response outcome becomes ambiguous",
+      "workflows": [
+        "A1",
+        "A5"
+      ],
+      "run": "access-completed-v2",
+      "nativePid": 74816,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 5166,
+      "sideEntriesCharged": 23,
+      "bindings": [
+        {
+          "runtime": "test",
+          "removed": [
+            "process.env.NODE_ENV"
+          ],
+          "purpose": "Preserve the same Node environment value without an external compiler."
+        }
+      ],
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m07-completion.json",
+          "sha256": "15fdbdbf9dee48fe710dde08d7db4bf92a9e508e7d912e9404234d1d57b5b407",
+          "bytes": 1176,
+          "signature": "16777240:11843375:1176:1792958388839980151:1792958388839980151"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m07-stdout.log",
+          "sha256": "c6e25acfe4ae571c8aea91769ac5d748127932de9475932291b4786ca89fa7a2",
+          "bytes": 14242,
+          "signature": "16777240:11843373:14242:1792958388835444665:1792958388835444665"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m07-stderr.log",
+          "sha256": "e9747121cac5d262be0b4591fb7993cfc908513e38737ef981afcbb7e929dc2d",
+          "bytes": 2172,
+          "signature": "16777240:11843374:2172:1792958388837357260:1792958388837357260"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "M08",
+      "file": "tests/main/mcp-stdio-bridge.test.ts",
+      "name": "stable MCP stdio bridge lifecycle wires the stable launcher mode to newline-delimited MCP stdio",
+      "workflows": [
+        "A1"
+      ],
+      "run": "access-completed-v2",
+      "nativePid": 74819,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 3720,
+      "sideEntriesCharged": 20,
+      "bindings": [
+        {
+          "runtime": "test",
+          "removed": [
+            "process.env.NODE_ENV"
+          ],
+          "purpose": "Preserve the same Node environment value without an external compiler."
+        }
+      ],
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m08-completion.json",
+          "sha256": "8a5e8b67bae9b07815bdc1d80ac5c4624c449910a1df4af36ac8c7a7f6fed7ed",
+          "bytes": 1176,
+          "signature": "16777240:11843390:1176:1792958390478338618:1792958390478338618"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m08-stdout.log",
+          "sha256": "31966fb04994e143271167153067a96767541f7366210bc8d636fc7b6b1320e6",
+          "bytes": 14242,
+          "signature": "16777240:11843388:14242:1792958390474671222:1792958390474671222"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m08-stderr.log",
+          "sha256": "3e5d27534f39ab30219755c0e89e4b1077515354eb808ac5a5f1a8952334c407",
+          "bytes": 2172,
+          "signature": "16777240:11843389:2172:1792958390476696484:1792958390476696484"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "M09",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract keeps job discovery and control private to the originating authenticated actor",
+      "workflows": [
+        "A5"
+      ],
+      "run": "access-completed-v2",
+      "nativePid": 74820,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 1725,
+      "sideEntriesCharged": 10,
+      "bindings": [
+        {
+          "runtime": "test",
+          "removed": [
+            "process.env.NODE_ENV"
+          ],
+          "purpose": "Preserve the same Node environment value without an external compiler."
+        }
+      ],
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m09-completion.json",
+          "sha256": "5d3e801115275e392aeadcfaf03bb04564c8021265f08901a8e12d06aa616957",
+          "bytes": 1176,
+          "signature": "16777240:11843400:1176:1792958392132735264:1792958392132735264"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m09-stdout.log",
+          "sha256": "b835d4debd76306e338c9c7a89d0e98bb4f499bd12b3aaeb1144d066fabeff99",
+          "bytes": 46914,
+          "signature": "16777240:11843398:46914:1792958392127942236:1792958392127942236"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m09-stderr.log",
+          "sha256": "a5cbdd13b6386d517cf6c87f01a11d3443e2017ba03f056254283e6ed4ad52f0",
+          "bytes": 2172,
+          "signature": "16777240:11843399:2172:1792958392130017123:1792958392130017123"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "M10",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract derives new-entity attribution from the authenticated session and blocks forged provenance",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "run": "access-completed-v2",
+      "nativePid": 74822,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 2899,
+      "sideEntriesCharged": 11,
+      "bindings": [
+        {
+          "runtime": "test",
+          "removed": [
+            "process.env.NODE_ENV"
+          ],
+          "purpose": "Preserve the same Node environment value without an external compiler."
+        }
+      ],
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m10-completion.json",
+          "sha256": "c9b7ece88e1b98d9fc2ec115548dcb516f0e54aa67df6b10885c577b0d178c2d",
+          "bytes": 1176,
+          "signature": "16777240:11843412:1176:1792958393784047684:1792958393784047684"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m10-stdout.log",
+          "sha256": "f26c16aff0131e5bdfd3f99d8b2e88e85efe374e8b1be104cc661988edce4fd4",
+          "bytes": 46915,
+          "signature": "16777240:11843410:46915:1792958393780184661:1792958393780184661"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m10-stderr.log",
+          "sha256": "2b550adaf63de2cd00793828f6862ca2c7bc1157b4ba146c24674df5046f328d",
+          "bytes": 2172,
+          "signature": "16777240:11843411:2172:1792958393782531258:1792958393782531258"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "M11",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract accepts compact region writes and applies lock and actor-history semantics to their cells",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "run": "access-completed-v2",
+      "nativePid": 74829,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 19344,
+      "sideEntriesCharged": 16,
+      "bindings": [
+        {
+          "runtime": "test",
+          "removed": [
+            "process.env.NODE_ENV"
+          ],
+          "purpose": "Preserve the same Node environment value without an external compiler."
+        }
+      ],
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m11-completion.json",
+          "sha256": "3f7b5972b717f35e4eb75e35571640f5277086e688344415c1ad72af1fe93c57",
+          "bytes": 1176,
+          "signature": "16777240:11843425:1176:1792958395435689689:1792958395435689689"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m11-stdout.log",
+          "sha256": "2401abc58c12e684a195ab2c945a91f556a0d67a088eb97bb59053797b623648",
+          "bytes": 46912,
+          "signature": "16777240:11843423:46912:1792958395432379211:1792958395432379211"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m11-stderr.log",
+          "sha256": "34584445c69c41adf8e095537b1fcec064a1ea9fe8d0501b9aa06a00199810d5",
+          "bytes": 2173,
+          "signature": "16777240:11843424:2173:1792958395434384806:1792958395434384806"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "M12",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract serves compact map object arrays in a nested layer false with exact retry/history and admission locks",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "run": "access-completed-v2",
+      "nativePid": 74831,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 2697364,
+      "sideEntriesCharged": 26,
+      "bindings": [
+        {
+          "runtime": "test",
+          "removed": [
+            "process.env.NODE_ENV"
+          ],
+          "purpose": "Preserve the same Node environment value without an external compiler."
+        }
+      ],
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m12-completion.json",
+          "sha256": "5ced1bd713dded5bd56f33f22d2252eada52730c16b78232f405e918b9f78291",
+          "bytes": 1176,
+          "signature": "16777240:11843437:1176:1792958397565542310:1792958397565542310"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m12-stdout.log",
+          "sha256": "3a99e0c7508423b484c825eee86d4c8d8077424efe2f1eca064d90ace730765a",
+          "bytes": 46914,
+          "signature": "16777240:11843435:46914:1792958397562080081:1792958397562080081"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m12-stderr.log",
+          "sha256": "f82848ab0669b7d1988673785642865009b928e31d4c41c70fbf084c1bfb4272",
+          "bytes": 2175,
+          "signature": "16777240:11843436:2175:1792958397564249302:1792958397564249302"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "M13",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract retains durable compact traces for linked frame insertion Undo/Redo on large artwork",
+      "workflows": [
+        "A2",
+        "A3",
+        "A5"
+      ],
+      "run": "access-completed-v2",
+      "nativePid": 74833,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 2300449,
+      "sideEntriesCharged": 17,
+      "bindings": [
+        {
+          "runtime": "test",
+          "removed": [
+            "process.env.NODE_ENV"
+          ],
+          "purpose": "Preserve the same Node environment value without an external compiler."
+        }
+      ],
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m13-completion.json",
+          "sha256": "5ee8c172d641ab47a7fb31df0d7c275d664df56c68c4f774db2c9952438febc5",
+          "bytes": 1176,
+          "signature": "16777240:11843449:1176:1792958399280260812:1792958399280260812"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m13-stdout.log",
+          "sha256": "04936a05fd41188027157f98c6aaf9165437289e7e151a9a4e690d7e090e82f1",
+          "bytes": 46915,
+          "signature": "16777240:11843447:46915:1792958399269780583:1792958399269780583"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-access2-v1/m13-stderr.log",
+          "sha256": "82d4a9ac1c55952f21f3566a8409ba392b34cb33354099ec5916decbd38c2030",
+          "bytes": 2175,
+          "signature": "16777240:11843448:2175:1792958399278330801:1792958399278330801"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "F01",
+      "file": "tests/main/internal-agent-rc-workflow.test.ts",
+      "name": "internal project agent source workflow authors animation and isometric assets, reopens the archive, and inspects real exported files",
+      "workflows": [
+        "A2",
+        "A3",
+        "A4"
+      ],
+      "run": "maintenance-flow2-v1",
+      "nativePid": 82608,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 168686,
+      "sideEntriesCharged": 34,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-flow2-v1/f01-completion.json",
+          "sha256": "a8a3dda4dd2bf8fd067d87a58dfaaee61cd0a0edaead1b37db8c8aaf89946018",
+          "bytes": 1174,
+          "signature": "16777240:12036458:1174:1792961227973503272:1792961227973503272"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-flow2-v1/f01-stdout.log",
+          "sha256": "4fa5ed0a670e206f54addf9e8b30e84471dc0f1947606899a7fb7185bb6b826f",
+          "bytes": 1093,
+          "signature": "16777240:12036456:1093:1792961227960977744:1792961227960977744"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-flow2-v1/f01-stderr.log",
+          "sha256": "85f355f1927df8dc15325347b0254d99118f65dc8a0e2b75750483c0dfe326d1",
+          "bytes": 2174,
+          "signature": "16777240:12036457:2174:1792961227964725927:1792961227964725927"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "S01",
+      "file": "tests/main/persistence.test.ts",
+      "name": ".aidraw persistence preserves an existing destination across write, flush, and replace failures and then saves normally",
+      "workflows": [
+        "A3"
+      ],
+      "run": "maintenance-safety-v1",
+      "nativePid": 84257,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 6525,
+      "sideEntriesCharged": 8,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s01-completion.json",
+          "sha256": "c20b495bfc4b5ab2ef19ad75ff07eb24e918c8d71ea8f586117d4eb58363e640",
+          "bytes": 1176,
+          "signature": "16777240:12065371:1176:1792961649838623854:1792961649838623854"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s01-stdout.log",
+          "sha256": "0c7acc57eb311d25dd8c2b38847e7b4b90b0def1d12cd20474d1f41a8748179c",
+          "bytes": 10970,
+          "signature": "16777240:12065369:10970:1792961649830432344:1792961649830432344"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s01-stderr.log",
+          "sha256": "27a6b8a785d69fdb0d1b63f10f34775db27193e3acc70377ab0f2de2cdce3099",
+          "bytes": 2171,
+          "signature": "16777240:12065370:2171:1792961649832627630:1792961649832627630"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "S02",
+      "file": "tests/main/persistence.test.ts",
+      "name": ".aidraw persistence validates normalized native pixel state before renderer/export consumers or destination replacement",
+      "workflows": [
+        "A3"
+      ],
+      "run": "maintenance-safety-v1",
+      "nativePid": 84258,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 44993,
+      "sideEntriesCharged": 14,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s02-completion.json",
+          "sha256": "f262c02873db43577ce1b57d695339c69b6567086373e5aab505e7984a263f5c",
+          "bytes": 1176,
+          "signature": "16777240:12065390:1176:1792961650877056898:1792961650877056898"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s02-stdout.log",
+          "sha256": "dc58ea3346572cdfa38557e87b58b9a05369449b6977e4d3f3f82bfd96996c24",
+          "bytes": 10970,
+          "signature": "16777240:12065388:10970:1792961650872706709:1792961650872706709"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s02-stderr.log",
+          "sha256": "7f822a4c6cf40dbe1e3d845096e06e62aa667d5bc7eee7b368d8d81c44d3f48a",
+          "bytes": 2173,
+          "signature": "16777240:12065389:2173:1792961650875424728:1792961650875424728"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "S03",
+      "file": "tests/main/document-service.test.ts",
+      "name": "document service collaboration semantics keeps edits committed during save out of that revision-bound archive and dirty in recovery",
+      "workflows": [
+        "A3"
+      ],
+      "run": "maintenance-safety-v1",
+      "nativePid": 84259,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 6313,
+      "sideEntriesCharged": 13,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s03-completion.json",
+          "sha256": "40fcb2a317baccaac00bdd12339266f5ae8fed4ca5ea968e83849902a11b0967",
+          "bytes": 1176,
+          "signature": "16777240:12065404:1176:1792961652121260310:1792961652121260310"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s03-stdout.log",
+          "sha256": "bc086072a4f455e51ec0a896c8af21131f08289d9785bee8a5f1315dd06e6dc5",
+          "bytes": 18818,
+          "signature": "16777240:12065402:18818:1792961652095795277:1792961652095795277"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s03-stderr.log",
+          "sha256": "ea2f86fccb9ddb2c7b547fd030b77b19d7d9af069ffbea25a6cc11894b2f1048",
+          "bytes": 2172,
+          "signature": "16777240:12065403:2172:1792961652106371038:1792961652106371038"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "S04",
+      "file": "tests/main/document-service.test.ts",
+      "name": "document service collaboration semantics restores eight documents in tab order with the exact active, dirty, and saved-path state",
+      "workflows": [
+        "A3"
+      ],
+      "run": "maintenance-safety-v1",
+      "nativePid": 84269,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 132702,
+      "sideEntriesCharged": 62,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s04-completion.json",
+          "sha256": "eb0665350f301ab0ef3d7efea6844db60c394d36afbae6fe8191e5f1399fca6d",
+          "bytes": 1176,
+          "signature": "16777240:12065443:1176:1792961653394271595:1792961653394271595"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s04-stdout.log",
+          "sha256": "688ba7d264cadab186d38e7ab07fd0c26df20bba3d1450c92f396f55b4470143",
+          "bytes": 18818,
+          "signature": "16777240:12065441:18818:1792961653362033804:1792961653362033804"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s04-stderr.log",
+          "sha256": "8903d7c4b9894eeb64d2ff73cc2cf99e3a451f282aa92c4314dac007e6a793ca",
+          "bytes": 2175,
+          "signature": "16777240:12065442:2175:1792961653365172924:1792961653365172924"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "S05",
+      "file": "tests/main/journal.test.ts",
+      "name": "crash recovery journal recovers a contiguous committed prefix from a torn line and never skips across the gap",
+      "workflows": [
+        "A3"
+      ],
+      "run": "maintenance-safety-v1",
+      "nativePid": 84273,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 2324,
+      "sideEntriesCharged": 6,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s05-completion.json",
+          "sha256": "26dee18d26307367cc823cb9cd94c8b7f1ad56e64184071cf5ca5efab4f07308",
+          "bytes": 1174,
+          "signature": "16777240:12065452:1174:1792961654192455131:1792961654192455131"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s05-stdout.log",
+          "sha256": "de3662391988aa0644d02fbac454d1010661cbaffa47867be3b6271851c1e1f2",
+          "bytes": 7085,
+          "signature": "16777240:12065450:7085:1792961654165349946:1792961654165349946"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s05-stderr.log",
+          "sha256": "beca2ed9564e7920e9569c73152cee49323868dbb7376361cfe6dcbe15029aa3",
+          "bytes": 2171,
+          "signature": "16777240:12065451:2171:1792961654183170095:1792961654183170095"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "S06",
+      "file": "tests/main/journal.test.ts",
+      "name": "crash recovery journal isolates malformed normalized pixel content without suppressing a valid sibling journal",
+      "workflows": [
+        "A3"
+      ],
+      "run": "maintenance-safety-v1",
+      "nativePid": 84274,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 23256,
+      "sideEntriesCharged": 6,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s06-completion.json",
+          "sha256": "fde0bba12454f8c5c64bf67e22e837b29d02d73c2b0681ccfb054277533237cc",
+          "bytes": 1174,
+          "signature": "16777240:12065464:1174:1792961655006555705:1792961655006555705"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s06-stdout.log",
+          "sha256": "870f58b4b47e7f64eae9343c7ba35c470107b877e9cec6fa711629b7c90aec53",
+          "bytes": 7086,
+          "signature": "16777240:12065462:7086:1792961654965791382:1792961654965791382"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s06-stderr.log",
+          "sha256": "a3b6776d72da02e3e31d7eca44c6b79550acb98a1d0cc38ac249313d414221ea",
+          "bytes": 2172,
+          "signature": "16777240:12065463:2172:1792961654991232687:1792961654991232687"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "S07",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract provides structured approval details and honors scoped folder trust without bypassing overwrites",
+      "workflows": [
+        "A3",
+        "A4",
+        "A5"
+      ],
+      "run": "maintenance-safety-v1",
+      "nativePid": 84277,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 2369,
+      "sideEntriesCharged": 18,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s07-completion.json",
+          "sha256": "dd85362e40c60117cd0602881cad4d49abc18355628eab7b1602499597bdfbc6",
+          "bytes": 1176,
+          "signature": "16777240:12065484:1176:1792961656782069382:1792961656782069382"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s07-stdout.log",
+          "sha256": "623cd65d71995518be172c99e9d66682c49220b291d64a67418cb74a39ba4fd9",
+          "bytes": 46914,
+          "signature": "16777240:12065482:46914:1792961656779118799:1792961656779118799"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s07-stderr.log",
+          "sha256": "8815f0e55a8bfe22018a58c289a5a6efb5934f3be7ec5a4eed1f89d6d8fdc0c2",
+          "bytes": 2172,
+          "signature": "16777240:12065483:2172:1792961656780761052:1792961656780761052"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "S08",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract keeps denied saves inert and allow-once authority exact and nonpersistent",
+      "workflows": [
+        "A3",
+        "A5"
+      ],
+      "run": "maintenance-safety-v1",
+      "nativePid": 84282,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 5431,
+      "sideEntriesCharged": 15,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s08-completion.json",
+          "sha256": "3b52e920bc26c5aee5961c2cdc0d3d1c5ab173e57c34f7505eeac06490082a17",
+          "bytes": 1176,
+          "signature": "16777240:12065502:1176:1792961658490128455:1792961658490128455"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s08-stdout.log",
+          "sha256": "56d7322cd8f0883a648d6915bcda00edb3cbba4e11b2356d8a6b424fd8de11b3",
+          "bytes": 46915,
+          "signature": "16777240:12065500:46915:1792961658485924598:1792961658485924598"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s08-stderr.log",
+          "sha256": "b5f770d733fcdad8421848da03da4a550da8a175524d9005e611aa411da25718",
+          "bytes": 2172,
+          "signature": "16777240:12065501:2172:1792961658488112345:1792961658488112345"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "S09",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract keeps a dispatched batch cancellation pending until the exact committed result is durably recorded",
+      "workflows": [
+        "A5"
+      ],
+      "run": "maintenance-safety-v1",
+      "nativePid": 84295,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 9448,
+      "sideEntriesCharged": 25,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s09-completion.json",
+          "sha256": "0c0e9255cc0fee9607adf24d88d5e1dd862123b9a556b4e8feac2eaf79739feb",
+          "bytes": 1176,
+          "signature": "16777240:12065567:1176:1792961660168556616:1792961660168556616"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s09-stdout.log",
+          "sha256": "57c22e1eddb6be573a7e09c942f2b8c2eb6bee1ba433087af422fb7b3e85de3f",
+          "bytes": 46914,
+          "signature": "16777240:12065565:46914:1792961660163694197:1792961660163694197"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s09-stderr.log",
+          "sha256": "0bceb7a7a34f5b6f3fed4d453b7070ab633823685b44dfa05ba42b3d5d2a1a22",
+          "bytes": 2172,
+          "signature": "16777240:12065566:2172:1792961660165985729:1792961660165985729"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "S10",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract reopens a durable chunk cancelled after preparation but before first dispatch",
+      "workflows": [
+        "A5"
+      ],
+      "run": "maintenance-safety-v1",
+      "nativePid": 84312,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 9398,
+      "sideEntriesCharged": 25,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s10-completion.json",
+          "sha256": "413de9562f19978a46f7e7cc706cdccdd6e7319eb301614610487238833288b2",
+          "bytes": 1176,
+          "signature": "16777240:12065650:1176:1792961661845488867:1792961661845488867"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s10-stdout.log",
+          "sha256": "21b8251e71a386988b31768595b03abf11415d140a03ca13708c0af3b45c5fdb",
+          "bytes": 46914,
+          "signature": "16777240:12065648:46914:1792961661840244006:1792961661840244006"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s10-stderr.log",
+          "sha256": "b9c954a76316e791b0c3ed7a4fed170d6173098392199bdb368c40ac9813781d",
+          "bytes": 2172,
+          "signature": "16777240:12065649:2172:1792961661843720892:1792961661843720892"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "S11",
+      "file": "tests/main/import-hardening.test.ts",
+      "name": "untrusted import limits prevents sprite-sheet metadata from escaping the approved folder",
+      "workflows": [
+        "A3",
+        "A4"
+      ],
+      "run": "maintenance-safety-v1",
+      "nativePid": 84314,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 94,
+      "sideEntriesCharged": 4,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s11-completion.json",
+          "sha256": "5d5e0affb5eb861e0c3600e08c536aeb20d335ebed36c86598f04847c2797dc7",
+          "bytes": 1176,
+          "signature": "16777240:12065664:1176:1792961663010169356:1792961663010169356"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s11-stdout.log",
+          "sha256": "cf991bcdd55c0ac5bc2a9251f0436ee62e30f3a02e3e8b2b3a99963c6484284b",
+          "bytes": 14625,
+          "signature": "16777240:12065662:14625:1792961663003186854:1792961663003186854"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s11-stderr.log",
+          "sha256": "0eda7d8642d88ee95d5c5795fa62c2efe8f6f706f9e191b47ea05f132d55384c",
+          "bytes": 2169,
+          "signature": "16777240:12065663:2169:1792961663008463197:1792961663008463197"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "S12",
+      "file": "tests/main/export-document.test.ts",
+      "name": "interchange exporters rejects unsafe or unsupported export scales",
+      "workflows": [
+        "A4"
+      ],
+      "run": "maintenance-safety-v1",
+      "nativePid": 84325,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 0,
+      "sideEntriesCharged": 0,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s12-completion.json",
+          "sha256": "b792434e18e0955d6157bed9d3447f89ce352e61db849527e0ef0688f6cbfdc1",
+          "bytes": 1176,
+          "signature": "16777240:12065669:1176:1792961664076133684:1792961664076133684"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s12-stdout.log",
+          "sha256": "33e73bfe2d27ceac3ebd319b23a540965b78e7230b99ba75da81e3ddfab7fc73",
+          "bytes": 8196,
+          "signature": "16777240:12065667:8196:1792961664070955076:1792961664070955076"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety-v1/s12-stderr.log",
+          "sha256": "8a07d8af4c99da055fa89f602cca4c232abeb78c9b4694e5fab3408d32b291e3",
+          "bytes": 2167,
+          "signature": "16777240:12065668:2167:1792961664074480848:1792961664074480848"
+        }
+      },
+      "passed": true,
+      "reconciliation": "Actual selected Native test passed. Controller later refused its zero-write in-memory exporter proof. Original failure, source copies and recovery gate retained; product case not repeated."
+    },
+    {
+      "id": "S13",
+      "file": "tests/main/export-document.test.ts",
+      "name": "interchange exporters renders canonical illustration keyframes into GIF and APNG frames",
+      "workflows": [
+        "A2",
+        "A4"
+      ],
+      "run": "maintenance-safety2-v1",
+      "nativePid": 84497,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 0,
+      "sideEntriesCharged": 0,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety2-v1/s13-completion.json",
+          "sha256": "bcf232b00a2a4e633016f55a2e2c29e36e5b8e79fcf3f26d1ad17025cc2e6769",
+          "bytes": 1176,
+          "signature": "16777240:12068648:1176:1792961704015152575:1792961704015152575"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety2-v1/s13-stdout.log",
+          "sha256": "3e271382dcedbaee8747d7a5399682e51061618bdd12247eb5b73b49d9c01827",
+          "bytes": 8196,
+          "signature": "16777240:12068646:8196:1792961704006390298:1792961704006390298"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety2-v1/s13-stderr.log",
+          "sha256": "e7e40a1bb57fc054fe0175c5dbdea7a3cdb4dc0589da845907a0f0fcfabdb8b9",
+          "bytes": 2167,
+          "signature": "16777240:12068647:2167:1792961704008624315:1792961704008624315"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "S14",
+      "file": "tests/main/export-document.test.ts",
+      "name": "interchange exporters preserves editable illustration shapes in SVG",
+      "workflows": [
+        "A2",
+        "A4"
+      ],
+      "run": "maintenance-safety2-v1",
+      "nativePid": 84500,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 0,
+      "sideEntriesCharged": 0,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety2-v1/s14-completion.json",
+          "sha256": "2ef112667d234faeb47364c9a80b5496d1b0140810753aea922272a7451670f8",
+          "bytes": 1176,
+          "signature": "16777240:12068789:1176:1792961705073222800:1792961705073222800"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety2-v1/s14-stdout.log",
+          "sha256": "36e660faf54c78b2217e3b86e638141651fbbb274c6e44bbddd4f42bafff496f",
+          "bytes": 8197,
+          "signature": "16777240:12068787:8197:1792961705063008066:1792961705063008066"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety2-v1/s14-stderr.log",
+          "sha256": "d3ac10d471f8180032483397d34279da3261416387eb3906ccc2bcba400df63b",
+          "bytes": 2167,
+          "signature": "16777240:12068788:2167:1792961705071654732:1792961705071654732"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "S15",
+      "file": "tests/main/mcp-connection-handoff.test.ts",
+      "name": "MCP connection handoff preserves the prior artifact and cleans its private temporary when replacement fails",
+      "workflows": [
+        "A1",
+        "A5"
+      ],
+      "run": "maintenance-safety2-v1",
+      "nativePid": 84503,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 264,
+      "sideEntriesCharged": 3,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety2-v1/s15-completion.json",
+          "sha256": "0d85023435af40dfcdfe46b5e1d69b48f8d69dc81f8eb38fb9bca40686a77136",
+          "bytes": 1174,
+          "signature": "16777240:12068796:1174:1792961705483880749:1792961705483880749"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety2-v1/s15-stdout.log",
+          "sha256": "b55a28b63cd3412bfd5a8081a2520b792fd3bd4e64bc7dbef80380079a3d61fb",
+          "bytes": 3158,
+          "signature": "16777240:12068794:3158:1792961705479622576:1792961705479622576"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-safety2-v1/s15-stderr.log",
+          "sha256": "39f6b3b22bcb1511ac266a8e14579674b858f326c698993d536ded8b16c0ac92",
+          "bytes": 2170,
+          "signature": "16777240:12068795:2170:1792961705482063847:1792961705482063847"
+        }
+      },
+      "passed": true
+    }
+  ],
+  "proofs": [
+    {
+      "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/access-reconciliation-v1.json",
+      "sha256": "0af470ca6041c4b446014166037db61a225468d01f72b8bfa2be62c49e154a8b",
+      "bytes": 24328,
+      "signature": "16777240:11868332:24328:1792959144413455194:1792959144413455194"
+    },
+    {
+      "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/workflow-safety-reconciliation-v1.json",
+      "sha256": "b79f29f237df1fc79c1ef175413e2cd393da70297791676438fabbe2ee057465",
+      "bytes": 36578,
+      "signature": "16777240:12079522:36578:1792961846131799351:1792961846131799351"
+    },
+    {
+      "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/deferred-case-reconciliation-v1.json",
+      "sha256": "01fab2a953a214f7bf7d46f0fa9a7cce16dae7aff213dde6e66ea66fe71a2b4a",
+      "bytes": 132084,
+      "signature": "16777240:11618291:132084:1792955423325795056:1792955423325795056"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".tmp/receipt-integration-temporaries/1b347de7-9521-4249-8a20-d9f979275cb8/f01/aidraw-internal-agent-workflow-f92TmE/RC sprite revised.png",
+      "sha256": "1e95595ad68b56f24be860956dc056978f4e12a74657b768e0c2f448ff60ef01",
+      "bytes": 97,
+      "signature": "16777240:12036451:97:1792961227927774392:1792961227927774392"
+    },
+    {
+      "path": ".tmp/receipt-integration-temporaries/1b347de7-9521-4249-8a20-d9f979275cb8/f01/aidraw-internal-agent-workflow-f92TmE/RC terrain.png",
+      "sha256": "a844a65b886da347a774da2dbb740d985c33db162a4f522140c813c7bce72633",
+      "bytes": 121,
+      "signature": "16777240:12036454:121:1792961227931994791:1792961227931994791"
+    },
+    {
+      "path": ".tmp/receipt-integration-temporaries/1b347de7-9521-4249-8a20-d9f979275cb8/f01/aidraw-internal-agent-workflow-f92TmE/export-evidence.json",
+      "sha256": "e4e78782ebab7de1cdc6dd5755920b5085f0845f2e3f9c9645c1fba9d80f07bd",
+      "bytes": 1259,
+      "signature": "16777240:12036455:1259:1792961227934190075:1792961227934190075"
+    },
+    {
+      "path": ".tmp/receipt-integration-temporaries/1b347de7-9521-4249-8a20-d9f979275cb8/f01/aidraw-internal-agent-workflow-f92TmE/isometric-map.tmj",
+      "sha256": "7e0a18cb274fe4cf82b882b1a265847d47d95d35bff13ffce3e6ed9dbb312b94",
+      "bytes": 1253,
+      "signature": "16777240:12036453:1253:1792961227931828038:1792961227931828038"
+    },
+    {
+      "path": ".tmp/receipt-integration-temporaries/1b347de7-9521-4249-8a20-d9f979275cb8/f01/aidraw-internal-agent-workflow-f92TmE/project.aidraw",
+      "sha256": "35f211df0b4a5985d6244c17f80c6638ad67dbbb5f14f1c7f93c68afea65f403",
+      "bytes": 7278,
+      "signature": "16777240:12036445:7278:1792961227886091116:1792961227894287286"
+    },
+    {
+      "path": ".tmp/receipt-integration-temporaries/1b347de7-9521-4249-8a20-d9f979275cb8/f01/aidraw-internal-agent-workflow-f92TmE/sprite-preview.png",
+      "sha256": "e1c92277c9ef37c6f42f98b1532ebaa5793954a1edd750279dd990ba046a19d2",
+      "bytes": 85,
+      "signature": "16777240:12036448:85:1792961227923726329:1792961227923726329"
+    },
+    {
+      "path": ".tmp/receipt-integration-temporaries/1b347de7-9521-4249-8a20-d9f979275cb8/f01/aidraw-internal-agent-workflow-f92TmE/sprite-sheet.json",
+      "sha256": "b56110964078c849e90285a08d76a00a8a2d82c69f13b3f7928a4da001147370",
+      "bytes": 2148,
+      "signature": "16777240:12036452:2148:1792961227927916644:1792961227927916644"
+    }
+  ],
+  "exportDetails": {
+    "kind": "source-maintainer-output-inspection",
+    "documentId": "doc_6c274b72-3426-4272-a82a-e08f75dc4cdf",
+    "sourceFrameIds": [
+      "frame_74593e22-8bc4-47c1-970c-d66c1d0c86d5",
+      "frame_aa4ce7a9-04b1-43e2-8636-fedd9ff3938e",
+      "frame_23d74b33-3228-47dd-b013-807c87e5c958"
+    ],
+    "durationsMs": [
+      75,
+      125,
+      200
+    ],
+    "files": [
+      {
+        "name": "project.aidraw",
+        "bytes": 7278,
+        "sha256": "35f211df0b4a5985d6244c17f80c6638ad67dbbb5f14f1c7f93c68afea65f403"
+      },
+      {
+        "name": "sprite-preview.png",
+        "bytes": 85,
+        "sha256": "e1c92277c9ef37c6f42f98b1532ebaa5793954a1edd750279dd990ba046a19d2"
+      },
+      {
+        "name": "RC sprite revised.png",
+        "bytes": 97,
+        "sha256": "1e95595ad68b56f24be860956dc056978f4e12a74657b768e0c2f448ff60ef01"
+      },
+      {
+        "name": "sprite-sheet.json",
+        "bytes": 2148,
+        "sha256": "b56110964078c849e90285a08d76a00a8a2d82c69f13b3f7928a4da001147370"
+      },
+      {
+        "name": "isometric-map.tmj",
+        "bytes": 1253,
+        "sha256": "7e0a18cb274fe4cf82b882b1a265847d47d95d35bff13ffce3e6ed9dbb312b94"
+      },
+      {
+        "name": "RC terrain.png",
+        "bytes": 121,
+        "sha256": "a844a65b886da347a774da2dbb740d985c33db162a4f522140c813c7bce72633"
+      }
+    ]
+  },
+  "limits": [
+    "Source/service and actual owned filesystem checks; no Electron app, CU, installed/vendor or formal RC acceptance.",
+    "S01 injects failures into actual temporary writes, flush and rename boundaries. It is not an OS power-loss/disk-full claim.",
+    "S07 covers approval coordinator and real paths/files. The production Electron approved-job dispatcher remains later native acceptance.",
+    "S13/S14 inspect in-memory production exporter results; F01 separately retains real files and decodes/reimports them.",
+    "Multi-file MCP exports require checking job completion and every returned companion; do not treat a failed job or partial output directory as published game assets."
+  ],
+  "versionApplicability": "These checks precede the coherent rc.2 metadata-only bump. Runtime/product implementation and test assertions are unchanged; package identity/static verification and later native acceptance have separate subjects.",
+  "canonicalReceiptIndex": "The completed checkpoint-699 receipt index is retained unchanged. These separately admitted preparation records do not relabel it or create a release certificate."
+}

@@ -5,7 +5,7 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['node_modules', '.vite', 'out', 'coverage', '.npm-cache', '.electron-cache', 'playwright-report', 'test-results'] },
+  { ignores: ['node_modules', '.vite', '.tmp', 'out', 'coverage', '.npm-cache', '.electron-cache', 'playwright-report', 'test-results'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

@@ -1,6 +1,6 @@
 # Internal-agent RC preparation checklist
 
-This table executes the [October 25 frozen scope](INTERNAL_AGENT_RC_SCOPE.md). Baseline: checkpoint 699 / `c65d39db54b6ecd61833e28a852056196ced5652`. The current package metadata is still `0.1.0-rc.1`; a coherent next prerelease identity is part of A6.
+This table executes the [October 25 frozen scope](INTERNAL_AGENT_RC_SCOPE.md). Baseline: checkpoint 699 / `c65d39db54b6ecd61833e28a852056196ced5652`. Source metadata is now coherently `0.1.0-rc.2`; exact package identity remains part of A6.
 
 ## Initial admission
 
@@ -16,12 +16,12 @@ An OPEN evidence review is a bounded preparation task, not a claim of a reproduc
 
 | ID | Workflow | Current disposition | Next required closure |
 | --- | --- | --- | --- |
-| B01 | A1: authenticated local access/discovery | OPEN — reconcile existing contract and retained source/service evidence | Verify applicability of the nine-tool, tools-only help, authority/session, attribution and ambiguous-delivery evidence; run only missing relevant checks. |
-| B02 | A2: sprite/animation and tileset-backed map | OPEN — map editing/history and sprite-layer evidence recorded in the 63-case matrix | Complete representative authenticated agent creation/inspection, animation and guarded-edit coverage; preserve illustration compatibility. |
-| B03 | A3: native persistence/recovery; 63-case disposition | OPEN — all 63 final case dispositions closed; native persistence/recovery evidence still required | Retain the exact [case matrix](INTERNAL_AGENT_RC_DEFERRED_CASES.md), 31 passing children and 32 remaining checks without replay. Close save/save-as/open/reopen, journal recovery and denied/canceled/malformed/failed-save safety through declared owned-root service checks. |
-| B04 | A4: PNG, sprite-sheet image/JSON and Tiled | OPEN — reconcile exporter evidence with the representative assets | Inspect actual produced dimensions, timing, references and file-authority behavior; cover unsupported-option failure and retain other-export compatibility. |
-| B05 | A5: collaboration and handoff protections | OPEN — canonical history and modeled callback ownership evidence recorded | Complete relevant real lock/occupancy, actor history, approval, owner-job, cancellation and actionable-error checks; repair UI only for a reproduced blocker. |
-| B06 | A6: exact local candidate/evidence/test brief | OPEN — no current candidate occupies the slot | After B01–B05 close, select coherent prerelease metadata, obtain applicable dependency/license/static evidence and prepare one protected Mac generation. Include the bounded five-game consumer handoff: authenticated entry, per-game isolation/minimal authority, qualified concurrency or a serial lane, export limitations, ownership and release/repinning. |
+| B01 | A1: authenticated local access/discovery | CLOSED for preparation — M01–M10 and S15 | Nine tools, cold help/discovery, auth/session restart, attribution, owner privacy, stdio reconnect and ambiguous-delivery refusal are checked. Installed/vendor/native acceptance remains at the later gate. |
+| B02 | A2: sprite/animation and tileset-backed map | CLOSED for preparation — case matrix, M11–M13, F01, S13–S14 | Representative authenticated creation, guarded revision/retry, actor Undo/Redo and real native/export/reimport evidence retained; illustration SVG and animation compatibility checked. |
+| B03 | A3: native persistence/recovery; 63-case disposition | CLOSED for preparation — all 63 dispositions plus F01 and S01–S08/S11 | Real owned save/reopen, concurrent-save isolation, workspace/journal recovery, malformed input and denied/out-of-trust safety checked. Failure injection and coordinator-only approval limits are explicit. |
+| B04 | A4: PNG, sprite-sheet image/JSON and Tiled | CLOSED for preparation — F01, S07, S11–S14 | Retained PNG/sheet/Tiled files were decoded and reimported; dimensions, timing, references and isometric cells checked. Unsupported scales and companion-folder escape fail clearly. Failed multi-file MCP export directories require inspection before game use. |
+| B05 | A5: collaboration and handoff protections | CLOSED for preparation — map/history matrix, M09/M11–M13, S07–S10/S15 | Real lock/history, job ownership, approval denial, durable cancellation before/after dispatch and private handoff failure checks retained. Native UI acceptance remains open. |
+| B06 | A6: exact local candidate/evidence/test brief | BLOCKED — current registry check has 22 high-severity advisory/version matches (16 distinct advisories); no candidate built | See [dependency review](internal-agent-rc/dependency-review.json). Source typecheck, lint, exact dependency policy and license inventory passed. Manager must settle dependency-baseline remediation/risk disposition before one protected package can be qualified and handed off. |
 
 ## Evidence rules
 
@@ -32,11 +32,19 @@ An OPEN evidence review is a bounded preparation task, not a claim of a reproduc
 - Keep private authority/run-state/profile data out of the package, staged files and public reports.
 - Keep the table finite. Additional findings must state their frozen workflow, reproduction, impact and closure evidence; adjacent polish remains deferred.
 
+## Current evidence
+
+The [maintainer evidence index](internal-agent-rc/maintainer-evidence.json) binds 29 additional focused checks to their actual Native completions and retained files. The 63-case matrix remains separately attributable. One initial workflow expectation and one zero-write controller admission were corrected after preservation; passing cases were retained without replay. No product runtime change was needed. These are source/service/filesystem preparation results, not formal RC acceptance.
+
+## Current preparation blocker
+
+The [source static/license record](internal-agent-rc/preparation-static.json) is retained. A fresh primary-registry advisory check matched 58 advisory/version rows, including 22 high-severity rows across 16 distinct advisories. This is a current version-range finding, not a reproduced exploit or npm CLI certificate. The locked runtime and tooling baseline needs an explicit manager disposition; no app has been built, launched, copied, promoted or submitted to formal testing.
+
 ## Candidate preparation and stop
 
-- [ ] B01–B05 and all demonstrated frozen-flow blockers are closed with attributable evidence.
+- [x] B01–B05 and all demonstrated frozen-flow blockers are closed with attributable evidence.
 - [ ] Source/prerelease metadata and known limitations are coherent; the package source-input boundary is explicit.
-- [ ] Applicable dependency, license and static package evidence is recorded with toolchain and lock/dependency identity.
+- [ ] Source static/license evidence is recorded; the fresh dependency-advisory gate is unresolved, and static package evidence awaits a candidate.
 - [ ] Exactly one maintained local Mac candidate is built in `out/`, with generation/source-input/launcher/ASAR/bundle identities, and protected against replacement.
 - [ ] The evidence index includes all 63 final dispositions, remaining limitations and a prepared independent test brief.
 - [ ] Stop immediately before independent/formal RC, CU/native/installed/vendor acceptance or full packaged regression.

@@ -1,0 +1,309 @@
+{
+  "kind": "internal-agent-rc-preparation-static-evidence",
+  "schemaVersion": 1,
+  "prerelease": "0.1.0-rc.2",
+  "checks": [
+    {
+      "name": "typecheck",
+      "native": {
+        "kind": "receipt-v2-native-tool-completion",
+        "command": "/usr/bin/sandbox-exec",
+        "args": [
+          "-f",
+          "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-static-v1/typecheck-readonly.sb",
+          "/Users/hokomili/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node",
+          "node_modules/typescript/bin/tsc",
+          "--noEmit"
+        ],
+        "cwd": "/Volumes/Viper Vp4300L/AIDraw/working-checkout",
+        "startedAt": "2026-10-25T21:00:21.887Z",
+        "completedAt": "2026-10-25T21:00:36.011Z",
+        "pid": 86189,
+        "exitCode": 0,
+        "signal": null,
+        "launchError": null,
+        "maximumBytes": 2097152,
+        "seenBytes": 207,
+        "capturedBytes": 207,
+        "truncated": false,
+        "observedStreamSha256": "64598efae19212af1b18fd2c8bac3df14891ce597d00865b9bc9c6fefd416c38",
+        "passed": true,
+        "boundary": "native child process; no VM or product acceptance inferred",
+        "sideOutputs": {
+          "kind": "receipt-readonly-side-output-completion",
+          "schemaVersion": 1,
+          "nativePid": 86189,
+          "nativeExitCode": 0,
+          "nativePassed": true,
+          "primaryDisabled": true,
+          "allObservedDisabled": true,
+          "cacheStatuses": [
+            {
+              "kind": "receipt-node-native-cache-status",
+              "pid": 86189,
+              "threadId": 0,
+              "node": "24.19.0",
+              "status": "DISABLED",
+              "actual": {
+                "status": 3,
+                "message": "Disabled by NODE_DISABLE_COMPILE_CACHE"
+              }
+            }
+          ],
+          "temporary": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/receipt-tool-temporaries/a25c3554-aa5e-4327-a33d-cbada9f3ac1b-typecheck",
+          "temporaryContents": [],
+          "childWrittenBytes": 0,
+          "childWrittenFiles": 0,
+          "enforceableWriteBoundPassed": true,
+          "passed": true,
+          "boundary": "actual OS write policy, native Node cache statuses and retained parent records; no product acceptance"
+        }
+      },
+      "evidence": [
+        {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-static-v1/typecheck-completion.json",
+          "sha256": "c5a827cd829fbf1619149f6a9f58911f5897135caafb055be18b933ad697b102",
+          "bytes": 835,
+          "signature": "16777240:12099090:835:1792962036054404004:1792962036054404004"
+        },
+        {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-static-v1/typecheck-stdout.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "signature": "16777240:12099086:0:1792962036011377968:1792962036011411843"
+        },
+        {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-static-v1/typecheck-stderr.log",
+          "sha256": "9df70399460c5ac4efe78c94001650708c435c0268ce5bf0a4d5aca7c7219969",
+          "bytes": 207,
+          "signature": "16777240:12099087:207:1792962036029375109:1792962036029375109"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "name": "lint",
+      "native": {
+        "kind": "receipt-v2-native-tool-completion",
+        "command": "/usr/bin/sandbox-exec",
+        "args": [
+          "-f",
+          "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-static2-v1/lint-readonly.sb",
+          "/Users/hokomili/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node",
+          "node_modules/eslint/bin/eslint.js",
+          "."
+        ],
+        "cwd": "/Volumes/Viper Vp4300L/AIDraw/working-checkout",
+        "startedAt": "2026-10-25T21:02:52.409Z",
+        "completedAt": "2026-10-25T21:03:14.633Z",
+        "pid": 86839,
+        "exitCode": 0,
+        "signal": null,
+        "launchError": null,
+        "maximumBytes": 2097152,
+        "seenBytes": 207,
+        "capturedBytes": 207,
+        "truncated": false,
+        "observedStreamSha256": "60ccb20cb5f241f541f602822a8b096f27d8c4aed1e8ba388de8a6e0212298f3",
+        "passed": true,
+        "boundary": "native child process; no VM or product acceptance inferred",
+        "sideOutputs": {
+          "kind": "receipt-readonly-side-output-completion",
+          "schemaVersion": 1,
+          "nativePid": 86839,
+          "nativeExitCode": 0,
+          "nativePassed": true,
+          "primaryDisabled": true,
+          "allObservedDisabled": true,
+          "cacheStatuses": [
+            {
+              "kind": "receipt-node-native-cache-status",
+              "pid": 86839,
+              "threadId": 0,
+              "node": "24.19.0",
+              "status": "DISABLED",
+              "actual": {
+                "status": 3,
+                "message": "Disabled by NODE_DISABLE_COMPILE_CACHE"
+              }
+            }
+          ],
+          "temporary": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/receipt-tool-temporaries/451d9904-0669-455f-8f4e-f2e8353d5029-lint",
+          "temporaryContents": [],
+          "childWrittenBytes": 0,
+          "childWrittenFiles": 0,
+          "enforceableWriteBoundPassed": true,
+          "passed": true,
+          "boundary": "actual OS write policy, native Node cache statuses and retained parent records; no product acceptance"
+        }
+      },
+      "evidence": [
+        {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-static2-v1/lint-completion.json",
+          "sha256": "ede513e93d98d5522b54856e85e2b8b86e1c7cdc2e7d8658f3a550e09acd92f5",
+          "bytes": 826,
+          "signature": "16777240:12119234:826:1792962194670456102:1792962194670456102"
+        },
+        {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-static2-v1/lint-stdout.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "signature": "16777240:12119232:0:1792962194633721727:1792962194633761394"
+        },
+        {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-static2-v1/lint-stderr.log",
+          "sha256": "2e935cf47e788edc02914bcd6ef46914435c54398440d28f5280bd951b81c77f",
+          "bytes": 207,
+          "signature": "16777240:12119233:207:1792962194666429593:1792962194666429593"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "name": "dependency-policy",
+      "native": {
+        "kind": "receipt-v2-native-tool-completion",
+        "command": "/usr/bin/sandbox-exec",
+        "args": [
+          "-f",
+          "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-static2-v1/dependency-policy-readonly.sb",
+          "/Users/hokomili/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node",
+          "scripts/dependency-security.mjs"
+        ],
+        "cwd": "/Volumes/Viper Vp4300L/AIDraw/working-checkout",
+        "startedAt": "2026-10-25T21:03:14.693Z",
+        "completedAt": "2026-10-25T21:03:14.738Z",
+        "pid": 87048,
+        "exitCode": 0,
+        "signal": null,
+        "launchError": null,
+        "maximumBytes": 2097152,
+        "seenBytes": 1024,
+        "capturedBytes": 1024,
+        "truncated": false,
+        "observedStreamSha256": "ec114ffa010db27eea52791a4169db54121a5d83a4e4f72ab119658c2e6d134c",
+        "passed": true,
+        "boundary": "native child process; no VM or product acceptance inferred",
+        "sideOutputs": {
+          "kind": "receipt-readonly-side-output-completion",
+          "schemaVersion": 1,
+          "nativePid": 87048,
+          "nativeExitCode": 0,
+          "nativePassed": true,
+          "primaryDisabled": true,
+          "allObservedDisabled": true,
+          "cacheStatuses": [
+            {
+              "kind": "receipt-node-native-cache-status",
+              "pid": 87048,
+              "threadId": 0,
+              "node": "24.19.0",
+              "status": "DISABLED",
+              "actual": {
+                "status": 3,
+                "message": "Disabled by NODE_DISABLE_COMPILE_CACHE"
+              }
+            }
+          ],
+          "temporary": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/receipt-tool-temporaries/451d9904-0669-455f-8f4e-f2e8353d5029-dependency-policy",
+          "temporaryContents": [],
+          "childWrittenBytes": 0,
+          "childWrittenFiles": 0,
+          "enforceableWriteBoundPassed": true,
+          "passed": true,
+          "boundary": "actual OS write policy, native Node cache statuses and retained parent records; no product acceptance"
+        }
+      },
+      "evidence": [
+        {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-static2-v1/dependency-policy-completion.json",
+          "sha256": "931f118ec10c07ad80141cd21ec151351cd7e271503109dbae215446fe2226ac",
+          "bytes": 835,
+          "signature": "16777240:12119241:835:1792962194743333261:1792962194743333261"
+        },
+        {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-static2-v1/dependency-policy-stdout.log",
+          "sha256": "a0f362bba9b29a22a2c26f693781be6aab55befca614ffd6c604ee51bd002da2",
+          "bytes": 817,
+          "signature": "16777240:12119239:817:1792962194738536118:1792962194738536118"
+        },
+        {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-static2-v1/dependency-policy-stderr.log",
+          "sha256": "d0c25c0c68a4d5d0d21081b42ac9b738c4ecf58e6f1f3c5b56f846fb500dc9b6",
+          "bytes": 207,
+          "signature": "16777240:12119240:207:1792962194741739491:1792962194741739491"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "name": "licenses",
+      "native": {
+        "kind": "receipt-v2-native-tool-completion",
+        "command": "/usr/bin/sandbox-exec",
+        "args": [
+          "-p",
+          "(version 1)\n(allow default)\n(deny file-write*)\n(allow file-write-data (literal \"/dev/null\"))\n(allow file-write* (subpath \"/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/receipt-integration-temporaries/cc26943d-5027-4ee1-9aa2-ee06f6a2c9b6/licenses\"))\n",
+          "/Users/hokomili/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node",
+          "scripts/license-report.mjs"
+        ],
+        "cwd": "/Volumes/Viper Vp4300L/AIDraw/working-checkout",
+        "startedAt": "2026-10-25T21:04:41.657Z",
+        "completedAt": "2026-10-25T21:04:41.873Z",
+        "pid": 87551,
+        "exitCode": 0,
+        "signal": null,
+        "launchError": null,
+        "maximumBytes": 2097152,
+        "seenBytes": 970,
+        "capturedBytes": 970,
+        "truncated": false,
+        "observedStreamSha256": "5779122207f4fe75db3d67dd527a4b7da5dcd297a1b078cf8fd96b250b2fc6c0",
+        "passed": true,
+        "boundary": "native child process; no VM or product acceptance inferred"
+      },
+      "inventoryEntries": 662,
+      "licenseFiles": [
+        {
+          "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-dependency-license-v1/THIRD_PARTY_LICENSES.json",
+          "sha256": "c6a315a2b45dd1a0b46dd4cb45f2bc2a6fb7f23ef761d79c30ea566b53e947c4",
+          "bytes": 93341,
+          "signature": "16777240:12128487:93341:1792962281906224738:1792962281906224738"
+        },
+        {
+          "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-dependency-license-v1/THIRD_PARTY_LICENSES.md",
+          "sha256": "ad62b7eae9b4e9202d2d1194e3ae855182a2454aeb34595073b9aced74020dd2",
+          "bytes": 55002,
+          "signature": "16777240:12128488:55002:1792962281929251067:1792962281929251067"
+        }
+      ],
+      "evidence": [
+        {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-dependency-license-v1/licenses-completion.json",
+          "sha256": "a72ae302a4bafacb45bb82b661c9778af39d0cf0e385adbb6cf68e562c2feb1b",
+          "bytes": 924,
+          "signature": "16777240:12128486:924:1792962281896781954:1792962281896781954"
+        },
+        {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-dependency-license-v1/licenses-stdout.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "signature": "16777240:12128484:0:1792962281873689499:1792962281873712208"
+        },
+        {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-dependency-license-v1/licenses-stderr.log",
+          "sha256": "7478d3432e605c5c9ca62e5870b1b492b525e42a5cdc0baae8c6ad54d4938b39",
+          "bytes": 970,
+          "signature": "16777240:12128485:970:1792962281882989782:1792962281882989782"
+        }
+      ],
+      "passed": true
+    }
+  ],
+  "typecheckApplicability": "TypeScript source and tsconfig inputs remain unchanged after the passing typecheck. The later .tmp ESLint exclusion does not participate in that compilation. Documentation/report writes likewise do not change the checked TS graph.",
+  "lintCorrection": "An actual eslint . invocation inspected ignored private .tmp dependency/evidence scripts and failed. Full output/source copies were preserved. Exclude .tmp with the other generated directories; all source lint rules remain unchanged. The corrected ordinary lint passed.",
+  "licenseScope": "Locked production and development inventory plus bundled Liberation Sans notice/content validation. No unknown declared licenses. Not legal approval or publication permission.",
+  "dependencyPolicy": "The existing exact graph/security policy passed; it pins Electron 43.4.0 and 699 external registry records. The fresh advisory check below now blocks candidate qualification.",
+  "overallCandidateReady": false,
+  "nativeOrFormalRcAcceptance": false
+}
