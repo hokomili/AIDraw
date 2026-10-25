@@ -1,5 +1,7 @@
 # AIDraw
 
+**October 25 internal-agent RC freeze.** The next candidate has six finite internal-agent workflows. Development continues through local candidate preparation and stops before independent RC testing. See [frozen scope](docs/INTERNAL_AGENT_RC_SCOPE.md) and [readiness table](docs/INTERNAL_AGENT_RC_CHECKLIST.md). The earlier target-v1 surface below does not define this work queue.
+
 Wang terrain-set clicks refuse detached or retired rows before changing selection. Current clicks retain selection behavior and earlier cancellation handling. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-set-click-source-ownership).
 
 Browse colors respects earlier click cancellation before reading focus state. Ordinary browsing retains current ownership checks and focus-only entry while edits are pending. [Evidence and limits](docs/AUTONOMOUS_DEVELOPMENT_2026-09.md#wang-color-browse-click-cancellation).

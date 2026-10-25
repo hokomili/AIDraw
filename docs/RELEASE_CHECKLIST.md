@@ -1,5 +1,7 @@
 # AIDraw release checklist
 
+**October 25 internal-agent candidate preparation.** Use the [frozen scope](INTERNAL_AGENT_RC_SCOPE.md) and [finite readiness table](INTERNAL_AGENT_RC_CHECKLIST.md) for this local preparation assignment. Stop before independent/formal RC testing. The prerelease/stable gates below remain open and unchanged; source checks or one local candidate do not satisfy them.
+
 September 28 policy: keep consumers on P1 and use one Mac development slot. Defer Computer Use to the next pre-RC gate with independent GPT-6 Sol and no new reasoning override. Historical evidence remains unchanged. See [development workflow](DEVELOPMENT_WORKFLOW.md).
 
 This checklist complements `FEATURE_TRACKER.md`; it cannot override a missing or partial release gate.
