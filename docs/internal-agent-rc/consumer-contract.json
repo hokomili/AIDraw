@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "kind": "aidraw-internal-agent-candidate-consumer-contract",
-  "status": "HELD_PENDING_INDEPENDENT_EMITTED_PAIR_REVIEW_AND_PACKAGE_VERIFICATION",
+  "status": "READY_FOR_OWNER_HANDOFF",
   "launch_allowed": false,
   "candidate": {
     "candidate_id": "aidraw-rc2-internal-agent-20261026-5212888-44256aab",
@@ -82,8 +82,9 @@
     "replacement_allowed": false,
     "hold": {
       "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/.aidraw-preserve-package",
-      "sha256": "84bb256ef80a7031f802bb9e80617db4567375f35865dd730e873711e52b321d",
-      "held": true
+      "sha256": "1a3cc3bfe1a503b16c6eaeb081bd03c0ff5db0affa896f1409182366425781a6",
+      "held": true,
+      "status": "PREPARED_STOP_BEFORE_FORMAL_RC"
     },
     "release": "All borrowers must release the candidate and engine lane before the AIDraw owner retires/replaces the generation. Any replacement requires an explicit new exact pin; existing immutable September11 P1 consumers do not move."
   },
@@ -161,7 +162,7 @@
     "node_options": "Do not inject NODE_OPTIONS into the packaged Electron launcher."
   },
   "commands": {
-    "status": "PROSPECTIVE_DO_NOT_EXECUTE_WHILE_HELD",
+    "status": "PREPARED_WAIT_FOR_OWNER_HANDOFF",
     "start": {
       "executable": {
         "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/AIDraw-darwin-arm64/AIDraw.app/Contents/MacOS/AIDraw",
@@ -253,5 +254,32 @@
     "No candidate launch while launch_allowed is false.",
     "No app copies, speculative rebuild, locked-consumer repin, native UI/CU campaign, Windows/vendor/formal RC test, paid provider use or publishing.",
     "This held proposal does not edit the consumer's central contract or dispatch its game workers."
-  ]
+  ],
+  "verifier_policy_commit": "9802b0a34bf1339e0fce12d9589837829f41bb4f",
+  "preparation_verification": {
+    "independent_review": {
+      "status": "ACCEPTED_FOR_EXACT_PRODUCTION_REGISTRATION",
+      "evidence": "docs/internal-agent-rc/emitted-pair-review.json",
+      "reportSha256": "27a9ad443d07629bbcbd61c45bc15b48f21905c5ee77c8753bbdf7c18563bf6d"
+    },
+    "full_maintained_static_verifier": {
+      "status": "PASSED",
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/candidate-static-verification-v1/verification.json",
+      "bytes": 15330,
+      "sha256": "4cead39802748c2f14b8436cb9ffb3039e0409d617f9243a7266490b1abbe3d9",
+      "nativeExitCode": 0
+    },
+    "containmentCases": 26,
+    "typecheck": "PASSED",
+    "lint": "PASSED",
+    "app_rebuilt": false,
+    "app_launched": false,
+    "formal_rc": "NOT_RUN"
+  },
+  "activation_gate_status": {
+    "independent_review": "SATISFIED",
+    "full_static_verifier": "SATISFIED",
+    "owner_final_handoff": "PENDING",
+    "coordinator_private_serial_lane": "REQUIRED_PER_LAUNCH"
+  }
 }

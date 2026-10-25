@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "internal-agent-rc-exact-candidate-evidence",
-  "status": "HELD_PENDING_INDEPENDENT_EMITTED_PAIR_REVIEW_AND_PACKAGE_VERIFICATION",
+  "status": "PREPARED_STOP_BEFORE_FORMAL_RC",
   "launchAllowed": false,
   "identity": {
     "schemaVersion": 1,
@@ -78,16 +78,18 @@
     },
     "protection": {
       "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/.aidraw-preserve-package",
-      "sha256": "84bb256ef80a7031f802bb9e80617db4567375f35865dd730e873711e52b321d",
-      "held": true
+      "sha256": "1a3cc3bfe1a503b16c6eaeb081bd03c0ff5db0affa896f1409182366425781a6",
+      "held": true,
+      "status": "PREPARED_STOP_BEFORE_FORMAL_RC"
     },
     "gates": {
-      "productionBuild": "completed",
-      "mandatoryPackageVerification": "FAILED_UNREVIEWED_EXACT_EMITTED_PAIR",
-      "independentCompletePairReview": "PENDING",
-      "laterVerifierChecks": "NOT_COMPLETED",
+      "productionBuild": "COMPLETED",
+      "independentCompletePairReview": "ACCEPTED_FOR_EXACT_PRODUCTION_REGISTRATION",
+      "mandatoryPackageVerification": "PASSED_FULL_MAINTAINED_STATIC_VERIFIER",
+      "laterVerifierChecks": "COMPLETED_STATIC",
       "appLaunch": "NOT_RUN",
-      "launchAllowed": false
+      "launchAllowed": false,
+      "launchGate": "AIDraw owner activates the bounded consumer handoff; formal RC/native testing remains separately held."
     },
     "nativeBindings": [
       {
@@ -104,17 +106,19 @@
     "sourceCases": {
       "freshWorkflowAndResource": 34,
       "freshPolicy": 27,
-      "totalFreshFocused": 61,
+      "totalFreshFocused": 87,
       "originalCases": 63,
-      "originalDisposition": "All original exact dispositions are retained; current graph has 63 explicit applicability/equivalence rows, not 63 new executions."
+      "originalDisposition": "All original exact dispositions are retained; current graph has 63 explicit applicability/equivalence rows, not 63 new executions.",
+      "freshReviewedContainment": 26
     },
     "metadata": "Root/core/lock version0.1.0-rc.2 is coherent. Built source is5212888; documentation/verifier-only commits are separate and excluded from the exact375-file build-input manifest.",
-    "independentReview": "PENDING",
-    "testBrief": "PREPARED_HELD",
-    "consumerContract": "PREPARED_HELD",
+    "independentReview": "ACCEPTED_EXACT_PAIR_STATIC_SCOPE",
+    "testBrief": "PREPARED_FOR_SEPARATE_FORMAL_GRANT",
+    "consumerContract": "READY_FOR_OWNER_HANDOFF",
     "formalRc": "NOT_RUN",
     "nativeCuInstalledVendorWindows": "NOT_RUN",
-    "publicStableRelease": "NOT_READY"
+    "publicStableRelease": "NOT_READY",
+    "B06": "CLOSED_FOR_PREPARATION"
   },
   "buildAttempts": [
     {
@@ -150,9 +154,13 @@
     "request": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/candidate-emitted-review-v2/review-request.json",
     "policy": "scripts/packaged-utility-containment.mjs:29",
     "requirement": "A production pair may be updated only after independent review of the complete extracted sources.",
-    "appliedAllowlistChanges": false,
+    "appliedAllowlistChanges": true,
     "fixtureIdentitySelected": false,
-    "gateDisabled": false
+    "gateDisabled": false,
+    "status": "ACCEPTED_FOR_EXACT_PRODUCTION_REGISTRATION",
+    "report": "docs/internal-agent-rc/emitted-pair-review.json",
+    "reportSha256": "27a9ad443d07629bbcbd61c45bc15b48f21905c5ee77c8753bbdf7c18563bf6d",
+    "productionSubject": "reviewed-main-worker-pair-20261026-internal-agent-rc2"
   },
   "documents": {
     "testBrief": "docs/INTERNAL_AGENT_RC_TEST_BRIEF.md",
@@ -254,13 +262,65 @@
       "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/candidate-packet-first-recovery-gate-v1.json",
       "bytes": 47,
       "sha256": "e22c909c8637f68786b48ce35a1ae445665e2c6c9b887f23ea2c7b914b68a4bc"
+    },
+    {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/candidate-static-verification-v1/admission.json",
+      "bytes": 367401,
+      "sha256": "fa7762e67aa0cf1a418c92f0249e443321dbdb38dfc24681a280db03617e2e69"
+    },
+    {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/candidate-static-verification-v1/verification.json",
+      "bytes": 15330,
+      "sha256": "4cead39802748c2f14b8436cb9ffb3039e0409d617f9243a7266490b1abbe3d9"
+    },
+    {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/candidate-static-verification-v1/outcome.json",
+      "bytes": 369966,
+      "sha256": "c762432198a6248ecdc7412bc9bde79f9c505ae6fb56073edcbc7653da5d162f"
+    },
+    {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/candidate-static-verification-v1/package-verifier-stdout.log",
+      "bytes": 18438,
+      "sha256": "3b2444f6d73d2f1d03af66121198533b8e061b03cc09990939aacb6bddbd2df9"
+    },
+    {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/candidate-static-verification-v1/package-verifier-stderr.log",
+      "bytes": 207,
+      "sha256": "de4f494cef34a73f166686e0190ca5c69f264d5b43e29eb84e555733dc86eee0"
+    },
+    {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/docs/internal-agent-rc/emitted-pair-review.json",
+      "bytes": 3561,
+      "sha256": "4a49de90c7fe71f28e0d9f2658b7ccf7e1f907efe44f48bb743851917d56f20a"
+    },
+    {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/emitted-policy-registration-v1/independent-review-original.md",
+      "bytes": 12318,
+      "sha256": "27a9ad443d07629bbcbd61c45bc15b48f21905c5ee77c8753bbdf7c18563bf6d"
+    },
+    {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/reviewed-emitted-policy-commit-v1/outcome.json",
+      "bytes": 1311,
+      "sha256": "5e5d8c1208b4714b901332a5996da2d862b4410074a6829e43b43f9ada16b6cb"
+    },
+    {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/verifier-plan-rg-preservation-v1.json",
+      "bytes": 5696,
+      "sha256": "1bf712ba14f2266f86933463553a606ad4ab194ea2baa44911c297688fe92a09"
+    },
+    {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/verifier-plan-rg-recovery-gate-v1.json",
+      "bytes": 45,
+      "sha256": "0fe6ca8e3527313f80f69db4ba6d47b4fee206406fdcec7c0de137e93ca6e011"
     }
   ],
   "limitations": [
-    "The mandatory verifier failure is retained. This app is built and protected, not accepted or ready for launch.",
-    "The full app bundle identity covers all606 members including269 regular files,323 directories and14 symlinks; physical identity is recorded separately in the curated bundle-members.json.",
-    "Current source/Node N-API/service/filesystem checks do not establish Electron runtime, installed-client, native/CU, game-use, Windows or release acceptance.",
-    "Detailed prior failures, leases, physical reserves, profiles and evidence remain held; no cleanup or package replacement is authorized by this checkpoint."
+    "Full maintained static verification passed after independent exact-pair review. No app/runtime/native/installed/vendor/CU, game-use, Windows or formal RC acceptance is inferred.",
+    "Local ad hoc signature verification passed with stable identifier com.electron.aidraw; this is not public distribution/release approval.",
+    "The app remains protected and unlaunched. The prepared consumer contract remains launch_allowed:false until the AIDraw owner completes its handoff.",
+    "Original failed build attempts, packet assembly/read failures, leases/reserves, profiles and original review packet are retained. Later success does not rewrite their provenance.",
+    "All63 original dispositions/current-graph applicability rows retain their exact subjects;87 fresh focused checks comprise34 workflow/resource,27 dependency policy and26 containment/drift cases.",
+    "The canonical receipt-v2 closing index remains checkpoint699; this candidate dossier does not promote or invent another certificate."
   ],
   "outerPackageFiles": [
     {
@@ -280,5 +340,109 @@
       "versionMarker": "43.8.1",
       "scope": "Static package version marker, not runtime acceptance"
     }
-  ]
+  ],
+  "launchGate": "AIDraw owner activates the bounded consumer handoff; formal RC/native testing remains separately held.",
+  "historicalSnapshot": {
+    "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/candidate-emitted-review-v2/identity.json",
+    "bytes": 3715,
+    "sha256": "bdb5dca80ddeedece443e1d5ce1c03fcdf88ae89ecca24d770a0b91128d4c8c2",
+    "scope": "Original packet snapshot/failure stays unchanged; current preparation status below is subsequent evidence."
+  },
+  "verifierPolicy": {
+    "commit": "9802b0a34bf1339e0fce12d9589837829f41bb4f",
+    "compiledSourceCommit": "5212888f19ec854995b4f4bda015b3e5d76a2577",
+    "unchangedRuntimeInputManifest": "9ef044c7bfc806b4a1bb3d3c31b64223aa6d0207323d8c66537c5b2132357add",
+    "scope": "Exact pair entry + explicit production selector + type union + fixture-separation regression; no semantic selector/control relaxation.",
+    "verification": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/candidate-static-verification-v1/verification.json",
+      "bytes": 15330,
+      "sha256": "4cead39802748c2f14b8436cb9ffb3039e0409d617f9243a7266490b1abbe3d9"
+    },
+    "outcome": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/candidate-static-verification-v1/outcome.json",
+      "bytes": 369966,
+      "sha256": "c762432198a6248ecdc7412bc9bde79f9c505ae6fb56073edcbc7653da5d162f"
+    },
+    "native": {
+      "name": "package-verifier",
+      "exitCode": 0,
+      "pid": 50725,
+      "truncated": false,
+      "passed": true,
+      "cache": [
+        {
+          "pid": 50725,
+          "threadId": 0,
+          "status": "DISABLED"
+        }
+      ],
+      "childWrittenBytes": 0,
+      "childWrittenFiles": 0
+    },
+    "adversarialControls": {
+      "assurance": "exact-emitted-subject-drift-controls",
+      "rejectionBoundary": "complete-main-or-worker-byte-drift-from-the-reviewed-subject",
+      "semanticClaim": "mutation-rejection-by-exact-identity-not-general-javascript-interpretation",
+      "reachabilityNegativeCasesPerChunk": {
+        "count": 31,
+        "sample": [
+          "non-invoking-callback",
+          "unconstructed-class-method",
+          "constructed-but-uncalled-method",
+          "factory-noop-on"
+        ]
+      },
+      "reachabilityNegativeMainCases": {
+        "count": 1,
+        "sample": [
+          "main-process-parent-port"
+        ]
+      },
+      "reachabilityNegativeWorkerCases": {
+        "count": 1,
+        "sample": [
+          "nonexistent-parent-port-event"
+        ]
+      },
+      "reachabilityChunks": {
+        "count": 2,
+        "sample": [
+          "main",
+          "worker"
+        ]
+      },
+      "structuralNegativeCases": {
+        "count": 175,
+        "sample": [
+          "cancellation-kill-decoy-receiver",
+          "timeout-kill-decoy-receiver",
+          "cancellation-kill-overwrite",
+          "timeout-kill-overwrite"
+        ]
+      },
+      "safeDriftCasesRequiringReview": {
+        "count": 47,
+        "sample": [
+          "main:direct-invoking-callback",
+          "worker:direct-invoking-callback",
+          "main:constructed-invoked-method",
+          "worker:constructed-invoked-method"
+        ]
+      },
+      "unchangedReviewedSubjectReadmitted": true
+    },
+    "laterChecks": [
+      "packagedUtilityPressure",
+      "packagedUtilityObservationCodec",
+      "packagedUtilityQuantizationResult",
+      "packagedUtilityExportResult",
+      "packagedUtilityImportResult",
+      "packagedSecurity",
+      "packagedFontLicense",
+      "retiredProductSurfaces"
+    ],
+    "fullMaintainedStaticVerifierPassed": true,
+    "appRebuilt": false,
+    "appLaunched": false
+  }
 }

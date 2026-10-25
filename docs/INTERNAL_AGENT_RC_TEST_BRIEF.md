@@ -1,12 +1,12 @@
-# Internal-agent RC test brief — prepared, held
+# Internal-agent RC test brief — prepared before formal RC
 
-Status: **do not execute**. The exact candidate below failed mandatory package verification at the unreviewed emitted main/worker pair. This document prepares a future independent test; it creates no task or run permission.
+Status: **prepared; do not execute without the separate formal test grant**. Independent exact-pair review, the full maintained static package verifier, 26 containment/drift cases, typecheck and lint passed. The app remains unlaunched. This document creates no task or run permission.
 
 Subject and entry gates
 
 - Version 0.1.0-rc.2, built source `5212888f19ec854995b4f4bda015b3e5d76a2577`. [Candidate/evidence index](internal-agent-rc/candidate.json) pins launcher, ASAR, generation,375-file source manifest and all 606 bundle members.
 - App: `/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/AIDraw-darwin-arm64/AIDraw.app`. No other build, copy, floating checkout or old consumer app is an equivalent subject.
-- First obtain an independent written review of both complete extracted emitted sources and resolve findings. Then run the full maintained static package verifier against this same protected app. Later verifier checks are currently unproved.
+- The [independent exact-pair review](internal-agent-rc/emitted-pair-review.json) and full maintained static package verifier are complete. Verifier-policy commit `9802b0a34bf1339e0fce12d9589837829f41bb4f` is distinct from the compiled source. [The candidate index](internal-agent-rc/candidate.json) binds their exact evidence and all later package checks; runtime/native acceptance remains unearned.
 - The owner must issue the final activated candidate/consumer contract and the separate formal test grant. The future CU tester remains a separate visible `gpt-6-sol` task, with no invented reasoning override; it is not started here. Follow the selected tester/reviewer role contract before loading shared context.
 
 Preparation evidence available to the future owner
