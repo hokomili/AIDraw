@@ -1,0 +1,257 @@
+{
+  "schema_version": 1,
+  "kind": "aidraw-internal-agent-candidate-consumer-contract",
+  "status": "HELD_PENDING_INDEPENDENT_EMITTED_PAIR_REVIEW_AND_PACKAGE_VERIFICATION",
+  "launch_allowed": false,
+  "candidate": {
+    "candidate_id": "aidraw-rc2-internal-agent-20261026-5212888-44256aab",
+    "version": "0.1.0-rc.2",
+    "built_source_commit": "5212888f19ec854995b4f4bda015b3e5d76a2577",
+    "app": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/AIDraw-darwin-arm64/AIDraw.app",
+    "launcher": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/AIDraw-darwin-arm64/AIDraw.app/Contents/MacOS/AIDraw",
+      "bytes": 53056,
+      "sha256": "d7f1da2cc5f5e1f4b90f4e57a6efc205518774a8f2b619aba9f3180e915b5789",
+      "mode": 493
+    },
+    "asar": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/AIDraw-darwin-arm64/AIDraw.app/Contents/Resources/app.asar",
+      "bytes": 52072418,
+      "sha256": "6e11568309c4cf812e6e2efa090b847de163acf118635f09aa956e0b73974149",
+      "mode": 420
+    },
+    "bundle": {
+      "policy": "aidraw-bundle-jsonl-sha256-v1",
+      "algorithm": "SHA-256 of UTF-8 JSON lines, including root \".\", sorted by raw UTF-8 relative path. Each line uses keys path,kind,mode then file bytes,sha256 or link target; no following symlinks. All regular files and directories are included. Physical IDs/timestamps are separately recorded but excluded from this digest.",
+      "recordsSha256": "761ef4c3c99d73753b251c005d9d5db483c6c24c224d98d36140240d95fd847d",
+      "recordsBytes": 96173,
+      "members": 606,
+      "regularFiles": 269,
+      "directories": 323,
+      "symlinks": 14,
+      "regularFileBytes": 370496260
+    },
+    "package_generation": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/.aidraw-package-generation.json",
+      "bytes": 236,
+      "sha256": "44256aabdd89de59f48fad878ccd61aa9fb96e2bbd0cbfd44b4cf0eec2e3ab3b"
+    },
+    "source_input": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/.aidraw-package-build-input.json",
+      "fileBytes": 64318,
+      "fileSha256": "9ef044c7bfc806b4a1bb3d3c31b64223aa6d0207323d8c66537c5b2132357add",
+      "summary": {
+        "files": 375,
+        "bytes": 4747284,
+        "recordsBytes": 39669,
+        "recordsSha256": "91172d24acfa2494ce842e2b20a5bd17a19e2aa495c53a77b2b527cb0cc582ee"
+      },
+      "currentExactMatch": true
+    },
+    "emitted_pair": {
+      "main": {
+        "archiveEntry": ".vite/build/main.js",
+        "path": "sources/main.js",
+        "kind": "complete-extracted-code",
+        "bytes": 2916843,
+        "sha256": "4f554bc30cafcdb49db7c31cc5d22b41f1008f7ece9c4b730f47ca7d6e553488",
+        "dev": "16777240",
+        "ino": "12734985"
+      },
+      "worker": {
+        "archiveEntry": ".vite/build/utility-worker-BhsMSZaa.js",
+        "path": "sources/utility-worker.js",
+        "kind": "complete-extracted-code",
+        "bytes": 257290,
+        "sha256": "004486a88396b768cb43aa77d1a09d29427476304ac21cbb838ee4f891acd0ff",
+        "dev": "16777240",
+        "ino": "12734986"
+      }
+    }
+  },
+  "activation_conditions": [
+    "Independent written complete-pair review accepts these exact emitted main/worker sources and required policy corrections are complete.",
+    "The full maintained package verifier passes against this same protected candidate and current exact build inputs.",
+    "AIDraw owner issues the final activated contract to the Idea Manager coordinator.",
+    "The consumer coordinator owns the serial AIDraw lane, exact roots, private authority boundary and graceful cleanup."
+  ],
+  "borrowed_package": {
+    "copy_allowed": false,
+    "rebuild_allowed": false,
+    "floating_pin_allowed": false,
+    "replacement_allowed": false,
+    "hold": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/.aidraw-preserve-package",
+      "sha256": "84bb256ef80a7031f802bb9e80617db4567375f35865dd730e873711e52b321d",
+      "held": true
+    },
+    "release": "All borrowers must release the candidate and engine lane before the AIDraw owner retires/replaces the generation. Any replacement requires an explicit new exact pin; existing immutable September11 P1 consumers do not move."
+  },
+  "coordination": {
+    "owner": "Idea Manager coordinator",
+    "engine_lane": "One packaged AIDraw engine at a time across all five games; close the prior engine and helpers before the next lane. Source 32-client coverage is not multi-engine package acceptance.",
+    "worker_authority": "Workers edit only their own game code/assets and provenance. Coordinator owns launcher, profile, authority, process lifetime and slot reservation.",
+    "native_ui": "No native desktop/CU lane is allocated by this contract.",
+    "project_root": "/Volumes/Viper Vp4300L/Idea Manager",
+    "game_routes": [
+      {
+        "slug": "cinder-signal",
+        "name": "Cinder Signal",
+        "coverage": "sprite frames, timing and atlas",
+        "profile": "/Volumes/Viper Vp4300L/Idea Manager/candidate-runtime/2026-10-26/aidraw/cinder-signal/profile",
+        "connection": "/Volumes/Viper Vp4300L/Idea Manager/candidate-runtime/2026-10-26/aidraw/cinder-signal/connection.json",
+        "logs": "/Volumes/Viper Vp4300L/Idea Manager/candidate-runtime/2026-10-26/aidraw/cinder-signal/logs",
+        "projects": "/Volumes/Viper Vp4300L/Idea Manager/ideas/cinder-signal/art/projects",
+        "exports": "/Volumes/Viper Vp4300L/Idea Manager/ideas/cinder-signal/web/assets/art/aidraw-rc2",
+        "optional_inputs": "/Volumes/Viper Vp4300L/Idea Manager/ideas/cinder-signal/art/inputs"
+      },
+      {
+        "slug": "tidal-orchard",
+        "name": "Tidal Orchard",
+        "coverage": "isometric maps, tilesets and metadata",
+        "profile": "/Volumes/Viper Vp4300L/Idea Manager/candidate-runtime/2026-10-26/aidraw/tidal-orchard/profile",
+        "connection": "/Volumes/Viper Vp4300L/Idea Manager/candidate-runtime/2026-10-26/aidraw/tidal-orchard/connection.json",
+        "logs": "/Volumes/Viper Vp4300L/Idea Manager/candidate-runtime/2026-10-26/aidraw/tidal-orchard/logs",
+        "projects": "/Volumes/Viper Vp4300L/Idea Manager/ideas/tidal-orchard/art/projects",
+        "exports": "/Volumes/Viper Vp4300L/Idea Manager/ideas/tidal-orchard/web/assets/art/aidraw-rc2",
+        "optional_inputs": "/Volumes/Viper Vp4300L/Idea Manager/ideas/tidal-orchard/art/inputs"
+      },
+      {
+        "slug": "last-broadcast",
+        "name": "Last Broadcast",
+        "coverage": "layered illustration, portraits and UI",
+        "profile": "/Volumes/Viper Vp4300L/Idea Manager/candidate-runtime/2026-10-26/aidraw/last-broadcast/profile",
+        "connection": "/Volumes/Viper Vp4300L/Idea Manager/candidate-runtime/2026-10-26/aidraw/last-broadcast/connection.json",
+        "logs": "/Volumes/Viper Vp4300L/Idea Manager/candidate-runtime/2026-10-26/aidraw/last-broadcast/logs",
+        "projects": "/Volumes/Viper Vp4300L/Idea Manager/ideas/last-broadcast/art/projects",
+        "exports": "/Volumes/Viper Vp4300L/Idea Manager/ideas/last-broadcast/web/assets/art/aidraw-rc2",
+        "optional_inputs": "/Volumes/Viper Vp4300L/Idea Manager/ideas/last-broadcast/art/inputs"
+      },
+      {
+        "slug": "counterbeat",
+        "name": "Counterbeat",
+        "coverage": "rhythm feedback and sprite atlas",
+        "profile": "/Volumes/Viper Vp4300L/Idea Manager/candidate-runtime/2026-10-26/aidraw/counterbeat/profile",
+        "connection": "/Volumes/Viper Vp4300L/Idea Manager/candidate-runtime/2026-10-26/aidraw/counterbeat/connection.json",
+        "logs": "/Volumes/Viper Vp4300L/Idea Manager/candidate-runtime/2026-10-26/aidraw/counterbeat/logs",
+        "projects": "/Volumes/Viper Vp4300L/Idea Manager/ideas/counterbeat/art/projects",
+        "exports": "/Volumes/Viper Vp4300L/Idea Manager/ideas/counterbeat/web/assets/art/aidraw-rc2",
+        "optional_inputs": "/Volumes/Viper Vp4300L/Idea Manager/ideas/counterbeat/art/inputs"
+      },
+      {
+        "slug": "lantern-relay",
+        "name": "Lantern Relay",
+        "coverage": "2D textures, decals and billboards for a 3D consumer",
+        "profile": "/Volumes/Viper Vp4300L/Idea Manager/candidate-runtime/2026-10-26/aidraw/lantern-relay/profile",
+        "connection": "/Volumes/Viper Vp4300L/Idea Manager/candidate-runtime/2026-10-26/aidraw/lantern-relay/connection.json",
+        "logs": "/Volumes/Viper Vp4300L/Idea Manager/candidate-runtime/2026-10-26/aidraw/lantern-relay/logs",
+        "projects": "/Volumes/Viper Vp4300L/Idea Manager/ideas/lantern-relay/art/projects",
+        "exports": "/Volumes/Viper Vp4300L/Idea Manager/ideas/lantern-relay/web/assets/art/aidraw-rc2",
+        "optional_inputs": "/Volumes/Viper Vp4300L/Idea Manager/ideas/lantern-relay/art/inputs"
+      }
+    ]
+  },
+  "private_authority": {
+    "profile": "Fresh absolute coordinator-owned 0700 directory per game, never an old test/consumer profile. Do not share active profile authority across workers.",
+    "connection": "Fresh absolute private file adjacent to profile, mode0600; actual version2 engine-process handoff supplies URL/token/PID/trusted roots. Do not guess a port or print/serve/commit secrets.",
+    "preview_boundary": "Before launch, retain the existing tools/serve.py denial of all candidate-runtime paths, including encoded paths, resolved aliases and directory listings. Profile, connection and logs stay outside game web roots.",
+    "environment": {
+      "NODE_DISABLE_COMPILE_CACHE": "1"
+    },
+    "node_options": "Do not inject NODE_OPTIONS into the packaged Electron launcher."
+  },
+  "commands": {
+    "status": "PROSPECTIVE_DO_NOT_EXECUTE_WHILE_HELD",
+    "start": {
+      "executable": {
+        "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/AIDraw-darwin-arm64/AIDraw.app/Contents/MacOS/AIDraw",
+        "bytes": 53056,
+        "sha256": "d7f1da2cc5f5e1f4b90f4e57a6efc205518774a8f2b619aba9f3180e915b5789",
+        "mode": 493
+      },
+      "argv": [
+        "--headless",
+        "--user-data-dir={profile}",
+        "--write-mcp-connection={connection}",
+        "--trust-folder={projects}",
+        "--trust-folder={exports}"
+      ],
+      "optional_argument": "--trust-folder={optional_inputs}, only when that owned input root is needed"
+    },
+    "stdio": {
+      "executable": {
+        "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/AIDraw-darwin-arm64/AIDraw.app/Contents/MacOS/AIDraw",
+        "bytes": 53056,
+        "sha256": "d7f1da2cc5f5e1f4b90f4e57a6efc205518774a8f2b619aba9f3180e915b5789",
+        "mode": 493
+      },
+      "argv": [
+        "--mcp-bridge",
+        "--user-data-dir={same_profile}"
+      ],
+      "lifecycle": "Standard MCP stdio JSON-RPC initialize/initialized/discovery, then served schemas and session join. Bridge reuses the running selected profile; it does not create another editor/engine. No global client configuration change."
+    },
+    "quit": {
+      "executable": {
+        "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/AIDraw-darwin-arm64/AIDraw.app/Contents/MacOS/AIDraw",
+        "bytes": 53056,
+        "sha256": "d7f1da2cc5f5e1f4b90f4e57a6efc205518774a8f2b619aba9f3180e915b5789",
+        "mode": 493
+      },
+      "argv": [
+        "--quit-engine",
+        "--user-data-dir={same_profile}"
+      ],
+      "ownership": "This is profile-targeted quit; no expected-PID flag is claimed. First verify fresh handoff authority PID and exact owned launcher argv/profile, close clients, send one graceful quit, then verify owned engine/helpers are gone. If ownership changed or graceful quit fails, preserve and report; no broad process kill."
+    }
+  },
+  "protocol": {
+    "transport": "Use the existing standards-compliant stdio consumer adapter as primary. Private profile discovery/auth is handled by AIDraw's bridge; no AIMuse-specific direct-HTTP/auth record is substituted.",
+    "tools": [
+      "aidraw_help",
+      "session_manage",
+      "canvas_observe",
+      "canvas_apply",
+      "history_manage",
+      "document_manage",
+      "asset_import",
+      "document_export",
+      "job_manage"
+    ],
+    "session": "Fresh authenticated MCP session and returned actor identity per game workflow; keep the session through its jobs. IDs and actor authority are not transferable between games.",
+    "new_document": {
+      "tool": "document_manage",
+      "action": "new",
+      "kinds": [
+        "illustration",
+        "sprite",
+        "tilemap",
+        "project"
+      ],
+      "note": "Use served schemas. Kind is not 'pixel'; asset types live inside the canonical pixel project."
+    },
+    "active_asset_operation": "pixel.active-asset.set",
+    "revisions": "Use expectedRevision in the served operation schema, not an invented top-level canvas_apply expectedDocumentRevision.",
+    "jobs": "Accepted/queued is not completed. Poll only owned jobs to a terminal result; inspect warnings, all files/companions, dimensions and timing before consuming.",
+    "ambiguity": "A disconnected or uncertain mutation is not replay permission. Preserve outcome, re-observe canonical/files and current authority, then make an explicit new intent if appropriate."
+  },
+  "files_and_formats": {
+    "trust": "Trust only the exact per-game projects/exports roots and optional inputs when needed. Never trust all Idea Manager, a shared profile or an unrelated game.",
+    "native": "Editable .aidraw ZIP, canonical schema2; save-as fresh v1, reopen and revise, save-as fresh v2 and reopen v2. Durable trace/activity is distinct from session-only detailed undo.",
+    "overwrite": "An existing destination still needs exact human overwrite approval inside a launch-trusted folder. Use unique versioned filenames/subdirectories for headless work; do not bypass approval.",
+    "exports": [
+      "PNG sprites/textures/UI",
+      "Sprite-sheet PNG + JSON; verify frame order and durations",
+      "Tiled isometric JSON/XML + PNG companions; retain GIDs, flags and supported properties",
+      "Illustration SVG/PNG under existing compatibility limits"
+    ],
+    "publication": "Multi-file export completion is not atomic set publication. Use a fresh versioned staging subdirectory; a failed/partial output stays failed and preserved until inspected. Promote game references only after the complete owned result is verified.",
+    "limits": "Use served limits. Core examples: dimensions1..8192, tile sizes1..1024, indexed palette1..256 with transparent index0. Unsupported format details must be reported. AIDraw does not author 3D assets; Lantern Relay consumes 2D art in its 3D game.",
+    "provenance": "Record exact candidate pins, game source/asset provenance, MCP trace/job/actor IDs without secrets, schema/version, warnings and all exported companion paths. Do not claim formal/native acceptance from source checks."
+  },
+  "exclusions": [
+    "No candidate launch while launch_allowed is false.",
+    "No app copies, speculative rebuild, locked-consumer repin, native UI/CU campaign, Windows/vendor/formal RC test, paid provider use or publishing.",
+    "This held proposal does not edit the consumer's central contract or dispatch its game workers."
+  ]
+}

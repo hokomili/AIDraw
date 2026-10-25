@@ -21,7 +21,7 @@ An OPEN evidence review is a bounded preparation task, not a claim of a reproduc
 | B03 | A3: native persistence/recovery; 63-case disposition | CLOSED on patched graph — Q15–Q23/Q26 and exact retained/equivalent matrix | Current owned save/reopen, recovery, interrupted-save, malformed and denied/out-of-trust checks passed. The 63 original receipts retain their subject; current equivalence is explicit per case. |
 | B04 | A4: PNG, sprite-sheet image/JSON and Tiled | CLOSED on patched graph — Q15/Q22/Q26–Q29/Q32–Q33 | Actual dimensions, timing, references, isometric cells, decode/reimport, output authority and clear unsupported-option refusal passed. Inspect all members of a failed multi-file MCP export before game use. |
 | B05 | A5: collaboration and handoff protections | CLOSED on patched graph — Q01/Q10/Q12–Q14/Q22–Q25/Q30 | Human locks, actor history/privacy, safe concurrent busy/refusal/retry, approvals, durable cancellation and handoff checks passed. No native interaction claim. |
-| B06 | A6: exact local candidate/evidence/test brief | IN PROGRESS — dependency/security/source gates closed; package not built | [Remediation](INTERNAL_AGENT_RC_DEPENDENCIES.md): actual production/complete npm audits report zero vulnerabilities; signatures invalid/missing arrays are empty, licenses/typecheck/lint/61 focused cases passed. Commit clean source, then prepare/protect one exact package and final test/consumer handoff. |
+| B06 | A6: exact local candidate/evidence/test brief | HELD — sole app built/protected; independent emitted-pair review and mandatory verifier incomplete | [Candidate checkpoint](INTERNAL_AGENT_RC_CANDIDATE.md): dependency/source gates closed. Exact375-file input/launcher/ASAR/606-member bundle pins, evidence index and held test/consumer drafts are prepared. The maintained verifier exited1 at the unreviewed complete main/worker pair; later checks and launch remain held. |
 
 ## Evidence rules
 
@@ -39,10 +39,10 @@ The [patched-graph evidence](internal-agent-rc/dependency-remediation.json) reco
 ## Candidate preparation and stop
 
 - [x] B01–B05 and all demonstrated frozen-flow blockers are closed with attributable evidence.
-- [ ] Source/prerelease metadata and known limitations are coherent; the package source-input boundary is explicit.
+- [x] Source/prerelease metadata and known limitations are coherent; the exact375-file package source-input boundary is recorded.
 - [x] Source dependency, license and static evidence is recorded; static package verification remains part of the package step.
-- [ ] Exactly one maintained local Mac candidate is built in `out/`, with generation/source-input/launcher/ASAR/bundle identities, and protected against replacement.
-- [ ] The evidence index includes all 63 final dispositions, remaining limitations and a prepared independent test brief.
+- [x] Exactly one maintained local Mac candidate is built in `out/`, with generation/source-input/launcher/ASAR/bundle identities, and protected against replacement. Mandatory static verification is held on independent emitted-pair review.
+- [x] The [candidate index](internal-agent-rc/candidate.json) links all63 final dispositions/current applicability, limitations and the [prepared held test brief](INTERNAL_AGENT_RC_TEST_BRIEF.md).
 - [ ] Stop immediately before independent/formal RC, CU/native/installed/vendor acceptance or full packaged regression.
 
 Do not run `test:level*:auto`, packaged E2E/native-lifecycle campaigns or release-certificate verification as preparation. The maintained package verifier remains part of candidate preparation. The existing [release checklist](RELEASE_CHECKLIST.md) and all public/stable gates remain separate and open until their own evidence exists. No tag, push, publication, consumer promotion, Windows test, new tester or subagent is authorized here.
