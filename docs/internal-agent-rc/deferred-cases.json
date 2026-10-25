@@ -1,0 +1,1223 @@
+{
+  "schemaVersion": 1,
+  "kind": "internal-agent-rc-deferred-case-matrix",
+  "preparedAt": "2026-10-26",
+  "reviewSourceCommit": "f4e6ab083cf7777d506ac846f00b2f0748072205",
+  "boundary": "Source-reviewed inventory and assertion intent only; zero current integration cases executed. A3 save/reopen/recovery, A1 access and A4 outputs require their own evidence.",
+  "originalDeferral": {
+    "checkpoint": 682,
+    "sourceParent": "0653ad6b32c46c0b4c8c1f9ce319b5a91dbce540",
+    "declaredCorpusCases": 2523,
+    "thenSelectedCases": 2460,
+    "deferredCases": 63,
+    "scopeSha256": "491211793c19e44a4bcd06d62a9f551c170fd28e0606b3c6811d28c64ce682cc",
+    "extractionSha256": "9a78ca55571f5afb022a3a3d2bae528b9896e99425f96ceab7b82c1753ef9d91",
+    "sealedCollectionManifest": {
+      "receiptStore": "test-results/receipts-v2",
+      "reference": {
+        "root": "current",
+        "path": "manifests/5776249ab1ac7bb28c54fcb906f18fd77cf7e77fa3e30f730f9d001528854f03.json",
+        "sha256": "5776249ab1ac7bb28c54fcb906f18fd77cf7e77fa3e30f730f9d001528854f03",
+        "kind": "delta-v2"
+      }
+    },
+    "sealedInputDeclaration": {
+      "path": "test-results/receipts-v2/candidates/682-map-object-selection-v4/collection/input-declaration.json",
+      "sha256": "baa36eafeab4f10d6260c5e5fa836a4d4dcfe51974c361d1966524b7e47a7dbf",
+      "bytes": 311552
+    },
+    "sealedCaseInventory": {
+      "path": "test-results/receipts-v2/candidates/682-map-object-selection-v4/collection/case-inventory.json",
+      "sha256": "18db20d138e1029f0410683a321ba03758966b33eafeaa8ea281aad1509243de",
+      "bytes": 556276
+    },
+    "exactDeclarationMatch": true
+  },
+  "fixtureSources": [
+    {
+      "path": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "bytes": 22342,
+      "sha256": "7b8097b5e635dcd4d7bc76ab70dd3f5299d1b56801c4894fefc09a8dae1c374e"
+    },
+    {
+      "path": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "bytes": 11478,
+      "sha256": "31b318ce1ea2cf4bb1b7b0e8d5a731c8728de4dbdbf6de44fa4e680074efc72b"
+    },
+    {
+      "path": "tests/renderer/pixel-layer-metadata.test.ts",
+      "bytes": 8715,
+      "sha256": "40b76c7b50edfbecc44433f3f301966e029f5790827dc62b980df6d4a089fb6d"
+    },
+    {
+      "path": "tests/renderer/tile-object-placement-action.test.ts",
+      "bytes": 20550,
+      "sha256": "268105494cb68743d35b2bd391c7f9fac775cddb8fc3b7b8ace6d764d7c6b770"
+    }
+  ],
+  "assertionGroups": [
+    {
+      "id": "G01",
+      "first": "D001",
+      "last": "D001",
+      "count": 1,
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "reviewedLines": [
+        94,
+        98
+      ],
+      "assertions": "Unsupported prior fields retain the complete-map request; service reports conflict with Invalid input, leaves canonical content unchanged and records no committed operation."
+    },
+    {
+      "id": "G02",
+      "first": "D002",
+      "last": "D029",
+      "count": 28,
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "reviewedLines": [
+        100,
+        110
+      ],
+      "assertions": "Seven object/point actions across large/small and root/group maps commit once, release the owned lock, preserve sibling content, restore exact layers with Undo/Redo and retain three trace entries; large-case transactions stay below 2000 bytes."
+    },
+    {
+      "id": "G03",
+      "first": "D030",
+      "last": "D045",
+      "count": 16,
+      "file": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "reviewedLines": [
+        61,
+        102
+      ],
+      "assertions": "Shape/tile edit, creation and deletion across large/small and root/group maps use one compact pixel.tilemap.objects.replace request below 2000 bytes, preserve unrelated content and selection semantics, and support exact actor Undo/Redo apart from revision/timestamp updates."
+    },
+    {
+      "id": "G04",
+      "first": "D046",
+      "last": "D047",
+      "count": 2,
+      "file": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "reviewedLines": [
+        105,
+        111
+      ],
+      "assertions": "Absent object arrays and non-restorable records retain the full-map fallback, receive the existing busy capacity refusal and preserve canonical map content."
+    },
+    {
+      "id": "G05",
+      "first": "D048",
+      "last": "D052",
+      "count": 5,
+      "file": "tests/renderer/pixel-layer-metadata.test.ts",
+      "reviewedLines": [
+        68,
+        92
+      ],
+      "assertions": "Sprite name, visibility, lock, opacity and blend edits use the exact revision-aware pixel.layer.metadata.replace request below 2000 bytes against artwork above the transaction-size limit, retain other content and support actor Undo."
+    },
+    {
+      "id": "G06",
+      "first": "D053",
+      "last": "D059",
+      "count": 7,
+      "file": "tests/renderer/pixel-layer-metadata.test.ts",
+      "reviewedLines": [
+        68,
+        92
+      ],
+      "assertions": "Tilemap name, visibility, lock, opacity, drawing offset and parallax edits use the exact revision-aware pixel.layer.metadata.replace request below 2000 bytes against artwork above the transaction-size limit, retain other content and support actor Undo."
+    },
+    {
+      "id": "G07",
+      "first": "D060",
+      "last": "D063",
+      "count": 4,
+      "file": "tests/renderer/tile-object-placement-action.test.ts",
+      "reviewedLines": [
+        88,
+        98
+      ],
+      "assertions": "Atlas tile-object placement across large/small and root/group maps commits through the real service, selects the created object, releases the owned human lock, restores exact layers with Undo/Redo and retains three trace entries; large-case transactions stay below 2000 bytes."
+    }
+  ],
+  "allowedFinalDispositions": [
+    "required-and-checked",
+    "equivalent-current-evidence",
+    "out-of-scope",
+    "concrete-blocker"
+  ],
+  "cases": [
+    {
+      "caseId": "D001",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity retains the complete-map request and existing refusal for unsupported prior fields",
+      "originalKeySha256": "2297ab26465f314cffa60ab1526a2e898fab4b0adb652942c9e512552db0b902",
+      "portableKeySha256": "c0a93e32928e5c330f6ac32701d1f06ff80c54130b17ae8d7e9cf52df74c3d5e",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G01",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D002",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity large capacity / root / shape move retains exact canonical history",
+      "originalKeySha256": "68fb4757d08a4c34bb3d05a966196bdcfa587550ec35af38fc58633e1048be4d",
+      "portableKeySha256": "a33399d54c6ce833dd173b4dec743fe7f201464962c9ad20f9bbe3418870b4f6",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D003",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity large capacity / root / shape resize retains exact canonical history",
+      "originalKeySha256": "f49699ab305b91f5edceaee23d95974043c65ef9cbe8e69a0a701e171c8b1b4e",
+      "portableKeySha256": "6d9bfe63fbe0d81344345caf400ffaf90884836daed819f8f49acf2df87a052d",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D004",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity large capacity / root / tile move retains exact canonical history",
+      "originalKeySha256": "2d616467590dbcfe535f4d3535e11ed247a363d404e4cc78974cd51fe89a3f78",
+      "portableKeySha256": "797812be61d09426773c0fd79acf5d811f675900c52857f5dee777496f5ca5a9",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D005",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity large capacity / root / tile resize retains exact canonical history",
+      "originalKeySha256": "18b0761666a89c94dcfd199ab5f724557667168fdfe26c2f98d09907cea41ca9",
+      "portableKeySha256": "3455b9443cbd2dd532e22d5ac2e01d0d312acdc1cc1a8e55302738ce3b0a12b7",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D006",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity large capacity / root / point move retains exact canonical history",
+      "originalKeySha256": "c89fb1c1a50786f2a0214febb1561298abe03e5d1c47389d39934dd95313fb4c",
+      "portableKeySha256": "aed25707a96581db0c97549d616bc247d3214235799abd8150c019807071cd9a",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D007",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity large capacity / root / point insert retains exact canonical history",
+      "originalKeySha256": "32d6f3d6cab72ce855a67259bab7badbd26201cc2175fababbb5790933c6569f",
+      "portableKeySha256": "2f42d664f432ef5ea07161fe2916c4f490bcdd45960d0489f76d7a5145b63a05",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D008",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity large capacity / root / point delete retains exact canonical history",
+      "originalKeySha256": "6888ab05a24ea2283368414a70642dbd8705782a65636e82eaf0555f7e0dcf30",
+      "portableKeySha256": "2823015bf44b9ee1aca7cd2413ae6b84ad1fc3771bbbe13e70ffcfd53c06244b",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D009",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity large capacity / group / shape move retains exact canonical history",
+      "originalKeySha256": "039024ea3ce3963d9d97831561bf345b39490453809d4ac57dcd8672c8a9769d",
+      "portableKeySha256": "4d5f6e9e79f9bd190aced05a91ee748a68f8d7b5e49d1d59d19caf5501a8e266",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D010",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity large capacity / group / shape resize retains exact canonical history",
+      "originalKeySha256": "4b3380c8510db3dc2a110e3660aee0b7994feae4680ff48381f41c013c3e7189",
+      "portableKeySha256": "5fa494413c9271c57e43a367db85508a38cc09175d2f6598dcfa83052f47b2d0",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D011",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity large capacity / group / tile move retains exact canonical history",
+      "originalKeySha256": "8ed465111543458a1961b45f150e7976a0b191721d4bdd5fff4da2416b01437d",
+      "portableKeySha256": "1d53566d1f1e5064c762b0b6895561b536f7a95dca9c77e9797b0ce6ea79ee0a",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D012",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity large capacity / group / tile resize retains exact canonical history",
+      "originalKeySha256": "3826a98386be361193f1f65214263fd276adcb55d03b6e093008e812817fb9d5",
+      "portableKeySha256": "1800874697bc25e901aa0605dc5f62b743a6d898748314e80b37be0200b594a0",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D013",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity large capacity / group / point move retains exact canonical history",
+      "originalKeySha256": "4201fc8400dde9b27bc7ce00f551c2f5da24c9b3908267c8cdd16f462d63d96b",
+      "portableKeySha256": "7e7762dad0305091589989998fcd00eb06a046d7bb05a61502f44873afcd5d65",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D014",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity large capacity / group / point insert retains exact canonical history",
+      "originalKeySha256": "e56f9364d8a8080f6263441ac2abd20c022f2f61442eb0ca28177a34d25d3570",
+      "portableKeySha256": "a9ffff48536580e9ccfef1daf899f292c08a56b3214a81df14c3477c4ef5d7a4",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D015",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity large capacity / group / point delete retains exact canonical history",
+      "originalKeySha256": "52709d86e39d142cb133575d47d349c053ea24286219c5de02e22ac4477dc195",
+      "portableKeySha256": "acb5632c9de1c98784e0f53b3bd204a1cdf1c1e59b16c85c8dbbb3d04ba2a4af",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D016",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity small control / root / shape move retains exact canonical history",
+      "originalKeySha256": "867ffe86e933bfb2b5ead085d882c4f22482dcc85efacdf29effe300a5c8c2d2",
+      "portableKeySha256": "63b54959f989357d7d46b37e15182c3026ef2c3b2db60cbac5d7d2b429a256ad",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D017",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity small control / root / shape resize retains exact canonical history",
+      "originalKeySha256": "a4331640ed3c0646465c17c76dc47d1618e489894f6eb3bff1280b0018d4d06f",
+      "portableKeySha256": "30fdb67e442657ada9a0e2c036513376399b7251571e8b04e5d749fba2ac7e81",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D018",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity small control / root / tile move retains exact canonical history",
+      "originalKeySha256": "8ad035a6cebcd5efb6ec6f8462e7644662788246f07ff66e34bcdf4f86595486",
+      "portableKeySha256": "c5b817733d258c01c7d93b64064aae42ea27a746d10fd657556bc9dfa447841c",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D019",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity small control / root / tile resize retains exact canonical history",
+      "originalKeySha256": "350fd9bf1741c672e482f11d7a37710636dbf103a95e9d8b48655acb8e7b08d5",
+      "portableKeySha256": "02bfb5a4e87581b8ebc0c111d6224a53b5f8f753aaee8476d5862c27c933d058",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D020",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity small control / root / point move retains exact canonical history",
+      "originalKeySha256": "03f63c3f757ed7b2af09373ffc7d0481b29521e9d25d1f6c7043970c3c942c40",
+      "portableKeySha256": "2bf35a6ce42cd34a9a5cd54794336a1c5391076f48f0f1748147c0a5bb7fd3ef",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D021",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity small control / root / point insert retains exact canonical history",
+      "originalKeySha256": "f774d5097493e7384c2c2ee02fd07cf14e8eeed4d9f5d0a5a0d4a0ab7b88dc07",
+      "portableKeySha256": "5f50acea64d3575e47c38a4ddf3d88c22b78ee623cd566600a5d9c4c79934015",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D022",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity small control / root / point delete retains exact canonical history",
+      "originalKeySha256": "e7bd97d2293e9298b69511ccbac50c7e86aca18088ce2eb35c56cfbbbdb0e2d2",
+      "portableKeySha256": "d579ffde63b508b584e9f5fe2cf9717da3a0338b68bce388b037e7dc3dca7e2f",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D023",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity small control / group / shape move retains exact canonical history",
+      "originalKeySha256": "6a504f21fb4c1155e9db291d0cce428286e76703d779a03e197956a9642cc902",
+      "portableKeySha256": "ebfdde7160a63160c8cd0ffd0faa3b6a5b06add190207f7e75d926b2a54f259d",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D024",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity small control / group / shape resize retains exact canonical history",
+      "originalKeySha256": "3a2bf5bcbb5d4c870af3eb994b63089b5746838ba9424f4881fa8de16d1e5493",
+      "portableKeySha256": "074cf2f125b3d81835430b38037efb9c08d5fa8bc94384ec98babe28e565e02b",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D025",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity small control / group / tile move retains exact canonical history",
+      "originalKeySha256": "5b1950790d1bb7f7ab835395ed94e12a4d91ee7260e0d27ae9af523e49510dad",
+      "portableKeySha256": "ed371b311ebe03f2827021555ca41fe3d566cb3836a7f930821ac33f12917c96",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D026",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity small control / group / tile resize retains exact canonical history",
+      "originalKeySha256": "00ce1f545ed2add30b91cf93ef41de3d1d3192cb10e32c4126b63143e5f77ab3",
+      "portableKeySha256": "b1c4f1a1d2166cb9b1d17bdb469bb317816b8ebda0d695fc80853fd9a16f6c81",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D027",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity small control / group / point move retains exact canonical history",
+      "originalKeySha256": "d321cf986b2ba54469c18b5ae052139bdd66688a86bf7e2c1f4f39f910baa806",
+      "portableKeySha256": "4c8892f66b053c477181c5804d9bcaa33ab2ea2d5d1fe5104a149d81d9507a42",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D028",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity small control / group / point insert retains exact canonical history",
+      "originalKeySha256": "8d2e82f32fa41d76362d1e4e238a938031eea0ad5dfd6ca7318aec69066b0b4e",
+      "portableKeySha256": "67d3384962c11977a3e1bdfa814f73323436065814a254222ecc441b22b8151a",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D029",
+      "file": "tests/renderer/map-object-canvas-capacity.test.ts",
+      "name": "production canvas map-object callback capacity small control / group / point delete retains exact canonical history",
+      "originalKeySha256": "ae461ecde8535b3c3379be923b78127ffa53350aa17dca64e531a21dc7bae4aa",
+      "portableKeySha256": "865c21dfa663a545f88a4c4a4860b7fcb48631ab1b7aa81e0e795c9e0b341f29",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G02",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D030",
+      "file": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "name": "production map object request capacity large artwork / root / shape edit",
+      "originalKeySha256": "a34ee9c904ae3db3c0f94ed88462fea44b5a5f5320ee578a08b911a5fa8182cf",
+      "portableKeySha256": "726cf282259754f0f4e4cfd78ba59b0c93742e55d7112ad50988e24987e07b11",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G03",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D031",
+      "file": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "name": "production map object request capacity large artwork / root / tile edit",
+      "originalKeySha256": "9a9c246cd2a19ad4c9b92cb69915e0bd062dc3ace4ef30efbb66c787f00cc150",
+      "portableKeySha256": "66a7ec9cf3d0ecc7d73bae5316c598a800263c008c8a632ed292b1760316be08",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G03",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D032",
+      "file": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "name": "production map object request capacity large artwork / root / shape creation",
+      "originalKeySha256": "c200b626cec52067c18033accc58bcc153820fcfd4e6f0f24913bfb757de6a1e",
+      "portableKeySha256": "8de60ffdb4f580c38126eb0feac6ef7de997c77502c62e065d6100ca0aea0964",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G03",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D033",
+      "file": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "name": "production map object request capacity large artwork / root / object deletion",
+      "originalKeySha256": "232d594ad1079687e436642affa2219c4c3eab5d1c5d8156f2ebe6a21548869d",
+      "portableKeySha256": "40c494b0c253f17a568e98f3604a0e71a577d1c5b53c7d7e2524282126890f52",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G03",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D034",
+      "file": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "name": "production map object request capacity large artwork / group / shape edit",
+      "originalKeySha256": "ffdcaa2e3fa31379a4a3413d69800aad66f876bc43bd641d8a3b3816a7aec108",
+      "portableKeySha256": "b0dfe883d770917edecf8062e3d51a5ed1fcd5ea3071190feff1cd55ecd96e85",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G03",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D035",
+      "file": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "name": "production map object request capacity large artwork / group / tile edit",
+      "originalKeySha256": "803ea527b2a74c0a7c7102247d3c11cc71e391e7f65cafb4bc46cce9bbd23123",
+      "portableKeySha256": "5ef972a7e35deee0da8e44de05378c0ec28752ab1d3a3e1d2674e17bb80b9434",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G03",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D036",
+      "file": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "name": "production map object request capacity large artwork / group / shape creation",
+      "originalKeySha256": "78adf9ffced5c51af9bef07eaa699c5cc59ce40659ae95373e281a339f85a94e",
+      "portableKeySha256": "d06340e623163599910c96b016748f2f9449af38ccd0425b34e24a478de2c001",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G03",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D037",
+      "file": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "name": "production map object request capacity large artwork / group / object deletion",
+      "originalKeySha256": "3e8cfa35ed32b2a5e8ba9db00b96c044d237de5e7a7b1e818cf55489a89d8dc7",
+      "portableKeySha256": "dea61b7ab853033fddae426dab66aebe0d5cc65ae9d4b8d69fa9054e812bd794",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G03",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D038",
+      "file": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "name": "production map object request capacity small control / root / shape edit",
+      "originalKeySha256": "1fb895a232529ed7c6e168c0f49f8d442031f26e93ef3372508e28109d9aec12",
+      "portableKeySha256": "78c131d1b3d62bb85aba888f4b45d9bc1c346f5eab63c3cb7e3cff6189d06192",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G03",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D039",
+      "file": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "name": "production map object request capacity small control / root / tile edit",
+      "originalKeySha256": "307447929dc8c2ee57b6ed5690f98671364e7c0a921da490e57a550e3b85711a",
+      "portableKeySha256": "8bed5eafc00a2866f4db7759bd3ef15b5f16397d3db1c2ee0e66cffb315e488e",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G03",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D040",
+      "file": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "name": "production map object request capacity small control / root / shape creation",
+      "originalKeySha256": "e0bac43c6254e5645ea62382dc0902eb41639f166bb10db9d674e280ad95c0db",
+      "portableKeySha256": "e90941cb018162b3c4fb24d8ef8938742f8d36cbd516cee8d68c0fd9a8167ac2",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G03",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D041",
+      "file": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "name": "production map object request capacity small control / root / object deletion",
+      "originalKeySha256": "e516e3ab2859e10cedf5146aca270f7200dd7826d0d78d979a6d4d7321530ea8",
+      "portableKeySha256": "530572e483d4aa071d3d4669490338c5a9e603ae6cdb25e710b1fbdfd85ebc4e",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G03",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D042",
+      "file": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "name": "production map object request capacity small control / group / shape edit",
+      "originalKeySha256": "e71a447b7c9310ad128184075d946bb8cd765adf2605dd1631d5dc13787463a5",
+      "portableKeySha256": "e7766d3f49403cf44dcc7cf295fd1ec68d3ae4af2a109b21184f5a1a2f64d7f4",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G03",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D043",
+      "file": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "name": "production map object request capacity small control / group / tile edit",
+      "originalKeySha256": "748f06f29dc80bd7c77e38246952692b8a5f7ce2041ac3fc620a4bcd29d061ff",
+      "portableKeySha256": "8a7dee2515170ce2e39bb6be61969b137f5721d422363daecc2f9e7be4c21df4",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G03",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D044",
+      "file": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "name": "production map object request capacity small control / group / shape creation",
+      "originalKeySha256": "8a085d685ee2322a9e0d00782bfc9474b2fb6215147d956c18e4b54fc97a0911",
+      "portableKeySha256": "2bc1d487827c677f74f8d451664f82f05da9a1d882ac03cf059ad16d72d52220",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G03",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D045",
+      "file": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "name": "production map object request capacity small control / group / object deletion",
+      "originalKeySha256": "3f41fe968c5f6f357b5ea38a216d152fd08543866f0d6ebb58db2472d5549610",
+      "portableKeySha256": "4f0a8e9cc303c9184fcaac3b200fa8dd41081e82908c36643d02b40c68cf9d1c",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G03",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D046",
+      "file": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "name": "production map object request capacity retains the full-map native request and capacity refusal for absent array",
+      "originalKeySha256": "0b6b386514fcd1861197d3abbd24cba403beb710c74309b00c7158864f5b52ad",
+      "portableKeySha256": "efaffcc1dba85891bdcac71241f3fb11647cea832a0e36d9089c1579bfaafa06",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G04",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D047",
+      "file": "tests/renderer/map-object-transaction-capacity.test.ts",
+      "name": "production map object request capacity retains the full-map native request and capacity refusal for non-restorable record",
+      "originalKeySha256": "2032816c96b58a522bc7051ef54aca5354dc52a7468c17613c612002e5a45a2a",
+      "portableKeySha256": "9b14fc2dd8d04970d60277844f79062e0eab1485cdb5f49ff23ce4f9ba4b8e89",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G04",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D048",
+      "file": "tests/renderer/pixel-layer-metadata.test.ts",
+      "name": "production pixel layer metadata submission sprite 'name' editing fits ordinary artwork and retains canonical content",
+      "originalKeySha256": "0af76bc17c221bd8def2681415569d8e5779b3ec6d8a1ebe631d01f46d34d8df",
+      "portableKeySha256": "e0954dab4485dfe25dfaf0bd4674bfba7c03833e4fff5c471121b26a18561d9c",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G05",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D049",
+      "file": "tests/renderer/pixel-layer-metadata.test.ts",
+      "name": "production pixel layer metadata submission sprite 'visibility' editing fits ordinary artwork and retains canonical content",
+      "originalKeySha256": "e37cfb5d3da888e981b0b6799365513a45b358835083a547d366eadba8ba22f6",
+      "portableKeySha256": "71358bc46b49409e3fdddd9ed49f9016d20a469d8a18c51b177bfa6379a371af",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G05",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D050",
+      "file": "tests/renderer/pixel-layer-metadata.test.ts",
+      "name": "production pixel layer metadata submission sprite 'lock' editing fits ordinary artwork and retains canonical content",
+      "originalKeySha256": "f0fbbe354cee0749020f1f74144e1a1fc36a501c8634ab955df601b30fc6282a",
+      "portableKeySha256": "ca7bf94299bcd7a29dde79561a32e6c01e654884656f0e48d9f100d0e25bdf19",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G05",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D051",
+      "file": "tests/renderer/pixel-layer-metadata.test.ts",
+      "name": "production pixel layer metadata submission sprite 'opacity' editing fits ordinary artwork and retains canonical content",
+      "originalKeySha256": "84ec172ff9091d3fb62e4755c6b5f8f328d68835fb5b5879dbfcc7e0f2551b3d",
+      "portableKeySha256": "078e28f9efcea95cf7539469d8c90b794335c160c6ae72b05993f65e36fc8a5a",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G05",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D052",
+      "file": "tests/renderer/pixel-layer-metadata.test.ts",
+      "name": "production pixel layer metadata submission sprite 'blend' editing fits ordinary artwork and retains canonical content",
+      "originalKeySha256": "77eef3a0ba490ffe31025367a23134d621580f6cc4b6467c327f7cff0156aea5",
+      "portableKeySha256": "4e4fd8f25381d0551c1b7716f2e8ba3c772a88b5e4ae1c7124843a5dc072d422",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G05",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D053",
+      "file": "tests/renderer/pixel-layer-metadata.test.ts",
+      "name": "production pixel layer metadata submission tilemap 'name' editing fits ordinary artwork and retains canonical content",
+      "originalKeySha256": "383b631cd3bce89741f2b7274d4bc3fd72b854000f8b9dab4166e2928d7bb8d9",
+      "portableKeySha256": "34fcb916f2d7bf3f9df62bb8550ea534c47c39c1f4a8600f2ebe09b20fc211c8",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G06",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D054",
+      "file": "tests/renderer/pixel-layer-metadata.test.ts",
+      "name": "production pixel layer metadata submission tilemap 'visibility' editing fits ordinary artwork and retains canonical content",
+      "originalKeySha256": "3118b8dc41a428987c898e6ad1d17dd29bb8a964202f000f0a9f5e8fdfedb615",
+      "portableKeySha256": "1d2d200d31cee3d1707af3b84af629fffe8322c8694ffc07f03159dd9ab0407f",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G06",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D055",
+      "file": "tests/renderer/pixel-layer-metadata.test.ts",
+      "name": "production pixel layer metadata submission tilemap 'lock' editing fits ordinary artwork and retains canonical content",
+      "originalKeySha256": "5617ec706b099efda09366287bc0e049e26f7da84014a5e6f06c47b08200f85e",
+      "portableKeySha256": "807b337ec6b98b5cf7fc8dcbd972cd7074105c311b241130a48ce932fe0b3991",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G06",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D056",
+      "file": "tests/renderer/pixel-layer-metadata.test.ts",
+      "name": "production pixel layer metadata submission tilemap 'opacity' editing fits ordinary artwork and retains canonical content",
+      "originalKeySha256": "df038b21b1d0f7f877ddb27b5399fbb0804ead276688670aa29a32cc906a28d3",
+      "portableKeySha256": "59494c76653c851de37eebf186a06586bacab6ff00499d7f51c834658cf8cb24",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G06",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D057",
+      "file": "tests/renderer/pixel-layer-metadata.test.ts",
+      "name": "production pixel layer metadata submission tilemap 'drawing-offset' editing fits ordinary artwork and retains canonical content",
+      "originalKeySha256": "500a0d1814062c9a41b83fcc9c05db5f16ba98c70a4227574c0bead6c8e62ec8",
+      "portableKeySha256": "52cb8948a7486802263461ff4a101a0750b3481e773661a9a97c3c436cb90f3c",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G06",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D058",
+      "file": "tests/renderer/pixel-layer-metadata.test.ts",
+      "name": "production pixel layer metadata submission tilemap 'parallax-x' editing fits ordinary artwork and retains canonical content",
+      "originalKeySha256": "26c4c9e9d770f11da7e10e8dc10db1a2be41f8e1cd751ac08688861e109bcb0d",
+      "portableKeySha256": "4f73bc698438c2876acd6f26be9685b3907107768a2710ef65ce246d59f1337a",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G06",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D059",
+      "file": "tests/renderer/pixel-layer-metadata.test.ts",
+      "name": "production pixel layer metadata submission tilemap 'parallax-y' editing fits ordinary artwork and retains canonical content",
+      "originalKeySha256": "cee2e4802fb66b7d7e3c18bd8bdeceffebb9aea7a02fa8771326b03567cffa0b",
+      "portableKeySha256": "b09d02a5022a340d04cf0e8c89a2af1bb4533db4374d6b751121e2e7aece2920",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G06",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D060",
+      "file": "tests/renderer/tile-object-placement-action.test.ts",
+      "name": "production tile placement callback ownership (source, not native dispatch) atlas tile-object large capacity on grouped=false keeps exact service history without surviving artwork",
+      "originalKeySha256": "845b20a8e64cfe66601304f910a23f554fe558f8fa460273fa2c9993091bd7aa",
+      "portableKeySha256": "631cbed06e9e1e165a44788112a0f797e4242031fee3389b3c2602015df75a86",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G07",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D061",
+      "file": "tests/renderer/tile-object-placement-action.test.ts",
+      "name": "production tile placement callback ownership (source, not native dispatch) atlas tile-object large capacity on grouped=true keeps exact service history without surviving artwork",
+      "originalKeySha256": "47beb1c822eb3afb85cc69f0f88749f7d1494a7de78336059abf0a153af4076c",
+      "portableKeySha256": "deffd3a6de74e9823670fe49ba503db7224515ebcdd636387a7aec3547e44bb5",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G07",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D062",
+      "file": "tests/renderer/tile-object-placement-action.test.ts",
+      "name": "production tile placement callback ownership (source, not native dispatch) atlas tile-object small control on grouped=false keeps exact service history without surviving artwork",
+      "originalKeySha256": "0a6ba625cd343fbac02433d539a9c89b84f4336aa96dcfa107bae2bb57474345",
+      "portableKeySha256": "fef684051f185a8e86957e49ebab6b14493ed3a2ec12580581dac6c20981da0d",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G07",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    },
+    {
+      "caseId": "D063",
+      "file": "tests/renderer/tile-object-placement-action.test.ts",
+      "name": "production tile placement callback ownership (source, not native dispatch) atlas tile-object small control on grouped=true keeps exact service history without surviving artwork",
+      "originalKeySha256": "425f90d2832e85d1d6d1a324a8893bbc1f44e2e2a8d171ff493cb5ef6dc7d326",
+      "portableKeySha256": "729f89c0708cd5f418d959e23dacd41cdc4b1e9797a67c86406e7ab8ac4e2e7b",
+      "originalReason": "Filesystem/service fixture setup denied by the admitted read-only guard before mkdtemp; deferred from this source/model comparison.",
+      "assertionGroup": "G07",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "scopeReview": "in-scope",
+      "reviewStatus": "pending-evidence-reconciliation",
+      "finalDisposition": null,
+      "evidence": []
+    }
+  ]
+}

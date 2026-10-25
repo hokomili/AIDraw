@@ -27,7 +27,7 @@ Existing illustration behavior, public/canonical operation contracts, schemas, a
 
 ## The 63 deferred integration cases
 
-Preserve every original case identity, refusal/failure and scope distinction. Produce one case-to-workflow matrix. Its final disposition for each case must be one of:
+Preserve every original case identity, refusal/failure and scope distinction. Maintain the [case-to-workflow matrix](INTERNAL_AGENT_RC_DEFERRED_CASES.md). Its final disposition for each case must be one of:
 
 1. Required and checked, with exact current evidence.
 2. Covered by identified equivalent current evidence, with a case-specific justification.
@@ -42,7 +42,7 @@ The sole implementation writer uses the explicit external working checkout. Cons
 
 Real filesystem/service maintainer checks are allowed only through separately declared integration configurations restricted to newly owned disposable roots, profiles, output and necessary local service resources. Keep the source-only runner's global write-denial guard and historical validators unchanged. Retain receipt-v2 capacity, capture, preservation and recovery controls; do not relax limits or delete mixed evidence/profile directories.
 
-Reconcile retained evidence before choosing fresh checks. Fix only demonstrated defects, unsafe behavior or necessary evidence gaps in A1–A6. Keep a finite [readiness/blocker table](INTERNAL_AGENT_RC_CHECKLIST.md). Ordinary checkpoints do not stop this assignment or trigger manager reports.
+Reconcile retained evidence before choosing fresh checks. Fix only demonstrated defects, unsafe behavior or necessary evidence gaps in A1–A6. Keep a finite [readiness/blocker table](INTERNAL_AGENT_RC_CHECKLIST.md). Ordinary checkpoints do not trigger manager reports. Continue through them unless the user directs a pause.
 
 ## Stopping gate
 
