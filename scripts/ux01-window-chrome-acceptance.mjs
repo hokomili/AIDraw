@@ -439,10 +439,11 @@ function assertRectInside(inside, outside, label) {
   }
 }
 
-// Pinned source contract: Electron 43.4.0 NativeWindowMac::GetBounds reads
+// Historical source baseline: Electron 43.4.0 NativeWindowMac::GetBounds reads
 // NSWindow.frame and flips it against the primary screen; Chromium 150 exposes
 // that root-window rect through screenX/screenY/outerWidth/outerHeight. Apple
-// documents kCGWindowBounds in upper-left-main-display screen space but does
+// The new 43.8.1 package requires fresh native acceptance. Apple documents
+// kCGWindowBounds in upper-left-main-display screen space but does
 // not promise that its visible window-server rectangle equals NSWindow.frame.
 export function deriveUx01DecoratedFrameRelation(windowRecord, rendererMeasurement) {
   const nativeWindow = parsedWindowRecord(windowRecord, 'current');

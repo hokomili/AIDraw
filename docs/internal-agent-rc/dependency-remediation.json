@@ -1,0 +1,2536 @@
+{
+  "kind": "patched-internal-agent-rc-evidence-index",
+  "schemaVersion": 1,
+  "sourceSubject": {
+    "parentCommit": "7b7a1e032417ed81476bfc441fcd36653a4172c8",
+    "workingTreeOverlay": true,
+    "lock": {
+      "sha256": "5b7f87256516e96955341a3ae196e318b8db12d065535bed107e5b37ce2e60c9",
+      "bytes": 343296,
+      "signature": "16777240:5267863:343296:1792963806217218147:1792963806217218147"
+    },
+    "fixture": {
+      "path": "tests/mcp/concurrent-session-isolation.test.ts",
+      "sha256": "def10f32ce76b05954c79e5cc144254bb9162f7e17e865cd8a4a6c4407df103f",
+      "bytes": 5831,
+      "signature": "16777240:12430545:5831:1792966174019746368:1792966174019746368"
+    }
+  },
+  "totals": {
+    "freshWorkflowChecks": 34,
+    "freshPolicyChecks": 27,
+    "freshFocusedCases": 61,
+    "cacheObservations": 68,
+    "sideWrittenBytesCharged": 5516241,
+    "sideEntriesCharged": 531,
+    "retainedOriginalDispositions": 63,
+    "candidateSourceEquivalence": 63
+  },
+  "records": [
+    {
+      "id": "Q01",
+      "originalCaseId": "concurrent-new",
+      "file": "tests/mcp/concurrent-session-isolation.test.ts",
+      "name": "authenticated MCP concurrent session isolation keeps simultaneous same-ID requests, attribution and retries on their originating sessions",
+      "workflows": [
+        "A1",
+        "A2",
+        "A5"
+      ],
+      "nativePid": 14795,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 18427,
+      "sideEntriesCharged": 12,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q01-completion.json",
+          "sha256": "710e14890ec2e54d59556c770db3ae0e714936ef1033578477feaeab2faeedf5",
+          "bytes": 1174,
+          "signature": "16777240:12590071:1174:1792966177384302848:1792966177384302848"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q01-stdout.log",
+          "sha256": "c72c378e11fdf26446891d9771bdf13870b68d59c5653b3497480668e0b45cee",
+          "bytes": 1104,
+          "signature": "16777240:12590069:1104:1792966177368708965:1792966177368708965"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q01-stderr.log",
+          "sha256": "af902e97b2624810d9d4727ef3bd1b39d1281f804d72bf1440e8575bc2889c6b",
+          "bytes": 2173,
+          "signature": "16777240:12590070:2173:1792966177373999079:1792966177373999079"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q02",
+      "originalCaseId": "M01",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract rejects missing auth, creates a session, and exposes the planned tools",
+      "workflows": [
+        "A1"
+      ],
+      "nativePid": 14804,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 1725,
+      "sideEntriesCharged": 10,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q02-completion.json",
+          "sha256": "28ae17ea4624f5300d550c40339dcc066450687fa54f41ccfd09a619319a2db5",
+          "bytes": 1176,
+          "signature": "16777240:12590227:1176:1792966179741824077:1792966179741824077"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q02-stdout.log",
+          "sha256": "0b4871c92782155a1aea4f799cfe59225b7425ecafffcd22fab442eb1aedd7d8",
+          "bytes": 46913,
+          "signature": "16777240:12590225:46913:1792966179733458361:1792966179733458361"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q02-stderr.log",
+          "sha256": "3149c516efaa052744ba685657f61c35d42be0ed3685bb25e6becbb1770d9a8c",
+          "bytes": 2172,
+          "signature": "16777240:12590226:2172:1792966179737340592:1792966179737340592"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q03",
+      "originalCaseId": "M02",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract teaches a cold tools-only client to join, observe, mutate, and follow a human approval job without private leakage",
+      "workflows": [
+        "A1",
+        "A5"
+      ],
+      "nativePid": 14827,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 2211,
+      "sideEntriesCharged": 11,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q03-completion.json",
+          "sha256": "f14941902635b63575bc93c1132f342242dcdc633cb5215cd76c7349068d459f",
+          "bytes": 1176,
+          "signature": "16777240:12590704:1176:1792966181578158201:1792966181578158201"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q03-stdout.log",
+          "sha256": "03ac67301e798a584a014cb95a565971fcc77064e62997da626298553ac253c7",
+          "bytes": 46914,
+          "signature": "16777240:12590702:46914:1792966181575132808:1792966181575132808"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q03-stderr.log",
+          "sha256": "b8952471c2578230534bf92f638a79cca71b10abc07d52a8b0cdd753c27e6559",
+          "bytes": 2172,
+          "signature": "16777240:12590703:2172:1792966181576937819:1792966181576937819"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q04",
+      "originalCaseId": "M03",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract serves every operation schema on demand and admits a semantic edit constructed from public discovery",
+      "workflows": [
+        "A1",
+        "A2"
+      ],
+      "nativePid": 14841,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 5697,
+      "sideEntriesCharged": 16,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q04-completion.json",
+          "sha256": "fd2fc8041143ff5661a0373e2441058fd3ffa56aec157d8ac34b2296d7d14403",
+          "bytes": 1176,
+          "signature": "16777240:12590959:1176:1792966184009259487:1792966184009259487"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q04-stdout.log",
+          "sha256": "42c03ad300d8bba1114643ca9ecb27e3b42967a1cb226a34a51e49f82ef60e10",
+          "bytes": 46914,
+          "signature": "16777240:12590957:46914:1792966183998643967:1792966183998643967"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q04-stderr.log",
+          "sha256": "8eec25924e3e26c9efb65776cc84cfb845eaf2d2aea2fb683f27816750e28a32",
+          "bytes": 2172,
+          "signature": "16777240:12590958:2172:1792966184007683603:1792966184007683603"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q05",
+      "originalCaseId": "M04",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract rejects malformed JSON as an uncached parse error without retiring a healthy session",
+      "workflows": [
+        "A1"
+      ],
+      "nativePid": 14866,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 1725,
+      "sideEntriesCharged": 10,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q05-completion.json",
+          "sha256": "1eb1369e1c07fcd90fad2e847ffe7efff7a00b88aa219ecd3ae816fac0bb3a00",
+          "bytes": 1176,
+          "signature": "16777240:12591081:1176:1792966185821269677:1792966185821269677"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q05-stdout.log",
+          "sha256": "4cbb80034f4e2f365dfdfb063a5f99bd7414c2be0a4d1893e386728d187aece1",
+          "bytes": 46914,
+          "signature": "16777240:12591079:46914:1792966185818075617:1792966185818075617"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q05-stderr.log",
+          "sha256": "882d912cbcf0edb5a25fc6b4df36bffc1c0d32954734943108618556e1e95e48",
+          "bytes": 2172,
+          "signature": "16777240:12591080:2172:1792966185820042420:1792966185820042420"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q06",
+      "originalCaseId": "M05",
+      "file": "tests/main/mcp-authority.test.ts",
+      "name": "ephemeral MCP authority invalidates a real authenticated headless session across stop and restart",
+      "workflows": [
+        "A1"
+      ],
+      "nativePid": 14889,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 5796,
+      "sideEntriesCharged": 33,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q06-completion.json",
+          "sha256": "3a12ffae8e30c3d1cae5f4d29372fe8bb8cac8a05f4aba40b7f147e32bb69ca8",
+          "bytes": 1174,
+          "signature": "16777240:12591220:1174:1792966187564729756:1792966187564729756"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q06-stdout.log",
+          "sha256": "06e1d75c8bc4b4497bc8beabb16cb03e61420043a7d26648d4fc8735efc7108a",
+          "bytes": 1845,
+          "signature": "16777240:12591218:1845:1792966187561671446:1792966187561671446"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q06-stderr.log",
+          "sha256": "d17c182164a0d562c3fa85cbdac211487e22a8e453606aef7b251d0c1143734d",
+          "bytes": 2172,
+          "signature": "16777240:12591219:2172:1792966187563448998:1792966187563448998"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q07",
+      "originalCaseId": "M06",
+      "file": "tests/main/mcp-stdio-bridge.test.ts",
+      "name": "stable MCP stdio bridge lifecycle uses one static no-secret setup before launch and reconnects it across fresh engine authority",
+      "workflows": [
+        "A1"
+      ],
+      "nativePid": 14896,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 7763,
+      "sideEntriesCharged": 37,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q07-completion.json",
+          "sha256": "519546ee804777af89f54638c04947603fa239a2fd27b343a335018bf0dda9c5",
+          "bytes": 1176,
+          "signature": "16777240:12591393:1176:1792966189729156808:1792966189729156808"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q07-stdout.log",
+          "sha256": "8a230fe13d8e77dd12a367a6108bf5ae87340b5689b5b5fdbbc24e0cbefd5402",
+          "bytes": 14244,
+          "signature": "16777240:12591391:14244:1792966189725854539:1792966189725854539"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q07-stderr.log",
+          "sha256": "628ffb7898eb0de77a508f88f1a1d8ac8afe5d803be1a937d31d192626af3a8a",
+          "bytes": 2172,
+          "signature": "16777240:12591392:2172:1792966189727765800:1792966189727765800"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q08",
+      "originalCaseId": "M07",
+      "file": "tests/main/mcp-stdio-bridge.test.ts",
+      "name": "stable MCP stdio bridge lifecycle never replays a committed mutation when its response outcome becomes ambiguous",
+      "workflows": [
+        "A1",
+        "A5"
+      ],
+      "nativePid": 14922,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 5166,
+      "sideEntriesCharged": 23,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q08-completion.json",
+          "sha256": "2038005ffb5a7df2363e2e04ca3f74347275dbcc53828772ac30c7cbbb7a7185",
+          "bytes": 1176,
+          "signature": "16777240:12591588:1176:1792966191572627725:1792966191572627725"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q08-stdout.log",
+          "sha256": "d2ff8db6d2695501d495391de7abf449645ca0dfd51a1318cdb2430f34256a0c",
+          "bytes": 14242,
+          "signature": "16777240:12591586:14242:1792966191568281699:1792966191568281699"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q08-stderr.log",
+          "sha256": "58d603ebe43fb015845f7367298294189855c62b7fd4ceab05b786b2df620c64",
+          "bytes": 2172,
+          "signature": "16777240:12591587:2172:1792966191570934215:1792966191570934215"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q09",
+      "originalCaseId": "M08",
+      "file": "tests/main/mcp-stdio-bridge.test.ts",
+      "name": "stable MCP stdio bridge lifecycle wires the stable launcher mode to newline-delimited MCP stdio",
+      "workflows": [
+        "A1"
+      ],
+      "nativePid": 14930,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 3720,
+      "sideEntriesCharged": 20,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q09-completion.json",
+          "sha256": "49484709ec8ceefd8f77b94b61a67055e8cca634e8996a95ad073c898303822d",
+          "bytes": 1176,
+          "signature": "16777240:12591806:1176:1792966193527832714:1792966193527832714"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q09-stdout.log",
+          "sha256": "263e98bc43e288eaf3aab7eb9838e04d179d1936eb26a847bf4a821238c44527",
+          "bytes": 14244,
+          "signature": "16777240:12591804:14244:1792966193523412397:1792966193523412397"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q09-stderr.log",
+          "sha256": "bf5b352d37fcbf7524d990032a2cd5501dd186598fed940056a3396366728c0c",
+          "bytes": 2172,
+          "signature": "16777240:12591805:2172:1792966193526146788:1792966193526146788"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q10",
+      "originalCaseId": "M09",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract keeps job discovery and control private to the originating authenticated actor",
+      "workflows": [
+        "A5"
+      ],
+      "nativePid": 14949,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 1725,
+      "sideEntriesCharged": 10,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q10-completion.json",
+          "sha256": "3b5d566be407ef24632e82816fa5360f8c95287381f193a9049f512b27e0f018",
+          "bytes": 1176,
+          "signature": "16777240:12592234:1176:1792966195406072001:1792966195406072001"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q10-stdout.log",
+          "sha256": "b27671b81dfd3fa431dbfcf27ccdd3daf8c3ddd85b27a7c8ad45e32b0a93d06f",
+          "bytes": 46906,
+          "signature": "16777240:12592232:46906:1792966195402871108:1792966195402871108"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q10-stderr.log",
+          "sha256": "c8aa581a68f8b80563aa818e559174c7c4de79984e9150c3d89b3d4a5daddeac",
+          "bytes": 2172,
+          "signature": "16777240:12592233:2172:1792966195404806661:1792966195404806661"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q11",
+      "originalCaseId": "M10",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract derives new-entity attribution from the authenticated session and blocks forged provenance",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "nativePid": 14962,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 2899,
+      "sideEntriesCharged": 11,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q11-completion.json",
+          "sha256": "bd9d482bb259e4bfc15481fba1162eb2c20627a216517dfafc8afe059bede0a0",
+          "bytes": 1176,
+          "signature": "16777240:12592905:1176:1792966197304013363:1792966197304013363"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q11-stdout.log",
+          "sha256": "3832677e15c15cd6a37d59685d0bc671945a48b435d765dbd0c20910ee6a799a",
+          "bytes": 46913,
+          "signature": "16777240:12592903:46913:1792966197300059881:1792966197300059881"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q11-stderr.log",
+          "sha256": "6f65c6f08d4f01ecff13e646fd07989e6726a685f3a25d63d2ad838cbea1e98d",
+          "bytes": 2172,
+          "signature": "16777240:12592904:2172:1792966197302188810:1792966197302188810"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q12",
+      "originalCaseId": "M11",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract accepts compact region writes and applies lock and actor-history semantics to their cells",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "nativePid": 14964,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 19344,
+      "sideEntriesCharged": 17,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q12-completion.json",
+          "sha256": "4c52e489af581aa32cc108a509ee232c80d08c3113817d0cf7064bed10bc7d80",
+          "bytes": 1176,
+          "signature": "16777240:12593097:1176:1792966199199610461:1792966199199610461"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q12-stdout.log",
+          "sha256": "1cd8a86e22909d1abf41a07ec6f7dd9c91875e45444768fb780e1de090cf86be",
+          "bytes": 46913,
+          "signature": "16777240:12593095:46913:1792966199195142434:1792966199195142434"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q12-stderr.log",
+          "sha256": "93db7e51237584a580ebb7537aaeef96b6d4fa8b77422ef7c2ccc7ceb20196b2",
+          "bytes": 2173,
+          "signature": "16777240:12593096:2173:1792966199197863409:1792966199197863409"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q13",
+      "originalCaseId": "M12",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract serves compact map object arrays in a nested layer false with exact retry/history and admission locks",
+      "workflows": [
+        "A2",
+        "A5"
+      ],
+      "nativePid": 14978,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 2697364,
+      "sideEntriesCharged": 25,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q13-completion.json",
+          "sha256": "a988b872140078051a3031da8fa10efc9a14fcdb74180611315746d35bccf6ff",
+          "bytes": 1176,
+          "signature": "16777240:12593110:1176:1792966201509691327:1792966201509691327"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q13-stdout.log",
+          "sha256": "efd45f481c8d633227c76538c2ca66808d52a75d8b81a236057ba6e233001dfa",
+          "bytes": 46914,
+          "signature": "16777240:12593108:46914:1792966201504958341:1792966201504958341"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q13-stderr.log",
+          "sha256": "97d5196a7a6e66961b7cfd443045c385d6c7d7d7f35f26d1e93bfca03528cbbb",
+          "bytes": 2175,
+          "signature": "16777240:12593109:2175:1792966201507873066:1792966201507873066"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q14",
+      "originalCaseId": "M13",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract retains durable compact traces for linked frame insertion Undo/Redo on large artwork",
+      "workflows": [
+        "A2",
+        "A3",
+        "A5"
+      ],
+      "nativePid": 14979,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 2300449,
+      "sideEntriesCharged": 18,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q14-completion.json",
+          "sha256": "530cca9ec649daf0e653302357f8071bdb8fa0fb3e6306e80ad429e67b8f852a",
+          "bytes": 1176,
+          "signature": "16777240:12593172:1176:1792966203485306103:1792966203485306103"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q14-stdout.log",
+          "sha256": "ff3272539d60494c36d436bcdfae3add74446c32a88428093dd300b7660b7eb0",
+          "bytes": 46914,
+          "signature": "16777240:12593170:46914:1792966203478682898:1792966203478682898"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q14-stderr.log",
+          "sha256": "f917eb35dfd3a4796ac5a96c1502358df555d81e811c6c240c29aa5b827a9827",
+          "bytes": 2175,
+          "signature": "16777240:12593171:2175:1792966203480763535:1792966203480763535"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q15",
+      "originalCaseId": "F01",
+      "file": "tests/main/internal-agent-rc-workflow.test.ts",
+      "name": "internal project agent source workflow authors animation and isometric assets, reopens the archive, and inspects real exported files",
+      "workflows": [
+        "A2",
+        "A3",
+        "A4"
+      ],
+      "nativePid": 14994,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 168696,
+      "sideEntriesCharged": 34,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q15-completion.json",
+          "sha256": "f49adb43e99c9b622add37c4089cfaf3c8c1995b6406ec48f90b54c9429c63fe",
+          "bytes": 1174,
+          "signature": "16777240:12593282:1174:1792966205373488574:1792966205373488574"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q15-stdout.log",
+          "sha256": "0da50d1bee1dd296834eada9db38f8c6259f7a5e814143800a45c5dd0d731f71",
+          "bytes": 1085,
+          "signature": "16777240:12593280:1085:1792966205367865083:1792966205367865083"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q15-stderr.log",
+          "sha256": "3fa4090599e2c99a7905e78e1ed862d7b90ce91ad17d95d20981e55ed28ed93d",
+          "bytes": 2174,
+          "signature": "16777240:12593281:2174:1792966205370236138:1792966205370236138"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q16",
+      "originalCaseId": "S01",
+      "file": "tests/main/persistence.test.ts",
+      "name": ".aidraw persistence preserves an existing destination across write, flush, and replace failures and then saves normally",
+      "workflows": [
+        "A3"
+      ],
+      "nativePid": 15018,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 6523,
+      "sideEntriesCharged": 8,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q16-completion.json",
+          "sha256": "9ac5a0c0facc5368d865210089e04636ff9058ba97cb4c96cf2b30d2de40e1c5",
+          "bytes": 1176,
+          "signature": "16777240:12593350:1176:1792966206470836481:1792966206470836481"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q16-stdout.log",
+          "sha256": "396206d40dc053b5ea09baf3364f714bd31501d6d4b3a73743266f96900db184",
+          "bytes": 10970,
+          "signature": "16777240:12593348:10970:1792966206467081126:1792966206467081126"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q16-stderr.log",
+          "sha256": "2fbff8a2949033ac98ab1ef387f28d30ed8bea7801410d1d6ba62b511ac1ccec",
+          "bytes": 2171,
+          "signature": "16777240:12593349:2171:1792966206469383681:1792966206469383681"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q17",
+      "originalCaseId": "S02",
+      "file": "tests/main/persistence.test.ts",
+      "name": ".aidraw persistence validates normalized native pixel state before renderer/export consumers or destination replacement",
+      "workflows": [
+        "A3"
+      ],
+      "nativePid": 15031,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 44963,
+      "sideEntriesCharged": 14,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q17-completion.json",
+          "sha256": "cc19c2d5ce813aef46077212d9989d4f0ad1b70fcf72cd92b6bc5bffd5fab181",
+          "bytes": 1176,
+          "signature": "16777240:12593390:1176:1792966207584209857:1792966207584209857"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q17-stdout.log",
+          "sha256": "c405714b4b5e74957cb7c2ff6870a1a1779cb67afaa425d9ae0f734bab86618a",
+          "bytes": 10969,
+          "signature": "16777240:12593388:10969:1792966207576198143:1792966207576198143"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q17-stderr.log",
+          "sha256": "443764f89da16a9a616ce398302130f0af09b23e99b2c5a2270e6a82cf07b4b1",
+          "bytes": 2173,
+          "signature": "16777240:12593389:2173:1792966207578365448:1792966207578365448"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q18",
+      "originalCaseId": "S03",
+      "file": "tests/main/document-service.test.ts",
+      "name": "document service collaboration semantics keeps edits committed during save out of that revision-bound archive and dirty in recovery",
+      "workflows": [
+        "A3"
+      ],
+      "nativePid": 15035,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 6312,
+      "sideEntriesCharged": 13,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q18-completion.json",
+          "sha256": "0d5c731108ed5f14506fe994ddd73da161fa8c26eaf747c7bad3fd542e2c9d23",
+          "bytes": 1176,
+          "signature": "16777240:12593469:1176:1792966208941735084:1792966208941735084"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q18-stdout.log",
+          "sha256": "f18c8c66b00815d7240352d7b1174c52b64e6e7041734279d229104fed3dd9ff",
+          "bytes": 18820,
+          "signature": "16777240:12593467:18820:1792966208937311225:1792966208937311225"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q18-stderr.log",
+          "sha256": "363cfb80c9d9994488af4a241aae0070a9ffaad34e28ba538d44eb066b52a6f3",
+          "bytes": 2172,
+          "signature": "16777240:12593468:2172:1792966208939262778:1792966208939262778"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q19",
+      "originalCaseId": "S04",
+      "file": "tests/main/document-service.test.ts",
+      "name": "document service collaboration semantics restores eight documents in tab order with the exact active, dirty, and saved-path state",
+      "workflows": [
+        "A3"
+      ],
+      "nativePid": 15051,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 132696,
+      "sideEntriesCharged": 62,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q19-completion.json",
+          "sha256": "ea7dc30497b8cd782e8ae7abf3e3821bf029d477f86242d7996288930a6f7a35",
+          "bytes": 1176,
+          "signature": "16777240:12593616:1176:1792966210331035040:1792966210331035040"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q19-stdout.log",
+          "sha256": "353098837a401e2b3558024868e1e05ac72c95adccea758c76044c8ba8fd83a6",
+          "bytes": 18819,
+          "signature": "16777240:12593614:18819:1792966210324431835:1792966210324431835"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q19-stderr.log",
+          "sha256": "70e594c488246d269870ff42df03249b310fa52bfbbb8bd9542565b3a41d5b58",
+          "bytes": 2175,
+          "signature": "16777240:12593615:2175:1792966210329537365:1792966210329537365"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q20",
+      "originalCaseId": "S05",
+      "file": "tests/main/journal.test.ts",
+      "name": "crash recovery journal recovers a contiguous committed prefix from a torn line and never skips across the gap",
+      "workflows": [
+        "A3"
+      ],
+      "nativePid": 15065,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 2324,
+      "sideEntriesCharged": 6,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q20-completion.json",
+          "sha256": "836cebe955cee2c4f441c494f862463b61769440f24cdcfde78de1af40995901",
+          "bytes": 1174,
+          "signature": "16777240:12593658:1174:1792966211201162153:1792966211201162153"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q20-stdout.log",
+          "sha256": "c2433f30836ff67a833d94782b48532e464620761961a88093aa4572fbe521d0",
+          "bytes": 7086,
+          "signature": "16777240:12593656:7086:1792966211194915742:1792966211194915742"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q20-stderr.log",
+          "sha256": "2775adb4e469f005452a0c236fcc49613d7856bdec8822d704243c798fc34f4c",
+          "bytes": 2171,
+          "signature": "16777240:12593657:2171:1792966211199961563:1792966211199961563"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q21",
+      "originalCaseId": "S06",
+      "file": "tests/main/journal.test.ts",
+      "name": "crash recovery journal isolates malformed normalized pixel content without suppressing a valid sibling journal",
+      "workflows": [
+        "A3"
+      ],
+      "nativePid": 15066,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 23256,
+      "sideEntriesCharged": 6,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q21-completion.json",
+          "sha256": "7caa2524891c3e4ea7e444ea6f6501e7dfb47668e44e28d8d8c993b497d086ed",
+          "bytes": 1174,
+          "signature": "16777240:12593682:1174:1792966212046892415:1792966212046892415"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q21-stdout.log",
+          "sha256": "55e919d9ea3af9c12d748b72eef846c8bc9c521057700e370a06529533b9e386",
+          "bytes": 7086,
+          "signature": "16777240:12593680:7086:1792966212040811921:1792966212040811921"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q21-stderr.log",
+          "sha256": "54dca2d5a424c43705f500d655b33f6743e8d1db55bf5bdbecaa12688782afa3",
+          "bytes": 2172,
+          "signature": "16777240:12593681:2172:1792966212045269322:1792966212045269322"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q22",
+      "originalCaseId": "S07",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract provides structured approval details and honors scoped folder trust without bypassing overwrites",
+      "workflows": [
+        "A3",
+        "A4",
+        "A5"
+      ],
+      "nativePid": 15080,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 2369,
+      "sideEntriesCharged": 18,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q22-completion.json",
+          "sha256": "f7465babb52d24ae679dbac522f38b580971491e2094048234fcee11ae215c13",
+          "bytes": 1176,
+          "signature": "16777240:12593904:1176:1792966214005410591:1792966214005410591"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q22-stdout.log",
+          "sha256": "f795f926e6b380791b45629351aea5aedafa56fbb106cf6ea483aa59aa371cb4",
+          "bytes": 46914,
+          "signature": "16777240:12593902:46914:1792966214001906570:1792966214001906570"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q22-stderr.log",
+          "sha256": "ce036a11584096916cf3816e8f1f3693e6b24cf4208fd8cc83d5e7742a05000e",
+          "bytes": 2172,
+          "signature": "16777240:12593903:2172:1792966214003998374:1792966214003998374"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q23",
+      "originalCaseId": "S08",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract keeps denied saves inert and allow-once authority exact and nonpersistent",
+      "workflows": [
+        "A3",
+        "A5"
+      ],
+      "nativePid": 15097,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 5429,
+      "sideEntriesCharged": 15,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q23-completion.json",
+          "sha256": "ff926ba29df8f63037141594cd9a23bb671245160ec220a919fd75d86340f0cf",
+          "bytes": 1176,
+          "signature": "16777240:12593998:1176:1792966215851772857:1792966215851772857"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q23-stdout.log",
+          "sha256": "a12a2eb33fade1120c480160d67be96a6ece901b3159b5e9683f5e9d8a428179",
+          "bytes": 46914,
+          "signature": "16777240:12593996:46914:1792966215847291748:1792966215847291748"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q23-stderr.log",
+          "sha256": "9713490613c12c5346168c9ad579778b4cd4aff42e037b5924b6fabff829b94a",
+          "bytes": 2172,
+          "signature": "16777240:12593997:2172:1792966215850349474:1792966215850349474"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q24",
+      "originalCaseId": "S09",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract keeps a dispatched batch cancellation pending until the exact committed result is durably recorded",
+      "workflows": [
+        "A5"
+      ],
+      "nativePid": 15114,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 9448,
+      "sideEntriesCharged": 25,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q24-completion.json",
+          "sha256": "6129ec3a167e072dd83621ec103e29bcf35d16ca076d6ff06ccb107197bf460b",
+          "bytes": 1176,
+          "signature": "16777240:12594017:1176:1792966217533318364:1792966217533318364"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q24-stdout.log",
+          "sha256": "9d4aa306700a3857f9450613b124168ae48039e80ec22f8efe32f43b2254ada1",
+          "bytes": 46914,
+          "signature": "16777240:12594015:46914:1792966217528264126:1792966217528264126"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q24-stderr.log",
+          "sha256": "8ff1d049791852a943d0a3dd4018dbda55445856ae9d962e5d422d93d38ddc91",
+          "bytes": 2172,
+          "signature": "16777240:12594016:2172:1792966217530147678:1792966217530147678"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q25",
+      "originalCaseId": "S10",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract reopens a durable chunk cancelled after preparation but before first dispatch",
+      "workflows": [
+        "A5"
+      ],
+      "nativePid": 15135,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 9398,
+      "sideEntriesCharged": 25,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q25-completion.json",
+          "sha256": "f91653006023ea9084dd7ed4dab186ff1d26a6076997a4222f138b523b9e9cc8",
+          "bytes": 1176,
+          "signature": "16777240:12594250:1176:1792966219205692691:1792966219205692691"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q25-stdout.log",
+          "sha256": "197c4469f22ac15340d89a901b667e402e7b841547dee566392a764dc931987c",
+          "bytes": 46914,
+          "signature": "16777240:12594248:46914:1792966219201720210:1792966219201720210"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q25-stderr.log",
+          "sha256": "766ee677551d3b304fc62c8f1228186be2cee54d755d4e5b393edb7aef5ca473",
+          "bytes": 2172,
+          "signature": "16777240:12594249:2172:1792966219204038848:1792966219204038848"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q26",
+      "originalCaseId": "S11",
+      "file": "tests/main/import-hardening.test.ts",
+      "name": "untrusted import limits prevents sprite-sheet metadata from escaping the approved folder",
+      "workflows": [
+        "A3",
+        "A4"
+      ],
+      "nativePid": 15138,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 94,
+      "sideEntriesCharged": 4,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q26-completion.json",
+          "sha256": "f520d0feddf1855ff23c6197bc14d1295025a0bd69bec44de50378981ce2cf85",
+          "bytes": 1176,
+          "signature": "16777240:12594262:1176:1792966220373599846:1792966220373599846"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q26-stdout.log",
+          "sha256": "465471587b029f536c5701bc52bb9d6f5e2bb5dba18e9fad3c41e8e09440628f",
+          "bytes": 14625,
+          "signature": "16777240:12594260:14625:1792966220354439192:1792966220354439192"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q26-stderr.log",
+          "sha256": "3f091ec426e600a0f29d71497fab821922721ac3db50047ec40c86257b921676",
+          "bytes": 2169,
+          "signature": "16777240:12594261:2169:1792966220356707538:1792966220356707538"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q27",
+      "originalCaseId": "S12",
+      "file": "tests/main/export-document.test.ts",
+      "name": "interchange exporters rejects unsafe or unsupported export scales",
+      "workflows": [
+        "A4"
+      ],
+      "nativePid": 15139,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 0,
+      "sideEntriesCharged": 0,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q27-completion.json",
+          "sha256": "ce163b60995bfc0a3d46ab79920b06bc3402d9c711b9ab43d29bef9589c5a9a7",
+          "bytes": 1176,
+          "signature": "16777240:12594267:1176:1792966221452813146:1792966221452813146"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q27-stdout.log",
+          "sha256": "99654854b7fcca64d54ffa9ac6c6e2096a469ac3c79b0842bed83170b0768143",
+          "bytes": 8197,
+          "signature": "16777240:12594265:8197:1792966221448096952:1792966221448096952"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q27-stderr.log",
+          "sha256": "a46702667444ad537b8970c2527c8a7ac158736c36319e99cb2ad5149fe6fd23",
+          "bytes": 2167,
+          "signature": "16777240:12594266:2167:1792966221451443138:1792966221451443138"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q28",
+      "originalCaseId": "S13",
+      "file": "tests/main/export-document.test.ts",
+      "name": "interchange exporters renders canonical illustration keyframes into GIF and APNG frames",
+      "workflows": [
+        "A2",
+        "A4"
+      ],
+      "nativePid": 15148,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 0,
+      "sideEntriesCharged": 0,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q28-completion.json",
+          "sha256": "2103b4332e02c0a7182b07609d4d6ad2cb4674efb1a6a5c1ce31c23f1e619584",
+          "bytes": 1176,
+          "signature": "16777240:12594271:1176:1792966222528150549:1792966222528150549"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q28-stdout.log",
+          "sha256": "901aed794e7b201c98f92600b00c2c79367cfd20a4a936d6bf0dfecdab0a0ae6",
+          "bytes": 8196,
+          "signature": "16777240:12594269:8196:1792966222522709767:1792966222522709767"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q28-stderr.log",
+          "sha256": "6ad39d839a7a930cfe6cb4d90e98e340e120943ba765f90ee763ba38f87a20db",
+          "bytes": 2167,
+          "signature": "16777240:12594270:2167:1792966222525278948:1792966222525278948"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q29",
+      "originalCaseId": "S14",
+      "file": "tests/main/export-document.test.ts",
+      "name": "interchange exporters preserves editable illustration shapes in SVG",
+      "workflows": [
+        "A2",
+        "A4"
+      ],
+      "nativePid": 15169,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 0,
+      "sideEntriesCharged": 0,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q29-completion.json",
+          "sha256": "aa912f38bab3ea3d22bd967d3b10ac3cd96e5ffa14519631e955c108840cd824",
+          "bytes": 1176,
+          "signature": "16777240:12594276:1176:1792966223609646612:1792966223609646612"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q29-stdout.log",
+          "sha256": "c4e4eef1bac2b5f7f18001d3019805250e119e7fb898a467bc545063177ffc50",
+          "bytes": 8196,
+          "signature": "16777240:12594274:8196:1792966223604816792:1792966223604816792"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q29-stderr.log",
+          "sha256": "9a45b01d03b88a20d5b962cba1d4e852e91398c0b997c939d9d338723b8c972a",
+          "bytes": 2167,
+          "signature": "16777240:12594275:2167:1792966223608100603:1792966223608100603"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q30",
+      "originalCaseId": "S15",
+      "file": "tests/main/mcp-connection-handoff.test.ts",
+      "name": "MCP connection handoff preserves the prior artifact and cleans its private temporary when replacement fails",
+      "workflows": [
+        "A1",
+        "A5"
+      ],
+      "nativePid": 15184,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 264,
+      "sideEntriesCharged": 3,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q30-completion.json",
+          "sha256": "0027e1462375e4f06a6490cecbcd13a0c3f3aa008f9d50e3a7974b32b7ccf530",
+          "bytes": 1174,
+          "signature": "16777240:12594283:1174:1792966224029978749:1792966224029978749"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q30-stdout.log",
+          "sha256": "6c642cdfeda58045aafbd80db3dcecef25942da151aabc5bce6b2ee8d9df6435",
+          "bytes": 3157,
+          "signature": "16777240:12594281:3157:1792966224025399181:1792966224025399181"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/q30-stderr.log",
+          "sha256": "23b6995a0a21f6b3b8a66004da13f1a5030884c96e61094efad66e655d4bbb11",
+          "bytes": 2170,
+          "signature": "16777240:12594282:2170:1792966224027566860:1792966224027566860"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q31",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract caps concurrent clients at 32, retires terminated sessions, and preserves resources plus idempotent transactions",
+      "workflows": [
+        "A1",
+        "A2",
+        "A4",
+        "A5"
+      ],
+      "nativePid": 16057,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 2763,
+      "sideEntriesCharged": 13,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedB-v1/q31-completion.json",
+          "sha256": "3347d4170964c012da2ddf75ff48b85ae8f4dfb01c3ef19e2dc98e859480f3d1",
+          "bytes": 1176,
+          "signature": "16777240:12599512:1176:1792966377854668687:1792966377854668687"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedB-v1/q31-stdout.log",
+          "sha256": "48bc6deeebf5c037ad58c541b959d59ba3d747d56e10102fd929d087a6f86f2b",
+          "bytes": 46907,
+          "signature": "16777240:12599510:46907:1792966377847488770:1792966377847488770"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedB-v1/q31-stderr.log",
+          "sha256": "5595c49fda753c10a881ff0405dc502b7fa2625d6e19fd809ad1496005373246",
+          "bytes": 2172,
+          "signature": "16777240:12599511:2172:1792966377850746289:1792966377850746289"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q32",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract rejects the seventeenth public image projection before its bytes are decoded or hashed",
+      "workflows": [
+        "A1",
+        "A2",
+        "A4",
+        "A5"
+      ],
+      "nativePid": 16059,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 9587,
+      "sideEntriesCharged": 14,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedB-v1/q32-completion.json",
+          "sha256": "6494a6f9ae374bc6db1ad22d2015578029fa037844122685e761f0efd0b977d8",
+          "bytes": 1176,
+          "signature": "16777240:12599524:1176:1792966379485589021:1792966379485589021"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedB-v1/q32-stdout.log",
+          "sha256": "07638968fdfbd96536b33484b0aee07f2c22e681ad12b9cf8dc7e494bb35936e",
+          "bytes": 46915,
+          "signature": "16777240:12599522:46915:1792966379467417247:1792966379467417247"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedB-v1/q32-stderr.log",
+          "sha256": "f4410cc35a44b5ccd43e7883d96d798f5cabbc8a3991408bbbd2a0f8b638c29b",
+          "bytes": 2172,
+          "signature": "16777240:12599523:2172:1792966379470197597:1792966379470197597"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q33",
+      "file": "tests/mcp/contract.test.ts",
+      "name": "authenticated stateful MCP contract rejects malformed public illustration objects without a revision and renders/exports only byte-bound canonical geometry",
+      "workflows": [
+        "A1",
+        "A2",
+        "A4",
+        "A5"
+      ],
+      "nativePid": 16062,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 18108,
+      "sideEntriesCharged": 18,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedB-v1/q33-completion.json",
+          "sha256": "415caf61388d7240cf84acf7c02f68763fcc690ca10da852bc8b081f187b9cc3",
+          "bytes": 1176,
+          "signature": "16777240:12599536:1176:1792966381201110352:1792966381201110352"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedB-v1/q33-stdout.log",
+          "sha256": "d930ca505e4eb2ce5a8da985b2e3213adb86ce9e5eafb915e5c44ef398168352",
+          "bytes": 46915,
+          "signature": "16777240:12599534:46915:1792966381197260746:1792966381197260746"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedB-v1/q33-stderr.log",
+          "sha256": "daeb2e0c0ee5312e22702cbe4f59d6260186d062ba295fae9f21c7a8157b7421",
+          "bytes": 2173,
+          "signature": "16777240:12599535:2173:1792966381199641802:1792966381199641802"
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "Q34",
+      "file": "tests/main/fnd05-packaged-acceptance.test.ts",
+      "name": "FND-05 retained exact-package acceptance boundary orders the exact-target stall and benign input before product confirmation and keeps the wrapper private and graceful-only",
+      "workflows": [
+        "A6"
+      ],
+      "nativePid": 16063,
+      "nativeExitCode": 0,
+      "cacheObservations": 2,
+      "sideWrittenBytesCharged": 0,
+      "sideEntriesCharged": 0,
+      "evidence": {
+        "completion": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedB-v1/q34-completion.json",
+          "sha256": "69cac5096cfd7bde1b643ab2e2c964aebb9bf6c2a5868058b05663e92fa6e0f9",
+          "bytes": 1174,
+          "signature": "16777240:12599540:1174:1792966381636912330:1792966381636912330"
+        },
+        "stdout": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedB-v1/q34-stdout.log",
+          "sha256": "c54e36a9b5b90603e9b37273139b88dcf2bdf06222150324bd072411f979cd25",
+          "bytes": 7392,
+          "signature": "16777240:12599538:7392:1792966381631433048:1792966381631433048"
+        },
+        "stderr": {
+          "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedB-v1/q34-stderr.log",
+          "sha256": "f402599122efc1a0bc5fd35424d3878d757d4081c62adeffd5a2188ce97f5e36",
+          "bytes": 2167,
+          "signature": "16777240:12599539:2167:1792966381635225945:1792966381635225945"
+        }
+      },
+      "passed": true
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".tmp/receipt-integration-temporaries/baa4aaea-e0b7-4c82-bee8-c7594d7be97d/q15/aidraw-internal-agent-workflow-8hBKM7/RC sprite revised.png",
+      "sha256": "1e95595ad68b56f24be860956dc056978f4e12a74657b768e0c2f448ff60ef01",
+      "bytes": 97,
+      "signature": "16777240:12593275:97:1792966205335122557:1792966205335122557"
+    },
+    {
+      "path": ".tmp/receipt-integration-temporaries/baa4aaea-e0b7-4c82-bee8-c7594d7be97d/q15/aidraw-internal-agent-workflow-8hBKM7/RC terrain.png",
+      "sha256": "a844a65b886da347a774da2dbb740d985c33db162a4f522140c813c7bce72633",
+      "bytes": 121,
+      "signature": "16777240:12593278:121:1792966205340321129:1792966205340321129"
+    },
+    {
+      "path": ".tmp/receipt-integration-temporaries/baa4aaea-e0b7-4c82-bee8-c7594d7be97d/q15/aidraw-internal-agent-workflow-8hBKM7/export-evidence.json",
+      "sha256": "1a8c218425d0bea9f273d93f559c5ae6266c3061c16b3ac57002fe66b2e1aa9b",
+      "bytes": 1259,
+      "signature": "16777240:12593279:1259:1792966205342967145:1792966205342967145"
+    },
+    {
+      "path": ".tmp/receipt-integration-temporaries/baa4aaea-e0b7-4c82-bee8-c7594d7be97d/q15/aidraw-internal-agent-workflow-8hBKM7/isometric-map.tmj",
+      "sha256": "7e0a18cb274fe4cf82b882b1a265847d47d95d35bff13ffce3e6ed9dbb312b94",
+      "bytes": 1253,
+      "signature": "16777240:12593277:1253:1792966205340143420:1792966205340143420"
+    },
+    {
+      "path": ".tmp/receipt-integration-temporaries/baa4aaea-e0b7-4c82-bee8-c7594d7be97d/q15/aidraw-internal-agent-workflow-8hBKM7/project.aidraw",
+      "sha256": "ac0c68dfde66bba1bd20510445791478921ee59b12d76f60bfc2540dc12c857e",
+      "bytes": 7288,
+      "signature": "16777240:12593269:7288:1792966205312369673:1792966205318854962"
+    },
+    {
+      "path": ".tmp/receipt-integration-temporaries/baa4aaea-e0b7-4c82-bee8-c7594d7be97d/q15/aidraw-internal-agent-workflow-8hBKM7/sprite-preview.png",
+      "sha256": "e1c92277c9ef37c6f42f98b1532ebaa5793954a1edd750279dd990ba046a19d2",
+      "bytes": 85,
+      "signature": "16777240:12593272:85:1792966205331981705:1792966205331981705"
+    },
+    {
+      "path": ".tmp/receipt-integration-temporaries/baa4aaea-e0b7-4c82-bee8-c7594d7be97d/q15/aidraw-internal-agent-workflow-8hBKM7/sprite-sheet.json",
+      "sha256": "3b2298b20a63b50ec6de5820c29ffa10b74ddd38df1d8dc4c394d1578b78941a",
+      "bytes": 2148,
+      "signature": "16777240:12593276:2148:1792966205335295225:1792966205335295225"
+    }
+  ],
+  "dependency": {
+    "oldLock": {
+      "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/dependency-lock-resolution-v1/before-package-lock.json",
+      "sha256": "2a0a9f3c247bf6a06bd78827d96667341dd8d05c0c5e70000b2ef68c7b8b446b",
+      "bytes": 343596,
+      "signature": "16777240:12266745:343596:1792963602943568359:1792963602943568359"
+    },
+    "newLock": {
+      "sha256": "5b7f87256516e96955341a3ae196e318b8db12d065535bed107e5b37ce2e60c9",
+      "bytes": 343296,
+      "signature": "16777240:5267863:343296:1792963806217218147:1792963806217218147"
+    },
+    "changedVersions": [
+      {
+        "path": "node_modules/@electron/universal/node_modules/brace-expansion",
+        "before": "2.1.4",
+        "after": "2.1.7"
+      },
+      {
+        "path": "node_modules/@modelcontextprotocol/core",
+        "before": "2.0.0",
+        "after": "2.3.0"
+      },
+      {
+        "path": "node_modules/@modelcontextprotocol/server",
+        "before": "2.0.0",
+        "after": "2.3.0"
+      },
+      {
+        "path": "node_modules/@typescript-eslint/typescript-estree/node_modules/brace-expansion",
+        "before": "5.0.9",
+        "after": "5.0.12"
+      },
+      {
+        "path": "node_modules/@vitest/expect",
+        "before": "4.1.11",
+        "after": "4.1.12"
+      },
+      {
+        "path": "node_modules/@vitest/pretty-format",
+        "before": "4.1.11",
+        "after": "4.1.12"
+      },
+      {
+        "path": "node_modules/@vitest/runner",
+        "before": "4.1.11",
+        "after": "4.1.12"
+      },
+      {
+        "path": "node_modules/@vitest/snapshot",
+        "before": "4.1.11",
+        "after": "4.1.12"
+      },
+      {
+        "path": "node_modules/@vitest/spy",
+        "before": "4.1.11",
+        "after": "4.1.12"
+      },
+      {
+        "path": "node_modules/@vitest/utils",
+        "before": "4.1.11",
+        "after": "4.1.12"
+      },
+      {
+        "path": "node_modules/brace-expansion",
+        "before": "1.1.18",
+        "after": "1.1.21"
+      },
+      {
+        "path": "node_modules/chai",
+        "before": "6.2.2",
+        "after": "6.3.0"
+      },
+      {
+        "path": "node_modules/electron",
+        "before": "43.4.0",
+        "after": "43.8.1"
+      },
+      {
+        "path": "node_modules/fast-uri",
+        "before": "3.1.7",
+        "after": "3.1.9"
+      },
+      {
+        "path": "node_modules/hono",
+        "before": "4.13.7",
+        "after": "4.13.11"
+      },
+      {
+        "path": "node_modules/http-cache-semantics",
+        "before": "4.2.0",
+        "after": "4.3.0"
+      },
+      {
+        "path": "node_modules/node-gyp/node_modules/undici",
+        "before": "6.28.0",
+        "after": "6.29.1"
+      },
+      {
+        "path": "node_modules/source-map-js",
+        "before": "1.2.1",
+        "after": "1.2.2"
+      },
+      {
+        "path": "node_modules/tinyrainbow",
+        "before": "3.1.1",
+        "after": "3.2.0"
+      },
+      {
+        "path": "node_modules/undici",
+        "before": "7.29.0",
+        "after": "7.30.1"
+      },
+      {
+        "path": "node_modules/vite",
+        "before": "7.3.6",
+        "after": "7.3.7"
+      },
+      {
+        "path": "node_modules/vitest",
+        "before": "4.1.11",
+        "after": "4.1.12"
+      },
+      {
+        "path": "node_modules/vitest/node_modules/@vitest/mocker",
+        "before": "4.1.11",
+        "after": "4.1.12"
+      },
+      {
+        "path": "node_modules/zod",
+        "before": "4.4.3",
+        "after": "4.6.6"
+      }
+    ],
+    "normalizedMetadata": [
+      "",
+      "node_modules/@babel/core",
+      "node_modules/@inquirer/prompts",
+      "node_modules/@types/react",
+      "node_modules/@typescript-eslint/parser",
+      "node_modules/acorn",
+      "node_modules/ajv",
+      "node_modules/browserslist",
+      "node_modules/eslint",
+      "node_modules/react",
+      "node_modules/tinyglobby/node_modules/picomatch",
+      "node_modules/typescript",
+      "node_modules/vite/node_modules/picomatch",
+      "packages/core"
+    ],
+    "priorAdvisoryDispositions": [
+      {
+        "name": "@modelcontextprotocol/server",
+        "id": 1242647,
+        "url": "https://github.com/advisories/GHSA-jm63-cq47-j5jp",
+        "title": "MCP  TypeScript server SDK: Shared transport or server instances delivered one HTTP client's messages to another",
+        "severity": "high",
+        "vulnerableVersions": ">=2.0.0 <2.3.0",
+        "lockedVersions": [
+          "2.0.0"
+        ],
+        "newLockedVersions": [
+          "2.3.0"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "@modelcontextprotocol/server",
+        "id": 1242648,
+        "url": "https://github.com/advisories/GHSA-46jr-4wx8-v453",
+        "title": "MCP TypeScript SDK: One HTTP request within the default size limit could exhaust server memory during validation",
+        "severity": "high",
+        "vulnerableVersions": ">=2.0.0 <2.3.0",
+        "lockedVersions": [
+          "2.0.0"
+        ],
+        "newLockedVersions": [
+          "2.3.0"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "@modelcontextprotocol/server",
+        "id": 1242666,
+        "url": "https://github.com/advisories/GHSA-rvq5-wwqv-78pq",
+        "title": "MCP TypeScript SDK: Server bearer authentication accepted tokens issued for another service",
+        "severity": "moderate",
+        "vulnerableVersions": ">=2.0.0 <2.3.0",
+        "lockedVersions": [
+          "2.0.0"
+        ],
+        "newLockedVersions": [
+          "2.3.0"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "@vitest/mocker",
+        "id": 1242767,
+        "url": "https://github.com/advisories/GHSA-qxg6-89mg-rqv8",
+        "title": "Vitest: Code injection via unauthenticated manual mock registration",
+        "severity": "moderate",
+        "vulnerableVersions": ">=2.1.0-beta.7 <4.1.12",
+        "lockedVersions": [
+          "4.1.11"
+        ],
+        "newLockedVersions": [
+          "4.1.12"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "@vitest/mocker",
+        "id": 1242769,
+        "url": "https://github.com/advisories/GHSA-xp26-3454-mjgp",
+        "title": "Vitest: Windows backslash traversal bypasses the @vitest/mocker redirect allowlist fix",
+        "severity": "moderate",
+        "vulnerableVersions": ">=4.1.11 <4.1.12",
+        "lockedVersions": [
+          "4.1.11"
+        ],
+        "newLockedVersions": [
+          "4.1.12"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "brace-expansion",
+        "id": 1240107,
+        "url": "https://github.com/advisories/GHSA-qhr7-859c-m2p7",
+        "title": "brace-expansion: DoS via uncontrolled recursion on nested brace groups causing stack exhaustion",
+        "severity": "high",
+        "vulnerableVersions": ">=4.0.0 <5.0.11",
+        "lockedVersions": [
+          "5.0.9"
+        ],
+        "newLockedVersions": [
+          "2.1.7",
+          "5.0.12",
+          "1.1.21"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "brace-expansion",
+        "id": 1240108,
+        "url": "https://github.com/advisories/GHSA-6j4f-fj2g-mc7p",
+        "title": "brace-expansion: DoS via uncontrolled recursion in parseCommaParts causing stack exhaustion",
+        "severity": "high",
+        "vulnerableVersions": "<1.1.19",
+        "lockedVersions": [
+          "1.1.18"
+        ],
+        "newLockedVersions": [
+          "2.1.7",
+          "5.0.12",
+          "1.1.21"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "brace-expansion",
+        "id": 1240109,
+        "url": "https://github.com/advisories/GHSA-6j4f-fj2g-mc7p",
+        "title": "brace-expansion: DoS via uncontrolled recursion in parseCommaParts causing stack exhaustion",
+        "severity": "high",
+        "vulnerableVersions": ">=2.0.0 <2.1.5",
+        "lockedVersions": [
+          "2.1.4"
+        ],
+        "newLockedVersions": [
+          "2.1.7",
+          "5.0.12",
+          "1.1.21"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "brace-expansion",
+        "id": 1240111,
+        "url": "https://github.com/advisories/GHSA-6j4f-fj2g-mc7p",
+        "title": "brace-expansion: DoS via uncontrolled recursion in parseCommaParts causing stack exhaustion",
+        "severity": "high",
+        "vulnerableVersions": ">=4.0.0 <5.0.10",
+        "lockedVersions": [
+          "5.0.9"
+        ],
+        "newLockedVersions": [
+          "2.1.7",
+          "5.0.12",
+          "1.1.21"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "brace-expansion",
+        "id": 1240100,
+        "url": "https://github.com/advisories/GHSA-q2hr-2g5m-vwhr",
+        "title": "brace-expansion: Quadratic-time expansion of the `{a},b}` rewrite causes CPU denial of service",
+        "severity": "moderate",
+        "vulnerableVersions": "<1.1.21",
+        "lockedVersions": [
+          "1.1.18"
+        ],
+        "newLockedVersions": [
+          "2.1.7",
+          "5.0.12",
+          "1.1.21"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "brace-expansion",
+        "id": 1240101,
+        "url": "https://github.com/advisories/GHSA-q2hr-2g5m-vwhr",
+        "title": "brace-expansion: Quadratic-time expansion of the `{a},b}` rewrite causes CPU denial of service",
+        "severity": "moderate",
+        "vulnerableVersions": ">=2.0.0 <2.1.7",
+        "lockedVersions": [
+          "2.1.4"
+        ],
+        "newLockedVersions": [
+          "2.1.7",
+          "5.0.12",
+          "1.1.21"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "brace-expansion",
+        "id": 1240103,
+        "url": "https://github.com/advisories/GHSA-q2hr-2g5m-vwhr",
+        "title": "brace-expansion: Quadratic-time expansion of the `{a},b}` rewrite causes CPU denial of service",
+        "severity": "moderate",
+        "vulnerableVersions": ">=4.0.0 <5.0.12",
+        "lockedVersions": [
+          "5.0.9"
+        ],
+        "newLockedVersions": [
+          "2.1.7",
+          "5.0.12",
+          "1.1.21"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "brace-expansion",
+        "id": 1240104,
+        "url": "https://github.com/advisories/GHSA-qhr7-859c-m2p7",
+        "title": "brace-expansion: DoS via uncontrolled recursion on nested brace groups causing stack exhaustion",
+        "severity": "high",
+        "vulnerableVersions": "<1.1.20",
+        "lockedVersions": [
+          "1.1.18"
+        ],
+        "newLockedVersions": [
+          "2.1.7",
+          "5.0.12",
+          "1.1.21"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "brace-expansion",
+        "id": 1240105,
+        "url": "https://github.com/advisories/GHSA-qhr7-859c-m2p7",
+        "title": "brace-expansion: DoS via uncontrolled recursion on nested brace groups causing stack exhaustion",
+        "severity": "high",
+        "vulnerableVersions": ">=2.0.0 <2.1.6",
+        "lockedVersions": [
+          "2.1.4"
+        ],
+        "newLockedVersions": [
+          "2.1.7",
+          "5.0.12",
+          "1.1.21"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "electron",
+        "id": 1239975,
+        "url": "https://github.com/advisories/GHSA-gr2m-v5gq-v685",
+        "title": "Electron: Windows opened from a sandboxed top-level document do not inherit its sandbox restrictions",
+        "severity": "high",
+        "vulnerableVersions": ">=43.0.0-alpha.1 <43.4.1",
+        "lockedVersions": [
+          "43.4.0"
+        ],
+        "newLockedVersions": [
+          "43.8.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "electron",
+        "id": 1239979,
+        "url": "https://github.com/advisories/GHSA-j84w-jfhq-vhvj",
+        "title": "Electron: File and HTTP protocol handlers allow cross-origin reads without corsEnabled",
+        "severity": "high",
+        "vulnerableVersions": ">=43.0.0-alpha.1 <43.4.1",
+        "lockedVersions": [
+          "43.4.0"
+        ],
+        "newLockedVersions": [
+          "43.8.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "electron",
+        "id": 1239987,
+        "url": "https://github.com/advisories/GHSA-qmv3-fv6v-rmhq",
+        "title": "Electron: Sandboxed preload code cache can be poisoned by a compromised renderer",
+        "severity": "high",
+        "vulnerableVersions": ">=43.0.0-beta.1 <43.5.0",
+        "lockedVersions": [
+          "43.4.0"
+        ],
+        "newLockedVersions": [
+          "43.8.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "electron",
+        "id": 1241655,
+        "url": "https://github.com/advisories/GHSA-9qh4-3jw8-366w",
+        "title": "Electron: <webview> can enable Node.js integration in Web Workers despite embedder restrictions",
+        "severity": "high",
+        "vulnerableVersions": ">=43.0.0-alpha.1 <43.4.1",
+        "lockedVersions": [
+          "43.4.0"
+        ],
+        "newLockedVersions": [
+          "43.8.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "electron",
+        "id": 1242757,
+        "url": "https://github.com/advisories/GHSA-fw47-9c62-h3vw",
+        "title": "Electron: HID and USB permission checks can be attributed to the wrong origin",
+        "severity": "moderate",
+        "vulnerableVersions": ">=43.0.0-alpha.1 <43.7.0",
+        "lockedVersions": [
+          "43.4.0"
+        ],
+        "newLockedVersions": [
+          "43.8.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "electron",
+        "id": 1242836,
+        "url": "https://github.com/advisories/GHSA-2p8c-gr87-2676",
+        "title": "Electron: SameSite cookie restrictions are not applied to windows opened from links",
+        "severity": "moderate",
+        "vulnerableVersions": ">=43.0.0-alpha.1 <43.7.0",
+        "lockedVersions": [
+          "43.4.0"
+        ],
+        "newLockedVersions": [
+          "43.8.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "electron",
+        "id": 1242840,
+        "url": "https://github.com/advisories/GHSA-x562-297c-g43g",
+        "title": "Electron: Pointer lock permission requests can be attributed to the wrong frame",
+        "severity": "moderate",
+        "vulnerableVersions": ">=43.0.0-alpha.1 <43.7.6",
+        "lockedVersions": [
+          "43.4.0"
+        ],
+        "newLockedVersions": [
+          "43.8.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "electron",
+        "id": 1242844,
+        "url": "https://github.com/advisories/GHSA-98mx-cjp9-gchm",
+        "title": "Electron: Extension tabs.query returns tab URLs and titles without the tabs permission",
+        "severity": "low",
+        "vulnerableVersions": ">=43.0.0-alpha.1 <43.5.1",
+        "lockedVersions": [
+          "43.4.0"
+        ],
+        "newLockedVersions": [
+          "43.8.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "electron",
+        "id": 1242849,
+        "url": "https://github.com/advisories/GHSA-3qxv-5xgr-q7w9",
+        "title": "Electron: Frame subscription trusts GPU-supplied frame geometry",
+        "severity": "low",
+        "vulnerableVersions": ">=43.0.0-alpha.1 <43.7.3",
+        "lockedVersions": [
+          "43.4.0"
+        ],
+        "newLockedVersions": [
+          "43.8.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "electron",
+        "id": 1242853,
+        "url": "https://github.com/advisories/GHSA-h3v5-h239-pg29",
+        "title": "Electron: Off-screen rendering on macOS trusts GPU-supplied frame geometry",
+        "severity": "low",
+        "vulnerableVersions": ">=43.0.0-alpha.1 <43.7.3",
+        "lockedVersions": [
+          "43.4.0"
+        ],
+        "newLockedVersions": [
+          "43.8.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "electron",
+        "id": 1242857,
+        "url": "https://github.com/advisories/GHSA-997q-gvvc-jwmx",
+        "title": "Electron: openExternal permission requests can be attributed to the wrong origin",
+        "severity": "moderate",
+        "vulnerableVersions": ">=43.0.0-alpha.1 <43.7.0",
+        "lockedVersions": [
+          "43.4.0"
+        ],
+        "newLockedVersions": [
+          "43.8.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "electron",
+        "id": 1243070,
+        "url": "https://github.com/advisories/GHSA-jr5w-w6x2-84p9",
+        "title": "Electron: Mitigation for compromised eMudhra intermediate certificates",
+        "severity": "high",
+        "vulnerableVersions": ">=43.0.0-alpha.1 <43.8.1",
+        "lockedVersions": [
+          "43.4.0"
+        ],
+        "newLockedVersions": [
+          "43.8.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "fast-uri",
+        "id": 1240091,
+        "url": "https://github.com/advisories/GHSA-hrr3-gc8f-f4qj",
+        "title": "fast-uri vulnerable to inconsistent host case normalization via percent-encoded octets",
+        "severity": "moderate",
+        "vulnerableVersions": ">=3.0.0 <3.1.8",
+        "lockedVersions": [
+          "3.1.7"
+        ],
+        "newLockedVersions": [
+          "3.1.9"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "fast-uri",
+        "id": 1243098,
+        "url": "https://github.com/advisories/GHSA-w74x-v6f9-j3xg",
+        "title": "fast-uri vulnerable to URI scheme spoofing via percent-encoded scheme decoding",
+        "severity": "moderate",
+        "vulnerableVersions": ">=3.0.0 <3.1.9",
+        "lockedVersions": [
+          "3.1.7"
+        ],
+        "newLockedVersions": [
+          "3.1.9"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "fast-uri",
+        "id": 1243101,
+        "url": "https://github.com/advisories/GHSA-xhq7-xmqj-769h",
+        "title": "fast-uri vulnerable to improper path equivalence in relative reference normalization",
+        "severity": "low",
+        "vulnerableVersions": ">=3.0.0 <3.1.9",
+        "lockedVersions": [
+          "3.1.7"
+        ],
+        "newLockedVersions": [
+          "3.1.9"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "fast-uri",
+        "id": 1243104,
+        "url": "https://github.com/advisories/GHSA-wjr9-j795-jxcr",
+        "title": "fast-uri vulnerable to host confusion via unchecked WHATWG host canonicalization",
+        "severity": "moderate",
+        "vulnerableVersions": ">=3.1.3 <3.1.9",
+        "lockedVersions": [
+          "3.1.7"
+        ],
+        "newLockedVersions": [
+          "3.1.9"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "fast-uri",
+        "id": 1243107,
+        "url": "https://github.com/advisories/GHSA-333x-w4r6-6crp",
+        "title": "fast-uri vulnerable to scheme injection via an unescaped first-segment colon in suffix references",
+        "severity": "low",
+        "vulnerableVersions": ">=3.0.0 <3.1.9",
+        "lockedVersions": [
+          "3.1.7"
+        ],
+        "newLockedVersions": [
+          "3.1.9"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "hono",
+        "id": 1242595,
+        "url": "https://github.com/advisories/GHSA-5r4p-p66f-jhc7",
+        "title": "Hono: `serveStatic` decodes the request path a second time, leading to bypass of middleware on static paths",
+        "severity": "moderate",
+        "vulnerableVersions": ">=4.12.4 <4.13.11",
+        "lockedVersions": [
+          "4.13.7"
+        ],
+        "newLockedVersions": [
+          "4.13.11"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "http-cache-semantics",
+        "id": 1240991,
+        "url": "https://github.com/advisories/GHSA-ch52-4w7c-c8xp",
+        "title": "http-cache-semantics max-stale handling can disclose cross-user cached responses",
+        "severity": "high",
+        "vulnerableVersions": "<=4.2.0",
+        "lockedVersions": [
+          "4.2.0"
+        ],
+        "newLockedVersions": [
+          "4.3.0"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "source-map-js",
+        "id": 1241209,
+        "url": "https://github.com/advisories/GHSA-68fv-2mgg-jv7q",
+        "title": "source-map-js allows event-loop denial of service through indexed source-map section offsets",
+        "severity": "high",
+        "vulnerableVersions": ">=1.0.0 <1.2.2",
+        "lockedVersions": [
+          "1.2.1"
+        ],
+        "newLockedVersions": [
+          "1.2.2"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "undici",
+        "id": 1239933,
+        "url": "https://github.com/advisories/GHSA-3wwx-pv8p-q78v",
+        "title": "undici vulnerable to Denial of Service via unhandled error in WebSocket permessage-deflate decompression",
+        "severity": "moderate",
+        "vulnerableVersions": ">=7.28.0 <7.29.1",
+        "lockedVersions": [
+          "7.29.0"
+        ],
+        "newLockedVersions": [
+          "6.29.1",
+          "7.30.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "undici",
+        "id": 1239934,
+        "url": "https://github.com/advisories/GHSA-3wwx-pv8p-q78v",
+        "title": "undici vulnerable to Denial of Service via unhandled error in WebSocket permessage-deflate decompression",
+        "severity": "moderate",
+        "vulnerableVersions": ">=6.25.0 <6.28.1",
+        "lockedVersions": [
+          "6.28.0"
+        ],
+        "newLockedVersions": [
+          "6.29.1",
+          "7.30.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "undici",
+        "id": 1240036,
+        "url": "https://github.com/advisories/GHSA-pmjh-fq2x-6v4x",
+        "title": "undici vulnerable to Denial of Service via orphaned RetryHandler response body",
+        "severity": "moderate",
+        "vulnerableVersions": ">=7.11.0 <7.29.1",
+        "lockedVersions": [
+          "7.29.0"
+        ],
+        "newLockedVersions": [
+          "6.29.1",
+          "7.30.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "undici",
+        "id": 1240038,
+        "url": "https://github.com/advisories/GHSA-r53p-7pc4-xj5r",
+        "title": "undici vulnerable to downstream response splitting via retry interceptor",
+        "severity": "low",
+        "vulnerableVersions": ">=7.0.0 <7.29.1",
+        "lockedVersions": [
+          "7.29.0"
+        ],
+        "newLockedVersions": [
+          "6.29.1",
+          "7.30.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "undici",
+        "id": 1240039,
+        "url": "https://github.com/advisories/GHSA-r53p-7pc4-xj5r",
+        "title": "undici vulnerable to downstream response splitting via retry interceptor",
+        "severity": "low",
+        "vulnerableVersions": "<6.28.1",
+        "lockedVersions": [
+          "6.28.0"
+        ],
+        "newLockedVersions": [
+          "6.29.1",
+          "7.30.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "undici",
+        "id": 1240041,
+        "url": "https://github.com/advisories/GHSA-rfgv-xxqx-mfg5",
+        "title": "undici vulnerable to Denial of Service via unrequested WebSocket subprotocol",
+        "severity": "high",
+        "vulnerableVersions": ">=7.0.0 <7.29.1",
+        "lockedVersions": [
+          "7.29.0"
+        ],
+        "newLockedVersions": [
+          "6.29.1",
+          "7.30.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "undici",
+        "id": 1240042,
+        "url": "https://github.com/advisories/GHSA-rfgv-xxqx-mfg5",
+        "title": "undici vulnerable to Denial of Service via unrequested WebSocket subprotocol",
+        "severity": "high",
+        "vulnerableVersions": ">=6.7.0 <6.28.1",
+        "lockedVersions": [
+          "6.28.0"
+        ],
+        "newLockedVersions": [
+          "6.29.1",
+          "7.30.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "undici",
+        "id": 1240044,
+        "url": "https://github.com/advisories/GHSA-3xpg-4rpp-hhhm",
+        "title": "undici vulnerable to Denial of Service via unbounded decompression of compressed responses",
+        "severity": "moderate",
+        "vulnerableVersions": ">=7.15.0 <7.29.1",
+        "lockedVersions": [
+          "7.29.0"
+        ],
+        "newLockedVersions": [
+          "6.29.1",
+          "7.30.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "undici",
+        "id": 1240046,
+        "url": "https://github.com/advisories/GHSA-2jfj-6hjv-fm6j",
+        "title": "undici vulnerable to cross-user cookie disclosure via Set-Cookie caching in shared caches",
+        "severity": "moderate",
+        "vulnerableVersions": ">=7.0.0 <7.29.1",
+        "lockedVersions": [
+          "7.29.0"
+        ],
+        "newLockedVersions": [
+          "6.29.1",
+          "7.30.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "undici",
+        "id": 1240048,
+        "url": "https://github.com/advisories/GHSA-2gqq-gqf2-x968",
+        "title": "undici vulnerable to response truncation via oversized chunked responses in the dump interceptor",
+        "severity": "low",
+        "vulnerableVersions": ">=7.1.0 <7.29.1",
+        "lockedVersions": [
+          "7.29.0"
+        ],
+        "newLockedVersions": [
+          "6.29.1",
+          "7.30.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "undici",
+        "id": 1240050,
+        "url": "https://github.com/advisories/GHSA-w293-vg96-wgc3",
+        "title": "undici vulnerable to TLS certificate validation bypass via dropped connect options in BalancedPool",
+        "severity": "high",
+        "vulnerableVersions": ">=7.24.1 <7.29.1",
+        "lockedVersions": [
+          "7.29.0"
+        ],
+        "newLockedVersions": [
+          "6.29.1",
+          "7.30.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "undici",
+        "id": 1240052,
+        "url": "https://github.com/advisories/GHSA-8436-99hf-9mmv",
+        "title": "undici vulnerable to caching and replay of unsafe HTTP method responses",
+        "severity": "low",
+        "vulnerableVersions": ">=7.0.0 <7.29.1",
+        "lockedVersions": [
+          "7.29.0"
+        ],
+        "newLockedVersions": [
+          "6.29.1",
+          "7.30.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "undici",
+        "id": 1240055,
+        "url": "https://github.com/advisories/GHSA-rx4f-c7p8-82vq",
+        "title": "undici vulnerable to Denial of Service via WebSocketStream unclean close",
+        "severity": "moderate",
+        "vulnerableVersions": ">=7.0.0 <7.29.1",
+        "lockedVersions": [
+          "7.29.0"
+        ],
+        "newLockedVersions": [
+          "6.29.1",
+          "7.30.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "undici",
+        "id": 1243078,
+        "url": "https://github.com/advisories/GHSA-4qv8-2p9j-2685",
+        "title": "undici vulnerable to Denial of Service via unbounded memory in the EventSource parser",
+        "severity": "moderate",
+        "vulnerableVersions": ">=7.0.0 <7.30.1",
+        "lockedVersions": [
+          "7.29.0"
+        ],
+        "newLockedVersions": [
+          "6.29.1",
+          "7.30.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "undici",
+        "id": 1243079,
+        "url": "https://github.com/advisories/GHSA-4qv8-2p9j-2685",
+        "title": "undici vulnerable to Denial of Service via unbounded memory in the EventSource parser",
+        "severity": "moderate",
+        "vulnerableVersions": ">=6.5.0 <6.29.1",
+        "lockedVersions": [
+          "6.28.0"
+        ],
+        "newLockedVersions": [
+          "6.29.1",
+          "7.30.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "undici",
+        "id": 1243081,
+        "url": "https://github.com/advisories/GHSA-f72v-6w45-q472",
+        "title": "undici vulnerable to Subresource Integrity bypass via non-lowercase algorithm tokens",
+        "severity": "moderate",
+        "vulnerableVersions": ">=7.15.0 <7.30.1",
+        "lockedVersions": [
+          "7.29.0"
+        ],
+        "newLockedVersions": [
+          "6.29.1",
+          "7.30.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "undici",
+        "id": 1243113,
+        "url": "https://github.com/advisories/GHSA-xjj6-f33q-929c",
+        "title": "undici vulnerable to Denial of Service via unhandled error on excessive content-encodings",
+        "severity": "high",
+        "vulnerableVersions": ">=7.18.0 <7.30.1",
+        "lockedVersions": [
+          "7.29.0"
+        ],
+        "newLockedVersions": [
+          "6.29.1",
+          "7.30.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "undici",
+        "id": 1243114,
+        "url": "https://github.com/advisories/GHSA-xjj6-f33q-929c",
+        "title": "undici vulnerable to Denial of Service via unhandled error on excessive content-encodings",
+        "severity": "high",
+        "vulnerableVersions": ">=6.23.0 <6.29.1",
+        "lockedVersions": [
+          "6.28.0"
+        ],
+        "newLockedVersions": [
+          "6.29.1",
+          "7.30.1"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "vite",
+        "id": 1242725,
+        "url": "https://github.com/advisories/GHSA-9jrq-w75r-8gcw",
+        "title": "Vite: Cross origin script execution through Vite custom middleware",
+        "severity": "low",
+        "vulnerableVersions": ">=7.0.0 <=7.3.6",
+        "lockedVersions": [
+          "7.3.6"
+        ],
+        "newLockedVersions": [
+          "7.3.7"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "vite",
+        "id": 1242731,
+        "url": "https://github.com/advisories/GHSA-rq7h-c2jc-7f22",
+        "title": "Vite: Files outside `server.fs.allow` could be served when project paths match system paths on non-Windows machine",
+        "severity": "moderate",
+        "vulnerableVersions": ">=7.0.0 <=7.3.6",
+        "lockedVersions": [
+          "7.3.6"
+        ],
+        "newLockedVersions": [
+          "7.3.7"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "vite",
+        "id": 1242659,
+        "url": "https://github.com/advisories/GHSA-587h-7wmj-h5pm",
+        "title": "launch-editor: `fs.existsSync()` existence check can be bypassed on Windows",
+        "severity": "high",
+        "vulnerableVersions": ">=7.0.0 <=7.3.6",
+        "lockedVersions": [
+          "7.3.6"
+        ],
+        "newLockedVersions": [
+          "7.3.7"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "vite",
+        "id": 1242623,
+        "url": "https://github.com/advisories/GHSA-698v-4r3x-3vcv",
+        "title": "launch-editor: escapeCmdArgs() omits % escaping on Windows",
+        "severity": "moderate",
+        "vulnerableVersions": ">=7.0.0 <=7.3.6",
+        "lockedVersions": [
+          "7.3.6"
+        ],
+        "newLockedVersions": [
+          "7.3.7"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "vite",
+        "id": 1242652,
+        "url": "https://github.com/advisories/GHSA-r825-w8mm-5pxw",
+        "title": "launch-editor: Editor CLI flag misinterpretation causing arbitrary command execution for some editors",
+        "severity": "moderate",
+        "vulnerableVersions": ">=7.0.0 <=7.3.6",
+        "lockedVersions": [
+          "7.3.6"
+        ],
+        "newLockedVersions": [
+          "7.3.7"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      },
+      {
+        "name": "zod",
+        "id": 1243066,
+        "url": "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5",
+        "title": "Zod can exhaust memory while validating oversized constrained collections",
+        "severity": "high",
+        "vulnerableVersions": "<4.6.6",
+        "lockedVersions": [
+          "4.4.3"
+        ],
+        "newLockedVersions": [
+          "4.6.6"
+        ],
+        "stillAffected": [],
+        "disposition": "patched outside the recorded vulnerable range"
+      }
+    ],
+    "externalRecords": 699,
+    "directRecords": 52,
+    "productionAudit": {
+      "vulnerabilities": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "dependencies": {
+        "prod": 51,
+        "dev": 642,
+        "optional": 123,
+        "peer": 0,
+        "peerOptional": 0,
+        "total": 703
+      }
+    },
+    "completeAudit": {
+      "vulnerabilities": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "dependencies": {
+        "prod": 51,
+        "dev": 642,
+        "optional": 123,
+        "peer": 0,
+        "peerOptional": 0,
+        "total": 703
+      }
+    },
+    "registrySignatureResult": {
+      "invalid": [],
+      "missing": []
+    },
+    "licenseEntries": 662,
+    "toolchain": {
+      "node": "v24.19.0",
+      "npm": "11.13.0",
+      "npmPath": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/dependency-setup-20261010/package/bin/npm-cli.js"
+    },
+    "nodeAbi": {
+      "node": "v24.19.0",
+      "modules": "137",
+      "napi": "10",
+      "arch": "arm64",
+      "platform": "darwin"
+    },
+    "canvasSmoke": {
+      "width": 2,
+      "height": 1,
+      "rgba": "red/blue exact opaque",
+      "png": {
+        "sha256": "5e160b3304ad71666b30102cfeab3991832f05b2e105af6a657a9df4387970aa",
+        "bytes": 103,
+        "signature": "16777240:12382422:103:1792964247431851474:1792964247431851474"
+      },
+      "boundary": "Actual Node N-API binary load/render only; not Electron/package native acceptance."
+    }
+  },
+  "original63Applicability": "candidate-case-equivalence.json",
+  "priorSubjects": [
+    "maintainer-evidence.json",
+    "deferred-cases.json",
+    "dependency-review.json",
+    "preparation-static.json"
+  ],
+  "proof": {
+    "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/patched-graph-reconciliation-v1/reconciliation.json",
+    "sha256": "def037ae13b499097f988feccf9ee4b8a922b4fe1c10c95a0aa515f9ccf920d2",
+    "bytes": 253518,
+    "signature": "16777240:12624185:253518:1792967393251810569:1792967393251810569"
+  },
+  "evidence": [
+    {
+      "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/dependency-cli-audits-v1/outcome.json",
+      "sha256": "f031539c8a48d85a659b333913191b64463f168c24e2243e64bb1e5d7fef70d4",
+      "bytes": 8903,
+      "signature": "16777240:12407995:8903:1792964491044139945:1792964491044139945"
+    },
+    {
+      "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/dependency-policy-tests2-v1/outcome.json",
+      "sha256": "0dceff8e01c5ca1cb0668e61e420630b5d041e0a1dcd01cd0fdb05ea73fc1a0a",
+      "bytes": 360832,
+      "signature": "16777240:12590058:360832:1792966176483151261:1792966176483151261"
+    },
+    {
+      "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/dependency-static-final-v1/outcome.json",
+      "sha256": "597c7d422c285b335a4d0dd1587fc131a41b59fbbfda35e116796ba4de95b786",
+      "bytes": 355805,
+      "signature": "16777240:12593971:355805:1792966215353637847:1792966215353637847"
+    },
+    {
+      "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/dependency-licenses-refreshed-v1/outcome.json",
+      "sha256": "524fa4d9dfb3e5e75d593977dd9e32943e89eedf06bdfb8ea63e6dd161add502",
+      "bytes": 355588,
+      "signature": "16777240:12487710:355588:1792965061172295048:1792965061172295048"
+    },
+    {
+      "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/dependency-install-v1/outcome.json",
+      "sha256": "a495261b9a043a617dcf8952db35339f30507f7563ca443ff07cbad14b18853e",
+      "bytes": 7928,
+      "signature": "16777240:12382423:7928:1792964247458231313:1792964247458231313"
+    },
+    {
+      "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedA2-v1/outcome.json",
+      "sha256": "4fc536fb46830cb54a439c909571d9b6254f1ec5ae9fd12fa03742944f992330",
+      "bytes": 172519,
+      "signature": "16777240:12594284:172519:1792966224097454729:1792966224097454729"
+    },
+    {
+      "path": ".tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-patchedB-v1/outcome.json",
+      "sha256": "c1d0170fdd1614f509005f2dd3467e3d128c8d8ec8edc0eb1945dbca190ab71f",
+      "bytes": 107961,
+      "signature": "16777240:12599541:107961:1792966381700743830:1792966381700743830"
+    }
+  ],
+  "boundary": "Focused source/service/owned-filesystem and Node N-API checks. No Electron app, installed/vendor/native/CU/formal RC or game-use acceptance. No original successful case was replayed merely to repair reporting.",
+  "limitations": [
+    "The 63 original cases retain their exact prior receipts; current candidate source equivalence is individually recorded, not relabeled as 63 fresh executions.",
+    "Node N-API load/render passed. Electron/native/package behavior is not inferred from that source-runtime check.",
+    "No package has been built yet; B06 must still identify/protect it and complete the test brief and consumer contract.",
+    "Native UI, installed/vendor/CU/Windows acceptance, full packaged campaigns and public/stable release remain separate gates."
+  ]
+}

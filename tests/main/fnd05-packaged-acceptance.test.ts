@@ -415,7 +415,7 @@ describe('FND-05 retained exact-package acceptance boundary', () => {
     expect(`${rendererAppSource}\n${rendererShortcutSource}`).not.toContain('F24');
     expect(electronTypes).toContain("on(event: 'unresponsive', listener: () => void): this;");
     expect(electronTypes).toContain("on(event: 'responsive', listener: () => void): this;");
-    expect(JSON.parse(electronPackageText)).toMatchObject({ version: '43.4.0' });
+    expect(JSON.parse(electronPackageText)).toMatchObject({ version: '43.8.1' });
 
     expect(wrapper).toContain('process.umask(0o077)');
     expect(wrapper).toContain('inspectPackagedSecurity');

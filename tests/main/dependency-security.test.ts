@@ -27,7 +27,7 @@ describe('dependency and packaged-runtime security policy', () => {
   it('pins the reviewed Electron and patched build graph in both manifest and lock', async () => {
     const result = inspectDependencySecurityPolicy(await currentPolicyInputs());
     expect(result).toMatchObject({
-      electron: '43.4.0',
+      electron: '43.8.1',
       forge: '7.11.2',
       packager: '18.4.4',
       extractor: '@electron-internal/extract-zip@1.0.5',
@@ -73,7 +73,7 @@ describe('dependency and packaged-runtime security policy', () => {
     expect(() => inspectDependencySecurityPolicy(retiredLock)).toThrow(/must not contain retired dependency jsonc-parser/);
 
     const externalCount = structuredClone(inputs);
-    delete (externalCount.lockJson.packages as Record<string, unknown>)['node_modules/zod'];
+    delete (externalCount.lockJson.packages as Record<string, unknown>)['node_modules/concat-map'];
     expect(() => inspectDependencySecurityPolicy(externalCount)).toThrow(/external non-link package count must be exactly 699; found 698/);
   });
 
@@ -111,7 +111,7 @@ describe('dependency and packaged-runtime security policy', () => {
     const inputs = await currentPolicyInputs();
     const downgraded = structuredClone(inputs);
     (downgraded.packageJson.devDependencies as Record<string, string>).electron = '43.2.0';
-    expect(() => inspectDependencySecurityPolicy(downgraded)).toThrow(/Electron version must be exactly 43\.4\.0/);
+    expect(() => inspectDependencySecurityPolicy(downgraded)).toThrow(/Electron version must be exactly 43\.8\.1/);
 
     const missingOverride = structuredClone(inputs);
     delete (missingOverride.packageJson.overrides as Record<string, string>)['@electron/rebuild'];
@@ -123,17 +123,36 @@ describe('dependency and packaged-runtime security policy', () => {
   });
 
   it.each([
-    ['node_modules/fast-uri', '3.1.5', '3.1.7'],
+    ["node_modules/@modelcontextprotocol/server","2.0.0","2.3.0"],
+    ["node_modules/@modelcontextprotocol/core","2.0.0","2.3.0"],
+    ["node_modules/zod","4.4.3","4.6.6"],
+    ["node_modules/vite","7.3.6","7.3.7"],
+    ["node_modules/brace-expansion","1.1.18","1.1.21"],
+    ["node_modules/@electron/universal/node_modules/brace-expansion","2.1.4","2.1.7"],
+    ["node_modules/@typescript-eslint/typescript-estree/node_modules/brace-expansion","5.0.9","5.0.12"],
+    ["node_modules/http-cache-semantics","4.2.0","4.3.0"],
+    ["node_modules/source-map-js","1.2.1","1.2.2"],
+    ["node_modules/undici","7.29.0","7.30.1"],
+    ["node_modules/node-gyp/node_modules/undici","6.28.0","6.29.1"],
+    ['node_modules/fast-uri', '3.1.7', '3.1.9'],
     ['node_modules/@xmldom/xmldom', '0.9.10', '0.9.12'],
     ['node_modules/js-yaml', '4.3.1', '4.3.2'],
-    ['node_modules/hono', '4.13.0', '4.13.7'],
-    ['node_modules/vitest', '4.1.10', '4.1.11'],
-    ['node_modules/vitest/node_modules/@vitest/mocker', '4.1.10', '4.1.11'],
+    ['node_modules/hono', '4.13.7', '4.13.11'],
+    ['node_modules/vitest', '4.1.11', '4.1.12'],
+    ['node_modules/vitest/node_modules/@vitest/mocker', '4.1.11', '4.1.12'],
   ])('rejects a regression to the vulnerable %s version', async (lockPath, vulnerableVersion, patchedVersion) => {
     const inputs = await currentPolicyInputs();
     const record = (inputs.lockJson.packages as Record<string, Record<string, unknown>>)[lockPath];
     record.version = vulnerableVersion;
     expect(() => inspectDependencySecurityPolicy(inputs)).toThrow(`${lockPath} version must be exactly ${patchedVersion}; found ${vulnerableVersion}.`);
+  });
+
+  it('requires the new transitive security overrides even while the lock is patched', async () => {
+    for (const key of ['brace-expansion@^5.0.0', 'undici@^6.0.0', 'http-cache-semantics']) {
+      const inputs = await currentPolicyInputs();
+      delete (inputs.packageJson.overrides as Record<string, string>)[key];
+      expect(() => inspectDependencySecurityPolicy(inputs)).toThrow('override ' + key + ' must be exactly');
+    }
   });
 
   it('keeps Forge 7 on its positional-hook Packager and substitutes only the extractor API', async () => {
@@ -159,9 +178,9 @@ describe('dependency and packaged-runtime security policy', () => {
   });
 
   it('requires the packaged Electron version file to match the locked runtime exactly', () => {
-    expect(EXPECTED_ELECTRON_VERSION).toBe('43.4.0');
-    expect(assertPackagedElectronVersion(EXPECTED_ELECTRON_VERSION, '43.4.0\n')).toBe('43.4.0');
-    expect(() => assertPackagedElectronVersion(EXPECTED_ELECTRON_VERSION, '43.2.0')).toThrow(/expected 43\.4\.0/);
+    expect(EXPECTED_ELECTRON_VERSION).toBe('43.8.1');
+    expect(assertPackagedElectronVersion(EXPECTED_ELECTRON_VERSION, '43.8.1\n')).toBe('43.8.1');
+    expect(() => assertPackagedElectronVersion(EXPECTED_ELECTRON_VERSION, '43.2.0')).toThrow(/expected 43\.8\.1/);
   });
 
   it('uses a path-safe native macOS DMG plan without the unpatched appdmg chain', async () => {

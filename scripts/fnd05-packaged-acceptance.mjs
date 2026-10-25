@@ -28,10 +28,10 @@ export const FND05_UNRESPONSIVE_PROFILE_PREFIX = 'aidraw-e2e-fnd05-unresponsive-
 export const FND05_UNRESPONSIVE_FAILURE_PREFIX = 'fnd05-unresponsive-renderer-native-';
 export const FND05_UNRESPONSIVE_POLICY_GRACE_MS = 10_000;
 export const FND05_UNRESPONSIVE_OBSERVATION_MS = 2_000;
-// Electron 43.4.0 bundles Chromium 150.0.7871.224. Its compiled input route
+// Historical Electron 43.4.0 bundles Chromium 150.0.7871.224. That compiled route
 // contains the input-event ACK timeout that feeds renderer-unresponsive state.
 // Keep this as a conservative source-derived budget rather than claiming a
-// runtime-observed threshold; the exact package must still prove the event.
+// runtime-observed threshold; the new 43.8.1 package must still prove the event.
 export const FND05_UNRESPONSIVE_INPUT_ACK_BUDGET_MS = 15_000;
 export const FND05_UNRESPONSIVE_INPUT_ADMISSION_WAIT_MS = 1_000;
 export const FND05_UNRESPONSIVE_DEBUGGER_DETACH_TIMEOUT_MS = 2_000;

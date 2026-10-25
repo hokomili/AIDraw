@@ -60,7 +60,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/node": "2.0.0",
-    "@modelcontextprotocol/server": "2.0.0",
+    "@modelcontextprotocol/server": "2.3.0",
     "@napi-rs/canvas": "1.0.3",
     "@pdf-lib/fontkit": "1.1.1",
     "ag-psd": "31.0.2",
@@ -71,7 +71,7 @@
     "fflate": "0.8.3",
     "gifenc": "1.0.3",
     "gifuct-js": "2.1.2",
-    "hono": "4.13.7",
+    "hono": "4.13.11",
     "immer": "11.1.15",
     "lucide-react": "1.28.0",
     "paper": "0.12.18",
@@ -81,7 +81,7 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "upng-js": "2.1.0",
-    "zod": "4.4.3",
+    "zod": "4.6.6",
     "zustand": "5.0.14"
   },
   "devDependencies": {
@@ -104,20 +104,28 @@
     "@types/react-dom": "19.2.3",
     "@types/upng-js": "2.1.5",
     "@vitejs/plugin-react": "5.1.4",
-    "electron": "43.4.0",
+    "electron": "43.8.1",
     "eslint": "9.39.2",
     "eslint-plugin-react-hooks": "7.0.1",
     "eslint-plugin-react-refresh": "0.5.2",
     "globals": "17.3.0",
     "typescript": "5.9.3",
     "typescript-eslint": "8.57.1",
-    "vite": "7.3.6",
-    "vitest": "4.1.11"
+    "vite": "7.3.7",
+    "vitest": "4.1.12"
   },
   "overrides": {
     "@electron/rebuild": "4.2.0",
     "extract-zip": "npm:@electron-internal/extract-zip@1.0.5",
     "tar": "7.5.22",
-    "tmp": "0.2.7"
+    "tmp": "0.2.7",
+    "brace-expansion@^1.0.0": "1.1.21",
+    "brace-expansion@^2.0.0": "2.1.7",
+    "brace-expansion@^5.0.0": "5.0.12",
+    "fast-uri": "3.1.9",
+    "http-cache-semantics": "4.3.0",
+    "source-map-js": "1.2.2",
+    "undici@^6.0.0": "6.29.1",
+    "undici@^7.0.0": "7.30.1"
   }
 }

@@ -16,12 +16,12 @@ An OPEN evidence review is a bounded preparation task, not a claim of a reproduc
 
 | ID | Workflow | Current disposition | Next required closure |
 | --- | --- | --- | --- |
-| B01 | A1: authenticated local access/discovery | CLOSED for preparation — M01–M10 and S15 | Nine tools, cold help/discovery, auth/session restart, attribution, owner privacy, stdio reconnect and ambiguous-delivery refusal are checked. Installed/vendor/native acceptance remains at the later gate. |
-| B02 | A2: sprite/animation and tileset-backed map | CLOSED for preparation — case matrix, M11–M13, F01, S13–S14 | Representative authenticated creation, guarded revision/retry, actor Undo/Redo and real native/export/reimport evidence retained; illustration SVG and animation compatibility checked. |
-| B03 | A3: native persistence/recovery; 63-case disposition | CLOSED for preparation — all 63 dispositions plus F01 and S01–S08/S11 | Real owned save/reopen, concurrent-save isolation, workspace/journal recovery, malformed input and denied/out-of-trust safety checked. Failure injection and coordinator-only approval limits are explicit. |
-| B04 | A4: PNG, sprite-sheet image/JSON and Tiled | CLOSED for preparation — F01, S07, S11–S14 | Retained PNG/sheet/Tiled files were decoded and reimported; dimensions, timing, references and isometric cells checked. Unsupported scales and companion-folder escape fail clearly. Failed multi-file MCP export directories require inspection before game use. |
-| B05 | A5: collaboration and handoff protections | CLOSED for preparation — map/history matrix, M09/M11–M13, S07–S10/S15 | Real lock/history, job ownership, approval denial, durable cancellation before/after dispatch and private handoff failure checks retained. Native UI acceptance remains open. |
-| B06 | A6: exact local candidate/evidence/test brief | BLOCKED — current registry check has 22 high-severity advisory/version matches (16 distinct advisories); no candidate built | See [dependency review](internal-agent-rc/dependency-review.json). Source typecheck, lint, exact dependency policy and license inventory passed. Manager must settle dependency-baseline remediation/risk disposition before one protected package can be qualified and handed off. |
+| B01 | A1: authenticated local access/discovery | CLOSED on patched graph — Q01–Q11/Q31–Q33 | Nine tools, closed discovery, per-session SDK ownership, concurrent correlation/attribution, privacy, reconnect, ambiguous-delivery refusal and resource/schema bounds passed. Native/installed/vendor acceptance remains later. |
+| B02 | A2: sprite/animation and tileset-backed map | CLOSED on patched graph — Q12–Q15/Q28–Q29/Q33 and 63 applicability rows | Real authenticated authoring, guarded revision/history, native reopen and actual export/reimport passed; illustration compatibility retained. Original matrix fixtures/product sources are unchanged. |
+| B03 | A3: native persistence/recovery; 63-case disposition | CLOSED on patched graph — Q15–Q23/Q26 and exact retained/equivalent matrix | Current owned save/reopen, recovery, interrupted-save, malformed and denied/out-of-trust checks passed. The 63 original receipts retain their subject; current equivalence is explicit per case. |
+| B04 | A4: PNG, sprite-sheet image/JSON and Tiled | CLOSED on patched graph — Q15/Q22/Q26–Q29/Q32–Q33 | Actual dimensions, timing, references, isometric cells, decode/reimport, output authority and clear unsupported-option refusal passed. Inspect all members of a failed multi-file MCP export before game use. |
+| B05 | A5: collaboration and handoff protections | CLOSED on patched graph — Q01/Q10/Q12–Q14/Q22–Q25/Q30 | Human locks, actor history/privacy, safe concurrent busy/refusal/retry, approvals, durable cancellation and handoff checks passed. No native interaction claim. |
+| B06 | A6: exact local candidate/evidence/test brief | IN PROGRESS — dependency/security/source gates closed; package not built | [Remediation](INTERNAL_AGENT_RC_DEPENDENCIES.md): actual production/complete npm audits report zero vulnerabilities; signatures invalid/missing arrays are empty, licenses/typecheck/lint/61 focused cases passed. Commit clean source, then prepare/protect one exact package and final test/consumer handoff. |
 
 ## Evidence rules
 
@@ -34,17 +34,13 @@ An OPEN evidence review is a bounded preparation task, not a claim of a reproduc
 
 ## Current evidence
 
-The [maintainer evidence index](internal-agent-rc/maintainer-evidence.json) binds 29 additional focused checks to their actual Native completions and retained files. The 63-case matrix remains separately attributable. One initial workflow expectation and one zero-write controller admission were corrected after preservation; passing cases were retained without replay. No product runtime change was needed. These are source/service/filesystem preparation results, not formal RC acceptance.
-
-## Current preparation blocker
-
-The [source static/license record](internal-agent-rc/preparation-static.json) is retained. A fresh primary-registry advisory check matched 58 advisory/version rows, including 22 high-severity rows across 16 distinct advisories. This is a current version-range finding, not a reproduced exploit or npm CLI certificate. The locked runtime and tooling baseline needs an explicit manager disposition; no app has been built, launched, copied, promoted or submitted to formal testing.
+The [patched-graph evidence](internal-agent-rc/dependency-remediation.json) records 61 fresh focused cases and actual CLI audit/signature/license results. The [63 applicability rows](internal-agent-rc/candidate-case-equivalence.json) retain prior-subject receipts with explicit current source equivalence. See the [dependency closure](INTERNAL_AGENT_RC_DEPENDENCIES.md). Original failures and earlier evidence remain intact; no source result is formal RC acceptance.
 
 ## Candidate preparation and stop
 
 - [x] B01–B05 and all demonstrated frozen-flow blockers are closed with attributable evidence.
 - [ ] Source/prerelease metadata and known limitations are coherent; the package source-input boundary is explicit.
-- [ ] Source static/license evidence is recorded; the fresh dependency-advisory gate is unresolved, and static package evidence awaits a candidate.
+- [x] Source dependency, license and static evidence is recorded; static package verification remains part of the package step.
 - [ ] Exactly one maintained local Mac candidate is built in `out/`, with generation/source-input/launcher/ASAR/bundle identities, and protected against replacement.
 - [ ] The evidence index includes all 63 final dispositions, remaining limitations and a prepared independent test brief.
 - [ ] Stop immediately before independent/formal RC, CU/native/installed/vendor acceptance or full packaged regression.

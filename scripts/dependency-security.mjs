@@ -3,7 +3,7 @@ import { URL, fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import process from 'node:process';
 
-export const EXPECTED_ELECTRON_VERSION = '43.4.0';
+export const EXPECTED_ELECTRON_VERSION = '43.8.1';
 export const COMPLETE_AUDIT_COMMAND = 'npm audit --include=prod --include=dev --include=optional --include=peer --audit-level=high';
 export const EXPECTED_DIRECT_DEPENDENCY_COUNTS = Object.freeze({
   runtime: 24,
@@ -22,25 +22,44 @@ export const REPOSITORY_WORKSPACE_PATHS = Object.freeze([
 const REPOSITORY_WORKSPACE_PATTERNS = Object.freeze(['packages/*']);
 
 export const REQUIRED_SECURITY_OVERRIDES = Object.freeze({
-  '@electron/rebuild': '4.2.0',
-  'extract-zip': 'npm:@electron-internal/extract-zip@1.0.5',
-  tar: '7.5.22',
-  tmp: '0.2.7',
+  "@electron/rebuild": "4.2.0",
+  "extract-zip": "npm:@electron-internal/extract-zip@1.0.5",
+  "tar": "7.5.22",
+  "tmp": "0.2.7",
+  "brace-expansion@^1.0.0": "1.1.21",
+  "brace-expansion@^2.0.0": "2.1.7",
+  "brace-expansion@^5.0.0": "5.0.12",
+  "fast-uri": "3.1.9",
+  "http-cache-semantics": "4.3.0",
+  "source-map-js": "1.2.2",
+  "undici@^6.0.0": "6.29.1",
+  "undici@^7.0.0": "7.30.1",
 });
 
 const REQUIRED_LOCKED_PACKAGES = Object.freeze({
-  'node_modules/@electron/packager': '18.4.4',
-  'node_modules/@electron/rebuild': '4.2.0',
-  'node_modules/@xmldom/xmldom': '0.9.12',
-  'node_modules/electron': EXPECTED_ELECTRON_VERSION,
-  'node_modules/extract-zip': '1.0.5',
-  'node_modules/fast-uri': '3.1.7',
-  'node_modules/js-yaml': '4.3.2',
-  'node_modules/hono': '4.13.7',
-  'node_modules/vitest': '4.1.11',
-  'node_modules/vitest/node_modules/@vitest/mocker': '4.1.11',
-  'node_modules/tar': '7.5.22',
-  'node_modules/tmp': '0.2.7',
+  "node_modules/@electron/packager": "18.4.4",
+  "node_modules/@electron/rebuild": "4.2.0",
+  "node_modules/@xmldom/xmldom": "0.9.12",
+  "node_modules/electron": EXPECTED_ELECTRON_VERSION,
+  "node_modules/extract-zip": "1.0.5",
+  "node_modules/fast-uri": "3.1.9",
+  "node_modules/js-yaml": "4.3.2",
+  "node_modules/hono": "4.13.11",
+  "node_modules/vitest": "4.1.12",
+  "node_modules/vitest/node_modules/@vitest/mocker": "4.1.12",
+  "node_modules/tar": "7.5.22",
+  "node_modules/tmp": "0.2.7",
+  "node_modules/@modelcontextprotocol/core": "2.3.0",
+  "node_modules/@modelcontextprotocol/server": "2.3.0",
+  "node_modules/zod": "4.6.6",
+  "node_modules/vite": "7.3.7",
+  "node_modules/brace-expansion": "1.1.21",
+  "node_modules/@electron/universal/node_modules/brace-expansion": "2.1.7",
+  "node_modules/@typescript-eslint/typescript-estree/node_modules/brace-expansion": "5.0.12",
+  "node_modules/http-cache-semantics": "4.3.0",
+  "node_modules/source-map-js": "1.2.2",
+  "node_modules/undici": "7.30.1",
+  "node_modules/node-gyp/node_modules/undici": "6.29.1",
 });
 
 const FORBIDDEN_BUILD_PACKAGES = Object.freeze([
