@@ -30,6 +30,17 @@ const UNINITIALIZED_VALUE = Object.freeze({ kind: 'uninitialized' });
 // The fixture identity keeps source tests portable and is never selected by
 // scripts/verify-package.mjs.
 const EXACT_EMITTED_SUBJECTS = Object.freeze({
+  // Independent complete-pair review: docs/internal-agent-rc/emitted-pair-review.json.
+  'reviewed-main-worker-pair-20261026-internal-agent-rc2': Object.freeze({
+    main: Object.freeze({
+      bytes: 2_916_843,
+      sha256: '4f554bc30cafcdb49db7c31cc5d22b41f1008f7ece9c4b730f47ca7d6e553488',
+    }),
+    worker: Object.freeze({
+      bytes: 257_290,
+      sha256: '004486a88396b768cb43aa77d1a09d29427476304ac21cbb838ee4f891acd0ff',
+    }),
+  }),
   // Independent complete-pair review: docs/FINAL_FINDINGS_CORRECTION_2026-09-11.md.
   'reviewed-main-worker-pair-20260911-final-findings': Object.freeze({
     main: Object.freeze({

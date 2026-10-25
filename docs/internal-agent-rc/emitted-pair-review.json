@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "status": "ACCEPTED_FOR_EXACT_PRODUCTION_IDENTITY_REGISTRATION",
+  "reviewer": {
+    "role": "designated AIDraw manager, independent of the implementation/preparation owner",
+    "threadId": "01a07639-512e-7be2-9ee3-e4c5aaa149d1"
+  },
+  "subject": {
+    "candidateId": "aidraw-rc2-internal-agent-20261026-5212888-44256aab",
+    "builtSourceCommit": "5212888f19ec854995b4f4bda015b3e5d76a2577",
+    "productionIdentity": "reviewed-main-worker-pair-20261026-internal-agent-rc2",
+    "main": {
+      "bytes": 2916843,
+      "sha256": "4f554bc30cafcdb49db7c31cc5d22b41f1008f7ece9c4b730f47ca7d6e553488"
+    },
+    "worker": {
+      "bytes": 257290,
+      "sha256": "004486a88396b768cb43aa77d1a09d29427476304ac21cbb838ee4f891acd0ff"
+    },
+    "asarSha256": "6e11568309c4cf812e6e2efa090b847de163acf118635f09aa956e0b73974149"
+  },
+  "originalReport": {
+    "path": "/Users/hokomili/Secretary/shared/requests/2026-10-26-aidraw-independent-emitted-review.md",
+    "bytes": 12318,
+    "sha256": "27a9ad443d07629bbcbd61c45bc15b48f21905c5ee77c8753bbdf7c18563bf6d",
+    "retainedSnapshot": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/emitted-policy-registration-v1/independent-review-original.md"
+  },
+  "packet": {
+    "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/candidate-emitted-review-v2",
+    "manifestSha256": "a3b89431159d4bebcdb6df92e9a30d396a903eef813e498c753e3b87ffbeb4dd"
+  },
+  "disposition": "No blocking containment defect found in the statically reviewed paths; accept only this complete emitted main AND worker pair for a distinct production registration.",
+  "coverage": [
+    "All18 curated packet member lengths/hashes and actual held ASAR hash independently verified; direct ASAR equality checked for main, worker, importer and actual118-byte wrapper.",
+    "Both complete bundles parsed/inventoried, with full importer context. Manual review traced real supervisor owners/fork, queue/start/cancel/timeout/response/exit settlement and result validators.",
+    "Worker dispatch and QA-only profile/probe/startup paths reviewed; current full-source controls were not executed by the reviewer."
+  ],
+  "boundaries": [
+    "Static containment registration review only; no generated candidate code/app, worker or product test was executed.",
+    "Not blinded benchmark, runtime/native/installed/CU, whole-product, game-use, Windows or release acceptance.",
+    "Full bundle census remains developer-attributed; external libraries, other chunks, native decoders, filesystem races and broad renderer behavior are not fully certified."
+  ],
+  "requiredClosure": [
+    "Keep all earlier identities and fixture separation, conjunctive complete pair matching, unknown/mixed/drift refusal and all structural/adversarial/safe-drift controls.",
+    "Select this same production identity explicitly for both verifier admission and adversarial controls; complete every later maintained static package check.",
+    "Preserve app/generation/source-input bytes, record built-source and later verifier-policy commit separately, and obtain fresh disposition for any emitted-pair drift."
+  ],
+  "nonBlockingObservation": "Null/undefined raw parent-port payload may fail before the worker error envelope. The reviewed typed internal supervisor route exposes no demonstrated public raw-port forwarder. No adjacent hardening increment is assigned absent an exposed path.",
+  "launchAllowed": false
+}
