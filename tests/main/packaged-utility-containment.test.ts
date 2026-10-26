@@ -228,6 +228,14 @@ describe('packaged FND-09 utility containment exact emitted subject admission', 
     })).toThrow('exact emitted subject identity mismatch for reviewed-main-worker-pair-20261026-internal-agent-rc2');
   });
 
+  it('rejects the maintained fixture under the independently reviewed RC3 production identity', () => {
+    expect(() => assertPackagedUtilityContainmentSources({
+      mainSource,
+      workerSource,
+      expectedSubject: 'reviewed-main-worker-pair-20261026-internal-agent-rc3',
+    })).toThrow('exact emitted subject identity mismatch for reviewed-main-worker-pair-20261026-internal-agent-rc3');
+  });
+
   it('rejects inert sources even when every former marker remains', () => {
     const inertMain = `const markers = ${JSON.stringify(allMarkers)};`;
     const inertWorker = `const markers = ${JSON.stringify(allMarkers)};`;

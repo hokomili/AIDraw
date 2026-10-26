@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "status": "ACCEPTED_FOR_EXACT_PRODUCTION_REGISTRATION",
+  "reviewer": {
+    "role": "designated AIDraw manager, independent of the implementation/preparation owner",
+    "threadId": "01a07639-512e-7be2-9ee3-e4c5aaa149d1"
+  },
+  "subject": {
+    "candidateId": "aidraw-rc3-internal-agent-20261026-ce10ee24-b4222047",
+    "builtSourceCommit": "ce10ee24f228e82b38cd47b7150f0b003097b0a2",
+    "productionIdentity": "reviewed-main-worker-pair-20261026-internal-agent-rc3",
+    "main": {
+      "bytes": 2916903,
+      "sha256": "af08850a63e0578a6c5dc7878aee5f81501b7dd8304eb88bd6caffc8d27d16da"
+    },
+    "worker": {
+      "bytes": 257350,
+      "sha256": "f97688f17c6d37f3009c6331320feefa59ac98106cee89c217ced2609eee0dd8"
+    },
+    "asarSha256": "14f4d5fd8d5007b1c52186e8dc65e29952e9c8f49934e555affcbe66d469a35c"
+  },
+  "originalReport": {
+    "path": "/Users/hokomili/Secretary/shared/requests/2026-10-26-aidraw-rc3-independent-emitted-review.md",
+    "bytes": 9299,
+    "sha256": "eaf4c973e888d29c4b8c359c0883384310ce17dd6f9955b6a17a480c17ecfc3c",
+    "retainedSnapshot": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/rc3-emitted-policy-registration-v1/independent-review-original.md"
+  },
+  "packet": {
+    "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/rc3-emitted-review-v1",
+    "manifestSha256": "0f7a1a3ebbe041c6d993f33b1f6ce9d1c10df079d46c593def5e5f7a88f30251"
+  },
+  "disposition": "No blocking containment finding in the complete current pair. Accept only this exact main AND worker pair for distinct production registration; full maintained static verifier remains required.",
+  "coverage": [
+    "All21 curated member sizes/hashes and held-ASAR direct equality for complete main/worker/importer/wrapper independently verified.",
+    "Both entire bundles and importer parsed/inventoried. Complete main/worker comparisons account for the intended branch extension and fixed generated names/source-map comment.",
+    "Complete importer AST/declaration-binding comparison and manual warning-call inspection account for new constant and two deduplicated warning calls; no palette algorithm change.",
+    "Current containment supervisor and worker admission/dispatch traced against the retained reviewed RC2 paths."
+  ],
+  "boundaries": [
+    "Static source/containment review only; no candidate code, app, utility, product test or consumer executed.",
+    "Not native/CU/Windows/installed, whole-product or release acceptance; other chunks and third-party/native functions are not fully certified.",
+    "Full606-member bundle census and375-input current match remain developer-attributed; source18 checks and RC2 game results retain distinct subjects."
+  ],
+  "requiredClosure": [
+    "Preserve all old identities, separate fixture, conjunctive complete pair matching, unknown/mixed/drift refusal and every structural/lifecycle/validator/adversarial/safe-drift control.",
+    "Select this explicit RC3 production identity for verifier admission and adversarial controls, then complete all later maintained static package gates.",
+    "Keep original failed package completion and held app/receipts; record compiled-source, policy and dossier identities separately. Any emitted-pair change requires fresh disposition."
+  ],
+  "nonBlockingObservation": "Prior raw-null parent-port robustness observation remains unproven publicly reachable; adjacent hardening is not assigned.",
+  "launchAllowed": false
+}
