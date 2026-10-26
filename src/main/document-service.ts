@@ -53,6 +53,7 @@ import { checkpointMergeCandidates, checkpointMergeOperations } from '../common/
 import { MAX_TRANSACTION_SERIALIZED_BYTES } from '../common/transaction-limits';
 import { committedHistoryTargets, historyTargetsIntersect, mutationHistoryTargets } from './history-policy';
 import { MAX_NATIVE_BINARY_ENTRY_BYTES } from './native-container-limits';
+import { illustrationMutationTargets } from './illustration-mutation-locks';
 
 interface HistoryInvalidation {
   actorId: Id;
@@ -541,6 +542,10 @@ export class DocumentService extends EventEmitter {
     let result: ReturnType<typeof applyTransaction>;
     try {
       transaction = rebaseTransactionExpectedRevisions(current, { ...structuredClone(entry.transaction), actor: structuredClone(actor) }, { allowCompatibilityObjects: true });
+      if (actor.kind !== 'human') {
+        const collision = this.findLockCollision(transaction);
+        if (collision) return { status: 'locked', message: collision, conflict: { retryable: true } };
+      }
       result = applyTransaction(current, transaction, { allowCompatibilityObjects: true });
     } catch (error) {
       return { status: 'conflict', message: error instanceof Error ? error.message : 'Undo failed.' };
@@ -586,6 +591,10 @@ export class DocumentService extends EventEmitter {
     let result: ReturnType<typeof applyTransaction>;
     try {
       transaction = rebaseTransactionExpectedRevisions(current, { ...structuredClone(entry.transaction), actor: structuredClone(actor) }, { allowCompatibilityObjects: true });
+      if (actor.kind !== 'human') {
+        const collision = this.findLockCollision(transaction);
+        if (collision) return { status: 'locked', message: collision, conflict: { retryable: true } };
+      }
       result = applyTransaction(current, transaction, { allowCompatibilityObjects: true });
     } catch (error) {
       return { status: 'conflict', message: error instanceof Error ? error.message : 'Redo failed.' };
@@ -1132,6 +1141,22 @@ export class DocumentService extends EventEmitter {
 
   private findLockCollision(transaction: CanvasTransaction): string | undefined {
     const locks = [...this.locks.values()].filter((lock) => lock.documentId === transaction.documentId);
+    const document = this.documents.get(transaction.documentId);
+    if (document?.kind === 'illustration') {
+      const targets = illustrationMutationTargets(document, transaction.operations);
+      for (const id of targets.objectIds) {
+        if (Object.hasOwn(document.objects, id) && document.objects[id].locked) return 'An affected illustration object is locked.';
+      }
+      for (const id of targets.layerIds) {
+        if (Object.hasOwn(document.layers, id) && document.layers[id].locked) return 'An affected illustration layer is locked.';
+      }
+      for (const lock of locks) {
+        if (lock.objectIds?.some(id => targets.objectIds.has(id) || targets.layerIds.has(id))
+          || (lock.region && (targets.objectIds.has(lock.region.assetId) || targets.layerIds.has(lock.region.assetId)))) {
+          return 'A human is actively editing this object or region.';
+        }
+      }
+    }
     for (const operation of transaction.operations) {
       for (const lock of locks) {
         if (this.operationTouchesLock(operation, lock)) return 'A human is actively editing this object or region.';

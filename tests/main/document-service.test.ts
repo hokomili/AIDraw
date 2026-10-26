@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { HUMAN_ACTOR, IDENTITY_TRANSFORM, applyTransaction, createId, createIllustrationDocument, createPixelDocument, createPixelSprite, createPixelTilemap, createPixelTileset, encodeTiledGid, nowIso, readTileAt, writeTiles, type Actor, type CanvasTransaction, type PathObject, type ShapeObject } from '@aidraw/core';
 import type { TransactionTraceEntry } from '@common/contracts';
@@ -36,7 +36,10 @@ function pngAsset(id: string) {
 
 afterEach(async () => {
   const flushResults = await Promise.allSettled(services.splice(0).map((service) => service.flushRecovery()));
-  const cleanupResults = await Promise.allSettled(temporaryPaths.splice(0).map((path) => rm(path, { recursive: true, force: true })));
+  const cleanupResults = await Promise.allSettled(temporaryPaths.splice(0).map((path) =>
+    process.env.AIDRAW_RC_RETAIN_OUTPUTS === '1' && process.env.AIDRAW_FS_INTEGRATION_ROOT
+      && path.startsWith(resolve(process.env.AIDRAW_FS_INTEGRATION_ROOT) + sep)
+      ? undefined : rm(path, { recursive: true, force: true })));
   const failures = [...flushResults, ...cleanupResults].filter((result): result is PromiseRejectedResult => result.status === 'rejected').map((result) => result.reason);
   if (failures.length) throw new AggregateError(failures, 'Document-service fixture teardown failed.');
 });

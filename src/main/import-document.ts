@@ -59,6 +59,7 @@ import { MAX_IMPORT_UTILITY_DOCUMENTS, MAX_IMPORT_UTILITY_SERIALIZED_BYTES } fro
 import { jsonStringSerializedByteLength } from './utility-resource-policy';
 import { inspectSpriteSheetSource } from './sprite-sheet-preview';
 import { readBoundedRegularFile } from './bounded-file-read';
+import { TILED_PALETTE_CONVERSION_WARNING } from '../common/import-warnings';
 import { loadPdfDocument } from './pdf-runtime';
 import { resolveTilesetTileSource } from '../common/tile-animation';
 import {
@@ -71,7 +72,6 @@ initializePsdCanvas(createCanvas as unknown as (width: number, height: number) =
 
 export interface ImportResult { documents: AIDrawDocument[]; warnings: string[]; fidelity?: InterchangeFidelityEntry[] }
 
-const TILED_PALETTE_CONVERSION_WARNING = 'Tiled tileset artwork was mapped to the imported indexed palette; colors may change. Original source images remain embedded for reproducibility.';
 const ANIMATION_PALETTE_FALLBACK_WARNING = 'One or more animation frames contain more than 255 visible RGBA colors after the alpha threshold; frames were quantized to the document palette and the original source remains embedded.';
 
 export const MAX_STRUCTURED_IMPORT_BYTES = 16 * 1024 * 1024;

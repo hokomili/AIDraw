@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import {
   HUMAN_ACTOR,
   IDENTITY_TRANSFORM,
@@ -29,7 +29,10 @@ const services: DocumentService[] = [];
 
 afterEach(async () => {
   const flushResults = await Promise.allSettled(services.splice(0).map((service) => service.flushRecovery()));
-  const cleanupResults = await Promise.allSettled(temporaryPaths.splice(0).map((path) => rm(path, { recursive: true, force: true })));
+  const cleanupResults = await Promise.allSettled(temporaryPaths.splice(0).map((path) =>
+    process.env.AIDRAW_RC_RETAIN_OUTPUTS === '1' && process.env.AIDRAW_FS_INTEGRATION_ROOT
+      && path.startsWith(resolve(process.env.AIDRAW_FS_INTEGRATION_ROOT) + sep)
+      ? undefined : rm(path, { recursive: true, force: true })));
   const failures = [...flushResults, ...cleanupResults].filter((result): result is PromiseRejectedResult => result.status === 'rejected').map((result) => result.reason);
   if (failures.length) throw new AggregateError(failures, 'Document-history fixture teardown failed.');
 });

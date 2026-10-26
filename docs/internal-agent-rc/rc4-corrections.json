@@ -1,0 +1,323 @@
+{
+  "schemaVersion": 1,
+  "status": "SOURCE_FIXED_FOCUSED_VERIFIED_CANDIDATE_PENDING",
+  "version": "0.1.0-rc.4",
+  "authority": "/Users/hokomili/Secretary/shared/requests/2026-10-26-aidraw-rc3-findings-repair.md",
+  "originalReport": {
+    "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/test-results/sol/20261026-rc3-formal-mac-01/report.md",
+    "sha256": "1f1a456aa16610a285131bd02155d14ceb0e7e5071f80b84f2e13ae318faf24d",
+    "status": "FINAL_FAIL_UNCHANGED"
+  },
+  "findings": [
+    {
+      "id": "RC3-HUMAN-LOCK-001",
+      "priority": "P1",
+      "sourceDisposition": "CORRECTED",
+      "cases": [
+        "R401",
+        "R402",
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "A05"
+      ],
+      "nativePointerRetest": "NOT_RUN"
+    },
+    {
+      "id": "RC3-STDIO-VERSION-002",
+      "priority": "P2",
+      "sourceDisposition": "CORRECTED",
+      "cases": [
+        "R403",
+        "R404",
+        "A06",
+        "A07",
+        "A08"
+      ],
+      "actualProtocolFlow": "Node production engine/stdio/HTTP and actual installed SDK, not a fake host"
+    },
+    {
+      "id": "RC3-WARNING-SUMMARY-003",
+      "priority": "P2",
+      "sourceDisposition": "CORRECTED",
+      "cases": [
+        "R405",
+        "R406"
+      ],
+      "boundary": "Real Node importer/report and main-shaped approval adapter; real owner terminal requests. Packaged execution remains separate."
+    }
+  ],
+  "qualification": {
+    "qualifiedSets": [
+      {
+        "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc4-findings-repair-20261026-e147a917-35fc-43f2-b6a0-ffb7375985d8/maintenance-rc4-focused-v1/outcome.json",
+        "bytes": 131322,
+        "sha256": "748878b5abe8c62c1d577155f865aab580490165bb78da7426ca0fee46dfa971",
+        "sourceInputs": 390,
+        "cases": [
+          {
+            "id": "R401",
+            "file": "tests/main/rc4-findings-repair.test.ts",
+            "name": "RC4 formal findings repairs R401 refuses occupied MCP reorder atomically and preserves retry, duplicate and actor history semantics",
+            "pid": 41652,
+            "exitCode": 0,
+            "truncated": false,
+            "cacheContexts": 2,
+            "allObservedCompileCacheDisabled": true,
+            "sideWrittenBytes": 20373,
+            "sideEntries": 33,
+            "retainedEntries": 11
+          },
+          {
+            "id": "R402",
+            "file": "tests/main/rc4-findings-repair.test.ts",
+            "name": "RC4 formal findings repairs R402 protects persistent and occupied structural owners and subtrees without blocking unrelated objects",
+            "pid": 41654,
+            "exitCode": 0,
+            "truncated": false,
+            "cacheContexts": 2,
+            "allObservedCompileCacheDisabled": true,
+            "sideWrittenBytes": 98168,
+            "sideEntries": 91,
+            "retainedEntries": 21
+          },
+          {
+            "id": "R403",
+            "file": "tests/main/rc4-findings-repair.test.ts",
+            "name": "RC4 formal findings repairs R403 binds older and current stdio lifetime, HTTP requests and cleanup to actual SDK negotiation",
+            "pid": 41655,
+            "exitCode": 0,
+            "truncated": false,
+            "cacheContexts": 2,
+            "allObservedCompileCacheDisabled": true,
+            "sideWrittenBytes": 3720,
+            "sideEntries": 20,
+            "retainedEntries": 8
+          },
+          {
+            "id": "R404",
+            "file": "tests/main/rc4-findings-repair.test.ts",
+            "name": "RC4 formal findings repairs R404 reconnects the older negotiated stdio client after engine restart without replaying mutations",
+            "pid": 41660,
+            "exitCode": 0,
+            "truncated": false,
+            "cacheContexts": 2,
+            "allObservedCompileCacheDisabled": true,
+            "sideWrittenBytes": 5796,
+            "sideEntries": 33,
+            "retainedEntries": 8
+          },
+          {
+            "id": "R405",
+            "file": "tests/main/rc4-findings-repair.test.ts",
+            "name": "RC4 formal findings repairs R405 exposes one real atlas and collection conversion warning only to the owning terminal client",
+            "pid": 41662,
+            "exitCode": 0,
+            "truncated": false,
+            "cacheContexts": 2,
+            "allObservedCompileCacheDisabled": true,
+            "sideWrittenBytes": 98214,
+            "sideEntries": 40,
+            "retainedEntries": 15
+          },
+          {
+            "id": "R406",
+            "file": "tests/main/rc4-findings-repair.test.ts",
+            "name": "RC4 formal findings repairs R406 retains metadata-only absence and filters arbitrary private import warnings",
+            "pid": 41665,
+            "exitCode": 0,
+            "truncated": false,
+            "cacheContexts": 2,
+            "allObservedCompileCacheDisabled": true,
+            "sideWrittenBytes": 42377,
+            "sideEntries": 32,
+            "retainedEntries": 13
+          }
+        ],
+        "sideWrittenBytes": 268648,
+        "sideEntries": 249
+      },
+      {
+        "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc4-findings-repair-20261026-e147a917-35fc-43f2-b6a0-ffb7375985d8/maintenance-rc4-affected-v1/outcome.json",
+        "bytes": 128729,
+        "sha256": "8fefd1edef954f8aa19045756f20a16979f155d28582ddc2d104d37e6e1bc4b7",
+        "sourceInputs": 392,
+        "cases": [
+          {
+            "id": "A01",
+            "file": "tests/main/document-service.test.ts",
+            "name": "document service collaboration semantics gives a human-held object lock priority while allowing unrelated agent work",
+            "pid": 42581,
+            "exitCode": 0,
+            "truncated": false,
+            "cacheContexts": 2,
+            "allObservedCompileCacheDisabled": true,
+            "sideWrittenBytes": 12239,
+            "sideEntries": 18,
+            "retainedEntries": 3
+          },
+          {
+            "id": "A02",
+            "file": "tests/main/document-service.test.ts",
+            "name": "document service collaboration semantics blocks only overlapping agent pixels inside a human-held region",
+            "pid": 42587,
+            "exitCode": 0,
+            "truncated": false,
+            "cacheContexts": 2,
+            "allObservedCompileCacheDisabled": true,
+            "sideWrittenBytes": 42892,
+            "sideEntries": 23,
+            "retainedEntries": 4
+          },
+          {
+            "id": "A03",
+            "file": "tests/main/document-service.test.ts",
+            "name": "document service collaboration semantics releases transient human locks when the sole editor detaches",
+            "pid": 42590,
+            "exitCode": 0,
+            "truncated": false,
+            "cacheContexts": 2,
+            "allObservedCompileCacheDisabled": true,
+            "sideWrittenBytes": 13949,
+            "sideEntries": 10,
+            "retainedEntries": 4
+          },
+          {
+            "id": "A04",
+            "file": "tests/main/document-history.test.ts",
+            "name": "per-actor document history lineage allows a newer own edit to undo to foreign state but blocks crossing the foreign overlap",
+            "pid": 42591,
+            "exitCode": 0,
+            "truncated": false,
+            "cacheContexts": 2,
+            "allObservedCompileCacheDisabled": true,
+            "sideWrittenBytes": 7349,
+            "sideEntries": 10,
+            "retainedEntries": 3
+          },
+          {
+            "id": "A05",
+            "file": "tests/main/document-history.test.ts",
+            "name": "per-actor document history lineage blocks regrouping over a foreign child move after a group deletion",
+            "pid": 42593,
+            "exitCode": 0,
+            "truncated": false,
+            "cacheContexts": 2,
+            "allObservedCompileCacheDisabled": true,
+            "sideWrittenBytes": 5017,
+            "sideEntries": 9,
+            "retainedEntries": 3
+          },
+          {
+            "id": "A06",
+            "file": "tests/main/mcp-stdio-bridge.test.ts",
+            "name": "stable MCP stdio bridge lifecycle blocks ordinary traffic after a failed external initialize handshake",
+            "pid": 42594,
+            "exitCode": 0,
+            "truncated": false,
+            "cacheContexts": 2,
+            "allObservedCompileCacheDisabled": true,
+            "sideWrittenBytes": 3720,
+            "sideEntries": 20,
+            "retainedEntries": 8
+          },
+          {
+            "id": "A07",
+            "file": "tests/main/mcp-stdio-bridge.test.ts",
+            "name": "stable MCP stdio bridge lifecycle bounds a real provisional host session when the whole initialize response is lost and cleanup cannot arrive",
+            "pid": 42597,
+            "exitCode": 0,
+            "truncated": false,
+            "cacheContexts": 2,
+            "allObservedCompileCacheDisabled": true,
+            "sideWrittenBytes": 3720,
+            "sideEntries": 20,
+            "retainedEntries": 8
+          },
+          {
+            "id": "A08",
+            "file": "tests/main/mcp-stdio-bridge.test.ts",
+            "name": "stable MCP stdio bridge lifecycle preserves initialized intent after ambiguous first delivery and re-establishes it before replacement traffic",
+            "pid": 42599,
+            "exitCode": 0,
+            "truncated": false,
+            "cacheContexts": 2,
+            "allObservedCompileCacheDisabled": true,
+            "sideWrittenBytes": 3720,
+            "sideEntries": 20,
+            "retainedEntries": 8
+          }
+        ],
+        "sideWrittenBytes": 92606,
+        "sideEntries": 130
+      }
+    ],
+    "originalReportFrozen": true,
+    "caseCount": 14,
+    "allCurrentSourceInputsExact": true,
+    "cacheContexts": 28,
+    "sideWrittenBytes": 361254,
+    "sideEntries": 379
+  },
+  "finalSourceStatic": {
+    "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc4-findings-repair-20261026-e147a917-35fc-43f2-b6a0-ffb7375985d8/source-static-final-v1/outcome.json",
+    "sha256": "3234a71c9b31de6ba1dd6c0fb8ea1959f20675b8a7204bf08f486d36919e4a9a",
+    "bytes": 357590,
+    "signature": "16777240:12756450:357590:1793009696209503356:1793009696209503356",
+    "jobs": [
+      {
+        "name": "typecheck",
+        "pid": 43193,
+        "exitCode": 0,
+        "passed": true
+      },
+      {
+        "name": "lint",
+        "pid": 43205,
+        "exitCode": 0,
+        "passed": true
+      }
+    ]
+  },
+  "dependencyPolicy": {
+    "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc4-findings-repair-20261026-e147a917-35fc-43f2-b6a0-ffb7375985d8/source-static2-v1/outcome.json",
+    "sha256": "edb825b83356009d3966e5e0c3672dbeec09098f6385731cdc26d812af134753",
+    "bytes": 357470,
+    "signature": "16777240:12756144:357470:1793009101249578808:1793009101249578808"
+  },
+  "externalRegistryRecords": 699,
+  "externalRegistryRecordObjectsUnchanged": true,
+  "licenses": {
+    "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc4-findings-repair-20261026-e147a917-35fc-43f2-b6a0-ffb7375985d8/licenses-v1/outcome.json",
+    "sha256": "5f7452d1c080c7d4df3b3eb9154d78260aae0ecfbca8df797b4af8803454d399",
+    "bytes": 178153,
+    "signature": "16777240:12756465:178153:1793009740373166790:1793009740373166790",
+    "entries": 662,
+    "unknown": [],
+    "actualChildWrittenBytes": 148375
+  },
+  "preservedStaticFailure": {
+    "catalogue": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc4-findings-repair-20261026-e147a917-35fc-43f2-b6a0-ffb7375985d8/source-static-first-preserved-v1/catalogue.json",
+      "sha256": "9ba17054fab8c889a0e307af8910e672ce0821b1af35745f7022aaebb5019a6f",
+      "bytes": 723757,
+      "signature": "16777240:12756120:723757:1793009022398368218:1793009022398368218"
+    },
+    "gate": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc4-findings-repair-20261026-e147a917-35fc-43f2-b6a0-ffb7375985d8/source-static-first-separate-gate.json",
+      "sha256": "7f494753ed4d05a7f7bbc9ad073e7198806d4f4a38ca1ae33938995357b255dd",
+      "bytes": 105,
+      "signature": "16777240:12756122:105:1793009059976686447:1793009059976686447"
+    },
+    "reason": "Test fixture prefer-const only. Typecheck success retained; later final typecheck/lint cover current fixtures."
+  },
+  "runtimeAcceptance": {
+    "candidateAppLaunched": false,
+    "nativePointer": false,
+    "formalRc": false,
+    "windows": false,
+    "release": false
+  },
+  "next": "Preserve and retire only released RC3 through maintained one-slot workflow, prepare RC4 and independent review/full static gate, freeze dossier and stop."
+}

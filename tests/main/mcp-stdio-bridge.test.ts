@@ -1,7 +1,7 @@
 import { chmod, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import type { ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { PassThrough, Writable } from 'node:stream';
 import { HUMAN_ACTOR, createId, nowIso } from '@aidraw/core';
 import { LATEST_PROTOCOL_VERSION, parseJSONRPCMessage, type JSONRPCMessage } from '@modelcontextprotocol/server';
@@ -24,7 +24,10 @@ const observationTimeoutMs = (posix: number) => process.platform === 'win32' ? 1
 afterEach(async () => {
   await Promise.all(bridges.splice(0).map((bridge) => bridge.close()));
   await Promise.all(runtimes.splice(0).map((runtime) => runtime.stop()));
-  await Promise.all(temporaryPaths.splice(0).map((path) => rm(path, { recursive: true, force: true })));
+  await Promise.all(temporaryPaths.splice(0).map((path) =>
+    process.env.AIDRAW_RC_RETAIN_OUTPUTS === '1' && process.env.AIDRAW_FS_INTEGRATION_ROOT
+      && path.startsWith(resolve(process.env.AIDRAW_FS_INTEGRATION_ROOT) + sep)
+      ? undefined : rm(path, { recursive: true, force: true })));
 });
 
 function rpc(value: unknown): JSONRPCMessage {

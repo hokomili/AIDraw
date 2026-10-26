@@ -93,6 +93,7 @@ import { captureObservation, MAX_OBSERVATION_PIXELS, type CaptureObservation } f
 import { projectLinkFileExtension, verifiedPixelLinkCache } from './pixel-link-files';
 import { AIDRAW_GUIDE_URI, AIDRAW_HELP_TOPICS, AIDRAW_MCP_GUIDE, AIDRAW_SERVER_INSTRUCTIONS, aidrawHelp } from './mcp-guide';
 import { MCP_BRIDGE_PROVISIONAL_HEADER, MCP_BRIDGE_PROVISIONAL_ID_PATTERN } from './mcp-authority';
+import { TILED_PALETTE_CONVERSION_WARNING } from '../common/import-warnings';
 
 const PORT_START = 48200;
 const PORT_END = 48231;
@@ -110,6 +111,8 @@ interface McpSession {
   actor: Actor;
   subscriptions: Set<string>;
   closed: boolean;
+  /** Captured from the SDK's successful initialize response, never a client header. */
+  protocolVersion?: string;
   provisionalId?: string;
   provisionalRetirement?: ReturnType<typeof setTimeout>;
   bridgeCorrelationId?: string;
@@ -132,11 +135,11 @@ const MCP_TRANSPORT_DIAGNOSTICS: Record<McpTransportDiagnosticCode, { message: s
   },
   initialization_required: {
     message: 'This stateful legacy endpoint requires initialization before other requests.',
-    next: `Initialize without Mcp-Session-Id, retain the returned session ID and negotiated ${LATEST_PROTOCOL_VERSION} protocol version, then call session_manage with action=join.`,
+    next: 'Initialize without Mcp-Session-Id, retain the returned session ID and negotiated protocolVersion, then call session_manage with action=join.',
   },
   unsupported_protocol_version: {
     message: 'MCP-Protocol-Version is missing or unsupported for this initialized stateful legacy session.',
-    next: `Send the exact negotiated ${LATEST_PROTOCOL_VERSION} value. If it was not retained, discard Mcp-Session-Id and initialize a fresh transport.`,
+    next: 'Send the exact protocolVersion returned by initialize for this session. If it was not retained, discard Mcp-Session-Id and initialize a fresh transport.',
   },
   unknown_session: {
     message: 'The supplied process-lifetime MCP session is unknown or stale.',
@@ -149,12 +152,13 @@ function writeMcpTransportDiagnostic(
   status: 400 | 401 | 404,
   error: McpTransportDiagnosticCode,
   headers: Record<string, string> = {},
+  protocolVersion = LATEST_PROTOCOL_VERSION,
 ): void {
   response.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers });
   response.end(JSON.stringify({
     error,
     profile: 'stateful-legacy',
-    protocolVersion: LATEST_PROTOCOL_VERSION,
+    protocolVersion,
     ...MCP_TRANSPORT_DIAGNOSTICS[error],
   }));
 }
@@ -779,6 +783,8 @@ const JobManageOutputSchema = z.object({
   id: z.string().optional().describe('Owner-scoped job ID for a direct summary.'),
   kind: z.string().optional().describe('Sanitized lifecycle kind; raw request details remain private.'),
   status: z.string().optional().describe('Current lifecycle status.'),
+  warnings: z.array(z.literal(TILED_PALETTE_CONVERSION_WARNING)).max(1).optional()
+    .describe('Completed import only: bounded path-free Tiled indexed-palette conversion disclosure. Raw reports, source paths and other actors’ jobs remain private.'),
   jobs: z.array(z.record(z.string(), z.unknown())).optional().describe('Privacy-redacted jobs owned by this authenticated actor.'),
   job: z.record(z.string(), z.unknown()).optional().describe('Privacy-redacted batch job summary returned by start/resume.'),
   resumeToken: z.string().optional().describe('Private batch capability returned only to the owning start call; retain it privately.'),
@@ -824,6 +830,13 @@ function canvasRetryNextStep(status: string, documentId: string, conflict?: { re
 }
 
 function agentJobSummary(job: AsyncJob): Record<string, unknown> {
+  // Forward only the fixed path-free disclosure, never arbitrary report strings.
+  const rawWarnings = job.result && typeof job.result === 'object' && 'warnings' in job.result
+    ? job.result.warnings : undefined;
+  const warnings = job.kind === 'import' && job.status === 'completed'
+    ? Array.isArray(rawWarnings) && rawWarnings.includes(TILED_PALETTE_CONVERSION_WARNING)
+      ? [TILED_PALETTE_CONVERSION_WARNING] : []
+    : undefined;
   const dependency = job.status === 'waiting-for-user' && job.approval
     ? {
         kind: 'user-approval',
@@ -842,6 +855,7 @@ function agentJobSummary(job: AsyncJob): Record<string, unknown> {
     progress: job.progress,
     message: job.message,
     error: job.error ? structuredClone(job.error) : undefined,
+    warnings,
     batch: job.kind === 'batch' && job.result && typeof job.result === 'object'
       ? structuredClone(job.result as Record<string, unknown>)
       : undefined,
@@ -1674,8 +1688,8 @@ export class McpHost {
     }
     const protocolHeader = request.headers['mcp-protocol-version'];
     const protocolVersion = Array.isArray(protocolHeader) && protocolHeader.length === 1 ? protocolHeader[0] : protocolHeader;
-    if (session && protocolVersion !== LATEST_PROTOCOL_VERSION) {
-      writeMcpTransportDiagnostic(response, 400, 'unsupported_protocol_version');
+    if (session && protocolVersion !== session.protocolVersion) {
+      writeMcpTransportDiagnostic(response, 400, 'unsupported_protocol_version', {}, session.protocolVersion);
       return;
     }
     let body: unknown;
@@ -1717,11 +1731,11 @@ export class McpHost {
       this.initializingSessions += 1;
       let retained = false;
       try {
-        session = await this.createSession();
+        session = await this.createSession(body && typeof body === 'object' && 'id' in body ? body.id : undefined);
         await session.transport.handleRequest(request, response, body);
         const assignedId = session.transport.sessionId;
         const cancelled = provisionalId ? this.consumeProvisionalCancellation(provisionalId) : false;
-        if (assignedId && !session.closed && !this.stopping && !cancelled) {
+        if (assignedId && session.protocolVersion && !session.closed && !this.stopping && !cancelled) {
           this.sessions.set(assignedId, session);
           if (provisionalId) this.registerProvisionalSession(provisionalId, session);
           retained = true;
@@ -1845,7 +1859,7 @@ export class McpHost {
     this.cancelledProvisionalSessions.clear();
   }
 
-  private async createSession(): Promise<McpSession> {
+  private async createSession(initializationRequestId: unknown): Promise<McpSession> {
     const sessionNumber = ++this.sessionSequence;
     const actorIndex = (sessionNumber - 1) % AGENT_COLORS.length;
     const state: McpSession = {
@@ -1854,6 +1868,17 @@ export class McpHost {
       transport: new NodeStreamableHTTPServerTransport({ sessionIdGenerator: () => randomUUID() }),
       subscriptions: new Set(),
       closed: false,
+    };
+    // The SDK filters legacy versions and selects its fallback. Bind HTTP to its
+    // actual response rather than reproducing that negotiation or forcing latest.
+    const send = state.transport.send.bind(state.transport);
+    state.transport.send = async (message, options) => {
+      if (state.protocolVersion === undefined && 'id' in message && message.id === initializationRequestId
+        && 'result' in message && message.result && typeof message.result === 'object'
+        && 'protocolVersion' in message.result && typeof message.result.protocolVersion === 'string') {
+        state.protocolVersion = message.result.protocolVersion;
+      }
+      return send(message, options);
     };
     state.mcp = this.buildServer(state);
     await state.mcp.connect(state.transport);

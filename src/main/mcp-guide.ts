@@ -94,6 +94,7 @@ const helpTopics: Record<AIDrawHelpTopic, AIDrawHelpResult> = {
       'list requires only action. inspect, approve-dependent, and cancel require jobId. wait requires jobId and optionally timeoutMs up to 30000.',
       'waiting-for-user means a human must choose in AIDraw. approve-dependent reports that dependency; it does not approve.',
       'Queued/running work can be polled with wait. Terminal summaries remain privacy-redacted; inspect canonical document state afterward.',
+      'Completed import inspect/wait/list summaries include warnings with at most one fixed path-free Tiled indexed-palette conversion disclosure. Metadata-only imports return an empty warnings array. Raw reports, arbitrary warnings and paths remain private; another actor cannot inspect or list the job.',
       'start-batch requires documentId and totalTransactions. Save the returned resumeToken privately; resume-batch requires both jobId and resumeToken.',
       'Each batch canvas_apply supplies jobId, resumeToken, and the exact next zero-based sequence. Existing committed steps remain after cancellation.',
       'A batch is bound to the exact open document incarnation. Recovery preserves that binding across an engine restart, while closing and reopening or replacing the same document ID retires the old batch without dispatching or reconciling against the replacement.',
@@ -238,7 +239,7 @@ AIDraw retains at most 32 authenticated transport sessions, counting initializat
 
 Each session may retain at most 128 distinct resource subscriptions. A duplicate subscribe is idempotent; resources/unsubscribe frees one slot.
 
-This endpoint uses the SDK's stateful legacy initialize/session profile and negotiates protocol version 2025-11-25. A legacy initialize carrying an unsupported or modern-only version receives the supported 2025-11-25 value in its initialize result; after initialization, requests must send that negotiated version and a mismatched MCP-Protocol-Version header is rejected with HTTP 400. Transport session IDs exist only for the lifetime of the owning AIDraw process. After HTTP 404 unknown_session, discard the ID, initialize a fresh transport without it, and join again. This is a configuration profile, not a claim that AIDraw exposes the separate modern server/discover profile or that any named installed client has passed runtime acceptance.
+This endpoint uses the installed SDK's stateful legacy initialize/session profile. It retains a requested supported legacy version, including 2025-03-26 and 2025-11-25; unsupported or modern-only versions receive the SDK's legacy fallback 2025-11-25. Every later request, bridge lifetime stream and session cleanup must use the exact protocolVersion returned by initialize. Missing, invalid or mismatched MCP-Protocol-Version headers receive HTTP 400. Transport session IDs live only for the owning AIDraw process. After HTTP 404 unknown_session, discard the stale ID, initialize a fresh transport and join again. This profile does not advertise the distinct modern server/discover contract or certify a named installed client.
 
 ## Transport and tool failures
 
