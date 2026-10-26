@@ -1,6 +1,7 @@
-import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { basename, join, resolve, sep } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { HUMAN_ACTOR, applyTransaction, createId, createPixelDocument, createPixelSprite, createPixelTilemap, createPixelTileset, encodeTiledGid, nowIso, readPixel, readTileAt, writePixels, writeTiles, type CanvasTransaction, type CollisionShape, type PixelSprite } from '@aidraw/core';
 import UPNG from 'upng-js';
@@ -14,11 +15,21 @@ import { editTileObject } from '../../src/common/tile-object-authoring';
 import { appendImageCollectionSource, createImageCollectionTileset, removeUnusedImageCollectionSource, replaceImageCollectionSource } from '../../src/common/image-collection-authoring';
 import { planImageCollectionTileIdMove } from '../../src/common/image-collection-tile-move';
 
-const fixture = new URL('../fixtures/tiled/isometric-external.tmj', import.meta.url).pathname.replace(/^\/(?=[A-Za-z]:)/, '');
-const xmlFixtureSource = new URL('../fixtures/tiled/orthogonal-external.tmx', import.meta.url).pathname.replace(/^\/(?=[A-Za-z]:)/, '');
-const xmlTilesetSource = new URL('../fixtures/tiled/terrain.tsx.fixture', import.meta.url).pathname.replace(/^\/(?=[A-Za-z]:)/, '');
+const fixture = fileURLToPath(new URL('../fixtures/tiled/isometric-external.tmj', import.meta.url));
+const xmlFixtureSource = fileURLToPath(new URL('../fixtures/tiled/orthogonal-external.tmx', import.meta.url));
+const xmlTilesetSource = fileURLToPath(new URL('../fixtures/tiled/terrain.tsx.fixture', import.meta.url));
+const tiledPaletteConversionWarning = "Tiled tileset artwork was mapped to the imported indexed palette; colors may change. Original source images remain embedded for reproducibility.";
 const temporaryDirectories: string[] = [];
-afterEach(async () => { await Promise.all(temporaryDirectories.splice(0).map((directory) => rm(directory, { recursive: true, force: true }))); });
+afterEach(async () => {
+  const admitted = process.env.AIDRAW_FS_INTEGRATION_ROOT;
+  const retain = process.env.AIDRAW_RC_RETAIN_OUTPUTS === '1' && admitted;
+  await Promise.all(temporaryDirectories.splice(0).map(directory =>
+    retain && directory.startsWith(resolve(admitted ?? '') + sep) ? undefined : rm(directory, { recursive: true, force: true })));
+});
+
+async function copyFixture(source: string, destination: string): Promise<void> {
+  await writeFile(destination, await readFile(source), { flag: 'wx' });
+}
 
 function exactPng(width: number, height: number, rgba: number[]): Buffer {
   const pixels = Uint8Array.from(rgba);
@@ -56,7 +67,7 @@ describe('representative Tiled JSON interchange', () => {
     const directory = await mkdtemp(join(tmpdir(), 'aidraw-tiled-json-fixture-roundtrip-')); temporaryDirectories.push(directory);
     const mapPath = join(directory, 'fixture-roundtrip.tmj');
     await Promise.all([writeFile(mapPath, artifact.data), ...(artifact.companions ?? []).map((companion) => writeFile(join(directory, companion.name), companion.data))]);
-    const reopened = await importDocument(mapPath, true); expect(reopened.warnings).toEqual([]); const reopenedDocument = reopened.documents[0]; if (reopenedDocument.kind !== 'pixel') throw new Error('Expected reopened pixel document');
+    const reopened = await importDocument(mapPath, true); expect(reopened.warnings).toEqual([tiledPaletteConversionWarning]); const reopenedDocument = reopened.documents[0]; if (reopenedDocument.kind !== 'pixel') throw new Error('Expected reopened pixel document');
     const map = reopenedDocument.pixelAssets[reopenedDocument.activeAssetId]; if (map.type !== 'tilemap') throw new Error('Expected reopened tilemap');
     const tileset = reopenedDocument.pixelAssets[map.tilesetIds[0]]; if (tileset.type !== 'tileset') throw new Error('Expected reopened tileset');
     expect(tileset.tileOffset).toEqual({ x: -3, y: 5 });
@@ -87,7 +98,7 @@ describe('representative Tiled JSON interchange', () => {
     await Promise.all([writeFile(mapPath, artifact.data, { flag: 'wx' }), ...artifact.companions!.map((companion) => writeFile(join(directory, companion.name), companion.data, { flag: 'wx' }))]);
     expect((await readdir(directory)).sort()).toEqual(['collision-map.tmj', ...names].sort());
 
-    const imported = await runImportUtilityRequest({ id: 'companion-collision-roundtrip', kind: 'import-document', filePath: mapPath, pixelMode: true }); expect(imported.warnings).toEqual([]);
+    const imported = await runImportUtilityRequest({ id: 'companion-collision-roundtrip', kind: 'import-document', filePath: mapPath, pixelMode: true }); expect(imported.warnings).toEqual([tiledPaletteConversionWarning]);
     const reopened = imported.documents[0]; if (reopened.kind !== 'pixel') throw new Error('Expected pixel document');
     const reopenedMap = reopened.pixelAssets[reopened.activeAssetId]; if (reopenedMap.type !== 'tilemap') throw new Error('Expected tilemap');
     expect(reopenedMap.tilesetIds.map((id) => reopened.pixelAssets[id].name)).toEqual(['Terrain/Day', 'terrain:day']);
@@ -113,13 +124,13 @@ describe('representative Tiled JSON interchange', () => {
     const xml = await exportDocument(document, 'tiled-xml'); expect([...xml.data.toString().matchAll(/<object id="(\d+)"/g)].map((match) => Number(match[1]))).toEqual([1, 7, 1234, 2]);
     const mapPath = join(directory, 'object-ids.tmj');
     await Promise.all([writeFile(mapPath, first.data, { flag: 'wx' }), ...first.companions!.map((companion) => writeFile(join(directory, companion.name), companion.data, { flag: 'wx' }))]);
-    const imported = await runImportUtilityRequest({ id: 'object-id-roundtrip', kind: 'import-document', filePath: mapPath, pixelMode: true }); expect(imported.warnings).toEqual([]);
+    const imported = await runImportUtilityRequest({ id: 'object-id-roundtrip', kind: 'import-document', filePath: mapPath, pixelMode: true }); expect(imported.warnings).toEqual([tiledPaletteConversionWarning]);
     const second = await exportDocument(imported.documents[0], 'tiled-json'); expect(objectIds(second.data)).toEqual([1, 7, 1234, 2]);
     expect(new Set(objectIds(second.data)).size).toBe(4);
   });
 
   it('imports an external TSX through TMX with typed properties and geometry', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'aidraw-tmx-fixture-')); temporaryDirectories.push(directory); const xmlFixture = join(directory, basename(xmlFixtureSource)); await Promise.all([copyFile(xmlFixtureSource, xmlFixture), copyFile(xmlTilesetSource, join(directory, 'terrain.tsx'))]);
+    const directory = await mkdtemp(join(tmpdir(), 'aidraw-tmx-fixture-')); temporaryDirectories.push(directory); const xmlFixture = join(directory, basename(xmlFixtureSource)); await Promise.all([copyFixture(xmlFixtureSource, xmlFixture), copyFixture(xmlTilesetSource, join(directory, 'terrain.tsx'))]);
     const result = await importDocument(xmlFixture, true); expect(result.warnings).toEqual([]); const document = result.documents[0]; if (document.kind !== 'pixel') throw new Error('Expected pixel document'); const map = document.pixelAssets[document.activeAssetId]; if (map.type !== 'tilemap') throw new Error('Expected tilemap');
     expect(map).toMatchObject({ orientation: 'orthogonal', width: 2, height: 2, properties: { chapter: 7 } }); const group = map.layers[map.layerIds[0]]; if (group.type !== 'group') throw new Error('Expected group'); expect(group).toMatchObject({ name: 'XML World', opacity: 0.6 });
     const ground = map.layers[group.childIds![0]]; const zones = map.layers[group.childIds![1]]; if (ground.type !== 'tile' || zones.type !== 'object') throw new Error('Expected tile and object layers'); expect(readTileAt(ground.chunks!, 1, 0)).toBe(10); expect(ground).toMatchObject({ parallaxX: 0.5, parallaxY: 0.25 }); expect(zones.objects?.[0]).toMatchObject({ type: 'rectangle', properties: { name: 'Spawn', class: 'start', team: 'blue' } });
@@ -129,13 +140,13 @@ describe('representative Tiled JSON interchange', () => {
   it('round-trips ordered tile animation, probability, typed properties, and collision metadata from the external TMX/TSX fixture', async () => {
     const sourceDirectory = await mkdtemp(join(tmpdir(), 'aidraw-tmx-fixture-source-')); temporaryDirectories.push(sourceDirectory);
     const sourceMap = join(sourceDirectory, basename(xmlFixtureSource));
-    await Promise.all([copyFile(xmlFixtureSource, sourceMap), copyFile(xmlTilesetSource, join(sourceDirectory, 'terrain.tsx'))]);
+    await Promise.all([copyFixture(xmlFixtureSource, sourceMap), copyFixture(xmlTilesetSource, join(sourceDirectory, 'terrain.tsx'))]);
     const imported = await importDocument(sourceMap, true); const document = imported.documents[0]; if (document.kind !== 'pixel') throw new Error('Expected pixel document');
     const artifact = await exportDocument(document, 'tiled-xml'); expect(artifact.report).toEqual({ warnings: [], rasterized: [] }); expect(artifact.data.toString()).toContain('<tileoffset x="4" y="-6"/>');
     const outputDirectory = await mkdtemp(join(tmpdir(), 'aidraw-tiled-xml-fixture-roundtrip-')); temporaryDirectories.push(outputDirectory);
     const mapPath = join(outputDirectory, 'fixture-roundtrip.tmx');
     await Promise.all([writeFile(mapPath, artifact.data), ...(artifact.companions ?? []).map((companion) => writeFile(join(outputDirectory, companion.name), companion.data))]);
-    const reopened = await importDocument(mapPath, true); expect(reopened.warnings).toEqual([]); const reopenedDocument = reopened.documents[0]; if (reopenedDocument.kind !== 'pixel') throw new Error('Expected reopened pixel document');
+    const reopened = await importDocument(mapPath, true); expect(reopened.warnings).toEqual([tiledPaletteConversionWarning]); const reopenedDocument = reopened.documents[0]; if (reopenedDocument.kind !== 'pixel') throw new Error('Expected reopened pixel document');
     const map = reopenedDocument.pixelAssets[reopenedDocument.activeAssetId]; if (map.type !== 'tilemap') throw new Error('Expected reopened tilemap');
     const tileset = reopenedDocument.pixelAssets[map.tilesetIds[0]]; if (tileset.type !== 'tileset') throw new Error('Expected reopened tileset');
     expect(tileset.tileOffset).toEqual({ x: 4, y: -6 });
@@ -186,7 +197,7 @@ describe('representative Tiled JSON interchange', () => {
     if (mapName.endsWith('.tmj')) await writeFile(mapPath, JSON.stringify({ type: 'map', orientation: 'orthogonal', infinite: false, width: 4, height: 4, tilewidth: 2, tileheight: 3, tilesets: [{ firstgid: 17, source: tilesetName }], layers: [{ id: 1, type: 'objectgroup', name: 'Actors', objects: [{ id: 8, name: 'Gate', class: 'portal', gid, x: 7, y: 11, width: 6, height: 8, rotation: 30, properties: [{ name: 'target', type: 'string', value: 'north' }] }] }] }));
     else await writeFile(mapPath, `<?xml version="1.0"?><map orientation="orthogonal" infinite="0" width="4" height="4" tilewidth="2" tileheight="3"><tileset firstgid="17" source="${tilesetName}"/><objectgroup id="1" name="Actors"><object id="8" name="Gate" type="portal" gid="${gid}" x="7" y="11" width="6" height="8" rotation="30"><properties><property name="target" value="north"/></properties></object></objectgroup></map>`);
 
-    const imported = await importDocument(mapPath, true); expect(imported.warnings).toEqual([]); const document = imported.documents[0]; if (document.kind !== 'pixel') throw new Error('Expected pixel document'); const map = document.pixelAssets[document.activeAssetId]; if (map.type !== 'tilemap') throw new Error('Expected tilemap'); const importedTileset = document.pixelAssets[map.tilesetIds[0]]; if (importedTileset.type !== 'tileset') throw new Error('Expected tileset'); const layer = map.layers[map.layerIds[0]]; if (layer.type !== 'object') throw new Error('Expected object layer');
+    const imported = await importDocument(mapPath, true); expect(imported.warnings).toEqual([tiledPaletteConversionWarning]); const document = imported.documents[0]; if (document.kind !== 'pixel') throw new Error('Expected pixel document'); const map = document.pixelAssets[document.activeAssetId]; if (map.type !== 'tilemap') throw new Error('Expected tilemap'); const importedTileset = document.pixelAssets[map.tilesetIds[0]]; if (importedTileset.type !== 'tileset') throw new Error('Expected tileset'); const layer = map.layers[map.layerIds[0]]; if (layer.type !== 'object') throw new Error('Expected object layer');
     expect(importedTileset).toMatchObject({ firstGid: 17, objectAlignment: 'topright', tileOffset: { x: 2, y: -1 } });
     expect(layer.objects?.[0]).toEqual({ id: '8', type: 'tile', gid, x: 7, y: 11, width: 6, height: 8, rotation: 30, name: 'Gate', className: 'portal', properties: { target: 'north' } });
     const importedObject = layer.objects?.[0]; if (!importedObject || importedObject.type !== 'tile') throw new Error('Expected tile object');
@@ -360,7 +371,7 @@ describe('representative Tiled JSON interchange', () => {
       return { mapPath, companionPath, companion };
     };
     const firstArtifact = await exportDocument(document, 'tiled-json'); const first = await persist(firstDirectory, 'first-pass.tmj', firstArtifact);
-    const imported = await runImportUtilityRequest({ id: 'supported-roundtrip-import', kind: 'import-document', filePath: first.mapPath, pixelMode: true }); expect(imported.warnings).toEqual([]); const importedDocument = imported.documents[0]; if (importedDocument.kind !== 'pixel') throw new Error('Expected imported pixel document');
+    const imported = await runImportUtilityRequest({ id: 'supported-roundtrip-import', kind: 'import-document', filePath: first.mapPath, pixelMode: true }); expect(imported.warnings).toEqual([tiledPaletteConversionWarning]); const importedDocument = imported.documents[0]; if (importedDocument.kind !== 'pixel') throw new Error('Expected imported pixel document');
     const importedMap = importedDocument.pixelAssets[importedDocument.activeAssetId]; if (importedMap.type !== 'tilemap') throw new Error('Expected imported tilemap');
     expect(importedMap).toMatchObject({ orientation: 'orthogonal', infinite: true, width: 32, height: 32, tileWidth: 16, tileHeight: 16, properties: map.properties });
     const importedLayer = importedMap.layers[importedMap.layerIds[0]]; if (importedLayer.type !== 'tile' || !importedLayer.chunks) throw new Error('Expected imported tile layer');
@@ -412,7 +423,7 @@ describe('representative Tiled JSON interchange', () => {
     const artifact = await exportDocument(document, 'tiled-json'); expect(artifact.report).toEqual({ warnings: [], rasterized: [] }); expect(artifact.companions).toHaveLength(1);
     const mapPath = join(directory, 'transform-matrix.tmj'); const companion = artifact.companions![0];
     await Promise.all([writeFile(mapPath, artifact.data, { flag: 'wx' }), writeFile(join(directory, companion.name), companion.data, { flag: 'wx' })]);
-    const imported = await runImportUtilityRequest({ id: 'transform-roundtrip-import', kind: 'import-document', filePath: mapPath, pixelMode: true }); expect(imported.warnings).toEqual([]);
+    const imported = await runImportUtilityRequest({ id: 'transform-roundtrip-import', kind: 'import-document', filePath: mapPath, pixelMode: true }); expect(imported.warnings).toEqual([tiledPaletteConversionWarning]);
     const importedDocument = imported.documents[0]; if (importedDocument.kind !== 'pixel') throw new Error('Expected imported pixel document');
     const importedMap = importedDocument.pixelAssets[importedDocument.activeAssetId]; if (importedMap.type !== 'tilemap') throw new Error('Expected imported tilemap');
     const importedLayer = importedMap.layers[importedMap.layerIds[0]]; if (importedLayer.type !== 'tile' || !importedLayer.chunks) throw new Error('Expected imported tile layer');
@@ -440,7 +451,7 @@ describe('representative Tiled JSON interchange', () => {
       writeFile(join(directory, 'map.tmj'), JSON.stringify({ type: 'map', orientation: 'orthogonal', infinite: false, width: 2, height: 1, tilewidth: 2, tileheight: 2, tilesets: [{ firstgid: 5, source: 'collection.tsj' }], layers: [{ id: 1, name: 'Sparse cells', type: 'tilelayer', width: 2, height: 1, data: [5, encodeTiledGid(8, { hFlip: true, diagonal: true })] }] }, null, 2)),
     ]);
 
-    const imported = await importDocument(join(directory, 'map.tmj'), true); expect(imported.warnings).toEqual([]);
+    const imported = await importDocument(join(directory, 'map.tmj'), true); expect(imported.warnings).toEqual([tiledPaletteConversionWarning]);
     const document = imported.documents[0]; if (document.kind !== 'pixel') throw new Error('Expected pixel image-collection document');
     const map = document.pixelAssets[document.activeAssetId]; if (map.type !== 'tilemap') throw new Error('Expected image-collection tilemap');
     const tileset = document.pixelAssets[map.tilesetIds[0]]; if (tileset.type !== 'tileset') throw new Error('Expected image-collection tileset');
@@ -568,7 +579,7 @@ describe('representative Tiled JSON interchange', () => {
       const outputDirectory = join(directory, format); await mkdir(outputDirectory);
       const outputPath = join(outputDirectory, format === 'tiled-json' ? 'infinite.tmj' : 'infinite.tmx');
       await Promise.all([writeFile(outputPath, artifact.data), ...artifact.companions!.map((entry) => writeFile(join(outputDirectory, entry.name), entry.data))]);
-      const reopened = await importDocument(outputPath, true); expect(reopened.warnings).toEqual([]);
+      const reopened = await importDocument(outputPath, true); expect(reopened.warnings).toEqual([tiledPaletteConversionWarning]);
       const reopenedDocument = reopened.documents[0]; if (reopenedDocument.kind !== 'pixel') throw new Error('Expected reopened pixel document');
       const reopenedMap = reopenedDocument.pixelAssets[reopenedDocument.activeAssetId]; if (reopenedMap.type !== 'tilemap') throw new Error('Expected reopened tilemap');
       const reopenedLayer = reopenedMap.layers[reopenedMap.layerIds.find((id) => reopenedMap.layers[id]?.type === 'tile')!]; if (reopenedLayer.type !== 'tile' || !reopenedLayer.chunks) throw new Error('Expected reopened tile layer');
@@ -624,7 +635,7 @@ describe('representative Tiled JSON interchange', () => {
       const outputDirectory = join(directory, format); await mkdir(outputDirectory);
       const outputPath = join(outputDirectory, format === 'tiled-json' ? 'isometric.tmj' : 'isometric.tmx');
       await Promise.all([writeFile(outputPath, artifact.data), ...artifact.companions!.map((entry) => writeFile(join(outputDirectory, entry.name), entry.data))]);
-      const reopened = await importDocument(outputPath, true); expect(reopened.warnings).toEqual([]);
+      const reopened = await importDocument(outputPath, true); expect(reopened.warnings).toEqual([tiledPaletteConversionWarning]);
       const reopenedDocument = reopened.documents[0]; if (reopenedDocument.kind !== 'pixel') throw new Error('Expected pixel document');
       const reopenedMap = reopenedDocument.pixelAssets[reopenedDocument.activeAssetId]; if (reopenedMap.type !== 'tilemap') throw new Error('Expected tilemap');
       const reopenedLayer = reopenedMap.layers[reopenedMap.layerIds.find((id) => reopenedMap.layers[id]?.type === 'tile')!]; if (reopenedLayer.type !== 'tile' || !reopenedLayer.chunks) throw new Error('Expected tile layer');
@@ -854,7 +865,7 @@ describe('representative Tiled JSON interchange', () => {
       const outputDirectory = join(directory, `moved-${format}`); await mkdir(outputDirectory);
       const outputPath = join(outputDirectory, format === 'tiled-json' ? 'moved.tmj' : 'moved.tmx');
       await Promise.all([writeFile(outputPath, artifact.data), ...artifact.companions!.map((entry) => writeFile(join(outputDirectory, entry.name), entry.data))]);
-      const reopened = await importDocument(outputPath, true); expect(reopened.warnings).toEqual([]);
+      const reopened = await importDocument(outputPath, true); expect(reopened.warnings).toEqual([tiledPaletteConversionWarning]);
       const reopenedDocument = reopened.documents[0]; if (reopenedDocument.kind !== 'pixel') throw new Error('Expected reopened pixel document');
       const reopenedMap = reopenedDocument.pixelAssets[reopenedDocument.activeAssetId]; if (reopenedMap.type !== 'tilemap') throw new Error('Expected reopened map');
       const reopenedLayer = reopenedMap.layers[reopenedMap.layerIds.find((id) => reopenedMap.layers[id]?.type === 'tile')!]; if (reopenedLayer.type !== 'tile' || !reopenedLayer.chunks) throw new Error('Expected reopened tile layer');

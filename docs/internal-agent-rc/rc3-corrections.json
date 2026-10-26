@@ -1,0 +1,1149 @@
+{
+  "schemaVersion": 1,
+  "kind": "rc3-bounded-correction-reconciliation",
+  "sourceBase": "b35acfcfd02b4fea5ce91b8f54e49683e9f9fdbf",
+  "version": "0.1.0-rc.3",
+  "passed": true,
+  "records": [
+    {
+      "caseId": "C301",
+      "file": "tests/main/internal-agent-rc-corrections.test.ts",
+      "name": "internal-agent RC3 corrections materializes sparse atlas defaults through outer add and replace transaction schemas without mutating input",
+      "native": {
+        "pid": 62864,
+        "exitCode": 0,
+        "truncated": false
+      },
+      "admission": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused-v1/admission.json",
+      "completion": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused-v1/failure.json",
+      "receipt": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused-v1/c301-completion.json",
+      "stdout": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused-v1/c301-stdout.log",
+      "stderr": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused-v1/c301-stderr.log",
+      "quota": {
+        "bytes": 0,
+        "entries": 0,
+        "refusals": {
+          "boundary": 0,
+          "bytes": 0,
+          "entries": 0,
+          "api": 0
+        }
+      },
+      "artifacts": [],
+      "currentCaseBodyAndHelpersExact": true,
+      "allRuntimeSourceInputsExact": true,
+      "scope": "Actual guarded Node source/service/filesystem; no Electron app/CU/formal RC or game rerun."
+    },
+    {
+      "caseId": "C302",
+      "file": "tests/main/internal-agent-rc-corrections.test.ts",
+      "name": "internal-agent RC3 corrections preserves explicit atlas fields and still refuses malformed sparse-asset overrides at outer admission",
+      "native": {
+        "pid": 62867,
+        "exitCode": 0,
+        "truncated": false
+      },
+      "admission": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused-v1/admission.json",
+      "completion": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused-v1/failure.json",
+      "receipt": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused-v1/c302-completion.json",
+      "stdout": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused-v1/c302-stdout.log",
+      "stderr": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused-v1/c302-stderr.log",
+      "quota": {
+        "bytes": 0,
+        "entries": 0,
+        "refusals": {
+          "boundary": 0,
+          "bytes": 0,
+          "entries": 0,
+          "api": 0
+        }
+      },
+      "artifacts": [],
+      "currentCaseBodyAndHelpersExact": true,
+      "allRuntimeSourceInputsExact": true,
+      "scope": "Actual guarded Node source/service/filesystem; no Electron app/CU/formal RC or game rerun."
+    },
+    {
+      "caseId": "C303",
+      "file": "tests/main/internal-agent-rc-corrections.test.ts",
+      "name": "internal-agent RC3 corrections renders and saves sparse atlas tile objects through real service add replace undo and native reopen",
+      "native": {
+        "pid": 62868,
+        "exitCode": 0,
+        "truncated": false
+      },
+      "admission": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused-v1/admission.json",
+      "completion": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused-v1/failure.json",
+      "receipt": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused-v1/c303-completion.json",
+      "stdout": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused-v1/c303-stdout.log",
+      "stderr": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused-v1/c303-stderr.log",
+      "quota": {
+        "bytes": 147413,
+        "entries": 35,
+        "refusals": {
+          "boundary": 0,
+          "bytes": 0,
+          "entries": 0,
+          "api": 0
+        }
+      },
+      "artifacts": [
+        {
+          "path": "aidraw-rc3-sparse-save-13yalC/journal/document-acaa774bc308da7b0b35cc44f4adc25532eb54c8f6a87c9ea77c9a31c21c353a.jsonl",
+          "kind": "file",
+          "sha256": "c54947892c1d0d394f2f60bab24f9260fca5444aed9a91d626e2f98941bd31cb",
+          "bytes": 23721,
+          "signature": "16777240:12739104:23721:1792975959102478292:1792975959102633961"
+        },
+        {
+          "path": "aidraw-rc3-sparse-save-13yalC/journal/workspace.json",
+          "kind": "file",
+          "sha256": "48d7a1c74b1a246d692d6aad7e38cb01fc39de8d51fe94b2d2977da30a6c8d57",
+          "bytes": 135,
+          "signature": "16777240:12739095:135:1792975959045463220:1792975959045745515"
+        },
+        {
+          "path": "aidraw-rc3-sparse-save-13yalC/sparse-v1.aidraw",
+          "kind": "file",
+          "sha256": "8b573555770cdeb74db525a7666c7fdd0bb1a08eb06dc41bac8fbbf287d45b9c",
+          "bytes": 5629,
+          "signature": "16777240:12739098:5629:1792975959070337285:1792975959076154506"
+        },
+        {
+          "path": "aidraw-rc3-sparse-save-13yalC/sparse-v2.aidraw",
+          "kind": "file",
+          "sha256": "53c590db4bc6231fa0f68ca38746e8539d74b42d72cca6e0d265da50f9d3f361",
+          "bytes": 6565,
+          "signature": "16777240:12739103:6565:1792975959097205868:1792975959101398241"
+        },
+        {
+          "path": "aidraw-rc3-sparse-save-13yalC/traces/acaa774bc308da7b0b35cc44f4adc25532eb54c8f6a87c9ea77c9a31c21c353a.jsonl",
+          "kind": "file",
+          "sha256": "54b743c171fc4a633c0ec852b40e04accb75833b051ff2327b69e645dc6b2dff",
+          "bytes": 15729,
+          "signature": "16777240:12739097:15729:1792975959093345166:1792975959093345166"
+        },
+        {
+          "path": "aidraw-rc3-sparse-save-13yalC/v1-reopened/document-acaa774bc308da7b0b35cc44f4adc25532eb54c8f6a87c9ea77c9a31c21c353a.jsonl",
+          "kind": "file",
+          "sha256": "7c449c0fa251d3b4d794388e9428d84baf00ca22d693eb0792ebd5c909a4f72d",
+          "bytes": 22501,
+          "signature": "16777240:12739101:22501:1792975959086537894:1792975959086736396"
+        },
+        {
+          "path": "aidraw-rc3-sparse-save-13yalC/v1-reopened/workspace.json",
+          "kind": "file",
+          "sha256": "48d7a1c74b1a246d692d6aad7e38cb01fc39de8d51fe94b2d2977da30a6c8d57",
+          "bytes": 135,
+          "signature": "16777240:12739102:135:1792975959086604853:1792975959086945356"
+        },
+        {
+          "path": "aidraw-rc3-sparse-save-13yalC/v2-reopened/document-acaa774bc308da7b0b35cc44f4adc25532eb54c8f6a87c9ea77c9a31c21c353a.jsonl",
+          "kind": "file",
+          "sha256": "db0995472fd1c28567ccc01a3262d22c17ca11908627324393658515c48ba47f",
+          "bytes": 23721,
+          "signature": "16777240:12739106:23721:1792975959107064918:1792975959107679799"
+        },
+        {
+          "path": "aidraw-rc3-sparse-save-13yalC/v2-reopened/workspace.json",
+          "kind": "file",
+          "sha256": "48d7a1c74b1a246d692d6aad7e38cb01fc39de8d51fe94b2d2977da30a6c8d57",
+          "bytes": 135,
+          "signature": "16777240:12739107:135:1792975959107304170:1792975959107754216"
+        }
+      ],
+      "currentCaseBodyAndHelpersExact": true,
+      "allRuntimeSourceInputsExact": true,
+      "scope": "Actual guarded Node source/service/filesystem; no Electron app/CU/formal RC or game rerun."
+    },
+    {
+      "caseId": "C304",
+      "file": "tests/main/internal-agent-rc-corrections.test.ts",
+      "name": "internal-agent RC3 corrections reports atlas palette mapping through import and utility results while retaining source bytes and map semantics",
+      "native": {
+        "pid": 63353,
+        "exitCode": 0,
+        "truncated": false
+      },
+      "admission": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused2-v1/admission.json",
+      "completion": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused2-v1/failure.json",
+      "receipt": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused2-v1/c304-completion.json",
+      "stdout": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused2-v1/c304-stdout.log",
+      "stderr": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused2-v1/c304-stderr.log",
+      "quota": {
+        "bytes": 48090,
+        "entries": 12,
+        "refusals": {
+          "boundary": 0,
+          "bytes": 0,
+          "entries": 0,
+          "api": 0
+        }
+      },
+      "artifacts": [
+        {
+          "path": "aidraw-rc3-atlas-warning-4B8Rm7/custom-atlas.png",
+          "kind": "file",
+          "sha256": "91fe3f9ce0ec0a6ace9af240c7258491958a1a49cb1cf57183263d35514496cd",
+          "bytes": 108,
+          "signature": "16777240:12739560:108:1792976228670862688:1792976228670862688"
+        },
+        {
+          "path": "aidraw-rc3-atlas-warning-4B8Rm7/custom-map.tmj",
+          "kind": "file",
+          "sha256": "96aa54a40c38a50c35f3e7df8a9adfe538a9d9df0190c520b4aca42ea86b8575",
+          "bytes": 688,
+          "signature": "16777240:12739561:688:1792976228671111274:1792976228671111274"
+        },
+        {
+          "path": "aidraw-rc3-atlas-warning-4B8Rm7/imported.aidraw",
+          "kind": "file",
+          "sha256": "1f705cb5f0844772ffaa855607e6c3272b3e1c965b9e6b9640cc3406afa80a15",
+          "bytes": 4237,
+          "signature": "16777240:12739565:4237:1792976228691885384:1792976228696366217"
+        },
+        {
+          "path": "aidraw-rc3-atlas-warning-4B8Rm7/journal/document-7ef6b8bede9816d82d4f1e39d6232353ddcc231e9b8bdb8f37e6c15656b51d68.jsonl",
+          "kind": "file",
+          "sha256": "55b77b5441122c91496154937b3d2aed431b8b6cace1ae1dbb12cf509bcaf6d2",
+          "bytes": 21555,
+          "signature": "16777240:12739566:21555:1792976228698179901:1792976228698336694"
+        },
+        {
+          "path": "aidraw-rc3-atlas-warning-4B8Rm7/journal/workspace.json",
+          "kind": "file",
+          "sha256": "fec3c3607b7ac468a43bcffd2d94b67bae19fd01aee302b48c4824f238caff51",
+          "bytes": 135,
+          "signature": "16777240:12739564:135:1792976228691658298:1792976228692053385"
+        }
+      ],
+      "currentCaseBodyAndHelpersExact": true,
+      "allRuntimeSourceInputsExact": true,
+      "scope": "Actual guarded Node source/service/filesystem; no Electron app/CU/formal RC or game rerun."
+    },
+    {
+      "caseId": "C305",
+      "file": "tests/main/internal-agent-rc-corrections.test.ts",
+      "name": "internal-agent RC3 corrections aggregates image-collection palette warnings and stays silent when no artwork is converted",
+      "native": {
+        "pid": 63356,
+        "exitCode": 0,
+        "truncated": false
+      },
+      "admission": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused2-v1/admission.json",
+      "completion": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused2-v1/failure.json",
+      "receipt": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused2-v1/c305-completion.json",
+      "stdout": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused2-v1/c305-stdout.log",
+      "stderr": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused2-v1/c305-stderr.log",
+      "quota": {
+        "bytes": 530,
+        "entries": 5,
+        "refusals": {
+          "boundary": 0,
+          "bytes": 0,
+          "entries": 0,
+          "api": 0
+        }
+      },
+      "artifacts": [
+        {
+          "path": "aidraw-rc3-collection-warning-nWLGdM/collection.tsj",
+          "kind": "file",
+          "sha256": "25d670f027372aadc78ac9cbb3d5bfdf6129c859b70668ea4f98ee07a5e508bc",
+          "bytes": 226,
+          "signature": "16777240:12739574:226:1792976229946763886:1792976229946763886"
+        },
+        {
+          "path": "aidraw-rc3-collection-warning-nWLGdM/metadata-only.tsj",
+          "kind": "file",
+          "sha256": "2b3e15c41bccf2af5d746853738e1be18d9e6554a5f894b99a5558ef19b8123c",
+          "bytes": 96,
+          "signature": "16777240:12739575:96:1792976229950712132:1792976229950712132"
+        },
+        {
+          "path": "aidraw-rc3-collection-warning-nWLGdM/one.png",
+          "kind": "file",
+          "sha256": "83c01f435a5a2e85cbde237ea4965792cb352db2e39512ed06cfeafc54c88f73",
+          "bytes": 104,
+          "signature": "16777240:12739572:104:1792976229946290299:1792976229946290299"
+        },
+        {
+          "path": "aidraw-rc3-collection-warning-nWLGdM/two.png",
+          "kind": "file",
+          "sha256": "4da6e9a45d425afd6047a52e422b9712416b2bd534c50ad3a59be24829ef342e",
+          "bytes": 104,
+          "signature": "16777240:12739573:104:1792976229946549801:1792976229946549801"
+        }
+      ],
+      "currentCaseBodyAndHelpersExact": true,
+      "allRuntimeSourceInputsExact": true,
+      "scope": "Actual guarded Node source/service/filesystem; no Electron app/CU/formal RC or game rerun."
+    },
+    {
+      "caseId": "C306",
+      "file": "tests/main/tiled-interchange.test.ts",
+      "name": "representative Tiled JSON interchange imports an external tileset with typed metadata, collisions, Wang colors, transforms, and nested isometric layers",
+      "native": {
+        "pid": 63714,
+        "exitCode": 0,
+        "truncated": false
+      },
+      "admission": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused3-v1/admission.json",
+      "completion": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused3-v1/failure.json",
+      "receipt": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused3-v1/c306-completion.json",
+      "stdout": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused3-v1/c306-stdout.log",
+      "stderr": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused3-v1/c306-stderr.log",
+      "quota": {
+        "bytes": 0,
+        "entries": 0,
+        "refusals": {
+          "boundary": 0,
+          "bytes": 0,
+          "entries": 0,
+          "api": 0
+        }
+      },
+      "artifacts": [],
+      "currentCaseBodyAndHelpersExact": true,
+      "allRuntimeSourceInputsExact": true,
+      "scope": "Actual guarded Node source/service/filesystem; no Electron app/CU/formal RC or game rerun."
+    },
+    {
+      "caseId": "C307",
+      "file": "tests/main/tiled-interchange.test.ts",
+      "name": "representative Tiled JSON interchange round-trips ordered tile animation, probability, typed properties, and collision metadata from the external TMJ/TSJ fixture",
+      "native": {
+        "pid": 63715,
+        "exitCode": 0,
+        "truncated": false
+      },
+      "admission": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused3-v1/admission.json",
+      "completion": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused3-v1/failure.json",
+      "receipt": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused3-v1/c307-completion.json",
+      "stdout": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused3-v1/c307-stdout.log",
+      "stderr": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused3-v1/c307-stderr.log",
+      "quota": {
+        "bytes": 4510,
+        "entries": 3,
+        "refusals": {
+          "boundary": 0,
+          "bytes": 0,
+          "entries": 0,
+          "api": 0
+        }
+      },
+      "artifacts": [
+        {
+          "path": "aidraw-tiled-json-fixture-roundtrip-qUNiNB/Fixture Terrain.png",
+          "kind": "file",
+          "sha256": "62073956a2ea213d01b1b1e2970454752f4a0e17babcb8612f4095ee0f760500",
+          "bytes": 109,
+          "signature": "16777240:12740022:109:1792976419961334292:1792976419961334292"
+        },
+        {
+          "path": "aidraw-tiled-json-fixture-roundtrip-qUNiNB/fixture-roundtrip.tmj",
+          "kind": "file",
+          "sha256": "460b7c685d08d1b8ba4119422bf5eb6a3695ada3bd94cf4961bd55eb6628b8e4",
+          "bytes": 4401,
+          "signature": "16777240:12740021:4401:1792976419961324666:1792976419961324666"
+        }
+      ],
+      "currentCaseBodyAndHelpersExact": true,
+      "allRuntimeSourceInputsExact": true,
+      "scope": "Actual guarded Node source/service/filesystem; no Electron app/CU/formal RC or game rerun."
+    },
+    {
+      "caseId": "C308",
+      "file": "tests/main/tiled-interchange.test.ts",
+      "name": "representative Tiled JSON interchange round-trips sanitization-colliding tileset names through distinct referenced PNG companions",
+      "native": {
+        "pid": 63717,
+        "exitCode": 0,
+        "truncated": false
+      },
+      "admission": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused3-v1/admission.json",
+      "completion": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused3-v1/failure.json",
+      "receipt": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused3-v1/c308-completion.json",
+      "stdout": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused3-v1/c308-stdout.log",
+      "stderr": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused3-v1/c308-stderr.log",
+      "quota": {
+        "bytes": 1795,
+        "entries": 4,
+        "refusals": {
+          "boundary": 0,
+          "bytes": 0,
+          "entries": 0,
+          "api": 0
+        }
+      },
+      "artifacts": [
+        {
+          "path": "aidraw-tiled-companion-collisions-72ZFFa/Terrain-Day.png",
+          "kind": "file",
+          "sha256": "593aae22dc0d357a026f9e91755571cf4e4be36fca78b3117a11f35b5aedd67d",
+          "bytes": 99,
+          "signature": "16777240:12740029:99:1792976421279142464:1792976421279142464"
+        },
+        {
+          "path": "aidraw-tiled-companion-collisions-72ZFFa/collision-map.tmj",
+          "kind": "file",
+          "sha256": "b7d081865b6668e776ec10dca2a39b41813de0aab897c6df1a018b83c7012636",
+          "bytes": 1597,
+          "signature": "16777240:12740028:1597:1792976421279142380:1792976421279142380"
+        },
+        {
+          "path": "aidraw-tiled-companion-collisions-72ZFFa/terrain-day (2).png",
+          "kind": "file",
+          "sha256": "319c2399864284e739d8e4c61db8bd7d0eea2d019dc5b3df39118453e4eb7232",
+          "bytes": 99,
+          "signature": "16777240:12740030:99:1792976421279142589:1792976421279142589"
+        }
+      ],
+      "currentCaseBodyAndHelpersExact": true,
+      "allRuntimeSourceInputsExact": true,
+      "scope": "Actual guarded Node source/service/filesystem; no Electron app/CU/formal RC or game rerun."
+    },
+    {
+      "caseId": "C309",
+      "file": "tests/main/tiled-interchange.test.ts",
+      "name": "representative Tiled JSON interchange emits one stable numeric object namespace across inline tileset and map object groups",
+      "native": {
+        "pid": 63720,
+        "exitCode": 0,
+        "truncated": false
+      },
+      "admission": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused3-v1/admission.json",
+      "completion": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused3-v1/failure.json",
+      "receipt": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused3-v1/c309-completion.json",
+      "stdout": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused3-v1/c309-stdout.log",
+      "stderr": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused3-v1/c309-stderr.log",
+      "quota": {
+        "bytes": 2309,
+        "entries": 3,
+        "refusals": {
+          "boundary": 0,
+          "bytes": 0,
+          "entries": 0,
+          "api": 0
+        }
+      },
+      "artifacts": [
+        {
+          "path": "aidraw-tiled-object-ids-wzpN4u/Object tileset.png",
+          "kind": "file",
+          "sha256": "44bde365cfd9437e136b6a298dc01de510106f33bcb9a51e314b187b1e832916",
+          "bytes": 97,
+          "signature": "16777240:12740037:97:1792976422597739601:1792976422597739601"
+        },
+        {
+          "path": "aidraw-tiled-object-ids-wzpN4u/object-ids.tmj",
+          "kind": "file",
+          "sha256": "6c48440c796ca4de9e9e658c28a44689f7e10b4937ac760921050e208fa9e83f",
+          "bytes": 2212,
+          "signature": "16777240:12740036:2212:1792976422597739518:1792976422597739518"
+        }
+      ],
+      "currentCaseBodyAndHelpersExact": true,
+      "allRuntimeSourceInputsExact": true,
+      "scope": "Actual guarded Node source/service/filesystem; no Electron app/CU/formal RC or game rerun."
+    },
+    {
+      "caseId": "C310",
+      "file": "tests/main/tiled-interchange.test.ts",
+      "name": "representative Tiled JSON interchange imports an external TSX through TMX with typed properties and geometry",
+      "native": {
+        "pid": 64172,
+        "exitCode": 0,
+        "truncated": false
+      },
+      "admission": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/admission.json",
+      "completion": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/outcome.json",
+      "receipt": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c310-completion.json",
+      "stdout": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c310-stdout.log",
+      "stderr": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c310-stderr.log",
+      "quota": {
+        "bytes": 1748,
+        "entries": 3,
+        "refusals": {
+          "boundary": 0,
+          "bytes": 0,
+          "entries": 0,
+          "api": 0
+        }
+      },
+      "artifacts": [
+        {
+          "path": "aidraw-tmx-fixture-pmzfhy/orthogonal-external.tmx",
+          "kind": "file",
+          "sha256": "929119eba63a46d4416ddc771e8f1d058b8fd5e65e8c1a63d4e6fa245ff9653e",
+          "bytes": 766,
+          "signature": "16777240:12740484:766:1792976656239241472:1792976656239241472"
+        },
+        {
+          "path": "aidraw-tmx-fixture-pmzfhy/terrain.tsx",
+          "kind": "file",
+          "sha256": "1eb3be4daf611aacc340d9b2a337e5ea4d55607be07a8021a25f8e03e6ad34ac",
+          "bytes": 982,
+          "signature": "16777240:12740485:982:1792976656239256722:1792976656239256722"
+        }
+      ],
+      "currentCaseBodyAndHelpersExact": true,
+      "allRuntimeSourceInputsExact": true,
+      "scope": "Actual guarded Node source/service/filesystem; no Electron app/CU/formal RC or game rerun."
+    },
+    {
+      "caseId": "C311",
+      "file": "tests/main/tiled-interchange.test.ts",
+      "name": "representative Tiled JSON interchange round-trips ordered tile animation, probability, typed properties, and collision metadata from the external TMX/TSX fixture",
+      "native": {
+        "pid": 64175,
+        "exitCode": 0,
+        "truncated": false
+      },
+      "admission": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/admission.json",
+      "completion": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/outcome.json",
+      "receipt": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c311-completion.json",
+      "stdout": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c311-stdout.log",
+      "stderr": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c311-stderr.log",
+      "quota": {
+        "bytes": 3559,
+        "entries": 6,
+        "refusals": {
+          "boundary": 0,
+          "bytes": 0,
+          "entries": 0,
+          "api": 0
+        }
+      },
+      "artifacts": [
+        {
+          "path": "aidraw-tiled-xml-fixture-roundtrip-9Qre18/XML Terrain.png",
+          "kind": "file",
+          "sha256": "62073956a2ea213d01b1b1e2970454752f4a0e17babcb8612f4095ee0f760500",
+          "bytes": 109,
+          "signature": "16777240:12740495:109:1792976657559506750:1792976657559506750"
+        },
+        {
+          "path": "aidraw-tiled-xml-fixture-roundtrip-9Qre18/fixture-roundtrip.tmx",
+          "kind": "file",
+          "sha256": "9b94a29aca70d3654a36251d97b97a986cf57a7f9d722af12673893b796f87d8",
+          "bytes": 1702,
+          "signature": "16777240:12740494:1702:1792976657559456208:1792976657559456208"
+        },
+        {
+          "path": "aidraw-tmx-fixture-source-eCXavq/orthogonal-external.tmx",
+          "kind": "file",
+          "sha256": "929119eba63a46d4416ddc771e8f1d058b8fd5e65e8c1a63d4e6fa245ff9653e",
+          "bytes": 766,
+          "signature": "16777240:12740492:766:1792976657553134149:1792976657553134149"
+        },
+        {
+          "path": "aidraw-tmx-fixture-source-eCXavq/terrain.tsx",
+          "kind": "file",
+          "sha256": "1eb3be4daf611aacc340d9b2a337e5ea4d55607be07a8021a25f8e03e6ad34ac",
+          "bytes": 982,
+          "signature": "16777240:12740491:982:1792976657553134483:1792976657553134483"
+        }
+      ],
+      "currentCaseBodyAndHelpersExact": true,
+      "allRuntimeSourceInputsExact": true,
+      "scope": "Actual guarded Node source/service/filesystem; no Electron app/CU/formal RC or game rerun."
+    },
+    {
+      "caseId": "C312",
+      "file": "tests/main/tiled-interchange.test.ts",
+      "name": "representative Tiled JSON interchange preserves signed orthogonal infinite chunks across external TMJ import and current TMJ export",
+      "native": {
+        "pid": 64178,
+        "exitCode": 0,
+        "truncated": false
+      },
+      "admission": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/admission.json",
+      "completion": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/outcome.json",
+      "receipt": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c312-completion.json",
+      "stdout": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c312-stdout.log",
+      "stderr": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c312-stderr.log",
+      "quota": {
+        "bytes": 109196,
+        "entries": 2,
+        "refusals": {
+          "boundary": 0,
+          "bytes": 0,
+          "entries": 0,
+          "api": 0
+        }
+      },
+      "artifacts": [
+        {
+          "path": "aidraw-infinite-tmj-81M3O7/signed-sparse.tmj",
+          "kind": "file",
+          "sha256": "ce1c609349eeeb518260fe63e842669a2bce71e55cf7b1db8b97fdac06920200",
+          "bytes": 109196,
+          "signature": "16777240:12740501:109196:1792976658877418382:1792976658877418382"
+        }
+      ],
+      "currentCaseBodyAndHelpersExact": true,
+      "allRuntimeSourceInputsExact": true,
+      "scope": "Actual guarded Node source/service/filesystem; no Electron app/CU/formal RC or game rerun."
+    },
+    {
+      "caseId": "C313",
+      "file": "tests/main/tiled-interchange.test.ts",
+      "name": "representative Tiled JSON interchange round-trips the supported orthogonal TMJ and PNG companion surface through a second document and distinct re-export",
+      "native": {
+        "pid": 64179,
+        "exitCode": 0,
+        "truncated": false
+      },
+      "admission": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/admission.json",
+      "completion": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/outcome.json",
+      "receipt": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c313-completion.json",
+      "stdout": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c313-stdout.log",
+      "stderr": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c313-stderr.log",
+      "quota": {
+        "bytes": 221524,
+        "entries": 7,
+        "refusals": {
+          "boundary": 0,
+          "bytes": 0,
+          "entries": 0,
+          "api": 0
+        }
+      },
+      "artifacts": [
+        {
+          "path": "aidraw-tiled-roundtrip-m6yJRm/first-export/Roundtrip Terrain.png",
+          "kind": "file",
+          "sha256": "b2d68848ba14d715a2586c011e371d175a7eab8933fb99a46dd47a60aef922a2",
+          "bytes": 140,
+          "signature": "16777240:12740509:140:1792976660226373593:1792976660226373593"
+        },
+        {
+          "path": "aidraw-tiled-roundtrip-m6yJRm/first-export/first-pass.tmj",
+          "kind": "file",
+          "sha256": "ea45b2686b620168a4900f4a1806c366df45cfdcf68ce66f918468f8fa88f86d",
+          "bytes": 110622,
+          "signature": "16777240:12740508:110622:1792976660226386468:1792976660226386468"
+        },
+        {
+          "path": "aidraw-tiled-roundtrip-m6yJRm/second-export/Roundtrip Terrain.png",
+          "kind": "file",
+          "sha256": "b2d68848ba14d715a2586c011e371d175a7eab8933fb99a46dd47a60aef922a2",
+          "bytes": 140,
+          "signature": "16777240:12740512:140:1792976660245747064:1792976660245747064"
+        },
+        {
+          "path": "aidraw-tiled-roundtrip-m6yJRm/second-export/second-pass.tmj",
+          "kind": "file",
+          "sha256": "ea45b2686b620168a4900f4a1806c366df45cfdcf68ce66f918468f8fa88f86d",
+          "bytes": 110622,
+          "signature": "16777240:12740511:110622:1792976660245803023:1792976660245803023"
+        }
+      ],
+      "currentCaseBodyAndHelpersExact": true,
+      "allRuntimeSourceInputsExact": true,
+      "scope": "Actual guarded Node source/service/filesystem; no Electron app/CU/formal RC or game rerun."
+    },
+    {
+      "caseId": "C314",
+      "file": "tests/main/tiled-interchange.test.ts",
+      "name": "representative Tiled JSON interchange round-trips all eight square-tile transform flags with pixel-identical production rendering",
+      "native": {
+        "pid": 64181,
+        "exitCode": 0,
+        "truncated": false
+      },
+      "admission": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/admission.json",
+      "completion": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/outcome.json",
+      "receipt": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c314-completion.json",
+      "stdout": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c314-stdout.log",
+      "stderr": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c314-stderr.log",
+      "quota": {
+        "bytes": 1300,
+        "entries": 3,
+        "refusals": {
+          "boundary": 0,
+          "bytes": 0,
+          "entries": 0,
+          "api": 0
+        }
+      },
+      "artifacts": [
+        {
+          "path": "aidraw-tiled-transforms-9taJ7H/Labeled tile.png",
+          "kind": "file",
+          "sha256": "f55803ea493e3cc71469c5028cfbf1e42cfe9fafbffa54f490ef4dcdc8b73458",
+          "bytes": 112,
+          "signature": "16777240:12740519:112:1792976661544125014:1792976661544125014"
+        },
+        {
+          "path": "aidraw-tiled-transforms-9taJ7H/transform-matrix.tmj",
+          "kind": "file",
+          "sha256": "768b5023db3f73996198061bfb98c7b0975cc3135d2062fa76f9361d73d95ec2",
+          "bytes": 1188,
+          "signature": "16777240:12740518:1188:1792976661544124556:1792976661544124556"
+        }
+      ],
+      "currentCaseBodyAndHelpersExact": true,
+      "allRuntimeSourceInputsExact": true,
+      "scope": "Actual guarded Node source/service/filesystem; no Electron app/CU/formal RC or game rerun."
+    },
+    {
+      "caseId": "C315",
+      "file": "tests/main/tiled-interchange.test.ts",
+      "name": "representative Tiled JSON interchange imports, persists, renders, and JSON/XML re-exports one sparse orthogonal image collection without atlas synthesis",
+      "native": {
+        "pid": 64184,
+        "exitCode": 0,
+        "truncated": false
+      },
+      "admission": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/admission.json",
+      "completion": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/outcome.json",
+      "receipt": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c315-completion.json",
+      "stdout": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c315-stdout.log",
+      "stderr": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c315-stderr.log",
+      "quota": {
+        "bytes": 12825,
+        "entries": 15,
+        "refusals": {
+          "boundary": 0,
+          "bytes": 0,
+          "entries": 0,
+          "api": 0
+        }
+      },
+      "artifacts": [
+        {
+          "path": "aidraw-tiled-image-collection-w5hBNH/collection-native.aidraw",
+          "kind": "file",
+          "sha256": "54796e267f9e158364454e40ceb92df171e639785d20271d87ef85e9db0362fd",
+          "bytes": 4974,
+          "signature": "16777240:12740529:4974:1792976662867728615:1792976662879509516"
+        },
+        {
+          "path": "aidraw-tiled-image-collection-w5hBNH/collection.tsj",
+          "kind": "file",
+          "sha256": "6d85e232497de80993716decaa37274c721e8e726b17da9dfaa39b32eb6bfca4",
+          "bytes": 2046,
+          "signature": "16777240:12740527:2046:1792976662856362259:1792976662856362259"
+        },
+        {
+          "path": "aidraw-tiled-image-collection-w5hBNH/map.tmj",
+          "kind": "file",
+          "sha256": "f66c244e6df03b688eacf5f9ee10099b5fd7c31843d4c67db1cc3900adcfd59c",
+          "bytes": 418,
+          "signature": "16777240:12740528:418:1792976662856362843:1792976662856362843"
+        },
+        {
+          "path": "aidraw-tiled-image-collection-w5hBNH/tile-three.png",
+          "kind": "file",
+          "sha256": "b853d10a11b9e1f67e15b55ba303cecaca305888d52a6c5b9ff7784a61fbbe7a",
+          "bytes": 108,
+          "signature": "16777240:12740526:108:1792976662856362510:1792976662856362510"
+        },
+        {
+          "path": "aidraw-tiled-image-collection-w5hBNH/tile-zero.png",
+          "kind": "file",
+          "sha256": "93ee68f4c5b3a9ce45d53e8b24786673dc765ecbf7e483db0bb006607ef77e16",
+          "bytes": 116,
+          "signature": "16777240:12740525:116:1792976662856362218:1792976662856362218"
+        },
+        {
+          "path": "aidraw-tiled-image-collection-w5hBNH/tiled-json/Sparse collection tile 0.png",
+          "kind": "file",
+          "sha256": "0a0ba4b44e30f56da16426b246a9b45686b2359a1f0a109d10fd58cffc98941d",
+          "bytes": 112,
+          "signature": "16777240:12740532:112:1792976662883373011:1792976662883373011"
+        },
+        {
+          "path": "aidraw-tiled-image-collection-w5hBNH/tiled-json/Sparse collection tile 3.png",
+          "kind": "file",
+          "sha256": "c6bb09b96bc9cf3e8b25091ed177d4425623808347e9bafdfac45c02e5b08cd1",
+          "bytes": 104,
+          "signature": "16777240:12740533:104:1792976662883418386:1792976662883418386"
+        },
+        {
+          "path": "aidraw-tiled-image-collection-w5hBNH/tiled-json/map.tmj",
+          "kind": "file",
+          "sha256": "5d22b3b008b0f8b29b9c68f23e55a41e7fd03fea4180d3d007dbbbb32d56fdb6",
+          "bytes": 3257,
+          "signature": "16777240:12740531:3257:1792976662883373094:1792976662883373094"
+        },
+        {
+          "path": "aidraw-tiled-image-collection-w5hBNH/tiled-xml/Sparse collection tile 0.png",
+          "kind": "file",
+          "sha256": "0a0ba4b44e30f56da16426b246a9b45686b2359a1f0a109d10fd58cffc98941d",
+          "bytes": 112,
+          "signature": "16777240:12740536:112:1792976662885835284:1792976662885835284"
+        },
+        {
+          "path": "aidraw-tiled-image-collection-w5hBNH/tiled-xml/Sparse collection tile 3.png",
+          "kind": "file",
+          "sha256": "c6bb09b96bc9cf3e8b25091ed177d4425623808347e9bafdfac45c02e5b08cd1",
+          "bytes": 104,
+          "signature": "16777240:12740537:104:1792976662885877826:1792976662885877826"
+        },
+        {
+          "path": "aidraw-tiled-image-collection-w5hBNH/tiled-xml/map.tmx",
+          "kind": "file",
+          "sha256": "315416338b8fcb99bb827cec634146908c475b77b30082e6b073221db0b3baaf",
+          "bytes": 1474,
+          "signature": "16777240:12740535:1474:1792976662885814700:1792976662885814700"
+        }
+      ],
+      "currentCaseBodyAndHelpersExact": true,
+      "allRuntimeSourceInputsExact": true,
+      "scope": "Actual guarded Node source/service/filesystem; no Electron app/CU/formal RC or game rerun."
+    },
+    {
+      "caseId": "C316",
+      "file": "tests/main/tiled-interchange.test.ts",
+      "name": "representative Tiled JSON interchange persists and JSON/XML round-trips signed sparse-infinite image-collection chunks, objects, metadata, and PNG ownership",
+      "native": {
+        "pid": 64185,
+        "exitCode": 0,
+        "truncated": false
+      },
+      "admission": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/admission.json",
+      "completion": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/outcome.json",
+      "receipt": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c316-completion.json",
+      "stdout": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c316-stdout.log",
+      "stderr": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c316-stderr.log",
+      "quota": {
+        "bytes": 44825,
+        "entries": 11,
+        "refusals": {
+          "boundary": 0,
+          "bytes": 0,
+          "entries": 0,
+          "api": 0
+        }
+      },
+      "artifacts": [
+        {
+          "path": "aidraw-tiled-infinite-image-collection-kz25Is/infinite-native.aidraw",
+          "kind": "file",
+          "sha256": "f77f20fdc2084799ffeb8d68dd666b7feca6de3eb53620fbee4e13a6eb998a2b",
+          "bytes": 4125,
+          "signature": "16777240:12740543:4125:1792976664183316682:1792976664195398837"
+        },
+        {
+          "path": "aidraw-tiled-infinite-image-collection-kz25Is/tiled-json/Infinite sparse collection tile 0.png",
+          "kind": "file",
+          "sha256": "d0d09db5a4b54be584973d274188e89e3924fe9621bfaeaa2d2bc909d1e0ec28",
+          "bytes": 106,
+          "signature": "16777240:12740546:106:1792976664200862512:1792976664200862512"
+        },
+        {
+          "path": "aidraw-tiled-infinite-image-collection-kz25Is/tiled-json/Infinite sparse collection tile 3.png",
+          "kind": "file",
+          "sha256": "25ef0fa150bc1307ee133fc6380f479b5790f82904f889cb86b90387504259fa",
+          "bytes": 109,
+          "signature": "16777240:12740547:109:1792976664200853387:1792976664200853387"
+        },
+        {
+          "path": "aidraw-tiled-infinite-image-collection-kz25Is/tiled-json/infinite.tmj",
+          "kind": "file",
+          "sha256": "acd70d549814b8ba2f5f4a6b537c831823bb3b0c49fbc19cc5d3f5eea06b786b",
+          "bytes": 34392,
+          "signature": "16777240:12740545:34392:1792976664200858971:1792976664200858971"
+        },
+        {
+          "path": "aidraw-tiled-infinite-image-collection-kz25Is/tiled-xml/Infinite sparse collection tile 0.png",
+          "kind": "file",
+          "sha256": "d0d09db5a4b54be584973d274188e89e3924fe9621bfaeaa2d2bc909d1e0ec28",
+          "bytes": 106,
+          "signature": "16777240:12740551:106:1792976664206590316:1792976664206590316"
+        },
+        {
+          "path": "aidraw-tiled-infinite-image-collection-kz25Is/tiled-xml/Infinite sparse collection tile 3.png",
+          "kind": "file",
+          "sha256": "25ef0fa150bc1307ee133fc6380f479b5790f82904f889cb86b90387504259fa",
+          "bytes": 109,
+          "signature": "16777240:12740550:109:1792976664206593357:1792976664206593357"
+        },
+        {
+          "path": "aidraw-tiled-infinite-image-collection-kz25Is/tiled-xml/infinite.tmx",
+          "kind": "file",
+          "sha256": "2ad425e0b08fb23997c05681faa700c4891e49c457fc400a6549fd8cb7c04c60",
+          "bytes": 5878,
+          "signature": "16777240:12740549:5878:1792976664206545357:1792976664206545357"
+        }
+      ],
+      "currentCaseBodyAndHelpersExact": true,
+      "allRuntimeSourceInputsExact": true,
+      "scope": "Actual guarded Node source/service/filesystem; no Electron app/CU/formal RC or game rerun."
+    },
+    {
+      "caseId": "C317",
+      "file": "tests/main/tiled-interchange.test.ts",
+      "name": "representative Tiled JSON interchange persists, renders, and JSON/XML round-trips signed sparse-infinite isometric collection sources without atlas synthesis",
+      "native": {
+        "pid": 64186,
+        "exitCode": 0,
+        "truncated": false
+      },
+      "admission": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/admission.json",
+      "completion": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/outcome.json",
+      "receipt": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c317-completion.json",
+      "stdout": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c317-stdout.log",
+      "stderr": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c317-stderr.log",
+      "quota": {
+        "bytes": 44638,
+        "entries": 11,
+        "refusals": {
+          "boundary": 0,
+          "bytes": 0,
+          "entries": 0,
+          "api": 0
+        }
+      },
+      "artifacts": [
+        {
+          "path": "aidraw-tiled-infinite-isometric-collection-gXZNXi/isometric-native.aidraw",
+          "kind": "file",
+          "sha256": "1b91dd59dece3a20dda8f8c97186d5e4f35c51edca25e388ef2455661fd1cc04",
+          "bytes": 4076,
+          "signature": "16777240:12740557:4076:1792976665503378042:1792976665515301820"
+        },
+        {
+          "path": "aidraw-tiled-infinite-isometric-collection-gXZNXi/tiled-json/Signed isometric collection tile 0.png",
+          "kind": "file",
+          "sha256": "09889ee8ad13bd39067d44240375f739efd865d102623a51c11d333bb84e0a41",
+          "bytes": 108,
+          "signature": "16777240:12740560:108:1792976665520392242:1792976665520392242"
+        },
+        {
+          "path": "aidraw-tiled-infinite-isometric-collection-gXZNXi/tiled-json/Signed isometric collection tile 3.png",
+          "kind": "file",
+          "sha256": "352b5583533042a84c364c9888b6a64fbd377476853458a90817a98ac9fb1cf6",
+          "bytes": 105,
+          "signature": "16777240:12740561:105:1792976665520402617:1792976665520402617"
+        },
+        {
+          "path": "aidraw-tiled-infinite-isometric-collection-gXZNXi/tiled-json/isometric.tmj",
+          "kind": "file",
+          "sha256": "9492060d152cb8f5ddb1b543d329b8faf9aa0264bdcfd660ac5f8e2244f9923e",
+          "bytes": 34310,
+          "signature": "16777240:12740559:34310:1792976665520385742:1792976665520385742"
+        },
+        {
+          "path": "aidraw-tiled-infinite-isometric-collection-gXZNXi/tiled-xml/Signed isometric collection tile 0.png",
+          "kind": "file",
+          "sha256": "09889ee8ad13bd39067d44240375f739efd865d102623a51c11d333bb84e0a41",
+          "bytes": 108,
+          "signature": "16777240:12740564:108:1792976665525691083:1792976665525691083"
+        },
+        {
+          "path": "aidraw-tiled-infinite-isometric-collection-gXZNXi/tiled-xml/Signed isometric collection tile 3.png",
+          "kind": "file",
+          "sha256": "352b5583533042a84c364c9888b6a64fbd377476853458a90817a98ac9fb1cf6",
+          "bytes": 105,
+          "signature": "16777240:12740565:105:1792976665525707000:1792976665525707000"
+        },
+        {
+          "path": "aidraw-tiled-infinite-isometric-collection-gXZNXi/tiled-xml/isometric.tmx",
+          "kind": "file",
+          "sha256": "34a2a02aaaa7108689165b76303f21f3d6fb9949bc54e1d45f426cd1680a38a9",
+          "bytes": 5826,
+          "signature": "16777240:12740563:5826:1792976665525692292:1792976665525692292"
+        }
+      ],
+      "currentCaseBodyAndHelpersExact": true,
+      "allRuntimeSourceInputsExact": true,
+      "scope": "Actual guarded Node source/service/filesystem; no Electron app/CU/formal RC or game rerun."
+    },
+    {
+      "caseId": "C318",
+      "file": "tests/main/tiled-interchange.test.ts",
+      "name": "representative Tiled JSON interchange persists and JSON/XML reopens a deliberate sparse-ID move with rewritten GIDs and byte-exact artwork",
+      "native": {
+        "pid": 64188,
+        "exitCode": 0,
+        "truncated": false
+      },
+      "admission": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/admission.json",
+      "completion": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/outcome.json",
+      "receipt": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c318-completion.json",
+      "stdout": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c318-stdout.log",
+      "stderr": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/c318-stderr.log",
+      "quota": {
+        "bytes": 46666,
+        "entries": 13,
+        "refusals": {
+          "boundary": 0,
+          "bytes": 0,
+          "entries": 0,
+          "api": 0
+        }
+      },
+      "artifacts": [
+        {
+          "path": "aidraw-moved-image-collection-Vo67JQ/moved-native.aidraw",
+          "kind": "file",
+          "sha256": "7b8e5f4ce6d0ab647625c4bb0cca619ce62c6b95c96f487401850789e7efebb1",
+          "bytes": 4758,
+          "signature": "16777240:12740571:4758:1792976666838236290:1792976666847161873"
+        },
+        {
+          "path": "aidraw-moved-image-collection-Vo67JQ/moved-tiled-json/Deliberately moved collection tile 0.png",
+          "kind": "file",
+          "sha256": "2270959a568cbd052c62ade2fd4169fdb9fd9e1d1777e36821de737188e759fd",
+          "bytes": 101,
+          "signature": "16777240:12740574:101:1792976666852808383:1792976666852808383"
+        },
+        {
+          "path": "aidraw-moved-image-collection-Vo67JQ/moved-tiled-json/Deliberately moved collection tile 2.png",
+          "kind": "file",
+          "sha256": "a893f22d5e0ae5d7f2bdd27f570ec55588fa80c37d3152dc1c3287529e2187a6",
+          "bytes": 107,
+          "signature": "16777240:12740575:107:1792976666852807592:1792976666852807592"
+        },
+        {
+          "path": "aidraw-moved-image-collection-Vo67JQ/moved-tiled-json/Deliberately moved collection tile 7.png",
+          "kind": "file",
+          "sha256": "fd13627ab8121f9f1365bac79a9e4a1c87252a7eef14049745e299064cd4b400",
+          "bytes": 109,
+          "signature": "16777240:12740576:109:1792976666852820050:1792976666852820050"
+        },
+        {
+          "path": "aidraw-moved-image-collection-Vo67JQ/moved-tiled-json/moved.tmj",
+          "kind": "file",
+          "sha256": "3805e79901e5e7b0e4bfae2e036fdb1acef9abd77717fe0b80f7df720e51caf2",
+          "bytes": 35070,
+          "signature": "16777240:12740573:35070:1792976666852807509:1792976666852807509"
+        },
+        {
+          "path": "aidraw-moved-image-collection-Vo67JQ/moved-tiled-xml/Deliberately moved collection tile 0.png",
+          "kind": "file",
+          "sha256": "2270959a568cbd052c62ade2fd4169fdb9fd9e1d1777e36821de737188e759fd",
+          "bytes": 101,
+          "signature": "16777240:12740579:101:1792976666858212142:1792976666858212142"
+        },
+        {
+          "path": "aidraw-moved-image-collection-Vo67JQ/moved-tiled-xml/Deliberately moved collection tile 2.png",
+          "kind": "file",
+          "sha256": "a893f22d5e0ae5d7f2bdd27f570ec55588fa80c37d3152dc1c3287529e2187a6",
+          "bytes": 107,
+          "signature": "16777240:12740580:107:1792976666858212975:1792976666858212975"
+        },
+        {
+          "path": "aidraw-moved-image-collection-Vo67JQ/moved-tiled-xml/Deliberately moved collection tile 7.png",
+          "kind": "file",
+          "sha256": "fd13627ab8121f9f1365bac79a9e4a1c87252a7eef14049745e299064cd4b400",
+          "bytes": 109,
+          "signature": "16777240:12740581:109:1792976666858240934:1792976666858240934"
+        },
+        {
+          "path": "aidraw-moved-image-collection-Vo67JQ/moved-tiled-xml/moved.tmx",
+          "kind": "file",
+          "sha256": "e07a4b5fcaa28a439eedb9f88feed0e31b339374f9ecae5b44ce0f2124a713dc",
+          "bytes": 6204,
+          "signature": "16777240:12740578:6204:1792976666858218350:1792976666858218350"
+        }
+      ],
+      "currentCaseBodyAndHelpersExact": true,
+      "allRuntimeSourceInputsExact": true,
+      "scope": "Actual guarded Node source/service/filesystem; no Electron app/CU/formal RC or game rerun."
+    }
+  ],
+  "parts": [
+    {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused-v1/failure.json",
+      "bytes": 10505,
+      "sha256": "8a221ec4b7f71ce53be036ff3fb8169062b23f4d4a697edb88456465440a4bab",
+      "successfulCases": 3,
+      "retainedFailure": "rc3-focused-first-preservation-v1.json"
+    },
+    {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused2-v1/failure.json",
+      "bytes": 7883,
+      "sha256": "3e079aaf4901c5b98a694ed4284b650193fc4050176a64efe512b1f25a5c8a68",
+      "successfulCases": 2,
+      "retainedFailure": "rc3-focused-second-preservation-v1.json"
+    },
+    {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused3-v1/failure.json",
+      "bytes": 11851,
+      "sha256": "1816723c9142f70e0b431c1402716a54d7df1879ccbd0275cd77c9224d9f096d",
+      "successfulCases": 4,
+      "retainedFailure": "rc3-focused-third-preservation-v1.json"
+    },
+    {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/maintenance-rc3-focused4-v1/outcome.json",
+      "bytes": 134599,
+      "sha256": "4dabfacd8f47a8cc90a3b267f3abfa06cb5e86ffb2e56244635fe5b0f5780a08",
+      "successfulCases": 9,
+      "retainedFailure": null
+    }
+  ],
+  "totals": {
+    "cases": 18,
+    "cacheContexts": 36,
+    "allObservedCachesDisabled": true,
+    "sideWrittenBytes": 690928,
+    "sideEntries": 133,
+    "perCaseMaximumBytes": 67108864,
+    "perCaseMaximumEntries": 250
+  },
+  "sourceFiles": [
+    {
+      "path": "packages/core/src/schemas.ts",
+      "bytes": 97621,
+      "sha256": "8f9707f64a37c19ab46ff6e3dff80edb23856a342846bcc820c54259226be0d7"
+    },
+    {
+      "path": "src/main/import-document.ts",
+      "bytes": 103062,
+      "sha256": "2b7f14377b64718bd3a44bcffba88b45da2d9437ef490b4de47045380d6ede4a"
+    },
+    {
+      "path": "tests/main/internal-agent-rc-corrections.test.ts",
+      "bytes": 18586,
+      "sha256": "40aaec473e50414a092e8811ac1b479cc831ec9e9c22a836d4b38e1806b1cc1d"
+    },
+    {
+      "path": "tests/main/tiled-interchange.test.ts",
+      "bytes": 108432,
+      "sha256": "5ea2873c5bca6f7308267ae8f11c5727560b6ba2ec6a0c1b77ba4e71e18a95de"
+    },
+    {
+      "path": "docs/MCP.md",
+      "bytes": 74886,
+      "sha256": "b510773cd36a8ef42b34571602615e6cced707978cec4f5c01b9cf6d49b63a93"
+    },
+    {
+      "path": "package.json",
+      "bytes": 5215,
+      "sha256": "150054e559baa2923b10bf99a100bb596c36d0d154814992dc26673678216b7d"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 343296,
+      "sha256": "d3774e390b2aad7309b7658847b4d9f5b099baf4a448d70aed48cdc7f6e9c0a0"
+    },
+    {
+      "path": "packages/core/package.json",
+      "bytes": 266,
+      "sha256": "36fdd5361169f582aa7e9f7d6d2ba2cea72581f5afec04d93ab1031d4cf4ef6c"
+    }
+  ],
+  "graph": {
+    "externalRecords": 699,
+    "byteEquivalentToRc2": true,
+    "currentLockSha256": "d3774e390b2aad7309b7658847b4d9f5b099baf4a448d70aed48cdc7f6e9c0a0",
+    "newDependencies": false,
+    "priorAuditEvidence": "dependency-cli-audits-v1/outcome.json; exact earlier CLI results, no fresh registry-audit claim"
+  },
+  "static": {
+    "typecheckAndLint": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/rc3-final-static-v1/outcome.json",
+    "dependencyPolicy": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/rc3-source-static2-v1/outcome.json",
+    "licenses": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/rc3-licenses-v1/outcome.json",
+    "licenseEntries": 662
+  },
+  "limitations": [
+    "18 unique cases retained across recovery batches; failed C304/C306/C310 attempts remain. No passing case replay for reporting.",
+    "Old63 dispositions and RC2/consumer outcomes retain their old exact subjects; this is focused qualification of two corrections, not a whole-product campaign.",
+    "No new app built or launched yet. No native/CU/Windows/formal or consumer reproduction."
+  ]
+}

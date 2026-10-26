@@ -1344,6 +1344,7 @@ export const CanvasOperationSchema = z
     if (!result.success) for (const issue of result.error.issues) context.addIssue({ code: 'custom', path: issue.path, message: issue.message });
   })
   .transform((value) => (value.kind === 'illustration.object.add' || value.kind === 'illustration.object.replace'
+    || value.kind === 'pixel.asset.add' || value.kind === 'pixel.asset.replace'
     ? TargetedOperationSchemas[value.kind].parse(value)
     : value) as CanvasOperation);
 
