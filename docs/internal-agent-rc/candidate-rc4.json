@@ -1,0 +1,243 @@
+{
+  "schemaVersion": 1,
+  "status": "PREPARED_STATIC_CHECKPOINT_PAUSED_BEFORE_FORMAL_RC",
+  "identity": {
+    "schemaVersion": 1,
+    "candidateId": "aidraw-rc4-internal-agent-20261026-cf81e865-e68ae6fc",
+    "version": "0.1.0-rc.4",
+    "builtSourceCommit": "cf81e86517b6ef7b50a5c4d54cfde5792cc8beaa",
+    "buildToolchain": {
+      "node": "v24.19.0",
+      "npm": "11.13.0",
+      "electron": "43.8.1",
+      "platform": "darwin",
+      "architecture": "arm64"
+    },
+    "app": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/AIDraw-darwin-arm64/AIDraw.app",
+    "launcher": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/AIDraw-darwin-arm64/AIDraw.app/Contents/MacOS/AIDraw",
+      "bytes": 53056,
+      "sha256": "9fb7aa9e0a3fedb10d0af43ed9752a8e10b7db3a6dd922e5591bb70e881df4e5",
+      "mode": 493
+    },
+    "asar": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/AIDraw-darwin-arm64/AIDraw.app/Contents/Resources/app.asar",
+      "bytes": 52089941,
+      "sha256": "cd34bce91fbec660e1775e2c3634c6a772a3a2c3ffb0f929459bfb34ecf35804",
+      "mode": 420
+    },
+    "bundle": {
+      "policy": "aidraw-bundle-jsonl-sha256-v1",
+      "algorithm": "SHA-256 of UTF-8 JSON lines, including root \".\", sorted by raw UTF-8 relative path. Each line uses keys path,kind,mode then file bytes,sha256 or link target; no following symlinks. All regular files and directories are included. Physical IDs/timestamps are separately recorded but excluded from this digest.",
+      "recordsSha256": "9484a49cf7b34578ab88abb5b0d586e0c5e4230318774c834354c938ae81ef9e",
+      "recordsBytes": 96173,
+      "members": 606,
+      "regularFiles": 269,
+      "directories": 323,
+      "symlinks": 14,
+      "regularFileBytes": 370513783
+    },
+    "packageGeneration": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/.aidraw-package-generation.json",
+      "bytes": 236,
+      "sha256": "e68ae6fc0a0dc682a217fce1b4483abcb8f444d5313b81b4433fb30f2d70537f"
+    },
+    "sourceInput": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/.aidraw-package-build-input.json",
+      "fileBytes": 64655,
+      "fileSha256": "3782f9044698366a7b8fe7b768e4dc4d5cdf20b6a75e08d93c7601b8367c8fa2",
+      "summary": {
+        "files": 377,
+        "bytes": 4755361,
+        "recordsBytes": 39878,
+        "recordsSha256": "c2efc2cc68f6da1bbfc2632cb663d3b007ee5b09f4dd49219c882fcca9b513c3"
+      },
+      "currentExactMatch": true
+    },
+    "emittedPair": {
+      "main": {
+        "archiveEntry": ".vite/build/main.js",
+        "path": "sources/main.js",
+        "kind": "complete-extracted-code",
+        "bytes": 2920743,
+        "sha256": "144f410d34d568b1c83a40c3116b7d3a077b680e626eeb709a3712e494702ea0",
+        "dev": "16777240",
+        "ino": "12758922"
+      },
+      "worker": {
+        "archiveEntry": ".vite/build/utility-worker-C2hIQlPE.js",
+        "path": "sources/utility-worker.js",
+        "kind": "complete-extracted-code",
+        "bytes": 257350,
+        "sha256": "a42dc09456a68866531a33b698fec51bb3d17eeddc545026fe7f11b34fddad38",
+        "dev": "16777240",
+        "ino": "12758923"
+      }
+    },
+    "protection": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/.aidraw-preserve-package",
+      "bytes": 2033,
+      "sha256": "3a7194678750aad543584cae80edbf6eba64425530349f4c44fb75ac51f78a2b",
+      "held": true,
+      "previousPacketMarkerSha256": "a0195364f878f93f6f81aa1f366a5e6c768fead85b64b46a6a9f315392f871fd"
+    },
+    "gates": {
+      "productionBuild": "completed",
+      "originalMandatoryPackageVerification": "FAILED_UNREVIEWED_EXACT_EMITTED_PAIR_RETAINED",
+      "independentCompletePairReview": "ACCEPTED_FOR_EXACT_PRODUCTION_REGISTRATION",
+      "fullMaintainedStaticVerifier": "PASSED_SAME_HELD_APP",
+      "containmentSourceCases": 28,
+      "typecheck": "PASSED",
+      "lint": "PASSED",
+      "appLaunch": "NOT_RUN",
+      "launchAllowed": false
+    },
+    "nativeBindings": [
+      {
+        "path": "Contents/Resources/app.asar.unpacked/node_modules/@napi-rs/canvas-darwin-arm64/skia.darwin-arm64.node",
+        "kind": "file",
+        "mode": 420,
+        "bytes": 26886016,
+        "sha256": "83fffacbbde14c779d00eb8dce5b39998c97a261b9d5b8fa933afc1a8f0862e3"
+      }
+    ],
+    "verifierPolicyCommit": "8ebc6cf268565ee82a4e72479e2f81d01516737f"
+  },
+  "compiledSourceCommit": "cf81e86517b6ef7b50a5c4d54cfde5792cc8beaa",
+  "verifierPolicyCommit": "8ebc6cf268565ee82a4e72479e2f81d01516737f",
+  "sourceQualification": {
+    "path": "docs/internal-agent-rc/rc4-corrections.json",
+    "bytes": 12692,
+    "sha256": "763b8aadfcd09a0b36b14825f1da75a6dfa61f2de7070446157b706842b65bc4",
+    "stage": "Frozen source checkpoint before candidate preparation",
+    "cases": 14
+  },
+  "sourceQualifiedCases": 14,
+  "reviewPacket": {
+    "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc4-findings-repair-20261026-e147a917-35fc-43f2-b6a0-ffb7375985d8/rc4-emitted-review-v1",
+    "manifest": {
+      "bytes": 8129,
+      "sha256": "bd440baf599e0cb458dbacecbe43c2bb59b0a215302ab8d1e6c7732557016865"
+    }
+  },
+  "originalFormalRc3": {
+    "status": "FINAL_FAIL_UNCHANGED",
+    "report": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/test-results/sol/20261026-rc3-formal-mac-01/report.md",
+    "sha256": "1f1a456aa16610a285131bd02155d14ceb0e7e5071f80b84f2e13ae318faf24d"
+  },
+  "releasedRc3Preservation": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc4-findings-repair-20261026-e147a917-35fc-43f2-b6a0-ffb7375985d8/rc4-released-rc3-preservation-v1/preservation.json",
+  "originalPackageFailure": {
+    "nativePid": 46088,
+    "exitCode": 1,
+    "truncated": false,
+    "catalogue": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc4-findings-repair-20261026-e147a917-35fc-43f2-b6a0-ffb7375985d8/build-first-preserved-v1/catalogue.json",
+    "gate": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc4-findings-repair-20261026-e147a917-35fc-43f2-b6a0-ffb7375985d8/build-first-separate-gate.json",
+    "reason": "Production build completed; mandatory verifier refused the unreviewed exact new pair."
+  },
+  "launchAllowed": false,
+  "newBorrowAuthorized": false,
+  "formalRcStarted": false,
+  "independentReview": {
+    "record": "docs/internal-agent-rc/emitted-pair-review-rc4.json",
+    "path": "/Users/hokomili/Secretary/shared/requests/2026-10-26-aidraw-rc4-independent-emitted-review.md",
+    "bytes": 11421,
+    "sha256": "12dbfe40e925655cd23c30c2ca52af9b173cbe4892573a68b28665c79ddbb5e2",
+    "retainedSnapshot": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc4-findings-repair-20261026-e147a917-35fc-43f2-b6a0-ffb7375985d8/rc4-emitted-policy-registration-v1/independent-review-original.md"
+  },
+  "fullMaintainedStaticVerifier": {
+    "passed": true,
+    "publicReport": "docs/internal-agent-rc/static-package-verification-rc4.json",
+    "report": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc4-findings-repair-20261026-e147a917-35fc-43f2-b6a0-ffb7375985d8/rc4-candidate-static-verification-v1/verification.json",
+      "bytes": 15330,
+      "sha256": "32c0ad9efde3de99f8f960bdb46ac04ff0baec3a9959db3035f7ea91b33bf52c"
+    },
+    "nativeCompletion": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc4-findings-repair-20261026-e147a917-35fc-43f2-b6a0-ffb7375985d8/rc4-candidate-static-verification-v1/package-verifier-completion.json",
+      "bytes": 847,
+      "sha256": "0709b3a6bb2b5df409bebe13f85a9b1417d4f2ec91da8b45f465420262e4ff46"
+    },
+    "nativePid": 62676,
+    "exitCode": 0,
+    "truncated": false,
+    "qualification": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc4-findings-repair-20261026-e147a917-35fc-43f2-b6a0-ffb7375985d8/rc4-candidate-static-verification-v1/outcome.json",
+      "bytes": 372168,
+      "sha256": "73a555d8d5e8ace1eb9998131064e8b02af63dd9014a57abe5e272ec9bdf9efa"
+    },
+    "containmentCases": 28,
+    "typecheck": true,
+    "lint": true,
+    "cacheContexts": 5,
+    "actualChildWrittenBytes": 0,
+    "actualChildWrittenFiles": 0
+  },
+  "finalCheckpoint": {
+    "outcome": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc4-findings-repair-20261026-e147a917-35fc-43f2-b6a0-ffb7375985d8/final-checkpoint-v1/outcome.json",
+      "sha256": "c627ddc5d3ab9cf0b12e0caee21507a6f8ab7243108a0f88b983db0d774c15d3",
+      "bytes": 2023,
+      "signature": "16777240:12764279:2023:1793013375901687682:1793013375901687682"
+    },
+    "completeBundleInventory": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc4-findings-repair-20261026-e147a917-35fc-43f2-b6a0-ffb7375985d8/final-checkpoint-v1/bundle-members.json",
+      "sha256": "6e6903c5c306b7adeb421c37ed2b87b2403d378ab26280923229756965d07bd6",
+      "bytes": 184614,
+      "signature": "16777240:12764273:184614:1793013375797530822:1793013375797530822"
+    },
+    "physicalBundleInventoryMatchesPacket": true,
+    "sourceInputExactMatch": true
+  },
+  "dossierCommitReceipt": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc4-findings-repair-20261026-e147a917-35fc-43f2-b6a0-ffb7375985d8/dossier-commit-v1/outcome.json",
+  "findingDispositions": [
+    {
+      "id": "RC3-HUMAN-LOCK-001",
+      "priority": "P1",
+      "source": "CORRECTED",
+      "focusedCases": [
+        "R401",
+        "R402",
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "A05"
+      ],
+      "samePackageStatic": "PASSED",
+      "nativePointerRetest": "NOT_RUN",
+      "originalRc3FormalFinding": "FAIL_RETAINED"
+    },
+    {
+      "id": "RC3-STDIO-VERSION-002",
+      "priority": "P2",
+      "source": "CORRECTED",
+      "focusedCases": [
+        "R403",
+        "R404",
+        "A06",
+        "A07",
+        "A08"
+      ],
+      "actualSourceProtocolFlow": "PASSED_OLDER_CURRENT_FALLBACK_STRICT_HEADERS_AUTH_RECONNECT_CLEANUP",
+      "samePackageStatic": "PASSED",
+      "correctedPackagedRuntimeRetest": "NOT_RUN",
+      "originalRc3FormalFinding": "FAIL_RETAINED"
+    },
+    {
+      "id": "RC3-WARNING-SUMMARY-003",
+      "priority": "P2",
+      "source": "CORRECTED",
+      "focusedCases": [
+        "R405",
+        "R406"
+      ],
+      "actualSourceOwnerTerminal": "PASSED_WARN_ONCE_METADATA_ABSENCE_CROSS_ACTOR_REDACTION",
+      "adapterLimit": "Real Node importer/report with main.ts result shape; candidate app not executed.",
+      "samePackageStatic": "PASSED",
+      "correctedPackagedNativeRetest": "NOT_RUN",
+      "originalRc3FormalFinding": "FAIL_RETAINED"
+    }
+  ],
+  "checkpointPause": true,
+  "scope": "Three bounded source repairs and meaningful focused production-module checks, independent exact-pair review and full same-app static gates. Corrected candidate is protected/unlaunched; formal/native acceptance remains unearned."
+}

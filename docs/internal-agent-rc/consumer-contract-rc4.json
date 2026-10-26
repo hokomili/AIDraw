@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "kind": "aidraw-rc4-prospective-owner-pin-template",
+  "status": "PREPARED_STATIC_CHECKPOINT_EXECUTION_HELD",
+  "launch_allowed": false,
+  "candidate": {
+    "schemaVersion": 1,
+    "candidateId": "aidraw-rc4-internal-agent-20261026-cf81e865-e68ae6fc",
+    "version": "0.1.0-rc.4",
+    "builtSourceCommit": "cf81e86517b6ef7b50a5c4d54cfde5792cc8beaa",
+    "buildToolchain": {
+      "node": "v24.19.0",
+      "npm": "11.13.0",
+      "electron": "43.8.1",
+      "platform": "darwin",
+      "architecture": "arm64"
+    },
+    "app": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/AIDraw-darwin-arm64/AIDraw.app",
+    "launcher": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/AIDraw-darwin-arm64/AIDraw.app/Contents/MacOS/AIDraw",
+      "bytes": 53056,
+      "sha256": "9fb7aa9e0a3fedb10d0af43ed9752a8e10b7db3a6dd922e5591bb70e881df4e5",
+      "mode": 493
+    },
+    "asar": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/AIDraw-darwin-arm64/AIDraw.app/Contents/Resources/app.asar",
+      "bytes": 52089941,
+      "sha256": "cd34bce91fbec660e1775e2c3634c6a772a3a2c3ffb0f929459bfb34ecf35804",
+      "mode": 420
+    },
+    "bundle": {
+      "policy": "aidraw-bundle-jsonl-sha256-v1",
+      "algorithm": "SHA-256 of UTF-8 JSON lines, including root \".\", sorted by raw UTF-8 relative path. Each line uses keys path,kind,mode then file bytes,sha256 or link target; no following symlinks. All regular files and directories are included. Physical IDs/timestamps are separately recorded but excluded from this digest.",
+      "recordsSha256": "9484a49cf7b34578ab88abb5b0d586e0c5e4230318774c834354c938ae81ef9e",
+      "recordsBytes": 96173,
+      "members": 606,
+      "regularFiles": 269,
+      "directories": 323,
+      "symlinks": 14,
+      "regularFileBytes": 370513783
+    },
+    "packageGeneration": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/.aidraw-package-generation.json",
+      "bytes": 236,
+      "sha256": "e68ae6fc0a0dc682a217fce1b4483abcb8f444d5313b81b4433fb30f2d70537f"
+    },
+    "sourceInput": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/.aidraw-package-build-input.json",
+      "fileBytes": 64655,
+      "fileSha256": "3782f9044698366a7b8fe7b768e4dc4d5cdf20b6a75e08d93c7601b8367c8fa2",
+      "summary": {
+        "files": 377,
+        "bytes": 4755361,
+        "recordsBytes": 39878,
+        "recordsSha256": "c2efc2cc68f6da1bbfc2632cb663d3b007ee5b09f4dd49219c882fcca9b513c3"
+      },
+      "currentExactMatch": true
+    },
+    "emittedPair": {
+      "main": {
+        "archiveEntry": ".vite/build/main.js",
+        "path": "sources/main.js",
+        "kind": "complete-extracted-code",
+        "bytes": 2920743,
+        "sha256": "144f410d34d568b1c83a40c3116b7d3a077b680e626eeb709a3712e494702ea0",
+        "dev": "16777240",
+        "ino": "12758922"
+      },
+      "worker": {
+        "archiveEntry": ".vite/build/utility-worker-C2hIQlPE.js",
+        "path": "sources/utility-worker.js",
+        "kind": "complete-extracted-code",
+        "bytes": 257350,
+        "sha256": "a42dc09456a68866531a33b698fec51bb3d17eeddc545026fe7f11b34fddad38",
+        "dev": "16777240",
+        "ino": "12758923"
+      }
+    },
+    "protection": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/.aidraw-preserve-package",
+      "bytes": 2033,
+      "sha256": "3a7194678750aad543584cae80edbf6eba64425530349f4c44fb75ac51f78a2b",
+      "held": true,
+      "previousPacketMarkerSha256": "a0195364f878f93f6f81aa1f366a5e6c768fead85b64b46a6a9f315392f871fd"
+    },
+    "gates": {
+      "productionBuild": "completed",
+      "originalMandatoryPackageVerification": "FAILED_UNREVIEWED_EXACT_EMITTED_PAIR_RETAINED",
+      "independentCompletePairReview": "ACCEPTED_FOR_EXACT_PRODUCTION_REGISTRATION",
+      "fullMaintainedStaticVerifier": "PASSED_SAME_HELD_APP",
+      "containmentSourceCases": 28,
+      "typecheck": "PASSED",
+      "lint": "PASSED",
+      "appLaunch": "NOT_RUN",
+      "launchAllowed": false
+    },
+    "nativeBindings": [
+      {
+        "path": "Contents/Resources/app.asar.unpacked/node_modules/@napi-rs/canvas-darwin-arm64/skia.darwin-arm64.node",
+        "kind": "file",
+        "mode": 420,
+        "bytes": 26886016,
+        "sha256": "83fffacbbde14c779d00eb8dce5b39998c97a261b9d5b8fa933afc1a8f0862e3"
+      }
+    ],
+    "verifierPolicyCommit": "8ebc6cf268565ee82a4e72479e2f81d01516737f"
+  },
+  "prior_borrow": {
+    "candidate_id": "aidraw-rc3-internal-agent-20261026-ce10ee24-b4222047",
+    "kind": "closed formal RC3 run",
+    "status": "COMPLETE_FAIL_RELEASE_BLOCKED",
+    "owner_record": "/Users/hokomili/Secretary/shared/requests/2026-10-26-aidraw-formal-rc3-owner-pin.json",
+    "owner_record_sha256": "7c27663b667b842b0460899c5ecc609ec4e01b463b21879bbd16de9e2c792d61",
+    "automatic_replay_or_reattachment": false
+  },
+  "activation_conditions": [
+    "Recheck this accepted complete-pair review, all full maintained static pins, the exact current bundle/generation/marker and every captured input. Any drift requires owner disposition before launch.",
+    "AIDraw owner issues a new exact pin and names the separately authorized consumer/test scope and coordinator.",
+    "Coordinator declares fresh private authority/project/export roots and owns the single serial packaged engine lane."
+  ],
+  "profile_template": "Fresh absolute profile with mode0700, distinct from every released RC2/game/RC3/test profile; authority/logs outside served roots, connection mode0600. Owner fills actual roots before activation; none are created here.",
+  "commands": {
+    "status": "PROSPECTIVE_DO_NOT_EXECUTE",
+    "environment": {
+      "NODE_DISABLE_COMPILE_CACHE": "1"
+    },
+    "start": {
+      "executable": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/AIDraw-darwin-arm64/AIDraw.app/Contents/MacOS/AIDraw",
+      "argv": [
+        "--headless",
+        "--user-data-dir={fresh_absolute_profile}",
+        "--write-mcp-connection={fresh_absolute_private_connection}",
+        "--trust-folder={approved_project_root}",
+        "--trust-folder={approved_export_root}"
+      ]
+    },
+    "stdio": {
+      "executable": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/AIDraw-darwin-arm64/AIDraw.app/Contents/MacOS/AIDraw",
+      "argv": [
+        "--mcp-bridge",
+        "--user-data-dir={same_profile}"
+      ]
+    },
+    "quit": {
+      "executable": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/AIDraw-darwin-arm64/AIDraw.app/Contents/MacOS/AIDraw",
+      "argv": [
+        "--quit-engine",
+        "--user-data-dir={same_profile}"
+      ],
+      "ownership": "Close clients, verify fresh handoff PID/launcher argv/profile, quit gracefully, observe exact owned engine/helpers exit. Profile-targeted; no expected-PID flag or broad kill."
+    },
+    "node_options": "Do not inject NODE_OPTIONS into the packaged Electron launcher."
+  },
+  "protocol": {
+    "primary": "Standard authenticated MCP stdio with served schemas, session actor and owner-scoped job results.",
+    "tools": [
+      "aidraw_help",
+      "session_manage",
+      "canvas_observe",
+      "canvas_apply",
+      "history_manage",
+      "document_manage",
+      "asset_import",
+      "document_export",
+      "job_manage"
+    ],
+    "new_document_kinds": [
+      "illustration",
+      "sprite",
+      "tilemap",
+      "project"
+    ],
+    "active_asset": "pixel.active-asset.set",
+    "revision": "expectedRevision inside operations; no invented top-level canvas_apply guard.",
+    "jobs": "Wait for terminal completion and inspect result warnings/all companions. No automatic replay after ambiguous mutation.",
+    "legacy_negotiation": "Retain the SDK initialize result and use that exact session version. Focused source checks cover 2025-03-26/current, fallback and strict header/authentication refusal.",
+    "import_warnings": "Completed owner-private import summaries expose at most one fixed path-free Tiled conversion warning; metadata-only imports return an empty array. Raw reports/paths/arbitrary warnings and other actors remain private.",
+    "structural_locks": "Affected illustration source/destination containers, ancestors and moved subtrees honor active human and persistent locks. Agent undo/redo uses the same authoritative guard."
+  },
+  "formats_and_limits": {
+    "native": "Editable .aidraw canonical schema2; detailed undo remains session-local. Use fresh v1/v2 save-as paths.",
+    "art": "PNG texture/UI, timed sprite-sheet PNG+JSON and supported Tiled JSON/XML+PNG companions; no 3D authoring or unrestricted external parity.",
+    "tiled_palette": "Atlas/collection imagery is mapped to the imported indexed palette and warns once; colors may change. Original source images remain embedded. Exported companions reflect indexed artwork.",
+    "overwrite": "Existing destinations require exact human approval even within trusted folders; use fresh versioned paths for normal headless work.",
+    "publication": "Multi-file export is not atomic set publication. Preserve failed/partial staging and inspect before promotion."
+  },
+  "replacement": "Do not replace while borrowed. All borrowers release before owner retirement and explicit new pin. No app copies, floating pin or rebuild by consumer.",
+  "formal_test_started": false,
+  "new_consumer_authorized": false,
+  "locked_consumer_change": false,
+  "static_preparation": {
+    "status": "PASSED",
+    "dossier": "docs/INTERNAL_AGENT_RC4_CANDIDATE.md",
+    "compiled_source_commit": "cf81e86517b6ef7b50a5c4d54cfde5792cc8beaa",
+    "verifier_policy_commit": "8ebc6cf268565ee82a4e72479e2f81d01516737f",
+    "source_cases": 14,
+    "containment_cases": 28,
+    "full_static_verifier_sha256": "32c0ad9efde3de99f8f960bdb46ac04ff0baec3a9959db3035f7ea91b33bf52c",
+    "independent_review_sha256": "12dbfe40e925655cd23c30c2ca52af9b173cbe4892573a68b28665c79ddbb5e2"
+  }
+}
