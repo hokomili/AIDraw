@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "status": "PREPARED_STATIC_CHECKPOINT_PAUSED_BEFORE_FORMAL_RC",
+  "identity": {
+    "schemaVersion": 1,
+    "candidateId": "aidraw-rc3-internal-agent-20261026-ce10ee24-b4222047",
+    "version": "0.1.0-rc.3",
+    "builtSourceCommit": "ce10ee24f228e82b38cd47b7150f0b003097b0a2",
+    "buildToolchain": {
+      "node": "v24.19.0",
+      "npm": "11.13.0",
+      "electron": "43.8.1",
+      "platform": "darwin",
+      "architecture": "arm64"
+    },
+    "app": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/AIDraw-darwin-arm64/AIDraw.app",
+    "launcher": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/AIDraw-darwin-arm64/AIDraw.app/Contents/MacOS/AIDraw",
+      "bytes": 53056,
+      "sha256": "fe28e4de65dd95cb22e98b979ab2e1aaeaf221d8f710f725f3a2934f7f63d75f",
+      "mode": 493
+    },
+    "asar": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/AIDraw-darwin-arm64/AIDraw.app/Contents/Resources/app.asar",
+      "bytes": 52073715,
+      "sha256": "14f4d5fd8d5007b1c52186e8dc65e29952e9c8f49934e555affcbe66d469a35c",
+      "mode": 420
+    },
+    "bundle": {
+      "policy": "aidraw-bundle-jsonl-sha256-v1",
+      "algorithm": "SHA-256 of UTF-8 JSON lines, including root \".\", sorted by raw UTF-8 relative path. Each line uses keys path,kind,mode then file bytes,sha256 or link target; no following symlinks. All regular files and directories are included. Physical IDs/timestamps are separately recorded but excluded from this digest.",
+      "recordsSha256": "9bd989284a0b82ac10848942fc96e69e32d152431911a71c8a7d0623b82adeff",
+      "recordsBytes": 96173,
+      "members": 606,
+      "regularFiles": 269,
+      "directories": 323,
+      "symlinks": 14,
+      "regularFileBytes": 370497557
+    },
+    "packageGeneration": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/.aidraw-package-generation.json",
+      "bytes": 236,
+      "sha256": "b42220473da90d8ad3e53ec7fbc5aedd2366c81bd6525ea6006f48382a2d1814"
+    },
+    "sourceInput": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/.aidraw-package-build-input.json",
+      "fileBytes": 64318,
+      "fileSha256": "6c4f8941af7cfb6f94cda1d557a624f13a5b3b33989f72fd44d8c313e308a62b",
+      "summary": {
+        "files": 375,
+        "bytes": 4747773,
+        "recordsBytes": 39669,
+        "recordsSha256": "911029851a84184fd19b47e2f410a7fbaf1934fb368065313daaf493db9a655a"
+      },
+      "currentExactMatch": true
+    },
+    "emittedPair": {
+      "main": {
+        "archiveEntry": ".vite/build/main.js",
+        "path": "sources/main.js",
+        "kind": "complete-extracted-code",
+        "bytes": 2916903,
+        "sha256": "af08850a63e0578a6c5dc7878aee5f81501b7dd8304eb88bd6caffc8d27d16da",
+        "dev": "16777240",
+        "ino": "12743034"
+      },
+      "worker": {
+        "archiveEntry": ".vite/build/utility-worker-CdD5tUSk.js",
+        "path": "sources/utility-worker.js",
+        "kind": "complete-extracted-code",
+        "bytes": 257350,
+        "sha256": "f97688f17c6d37f3009c6331320feefa59ac98106cee89c217ced2609eee0dd8",
+        "dev": "16777240",
+        "ino": "12743035"
+      }
+    },
+    "protection": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/out/.aidraw-preserve-package",
+      "bytes": 1932,
+      "sha256": "100751e45f5875daba1d8e47a3e8a6de447296d877dd958f49aee710f72984d1",
+      "held": true,
+      "previousPacketMarkerSha256": "44dcefb271c719f00aad74cabdf05b6bace87ee5639df29374bf711f014ab3b6"
+    },
+    "gates": {
+      "productionBuild": "completed",
+      "originalMandatoryPackageVerification": "FAILED_UNREVIEWED_EXACT_EMITTED_PAIR_RETAINED",
+      "independentCompletePairReview": "ACCEPTED_FOR_EXACT_PRODUCTION_REGISTRATION",
+      "fullMaintainedStaticVerifier": "PASSED_SAME_HELD_APP",
+      "containmentSourceCases": 27,
+      "typecheck": "PASSED",
+      "lint": "PASSED",
+      "appLaunch": "NOT_RUN",
+      "launchAllowed": false
+    },
+    "nativeBindings": [
+      {
+        "path": "Contents/Resources/app.asar.unpacked/node_modules/@napi-rs/canvas-darwin-arm64/skia.darwin-arm64.node",
+        "kind": "file",
+        "mode": 420,
+        "bytes": 26886016,
+        "sha256": "83fffacbbde14c779d00eb8dce5b39998c97a261b9d5b8fa933afc1a8f0862e3"
+      }
+    ],
+    "verifierPolicyCommit": "eef002073bb36d478574c11f401eb192f8972ee2"
+  },
+  "compiledSourceCommit": "ce10ee24f228e82b38cd47b7150f0b003097b0a2",
+  "verifierPolicyCommit": "eef002073bb36d478574c11f401eb192f8972ee2",
+  "sourceQualification": "docs/internal-agent-rc/rc3-corrections.json",
+  "sourceQualifiedCases": 18,
+  "scope": "Two accepted source fixes plus exact same-app independent review/static verification. Prior dispositions, RC2 tests and released game outcomes retain their original subjects; RC3 runtime/native acceptance is unearned.",
+  "reviewPacket": {
+    "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/rc3-emitted-review-v1",
+    "manifest": {
+      "bytes": 5328,
+      "sha256": "0f7a1a3ebbe041c6d993f33b1f6ce9d1c10df079d46c593def5e5f7a88f30251"
+    }
+  },
+  "oldGenerationReleaseAndPreservation": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/rc3-released-rc2-preservation-v1/preservation.json",
+  "mandatoryPackageFailure": {
+    "nativePid": 65864,
+    "exitCode": 1,
+    "preservation": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/rc3-build-first-preservation-v1.json",
+    "gate": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/rc3-build-first-recovery-gate-v1.json",
+    "reason": "Fresh emitted pair is not yet independently registered; complete production build succeeded."
+  },
+  "launchAllowed": false,
+  "newBorrowAuthorized": false,
+  "formalRcStarted": false,
+  "independentReview": {
+    "record": "docs/internal-agent-rc/emitted-pair-review-rc3.json",
+    "path": "/Users/hokomili/Secretary/shared/requests/2026-10-26-aidraw-rc3-independent-emitted-review.md",
+    "bytes": 9299,
+    "sha256": "eaf4c973e888d29c4b8c359c0883384310ce17dd6f9955b6a17a480c17ecfc3c",
+    "retainedSnapshot": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/rc3-emitted-policy-registration-v1/independent-review-original.md"
+  },
+  "fullMaintainedStaticVerifier": {
+    "passed": true,
+    "publicReport": "docs/internal-agent-rc/static-package-verification-rc3.json",
+    "report": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/rc3-candidate-static-verification-v1/verification.json",
+      "bytes": 15330,
+      "sha256": "747fd09d5db00637165688eaa448229846e5f91146a3cdf0f62d0fe8b23fb60a"
+    },
+    "native": {
+      "pid": 77171,
+      "exitCode": 0,
+      "truncated": false,
+      "completionPath": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/rc3-candidate-static-verification-v1/package-verifier-completion.json",
+      "completionSha256": "e29a46500c8e4c0cb9a0f594a9fd7aa121ea0f051d4a2b2a2d4d253374a8dd91"
+    },
+    "qualification": {
+      "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/rc3-candidate-static-verification-v1/outcome.json",
+      "bytes": 370834,
+      "sha256": "aa1b53f1885610c2aafc89c2c3c68e9f5f909a56172ac13fe652cbd488ac9592",
+      "containmentCases": 27,
+      "typecheck": true,
+      "lint": true,
+      "cacheContexts": 5,
+      "allObservedCompileCacheDisabled": true,
+      "actualChildWrittenBytes": 0,
+      "actualChildWrittenFiles": 0
+    }
+  },
+  "finalCheckpoint": {
+    "path": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/rc3-final-checkpoint-v1/outcome.json",
+    "bytes": 1939,
+    "sha256": "58fb5ecd549e4a7688e2db7bac1347b34cd497c5fc87d30f9ab49bf276132e4f",
+    "fullBundleInventory": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/rc3-final-checkpoint-v1/bundle-members.json",
+    "fullBundleInventorySha256": "2ae20a4d170a35aa90038bbd05c6fbeadb02d590617934e81312d8b0cca89e19",
+    "physicalBundleInventoryMatchesReviewPacket": true
+  },
+  "dossierCommitReceipt": "/Volumes/Viper Vp4300L/AIDraw/working-checkout/.tmp/rc-internal-agent-20261025-98381805-477d-4c14-aafc-49b58333db0a/rc3-dossier-commit-v1/outcome.json",
+  "checkpointPause": true
+}
