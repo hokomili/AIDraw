@@ -24,6 +24,7 @@ import {
   type StrokeStyle,
   type TextObject,
   type VectorStrokeObject,
+  type VectorLayer,
 } from '@aidraw/core';
 import { useEditorStore } from '../store';
 import { collectReplayMasks } from '../replay';
@@ -148,6 +149,14 @@ interface Gesture {
   selectionCombination?: SelectionCombination;
   containment?: boolean;
   paintTarget?: { layerId: string; layerRevision: number; documentRevision: number };
+  vectorTarget?: IllustrationVectorDrawingTarget;
+}
+
+interface IllustrationVectorDrawingTarget {
+  layerId: string;
+  layerRevision: number;
+  documentRevision: number;
+  selection: string[];
 }
 
 interface IllustrationTransformPreview {
@@ -375,6 +384,22 @@ function illustrationTextPointAtViewCenter(size: { width: number; height: number
 
 function safePathNodes(pathData: string) { try { return inspectPathNodes(pathData); } catch { return []; } }
 
+function drawPathControls(context: CanvasRenderingContext2D, pathData: string, scale: number): void {
+  context.save();
+  context.fillStyle = '#fff'; context.strokeStyle = '#7454d8'; context.lineWidth = 1.5 / scale;
+  for (const node of safePathNodes(pathData)) {
+    for (const handle of [{ present: node.hasHandleIn, point: node.handleIn }, { present: node.hasHandleOut, point: node.handleOut }]) {
+      if (!handle.present) continue;
+      context.beginPath(); context.moveTo(node.anchor.x, node.anchor.y); context.lineTo(handle.point.x, handle.point.y); context.stroke();
+      context.beginPath(); context.arc(handle.point.x, handle.point.y, 3.5 / scale, 0, Math.PI * 2); context.fill(); context.stroke();
+    }
+    const size = 8 / scale;
+    context.fillRect(node.anchor.x - size / 2, node.anchor.y - size / 2, size, size);
+    context.strokeRect(node.anchor.x - size / 2, node.anchor.y - size / 2, size, size);
+  }
+  context.restore();
+}
+
 export function IllustrationCanvas({ document }: { document: IllustrationDocument }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -406,6 +431,10 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
 
   const [pathPoints, setPathPoints, pathPointsRef] = usePointerState<PointSample[]>([]);
   const pathCommitPendingRef = useRef(false);
+  const [pathCommitting, setPathCommitting] = useState(false);
+  const pathTargetRef = useRef<IllustrationVectorDrawingTarget | undefined>(undefined);
+  const vectorLayerPendingRef = useRef(false);
+  const [vectorLayerCreating, setVectorLayerCreating] = useState(false);
   const pointerFinishRef = useRef<Promise<void>>(Promise.resolve());
   const transformEditSourceRef = useRef<IllustrationTransformEditSource | undefined>(undefined);
   const [textDialogPoint, setTextDialogPoint, textDialogPointRef] = usePointerState<PointSample | undefined>(undefined);
@@ -470,7 +499,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
   }, [gestureRef, setCanvasViewport]);
 
   useEffect(() => {
-    if (tool !== 'bezier') setPathPoints([]);
+    if (tool !== 'bezier') { setPathPoints([]); pathTargetRef.current = undefined; }
   }, [tool, setPathPoints]);
 
   useEffect(() => {
@@ -586,6 +615,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       }
     }
     const nodeFrames = tool === 'node' ? createIllustrationObjectWorldFrames(document) : undefined;
+    const shapePreview = gesture?.kind === 'shape' && gesture.vectorTarget?.documentRevision === document.revision ? gestureToShape(gesture, tool, document, color, brushSize, opacity, selectedIds) : undefined;
     const objectChildren = new Set(Object.values(document.objects).flatMap((object) => object.type === 'group' ? object.childIds : []));
     const surface = () => { const value = window.document.createElement('canvas'); value.width = document.artboard.width; value.height = document.artboard.height; return value; };
     const drawObjectEntry = (target: CanvasRenderingContext2D, objectId: string, visiting = new Set<string>(), preview?: IllustrationTransformPreview) => {
@@ -627,6 +657,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
           }
         } else if (layer.type === 'vector') {
           for (const objectId of layer.objectIds) if (!objectChildren.has(objectId)) drawObjectEntry(output, objectId, new Set<string>(), preview);
+          if (!preview && shapePreview?.layerId === layer.id) drawObject(output, shapePreview, false);
         } else for (const childId of layer.childIds) drawLayer(childId, output, preview);
       };
       const erasesPaint = layer.type === 'paint' && (layer.strokes.some((stroke) => stroke.mode === 'erase') || paintPreviews.get(layer.id)?.some((stroke) => stroke.mode === 'erase'));
@@ -671,6 +702,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     }
 
     let groupedTransformPreview: GroupedTransformResult | undefined;
+    let nodePreview: PathObject | undefined;
     if (gesture) {
       context.save();
       if (gesture.kind === 'stroke') {
@@ -679,9 +711,6 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
           context.globalAlpha = opacity;
           context.fill(outlinePath(pressureOutline(gesture.points, { size: brushSize, thinning: tool === 'pen' ? 0.62 : 0.12, smoothing: tool === 'pen' ? 0.65 : 0.25, streamline: 0.35, simulatePressure: false })));
         }
-      } else if (gesture.kind === 'shape') {
-        const shape = gestureToShape(gesture, tool, document, color, brushSize, opacity);
-        if (shape) drawShape(context, shape);
       } else if (gesture.kind === 'move' || gesture.kind === 'scale' || gesture.kind === 'rotate') {
         if (gesture.transformEditSource && currentTransformEditDocument(gesture.transformEditSource)) {
         groupedTransformPreview = gesture.groupedTransformPlan ? groupedGestureResult(gesture) : undefined;
@@ -733,6 +762,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         const local = frame?.toLocal(gesture.end);
         if (frame && local && displayed?.type === 'path') {
           const preview = { ...displayed, pathData: movePathPoint(gesture.pathObject.pathData, gesture.pathNodeIndex, gesture.pathPointKind, local.x, local.y, Boolean(gesture.constrain) && gesture.pathPointKind !== 'anchor') };
+          nodePreview = preview;
           const matrix = frame.parentMatrix;
           context.save();
           try { context.transform(matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f); drawObject(context, preview, true, imageCacheRef.current); }
@@ -742,15 +772,18 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       context.restore();
     }
 
-    if (pathPoints.length) { context.save(); context.strokeStyle = '#8268dd'; context.lineWidth = 2 / view.scale; const preview = cubicPath(pathPoints); if (preview) context.stroke(new Path2D(preview)); context.fillStyle = '#fff'; for (const point of pathPoints) { context.beginPath(); context.arc(point.x, point.y, 4 / view.scale, 0, Math.PI * 2); context.fill(); context.stroke(); } context.restore(); }
+    if (pathPoints.length) {
+      context.save(); context.strokeStyle = '#8268dd'; context.lineWidth = 2 / view.scale;
+      const preview = cubicPath(pathPoints);
+      if (preview) { context.stroke(new Path2D(preview)); drawPathControls(context, preview, view.scale); }
+      else { const point = pathPoints[0]; context.fillStyle = '#fff'; context.fillRect(point.x - 4 / view.scale, point.y - 4 / view.scale, 8 / view.scale, 8 / view.scale); context.strokeRect(point.x - 4 / view.scale, point.y - 4 / view.scale, 8 / view.scale, 8 / view.scale); }
+      context.restore();
+    }
     if (tool === 'node') for (const id of selectedIds) {
       const object = document.objects[id]; if (object?.type !== 'path') continue; const frame = nodeFrames?.(object); if (!frame) continue;
-      const nodes = safePathNodes(object.pathData); const matrix = frame.matrix;
-      context.save(); context.transform(matrix.a!, matrix.b!, matrix.c!, matrix.d!, matrix.e!, matrix.f!); context.fillStyle = '#fff'; context.strokeStyle = '#7454d8'; context.lineWidth = 1.5 / view.scale;
-      for (const node of nodes) {
-        for (const handle of [{ present: node.hasHandleIn, point: node.handleIn }, { present: node.hasHandleOut, point: node.handleOut }]) if (handle.present) { context.beginPath(); context.moveTo(node.anchor.x, node.anchor.y); context.lineTo(handle.point.x, handle.point.y); context.stroke(); context.beginPath(); context.arc(handle.point.x, handle.point.y, 3.5 / view.scale, 0, Math.PI * 2); context.fill(); context.stroke(); }
-        const size = 8 / view.scale; context.fillRect(node.anchor.x - size / 2, node.anchor.y - size / 2, size, size); context.strokeRect(node.anchor.x - size / 2, node.anchor.y - size / 2, size, size);
-      }
+      const matrix = frame.matrix;
+      context.save(); context.transform(matrix.a!, matrix.b!, matrix.c!, matrix.d!, matrix.e!, matrix.f!);
+      drawPathControls(context, nodePreview?.id === object.id ? nodePreview.pathData : object.pathData, view.scale);
       context.restore();
     }
     if (tool === 'crop' && !gesture) {
@@ -994,13 +1027,86 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     return currentNodeEditDocument(source) ? source : undefined;
   };
 
+  const captureVectorDrawingTarget = (active: IllustrationDocument): IllustrationVectorDrawingTarget | undefined => {
+    const selection = useEditorStore.getState().selectedEntityIds;
+    const layer = resolveIllustrationVectorLayer(active, selection);
+    if (!layer) {
+      useEditorStore.getState().notify('Select a visible, unlocked vector layer in Layers, or use Add vector layer above the canvas.', 'warning');
+      return undefined;
+    }
+    return { layerId: layer.id, layerRevision: layer.revision, documentRevision: active.revision, selection };
+  };
+  const currentVectorDrawingLayer = (active: IllustrationDocument, target: IllustrationVectorDrawingTarget | undefined) => {
+    if (!target || active.revision !== target.documentRevision || useEditorStore.getState().selectedEntityIds !== target.selection) return undefined;
+    const layer = resolveIllustrationVectorLayer(active, target.selection);
+    return layer?.id === target.layerId && layer.revision === target.layerRevision ? layer : undefined;
+  };
+  const selectCreatedObject = (objectId: string, selection: string[], nextTool: 'select' | 'node') => {
+    const state = useEditorStore.getState();
+    if (!mountedRef.current || state.snapshot?.activeDocument?.id !== document.id || state.selectedTool !== tool || state.selectedEntityIds !== selection) return;
+    setSelectedId(objectId); state.setTool(nextTool);
+    canvasRef.current?.focus({ preventScroll: true });
+  };
+  const finishPath = async (closed = false) => {
+    const state = useEditorStore.getState(), active = state.snapshot?.activeDocument, points = pathPointsRef.current;
+    if (!mountedRef.current || canvasRef.current?.isConnected === false || state.selectedTool !== 'bezier'
+      || active?.kind !== 'illustration' || active.id !== document.id || pathCommitPendingRef.current) return;
+    const pathData = cubicPath(points), target = pathTargetRef.current, layer = currentVectorDrawingLayer(active, target);
+    if (!pathData) { state.notify('Place at least two curve anchors before finishing.', 'warning'); return; }
+    if (!layer || !target) { state.notify('The curve target changed. Cancel this draft, then choose a visible, unlocked vector layer.', 'warning'); return; }
+    const object: PathObject = {
+      ...objectBase(layer.id, 'Bézier path'), type: 'path', pathData: closed ? setPathClosed(pathData, true) : pathData, closed, fillRule: 'nonzero',
+      fill: closed ? solid(color + '44') : noPaint, stroke: strokeStyle(color, Math.max(1, Math.min(brushSize, 24)), opacity),
+    };
+    pathCommitPendingRef.current = true; setPathCommitting(true);
+    try {
+      if (await apply('Add Bézier path', [{ kind: 'illustration.object.add', object }], target.documentRevision)
+        && mountedRef.current && pathPointsRef.current === points && useEditorStore.getState().snapshot?.activeDocument?.id === document.id) {
+        setPathPoints([]); pathTargetRef.current = undefined;
+        selectCreatedObject(object.id, target.selection, 'node');
+      }
+    } catch {
+      if (mountedRef.current) useEditorStore.getState().notify('The curve could not be confirmed. Check the canvas before trying again.', 'warning');
+    } finally { pathCommitPendingRef.current = false; if (mountedRef.current) setPathCommitting(false); }
+  };
+  const addVectorDrawingLayer = async () => {
+    const state = useEditorStore.getState(), active = state.snapshot?.activeDocument, selection = state.selectedEntityIds;
+    if (!mountedRef.current || active?.kind !== 'illustration' || active.id !== document.id || active.revision !== document.revision
+      || vectorLayerPendingRef.current || gestureRef.current || pathPointsRef.current.length || pathCommitPendingRef.current || shapePlacementOpeningRef.current || textDialogPointRef.current) return;
+    const timestamp = nowIso();
+    const layer: VectorLayer = {
+      id: createId('layer'), revision: 0, name: 'Vector ' + (Object.keys(active.layers).length + 1),
+      createdAt: timestamp, updatedAt: timestamp, createdBy: HUMAN_ACTOR.id,
+      visible: true, locked: false, opacity: 1, blendMode: 'normal', type: 'vector', objectIds: [],
+    };
+    vectorLayerPendingRef.current = true; setVectorLayerCreating(true);
+    try {
+      if (await apply('Add vector drawing layer', [{ kind: 'illustration.layer.add', layer }], active.revision)) {
+        const current = useEditorStore.getState();
+        if (mountedRef.current && current.snapshot?.activeDocument?.id === document.id && current.selectedEntityIds === selection) {
+          setSelectedId(layer.id); canvasRef.current?.focus({ preventScroll: true });
+        }
+      }
+    } catch { if (mountedRef.current) useEditorStore.getState().notify('The vector layer could not be confirmed. Check Layers before trying again.', 'warning'); }
+    finally { vectorLayerPendingRef.current = false; if (mountedRef.current) setVectorLayerCreating(false); }
+  };
+  const editSelectionOnCanvas = (mode: 'select' | 'node') => {
+    const state = useEditorStore.getState(), active = state.snapshot?.activeDocument;
+    if (!mountedRef.current || active?.kind !== 'illustration' || active.id !== document.id || active.revision !== document.revision
+      || state.selectedEntityIds !== selectedIds || gestureRef.current || pathPointsRef.current.length || pathCommitPendingRef.current) return;
+    const objects = selectedIds.map((id) => active.objects[id]), eligible = createIllustrationSelectionEligibility(active);
+    if (!objects.length || objects.some((object) => !object || !eligible(object))
+      || mode === 'node' && (objects.length !== 1 || objects[0].type !== 'path' || !safePathNodes(objects[0].pathData).length)) return;
+    state.setTool(mode); canvasRef.current?.focus({ preventScroll: true });
+  };
+
   const shapePlacementDocument = (opening: IllustrationShapePlacementOpening, ownPublication = false): IllustrationDocument | undefined => {
     if (!mountedRef.current || !opening.lifetime.mounted || opening.retired || shapePlacementOpeningRef.current !== opening) return undefined;
     const current = useEditorStore.getState(), active = current.snapshot?.activeDocument;
     if (active?.kind !== 'illustration' || active.id !== opening.document.id || current.selectedTool !== opening.tool || current.selectedEntityIds !== opening.selection
       || current.primaryColor !== opening.color || current.brushSize !== opening.brushSize || current.opacity !== opening.opacity
       || active.revision !== opening.document.revision && !(ownPublication && active.revision === opening.document.revision + 1)) return undefined;
-    const layer = resolveIllustrationVectorLayer(active);
+    const layer = resolveIllustrationVectorLayer(active, opening.selection);
     if (!layer || layer.id !== opening.layerId || layer.revision !== opening.layerRevision && !(ownPublication && layer.revision === opening.layerRevision + 1)) return undefined;
     return active;
   };
@@ -1016,7 +1122,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     const current = useEditorStore.getState(), active = current.snapshot?.activeDocument;
     if (active?.kind !== 'illustration' || active.id !== document.id || active.revision !== document.revision || current.selectedTool !== tool || current.selectedEntityIds !== selectedIds
       || current.primaryColor !== color || current.brushSize !== brushSize || current.opacity !== opacity) return;
-    const layer = resolveIllustrationVectorLayer(active);
+    const layer = resolveIllustrationVectorLayer(active, current.selectedEntityIds);
     if (!layer) { current.notify(tool === 'bezier' ? 'Create or unlock a visible vector layer before drawing a path.' : 'Create or unlock a visible vector layer before drawing a shape.', 'warning'); return; }
     const opening: IllustrationShapePlacementOpening = {
       id: createId('shape-placement'), document: active, selection: selectedIds, tool, color, brushSize, opacity,
@@ -1062,14 +1168,14 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       preparedObject = { ...objectBase(opening.layerId, 'Bézier path'), type: 'path', pathData, closed: false, fillRule: 'nonzero', fill: noPaint, stroke: strokeStyle(opening.color, Math.max(1, Math.min(opening.brushSize, 24)), opening.opacity) };
     } else {
       const coordinates = parseIllustrationShapeCoordinates(value, opening.tool);
-      preparedObject = gestureToShape({ kind: 'shape', start: coordinates.start, end: coordinates.end, points: [coordinates.start, coordinates.end] }, opening.tool, active, opening.color, opening.brushSize, opening.opacity);
+      preparedObject = gestureToShape({ kind: 'shape', start: coordinates.start, end: coordinates.end, points: [coordinates.start, coordinates.end] }, opening.tool, active, opening.color, opening.brushSize, opening.opacity, opening.selection);
     }
     const object = preparedObject;
     if (!object || object.layerId !== opening.layerId) throw new Error(opening.tool === 'bezier' ? 'The path target is unavailable. Reopen this coordinate dialog.' : 'The shape target is unavailable. Reopen this coordinate dialog.');
     const token = {}; opening.pending = true; shapePlacementPendingRef.current = token; setShapePlacementSubmitting(true);
     try {
       const accepted = await applyIllustrationSelectionEdit(useEditorStore, opening.lifetime, opening.document, opening.selection, opening.tool === 'bezier' ? 'Draw open Bézier path at coordinates' : 'Draw ' + opening.tool + ' at coordinates', [{ kind: 'illustration.object.add', object }], () => {
-        if (shapePlacementDocument(opening, true)) { closeShapePlacement(opening); setSelectedId(object.id); }
+        if (shapePlacementDocument(opening, true)) { closeShapePlacement(opening); selectCreatedObject(object.id, opening.selection, object.type === 'path' ? 'node' : 'select'); }
       });
       if (accepted && mountedRef.current && shapePlacementOpeningRef.current === opening && useEditorStore.getState().snapshot?.activeDocument?.id === opening.document.id) closeShapePlacement(opening);
       else if (!accepted && mountedRef.current && shapePlacementOpeningRef.current === opening) throw new Error(opening.tool === 'bezier' ? 'The path could not be confirmed. Check the document before trying again.' : 'The shape could not be confirmed. Check the document before trying again.');
@@ -1131,7 +1237,11 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     if (event.key === 'Escape' && pathPointsRef.current.length) {
       event.preventDefault();
       event.stopPropagation();
-      setPathPoints([]);
+      setPathPoints([]); pathTargetRef.current = undefined;
+      return;
+    }
+    if (event.key === 'Enter' && current.selectedTool === 'bezier' && pathPointsRef.current.length) {
+      event.preventDefault(); event.stopPropagation(); void finishPath();
       return;
     }
     if (event.key === 'Enter' && current.selectedTool === 'select' && current.selectedEntityIds.length === 1) {
@@ -1157,24 +1267,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     const point = toWorld(event);
     if (tool === 'bezier') {
       if (!ownsSource()) return;
-      const currentDocument = useEditorStore.getState().snapshot?.activeDocument;
-      if (currentDocument?.kind !== 'illustration') return;
-      if (pathCommitPendingRef.current) return;
-      const points = pathPointsRef.current;
-      const pathData = cubicPath(points);
-      const layer = resolveIllustrationVectorLayer(currentDocument);
-      if (!pathData || layer?.type !== 'vector') return;
-      const object: PathObject = {
-        ...objectBase(layer.id, 'Bézier path'), type: 'path', pathData: event.altKey ? setPathClosed(pathData, true) : pathData, closed: event.altKey, fillRule: 'nonzero',
-        fill: event.altKey ? solid(`${color}44`) : noPaint,
-        stroke: strokeStyle(color, Math.max(1, Math.min(brushSize, 24)), opacity),
-      };
-      pathCommitPendingRef.current = true;
-      try {
-        if (await apply('Add Bézier path', [{ kind: 'illustration.object.add', object }]) && ownsSource() && pathPointsRef.current === points) setPathPoints([]);
-      } finally {
-        pathCommitPendingRef.current = false;
-      }
+      await finishPath(event.altKey);
       return;
     }
     if (tool === 'node') {
@@ -1210,10 +1303,17 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     }
     if (tool === 'select') {
       if (!ownsSource()) return;
+      await pointerFinishRef.current;
+      if (!ownsSource()) return;
       const document = useEditorStore.getState().snapshot?.activeDocument;
       if (document?.kind !== 'illustration') return;
       const object = hitTest(document, point, canvasRef.current?.getContext('2d') ?? undefined, view.scale);
       if (illustrationTextObjectIsEditable(document, object)) beginTextEdit(object);
+      else if (object?.type === 'path') {
+        setSelectedId(object.id);
+        if (safePathNodes(object.pathData).length) { useEditorStore.getState().setTool('node'); canvas.focus({ preventScroll: true }); }
+        else useEditorStore.getState().notify('Convert this path to editable curves in the inspector before editing its anchors.', 'warning');
+      }
     }
   };
 
@@ -1240,7 +1340,15 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     }
     if (tool === 'bezier') {
       if (!ownsSource()) return;
-      if (!pathCommitPendingRef.current) setPathPoints([...pathPointsRef.current, point]);
+      if (pathCommitPendingRef.current) return;
+      const active = useEditorStore.getState().snapshot?.activeDocument;
+      if (active?.kind !== 'illustration') return;
+      if (!pathPointsRef.current.length) pathTargetRef.current = captureVectorDrawingTarget(active);
+      if (!currentVectorDrawingLayer(active, pathTargetRef.current)) {
+        if (pathPointsRef.current.length) useEditorStore.getState().notify('The curve target changed. Cancel this draft before starting another.', 'warning');
+        return;
+      }
+      setPathPoints([...pathPointsRef.current, point]);
       return;
     }
     if (tool === 'node') {
@@ -1388,6 +1496,8 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     }
     if (tool === 'text') {
       if (!ownsSource()) return;
+      const active = useEditorStore.getState().snapshot?.activeDocument;
+      if (active?.kind !== 'illustration' || !captureVectorDrawingTarget(active)) return;
       setTextDialogPoint(point);
       return;
     }
@@ -1405,6 +1515,8 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     const currentDocument = current.snapshot?.activeDocument;
     if (currentDocument?.kind !== 'illustration') return;
     const kind = ['line', 'rectangle', 'ellipse', 'polygon', 'star'].includes(tool) ? 'shape' : 'stroke';
+    const vectorTarget = kind === 'shape' || tool === 'pen' || tool === 'pencil' ? captureVectorDrawingTarget(currentDocument) : undefined;
+    if ((kind === 'shape' || tool === 'pen' || tool === 'pencil') && !vectorTarget) return;
     const paintLayer = kind === 'stroke' && tool !== 'pen' && tool !== 'pencil'
       ? resolveIllustrationPaintLayer(currentDocument, current.selectedEntityIds) : undefined;
     if (kind === 'stroke' && tool !== 'pen' && tool !== 'pencil' && !paintLayer) {
@@ -1412,6 +1524,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       return;
     }
     setGesture({ kind, start: point, end: point, points: [point], arrow: tool === 'line' && event.altKey,
+      ...(vectorTarget ? { vectorTarget } : {}),
       ...(paintLayer ? { paintTarget: { layerId: paintLayer.id, layerRevision: paintLayer.revision, documentRevision: currentDocument.revision } } : {}),
     });
   };
@@ -1590,14 +1703,14 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         if (!ownsSource()) return;
         const currentDocument = useEditorStore.getState().snapshot?.activeDocument;
         if (currentDocument?.kind !== 'illustration') return;
-        const layer = resolveIllustrationVectorLayer(currentDocument);
-        if (!layer || layer.type !== 'vector') return;
+        const target = gesture.vectorTarget, layer = currentVectorDrawingLayer(currentDocument, target);
+        if (!layer || !target) { useEditorStore.getState().notify('The drawing target changed. Select a visible, unlocked vector layer and draw again.', 'warning'); return; }
         const object: VectorStrokeObject = {
           ...objectBase(layer.id, tool === 'pen' ? 'Pressure stroke' : 'Pencil stroke'),
           type: 'vector-stroke', points: gesture.points,
           brush: { size: brushSize, thinning: tool === 'pen' ? 0.62 : 0.12, smoothing: tool === 'pen' ? 0.65 : 0.25, streamline: 0.35, simulatePressure: false, color },
         };
-        await apply(object.name, [{ kind: 'illustration.object.add', object }]);
+        if (await apply(object.name, [{ kind: 'illustration.object.add', object }], target.documentRevision)) selectCreatedObject(object.id, target.selection, 'select');
       } else {
         if (!ownsSource()) return;
         const target = gesture.paintTarget;
@@ -1620,8 +1733,10 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
       if (!ownsSource()) return;
       const currentDocument = useEditorStore.getState().snapshot?.activeDocument;
       if (currentDocument?.kind !== 'illustration') return;
-      const shape = gestureToShape(gesture, tool, currentDocument, color, brushSize, opacity);
-      if (shape) await apply(`Add ${shape.shape}`, [{ kind: 'illustration.object.add', object: shape }]);
+      const target = gesture.vectorTarget;
+      if (!currentVectorDrawingLayer(currentDocument, target) || !target) { useEditorStore.getState().notify('The drawing target changed. Select a visible, unlocked vector layer and draw again.', 'warning'); return; }
+      const shape = gestureToShape(gesture, tool, currentDocument, color, brushSize, opacity, target.selection);
+      if (shape && await apply('Add ' + shape.shape, [{ kind: 'illustration.object.add', object: shape }], target.documentRevision)) selectCreatedObject(shape.id, target.selection, 'select');
     }
   };
 
@@ -1646,7 +1761,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     if (!point || !value) return;
     const currentDocument = useEditorStore.getState().snapshot?.activeDocument;
     if (!mountedRef.current || currentDocument?.kind !== 'illustration' || currentDocument.id !== document.id) return;
-    const layer = resolveIllustrationVectorLayer(currentDocument);
+    const layer = resolveIllustrationVectorLayer(currentDocument, useEditorStore.getState().selectedEntityIds);
     if (layer?.type !== 'vector') return;
     const object: TextObject = {
       ...objectBase(layer.id, 'Text'), type: 'text', text: value, width: 600, height: 80, align: 'left', lineHeight: 1.2,
@@ -1664,6 +1779,11 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     const lock = await pending?.lockPromise;
     if (lock?.lockId) await window.aidraw.releaseHumanLock(lock.lockId);
   };
+
+  const vectorTool = ['pen', 'pencil', 'line', 'rectangle', 'ellipse', 'polygon', 'star', 'bezier', 'text'].includes(tool);
+  const drawingLayer = resolveIllustrationVectorLayer(document, selectedIds);
+  const editableSelection = selectedIds.map((id) => document.objects[id]).filter((object) => object && createIllustrationSelectionEligibility(document)(object));
+  const editablePath = editableSelection.length === 1 && editableSelection[0].type === 'path' ? editableSelection[0] : undefined;
 
   return (
     <div className="canvas-container illustration-canvas-container" ref={containerRef}>
@@ -1707,6 +1827,48 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         onKeyDownCapture={onCanvasNudgeKeyDownCapture}
         onKeyDown={onCanvasKeyDown}
       />
+      {vectorTool && <div className="illustration-workflow-controls" aria-label="Vector drawing">
+        <label>Draw on
+          <select aria-label="Drawing vector layer" value={drawingLayer?.id ?? ''}
+            disabled={Boolean(gesture || pathPoints.length || pathCommitting || vectorLayerCreating || shapePlacementOpen || textDialogPoint)}
+            onChange={(event) => {
+              if (event.defaultPrevented || !event.currentTarget.isConnected || event.currentTarget.disabled) return;
+              const current = useEditorStore.getState(), active = current.snapshot?.activeDocument, id = event.currentTarget.value;
+              if (!mountedRef.current || active?.kind !== 'illustration' || active.id !== document.id || active.revision !== document.revision
+                || current.selectedEntityIds !== selectedIds || gestureRef.current || pathPointsRef.current.length || !resolveIllustrationVectorLayer(active, [id])) return;
+              setSelectedId(id); canvasRef.current?.focus({ preventScroll: true });
+            }}>
+            <option value="" disabled>Choose a vector layer</option>
+            {Object.values(document.layers).filter((layer) => resolveIllustrationVectorLayer(document, [layer.id])).map((layer) => <option key={layer.id} value={layer.id}>{layer.name}</option>)}
+          </select>
+        </label>
+        <button type="button" disabled={Boolean(vectorLayerCreating || gesture || pathPoints.length || shapePlacementOpen || textDialogPoint)}
+          onClick={(event) => { if (!event.defaultPrevented && event.currentTarget.isConnected) void addVectorDrawingLayer(); }}>Add vector layer</button>
+        <small role={!drawingLayer ? 'status' : undefined}>{!drawingLayer
+          ? 'Drawing needs a visible, unlocked vector layer. Choose one above, unlock/show it in Layers, or add a new layer.'
+          : tool === 'bezier' ? 'Click to place curve anchors. Handles are fitted automatically; finish the path to drag them.'
+          : tool === 'text' ? 'Click the canvas to add editable text.'
+          : 'Drag to draw. Release to select the object and show its move, resize and rotate handles.'}</small>
+        {tool === 'bezier' && <div className="illustration-path-completion">
+          <span>{pathPoints.length} anchors</span>
+          <button type="button" disabled={pathPoints.length < 2 || pathCommitting} onClick={(event) => { if (!event.defaultPrevented && event.currentTarget.isConnected) void finishPath(); }}>Finish path</button>
+          <button type="button" disabled={pathPoints.length < 2 || pathCommitting} onClick={(event) => { if (!event.defaultPrevented && event.currentTarget.isConnected) void finishPath(true); }}>Close &amp; finish</button>
+          <button type="button" disabled={!pathPoints.length || pathCommitting} onClick={(event) => {
+            if (event.defaultPrevented || !event.currentTarget.isConnected || pathCommitPendingRef.current) return;
+            setPathPoints([]); pathTargetRef.current = undefined; canvasRef.current?.focus({ preventScroll: true });
+          }}>Cancel draft</button>
+          <small>Enter or double-click finishes · Escape cancels</small>
+        </div>}
+      </div>}
+      {!vectorTool && editableSelection.length > 0 && editableSelection.length === selectedIds.length && <div className="illustration-workflow-controls" aria-label="Edit selected artwork">
+        <button type="button" aria-pressed={tool === 'select'} onClick={(event) => { if (!event.defaultPrevented && event.currentTarget.isConnected) editSelectionOnCanvas('select'); }}>Move / resize</button>
+        {editablePath && <button type="button" aria-pressed={tool === 'node'} disabled={!safePathNodes(editablePath.pathData).length}
+          title={safePathNodes(editablePath.pathData).length ? 'Drag square anchors or round curve handles on the canvas' : 'Convert arcs to editable curves in the inspector first'}
+          onClick={(event) => { if (!event.defaultPrevented && event.currentTarget.isConnected) editSelectionOnCanvas('node'); }}>Edit anchors &amp; handles</button>}
+        <small>{tool === 'node' ? 'Drag square anchors or round handles. Alt-click a curve to add an anchor; Ctrl/Cmd-click an anchor to delete. Undo restores the edit.'
+          : editablePath ? 'Drag corner squares to resize; use the round handle above to rotate. Double-click the path to edit its anchors.'
+          : 'Drag the object to move; use corner squares to resize and the round handle above to rotate. Curve anchors belong to Bézier paths; object and style values are in the inspector.'}</small>
+      </div>}
       {textEdit && <textarea
         ref={textEditorRef}
         className="illustration-text-editor"
@@ -1737,10 +1899,10 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         <button ref={bindLassoPlacementSource} type="button" aria-expanded={Boolean(lassoPlacementOpen)} aria-disabled={Boolean(lassoPlacementOpen || textDialogPoint || textEdit || shapePlacementOpen || shapePlacementSubmitting || gesture || pathCommitPendingRef.current || pathPoints.length || selectionNudgePendingRef.current) || undefined} onClick={openLassoPlacement} title="Preview a closed polygon in artboard coordinates, then replace the object selection">Select polygon at coordinates</button>
       </div>}
       {tool === 'text' && <div className="pixel-floating-controls illustration-floating-controls">
-        <button ref={bindTextPlacementSource} type="button" aria-expanded={Boolean(textDialogPoint)} aria-disabled={Boolean(textDialogPoint || textEdit || shapePlacementOpen || shapePlacementSubmitting || gesture || pathCommitPendingRef.current || pathPoints.length || selectionNudgePendingRef.current || !resolveIllustrationVectorLayer(document) || !illustrationTextPointAtViewCenter(size, view)) || undefined} onClick={openTextPlacementInView} title="Add editable text at the center of the visible canvas">Add text in view</button>
+        <button ref={bindTextPlacementSource} type="button" aria-expanded={Boolean(textDialogPoint)} aria-disabled={Boolean(textDialogPoint || textEdit || shapePlacementOpen || shapePlacementSubmitting || gesture || pathCommitPendingRef.current || pathPoints.length || selectionNudgePendingRef.current || !drawingLayer || !illustrationTextPointAtViewCenter(size, view)) || undefined} onClick={openTextPlacementInView} title="Add editable text at the center of the visible canvas">Add text in view</button>
       </div>}
       {(['line', 'rectangle', 'ellipse', 'polygon', 'star', 'bezier'].includes(tool)) && <div className="pixel-floating-controls illustration-floating-controls">
-        <button ref={bindShapePlacementSource} type="button" aria-expanded={Boolean(shapePlacementOpen)} aria-disabled={Boolean(shapePlacementOpen) || shapePlacementSubmitting || (tool === 'bezier' && Boolean(pathPointsRef.current.length)) || !resolveIllustrationVectorLayer(document) || undefined} onClick={openShapePlacement} title={tool === 'bezier' ? (pathPointsRef.current.length ? 'Cancel the current point draft with Escape on the canvas before using coordinates' : 'Draw an open Bézier curve through typed artboard points') : 'Draw a vector shape from typed artboard coordinates'}>{tool === 'bezier' ? 'Draw open path at coordinates' : <>Draw {tool} at coordinates</>}</button>
+        <button ref={bindShapePlacementSource} type="button" aria-expanded={Boolean(shapePlacementOpen)} aria-disabled={Boolean(shapePlacementOpen) || shapePlacementSubmitting || (tool === 'bezier' && Boolean(pathPointsRef.current.length)) || !drawingLayer || undefined} onClick={openShapePlacement} title={tool === 'bezier' ? (pathPointsRef.current.length ? 'Cancel the current point draft with Escape on the canvas before using coordinates' : 'Draw an open Bézier curve through typed artboard points') : 'Draw a vector shape from typed artboard coordinates'}>{tool === 'bezier' ? 'Draw open path at coordinates' : <>Draw {tool} at coordinates</>}</button>
       </div>}
       {lassoPlacementOpen && <EntryDialog
         key={lassoPlacementOpen.id}
@@ -1799,8 +1961,9 @@ function gestureToShape(
   color: string,
   brushSize: number,
   opacity: number,
+  selection: string[] = [],
 ): ShapeObject | undefined {
-  const layer = resolveIllustrationVectorLayer(document);
+  const layer = resolveIllustrationVectorLayer(document, gesture.vectorTarget ? [gesture.vectorTarget.layerId] : selection);
   if (!layer || layer.type !== 'vector') return undefined;
   const shapeType = tool === 'line' ? gesture.arrow ? 'arrow' : 'line' : tool === 'rectangle' ? 'rectangle' : tool === 'ellipse' ? 'ellipse' : tool === 'polygon' ? 'polygon' : 'star';
   const isLine = shapeType === 'line' || shapeType === 'arrow';

@@ -163,6 +163,7 @@ import {
   type OrderedDitherPhaseDraft,
 } from "../common/ordered-dither-preferences";
 import { approximateLocalObjectBounds } from "../common/illustration-geometry";
+import { createIllustrationSelectionEligibility } from "../common/illustration-selection-eligibility";
 import { buildPolishedGoldMaterial } from "../common/material-presets";
 import { inspectPathNodes, setPathClosed, splitPathAtNode } from "../common/path-nodes";
 import { convertPathArcsToCubics } from "../common/path-conversion";
@@ -3831,8 +3832,23 @@ function ObjectInspector({ document }: { document: IllustrationDocument }) {
     }
   };
   const supportsPaint = object.type === "shape" || object.type === "path";
+  const editableOnCanvas = objects.every(createIllustrationSelectionEligibility(document));
+  const editOnCanvas = (tool: "select" | "node") => {
+    const state = useEditorStore.getState(), active = state.snapshot?.activeDocument;
+    if (!objectFieldMounted.current || active?.kind !== "illustration" || active.id !== document.id || active.revision !== document.revision
+      || state.selectedEntityIds !== selectedIds || !objects.every(createIllustrationSelectionEligibility(active))
+      || tool === "node" && (objects.length !== 1 || object.type !== "path" || pathNodeCount === 0)) return;
+    state.setTool(tool); state.revealEntity(object.id);
+    window.document.getElementById("aidraw-canvas")?.focus({ preventScroll: true });
+  };
   return (
     <div className="object-inspector">
+      <div className="paint-actions">
+        <button type="button" disabled={!editableOnCanvas} onClick={(event) => { if (!event.defaultPrevented && event.currentTarget.isConnected) editOnCanvas("select"); }}>Move / resize on canvas</button>
+        {object.type === "path" && <button type="button" disabled={!editableOnCanvas || objects.length !== 1 || pathNodeCount === 0}
+          title={pathNodeCount ? "Show square anchors and round curve handles" : "Convert arcs to editable curves below first"}
+          onClick={(event) => { if (!event.defaultPrevented && event.currentTarget.isConnected) editOnCanvas("node"); }}>Edit anchors &amp; handles</button>}
+      </div>
       <div className="section-heading">
         <span>
           {objects.length > 1
@@ -7188,16 +7204,15 @@ function RightSidebar({
     setPanel(panelOrder[next]);
     event.currentTarget.querySelector<HTMLButtonElement>(`#inspector-tab-${panelOrder[next]}`)?.focus({ preventScroll: true });
   };
-  const addIllustrationLayer = (type: IllustrationLayer["type"]) =>
-    void apply(`Add ${type} layer`, [
-      {
-        kind: "illustration.layer.add",
-        layer: newIllustrationLayer(
-          type,
-          document.kind === "illustration" ? document.layerIds.length + 1 : 1,
-        ),
-      },
-    ]);
+  const addIllustrationLayer = async (type: IllustrationLayer["type"]) => {
+    const state = useEditorStore.getState(), selection = state.selectedEntityIds;
+    if (document.kind !== "illustration" || state.snapshot?.activeDocument?.id !== document.id) return;
+    const layer = newIllustrationLayer(type, Object.keys(document.layers).length + 1);
+    if (await apply("Add " + type + " layer", [{ kind: "illustration.layer.add", layer }])) {
+      const current = useEditorStore.getState();
+      if (current.snapshot?.activeDocument?.id === document.id && current.selectedEntityIds === selection) current.setSelectedEntity(layer.id);
+    }
+  };
   const pixelLayerButtons = useRef(new Map<string, HTMLButtonElement>());
   const { addLayer: addPixelLayer, pending: pixelLayerCreationPending } = usePixelLayerCreation(document, !collapsed && visiblePanel === "layers", pixelLayerButtons);
   return (
@@ -7274,24 +7289,24 @@ function RightSidebar({
                 {document.kind === "pixel" ? "Layers & cels" : "Layers"}
               </span>
               {document.kind === "illustration" ? (
-                <span className="layer-add-actions">
+                <span className="layer-add-actions illustration-layer-add-actions">
                   <button
                     title="Add vector layer"
                     onClick={(event) => { if (event?.defaultPrevented) return; return addIllustrationLayer("vector"); }}
                   >
-                    +V
+                    + Vector layer
                   </button>
                   <button
                     title="Add paint layer"
                     onClick={(event) => { if (event?.defaultPrevented) return; return addIllustrationLayer("paint"); }}
                   >
-                    +P
+                    + Paint layer
                   </button>
                   <button
                     title="Add group layer"
                     onClick={(event) => { if (event?.defaultPrevented) return; return addIllustrationLayer("group"); }}
                   >
-                    +G
+                    + Group
                   </button>
                 </span>
               ) : (
