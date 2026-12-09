@@ -1,6 +1,8 @@
 # AIDraw feature tracker
 
-**Current work selection — October 25 freeze.** The [six-package internal-agent RC scope](INTERNAL_AGENT_RC_SCOPE.md) and [finite blocker/evidence table](INTERNAL_AGENT_RC_CHECKLIST.md) govern this preparation. They supersede the older open-ended numbered roadmap for this assignment. Existing feature status and release gates remain literal; adjacent UI polish is deferred unless a reproduced frozen-flow defect requires it.
+**How to read this file (2026-12-09).** The feature table starts at [§1 Foundation](#1-foundation-process-model-and-storage), and the [recommended critical path](#recommended-critical-path) follows it. The paragraphs between here and the table are the per-increment log from August to November 2026. They are history, not current status. Some tests still assert sentences in them, so they stay until a cleanup removes those assertions. Current priorities are in the project guide (`../AGENTS.md` on the user's Mac). Change a table row only when a feature's status changes.
+
+**Current work selection — October 25 freeze (history).** The [six-package internal-agent RC scope](INTERNAL_AGENT_RC_SCOPE.md) and [finite blocker/evidence table](INTERNAL_AGENT_RC_CHECKLIST.md) govern this preparation. They supersede the older open-ended numbered roadmap for this assignment. Existing feature status and release gates remain literal; adjacent UI polish is deferred unless a reproduced frozen-flow defect requires it.
 
 Tileset exact-ID keyboard ownership qualifies 137 fresh cases on each source subject: 36 changed observations and 101 controls, with no skips. Lost-focus Enter/Escape retain valid, invalid and expired drafts; current exact-ID confirmation/reset and deliberate activation retain their semantics. UX-01 remains Working and UX-08 Partial. [Evidence and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tileset-exact-id-keyboard-focus-ownership).
 

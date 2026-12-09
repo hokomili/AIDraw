@@ -1,5 +1,19 @@
 # AIDraw testing workflow
 
+## How to test (current, 2026-12-09)
+
+1. **While working:** run `npm test -- <file or folder>` for the area you touched, plus `npm run typecheck` and `npm run lint`.
+2. **Before a build goes to the user:** run the full suite with `npm test`.
+3. **For anything a person sees or does:** build with `npm run package` and try the workflow in the built app. Use a Playwright spec in `tests/e2e/`, the MCP route, or screenshots. Then run the smoke check: `AIDRAW_E2E_LAUNCH_CONTEXT=unsandboxed-gui npm run test:smoke` drives the built app through it (`tests/e2e/smoke.spec.ts`).
+4. **Test behaviour through real code.** Reproduce a bug in a test before fixing it. Import the module, render the component, or drive the built app. Never copy code out of source files or assert on source text or document sentences. The full rules are in `AGENTS.md` under "How to test".
+5. **Report** what was checked and what wasn't, in plain words.
+
+Commands and setup are in [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md).
+
+## Everything below is history
+
+The rest of this file is the per-increment log from August to November 2026: checkpoint qualifications, case counts and parent/final subject runs. It is evidence, not instructions. No test reads it, so it can be moved out or trimmed.
+
 Tileset exact-ID keyboard ownership has 137 fresh parent and 137 fresh final passes: 62 new, 75 originals, 36 changed observations, 101 controls and no skips. Three helper adaptations retain all 83 original matcher ASTs, 24 case calls and five builders; the frozen new fixture has 23/3/2. Types and targeted lint pass with zero qualification failures, disabled child caches and zero writes. An inaccurate auxiliary whole-file declaration is independently preserved before the corrected declaration and finalizer branch. A separate read-only preflight syntax rejection before evaluation, its exact invocation and declared tool-output truncation remain retained. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#tileset-exact-id-keyboard-focus-ownership).
 
 Animation tag background focus memory has 218 fresh parent and 218 fresh final passes: 36 new cases, 182 originals, 27 changed observations, 191 controls and 25 skips. All six original files remain whole-file byte exact, retaining 325 matcher ASTs, 59 case calls and 28 builders without helper adaptations. The new fixture remains frozen with 27 matcher ASTs, two calls and one builder. Types and targeted lint pass with no preparation/product failures, disabled child caches and zero writes. [Scope and limits](AUTONOMOUS_DEVELOPMENT_2026-10.md#animation-tag-background-focus-memory).

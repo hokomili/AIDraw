@@ -1,6 +1,20 @@
 # AIDraw release checklist
 
-**October 25 internal-agent candidate preparation.** Use the [frozen scope](INTERNAL_AGENT_RC_SCOPE.md) and [finite readiness table](INTERNAL_AGENT_RC_CHECKLIST.md) for this local preparation assignment. Stop before independent/formal RC testing. The prerelease/stable gates below remain open and unchanged; source checks or one local candidate do not satisfy them.
+## Current release path (2026-12-09)
+
+For now, "release" means **a new locked build for the user's game projects**. The steps and approvals are in the project guide (`../AGENTS.md` on the user's Mac). In short:
+
+1. The candidate passes the full test suite, the smoke check in the project guide, and the agent recipe the games use (game-workflow skill, `GAME_TOOLS.md` §4).
+2. With the user's yes, it is copied to a new `locked/<version>/` folder and recorded in [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md#locked-build-for-the-games).
+3. Central, which maintains the game-workflow skill, is told. Game projects switch when they are ready.
+
+**Known bug to fix before the next candidate** (found by the formal RC4 test, 28 October 2026): after a Tiled atlas import that converts colours, the app's saved report shows a conversion warning, but the summary an agent receives for that import job lists no warnings.
+
+## Public release gates (deferred)
+
+Everything below is for a public release: a GitHub release, signing and notarization, and Windows and Linux packages. None of it is current work. It applies only when the user asks for a public release. It still names old tester models, and Windows runs from before the user's 9 September 2026 instruction "you shouldn't do windows test"; update those parts when a public release is actually planned.
+
+**October 25 internal-agent candidate preparation (history).** Use the [frozen scope](INTERNAL_AGENT_RC_SCOPE.md) and [finite readiness table](INTERNAL_AGENT_RC_CHECKLIST.md) for this local preparation assignment. Stop before independent/formal RC testing. The prerelease/stable gates below remain open and unchanged; source checks or one local candidate do not satisfy them.
 
 September 28 policy: keep consumers on P1 and use one Mac development slot. Defer Computer Use to the next pre-RC gate with independent GPT-6 Sol and no new reasoning override. Historical evidence remains unchanged. See [development workflow](DEVELOPMENT_WORKFLOW.md).
 
