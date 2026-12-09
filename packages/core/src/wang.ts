@@ -26,6 +26,13 @@ const wangTerrainNeighborsBySlot = wangSlots.map((slot) => wangTerrainNeighbors.
 
 const emptyWangId = (): WangTile['wangId'] => [0, 0, 0, 0, 0, 0, 0, 0];
 
+/** The slots a set uses, as in Tiled: corners (odd slots) for corner sets, edges (even slots) for edge sets, all eight for mixed sets. */
+function activeWangSlots(type: WangSet['type']): ReadonlySet<WangSlot> {
+  return new Set(type === 'corner' ? wangSlots.filter((slot) => slot % 2 === 1)
+    : type === 'edge' ? wangSlots.filter((slot) => slot % 2 === 0)
+      : wangSlots);
+}
+
 function wangIdForTile(set: WangSet, tileId: number | undefined): WangTile['wangId'] {
   return [...(set.tiles.find((tile) => tile.tileId === tileId)?.wangId ?? emptyWangId())] as WangTile['wangId'];
 }
@@ -144,6 +151,10 @@ export function planWangTerrainStroke(
 
   const contains = options.contains ?? (() => true);
   const random = options.random ?? Math.random;
+  // A corner set ignores edge slots and an edge set ignores corner slots; neither is painted or matched.
+  const active = activeWangSlots(set.type);
+  const activeSlots = wangSlots.filter((slot) => active.has(slot));
+  const masked = (wangId: WangTile['wangId']): WangTile['wangId'] => wangId.map((value, slot) => (active.has(slot as WangSlot) ? value : 0)) as WangTile['wangId'];
   interface PlannedCell {
     x: number;
     y: number;
@@ -185,7 +196,7 @@ export function planWangTerrainStroke(
     const cell: PlannedCell = {
       x,
       y,
-      wangId: wangIdForTile(set, initialTileAt(x, y)),
+      wangId: masked(wangIdForTile(set, initialTileAt(x, y))),
       required: wangSlots.map(() => false),
     };
     desired.set(key, cell);
@@ -202,10 +213,11 @@ export function planWangTerrainStroke(
   };
 
   for (const tile of set.tiles) {
-    const key = signatureKey(tile.wangId);
+    const wangId = masked(tile.wangId);
+    const key = signatureKey(wangId);
     if (signatureKeys.has(key)) continue;
     signatureKeys.add(key);
-    signatureGroups.push({ wangId: [...tile.wangId] as WangTile['wangId'] });
+    signatureGroups.push({ wangId });
   }
 
   for (const point of points) {
@@ -220,13 +232,14 @@ export function planWangTerrainStroke(
   const targetValue = options.erase ? 0 : colorId;
   for (const point of uniquePoints) {
     const target = ensureCell(point.x, point.y);
-    for (const slot of wangSlots) requireSlot(target, slot, targetValue);
+    for (const slot of activeSlots) requireSlot(target, slot, targetValue);
     for (const neighbor of wangTerrainNeighbors) {
+      const sharedSlots = neighbor.sharedSlots.filter((shared) => active.has(shared.neighbor));
       const targetX = point.x + neighbor.dx;
       const targetY = point.y + neighbor.dy;
-      if (!contains(targetX, targetY)) continue;
+      if (!sharedSlots.length || !contains(targetX, targetY)) continue;
       const cell = ensureCell(targetX, targetY);
-      for (const shared of neighbor.sharedSlots) requireSlot(cell, shared.neighbor, targetValue);
+      for (const shared of sharedSlots) requireSlot(cell, shared.neighbor, targetValue);
     }
   }
 
@@ -278,7 +291,7 @@ export function planWangTerrainStroke(
 
   for (const [key, entry] of desired) {
     if (unresolved.has(key)) continue;
-    const neighborhood = Object.fromEntries(positions.map((position, index) => [position, entry.wangId[index]])) as WangNeighborhood;
+    const neighborhood = Object.fromEntries(positions.map((position, index) => [position, active.has(index as WangSlot) ? entry.wangId[index] : undefined])) as WangNeighborhood;
     const tile = selectWangTile(set, neighborhood, random);
     if (tile) pending.set(key, tile.tileId);
     else {

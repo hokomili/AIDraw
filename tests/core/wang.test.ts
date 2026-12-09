@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HUMAN_ACTOR, MAX_WANG_TERRAIN_COORDINATE, MAX_WANG_TERRAIN_STROKE_POINTS, applyTransaction, createId, createPixelDocument, createWangTerrainStrokeRandom, matchingWangTiles, nowIso, paintWangTerrain, planWangTerrainStroke, readTileAt, selectWangTile, type WangSet } from '@aidraw/core';
+import { HUMAN_ACTOR, MAX_WANG_TERRAIN_COORDINATE, MAX_WANG_TERRAIN_STROKE_POINTS, applyTransaction, createId, createPixelDocument, createWangTerrainStrokeRandom, matchingWangTiles, nowIso, paintWangTerrain, planWangTerrainStroke, readTileAt, selectWangTile, type WangSet, type WangTile } from '@aidraw/core';
 
 const terrain: WangSet = {
   id: 'wang-grass', name: 'Grass', type: 'mixed',
@@ -261,5 +261,50 @@ describe('Wang terrain selection', () => {
     expect(plan.changes).toHaveLength(9);
     expect(plan.changes).toContainEqual({ x: -4, y: -7, tileId: 1 });
     expect(plan.changes).toContainEqual({ x: -5, y: -8, tileId: 9 });
+  });
+});
+
+describe('Wang terrain strokes with corner and edge sets', () => {
+  type WangId = WangTile['wangId'];
+  // Tile t has grass where its bits say. Corner set: 1 top-right, 2 bottom-right, 4 bottom-left, 8 top-left.
+  // Edge set: 1 top, 2 right, 4 bottom, 8 left. Tiles 1-15 cover every non-empty combination, as Tiled sets do.
+  const cornerTile = (bits: number): WangId => [0, bits & 1 ? 1 : 0, 0, bits & 2 ? 1 : 0, 0, bits & 4 ? 1 : 0, 0, bits & 8 ? 1 : 0];
+  const edgeTile = (bits: number): WangId => [bits & 1 ? 1 : 0, 0, bits & 2 ? 1 : 0, 0, bits & 4 ? 1 : 0, 0, bits & 8 ? 1 : 0, 0];
+  const completeSet = (type: 'corner' | 'edge', tile: (bits: number) => WangId): WangSet => ({
+    id: `wang-${type}`, name: `Grass ${type}s`, type,
+    colors: [{ id: 1, name: 'Grass', color: '#65a85b', tileId: 15, probability: 1 }],
+    tiles: Array.from({ length: 15 }, (_, index) => ({ tileId: index + 1, wangId: tile(index + 1) })),
+  });
+
+  it('paints one cell with a corner set, giving each neighbour the corners it shares', () => {
+    const plan = planWangTerrainStroke(completeSet('corner', cornerTile), [{ x: 1, y: 1 }], 1, () => undefined);
+    expect(plan.status).toBe('ready');
+    expect(plan.changes).toEqual([
+      { x: 0, y: 0, tileId: 2 }, { x: 1, y: 0, tileId: 6 }, { x: 2, y: 0, tileId: 4 },
+      { x: 0, y: 1, tileId: 3 }, { x: 1, y: 1, tileId: 15 }, { x: 2, y: 1, tileId: 12 },
+      { x: 0, y: 2, tileId: 1 }, { x: 1, y: 2, tileId: 9 }, { x: 2, y: 2, tileId: 8 },
+    ]);
+  });
+
+  it('paints one cell with an edge set, leaving the diagonal neighbours alone', () => {
+    const plan = planWangTerrainStroke(completeSet('edge', edgeTile), [{ x: 1, y: 1 }], 1, () => undefined);
+    expect(plan.status).toBe('ready');
+    expect(plan.changes).toEqual([
+      { x: 1, y: 0, tileId: 4 },
+      { x: 0, y: 1, tileId: 2 }, { x: 1, y: 1, tileId: 15 }, { x: 2, y: 1, tileId: 8 },
+      { x: 1, y: 2, tileId: 1 },
+    ]);
+  });
+
+  it('joins a corner-set stroke into the terrain already on the map', () => {
+    const set = completeSet('corner', cornerTile);
+    const plan = planWangTerrainStroke(set, [{ x: 0, y: 0 }, { x: 1, y: 0 }], 1, () => undefined);
+    expect(plan.status).toBe('ready');
+    if (plan.status !== 'ready') return;
+    const placed = new Map(plan.changes.map((change) => [`${change.x},${change.y}`, change.tileId]));
+    expect(placed.get('0,0')).toBe(15);
+    expect(placed.get('1,0')).toBe(15);
+    // The cell below the shared boundary gets both top corners.
+    expect(placed.get('1,1')).toBe(1 + 8);
   });
 });

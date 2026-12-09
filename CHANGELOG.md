@@ -1,5 +1,9 @@
 # Changelog
 
+The Wang terrain brush and agents' terrain strokes now paint with corner and edge terrain sets, as in Tiled. Before, only mixed sets whose tiles filled all eight positions could paint.
+
+Pasting a portable tile-stamp kit into a map that already holds the same tileset and sprite now reuses them instead of adding copies.
+
 Wang terrain-set clicks now check current row ownership before changing selection. Detached, replaced or retired rows stop; current clicks and direct event-free activation retain their existing selection behavior.
 
 Canceled Browse colors clicks stop before focus reads or requests. Ordinary clicks retain first-card browsing, current ownership, color-ID checks and pending focus-only behavior.
