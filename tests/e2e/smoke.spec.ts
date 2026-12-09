@@ -24,6 +24,7 @@ let app: ChildProcess | undefined;
 let browser: Browser | undefined;
 let profile: string | undefined;
 let stderr: Buffer[] = [];
+let lastWindow: Page | undefined;
 
 // ---------------------------------------------------------------------------------------------
 // Launching and quitting the app
@@ -50,6 +51,9 @@ async function quitApp(): Promise<void> {
 }
 
 test.afterEach(async () => {
+  // Keep a picture of where each test ended, for a quick human look: test-results/playwright/<test>/final-state.png.
+  if (lastWindow && !lastWindow.isClosed()) await lastWindow.screenshot({ path: test.info().outputPath('final-state.png') }).catch(() => undefined);
+  lastWindow = undefined;
   await quitApp();
   if (profile) await rm(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
   profile = undefined;
@@ -84,7 +88,7 @@ async function editorWindow(): Promise<Page> {
   const deadline = Date.now() + 30_000;
   while (Date.now() < deadline) {
     const page = browser?.contexts()[0]?.pages().find((candidate) => candidate.url().startsWith('aidraw://app/'));
-    if (page) { await page.waitForLoadState('domcontentloaded'); return page; }
+    if (page) { await page.waitForLoadState('domcontentloaded'); lastWindow = page; return page; }
     await new Promise((resolveDelay) => setTimeout(resolveDelay, 100));
   }
   throw new Error(`The AIDraw editor window did not open. ${Buffer.concat(stderr).toString('utf8')}`);
@@ -510,20 +514,17 @@ test.describe('smoke', () => {
     await page.mouse.click(pencilAt.x, pencilAt.y);
     await expect.poll(() => tileAt(2, 2)).toBe(1);
 
-    // Setup, not the step under test: a grass terrain with the nine tiles that painting one cell needs:
-    // the full tile, then the tiles for the cells above, below, left, right and on each diagonal.
+    // Setup, not the step under test: a complete corner terrain, the usual kind from Tiled. Tile t has
+    // grass on the corners given by its bits: 1 top-right, 2 bottom-right, 4 bottom-left, 8 top-left.
     const { document, map } = await current();
     const tileset = document.pixelAssets[map.tilesetIds[0]];
     if (tileset?.type !== 'tileset') throw new Error('The map has no tileset.');
     type WangId = [number, number, number, number, number, number, number, number];
-    const signatures: WangId[] = [
-      [1, 1, 1, 1, 1, 1, 1, 1], [0, 0, 0, 1, 1, 1, 0, 0], [1, 1, 0, 0, 0, 0, 0, 1], [0, 1, 1, 1, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 1, 1],
-      [0, 0, 0, 1, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 0, 0], [0, 1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 1],
-    ];
+    const corners = (bits: number): WangId => [0, bits & 1 ? 1 : 0, 0, bits & 2 ? 1 : 0, 0, bits & 4 ? 1 : 0, 0, bits & 8 ? 1 : 0];
     const withTerrain = { ...tileset, wangSets: [{
-      id: 'smoke-terrain', name: 'Ground', type: 'mixed' as const,
-      colors: [{ id: 1, name: 'Grass', color: '#3fa34d', tileId: 1, probability: 1 }],
-      tiles: signatures.map((wangId, index) => ({ tileId: index + 1, wangId })),
+      id: 'smoke-terrain', name: 'Ground', type: 'corner' as const,
+      colors: [{ id: 1, name: 'Grass', color: '#3fa34d', tileId: 15, probability: 1 }],
+      tiles: Array.from({ length: 15 }, (_, index) => ({ tileId: index + 1, wangId: corners(index + 1) })),
     }] };
     const seeded = await page.evaluate(async ({ documentId, asset, actor }) => window.aidraw.applyTransaction({
       id: 'tx-smoke-terrain', clientOperationId: 'smoke-terrain', documentId, actor, label: 'Add smoke terrain', createdAt: new Date().toISOString(),
@@ -541,8 +542,8 @@ test.describe('smoke', () => {
     expect(await around(8, 8)).toEqual(Array(9).fill(0));
     const terrainAt = await cell(8, 8);
     await page.mouse.click(terrainAt.x, terrainAt.y);
-    // Rows top to bottom: above-left, above, above-right / left, painted cell, right / below-left, below, below-right.
-    await expect.poll(() => around(8, 8)).toEqual([6, 2, 7, 4, 1, 5, 8, 3, 9].map((tile) => tileset.firstGid + tile));
+    // Rows top to bottom. The painted cell is all grass (15); each neighbour gets the corners it shares.
+    await expect.poll(() => around(8, 8)).toEqual([2, 6, 4, 3, 15, 12, 1, 9, 8].map((tile) => tileset.firstGid + tile));
   });
 
   test('save, export a PNG and a sprite sheet, quit, and reopen with everything still there', async () => {

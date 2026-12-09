@@ -31,11 +31,12 @@ npm test
 ## Build the development app
 
 ```bash
-npm run package
+TMPDIR="<a folder on the same drive, outside the checkout>/" npm run package
 ```
 
+- The packager stages a copy of the app in `TMPDIR`, which is on the startup disk by default. Point it at a folder on the checkout's drive but outside the checkout; a folder inside the checkout fails with "Cannot copy ... to a subdirectory of itself".
 - The only output is `out/AIDraw-darwin-arm64/AIDraw.app`, the single development slot. Use `npm run make` only when an installer (DMG or ZIP) is needed.
-- The runner refuses to replace a build that is running or a folder it doesn't own. It also refuses a slot that holds `out/.aidraw-preserve-package`. RC4 has that marker today; removing it needs the user's OK.
+- The runner refuses to replace a build that is running or a folder it doesn't own. It also refuses a slot that holds `out/.aidraw-preserve-package`; removing that marker needs the user's OK. (RC4 held it until 2026-12-09, when the user agreed to replace it.)
 - Quit any copy of the development build before rebuilding. If the user has it open, ask them.
 - The runner keeps small JSON records of earlier builds under `test-results/development-packages/`.
 
@@ -50,7 +51,7 @@ P="$(mktemp -d)/profile"
 
 Ways to exercise a workflow:
 
-- **The smoke check.** `AIDRAW_E2E_LAUNCH_CONTEXT=unsandboxed-gui npm run test:smoke` drives the app in `out/` through the ten smoke-check steps (`tests/e2e/smoke.spec.ts`, a minute or two). Run it before a build goes to the user.
+- **The smoke check.** `AIDRAW_E2E_LAUNCH_CONTEXT=unsandboxed-gui npm run test:smoke` drives the app in `out/` through the ten smoke-check steps (`tests/e2e/smoke.spec.ts`, under a minute). Run it before a build goes to the user. Each test saves a screenshot of where it ended (`test-results/playwright/*/final-state.png`); look at a few.
 - **Playwright, against the packaged app.** `AIDRAW_E2E_LAUNCH_CONTEXT=unsandboxed-gui npm run test:e2e:only` runs `tests/e2e/*.spec.ts` against the app in `out/`; set `AIDRAW_E2E_EXECUTABLE` to test another app. Run it from an unsandboxed shell. Add a spec for the workflow you changed. Some older specs in `editor.spec.ts` have drifted from the interface (the QA-06 Wang lifecycle fails on map-setup fields that moved); repair them as you touch them.
 - **The agent route (MCP).** See `docs/MCP.md`, "Discovery and cold start". For a scripted session, start the app with `--headless --write-mcp-connection=<file.json>`.
 - **Looking at the window.** Take screenshots and inspect them. Controlling the screen needs the user's OK.
