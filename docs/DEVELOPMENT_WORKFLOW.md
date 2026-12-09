@@ -60,16 +60,18 @@ Before a build goes to the user or the games, run the smoke check in the project
 
 ## Locked build for the games
 
-Game projects use one locked build and never a development build. Don't rebuild, move or modify it.
+Game projects use a locked build and never a development build. Don't rebuild, move or modify a locked build.
 
-| | |
-| --- | --- |
-| Name | `final-findings-20260911-p1` (11 September 2026). The app reports 0.1.0-rc.1 |
-| Path | `/Users/hokomili/AIDraw/test-results/rc1-20260911/final-findings-correction-worktree/test-results/prepared-packages/final-findings-20260911-p1/AIDraw-darwin-arm64/AIDraw.app` |
-| Source | runtime commit `1ada7560e20077d837296cb55c02da95c94e31d6`, cumulative source `4d7020677b42ef46d17fc8b226abaa2b8957aa3e` |
-| Executable SHA-256 | `cbff19929b490f56eff81235715ea56e27cf195c42ef577f121c83fd75059625` |
-| ASAR SHA-256 | `e16c0e43a45ac0c852d96a77df46e1c9625d27189d194c243cf136496f981316` |
-| Users | The Engineer Was Replaced and Stitch-Bound, per the game-workflow skill (checked 2026-10-12) |
+| | Current lock (offered 2026-12-09) | Previous lock (in use until each game switches) |
+| --- | --- | --- |
+| Name | `0.1.0-rc.5` | `final-findings-20260911-p1` (11 September 2026). The app reports 0.1.0-rc.1 |
+| Path | `/Volumes/Viper Vp4300L/AIDraw/locked/0.1.0-rc.5/AIDraw.app`, with matching `docs/` and `LOCK.md` beside it | `/Users/hokomili/AIDraw/test-results/rc1-20260911/final-findings-correction-worktree/test-results/prepared-packages/final-findings-20260911-p1/AIDraw-darwin-arm64/AIDraw.app` |
+| Source | commit `c2936c019d1ebda6318afc29d3f43d1a98b9401d` | runtime commit `1ada7560e20077d837296cb55c02da95c94e31d6`, cumulative source `4d7020677b42ef46d17fc8b226abaa2b8957aa3e` |
+| Executable SHA-256 | `43e053d0ca5b8f9d1f6bb5bea703010d6fd5190ff64762db40f1e82f731ff39d` | `cbff19929b490f56eff81235715ea56e27cf195c42ef577f121c83fd75059625` |
+| ASAR SHA-256 | `4051c87745c72570dd9fe875094750cac77257c2f0551612c31c6f4caa1a04bc` | `e16c0e43a45ac0c852d96a77df46e1c9625d27189d194c243cf136496f981316` |
+| Users | None yet; offered to the games through Central on 2026-12-09 | The Engineer Was Replaced and Stitch-Bound |
+
+Before it was locked, `0.1.0-rc.5` passed the full suite, the smoke check, and the game-workflow agent recipe on the locked copy itself, over both the scripted route and the per-profile launcher. Copies of the games' four existing documents opened and exported in it.
 
 `/Users/hokomili/AIDraw` has been a link to `/Volumes/Viper Vp4300L/Retained Internal Projects/2026-12-07/AIDraw` since 7 December, so the path above still works. The steps for promoting a new locked build are in the project guide. Record each new lock in this table.
 
