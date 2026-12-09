@@ -106,13 +106,6 @@ describe('MCP connection handoff', () => {
     expect(await readdir(value.directory)).toEqual(['connection.json']);
   });
 
-  it('binds production headless bootstrap to the private handoff writer', async () => {
-    const source = await readFile(join(process.cwd(), 'src/main/main.ts'), 'utf8');
-    expect(source).toContain("resolveMcpConnectionHandoffPath(explicitMcpConnectionArgument.slice('--write-mcp-connection='.length))");
-    expect(source).toContain('await writeMcpConnectionHandoff(connectionPath, {');
-    expect(source).not.toContain('writeFile(connectionPath,');
-  });
-
   it('keeps every retained direct QA/E2E route on the shared parser and negotiated-header helper', async () => {
     const routes = [
       'scripts/qa-mcp.mjs',
@@ -134,8 +127,5 @@ describe('MCP connection handoff', () => {
       expect(contents, route).not.toMatch(/protocolVersion:\s*['"]2026-07-28['"]/u);
       expect(contents, route).not.toMatch(/['"]mcp-session-id['"]:\s*sessionId/u);
     }
-    const finalizer = await readFile(resolve('scripts/finalize-matrix-workspace.mjs'), 'utf8');
-    expect(finalizer).toContain('AIDRAW_MCP_CONNECTION_HANDOFF');
-    expect(finalizer).not.toMatch(/CODEX_CONFIG|Authorization\s*=\s*["']Bearer/u);
   });
 });

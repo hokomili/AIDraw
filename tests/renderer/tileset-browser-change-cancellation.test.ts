@@ -10,7 +10,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   useLayoutEffect: (setup: () => void | (() => void), dependencies?: unknown[]) => { const index = hooks.cursor++, previous = hooks.values[index]; if (dependencies && previous?.dependencies?.length === dependencies.length && dependencies.every((value, i) => Object.is(value, previous.dependencies[i]))) return; previous?.cleanup?.(); const cleanup = setup(); hooks.values[index] = { dependencies, cleanup }; if (cleanup) hooks.cleanups.push(cleanup); },
 }));
 afterEach(() => { hooks.cleanups.forEach(cleanup => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.cleanups = []; hooks.writes = 0; });
-const parentSubject = process.env.AIDRAW_TILESET_BROWSER_CHANGE_CANCELLATION_SUBJECT === 'parent';
 const kinds = ['atlas', 'image-collection'] as const;
 const drafts = ['clean', 'valid', 'invalid', 'expired source'] as const;
 const elements = (value: any): ReactElement<any>[] => Array.isArray(value) ? value.flatMap(elements) : value?.props ? [value, ...elements(value.props.children)] : [];
@@ -30,7 +29,7 @@ function delivery(f: ReturnType<typeof fixture>, canceled: boolean, incoming: st
   Object.defineProperty(f.source, 'value', { configurable: true, get: () => { reads.value++; if (trap) throw sentinel; return incoming; } });
   const event = { defaultPrevented: canceled, get currentTarget() { reads.currentTarget++; return f.source; }, target: { value: 'foreign target' } };
   let reply: unknown, error: unknown; try { reply = f.before.input.onChange(event); } catch (caught) { error = caught; }
-  const accepted = !canceled || parentSubject;
+  const accepted = (!canceled);
   expect(error).toBe(accepted && trap ? sentinel : undefined); expect(reply).toBeUndefined();
   expect(reads.value).toBe(accepted ? 1 : 0); expect(reads.currentTarget).toBe(accepted ? 2 : 0);
   const changed = accepted && !trap, next = f.state();

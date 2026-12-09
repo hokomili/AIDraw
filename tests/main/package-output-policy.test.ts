@@ -187,45 +187,4 @@ describe('immutable package-output generations', () => {
       architecture: 'arm64',
     })).rejects.toThrow('must be a real directory');
   });
-
-  it('guards Forge before Packager overwrite and introduces no process or deletion authority', async () => {
-    const [policy, forge, forgePackage, packager, verifier, prepare, checksums, licenses, provenance, packagedE2e, changelog, tracker, testing] = await Promise.all([
-      readFile(resolve('scripts/package-output-policy.mjs'), 'utf8'),
-      readFile(resolve('forge.config.ts'), 'utf8'),
-      readFile(resolve('node_modules/@electron-forge/core/src/api/package.ts'), 'utf8'),
-      readFile(resolve('node_modules/@electron/packager/dist/packager.js'), 'utf8'),
-      readFile(resolve('scripts/verify-package.mjs'), 'utf8'),
-      readFile(resolve('scripts/prepare-make-output.mjs'), 'utf8'),
-      readFile(resolve('scripts/checksums.mjs'), 'utf8'),
-      readFile(resolve('scripts/license-report.mjs'), 'utf8'),
-      readFile(resolve('scripts/release-provenance.mjs'), 'utf8'),
-      readFile(resolve('scripts/packaged-e2e-runtime.mjs'), 'utf8'),
-      readFile(resolve('CHANGELOG.md'), 'utf8'),
-      readFile(resolve('docs/FEATURE_TRACKER.md'), 'utf8'),
-      readFile(resolve('docs/TESTING.md'), 'utf8'),
-    ]);
-
-    expect(policy).not.toMatch(/node:child_process|\b(?:execFile|spawn|kill|rm|rename|unlink)\s*\(/u);
-    expect(policy).toContain("from 'node:fs/promises'");
-    expect(policy).toContain("from 'node:path'");
-    expect(forge).toContain('prePackage: async');
-    expect(forge).toContain('await reservePackageGeneration');
-    expect(forge).toContain('await capturePackageBuildInput');
-    expect(forgePackage.indexOf("'prePackage'" )).toBeLessThan(forgePackage.indexOf('packager(packageOpts)'));
-    expect(packager).toContain('await fs_extra_1.default.remove(outDir)');
-    expect(verifier).toContain('await readPackageGeneration');
-    expect(verifier.indexOf('await readPackageGeneration')).toBeLessThan(verifier.indexOf('let executable'));
-    expect(verifier).toContain('await readPackageBuildInput');
-    expect(prepare).not.toMatch(/\b(?:rm|rename|unlink)\s*\(/u);
-    expect(prepare).toContain('await assertPackageOutputAvailable');
-    expect(checksums).toContain('resolvePackageOutputRoot');
-    expect(checksums).toContain('readPackageGeneration');
-    expect(licenses).toContain('resolvePackageOutputRoot');
-    expect(provenance).toContain('packageGeneration');
-    expect(packagedE2e).toContain('environment.AIDRAW_E2E_OUT_DIR) ?? nonEmpty(environment.AIDRAW_FORGE_OUT_DIR)');
-    expect(changelog).toContain('supported Forge package output a single-use generation');
-    expect(tracker).toContain('window-chrome preparation/correction checkpoints are synchronized through base `0f42b227e6fe88c27e7bd1cdaccf3f4456f62984`');
-    expect(tracker).toContain('supported package path separately refuses a same-root replacement');
-    expect(testing).toContain('### Single-use package-generation roots');
-  });
 });

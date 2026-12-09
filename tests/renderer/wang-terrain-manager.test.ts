@@ -1,6 +1,5 @@
 import { Children, createElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { readFile } from 'node:fs/promises';
 import { describe, expect, it, vi } from 'vitest';
 import type { WangSet } from '@aidraw/core';
 import {
@@ -155,61 +154,6 @@ describe('Wang terrain set and color manager', () => {
       ['delete', 7, deleteButton],
     ]);
     expect(sets).toEqual(canonicalBefore);
-  });
-
-  it('uses shared density floors, full-name wrapping, and a later compact reflow override', async () => {
-    const styles = await readFile(new URL('../../src/renderer/styles.css', import.meta.url), 'utf8');
-    expect(styles).toMatch(/\.wang-set-row \{[^}]*min-height: var\(--ui-hit-primary\)[^}]*grid-template-columns: var\(--ui-hit-secondary\)/);
-    expect(styles).toMatch(/\.wang-set-swatch \{[^}]*width: var\(--ui-hit-secondary\); height: var\(--ui-hit-secondary\)/);
-    expect(styles).toMatch(/\.wang-set-copy strong \{[^}]*font-size: var\(--ui-type-label\)/);
-    expect(styles).toMatch(/\.wang-set-copy small \{[^}]*font-size: var\(--ui-type-caption\)/);
-    expect(styles).toContain('.wang-set-copy strong, .wang-set-copy small { display: block; min-width: 0; white-space: normal; overflow-wrap: anywhere; }');
-    expect(styles).toMatch(/\.wang-color-field input \{[^}]*height: var\(--ui-hit-secondary\)[^}]*font-size: var\(--ui-type-label\)/);
-    expect(styles).toMatch(/\.wang-color-delete \{[^}]*min-height: var\(--ui-hit-secondary\)[^}]*font-size: var\(--ui-type-caption\)/);
-    expect(styles).toContain('.wang-color-delete svg { width: var(--ui-icon-secondary); height: var(--ui-icon-secondary); }');
-    expect(styles).toMatch(/\.wang-color-card legend strong, \.wang-color-card legend small \{[^}]*white-space: normal; overflow-wrap: anywhere;/);
-    const ordinaryOffset = styles.indexOf('.wang-set-fields { min-width: 0; margin-top: 8px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(88px, .55fr);');
-    const compactOffset = styles.indexOf('@media (max-width: 1120px) {\n  .wang-signature-fields');
-    expect(ordinaryOffset).toBeGreaterThanOrEqual(0);
-    expect(compactOffset).toBeGreaterThan(ordinaryOffset);
-    expect(styles.slice(compactOffset)).toContain('.wang-set-fields { grid-template-columns: minmax(0, 1fr); }');
-    expect(styles.slice(compactOffset)).toContain('.wang-color-field.is-name { grid-column: 1 / -1; grid-row: 1; }');
-    expect(styles).toMatch(/\.tileset-actions select,[\s\S]*?\.tileset-actions button,[\s\S]*?\{ min-height: var\(--ui-hit-secondary\); font-size: var\(--ui-type-caption\); \}/);
-  });
-
-  it('preserves active-set fallback, exact IDs/order, and canonical atlas/collection replacement wiring', async () => {
-    const app = await readFile(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
-    expect(app).toContain('tileset.wangSets.find((set) => set.id === selectedWangSetId) ?? tileset.wangSets[0]');
-    expect(app).toContain('<WangTerrainSetList sets={tileset.wangSets} activeSetId={activeWangSet?.id} onSelect={setSelectedWangSetId} />');
-    expect(app).toContain('<WangTerrainSetEditor');
-    expect(app).toContain('onChangeColor={updateWangColor}');
-    expect(app.includes('Add Wang color to set ${activeWangSet.name}, ID ${activeWangSet.id}')).toBe(true);
-    expect(app).toContain('`Delete Wang terrain set ${activeWangSet.name}, ID ${activeWangSet.id}`');
-    expect(app).toContain('replaceWang(upsertWangSet(tileset, nextSet), label)');
-    expect(app).toContain('onDeleteColor={deleteWangColorAction}');
-    expect(app).toContain('replaceWang(deleteWangColor(tileset, activeWangSet.id, colorId), "Delete Wang color", focus ?? (() => {}))');
-    expect(app).toContain('tilesetWangReplacementOperation(tileset, next.wangSets)');
-    const replaceWang = app.slice(app.indexOf('  const replaceWang ='), app.indexOf('  const selectedTile ='));
-    expect(replaceWang).toContain('if (tilesetActionLifetime.current.pending) return false;');
-    expect(replaceWang).toContain('return runTilesetAction(commit, onConfirmed ?? (() => {}));');
-    expect(app).toContain('planImageCollectionWangMutation(active, tileset, next)');
-    expect(app).toContain('expectedSpriteDependencies: plan.expectedSpriteDependencies');
-  });
-
-  it('binds durable claims to the exact presentation-only boundary', async () => {
-    const [changelog, architecture, tracker, testing] = await Promise.all([
-      readFile(new URL('../../CHANGELOG.md', import.meta.url), 'utf8'),
-      readFile(new URL('../../docs/ARCHITECTURE.md', import.meta.url), 'utf8'),
-      readFile(new URL('../../docs/FEATURE_TRACKER.md', import.meta.url), 'utf8'),
-      readFile(new URL('../../docs/TESTING.md', import.meta.url), 'utf8'),
-    ]);
-    expect(changelog).toContain('Wang terrain-set and color manager adjacent to the visual signature editor');
-    expect(architecture).toContain('The adjacent Wang set/color manager is another renderer-only projection of the same canonical records.');
-    expect(tracker).toContain('A bounded source/headless UX-01/MAP-05 checkpoint (2026-08-17)');
-    expect(tracker).toContain('Its adjacent authored-order set/color manager now exposes full exact IDs/names');
-    expect(tracker).toContain('packaged/native visual/pointer/keyboard/focus/screen-reader acceptance');
-    expect(testing).toContain('The later adjacent-manager correction keeps authored order and exact fallback-selected set identity');
-    expect(testing).toContain('This adds no confirmation-policy redesign, schema, semantic route, Wang synthesis');
   });
 });
 

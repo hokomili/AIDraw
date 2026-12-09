@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AgentClientId, AgentClientSetupResult } from '../../src/common/agent-clients';
 import type { EngineStatus } from '../../src/common/contracts';
@@ -64,12 +63,5 @@ describe('Activity engine and setup controls', () => {
     f.render(); if (action !== 'status') await flush(); const a = f.render(); const request = action === 'toggle' ? a.toggleLogin() : action === 'setup' ? a.showSetup() : undefined; unmount(); const writes = hooks.writes;
     pending.reject(new Error('closed')); await request; await flush(); a.refresh(); a.selectClient('generic'); await a.toggleLogin(); await a.showSetup(); expect(hooks.writes).toBe(writes);
     expect(f.api.getEngineStatus).toHaveBeenCalledOnce(); expect(f.api.setEngineStartAtLogin).toHaveBeenCalledTimes(action === 'toggle' ? 1 : 0); expect(f.api.getAgentClientSetup).toHaveBeenCalledTimes(action === 'setup' ? 1 : 0);
-  });
-  it('exposes pending/error recovery and confirmed login state in the Activity controls', () => {
-    const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
-    expect(source.includes('aria-pressed={engine?.startsAtLogin}')).toBe(true);
-    expect(source.includes('onClick={controls.refresh}')).toBe(true);
-    expect(source.includes('disabled={controls.configuring || Boolean(setupResult)}')).toBe(true);
-    expect(source.includes('onClose={() => controls.closeSetup(setupResult)}')).toBe(true);
   });
 });

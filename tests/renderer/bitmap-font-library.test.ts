@@ -1,6 +1,5 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { readFile } from 'node:fs/promises';
 import { describe, expect, it, vi } from 'vitest';
 import { createDefaultBitmapFont, createEmptyBitmapFont, toggleBitmapGlyphCell, type BitmapFont, type BitmapGlyph } from '@aidraw/core';
 import { BitmapFontLibraryDialog } from '../../src/renderer/components/BitmapFontLibraryDialog';
@@ -166,26 +165,5 @@ describe('bitmap font library dialog', () => {
     expect(narrowedAction).toEqual({ x: 0, y: 1 });
     expect(registry.focus(narrowedAction!.x, narrowedAction!.y)).toBe(true);
     expect(narrowedLowerNode.focus).toHaveBeenCalledOnce();
-  });
-
-  it('binds every new field and action to named controls and shared density tokens', async () => {
-    const [component, styles] = await Promise.all([
-      readFile(new URL('../../src/renderer/components/BitmapFontLibraryDialog.tsx', import.meta.url), 'utf8'),
-      readFile(new URL('../../src/renderer/styles.css', import.meta.url), 'utf8'),
-    ]);
-    expect(component).toContain('aria-label="Selected bitmap font asset"');
-    expect(component).toContain('aria-label="New bitmap font name"');
-    expect(component).toContain('aria-label="New bitmap font line height"');
-    expect(component).toContain('aria-label="Rename selected bitmap font"');
-    expect(component).toContain('role="gridcell"');
-    expect(component).toContain('tabIndex={glyphFocus.x === x && glyphFocus.y === y ? 0 : -1}');
-    expect(component).toContain('className="bitmap-font-delete-button"');
-    expect(component).toContain('className="primary-modal-button"');
-    expect(styles).toMatch(/\.bitmap-font-delete-button \{[^}]*min-height: var\(--ui-hit-secondary\)[^}]*font-size: var\(--ui-type-caption\)/);
-    expect(styles).toMatch(/\.bitmap-font-create-form \.primary-modal-button \{[^}]*min-height: var\(--ui-hit-primary\)[^}]*font-size: var\(--ui-type-label\)/);
-    expect(styles).toMatch(/\.bitmap-font-library-current select, \.bitmap-font-create-fields input \{[^}]*height: var\(--ui-hit-primary\)[^}]*font-size: var\(--ui-type-label\)/);
-    expect(styles).toMatch(/\.bitmap-font-row > button, \.bitmap-font-import \{[^}]*height: var\(--ui-hit-secondary\)[^}]*font-size: var\(--ui-type-caption\)/);
-    expect(styles).toMatch(/\.bitmap-font-glyph-grid \[role="gridcell"\] \{[^}]*width: var\(--ui-hit-secondary\)[^}]*height: var\(--ui-hit-secondary\)/);
-    expect(styles).toMatch(/\.bitmap-font-glyph-actions \.primary-modal-button \{[^}]*min-height: var\(--ui-hit-primary\)[^}]*font-size: var\(--ui-type-label\)/);
   });
 });

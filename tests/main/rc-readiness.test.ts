@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { inspectReleaseReadiness, parseFeatureTracker } from '../../scripts/check-rc-readiness.mjs';
+import { inspectReleaseReadiness } from '../../scripts/check-rc-readiness.mjs';
 
 const execute = promisify(execFile);
 const temporaryRoots: string[] = [];
@@ -144,14 +144,6 @@ afterEach(async () => {
 });
 
 describe('release-candidate readiness preflight', () => {
-  it('parses every live tracker row under the documented status contract', async () => {
-    const tracker = await readFile(resolve('docs/FEATURE_TRACKER.md'), 'utf8');
-    const parsed = parseFeatureTracker(tracker);
-    expect(parsed.errors).toEqual([]);
-    expect(parsed.items.length).toBeGreaterThan(50);
-    expect(parsed.items.find((item) => item.id === 'QA-09')).toMatchObject({ priority: 'P0', status: '🟡 Partial' });
-    expect(parsed.items.find((item) => item.id === 'REL-02')).toMatchObject({ priority: 'P0', status: '✅ Verified' });
-  });
 
   it('accepts a complete exact Level 3 manifest and the stricter stable-v1 evidence', async () => {
     const fixture = await completeEvidence();

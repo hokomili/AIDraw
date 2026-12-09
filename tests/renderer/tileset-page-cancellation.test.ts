@@ -10,7 +10,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   useLayoutEffect: (setup: () => void | (() => void), dependencies?: unknown[]) => { const index = hooks.cursor++, previous = hooks.values[index]; if (dependencies && previous?.dependencies?.length === dependencies.length && dependencies.every((value, i) => Object.is(value, previous.dependencies[i]))) return; previous?.cleanup?.(); const cleanup = setup(); hooks.values[index] = { dependencies, cleanup }; if (cleanup) hooks.cleanups.push(cleanup); },
 }));
 afterEach(() => { hooks.cleanups.forEach(cleanup => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.cleanups = []; hooks.writes = 0; });
-const parentSubject = process.env.AIDRAW_TILESET_BROWSER_PAGE_CANCELLATION_SUBJECT === 'parent';
 const kinds = ['atlas', 'image-collection'] as const;
 const drafts = ['clean', 'valid', 'invalid', 'expired source'] as const;
 const elements = (value: any): ReactElement<any>[] => Array.isArray(value) ? value.flatMap(elements) : value?.props ? [value, ...elements(value.props.children)] : [];
@@ -28,7 +27,7 @@ function fixture(sourceKind: typeof kinds[number], draft: typeof drafts[number])
 function delivery(f: ReturnType<typeof fixture>, direction: 'Previous tiles' | 'Next tiles', canceled: boolean) {
   const prior = f.state(), data = structuredClone(f.data()), writes = hooks.writes, nativeValue = f.source.value;
   const page = f.before.pages.find(button => button.children === direction)!, index = direction === 'Previous tiles' ? 0 : 512;
-  const destination = f.props.sourceKind === 'atlas' ? index : f.props.collectionTileIds![index], accepted = !canceled || parentSubject;
+  const destination = f.props.sourceKind === 'atlas' ? index : f.props.collectionTileIds![index], accepted = (!canceled);
   const event = { defaultPrevented: canceled, currentTarget: { isConnected: true }, preventDefault: vi.fn(), stopPropagation: vi.fn() };
   expect(page['aria-disabled']).toBe(false); expect(page.onClick(event)).toBeUndefined();
   expect(f.onSelect.mock.calls).toEqual(accepted ? [[destination]] : []); expect(hooks.writes - writes).toBe(accepted ? 2 : 0);

@@ -13,7 +13,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   },
 }));
 afterEach(() => { hooks.values.forEach(value => value?.cleanup?.()); hooks.values = []; hooks.cursor = 0; hooks.effects = []; });
-const parentSubject = process.env.AIDRAW_WANG_SET_NATIVE_FOCUS_SUBJECT === 'parent';
 const types = ['edge', 'corner', 'mixed'] as const;
 const routes = ['row to row', 'row to row with surviving memory', 'row to empty'] as const;
 const owners = ['background document', 'another control', 'document body'] as const;
@@ -61,7 +60,7 @@ describe('Wang set native focus memory ownership', () => {
       const f = fixture(type, route), before = structuredClone(f.data()), document = structuredClone(f.document);
       if (owner === 'background document') { f.dom.activeElement = f.source; f.dom.hasFocus.mockReturnValue(false); } else f.dom.activeElement = owner === 'another control' ? f.other : f.body;
       const active = f.dom.activeElement; expect(f.focus()).toBeUndefined(); expect(f.dom.activeElement).toBe(active); expect(f.data()).toEqual(before); expect(f.document).toEqual(document);
-      verify(f, parentSubject && owner === 'background document', f.retire()); expect(f.document).toEqual(document);
+      verify(f, false, f.retire()); expect(f.document).toEqual(document);
     });
     it('keeps current foreground ' + type + ' ' + route + ' focus', () => {
       const f = fixture(type, route), before = structuredClone(f.data()), document = structuredClone(f.document); f.dom.activeElement = f.source;

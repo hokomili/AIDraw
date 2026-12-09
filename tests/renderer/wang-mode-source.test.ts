@@ -10,7 +10,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
 afterEach(() => { hooks.values = []; hooks.cursor = 0; });
 
 const elements = (value: any): ReactElement<any>[] => Array.isArray(value) ? value.flatMap(elements) : value?.props ? [value, ...elements(value.props.children)] : [];
-const parentSubject = process.env.AIDRAW_WANG_MODE_SUBJECT === 'parent';
 function fixture() {
   hooks.values = []; hooks.cursor = 0;
   const onChangeType = vi.fn();
@@ -44,13 +43,13 @@ describe('Wang mode field source ownership', () => {
     if (retirement === 'mode publication') { f.props.set = { ...f.props.set, type: 'corner' }; f.render(); }
     if (retirement === 'pending publication') { f.props.pending = true; f.render(); }
     const before = structuredClone(f.props.set); old.change(value, extra);
-    expect(f.onChangeType.mock.calls).toEqual(parentSubject ? [[value]] : []);
+    expect(f.onChangeType.mock.calls).toEqual([]);
     if (f.props.onChangeType !== f.onChangeType) expect(f.props.onChangeType).not.toHaveBeenCalled();
     expect(f.props.set).toEqual(before);
   });
   it.each(['edge', 'corner'])('refuses disabled source delivery for %s', value => {
     const f = fixture(); f.first.source.disabled = true; f.first.change(value);
-    expect(f.onChangeType.mock.calls).toEqual(parentSubject ? [[value]] : []);
+    expect(f.onChangeType.mock.calls).toEqual([]);
   });
   for (const value of ['edge', 'corner']) it.each(['handled', 'pending'])(`${value} retains %s refusal`, reason => {
     const f = fixture(); if (reason === 'pending') f.props.pending = true;

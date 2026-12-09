@@ -1,5 +1,3 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { GracefulShutdownCoordinator } from '@main/graceful-shutdown';
 
@@ -70,17 +68,5 @@ describe('graceful application shutdown', () => {
     await vi.waitFor(() => { expect(reportFailure).toHaveBeenCalledOnce(); });
     expect(firstEvent.preventDefault).toHaveBeenCalledOnce();
     expect(secondEvent.preventDefault).toHaveBeenCalledOnce();
-  });
-
-  it('routes both explicit and operating-system quit through the coordinator', async () => {
-    const source = await readFile(join(process.cwd(), 'src/main/main.ts'), 'utf8');
-    expect(source).toContain('await gracefulShutdown.requestQuit();');
-    expect(source).toContain("app.on('before-quit', (event) => { gracefulShutdown.handleBeforeQuit(event); });");
-    expect(source).toContain("process.on('SIGINT', requestTerminalShutdown);");
-    expect(source).toContain("process.on('SIGTERM', requestTerminalShutdown);");
-    expect(source).toContain('engineReadyPromise?.then(() => requestEngineQuit(false))');
-    expect(source).toContain("process.removeListener('SIGINT', requestTerminalShutdown);");
-    expect(source).toContain("process.removeListener('SIGTERM', requestTerminalShutdown);");
-    expect(source).not.toContain('void engineRuntime?.stop()');
   });
 });

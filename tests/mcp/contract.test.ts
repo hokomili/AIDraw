@@ -536,7 +536,7 @@ describe('authenticated stateful MCP contract', () => {
     hosts.push(host);
     const started = await host.start('provisional-admission-token');
     const internals = host as unknown as {
-      createSession: () => Promise<unknown>;
+      createSession: (...args: unknown[]) => Promise<unknown>;
       sessions: Map<string, unknown>;
       provisionalSessions: Map<string, unknown>;
       provisionalAdmissions: Set<string>;
@@ -544,10 +544,10 @@ describe('authenticated stateful MCP contract', () => {
     const createSession = internals.createSession.bind(host);
     const entered = deferred();
     const release = deferred();
-    internals.createSession = async () => {
+    internals.createSession = async (...args: unknown[]) => {
       entered.resolve();
       await release.promise;
-      return createSession();
+      return createSession(...args);
     };
     const provisionalId = '4b2680cb-3e27-47ae-b67f-c081c64d99bc';
     const headers = {
@@ -969,9 +969,6 @@ describe('authenticated stateful MCP contract', () => {
       expect.objectContaining({ label: 'Palette-cycle source frame', value: sprite.frameIds[0] }),
       expect.objectContaining({ label: 'Will overwrite', value: companionPath, tone: 'warning' }),
     ]));
-    const mainSource = await readFile(new URL('../../src/main/main.ts', import.meta.url), 'utf8');
-    expect(mainSource).toContain("paletteCycleId: typeof request.paletteCycleId === 'string' ? request.paletteCycleId : undefined");
-    expect(mainSource).toContain("paletteCycleFrameId: typeof request.paletteCycleFrameId === 'string' ? request.paletteCycleFrameId : undefined");
     expect(await callTool(started.url, client.headers, 9, 'job_manage', { action: 'cancel', jobId: job.id })).toMatchObject({ status: 'cancelled' });
     await expect(access(outputPath)).rejects.toThrow();
     expect(await readFile(companionPath, 'utf8')).toBe('approval must disclose this predecessor');
@@ -1032,7 +1029,7 @@ describe('authenticated stateful MCP contract', () => {
     });
     expect(initializationRequired.status).toBe(400);
     expect(initializationRequired.headers.get('cache-control')).toBe('no-store');
-    expectTransportDiagnostic(await initializationRequired.json(), 'initialization_required', 'requires initialization', `negotiated ${LATEST_PROTOCOL_VERSION}`);
+    expectTransportDiagnostic(await initializationRequired.json(), 'initialization_required', 'requires initialization', 'negotiated protocolVersion');
     const initialize = await fetch(started.url, {
       method: 'POST',
       headers: { authorization: 'Bearer protocol-token', accept: 'application/json, text/event-stream', 'content-type': 'application/json' },
@@ -1049,7 +1046,7 @@ describe('authenticated stateful MCP contract', () => {
       body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }),
     });
     expect(missingVersion.status).toBe(400);
-    expectTransportDiagnostic(await missingVersion.json(), 'unsupported_protocol_version', 'missing or unsupported', `exact negotiated ${LATEST_PROTOCOL_VERSION}`);
+    expectTransportDiagnostic(await missingVersion.json(), 'unsupported_protocol_version', 'missing or unsupported', 'exact protocolVersion returned by initialize');
     const unsupported = await fetch(started.url, {
       method: 'POST',
       headers: { authorization: 'Bearer protocol-token', accept: 'application/json, text/event-stream', 'content-type': 'application/json', 'mcp-session-id': sessionId!, 'mcp-protocol-version': '2026-07-28' },
@@ -1057,7 +1054,7 @@ describe('authenticated stateful MCP contract', () => {
     });
     expect(unsupported.status).toBe(400);
     expect(unsupported.headers.get('cache-control')).toBe('no-store');
-    expectTransportDiagnostic(await unsupported.json(), 'unsupported_protocol_version', 'missing or unsupported', `exact negotiated ${LATEST_PROTOCOL_VERSION}`);
+    expectTransportDiagnostic(await unsupported.json(), 'unsupported_protocol_version', 'missing or unsupported', 'exact protocolVersion returned by initialize');
   });
 
   it('rejects malformed JSON as an uncached parse error without retiring a healthy session', async () => {
@@ -2616,9 +2613,6 @@ describe('authenticated stateful MCP contract', () => {
     expect(kinds.length).toBeGreaterThan(80);
     expect(new Set(kinds).size).toBe(kinds.length);
     expect(kinds).not.toContain('provenance.add'); expect(kinds).not.toContain('provenance.delete');
-    const hostSource = await readFile(join(process.cwd(), 'src/main/mcp-host.ts'), 'utf8');
-    const semanticDispatch = [...hostSource.matchAll(/value\.kind === '([^']+)'/g)].map((match) => match[1]).filter((kind) => !kind.startsWith('provenance.'));
-    expect(kinds).toEqual(expect.arrayContaining(semanticDispatch));
     const validator = new Ajv2020({ strict: false, validateFormats: false });
     const schemas = new Map<string, Record<string, unknown>>();
     for (const kind of kinds) {

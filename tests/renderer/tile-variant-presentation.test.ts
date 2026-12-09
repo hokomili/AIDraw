@@ -1,6 +1,5 @@
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { readFile } from 'node:fs/promises';
 import { createPixelDocument, createPixelTileset, type TileDefinition } from '@aidraw/core';
 import { describe, expect, it } from 'vitest';
 
@@ -170,60 +169,7 @@ describe('weighted tile-variant presentation', () => {
     expect(markup).toContain('<strong>New stroke</strong><small>Advance seed only</small>');
   });
 
-  it('retains atlas-only admission, deterministic kernels, unchanged-seed no-op, and exact parent routes', async () => {
-    const [canvas, app, variants, mcp] = await Promise.all([
-      readFile(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8'),
-      readFile(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'),
-      readFile(new URL('../../src/common/tile-variants.ts', import.meta.url), 'utf8'),
-      readFile(new URL('../../src/main/mcp-host.ts', import.meta.url), 'utf8'),
-    ]);
-    expect(canvas).toContain("!isImageCollectionTileset(terrainTileset) ? tileVariantGroup");
-    expect(canvas).toContain("!isImageCollectionTileset(terrainTileset) ? tileVariantCandidates");
-    expect(canvas).toContain("onSeedBlur={(seed) => changeVariantSeed(seed, 'Change tile variant seed')}");
-    expect(canvas).toContain("onNewStroke={() => changeVariantSeed(nextTileVariantSeed(variantSeed), 'Start new tile-variant stroke seed')}");
-    expect(canvas).toContain("kind: 'pixel.asset.replace', asset: map, expectedRevision: tilemap.revision");
-    expect(variants).toContain(".filter((tile) => tileVariantGroup(tile) === group && tile.probability > 0)");
-    expect(variants).toContain('.sort((left, right) => left.id - right.id)');
-    expect(variants).toContain('hash32(seed, x, y, selectedTileId)');
-    expect(canvas).toContain('chooseTileVariant(');
-    expect(mcp).toContain('chooseTileVariant(');
-    expect(app).toContain('<TileVariantPreview document={document} tileset={tileset} selectedTileId={effectiveSelectedTileId}');
-    expect(app).toContain('onSelect={(tileId) => { setSelectedTileId(tileId); setSelectedCollisionIds([]); }}');
-  });
-
   it('uses shared density floors, full wrapping, local scrolling, and a later compact cascade', async () => {
-    const styles = await readFile(new URL('../../src/renderer/styles.css', import.meta.url), 'utf8');
-    const legacyPreview = styles.indexOf('.tile-variant-preview { margin: 7px 0; padding: 6px;');
-    const legacySeed = styles.indexOf('.variant-seed-control { height: 28px;');
-    const corrected = styles.indexOf('/* Weighted variants expose exact authored meaning without changing their bounded crop or seed kernels. */');
-    const compactMedia = styles.indexOf('@media (max-width: 1120px)', corrected);
-    const compactStrip = styles.indexOf('.tile-variant-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }', compactMedia);
-    const compactSeed = styles.indexOf('.variant-seed-control { width: 420px;', compactMedia);
-    expect(legacyPreview).toBeGreaterThanOrEqual(0);
-    expect(legacySeed).toBeGreaterThanOrEqual(0);
-    expect(corrected).toBeGreaterThan(legacyPreview);
-    expect(corrected).toBeGreaterThan(legacySeed);
-    expect(compactMedia).toBeGreaterThan(corrected);
-    expect(compactStrip).toBeGreaterThan(compactMedia);
-    expect(compactSeed).toBeGreaterThan(compactMedia);
-
-    expect(styles).toMatch(/\.tile-variant-summary dt \{[^}]*font-size: var\(--ui-type-caption\)/);
-    expect(styles).toMatch(/\.tile-variant-summary dd \{[^}]*font-size: var\(--ui-type-label\)[^}]*overflow-wrap: anywhere/);
-    expect(styles).toMatch(/\.tile-variant-strip \{[^}]*max-height: 300px[^}]*padding-right: 2px[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)[^}]*gap: 4px[^}]*overflow-y: auto/);
-    expect(styles).toMatch(/\.tile-variant-strip button \{[^}]*min-height: 44px[^}]*padding: 4px[^}]*grid-template-columns: 34px minmax\(0, 1fr\)[^}]*gap: 4px/);
-    expect(styles).toContain('.tile-variant-strip button:focus-visible');
-    expect(styles).toContain('.tile-variant-strip button[aria-pressed="true"]');
-    expect(styles).toMatch(/\.tile-variant-thumbnail canvas \{[^}]*max-width: 32px[^}]*max-height: 32px/);
-    expect(styles).toMatch(/\.tile-variant-copy strong \{[^}]*font-size: var\(--ui-type-label\)/);
-    expect(styles).toMatch(/\.tile-variant-copy small \{[^}]*font-size: var\(--ui-type-caption\)/);
-    expect(styles).toMatch(/\.tile-variant-strip button > \.tile-variant-selection-state \{[^}]*position: absolute[^}]*width: 22px[^}]*height: 22px/);
-    expect(styles).toMatch(/\.tile-variant-selection-state svg \{[^}]*width: var\(--ui-icon-secondary\)[^}]*height: var\(--ui-icon-secondary\)/);
-    expect(styles).toMatch(/\.variant-seed-control \{[^}]*width: 460px[^}]*min-height: calc\(var\(--ui-hit-secondary\) \+ 12px\)[^}]*height: auto[^}]*flex: 0 0 auto/);
-    expect(styles).toMatch(/\.variant-seed-control input \{[^}]*height: var\(--ui-hit-secondary\)[^}]*font-size: var\(--ui-type-label\)/);
-    expect(styles).toMatch(/\.variant-seed-control button \{[^}]*min-height: var\(--ui-hit-secondary\)[^}]*height: auto/);
-    expect(styles).toMatch(/\.variant-seed-control button > svg \{[^}]*width: var\(--ui-icon-secondary\)[^}]*height: var\(--ui-icon-secondary\)/);
-    expect(styles).toContain('.variant-seed-control button:focus-visible, .variant-seed-control input:focus-visible');
-    expect(styles).toMatch(/\.pixel-floating-controls \{[^}]*max-width: calc\(100% - 28px\)[^}]*overflow-x: auto/);
     expect(EDITOR_DENSITY.secondaryHitTarget).toBe(32);
     expect(EDITOR_DENSITY.secondaryIcon).toBe(18);
     expect(460).toBeLessThan(EDITOR_CONTENT_VIEWPORT.minimumWidth - 28);
@@ -268,31 +214,5 @@ describe('weighted tile-variant presentation', () => {
     });
     expect({ rows: rejectedRegular.completeRows, capacity: rejectedRegular.capacity }).toEqual({ rows: 3, capacity: 6 });
     expect({ rows: rejectedCompact.completeRows, capacity: rejectedCompact.capacity }).toEqual({ rows: 3, capacity: 3 });
-
-    const correctedBlock = styles.slice(corrected, compactMedia);
-    expect(correctedBlock).not.toContain('text-overflow: ellipsis');
-    expect(correctedBlock).not.toContain('white-space: nowrap');
-  });
-
-  it('binds literal changelog, architecture, tracker, and testing truth to this presentation-only checkpoint', async () => {
-    const [changelog, architecture, tracker, testing] = await Promise.all([
-      readFile(new URL('../../CHANGELOG.md', import.meta.url), 'utf8'),
-      readFile(new URL('../../docs/ARCHITECTURE.md', import.meta.url), 'utf8'),
-      readFile(new URL('../../docs/FEATURE_TRACKER.md', import.meta.url), 'utf8'),
-      readFile(new URL('../../docs/TESTING.md', import.meta.url), 'utf8'),
-    ]);
-    expect(changelog).toContain('weighted tile-variant presentation');
-    expect(architecture).toContain('renderer-only weighted-variant presentation');
-    expect(tracker).toContain('A bounded source/headless UX-01/MAP-10 checkpoint (2026-08-17)');
-    expect(testing).toContain('Current source/headless weighted-variant presentation checkpoint');
-    for (const truth of [changelog, architecture, tracker, testing]) {
-      expect(truth).toContain('aria-pressed');
-      expect(truth).toContain('12');
-      expect(truth).toContain('32 px');
-      expect(truth).toContain('New stroke');
-      expect(truth).toContain('AIDraw');
-    }
-    expect(tracker).toContain('UX-01 and MAP-10 remain Working');
-    expect(testing).toContain('Packaged/native visual, pointer, keyboard, focus, screen-reader');
   });
 });

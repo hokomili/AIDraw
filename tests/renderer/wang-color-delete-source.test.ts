@@ -8,8 +8,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   useRef: (initial: unknown) => ({ current: initial }),
   useLayoutEffect: () => undefined,
 }));
-
-const parentSubject = process.env.AIDRAW_WANG_DELETE_SUBJECT === 'parent';
 const elements = (value: any): ReactElement<any>[] => Array.isArray(value) ? value.flatMap(elements) : value?.props ? [value, ...elements(value.props.children)] : [];
 type Source = { isConnected: boolean; disabled: boolean };
 function fixture(...options: [reply?: unknown, register?: boolean]) {
@@ -58,20 +56,20 @@ describe('Wang color delete source ownership', () => {
     else if (retirement === 'connected ref release') f.dispose();
     else if (retirement === 'unmount') f.unmount();
     else if (retirement === 'button replacement') { f.replace(); f.render(); }
-    else if (retirement === 'set switch') { f.props.set = { ...f.props.set, id: 'water', name: 'Water' }; const next = f.render(); expect(next.button.key).toBe(parentSubject ? null : JSON.stringify(['water', 7])); }
+    else if (retirement === 'set switch') { f.props.set = { ...f.props.set, id: 'water', name: 'Water' }; const next = f.render(); expect(next.button.key).toBe(JSON.stringify(['water', 7])); }
     else if (retirement === 'metadata refresh') { f.props.set = { ...f.props.set, name: 'New name' }; f.render(); }
     else if (retirement === 'callback refresh') f.render();
     else if (retirement === 'color reorder') { f.props.set = { ...f.props.set, colors: [...f.props.set.colors].reverse() }; f.render(); }
     else if (retirement === 'pending publication') { f.props.pending = true; f.render(); }
     else if (retirement === 'color removed' || retirement === 'color reinserted') { const removed = f.props.set.colors[0]; f.props.set = { ...f.props.set, colors: f.props.set.colors.slice(1) }; f.render(); if (retirement === 'color reinserted') { f.props.set = { ...f.props.set, colors: [...f.props.set.colors, removed] }; f.render(); } }
     const before = structuredClone(f.props.set), result = old.click({ currentTarget: source });
-    expect(f.deliveries).toEqual(parentSubject ? [{ setId: 'land', render: 1, id: 7, button: source }] : []);
-    expect(result.reply).toBe(parentSubject ? reply : undefined); expect(f.props.set).toEqual(before);
+    expect(f.deliveries).toEqual([]);
+    expect(result.reply).toBe(undefined); expect(f.props.set).toEqual(before);
   });
   it('refuses a current pending button while keeping it naturally focusable', () => {
     const f = fixture(); f.props.pending = true; const view = f.render();
-    const result = view.click(); expect(f.deliveries).toEqual(parentSubject ? [{ setId: 'land', render: 1, id: 7, button: view.source }] : []);
-    expect(result.reply).toBe(parentSubject ? true : undefined); expect(view.button.props['aria-disabled']).toBe(true); expect(view.button.props.disabled).not.toBe(true); expect(view.button.props.tabIndex).not.toBe(-1);
+    const result = view.click(); expect(f.deliveries).toEqual([]);
+    expect(result.reply).toBe(undefined); expect(view.button.props['aria-disabled']).toBe(true); expect(view.button.props.disabled).not.toBe(true); expect(view.button.props.tabIndex).not.toBe(-1);
   });
   it.each(['ordinary', 'disabled', 'pending'] as const)('respects earlier cancellation on a %s button before reading its source', state => {
     const f = fixture(); f.props.pending = state === 'pending'; const view = f.render(); view.source.disabled = state === 'disabled';

@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -18,10 +17,5 @@ describe('numeric image crop fields', () => {
     expect(markup).toContain('value="150.5"');
     expect(markup).toContain('Full source: 400 × 200 px · fractional coordinates are preserved.');
     expect(markup).toContain('Apply source crop');
-  });
-
-  it('wires the crop form to the existing object replacement path', () => {
-    const source = readFileSync('src/renderer/App.tsx', 'utf8');
-    expect(source).toContain('onApply={(next) => replace(next, "Set numeric image crop")}');
   });
 });

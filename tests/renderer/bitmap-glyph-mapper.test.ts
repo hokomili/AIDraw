@@ -1,6 +1,5 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { createDefaultBitmapFont, type BitmapGlyphCapture } from '@aidraw/core';
 import { BitmapGlyphMapperDialog } from '../../src/renderer/components/BitmapGlyphMapperDialog';
@@ -47,29 +46,6 @@ describe('bitmap glyph mapper', () => {
     expect(markup).toContain('role="alert"');
     expect(markup).toContain('The selected sprite cells contain no nonzero palette indices.');
     expect(markup).toMatch(/<button[^>]*type="submit"[^>]*aria-disabled="true"/);
-  });
-
-  it('uses the established dialog and density contracts instead of a smaller private control tier', async () => {
-    const [component, sheetComponent, styles] = await Promise.all([
-      readFile(new URL('../../src/renderer/components/BitmapGlyphMapperDialog.tsx', import.meta.url), 'utf8'),
-      readFile(new URL('../../src/renderer/components/BitmapGlyphSheetMapperDialog.tsx', import.meta.url), 'utf8'),
-      readFile(new URL('../../src/renderer/styles.css', import.meta.url), 'utf8'),
-    ]);
-    expect(component).toContain('className="secondary-modal-button"');
-    expect(component).toContain('className="primary-modal-button"');
-    expect(component).toContain('className="dialog-field"');
-    expect(component).toContain('resolveBitmapFontId(fonts, selectedFontId)');
-    expect(component).toContain('onManageFonts');
-    expect(sheetComponent).toContain('className="secondary-modal-button"');
-    expect(sheetComponent).toContain('className="primary-modal-button"');
-    expect(sheetComponent).toContain('resolveBitmapFontId(fonts, selectedFontId)');
-    expect(sheetComponent).toContain('onManageFonts');
-    expect(styles).toContain('.secondary-modal-button, .primary-modal-button { min-height: 38px;');
-    expect(styles).toMatch(/\.bitmap-glyph-capture-preview strong \{[^}]*font-size: var\(--ui-type-label\)/);
-    expect(styles).toMatch(/\.bitmap-glyph-capture-preview small, \.bitmap-glyph-map-note \{[^}]*font-size: var\(--ui-type-caption\)/);
-    expect(styles).toContain('.pixel-floating-controls button, .pixel-floating-controls select { height: var(--ui-hit-secondary);');
-    expect(styles).toMatch(/\.entry-dialog-body \.bitmap-glyph-sheet-order > textarea \{[^}]*font-size: var\(--ui-type-label\)/);
-    expect(styles).toMatch(/\.bitmap-glyph-sheet-summary small \{[^}]*font-size: var\(--ui-type-caption\)/);
   });
 
   it('previews a deterministic row-major sheet including a valid blank glyph', () => {

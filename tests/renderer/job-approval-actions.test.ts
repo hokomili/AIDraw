@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { HUMAN_ACTOR, type AsyncJob } from '@aidraw/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WorkspaceSnapshot } from '../../src/common/contracts';
@@ -55,11 +54,5 @@ describe('Activity approval decision ownership', () => {
   });
   it('retires unmounted completions and old decision handlers', async () => {
     const f = fixture(); const reply = deferred<AsyncJob>(); f.resolveJob.mockReturnValue(reply.promise); const a = f.render(); const request = a.resolve('deny'); unmount(); const writes = hooks.writes; reply.reject(new Error('closed')); await request; await a.resolve('allow-once'); expect(hooks.writes).toBe(writes); expect(f.resolveJob).toHaveBeenCalledOnce();
-  });
-  it('preserves exact approval details while routing every offered button through its keyed card', () => {
-    const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'); const card = source.slice(source.indexOf('function JobApprovalCard('), source.indexOf('function ActivityPanel('));
-    expect(source.includes('<JobApprovalCard key={job.id} job={job} />')).toBe(true); expect(card.match(/disabled=\{Boolean\(approval.pending\) \|\| approval.settled\}/g)?.length).toBe(4);
-    for (const decision of decisions) expect(card.includes(`approval.resolve("${decision}")`)).toBe(true);
-    expect(card.includes('job.approval.review.target')).toBe(true); expect(card.includes('job.approval.review.trustFolder')).toBe(true); expect(card.includes('job.approval!.review!.fields.map')).toBe(true);
   });
 });

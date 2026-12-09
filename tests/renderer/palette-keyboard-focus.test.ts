@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { PaletteControls, PaletteSwatch, type PaletteControlsProps } from '../../src/renderer/components/PaletteControls';
 
 vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useRef: (value: unknown) => ({ current: value }), useLayoutEffect: () => undefined }));
-const parentSubject = process.env.AIDRAW_PALETTE_FOCUS_SUBJECT === 'parent';
 const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'] as const;
 const destinations = { ArrowLeft: 4, ArrowRight: 6, ArrowUp: 1, ArrowDown: 9, Home: 0, End: 9 } as const;
 const elements = (value: any): ReactElement<any>[] => Array.isArray(value) ? value.flatMap(elements) : value?.props ? [value, ...elements(value.props.children)] : [];
@@ -27,12 +26,12 @@ function fixture() {
 describe('palette keyboard focus ownership', () => {
   for (const key of keys) {
     it.each(['background document', 'another control', 'document body'] as const)(`refuses ${key} after %s takes focus ownership`, owner => {
-      const f = fixture(), next = destinations[key], before = { ...f.selected }, palette = structuredClone(f.props.palette);
+      const f = fixture(), before = { ...f.selected }, palette = structuredClone(f.props.palette);
       if (owner === 'background document') f.dom.hasFocus.mockReturnValue(false); else f.dom.activeElement = owner === 'another control' ? f.other : f.dom.body;
       const active = f.dom.activeElement, event = f.event(key); expect(f.buttons[5].props.onKeyDown(event)).toBeUndefined();
-      expect(f.onSelect.mock.calls).toEqual(parentSubject ? [[next, f.props.palette[next].color]] : []); expect(f.selected).toEqual(parentSubject ? { index: next, color: f.props.palette[next].color } : before);
-      expect(event.preventDefault.mock.calls).toHaveLength(parentSubject ? 1 : 0); expect(event.stopPropagation.mock.calls).toHaveLength(parentSubject ? 1 : 0); expect(event.defaultPrevented).toBe(parentSubject); expect(f.dom.activeElement).toBe(parentSubject ? f.buttons[next] : active);
-      f.buttons.forEach((node, index) => { expect(node.focus.mock.calls).toEqual(parentSubject && index === next ? [[{ preventScroll: true }]] : []); expect(node.scrollIntoView.mock.calls).toEqual(parentSubject && index === next ? [[{ block: 'nearest', inline: 'nearest' }]] : []); });
+      expect(f.onSelect.mock.calls).toEqual([]); expect(f.selected).toEqual(before);
+      expect(event.preventDefault.mock.calls).toHaveLength(0); expect(event.stopPropagation.mock.calls).toHaveLength(0); expect(event.defaultPrevented).toBe(false); expect(f.dom.activeElement).toBe(active);
+      f.buttons.forEach((node) => { expect(node.focus.mock.calls).toEqual([]); expect(node.scrollIntoView.mock.calls).toEqual([]); });
       expect(f.props.palette).toEqual(palette); expect(f.props.selectedIndex).toBe(5); expect(f.buttons.map(node => node.props.tabIndex)).toEqual([-1, -1, -1, -1, -1, 0, -1, -1, -1, -1]);
     });
     it(`keeps foreground focused ${key} selection and RGBA routing exact`, () => {

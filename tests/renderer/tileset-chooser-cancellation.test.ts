@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { TilesetTileChooser, type TilesetTileChooserProps } from '../../src/renderer/components/TilesetTileChooser';
 
 vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useRef: (value: unknown) => ({ current: value }), useLayoutEffect: () => undefined }));
-const parentSubject = process.env.AIDRAW_TILE_CHOOSER_CANCEL_SUBJECT === 'parent';
 const elements = (value: any): ReactElement<any>[] => Array.isArray(value) ? value.flatMap(elements) : value?.props ? [value, ...elements(value.props.children)] : [];
 function fixture(sourceKind: TilesetTileChooserProps['sourceKind']) {
   const tileIds = Object.freeze(sourceKind === 'atlas' ? [0, 1, 2] : [0, 300, 1022]), reads: string[] = [];
@@ -23,9 +22,9 @@ describe('tileset chooser activation cancellation', () => {
       it(`refuses earlier-canceled ${sourceKind} activation at displayed index ${index}`, () => {
         const f = fixture(sourceKind), event = f.event(index, true), before = { ...f.selected };
         expect(f.buttons[index].props.onClick(event)).toBeUndefined();
-        expect(f.onSelect.mock.calls).toEqual(parentSubject ? [[f.props.tileIds[index]]] : []);
-        expect(f.selected).toEqual(parentSubject ? { tileId: f.props.tileIds[index] } : before);
-        expect(f.reads).toEqual(parentSubject ? ['currentTarget', 'isConnected', 'querySelectorAll'] : []);
+        expect(f.onSelect.mock.calls).toEqual([]);
+        expect(f.selected).toEqual(before);
+        expect(f.reads).toEqual([]);
         expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled();
       });
       it(`keeps ordinary ${sourceKind} activation at displayed index ${index} exact`, () => {
@@ -39,7 +38,7 @@ describe('tileset chooser activation cancellation', () => {
     }
     it(`checks ${sourceKind} cancellation before any currentTarget access`, () => {
       const f = fixture(sourceKind), deliver = () => f.buttons[1].props.onClick({ defaultPrevented: true, get currentTarget() { throw new Error('Canceled source accessed'); } });
-      if (parentSubject) expect(deliver).toThrow('Canceled source accessed'); else expect(deliver).not.toThrow();
+      expect(deliver).not.toThrow();
       expect(f.onSelect).not.toHaveBeenCalled(); expect(f.selected).toEqual({ tileId: f.props.tileIds[1] }); expect(f.reads).toEqual([]);
     });
   }

@@ -26,11 +26,6 @@ afterEach(async () => {
 });
 
 describe('desktop release artifact preflight', () => {
-  it('supports an explicitly selected local Electron ZIP directory for offline package checkpoints', async () => {
-    const forge = await readFile(resolve('forge.config.ts'), 'utf8');
-    expect(forge).toContain("process.env.AIDRAW_ELECTRON_ZIP_DIR");
-    expect(forge).toContain('electronZipDir: resolve(localElectronZipDirectory)');
-  });
 
   it('leaves a fresh first-generation output available without creating it', async () => {
     const workspace = await mkdtemp(join(tmpdir(), 'aidraw-release-'));

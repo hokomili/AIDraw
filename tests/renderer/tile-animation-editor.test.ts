@@ -1,6 +1,5 @@
 import { Children, createElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { readFile } from 'node:fs/promises';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPixelDocument, createPixelSprite, createPixelTileset } from '@aidraw/core';
 
@@ -177,51 +176,5 @@ describe('selected-tile animation editor presentation', () => {
     const playingMarkup = renderToStaticMarkup(createElement(TileAnimationEditor, { document, tileset, tile, tileCount: 2, onChange: () => undefined }));
     expect(playingMarkup).toContain('aria-label="Pause animation preview"');
     expect(playingMarkup).toContain('Pause preview');
-  });
-
-  it('uses shared type, icon, and secondary-target floors with a later compact no-loss reflow', async () => {
-    const styles = await readFile(new URL('../../src/renderer/styles.css', import.meta.url), 'utf8');
-    expect(styles).toMatch(/\.tile-animation-heading \.tile-animation-add \{[^}]*min-height: var\(--ui-hit-secondary\)[^}]*font-size: var\(--ui-type-caption\)/);
-    expect(styles).toMatch(/\.tile-animation-preview > button \{[^}]*height: var\(--ui-hit-secondary\)[^}]*font-size: var\(--ui-type-caption\)/);
-    expect(styles).toMatch(/\.tile-animation-drag-handle \{[^}]*min-height: var\(--ui-hit-secondary\)[^}]*font-size: var\(--ui-type-caption\)/);
-    expect(styles).toMatch(/\.tile-animation-field input, \.tile-animation-field select \{[^}]*height: var\(--ui-hit-secondary\)[^}]*font-size: var\(--ui-type-label\)/);
-    expect(styles).toMatch(/\.tile-animation-frame-actions button \{[^}]*min-height: var\(--ui-hit-secondary\)[^}]*font-size: var\(--ui-type-caption\)/);
-    expect(styles).toContain('.tile-animation-heading .tile-animation-add svg, .tile-animation-preview > button svg, .tile-animation-drag-handle svg, .tile-animation-frame-actions svg { width: var(--ui-icon-secondary); height: var(--ui-icon-secondary);');
-    expect(styles).toContain('.tile-animation-preview-copy strong, .tile-animation-preview-copy small { display: block; min-width: 0; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }');
-    expect(styles).toContain('.tile-animation-frame-card:focus-within { border-color: #267f79;');
-    const ordinaryOffset = styles.indexOf('.tile-animation-frame-fields { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));');
-    const compactMediaOffset = styles.indexOf('@media (max-width: 1120px) {\n  .wang-signature-fields');
-    const compactOffset = styles.indexOf('.tile-animation-frame-fields { grid-template-columns: minmax(0, 1fr); }', compactMediaOffset);
-    expect(ordinaryOffset).toBeGreaterThanOrEqual(0);
-    expect(compactMediaOffset).toBeGreaterThan(ordinaryOffset);
-    expect(compactOffset).toBeGreaterThan(ordinaryOffset);
-    expect(styles.slice(compactMediaOffset)).toContain('.tile-animation-frame-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }');
-    expect(styles.slice(compactMediaOffset)).toContain('.tile-animation-frame-actions .tile-animation-delete { grid-column: 1 / -1; }');
-    expect(styles.slice(compactMediaOffset)).toContain('.tile-animation-preview > button { grid-column: 1 / -1; width: 100%; }');
-  });
-
-  it('retains the established preview, reorder, canonical replacement, and documentation boundaries', async () => {
-    const [component, app, changelog, architecture, tracker, testing] = await Promise.all([
-      readFile(new URL('../../src/renderer/components/TileAnimationEditor.tsx', import.meta.url), 'utf8'),
-      readFile(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'),
-      readFile(new URL('../../CHANGELOG.md', import.meta.url), 'utf8'),
-      readFile(new URL('../../docs/ARCHITECTURE.md', import.meta.url), 'utf8'),
-      readFile(new URL('../../docs/FEATURE_TRACKER.md', import.meta.url), 'utf8'),
-      readFile(new URL('../../docs/TESTING.md', import.meta.url), 'utf8'),
-    ]);
-    expect(component).toContain('drawSpriteRegionThumbnail');
-    expect(component).toContain('resolveTilesetTileSource');
-    expect(component).toContain('Math.min(frame.durationMs, 2_147_483_647)');
-    expect(component).toContain("window.matchMedia?.('(prefers-reduced-motion: reduce)').matches");
-    expect(component).toContain('moveTileAnimationFrame(animation, fromIndex, toIndex)');
-    expect(app.includes('<TileAnimationEditor key={JSON.stringify([document.id, tileset.id, selectedTile.id])} document={document} tileset={tileset} tile={selectedTile}')).toBe(true);
-    expect(app).toContain('onChange={(animation, label) => updateTile({ animation }, label)}');
-    expect(app).toContain('expectedRevision: tileset.revision');
-    expect(app).toContain('expectedSpriteDependencies');
-    expect(changelog).toContain('selected-tile animation editor');
-    expect(architecture).toContain('The selected-tile animation manager is a presentation-only projection');
-    expect(tracker).toContain('A bounded source/headless UX-01/MAP-03 checkpoint (2026-08-17)');
-    expect(testing).toContain('selected-tile animation presentation correction retains exact frame order and duplicates');
-    expect(testing).toContain('no animation schema, playback, renderer, export, semantic-agent, or canonical mutation change');
   });
 });

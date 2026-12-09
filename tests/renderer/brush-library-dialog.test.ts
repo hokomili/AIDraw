@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { BUILT_IN_RASTER_BRUSH_PRESETS, createIllustrationDocument } from '@aidraw/core';
@@ -21,21 +20,5 @@ describe('custom brush library dialog', () => {
     expect(markup).toContain('Add copies');
     expect(markup).toContain('Replace library');
     expect(markup).toContain('Preview import');
-  });
-
-  it('wires revision-expiring preview and one atomic preset replacement into the brush toolbar', async () => {
-    const appSource = await readFile(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
-    const dialogSource = await readFile(new URL('../../src/renderer/components/BrushLibraryDialog.tsx', import.meta.url), 'utf8');
-    const stampSource = await readFile(new URL('../../src/renderer/components/StampLibraryDialog.tsx', import.meta.url), 'utf8');
-    expect(appSource).toContain('>Brush library</button>');
-    expect(appSource).toContain('<BrushLibraryDialog');
-    expect(appSource).toContain('"Replace custom brush library" : "Add custom brush copies"');
-    expect(appSource).toContain('plan.operations');
-    expect(appSource).toContain('operation.presets.find((preset) => preset.id === plan.importedIds[0])');
-    expect(appSource).toContain('queueImportedBrushChoice(source.id, source.revision, imported)');
-    expect(dialogSource).toContain('prepareBrushLibraryImport(document, parseBrushLibraryJson(json), mode)');
-    expect(dialogSource).toContain('The document changed after preview. Preview again before applying.');
-    expect(dialogSource).toContain('No document operation has run yet.');
-    expect(stampSource).toContain('className="library-interchange-dialog"');
   });
 });

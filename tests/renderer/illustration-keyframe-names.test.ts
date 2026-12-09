@@ -5,9 +5,6 @@ import * as core from '@aidraw/core';
 import { describe, expect, it, vi } from 'vitest';
 import { snapObjectTransform } from '@common/snapping';
 import { createIllustrationSelectionEligibility } from '../../src/common/illustration-selection-eligibility';
-
-const transformSubject = process.env.AIDRAW_SELECTION_TRANSFORM_SUBJECT ?? 'final';
-const transformFinalSubject = transformSubject === 'final';
 // This naming/core-Undo fixture supplies a controlled host, not native input admission.
 function runInNewContext(code: string, original: Record<string, any>): any {
   const animation = original.useEditorStore.getState().canvasAnimation;
@@ -44,7 +41,7 @@ function extract(path: string, names: string[]) {
 }
 const timeFormat = extract('../../src/common/animation-time-label.ts', ['animationTimeLabel']).replace('export ', '');
 const panel = timeFormat + extract('../../src/renderer/components/IllustrationAnimationPanel.tsx', ['captureKeyframes']);
-const canvas = timeFormat + extract('../../src/renderer/canvas/IllustrationCanvas.tsx', ['finishGesture', 'transformedGestureObjects', ...(transformFinalSubject ? ['retireTransformEditSource', 'currentTransformEditDocument', 'captureTransformEditSource'] : [])]);
+const canvas = timeFormat + extract('../../src/renderer/canvas/IllustrationCanvas.tsx', ['finishGesture', 'transformedGestureObjects', ...(['retireTransformEditSource', 'currentTransformEditDocument', 'captureTransformEditSource'])]);
 const names = [
   { label: 'maximum ASCII', name: 'A'.repeat(200) },
   { label: 'maximum Unicode', name: '🎨'.repeat(100) },

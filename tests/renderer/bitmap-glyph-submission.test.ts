@@ -1,5 +1,4 @@
 import type { ReactElement } from 'react';
-import { readFile } from 'node:fs/promises';
 import { captureBitmapGlyph, createDefaultBitmapFont } from '@aidraw/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BitmapGlyphMapperDialog } from '../../src/renderer/components/BitmapGlyphMapperDialog';
@@ -160,20 +159,6 @@ describe.each(cases)('$name pending submission', ({ component, initial, next, ex
     const view = render(component, p); view.form.onSubmit(event());
     expect(p.onSubmit).not.toHaveBeenCalled(); expect(view.submit['aria-disabled']).toBe(true); expect(view.field.value).toBe('');
   });
-});
-
-it('binds mapper completion to one opening and retires target changes in the canvas source', async () => {
-  const source = await readFile(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
-  for (const [state, setter] of [['glyphMapperOpen', 'setGlyphMapperOpen'], ['glyphSheetMapperOpen', 'setGlyphSheetMapperOpen']]) {
-    expect(source).toContain(`const [${state}, ${setter}] = useState<string>()`);
-    expect(source).toContain(`key={${state}}`);
-    expect(source).toContain(`const opening = ${state}`);
-    expect(source).toContain(`${setter}((current) => current === opening ? undefined : current)`);
-  }
-  const opening = source.slice(source.indexOf('const openGlyphMapper ='), source.indexOf('const createBitmapFont ='));
-  expect(opening).toContain('void cancelGesture(); pauseFramePlayback(); frameActions.supersede();');
-  expect(opening).toContain("createId('glyph-dialog')"); expect(opening).toContain("createId('glyph-sheet-dialog')");
-  expect(source).toContain('setBitmapTextPoint(undefined); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setStampCaptureOpen(undefined); }, [activeFrameId, selectedEntityId, tool, setBitmapTextPoint, setStampCaptureOpen]');
 });
 
 

@@ -67,7 +67,7 @@ describe('authenticated compact map properties contract', () => {
     const f = mapPropertyFixture(); const c = await context(f.document);
     try {
       const help = await c.call('aidraw_help', { topic: 'operations', operation: 'pixel.tilemap.properties.replace' }); const operation = help.operation as { inputSchema: { required: string[]; additionalProperties: boolean; properties: Record<string, any> }; preconditions: string[] };
-      expect(operation.inputSchema.required).toEqual(expect.arrayContaining(['mapId', 'properties', 'expectedRevision'])); expect(operation.inputSchema.additionalProperties).toBe(false); expect(operation.inputSchema.properties.properties.type).toBe('object'); expect(operation.inputSchema.properties.properties.additionalProperties.anyOf.map((value: any) => value.type)).toEqual(['string', 'number', 'boolean']); expect(operation.preconditions.join(' ')).toMatch(/exact keys/); expect(operation.preconditions.join(' ')).toMatch(/asset-wide/); expect(operation.preconditions.join(' ')).toMatch(/region locks/);
+      expect(operation.inputSchema.required).toEqual(expect.arrayContaining(['mapId', 'properties', 'expectedRevision'])); expect(operation.inputSchema.additionalProperties).toBe(false); expect(operation.inputSchema.properties.properties.type).toBe('object'); expect(operation.inputSchema.properties.properties.additionalProperties.type).toEqual(['string', 'number', 'boolean']); expect(operation.preconditions.join(' ')).toMatch(/exact keys/); expect(operation.preconditions.join(' ')).toMatch(/asset-wide/); expect(operation.preconditions.join(' ')).toMatch(/region locks/);
     } finally { await c.close(); }
   });
 

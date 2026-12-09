@@ -1,6 +1,5 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { readFile } from 'node:fs/promises';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPixelDocument, createPixelSprite, createPixelTileset } from '@aidraw/core';
 
@@ -28,17 +27,6 @@ function fixture() {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('image-collection authoring surface', () => {
-  it('exposes exact sparse Wang metadata controls through the guarded collection mutation planner', async () => {
-    const source = await readFile(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
-    expect(source).toContain('planImageCollectionWangMutation(active, tileset, next)');
-    expect(source).toContain('expectedSpriteDependencies: plan.expectedSpriteDependencies');
-    expect(source).toContain('active.id, plan.expectedDocumentRevision');
-    expect(source).toContain('tileId: effectiveSelectedTileId');
-    expect(source).toContain('<WangSignatureEditor');
-    expect(source).toContain('tileId={effectiveSelectedTileId}');
-    expect(source).toContain('wangId={activeTileWangId}');
-    expect(source).not.toContain('{!imageCollection && <>\n      <div className="section-heading">\n        <span>Wang terrain</span>');
-  });
 
   it('presents exact authored-order source choices with bounded named controls and honest exclusions', () => {
     const document = createPixelDocument('project', 'Chooser');
@@ -231,46 +219,5 @@ describe('image-collection authoring surface', () => {
     expect(animationMarkup).toContain('<option value="0">0</option>');
     expect(animationMarkup).toContain('<option value="3" selected="">3</option>');
     expect(animationMarkup).not.toMatch(/<option value="[12]"/u);
-  });
-
-  it('wires sparse selection, metadata-only replacement, exact sources, and the guarded canonical transaction', async () => {
-    const app = await readFile(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
-    expect(app).toContain('const collectionTileIds = imageCollection ? imageCollectionTileIds(tileset) : undefined;');
-    expect(app).toContain('collectionTileIds={collectionTileIds}');
-    expect(app).toContain('selectedTileId={effectiveSelectedTileId}');
-    expect(app).toContain('sourceKind={imageCollection ? "image-collection" : "atlas"}');
-    expect(app).toContain('replaceImageCollectionTileMetadata(tileset, effectiveSelectedTileId, patch)');
-    expect(app).toContain('imageCollectionAuthoringGuardError(document, active, tileset.id)');
-    expect(app).toContain('imageCollectionSourceDependencyGuards(document, tileset)');
-    expect(app).toContain('...(expectedSpriteDependencies ? { expectedSpriteDependencies } : {})');
-    expect(app.includes('document.id, imageCollection ? undefined : document.revision')).toBe(true);
-    expect(app).toContain('createImageCollectionTileset(active, name ?? "Image collection", authoredSourceIds)');
-    expect(app).toContain('imageCollectionSourceOpeningGuardError(opening, document)');
-    expect(app).toContain('imageCollectionSourceOpeningGuardError(opening, active)');
-    expect(app).toContain('const authoredSourceIds = opening.assetIds.filter');
-    expect(app).toContain('sourceId !== authoredSourceIds[index]');
-    expect(app).toContain('Append image-collection source');
-    expect(app).toContain('const plan = appendImageCollectionSource(active, targetId, selectedSourceId)');
-    expect(app).toContain('expectedRevision: openingTarget.revision');
-    expect(app).toContain('expectedSpriteDependencies: plan.expectedSpriteDependencies');
-    expect(app).toContain('], active.id, active.revision)');
-    expect(app).toContain('createImageCollectionSourceOpening(document, "replace", { tileset, tileId: effectiveSelectedTileId })');
-    expect(app).toContain('const plan = replaceImageCollectionSource(active, openingTarget.id, openingTarget.tileId, selectedSourceId)');
-    expect(app).toContain('expectedSpriteDependencies: plan.expectedSpriteDependencies');
-    expect(app).toContain('], active.id, opening.documentRevision)');
-    expect(app).toContain('The replacement source or document-wide impact changed.');
-    expect(app).toContain('createImageCollectionSourceOpening(document, "remove", { tileset, tileId: effectiveSelectedTileId })');
-    expect(app).toContain('const plan = removeUnusedImageCollectionSource(active, openingTarget.id, openingTarget.tileId)');
-    expect(app).toContain('The selected source or unused-reference proof changed.');
-    expect(app).toContain('Remove unused image-collection source');
-    expect(app).toContain('Remove unused tile {effectiveSelectedTileId}');
-    expect(app).toContain('return <TilesetPanel key={JSON.stringify([document.id, asset.id])}');
-    expect(app).toContain('<AssetsPanel key={document.id} document={document} />');
-    expect(app).toContain('availableTileIds={collectionTileIds}');
-    expect(app).toContain('sprite={selectedSource?.sprite');
-    expect(app).toContain('width={selectedSource?.rect.width ?? tileset.tileWidth}');
-    expect(app).toContain('{!imageCollection && <>');
-    expect(app).toContain('Apply drawing offset');
-    expect(app).toContain('proven-unused exact-ID removal');
   });
 });

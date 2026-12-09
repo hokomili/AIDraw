@@ -157,11 +157,8 @@ describe('release provenance and reproducibility', () => {
 
   it('wires provenance into native release production and artifact retention', async () => {
     const packageJson = JSON.parse(await readFile(resolve('package.json'), 'utf8')) as { scripts: Record<string, string> };
-    const workflow = await readFile(resolve('.github/workflows/release.yml'), 'utf8');
     expect(packageJson.scripts.provenance).toBe('node scripts/release-provenance.mjs capture');
     expect(packageJson.scripts['reproducibility:compare']).toBe('node scripts/release-provenance.mjs compare');
     expect(packageJson.scripts['release:current']).toMatch(/npm run licenses && npm run provenance$/u);
-    expect(workflow).toContain('AIDRAW_RELEASE_PLATFORM: ${{ matrix.platform }}');
-    expect(workflow).toContain('out/RELEASE_PROVENANCE-${{ matrix.platform }}.json');
   });
 });

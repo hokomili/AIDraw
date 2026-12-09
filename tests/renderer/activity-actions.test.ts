@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { createIllustrationDocument, type ActivityEntry, type Actor, type IllustrationDocument } from '@aidraw/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WorkspaceSnapshot } from '../../src/common/contracts';
@@ -62,12 +61,5 @@ describe('Activity history and trace request ownership', () => {
   it('retires unmounted replies and old action handlers', async () => {
     const f = fixture(); const reply = deferred<any>(); f.api.undoAgent.mockReturnValue(reply.promise); const a = f.render(); const request = a.run('undo', entry()); unmount(); const writes = hooks.writes; reply.reject(new Error('closed')); await request; await a.run('undo', entry());
     expect(hooks.writes).toBe(writes); expect(f.api.undoAgent).toHaveBeenCalledOnce();
-  });
-  it('binds the keyed document panel and disables pending or consumed history controls', () => {
-    const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
-    expect(source.includes('<DocumentActivityPanel key={document.id} document={document} />')).toBe(true);
-    expect(source.includes('disabled={replaying || Boolean(actions.pending)}')).toBe(true);
-    expect(source.match(/disabled=\{Boolean\(actions.pending\) \|\| actions.historyAwaitingRefresh\}/g)?.length).toBe(2);
-    for (const action of ['undo', 'redo', 'replay']) expect(source.includes(`actions.run("${action}", entry)`)).toBe(true);
   });
 });

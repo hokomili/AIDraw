@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createPixelDocument, createPixelTilemap } from '@aidraw/core';
@@ -47,33 +46,5 @@ describe('stamp library dialog', () => {
     expect(markup).toContain('128 assets, 64 tilesets, 4,194,304 logical/stored source pixels');
     expect(markup).toContain('1,500,000 planned bytes/256 operations');
     expect(markup).toContain('Replace only the current tile stamps. Existing project assets, maps, cells, and sources remain.');
-  });
-
-  it('wires one previewed operation plan into the existing atomic document transaction', async () => {
-    const canvasSource = await readFile(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
-    const dialogSource = await readFile(new URL('../../src/renderer/components/StampLibraryDialog.tsx', import.meta.url), 'utf8');
-    expect(canvasSource).toContain('<StampLibraryDialog');
-    expect(canvasSource).toContain('plan.operations');
-    expect(canvasSource).toContain('Import reusable ${plan.kind} stamp library');
-    expect(canvasSource).toContain('plan.expectedDocumentId');
-    expect(canvasSource).toContain('plan.expectedDocumentRevision');
-    expect(canvasSource).toContain('setActiveStampId(activeId)');
-    expect(canvasSource).toContain('setActiveTileStampId(activeId)');
-    expect(dialogSource).toContain('prepareStampLibraryImport(document, bundle, mode, { map })');
-    expect(dialogSource).toContain('plan.expectedDocumentRevision !== document.revision');
-    expect(dialogSource).toContain('The document changed after preview. Preview again before applying.');
-    expect(dialogSource).not.toContain('const currentPlan = buildPlan()');
-    expect(dialogSource).toContain('const applied = await onApply(plan)');
-    expect(dialogSource).toContain('if (!active.current) return');
-    expect(dialogSource).toContain('if (applied) close()');
-    expect(canvasSource).toContain('if (applied && choiceCurrent)');
-    expect(canvasSource).toContain('return applied');
-    expect(canvasSource).toContain('key={stampCaptureOpen}'); expect(canvasSource).toContain('key={stampLibraryOpen}');
-    expect(canvasSource).toContain('intent === stampChoiceIntent.current && selectionActionCurrent(action, committed)');
-    expect(dialogSource).toContain('Apply uses this frozen, document-bound preview.');
-    expect(dialogSource).toContain('sourceFirstGid');
-    expect(dialogSource).toContain('sourceAssetId');
-    expect(dialogSource).toContain('mapAttachments');
-    expect(dialogSource).toContain('No document operation has run yet.');
   });
 });

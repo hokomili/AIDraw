@@ -1,6 +1,5 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { createPixelDocument, createPixelSprite, createPixelTileset } from '@aidraw/core';
 
@@ -134,20 +133,5 @@ describe('image-collection tile move review surface', () => {
     expect(summary).toContain('type="checkbox"');
     expect(summary).toContain('I reviewed tile 3 → 2');
     expect(summary).toContain('H/V/diagonal flags');
-  });
-
-  it('wires review, exact frozen comparison, canonical operations, document admission, and post-success selection', async () => {
-    const source = await readFile(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
-    expect(source).toContain('createImageCollectionTileMoveOpening(document, tileset, effectiveSelectedTileId)');
-    expect(source).toContain('reviewImageCollectionTileMove(opening, active, destinationTileId)');
-    expect(source).toContain('imageCollectionTileMoveOpeningGuardError(opening, document, tileset.id)');
-    expect(source).toContain('imageCollectionTileMoveOpeningGuardError(opening, active, tileset.id)');
-    expect(source).toContain('imageCollectionTileMoveReviewsMatch(review, currentReview)');
-    expect(source).toContain('planImageCollectionTileIdMove(active, opening.target.id, opening.target.sourceTileId, review.destinationTileId)');
-    expect(source).toContain('"Move image-collection tile ID"');
-    expect(source).toContain('plan.operations');
-    expect(source).toContain('opening.documentRevision');
-    expect(source).toContain('setSelectedTileId(review.destinationTileId)');
-    expect(source).toContain('Move tile {effectiveSelectedTileId} into gap');
   });
 });

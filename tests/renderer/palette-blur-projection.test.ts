@@ -10,7 +10,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   useLayoutEffect: (setup: () => void) => { hooks.effects.push(setup); },
 }));
 afterEach(() => { hooks.values = []; hooks.cursor = 0; hooks.effects = []; vi.unstubAllGlobals(); });
-const parentSubject = process.env.AIDRAW_PALETTE_BLUR_SOURCE_SUBJECT === 'parent';
 const contexts = ['projection', 'selection', 'callback'] as const;
 const kinds = ['grid', 'color', 'remap', 'alpha'] as const;
 const deliveries = ['retired', 'current', 'none'] as const;
@@ -75,7 +74,7 @@ function observe(context: Context, kind: Kind, delivery: Delivery) {
   const f = fixture(kind), current = f.renew(context), source = f.source(), before = structuredClone(f.data()), document = structuredClone(f.document); f.clear();
   expect(source.isConnected).toBe(true); expect(f.memory()).toBe(source);
   if (delivery !== 'none') f.send(delivery === 'retired' ? f.old : current);
-  const retain = delivery === 'none' || delivery === 'retired' && !parentSubject;
+  const retain = delivery === 'none' || (delivery === 'retired');
   expect(f.memory()).toBe(retain ? source : null); expect(f.dom.activeElement).toBe(source); expect(f.data()).toEqual(before); expect(f.document).toEqual(document); noCallbacks(f);
   if (context === 'selection' && (kind === 'color' || kind === 'alpha')) { expect(source).not.toBe(f.originalSource); expect(f.originalSource.isConnected).toBe(false); } else expect(source).toBe(f.originalSource);
   f.nodes().forEach(source => { expect(source.focus).not.toHaveBeenCalled(); expect(source.scrollIntoView).not.toHaveBeenCalled(); });
@@ -91,8 +90,8 @@ describe('palette blur projection ownership', () => {
     const object = kind === 'alpha' ? source : event, property = kind === 'alpha' ? 'isConnected' : kind === 'grid' ? 'target' : 'currentTarget', descriptor = Object.getOwnPropertyDescriptor(object, property)!;
     Object.defineProperty(object, property, { get: getter, configurable: true });
     const send = () => f.send(f.old, event);
-    if (parentSubject) expect(send).toThrow('retired palette blur read'); else expect(send).not.toThrow();
-    expect(getter).toHaveBeenCalledTimes(parentSubject ? 1 : 0); Object.defineProperty(object, property, descriptor);
+    expect(send).not.toThrow();
+    expect(getter).toHaveBeenCalledTimes(0); Object.defineProperty(object, property, descriptor);
     expect(f.memory()).toBe(source); expect(f.dom.activeElement).toBe(source); expect(f.data()).toEqual(before); expect(f.document).toEqual(document); noCallbacks(f);
     f.nodes().forEach(source => { expect(source.focus).not.toHaveBeenCalled(); expect(source.scrollIntoView).not.toHaveBeenCalled(); }); verifyRecovery(f, true, document);
   });

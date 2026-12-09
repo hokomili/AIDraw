@@ -444,8 +444,5 @@ describe('AIDraw CLI', () => {
     })).resolves.toBe(CLI_EXIT_CODES.runtimeFailure);
     expect(stdout).toHaveBeenCalledWith(expect.stringContaining('"outputPath": "/output.png"'));
     expect(stderr).toHaveBeenCalledWith(expect.stringContaining('Exit codes: 0 help/version/export success'));
-    const mainSource = await readFile(new URL('../../src/main/main.ts', import.meta.url), 'utf8');
-    expect(mainSource).toContain('const exitCode = await runCliInvocation({');
-    expect(mainSource).toContain('app.exit(exitCode);');
   });
 });

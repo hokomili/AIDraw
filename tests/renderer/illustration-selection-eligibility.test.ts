@@ -5,9 +5,7 @@ import { createIllustrationSelectionEligibility } from '../../src/common/illustr
 import { hitTestAll } from '../../src/renderer/canvas/illustration-hit-test';
 
 Object.assign(globalThis, { DOMMatrix, DOMPoint, Path2D });
-const subject = process.env.AIDRAW_SCENE_SELECTION_SUBJECT;
-if (subject !== 'parent' && subject !== 'final') throw new Error('An admitted scene-selection subject is required.');
-const finalSubject = subject === 'final';
+
 const timestamp = '2026-10-15T00:00:00.000Z';
 const noStroke = { paint: { kind: 'none' as const }, width: 0, opacity: 1, lineCap: 'round' as const, lineJoin: 'round' as const, dash: [] };
 const base = (id: string, layerId: string) => ({ id, revision: 0, name: id, createdAt: timestamp, updatedAt: timestamp, createdBy: HUMAN_ACTOR.id, layerId, visible: true, locked: false, opacity: 1, blendMode: 'normal' as const, transform: structuredClone(IDENTITY_TRANSFORM) });
@@ -57,20 +55,20 @@ describe('illustration hit testing inherits scene eligibility', () => {
   it.each(changedScenes)('[change] refuses a child through $name before geometry selection', ({ arrange }) => {
     const s = scene(); arrange(s); const before = structuredClone(s.document);
     expect(createIllustrationSelectionEligibility(s.document)(s.child)).toBe(false);
-    expect(hit(s).includes(s.child.id)).toBe(!finalSubject);
+    expect(hit(s).includes(s.child.id)).toBe(false);
     expect(s.document).toEqual(before);
   });
   it('[change] refreshes inherited visibility on each hit query', () => {
     const s = scene(), group = wrapLayer(s);
     expect(hit(s).includes(s.child.id)).toBe(true);
-    group.visible = false; expect(hit(s).includes(s.child.id)).toBe(!finalSubject);
+    group.visible = false; expect(hit(s).includes(s.child.id)).toBe(false);
     group.visible = true; expect(hit(s).includes(s.child.id)).toBe(true);
   });
   it('[change] refuses inherited-hidden candidates before reading their geometry', () => {
     const s = scene(); s.layer.visible = false; let reads = 0;
     Object.defineProperty(s.child, 'width', { configurable: true, enumerable: true, get() { reads += 1; return 100; } });
-    expect(hit(s).includes(s.child.id)).toBe(!finalSubject);
-    expect(reads === 0).toBe(finalSubject);
+    expect(hit(s).includes(s.child.id)).toBe(false);
+    expect(reads === 0).toBe(true);
   });
   it.each(['visible', 'locked'] as const)('retains the existing own %s refusal', field => {
     const s = scene(); if (field === 'visible') s.child.visible = false; else s.child.locked = true;

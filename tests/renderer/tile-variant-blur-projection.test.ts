@@ -11,7 +11,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   useLayoutEffect: (setup: () => void | (() => void)) => { const index = hooks.cursor++; hooks.effects.push(() => { hooks.values[index]?.cleanup?.(); const cleanup = setup(); hooks.values[index] = { cleanup }; if (cleanup) hooks.cleanups.push(cleanup); }); },
 }));
 afterEach(() => { hooks.cleanups.forEach(cleanup => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.effects = []; hooks.cleanups = []; hooks.writes = 0; vi.unstubAllGlobals(); });
-const parentSubject = process.env.AIDRAW_VARIANT_BLUR_SOURCE_SUBJECT === 'parent';
 const contexts = ['weight', 'order', 'callback', 'selection'] as const;
 const deliveries = ['retired', 'current', 'none'] as const;
 const destinations = ['inside', 'outside'] as const;
@@ -61,7 +60,7 @@ function observe(context: Context, delivery: Delivery, destination: Destination)
   const f = fixture(); f.renew(context); const before = structuredClone(f.data()), memory = structuredClone(f.state()), event = f.event(destination), callbacks = delivery === 'retired' ? f.old : f.current();
   expect(f.source.isConnected).toBe(true); expect(f.dom.activeElement).toBe(f.source);
   if (delivery !== 'none') callbacks.onBlur(event);
-  const clears = destination === 'outside' && (delivery === 'current' || delivery === 'retired' && parentSubject);
+  const clears = destination === 'outside' && (delivery === 'current');
   expect(hooks.writes).toBe(clears ? 1 : 0); expect(f.state()).toEqual(clears ? undefined : memory);
   expect(f.data()).toEqual(before); expect(f.dom.activeElement).toBe(f.source); quiet(f);
   expect(f.entry()).toEqual([clears ? f.props.selectedTileId : focusedId]); expect(f.data()).toEqual(before); quiet(f);
@@ -75,8 +74,8 @@ describe('weighted variant blur projection ownership', () => {
   it.each(contexts.flatMap(context => fields.map(field => ({ context, field }))))('declines retained $field reads after $context', ({ context, field }) => {
     const f = fixture(); f.renew(context); const before = structuredClone(f.data()), memory = structuredClone(f.state()), event = f.event(), object = field === 'isConnected' ? f.source : event, property = field, descriptor = Object.getOwnPropertyDescriptor(object, property)!, getter = vi.fn(() => { throw new Error('retired variant blur read'); });
     Object.defineProperty(object, property, { get: getter, configurable: true }); const send = () => f.old.onBlur(event);
-    if (parentSubject) expect(send).toThrow('retired variant blur read'); else expect(send).not.toThrow();
-    expect(getter).toHaveBeenCalledTimes(parentSubject ? 1 : 0); Object.defineProperty(object, property, descriptor);
+    expect(send).not.toThrow();
+    expect(getter).toHaveBeenCalledTimes(0); Object.defineProperty(object, property, descriptor);
     expect(hooks.writes).toBe(0); expect(f.state()).toEqual(memory); expect(f.data()).toEqual(before); expect(f.dom.activeElement).toBe(f.source); quiet(f);
     expect(f.entry()).toEqual([focusedId]); expect(f.data()).toEqual(before); quiet(f);
   });

@@ -8,7 +8,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
 }));
 
 const elements = (value: any): ReactElement<any>[] => Array.isArray(value) ? value.flatMap(elements) : value?.props ? [value, ...elements(value.props.children)] : [];
-const parentSubject = process.env.AIDRAW_WANG_RGB_SUBJECT === 'parent';
 function fixture(alpha: '' | '00' | '80', pending = false) {
   const reply = true, onChangeColor = vi.fn(() => reply);
   const props: Parameters<typeof WangTerrainSetEditor>[0] = {
@@ -35,8 +34,8 @@ describe('Wang RGB disabled source admission', () => {
     it(`refuses a disabled registered source before reading RGB with alpha ${label}`, () => {
       const f = fixture(alpha), before = structuredClone(f.props.set); f.source.disabled = true;
       expect(f.change()).toBeUndefined();
-      expect(f.onChangeColor.mock.calls).toEqual(parentSubject ? [[1, { color: '#876543' + alpha }, 'Change Wang color']] : []);
-      expect(f.reads).toEqual(parentSubject ? ['value'] : []);
+      expect(f.onChangeColor.mock.calls).toEqual([]);
+      expect(f.reads).toEqual([]);
       expect(f.props.set).toEqual(before);
     });
     it.each(['current', 're-enabled'] as const)(`admits the %s registered RGB source with alpha ${label}`, admission => {

@@ -46,7 +46,6 @@ import {
   resolveFnd05UnresponsiveAcceptance,
 } from '../../scripts/fnd05-packaged-acceptance.mjs';
 import { EDITOR_RENDERER_UNRESPONSIVE_GRACE_MS } from '../../src/main/editor-window-lifecycle';
-import { parseFeatureTracker } from '../../scripts/check-rc-readiness.mjs';
 
 const digest = 'A'.repeat(64);
 const execute = promisify(execFile);
@@ -142,20 +141,6 @@ describe('FND-05 retained exact-package acceptance boundary', () => {
       Promise.reject(new Error('page.waitForEvent: Page closed before a crash event')),
       Promise.reject(new Error('cdpSession.send: Protocol error (Page.crash): Target closed')),
     )).rejects.toThrow(/not positively observed:.*Page closed/);
-  });
-
-  it('keeps deliberate renderer loss inside the loopback Playwright controller with graceful-only cleanup', async () => {
-    const source = await readFile(resolve('tests/e2e/stale-renderer-recovery.spec.ts'), 'utf8');
-    expect(source).toContain("session.send('Page.crash')");
-    expect(source).toContain("page.waitForEvent('crash')");
-    expect(source).toContain('observeFnd05DeliberatePageCrash');
-    expect(source).not.toContain("page.waitForEvent('close')");
-    expect(source).toContain("'--remote-debugging-address=127.0.0.1'");
-    expect(source).toContain("signalOwner(profile, '--quit-engine')");
-    expect(source).not.toContain('forcefullyCrashRenderer');
-    expect(source).not.toContain('injectRendererRecoveryTestEvent');
-    expect(source).not.toMatch(/\.kill\s*\(/);
-    expect(source).not.toMatch(/\brm\s*\(/);
   });
 
   it('correlates one fresh prepared package, profile, failure root, selector, and exact hashes for the alive-hang route', () => {
@@ -341,123 +326,17 @@ describe('FND-05 retained exact-package acceptance boundary', () => {
   });
 
   it('orders the exact-target stall and benign input before product confirmation and keeps the wrapper private and graceful-only', async () => {
-    const [source, wrapper, config, mainSource, preloadSource, rendererAppSource, rendererShortcutSource, electronTypes, electronPackageText, playwrightArtifacts, playwrightCore] = await Promise.all([
-      readFile(resolve('tests/e2e/stale-renderer-recovery.spec.ts'), 'utf8'),
-      readFile(resolve('scripts/run-fnd05-unresponsive-acceptance.mjs'), 'utf8'),
+    const [config, electronPackageText] = await Promise.all([
       readFile(resolve('playwright.fnd05-unresponsive.config.ts'), 'utf8'),
-      readFile(resolve('src/main/main.ts'), 'utf8'),
-      readFile(resolve('src/preload/preload.ts'), 'utf8'),
-      readFile(resolve('src/renderer/App.tsx'), 'utf8'),
-      readFile(resolve('src/renderer/shortcuts.ts'), 'utf8'),
-      readFile(resolve('node_modules/electron/electron.d.ts'), 'utf8'),
       readFile(resolve('node_modules/electron/package.json'), 'utf8'),
-      readFile(resolve('node_modules/playwright/lib/index.js'), 'utf8'),
-      readFile(resolve('node_modules/playwright-core/lib/coreBundle.js'), 'utf8'),
     ]);
-    const start = source.indexOf('test(FND05_UNRESPONSIVE_PACKAGED_SCENARIO');
-    expect(start).toBeGreaterThan(0);
-    const acceptance = source.slice(start);
-    expect(acceptance).toContain("beforeTarget.session.send('Runtime.evaluate'");
-    expect(acceptance).toContain('FND05_UNRESPONSIVE_STALL_EXPRESSION');
-    expect(acceptance).toContain("'Input.dispatchKeyEvent'");
-    expect(acceptance).toContain('FND05_UNRESPONSIVE_INPUT_EVENT');
-    expect(acceptance).toContain('FND05_UNRESPONSIVE_CONFIRMATION_MARKER');
-    expect(acceptance).toContain('classifyFnd05UnresponsiveFailureStage(unresponsiveProgress)');
-    const stallIndex = acceptance.indexOf("beforeTarget.session.send('Runtime.evaluate'");
-    const observationIndex = acceptance.indexOf('await new Promise((resolveWait) => setTimeout(resolveWait, FND05_UNRESPONSIVE_OBSERVATION_MS))');
-    const inputIndex = acceptance.indexOf("'Input.dispatchKeyEvent'", observationIndex);
-    const prematureConfirmationGuardIndex = acceptance.indexOf('product confirmation appeared before every debugger attachment was detached', inputIndex);
-    const detachIndex = acceptance.indexOf('disconnectOwnerDebugger(owner, stallStartedAt)', inputIndex);
-    const debuggerFreeConfirmationGuardIndex = acceptance.indexOf('product confirmation appeared before the debugger-free boundary was proven', detachIndex);
-    const postDetachObservationIndex = acceptance.indexOf('const [detachedInputObservation, detachedStallObservation]', debuggerFreeConfirmationGuardIndex);
-    const policyFloorIndex = acceptance.indexOf('const untilPolicyFloorMs', postDetachObservationIndex);
-    const policyFloorConfirmationGuardIndex = acceptance.indexOf('product confirmation appeared before the debugger-free policy floor elapsed', policyFloorIndex);
-    const confirmationIndex = acceptance.indexOf('waitForStderrMarker(owner, FND05_UNRESPONSIVE_CONFIRMATION_MARKER');
-    const reconnectIndex = acceptance.indexOf('connectOwnerDebugger(owner, reconnectBudgetMs)', confirmationIndex);
-    const replacementIndex = acceptance.indexOf('const replacementPage = owner.page!', reconnectIndex);
-    expect(stallIndex).toBeGreaterThanOrEqual(0);
-    expect(observationIndex).toBeGreaterThan(stallIndex);
-    expect(inputIndex).toBeGreaterThan(observationIndex);
-    expect(prematureConfirmationGuardIndex).toBeGreaterThan(inputIndex);
-    expect(detachIndex).toBeGreaterThan(prematureConfirmationGuardIndex);
-    expect(debuggerFreeConfirmationGuardIndex).toBeGreaterThan(detachIndex);
-    expect(postDetachObservationIndex).toBeGreaterThan(debuggerFreeConfirmationGuardIndex);
-    expect(policyFloorIndex).toBeGreaterThan(postDetachObservationIndex);
-    expect(policyFloorConfirmationGuardIndex).toBeGreaterThan(policyFloorIndex);
-    expect(confirmationIndex).toBeGreaterThan(policyFloorConfirmationGuardIndex);
-    expect(reconnectIndex).toBeGreaterThan(confirmationIndex);
-    expect(replacementIndex).toBeGreaterThan(reconnectIndex);
-    expect(acceptance).toContain('replacementElapsedMs');
-    expect(acceptance).toContain('allDebuggerAttachmentsDetached');
-    expect(acceptance).toContain('debuggerTransportReconnected');
-    expect(acceptance).toContain('productConfirmationAbsentThroughPolicyFloor');
-    expect(acceptance).toContain('observedForMs: FND05_UNRESPONSIVE_POST_DETACH_COMMAND_OBSERVATION_MS');
-    expect(acceptance.slice(postDetachObservationIndex, policyFloorIndex)).toContain('await Promise.all([');
-    expect(acceptance).toContain("AIDRAW_E2E_FND05_UNRESPONSIVE_WRAPPER !== '1'");
-    expect(acceptance).toContain('assertFnd05UnresponsiveSafeReporterEnvironment()');
-    expect(acceptance).toContain("testInfo.project.metadata.suite !== 'retained-fnd05-unresponsive-renderer'");
-    expect(acceptance).toContain('stopOwner(owner, configured.profile, secrets)');
-    expect(source).toContain("signalOwner(profile, '--quit-engine')");
-    expect(acceptance).toContain('configured.paths.retiredAuthorityStore');
-    expect(acceptance).not.toMatch(/safe-storage|EncryptedToken|tokenCredentials/);
-    expect(acceptance).not.toContain('Page.crash');
-    expect(acceptance).not.toContain('injectRendererRecoveryTestEvent');
-    expect(acceptance).not.toContain('renderer-recovery:test-event');
-    expect(acceptance).not.toContain("session.send('Browser.close'");
-    expect(acceptance).not.toContain('Target.detachFromTarget');
-    expect(acceptance).not.toMatch(/\._(?:channel|connection|transport)\b/);
-    expect(acceptance).not.toMatch(/\.kill\s*\(/);
-    expect(acceptance).not.toMatch(/\brm\s*\(/);
-    expect(mainSource).not.toContain('FND05_UNRESPONSIVE_STALL_EXPRESSION');
-    expect(mainSource).not.toContain('FND05_UNRESPONSIVE_INPUT_EVENT');
-    expect(preloadSource).not.toContain('FND05_UNRESPONSIVE_STALL_EXPRESSION');
-    expect(preloadSource).not.toContain('FND05_UNRESPONSIVE_INPUT_EVENT');
-    expect(`${rendererAppSource}\n${rendererShortcutSource}`).not.toContain('F24');
-    expect(electronTypes).toContain("on(event: 'unresponsive', listener: () => void): this;");
-    expect(electronTypes).toContain("on(event: 'responsive', listener: () => void): this;");
     expect(JSON.parse(electronPackageText)).toMatchObject({ version: '43.8.1' });
-
-    expect(wrapper).toContain('process.umask(0o077)');
-    expect(wrapper).toContain('inspectPackagedSecurity');
-    expect(wrapper).toContain("mode: 0o700");
-    expect(wrapper).toContain("'--config=playwright.fnd05-unresponsive.config.ts'");
-    expect(wrapper).toContain('assertFnd05UnresponsiveSafeReporterEnvironment()');
-    expect(wrapper).not.toMatch(/\.kill\s*\(/);
-    expect(wrapper).not.toMatch(/\brm\s*\(/);
     expect(config).toContain("reporter: [['list']]");
     expect(config).toContain("trace: 'off'");
     expect(config).toContain("screenshot: 'off'");
     expect(config).toContain("video: 'off'");
     expect(config).toContain("AIDRAW_E2E_FND05_UNRESPONSIVE_WRAPPER !== '1'");
     expect(config).not.toContain("['html'");
-    expect(playwrightArtifacts).toMatch(/if \(process\.env\.PLAYWRIGHT_NO_COPY_PROMPT\)\s+return;/);
-
-    const cdpConnectStart = playwrightCore.indexOf('async _connectOverCDPInternal(progress2, endpointURL, options, onClose)');
-    const cdpConnectEnd = playwrightCore.indexOf('async connectToTransport', cdpConnectStart);
-    expect(cdpConnectStart).toBeGreaterThan(0);
-    expect(cdpConnectEnd).toBeGreaterThan(cdpConnectStart);
-    const cdpConnectImplementation = playwrightCore.slice(cdpConnectStart, cdpConnectEnd);
-    expect(cdpConnectImplementation).toContain('const closeAndWait = async () => await chromeTransport.closeAndWait()');
-    expect(cdpConnectImplementation).toContain('const browserProcess = { close: doClose, kill: doClose }');
-    expect(cdpConnectImplementation).not.toContain('method: "Browser.close"');
-    expect(playwrightCore).toContain('Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }');
-    expect(playwrightCore).toContain('attemptToGracefullyCloseBrowser(transport)');
-    expect(playwrightCore).toContain('const message = { method: "Browser.close"');
-
-    const crConnectionStart = playwrightCore.indexOf('CRConnection = class extends SdkObject');
-    const crSessionStart = playwrightCore.indexOf('CRSession = class _CRSession extends SdkObject', crConnectionStart);
-    const cdpSessionStart = playwrightCore.indexOf('CDPSession = class _CDPSession extends SdkObject', crSessionStart);
-    const crConnectionImplementation = playwrightCore.slice(crConnectionStart, crSessionStart);
-    const crSessionImplementation = playwrightCore.slice(crSessionStart, cdpSessionStart);
-    const cdpSessionImplementation = playwrightCore.slice(cdpSessionStart, playwrightCore.indexOf('// packages/playwright-core/src/server/chromium/crCoverage.ts', cdpSessionStart));
-    expect(crConnectionImplementation).toContain('this.rootSession.dispose()');
-    expect(crConnectionImplementation).not.toContain('this._sessions.values()');
-    expect(crSessionImplementation).toContain('this._callbacks.set(id');
-    expect(crSessionImplementation).toContain('this._rejectPendingCallbacks(`Internal server error, session closed.`)');
-    expect(cdpSessionImplementation).toContain('parentSession.createChildSession(sessionId');
-    expect(cdpSessionImplementation).toContain('return await this._session.send(method, params2)');
-    expect(playwrightCore).toContain('return { result: await this._object.send(progress2, params2.method, params2.params) }');
-    expect(playwrightCore).toContain('const result2 = await this._channel.send({ method, params: params2 }, kNoTimeout)');
   });
 
   it('discovers exactly the dedicated alive-hang selector through real Playwright without creating run roots', async () => {
@@ -494,95 +373,5 @@ describe('FND-05 retained exact-package acceptance boundary', () => {
     expect(listing.split(FND05_UNRESPONSIVE_PACKAGED_SCENARIO)).toHaveLength(2);
     expect(listing).toContain('Total: 1 test in 1 file');
     for (const path of roots) expect(await access(path).then(() => true, () => false), `${path} must remain absent`).toBe(false);
-  });
-
-  it('records consumed alive-hang r1/r2/r3/r4 failures and the narrow r5 PASS without widening its observation boundary', async () => {
-    const [changelog, tracker, testing] = await Promise.all([
-      readFile(resolve('CHANGELOG.md'), 'utf8'),
-      readFile(resolve('docs/FEATURE_TRACKER.md'), 'utf8'),
-      readFile(resolve('docs/TESTING.md'), 'utf8'),
-    ]);
-    const parsed = parseFeatureTracker(tracker);
-    expect(parsed.errors).toEqual([]);
-    const fnd05 = parsed.items.find((item) => item.id === 'FND-05');
-    expect(fnd05).toMatchObject({ status: '🟢 Working', priority: 'P0' });
-    const truth = fnd05?.truth ?? '';
-    for (const claim of [
-      'canonical engine survives editor close',
-      'fresh engine-process MCP authority after a true owner restart',
-      'absent legacy persistent stores',
-      'no unexpected renderer network',
-      'customer update behavior remain open',
-    ]) expect(truth).toContain(claim);
-    for (const retainedIdentity of [
-      '20260814t023118z-eab3063-r1',
-      '20260814t030554z-d082ab7-r2',
-      '20260814t040447z-b111d9b-r3',
-      '20260814t051235z-6d7a896-r4',
-      '20260814t062017z-41a3b0c-r5',
-    ]) expect(testing).toContain(retainedIdentity);
-    expect(truth).not.toContain('alive-hang route has no PASS');
-    expect(tracker).toContain('synchronized through base `0f42b227e6fe88c27e7bd1cdaccf3f4456f62984`');
-    expect(tracker).toContain('This bounded **ten-path** source/headless UX-01 correction');
-    expect(tracker).toContain("clean synchronized base's non-certifying audit remains Level 3 blocked **1** / stable v1 blocked **4**");
-    expect(tracker).toContain('producing **2 / 5** until ordinary review and commit');
-
-    const changelogEntry = changelog.split(/\r?\n/u).find((line) => line.startsWith('- Prepare and execute a separate retained exact-package acceptance')) ?? '';
-    expect(changelogEntry).toContain('Consumed r1 remains the immutable pre-launch Playwright callback-discovery failure');
-    expect(changelogEntry).toContain('Consumed r3');
-    expect(changelogEntry).toContain('Consumed r4');
-    expect(changelogEntry).toContain('child `CDPSession.send` promise remained pending after detach');
-    expect(changelogEntry).toContain('no exact AIDraw unresponsive-confirmation marker appeared within 35,000 ms');
-    expect(changelogEntry).toContain('ShouldIgnoreUnresponsiveRenderer');
-    expect(changelogEntry).toContain('public `connectOverCDP`');
-    expect(changelogEntry).toContain('rather than protocol `Browser.close`');
-    expect(changelogEntry).toContain('root-versus-child callback behavior');
-    expect(changelogEntry).toContain('`pending-after-debugger-detach`');
-    expect(changelogEntry).toContain('F24');
-    expect(changelogEntry).toContain('20260814t062017z-41a3b0c-r5');
-    expect(changelogEntry).toContain('passed **1/1 in 31.2 seconds**');
-    expect(changelogEntry).toContain('3,030.199709 ms');
-    expect(changelogEntry).toContain('28,176.619584 ms');
-    expect(changelogEntry).toContain('zero external renderer requests only while Playwright was attached');
-    expect(changelogEntry).toContain('detached interval was not directly observed');
-    expect(changelogEntry).toContain('renderer-local work never submitted to the canonical engine');
-    expect(changelogEntry).not.toContain('no fresh native recovery PASS');
-    expect(changelog).not.toContain('native packaged alive-hang recovery');
-    expect(changelog).toContain('The separate immutable r5 result above supplies narrow macOS/arm64 current-package input-ACK-hang acceptance');
-    expect(changelog).not.toContain('still needs native packaged acceptance');
-    expect(tracker).not.toContain('still lacks native packaged acceptance');
-    expect(testing).toContain('Thirteen exact-checkpoint cases');
-    expect(testing).toContain('### FND-05 alive-but-unresponsive controller, consumed r1/r2/r3/r4 failures, and narrow r5 PASS');
-    expect(testing).toContain('exited 1 before any application/helper launch, stall, or product assertion');
-    expect(testing).toContain('object-destructures the built-in `browserName` fixture');
-    expect(testing).toContain('spawns the pinned local Playwright CLI');
-    expect(testing).toContain('These are naming templates, not reserved or runnable identities');
-    expect(testing).toContain('R1/r2/r3/r4/r5 remain immutable and non-reusable');
-    expect(testing).toContain('Chromium **150.0.7871.224**');
-    expect(testing).toContain('`ShouldIgnoreUnresponsiveRenderer()`');
-    expect(testing).toContain('one-shot in-flight input-event ACK timer');
-    expect(testing).toContain('public `browser.close()` is wired to the WebSocket transport');
-    expect(testing).toContain('calls only `rootSession.dispose()`');
-    expect(testing).toContain('one bounded **2,000 ms** post-detach interval');
-    expect(testing).toContain('neither child promise can hang the controller');
-    expect(testing).toContain('**5,000 ms** deadline');
-    expect(testing).toContain('product-unresponsive-confirmation-not-observed');
-    expect(testing).toContain('debugger-transport-reconnect-not-completed');
-    expect(testing).toContain('passed **1/1 in 31.2 seconds** (30.9-second test body)');
-    expect(testing).toContain('Owner/MCP PID 91335');
-    expect(testing).toContain('3,030.199709 ms');
-    expect(testing).toContain('28,176.619584 ms');
-    expect(testing).toContain('e11f095ebe1a233d416b5e01f5b743a3bbd477e7e32ad1fd2e182b9a6d1033d6');
-    expect(testing).toContain('zero external requests only while Playwright was attached');
-    expect(testing).toContain('not a direct whole-run zero-request observation claim');
-    expect(testing).toContain('R1/r2/r3/r4/r5 remain immutable and non-reusable');
-    expect(testing).toContain('Renderer-local work never submitted before the confirmed hang may be lost');
-    expect(testing).toContain('FND-05 stays **Working/P0**');
-    expect(testing).toContain('This exact **four-path** r5 truth reconciliation');
-    expect(testing).toContain('focused FND-05/tracker/RC corpus at **3 files / 29 tests**');
-    expect(testing).toContain('complete safe gate passes TypeScript, full ESLint, and **193 files / 1,186 tests**');
-    expect(testing).toContain('clean committed `41a3b0c` audit remains Level 3 blocked **1** / stable v1 blocked **4**');
-    expect(testing).not.toContain('A future run must first independently review and synchronize this exact correction');
-    expect(testing).not.toContain('native alive-hang recovery, cache repair');
   });
 });

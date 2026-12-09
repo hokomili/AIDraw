@@ -8,7 +8,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   useLayoutEffect: (effect: () => void) => { hooks.effects.push(effect); },
 }));
 afterEach(() => { hooks.values = []; hooks.cursor = 0; hooks.effects = []; vi.unstubAllGlobals(); vi.restoreAllMocks(); });
-const parentSubject = process.env.AIDRAW_TILESET_CHOOSER_FOCUS_PROJECTION_SUBJECT === 'parent';
 const kinds = ['atlas', 'image-collection'] as const, routes = ['grid', 'empty'] as const;
 const contexts = ['kind', 'projection', 'selection', 'callback'] as const, deliveries = ['retired', 'current', 'none'] as const;
 type Context = typeof contexts[number];
@@ -62,8 +61,8 @@ describe('tileset chooser focus projection ownership', () => {
     const f = fixture(kind, route); f.renew(context); const before = structuredClone(f.data()), event = {}, getter = vi.fn(() => { throw new Error('retired tileset focus '+property+' read'); });
     if (property === 'target') Object.defineProperty(event, property, { get: getter });
     else { Object.defineProperty(f.source, property, { get: getter, configurable: true }); Object.defineProperty(event, 'target', { value: f.source }); }
-    if (parentSubject) expect(() => f.old.onFocus(event)).toThrow('retired tileset focus '+property+' read'); else expect(() => f.old.onFocus(event)).not.toThrow();
-    expect(getter).toHaveBeenCalledTimes(parentSubject ? 1 : 0); expect(f.memory()).toBe(null);
+    expect(() => f.old.onFocus(event)).not.toThrow();
+    expect(getter).toHaveBeenCalledTimes(0); expect(f.memory()).toBe(null);
     if (property === 'isConnected') Object.defineProperty(f.source, property, { value: true, writable: true, configurable: true });
     expect(f.dom.activeElement).toBe(f.source); expect(f.data()).toEqual(before); quiet(f);
   });

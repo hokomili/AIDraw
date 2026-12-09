@@ -11,7 +11,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   useLayoutEffect: (effect: () => void) => { hooks.effects.push(effect); },
 }));
 afterEach(() => { hooks.values = []; hooks.cursor = 0; hooks.effects = []; Object.values(scalar).forEach(call => call.mockClear()); vi.unstubAllGlobals(); });
-const parentSubject = process.env.AIDRAW_PALETTE_NATIVE_FOCUS_SUBJECT === 'parent';
 const kinds = ['grid', 'color', 'remap', 'alpha'] as const;
 const baselines = ['no remembered control', 'surviving remembered swatch'] as const;
 const owners = ['background document', 'another control', 'document body'] as const;
@@ -53,7 +52,7 @@ describe('palette native focus memory ownership', () => {
       const f = fixture(); f.seed(baseline); const before = structuredClone(f.data()), document = structuredClone(f.document), source = f.source(kind);
       if (owner === 'background document') { f.dom.activeElement = source; f.dom.hasFocus.mockReturnValue(false); } else f.dom.activeElement = owner === 'another control' ? f.other : f.body;
       const active = f.dom.activeElement; expect(f.focus(kind)).toBeUndefined(); expect(f.dom.activeElement).toBe(active); expect(f.data()).toEqual(before); expect(f.document).toEqual(document);
-      const expected = f.retire(kind); verify(f, parentSubject && owner === 'background document', expected); expect(f.document).toEqual(document);
+      const expected = f.retire(kind); verify(f, false, expected); expect(f.document).toEqual(document);
     });
     it('keeps current foreground ' + kind + ' focus with ' + baseline, () => {
       const f = fixture(); f.seed(baseline); const before = structuredClone(f.data()), document = structuredClone(f.document); f.dom.activeElement = f.source(kind);

@@ -36,6 +36,6 @@ describe('exact scalar property records', () => {
     const f = fixture(); expect(validate({ kind: 'pixel.asset.add', asset: f.map })).toBe(true);
     for (const invalid of [null, {}, []]) expect(validate({ kind: 'pixel.asset.add', asset: { ...f.map, properties: { ['__proto__']: invalid } } })).toBe(false);
     const branches = ((schema.properties as Record<string, unknown>).asset as { oneOf: Array<{ properties: { type: { const: string }; properties?: unknown } }> }).oneOf;
-    expect(branches.find((branch) => branch.properties.type.const === 'tilemap')?.properties.properties).toEqual({ type: 'object', propertyNames: { type: 'string' }, additionalProperties: { anyOf: [{ type: 'string' }, { type: 'number' }, { type: 'boolean' }] } });
+    expect(branches.find((branch) => branch.properties.type.const === 'tilemap')?.properties.properties).toEqual({ type: 'object', propertyNames: { type: 'string' }, additionalProperties: { type: ['string', 'number', 'boolean'] } });
   });
 });

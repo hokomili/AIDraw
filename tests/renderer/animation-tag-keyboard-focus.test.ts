@@ -10,7 +10,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   useLayoutEffect: (setup: () => void | (() => void), dependencies?: unknown[]) => { const index = hooks.cursor++, previous = hooks.values[index]; if (dependencies && previous?.dependencies?.length === dependencies.length && dependencies.every((value, i) => Object.is(value, previous.dependencies[i]))) return; hooks.effects.push(() => { previous?.cleanup?.(); hooks.values[index] = { dependencies, cleanup: setup() }; }); },
 }));
 afterEach(() => { hooks.values.forEach(value => value?.cleanup?.()); hooks.values = []; hooks.cursor = 0; hooks.effects = []; vi.unstubAllGlobals(); });
-const parentSubject = process.env.AIDRAW_TAG_KEYBOARD_FOCUS_SUBJECT === 'parent';
 const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End', 'F2', 'i', 'Z', 'x', 'PageUp', 'PageDown'] as const;
 const owners = ['background document', 'another control', 'document body'] as const;
 type Key = typeof keys[number];
@@ -54,7 +53,7 @@ describe('animation tag keyboard focus ownership', () => {
     it.each(owners)('refuses ' + key + ' after %s loses source ownership', owner => {
       const f = fixture(), before = structuredClone(f.local()), document = structuredClone(f.document), query = structuredClone(f.query());
       if (owner === 'background document') f.dom.hasFocus.mockReturnValue(false); else f.dom.activeElement = owner === 'another control' ? f.other : f.body;
-      const active = f.dom.activeElement, accepted = parentSubject && key !== 'PageUp' && key !== 'PageDown';
+      const active = f.dom.activeElement, accepted = false;
       const event = f.press(key); verify(f, key, accepted, event, before, query); if (!accepted) expect(f.dom.activeElement).toBe(active); expect(f.document).toEqual(document);
       if (!accepted) { f.dom.hasFocus.mockReturnValue(true); f.dom.activeElement = f.body; f.render(); expect(f.local()).toEqual(before); expect([...f.nodes.values()].every(node => node.focus.mock.calls.length === 0 && node.scrollIntoView.mock.calls.length === 0)).toBe(true); }
       expect(f.document).toEqual(document);

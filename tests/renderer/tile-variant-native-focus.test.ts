@@ -11,7 +11,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   useLayoutEffect: (setup: () => void | (() => void), dependencies?: unknown[]) => { const index = hooks.cursor++, previous = hooks.values[index]; if (dependencies && previous?.dependencies?.length === dependencies.length && dependencies.every((value, i) => Object.is(value, previous.dependencies[i]))) return; previous?.cleanup?.(); const cleanup = setup(); hooks.values[index] = { dependencies, cleanup }; if (cleanup) hooks.cleanups.push(cleanup); },
 }));
 afterEach(() => { hooks.cleanups.forEach(cleanup => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.cleanups = []; hooks.writes = 0; });
-const parentSubject = process.env.AIDRAW_VARIANT_NATIVE_FOCUS_SUBJECT === 'parent';
 const ids = [2, 10, 47, 1022, 4095];
 const elements = (value: any): ReactElement<any>[] => Array.isArray(value) ? value.flatMap(elements) : value?.props ? [value, ...elements(value.props.children)] : [];
 function fixture() {
@@ -52,8 +51,8 @@ describe('weighted variant native focus ownership', () => {
       const f = fixture(); if (baseline === 'existing browsing entry') entry(f, 47);
       const before = structuredClone(f.props.document), candidates = structuredClone(f.props.candidates), writes = hooks.writes, action = f.buttons[3].props.onFocus;
       lose(f, owner); const active = f.dom.activeElement; expect(action(f.event())).toBeUndefined();
-      expect(hooks.writes).toBe(writes + (parentSubject ? 1 : 0)); expect(f.dom.activeElement).toBe(active);
-      const current = f.render(); expect(current.filter(node => node.props.tabIndex === 0).map(node => node.id)).toEqual([parentSubject ? sourceId : baseline === 'existing browsing entry' ? 47 : 10]); expect(current.map(node => node.props['aria-pressed'])).toEqual([false, true, false, false, false]);
+      expect(hooks.writes).toBe(writes + 0); expect(f.dom.activeElement).toBe(active);
+      const current = f.render(); expect(current.filter(node => node.props.tabIndex === 0).map(node => node.id)).toEqual([(baseline === 'existing browsing entry' ? 47 : 10)]); expect(current.map(node => node.props['aria-pressed'])).toEqual([false, true, false, false, false]);
       expect(f.onSelect).not.toHaveBeenCalled(); expect(f.props.selectedTileId).toBe(10); expect(f.props.candidates).toEqual(candidates); expect(f.props.document).toEqual(before); expect(f.buttons.every(node => node.focus.mock.calls.length === 0 && node.scrollIntoView.mock.calls.length === 0)).toBe(true);
     });
     it(`accepts current foreground native focus from ${baseline}`, () => {
@@ -68,7 +67,7 @@ describe('weighted variant native focus ownership', () => {
       if (refresh === 'candidate reorder') f.props.candidates = [f.props.candidates[4], ...f.props.candidates.slice(0, 4)];
       if (refresh === 'callback refresh') f.props.onSelect = latest;
       f.render(); const writes = hooks.writes, before = structuredClone(f.props.document), candidates = structuredClone(f.props.candidates); lose(f, owner); const active = f.dom.activeElement;
-      expect(action(f.event())).toBeUndefined(); expect(hooks.writes).toBe(writes + (parentSubject ? 1 : 0)); expect(f.dom.activeElement).toBe(active); expect(f.render().filter(node => node.props.tabIndex === 0).map(node => node.id)).toEqual([parentSubject ? sourceId : 10]); expect(f.onSelect).not.toHaveBeenCalled(); expect(latest).not.toHaveBeenCalled(); expect(f.props.selectedTileId).toBe(10); expect(f.props.candidates).toEqual(candidates); expect(f.props.document).toEqual(before); expect(f.buttons.every(node => node.focus.mock.calls.length === 0 && node.scrollIntoView.mock.calls.length === 0)).toBe(true);
+      expect(action(f.event())).toBeUndefined(); expect(hooks.writes).toBe(writes + 0); expect(f.dom.activeElement).toBe(active); expect(f.render().filter(node => node.props.tabIndex === 0).map(node => node.id)).toEqual([10]); expect(f.onSelect).not.toHaveBeenCalled(); expect(latest).not.toHaveBeenCalled(); expect(f.props.selectedTileId).toBe(10); expect(f.props.candidates).toEqual(candidates); expect(f.props.document).toEqual(before); expect(f.buttons.every(node => node.focus.mock.calls.length === 0 && node.scrollIntoView.mock.calls.length === 0)).toBe(true);
     });
     it(`keeps current retained same-source native focus through ${refresh}`, () => {
       const f = fixture(), action = f.buttons[3].props.onFocus, latest = vi.fn<(id: number) => void>();

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { exportDocument } from '../../src/main/export-document';
 import { importDocument } from '../../src/main/import-document';
 import { readNativeDocument, writeNativeDocument } from '../../src/main/persistence';
+import { TILED_PALETTE_CONVERSION_WARNING } from '../../src/common/import-warnings';
 
 function fixture(name: string | number | boolean, className: string | number | boolean) {
   const document = createPixelDocument('project', 'Object metadata'); const sprite = createPixelSprite('Source', 1, 1); const tileset = createPixelTileset('Tile metadata', sprite.id, 1, 1, 1, 1); const map = createPixelTilemap('Map metadata');
@@ -28,7 +29,7 @@ async function roundTrip(document: PixelDocument, format: 'tiled-json' | 'tiled-
     const artifact = await exportDocument(document, format); expect(artifact.report.warnings).toEqual([]);
     const target = join(root, format === 'tiled-json' ? 'metadata.tmj' : 'metadata.tmx'); await writeFile(target, artifact.data);
     for (const companion of artifact.companions ?? []) await writeFile(join(root, companion.name), companion.data);
-    const imported = await importDocument(target, true); expect(imported.warnings).toEqual([]); expect(observed(imported.documents[0] as PixelDocument)).toEqual(observed(document));
+    const imported = await importDocument(target, true); expect(imported.warnings.filter((warning) => warning !== TILED_PALETTE_CONVERSION_WARNING)).toEqual([]); expect(observed(imported.documents[0] as PixelDocument)).toEqual(observed(document));
   } finally { await rm(root, { recursive: true, force: true }); }
 }
 
@@ -60,7 +61,7 @@ it.each(['tiled-json', 'tiled-xml'] as const)('reads standard classes and geomet
   try {
     const target = join(root, format === 'tiled-json' ? 'standard.tmj' : 'standard.tmx');
     await writeFile(target, format === 'tiled-json' ? JSON.stringify({ type: 'map', orientation: 'orthogonal', width: 1, height: 1, tilewidth: 16, tileheight: 16, tilesets: [], layers: [{ type: 'tilelayer', name: 'Ground', width: 1, height: 1, data: [0] }, { type: 'objectgroup', name: 'Objects', objects }] }) : `<map orientation="orthogonal" width="1" height="1" tilewidth="16" tileheight="16"><layer id="1" name="Ground" width="1" height="1"><data encoding="csv">0</data></layer><objectgroup id="2" name="Objects">${xmlObjects}</objectgroup></map>`);
-    const imported = await importDocument(target, true); expect(imported.warnings).toEqual([]); const document = imported.documents[0] as PixelDocument; const map = document.pixelAssets[document.activeAssetId] as PixelTilemap; const shapes = Object.values(map.layers).find((layer) => layer.type === 'object')!.objects!;
+    const imported = await importDocument(target, true); expect(imported.warnings.filter((warning) => warning !== TILED_PALETTE_CONVERSION_WARNING)).toEqual([]); const document = imported.documents[0] as PixelDocument; const map = document.pixelAssets[document.activeAssetId] as PixelTilemap; const shapes = Object.values(map.layers).find((layer) => layer.type === 'object')!.objects!;
     expect(shapes.map((shape) => ({ type: shape.type, properties: shape.properties }))).toEqual(['rectangle', 'ellipse', 'polygon', 'polyline'].map((type, index) => ({ type, properties: { name: '', class: ['ellipse', 'polygon', '00123', '  true  '][index] } })));
     expect(shapes.map((shape) => ({ x: shape.x, y: shape.y, width: shape.width, height: shape.height, points: 'points' in shape ? shape.points : undefined }))).toEqual(objects.map((object) => ({ ...common, points: 'polygon' in object ? object.polygon : 'polyline' in object ? object.polyline : undefined })));
   } finally { await rm(root, { recursive: true, force: true }); }

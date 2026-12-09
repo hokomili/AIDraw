@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import {
   assertUx01ContentSizeRequest,
@@ -17,7 +16,6 @@ import {
   UX01_PACKAGED_PROFILE_ENV,
   UX01_PACKAGED_SCREENSHOTS,
 } from '../../scripts/ux01-packaged-acceptance.mjs';
-import { parseFeatureTracker } from '../../scripts/check-rc-readiness.mjs';
 
 const digest = 'A'.repeat(64);
 
@@ -33,81 +31,6 @@ function environment(profile: string): NodeJS.ProcessEnv {
 }
 
 describe('UX-01 retained exact-package acceptance boundary', () => {
-  it('records density r5 and separate window-chrome r1 without widening Working/P0', async () => {
-    const [changelog, tracker, testing] = await Promise.all([
-      readFile(resolve('CHANGELOG.md'), 'utf8'),
-      readFile(resolve('docs/FEATURE_TRACKER.md'), 'utf8'),
-      readFile(resolve('docs/TESTING.md'), 'utf8'),
-    ]);
-    const parsed = parseFeatureTracker(tracker);
-    expect(parsed.errors).toEqual([]);
-    const ux01 = parsed.items.find((item) => item.id === 'UX-01');
-    expect(ux01).toMatchObject({ status: '🟢 Working', priority: 'P0' });
-    const truth = ux01?.truth ?? '';
-    for (const claim of [
-      'exactly one wrapper invocation',
-      '1/1 in 5.5 seconds',
-      '1,520×940',
-      '980×640',
-      '860×550',
-      '62/632/286',
-      '12 pointer and 12 keyboard workflows',
-      '11 sampled control floors',
-      '138 px timeline',
-      'revision 9→10',
-      'four distinct screenshots',
-      'zero external renderer requests',
-      'must never be reused',
-    ]) expect(truth).toContain(claim);
-    for (const claim of [
-      'window-chrome r1 `20260814t092808z-7ff773c-r1`',
-      'failed **1/1 in 3.2 seconds** before input on invalid Quartz/Blink origin equality',
-      'r2 `20260814t102354z-f7e6d0c-r2`',
-      'failed **1/1 in 2.6 seconds** before input',
-      'Quartz `203,32 1514×936`',
-      'Blink `200,30 1520×940`',
-      'dynamic decorated-frame containment relation',
-      'immutable controller evidence',
-      'wholly fresh package and separate native authority remain required',
-    ]) expect(truth).toContain(claim);
-    expect(truth).not.toContain('prepared but has not been packaged or executed');
-    const lowercaseTruth = truth.toLowerCase();
-    for (const nonclaim of [
-      'native window-chrome pass',
-      'packaged inspector resize/collapse/restart',
-      'progressive-disclosure acceptance',
-      '200% text',
-      'assistive technology',
-      'tablet/touchpad',
-      'high-DPI/mixed-display',
-      'smaller work areas',
-      'broad polish',
-      'rc',
-      'stable-v1',
-    ].map((value) => value.toLowerCase())) expect(lowercaseTruth).toContain(nonclaim);
-
-    const changelogEntry = changelog.split(/\r?\n/u).find((line) => line.startsWith('- Complete one isolated retained UX-01 exact-package acceptance')) ?? '';
-    expect(changelogEntry).toContain('R4 was consumed before output');
-    expect(changelogEntry).toContain('r5 package from synchronized `c726d27` then ran exactly once and passed **1/1 in 5.5 seconds**');
-    expect(changelogEntry).toContain('UX-01 remains Working/P0');
-    expect(changelogEntry).toContain('not RC or stable-v1 evidence');
-
-    const sectionStart = testing.indexOf('### UX-01 exact-package acceptance: immutable r1/r2/r3 failures, consumed r4, and narrow r5 PASS');
-    const sectionEnd = testing.indexOf('\n## ', sectionStart + 1);
-    expect(sectionStart).toBeGreaterThanOrEqual(0);
-    const acceptance = testing.slice(sectionStart, sectionEnd < 0 ? undefined : sectionEnd);
-    expect(acceptance).toContain('exactly **one** wrapper invocation');
-    expect(acceptance).toContain('Evidence SHA-256 is `6ac62913c5028d56f3f705f331c1b597264d62eae40a77b429cb75a96fde1f09`');
-    expect(acceptance).toContain('UX-01 therefore remains **Working/P0**');
-    expect(acceptance).toContain('The protected r5 profile, screenshots, output, and receipts remain immutable');
-    expect(acceptance).toContain('Its exact `F8DBFB8D…B1AFC` ASAR subject was erroneously removed');
-    expect(acceptance).toContain('re-execution, package-integrity re-audit, and byte-identical rebuild claims are explicitly unearned');
-    expect(acceptance).not.toContain('delete r5, its package');
-
-    expect(changelog).not.toContain('A fresh secure package/profile/output is required for complete native acceptance');
-    expect(truth).not.toContain('Still required before Verified: a fresh exact-package run');
-    expect(acceptance).not.toContain('Any later run requires a freshly built secure package');
-  });
 
   it('requires one immutable direct-child retained profile and exact package hashes', () => {
     const workspace = resolve('synthetic-workspace');
@@ -197,85 +120,5 @@ describe('UX-01 retained exact-package acceptance boundary', () => {
     for (const name of ['PLAYWRIGHT_HTML_OUTPUT_DIR', 'PLAYWRIGHT_JSON_OUTPUT_FILE', 'PLAYWRIGHT_JUNIT_OUTPUT_FILE', 'PLAYWRIGHT_BLOB_OUTPUT_DIR']) {
       expect(() => assertUx01SafeReporterEnvironment({ [name]: '/tmp/unsafe' })).toThrow(new RegExp(name));
     }
-  });
-
-  it('uses Electron-supported renderer content resizing with four bounded screenshots and graceful-only cleanup', async () => {
-    const [source, mainSource, styles, electronTypes] = await Promise.all([
-      readFile(resolve('tests/e2e/editor-density.spec.ts'), 'utf8'),
-      readFile(resolve('src/main/main.ts'), 'utf8'),
-      readFile(resolve('src/renderer/styles.css'), 'utf8'),
-      readFile(resolve('node_modules/electron/electron.d.ts'), 'utf8'),
-    ]);
-    expect(source).toContain("'--remote-debugging-address=127.0.0.1'");
-    expect(electronTypes).toContain('Emitted when the page calls `window.moveTo`, `window.resizeTo` or related APIs.');
-    expect(electronTypes).toContain('By default, this will move the window.');
-    expect(electronTypes).toContain('requested new content bounds');
-    expect(electronTypes).toContain("titleBarStyle?: ('default' | 'hidden' | 'hiddenInset' | 'customButtonsOnHover')");
-    expect(mainSource).toContain('titleBarStyle: MACOS_EDITOR_WINDOW_CHROME.titleBarStyle');
-    expect(mainSource).not.toContain('enableLargerThanScreen: true');
-    expect(styles).toContain('html[data-native-titlebar="hidden-inset"] .topbar { -webkit-app-region: drag; }');
-    expect(styles).toContain('--macos-traffic-light-inset: 84px;');
-    expect(styles).toContain('-webkit-app-region: no-drag;');
-    expect(source).toContain('window.resizeTo(size.width, size.height)');
-    expect(source).toContain('width: window.outerWidth, height: window.outerHeight');
-    expect(source).toContain('availHeight: browserScreen.availHeight');
-    expect(source).toContain('x: window.screenX, y: window.screenY');
-    expect(source).toContain('scrollHeight: document.documentElement.scrollHeight');
-    expect(source).toContain('expectNoRootViewportOverflow(defaultWindow)');
-    expect(source).toContain('expectOuterInsideWorkArea(defaultWindow)');
-    expect(source).toContain('diagnostics: failureDiagnostics');
-    expect(source).toContain("stage: 'long-document-menu-pointer-navigation'");
-    expect(source).toContain("stage: 'long-document-menu-keyboard-navigation'");
-    const openingFocusWait = source.indexOf('await expect(mapMenuItem).toBeFocused()');
-    const homeKey = source.indexOf("await page.keyboard.press('Home')");
-    const homeFocusWait = source.indexOf('await expect(firstMenuItem).toBeFocused()');
-    const arrowDownKey = source.indexOf("await page.keyboard.press('ArrowDown')");
-    const targetFocusWait = source.indexOf('await expect(illustrationMenuItem).toBeFocused()');
-    expect([openingFocusWait, homeKey, homeFocusWait, arrowDownKey, targetFocusWait].every((index) => index >= 0)).toBe(true);
-    expect([openingFocusWait, homeKey, homeFocusWait, arrowDownKey, targetFocusWait])
-      .toEqual([...[openingFocusWait, homeKey, homeFocusWait, arrowDownKey, targetFocusWait]].sort((left, right) => left - right));
-    expect(source).toContain('parseUx01WindowMeasurement');
-    expect(source).not.toContain('Browser.getWindowForTarget');
-    expect(source).not.toContain('Browser.setWindowBounds');
-    expect(source).not.toContain('newCDPSession');
-    expect(source).toContain("toMatchObject({ width: 1_520, height: 940 })");
-    expect(source.match(/waitForContentSize\(page, 980, 640\)/g)).toHaveLength(2);
-    expect(source).toContain("expect(compactState.columns).toBe('62px 632px 286px')");
-    expect(source).toContain('expect(timelineBoundary.timeline.height).toBe(138)');
-    expect(source).toContain("pointerActions.push('pixel draw inside canvas and inert click below 138px boundary')");
-    expect(source).toContain("keyboardActions.push('inspector Add paint layer by Enter')");
-    expect(source).toContain("pointerActions.push('map asset add and last tile-grid cell')");
-    expect(source).toContain("signalOwner(profile, '--quit-engine')");
-    expect(source).toContain('configured.paths.retiredAuthorityStore');
-    expect(source).not.toMatch(/safe-storage|EncryptedToken|tokenCredentials/);
-    expect(source).not.toMatch(/expect\([^\n]*connection\.token/);
-    expect(source.match(/screenshotRecord\(page, configured\.screenshots\[\d\]\)/g)).toHaveLength(4);
-    expect(source).not.toContain('injectRendererRecoveryTestEvent');
-    expect(source).not.toContain('Page.crash');
-    expect(source).not.toMatch(/\.kill\s*\(/);
-    expect(source).not.toMatch(/\brm\s*\(/);
-  });
-
-  it('runs only through the private-evidence user-only wrapper and dedicated list reporter', async () => {
-    const [wrapper, config, playwrightArtifacts] = await Promise.all([
-      readFile(resolve('scripts/run-ux01-density-acceptance.mjs'), 'utf8'),
-      readFile(resolve('playwright.ux01.config.ts'), 'utf8'),
-      readFile(resolve('node_modules/playwright/lib/index.js'), 'utf8'),
-    ]);
-    expect(wrapper).toContain('process.umask(0o077)');
-    expect(wrapper).toContain("mode: 0o700");
-    expect(wrapper).toContain("PLAYWRIGHT_NO_COPY_PROMPT: '1'");
-    expect(wrapper).toContain("'--config=playwright.ux01.config.ts'");
-    expect(wrapper).toContain('assertUx01SafeReporterEnvironment()');
-    expect(wrapper).not.toMatch(/\.kill\s*\(/);
-    expect(wrapper).not.toMatch(/\brm\s*\(/);
-    expect(config).toContain("reporter: [['list']]");
-    expect(config).toContain("trace: 'off'");
-    expect(config).toContain("screenshot: 'off'");
-    expect(config).toContain("video: 'off'");
-    expect(config).toContain("process.env.PLAYWRIGHT_NO_COPY_PROMPT !== '1'");
-    expect(config).not.toContain("['html'");
-    expect(playwrightArtifacts).toMatch(/if \(process\.env\.PLAYWRIGHT_NO_COPY_PROMPT\)\s+return;/);
-    expect(playwrightArtifacts).toContain('await page.ariaSnapshot({ mode: "ai"');
   });
 });

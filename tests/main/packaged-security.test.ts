@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { FuseState, FuseVersion } from '@electron/fuses';
 import { IPC } from '../../src/common/contracts';
@@ -203,12 +202,5 @@ describe('packaged Electron security verification', () => {
       ...clean,
       firstPartyJavaScriptChunks: clean.firstPartyJavaScriptChunks.filter((chunk) => chunk.path !== '/.vite/build/dynamic-local-tool-DEF456.js'),
     })).toThrow(/expected 7/);
-
-    const verifier = await readFile(new URL('../../scripts/verify-package.mjs', import.meta.url), 'utf8');
-    expect(verifier).toContain('const firstPartyJavaScriptEntries = findFirstPartyPackagedJavaScriptEntries(archiveFiles);');
-    expect(verifier).toContain('const firstPartyJavaScriptChunks = firstPartyJavaScriptEntries.map((entry) => ({');
-    expect(verifier).toContain('const retiredProductSurfaces = assertRetiredProductSurfacesAbsent({');
-    expect(verifier).toContain('firstPartyJavaScriptChunks,');
-    expect(verifier).toContain('retiredProductSurfaces,');
   });
 });

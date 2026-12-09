@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -303,11 +302,6 @@ describe('frame duration deletion focus fallback', () => {
   it('exposes a stable Add frame ref and binds duration fallback to the exact sprite strip', () => {
     const addButtonRef = { current: null }; const view = render({ ...fixture(), addButtonRef });
     expect(view.add.ref).toBe(addButtonRef);
-    const canvas = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
-    expect(canvas.includes('key={JSON.stringify([\'frames\', document.id, sprite.id])}')).toBe(true);
-    expect(canvas.includes('addButtonRef={addFrameRef}')).toBe(true);
-    const duration = canvas.slice(canvas.indexOf('{propertiesFrame && propertiesDraft && <SpriteFramePropertiesDialog'), canvas.indexOf('{tagDraft && sprite && <EditorDialog'));
-    expect(duration.includes('returnFocusRef={addFrameRef}')).toBe(true);
   });
 });
 

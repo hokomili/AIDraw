@@ -11,9 +11,6 @@ import { applyPixelDeletionSelection } from '../../src/renderer/pixel-deletion-s
 import { createSelectedMapObject } from '../../src/renderer/map-object-creation';
 import { menuTypeahead } from '../../src/renderer/popover-navigation';
 
-const subject = process.env.AIDRAW_MAP_OBJECT_SELECTION_SUBJECT;
-if (subject !== 'parent' && subject !== 'final') throw new Error('An admitted map-object selection subject is required.');
-const finalSubject = subject === 'final';
 const kinds = ['rectangle', 'ellipse', 'polygon', 'polyline', 'tile'] as const;
 function object(type: MapObject['type'], id = 'shared'): MapObject {
   const base = { id, type, x: -3.5, y: 7.25, width: 12, height: 9, properties: { authored: 'retained' } };
@@ -86,8 +83,8 @@ describe('map-object layer identity', () => {
     const f = fixture(type), context = f.frame(layerId);
     evaluate(panel.get('selectMapObject')!, context)('shared');
     expect(f.state.selectedEntityId).toBe('shared');
-    expect(f.layer()?.id).toBe(finalSubject ? layerId : f.a.id);
-    expect(f.state.selectedMapObjectOwner).toEqual(finalSubject ? f.owner(layerId) : undefined);
+    expect(f.layer()?.id).toBe(layerId);
+    expect(f.state.selectedMapObjectOwner).toEqual(f.owner(layerId));
   });
   it.each(['selectMapObject', 'navigateMapObject'])('retires retained %s after a same-ID layer change', name => {
     const f = fixture(); f.select(f.a.id);
@@ -99,8 +96,8 @@ describe('map-object layer identity', () => {
     f.select(f.b.id);
     if (name === 'selectMapObject') callback('tail-a');
     else callback({ key: 'ArrowDown', timeStamp: 100, defaultPrevented: false, nativeEvent: { isComposing: false }, target: row, currentTarget: row, preventDefault: vi.fn(), stopPropagation: vi.fn() }, 'shared');
-    expect(f.state.selectedEntityId).toBe(finalSubject ? 'shared' : 'tail-a');
-    if (name === 'navigateMapObject') expect(destination.focus).toHaveBeenCalledTimes(finalSubject ? 0 : 1);
+    expect(f.state.selectedEntityId).toBe('shared');
+    if (name === 'navigateMapObject') expect(destination.focus).toHaveBeenCalledTimes(0);
   });
   it('keeps legacy duplicate IDs unresolved while preserving direct layer selection', () => {
     const f = fixture(); expect(resolveMapObjectSelection(f.document.id, f.map, 'shared')).toBeUndefined();
@@ -125,9 +122,9 @@ describe('map-object layer identity', () => {
     const f = fixture(); f.select(f.a.id); const first = f.state.selectedMapObjectOwner;
     f.select(f.a.id); expect(f.state.selectedMapObjectOwner).toBe(first);
     f.select(f.b.id); const second = f.state.selectedMapObjectOwner;
-    expect(second === first).toBe(!finalSubject);
-    f.select(f.a.id); expect(f.state.selectedMapObjectOwner === first).toBe(!finalSubject);
-    expect(f.state.selectedMapObjectOwner).toEqual(finalSubject ? f.owner(f.a.id) : undefined);
+    expect(second === first).toBe(false);
+    f.select(f.a.id); expect(f.state.selectedMapObjectOwner === first).toBe(false);
+    expect(f.state.selectedMapObjectOwner).toEqual(f.owner(f.a.id));
   });
   it.each(['setSelectedEntity', 'setSelectedEntities', 'toggleSelectedEntity', 'revealEntity'])('%s clears map-object ownership even for the same raw ID', name => {
     const f = fixture(); f.select(f.b.id);
@@ -140,14 +137,14 @@ describe('map-object layer identity', () => {
     const patch = evaluate(store.get('reconcileWorkspaceSnapshot')!, {})(f.state, next);
     f.set(patch);
     expect(f.state.selectedMapObjectOwner).toBeUndefined();
-    expect(f.state.selectedEntityId).toBe(finalSubject || scope === 'document' ? undefined : 'shared');
-    expect(f.state.selectedEntityIds).toEqual(finalSubject || scope === 'document' ? [] : ['shared']);
+    expect(f.state.selectedEntityId).toBe(undefined);
+    expect(f.state.selectedEntityIds).toEqual([]);
   });
   it.each(kinds)('only the exact %s layer receives a selected overlay', type => {
     const f = fixture(type); const selectedMapObject = resolveMapObjectSelection(f.document.id, f.map, 'shared', f.owner(f.b.id))!;
     const selectedExpression = canvas.get('selected')!;
     const observations = [f.a, f.b].map(layer => evaluate(selectedExpression, { selectedEntityId: 'shared', selectedMapObject, layer, object: layer.objects[0] }));
-    expect(observations).toEqual(finalSubject ? [false, true] : [true, true]);
+    expect(observations).toEqual([false, true]);
   });
 });
 
@@ -161,8 +158,8 @@ describe('map-object actions retain their selection visit', () => {
       isCurrent: () => true, acquireLock: acquire, releaseLock: release, notify,
       apply: async (operation: CanvasOperation) => { result = apply(f.document, [operation]); return true; } } as any, offset);
     expect(run).toBeTypeOf('function'); await run!();
-    expect(acquire).toHaveBeenCalledTimes(finalSubject ? 1 : 0);
-    if (!finalSubject) { expect(notify).toHaveBeenCalledOnce(); expect(result).toBeUndefined(); return; }
+    expect(acquire).toHaveBeenCalledTimes(1);
+    
     const next = (result!.document as PixelDocument).pixelAssets[f.map.id] as PixelTilemap;
     expect(next.layers[f.a.id]).toEqual(before.layers[f.a.id]);
     expect(next.layers[f.b.id].objects?.[0]).toEqual({ ...before.layers[f.b.id].objects![0], x: before.layers[f.b.id].objects![0].x + offset.x, y: before.layers[f.b.id].objects![0].y + offset.y });
@@ -174,7 +171,7 @@ describe('map-object actions retain their selection visit', () => {
   it('retires a pixel action after leaving and returning to the same owner', () => {
     const f = fixture(); const first = f.owner(f.a.id), next = { ...first };
     const context = { documentId: f.document.id, documentRevision: f.document.revision, activeAssetId: f.map.id, assetId: f.map.id, entityId: 'shared', mapObjectSelection: first, tool: 'select' };
-    expect(pixelGestureContextMatches(context, { ...context, mapObjectSelection: next })).toBe(!finalSubject);
+    expect(pixelGestureContextMatches(context, { ...context, mapObjectSelection: next })).toBe(false);
     expect(pixelGestureContextMatches(context, context)).toBe(true);
   });
   it.each(kinds)('deleting another layer-local %s ID keeps the selected owner', async type => {
@@ -185,8 +182,8 @@ describe('map-object actions retain their selection visit', () => {
     const next = structuredClone(f.map); next.layers[f.b.id].objects = [];
     const completion = vi.fn(); const remove = evaluate(panel.get('deleteAssetSelection')!, context);
     await expect(remove(next, 'Delete other object', new Set(['shared']), f.b.id, [mapObjectReplacementOperation(f.map, f.b.id, [])], completion)).resolves.toBe(true);
-    expect(f.state.selectedEntityId).toBe(finalSubject ? 'shared' : f.b.id);
-    expect(f.state.selectedMapObjectOwner).toEqual(finalSubject ? f.owner(f.a.id) : undefined);
+    expect(f.state.selectedEntityId).toBe('shared');
+    expect(f.state.selectedMapObjectOwner).toEqual(f.owner(f.a.id));
     expect(completion).toHaveBeenCalledOnce();
   });
   it('deleting the owned map clears its object selection by map identity', async () => {
@@ -195,7 +192,7 @@ describe('map-object actions retain their selection visit', () => {
     f.state.apply = vi.fn(async () => true);
     const remove = evaluate(panel.get('deleteAssetSelection')!, context);
     await expect(remove(f.map, 'Delete map', new Set([f.map.id]), 'next-asset', [{ kind: 'pixel.asset.delete', assetId: f.map.id, expectedRevision: f.map.revision }])).resolves.toBe(true);
-    expect(f.state.selectedEntityId).toBe(finalSubject ? 'next-asset' : 'shared');
+    expect(f.state.selectedEntityId).toBe('next-asset');
     expect(f.state.selectedMapObjectOwner).toBeUndefined();
   });
   it.each(['object-a', 'object-b'] as const)('compact deletion follows %s ownership even with the original asset argument', async layerId => {
@@ -206,8 +203,8 @@ describe('map-object actions retain their selection visit', () => {
     });
     const operations = [mapObjectReplacementOperation(f.map, f.b.id, f.b.objects.filter(object => object.id !== 'shared'))];
     await expect(evaluate(panel.get('deleteAssetSelection')!, context)(f.map, 'Delete compact object', new Set(['shared']), f.b.id, operations)).resolves.toBe(true);
-    expect(f.state.selectedEntityId).toBe(finalSubject && layerId === f.a.id ? 'shared' : f.b.id);
-    expect(f.state.selectedMapObjectOwner).toEqual(finalSubject && layerId === f.a.id ? f.owner(f.a.id) : undefined);
+    expect(f.state.selectedEntityId).toBe((layerId === f.a.id) ? 'shared' : f.b.id);
+    expect(f.state.selectedMapObjectOwner).toEqual((layerId === f.a.id) ? f.owner(f.a.id) : undefined);
     const next = (result!.document as PixelDocument).pixelAssets[f.map.id] as PixelTilemap;
     expect(next.layers[f.a.id]).toEqual(f.a); expect(next.layers[f.b.id].objects?.map(object => object.id)).toEqual(['tail-b']);
     const undone = applyTransaction(result!.document, result!.inverse);
@@ -219,8 +216,8 @@ describe('map-object actions retain their selection visit', () => {
     f.state.apply = vi.fn(() => new Promise<boolean>(resolve => { done = resolve; }));
     const completion = vi.fn(), pending = applyPixelDeletionSelection({ ...f.host, onCurrentCommit: completion }, f.document, 'Delete object', [], new Set(['shared']), f.a.id);
     f.set({ selectedMapObjectOwner: f.owner(f.b.id) }); done(true); await pending;
-    expect(f.state.selectedEntityId).toBe(finalSubject ? 'shared' : f.a.id);
-    expect(completion).toHaveBeenCalledTimes(finalSubject ? 0 : 1);
+    expect(f.state.selectedEntityId).toBe('shared');
+    expect(completion).toHaveBeenCalledTimes(0);
   });
   it.each(['rectangle', 'ellipse', 'polygon', 'polyline'] as const)('new %s selection retains its exact layer before its snapshot arrives', async type => {
     const f = fixture(); f.select(f.b.id); f.state.apply = vi.fn(async () => true);
@@ -229,7 +226,7 @@ describe('map-object actions retain their selection visit', () => {
     const operation = f.state.apply.mock.calls[0][1][0], created = operation.objects.at(-1);
     expect(created.type).toBe(type);
     expect(f.state.selectedEntityId).toBe(created.id);
-    expect(f.state.selectedMapObjectOwner).toEqual(finalSubject ? f.owner(f.b.id, created.id) : undefined);
+    expect(f.state.selectedMapObjectOwner).toEqual(f.owner(f.b.id, created.id));
     expect(f.listeners.size).toBe(0);
   });
 });

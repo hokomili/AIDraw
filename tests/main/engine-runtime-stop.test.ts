@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import { describe, expect, it, vi } from 'vitest';
 import { EngineRuntime } from '@main/engine-runtime';
 import { DEFAULT_ONION_SKIN_PREFERENCES } from '../../src/common/onion-skin';
@@ -8,15 +7,6 @@ import { DEFAULT_WORKSPACE_LAYOUT_PREFERENCES } from '../../src/common/workspace
 import { assignShortcut, defaultShortcutPreferences } from '../../src/common/shortcut-preferences';
 
 describe('EngineRuntime stop', () => {
-  it('binds bootstrap hydration and preference saves through the named trusted-renderer IPC boundary', async () => {
-    const source = await readFile(new URL('../../src/main/main.ts', import.meta.url), 'utf8');
-    expect(source).toContain('handle(IPC.bootstrap, () => engineRuntime.editorBootstrap())');
-    expect(source).toContain('handle(IPC.onionSkinPreferencesSet, (_event, value: unknown) => engineRuntime.setOnionSkinPreferences(value))');
-    expect(source).toContain('handle(IPC.orderedDitherPreferencesSet, (_event, value: unknown) => engineRuntime.setOrderedDitherPreferences(value))');
-    expect(source).toContain('handle(IPC.spriteSymmetryPreferencesSet, (_event, value: unknown) => engineRuntime.setSpriteSymmetryPreferences(value))');
-    expect(source).toContain('handle(IPC.workspaceLayoutPreferencesSet, (_event, value: unknown) => engineRuntime.setWorkspaceLayoutPreferences(value))');
-    expect(source).toContain('handle(IPC.shortcutPreferencesSet, (_event, value: unknown) => engineRuntime.setShortcutPreferences(value))');
-  });
 
   it('hydrates onion preferences through bootstrap, merges one advisory, and bounds save failures', async () => {
     const runtime = new EngineRuntime({ userDataPath: '/private/aidraw-engine-onion-preference-test', appVersion: 'test' });

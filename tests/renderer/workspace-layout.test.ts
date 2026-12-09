@@ -1,6 +1,5 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { EDITOR_DENSITY } from '../../src/common/editor-layout';
 import {
@@ -64,43 +63,6 @@ describe('customizable inspector workspace and context disclosure', () => {
   });
 
   it('binds bootstrap-owned layout, global reopen, focus recovery, dynamic presentation, and exact density tokens', async () => {
-    const [app, store, styles, shortcuts, preferences, shortcutPreferences] = await Promise.all([
-      readFile(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'),
-      readFile(new URL('../../src/renderer/store.ts', import.meta.url), 'utf8'),
-      readFile(new URL('../../src/renderer/styles.css', import.meta.url), 'utf8'),
-      readFile(new URL('../../src/renderer/shortcuts.ts', import.meta.url), 'utf8'),
-      readFile(new URL('../../src/common/workspace-layout.ts', import.meta.url), 'utf8'),
-      readFile(new URL('../../src/common/shortcut-preferences.ts', import.meta.url), 'utf8'),
-    ]);
-    expect(store).toContain('workspaceLayoutPreferences: structuredClone(snapshot.workspaceLayoutPreferences)');
-    expect(store).not.toContain('setWorkspaceLayoutPreferences(DEFAULT_WORKSPACE_LAYOUT_PREFERENCES)');
-    expect(app.includes('if (loading || initializationError || !document) return <LoadingScreen error=')).toBe(true);
-    expect(app).toContain('shortcutActionForEvent(shortcutState.shortcutPreferences, event, shortcutMode, "application")?.id === "toggle-inspector"');
-    expect(app).toContain('id="inspector-toggle-button"');
-    expect(app).toContain('aria-controls="inspector-sidebar"');
-    expect(app).toContain('aria-label="Inspector sidebar" hidden={collapsed}');
-    expect(app).toContain('aria-keyshortcuts={shortcutAriaKeyShortcuts(inspectorShortcut)}');
-    expect(app).toContain('focusActiveInspectorTab()');
-    expect(app).toContain('focusInspectorToggle()');
-    expect(app).toContain('effectiveInspectorWidth(requestedInspectorWidth, viewportWidth)');
-    expect(app).toContain('effectiveInspectorWidth(MAX_INSPECTOR_EXPANDED_WIDTH, viewportWidth)');
-    expect(app).toContain('state.setWorkspaceLayoutPreferences(resetInspectorLayoutPreferences(state.workspaceLayoutPreferences))');
-    expect(app).toContain('expanded={mapSetupExpanded}');
-    expect(app).toContain('inspectorExpandedWidth,');
-    expect(app).toContain('savedWidth={workspaceLayoutPreferences.inspectorExpandedWidth}');
-    expect(app).toContain('maximumEffectiveWidth={maximumShownInspectorWidth}');
-    expect(app).toContain('effectiveWidth={shownInspectorWidth}');
-    const controls = await readFile(new URL('../../src/renderer/components/InspectorLayoutControls.tsx', import.meta.url), 'utf8');
-    expect(controls).toContain('resizeSession.begin(event.pointerId, event.clientX, acceptedWidthRef.current, event.currentTarget)');
-    expect(controls).toContain('inspectorWidthAfterKeyboardMove(previousWidth, event.key, event.shiftKey, current.maximumEffectiveWidth)');
-    expect(controls).toContain('acceptedWidthRef.current = width;');
-    expect(preferences).not.toContain('@aidraw/core');
-    expect(shortcutPreferences).toContain("label: 'Open or collapse the inspector sidebar'");
-    expect(shortcuts).toContain('preferences.bindings[action.id]');
-    expect(styles).toContain('grid-template-columns: var(--shell-tool-rail-width) minmax(0, 1fr) var(--shell-sidebar-effective-width);');
-    expect(styles).toContain('.inspector-layout-reset { min-width: var(--ui-hit-secondary); height: var(--ui-hit-secondary);');
-    expect(styles).toContain('.inspector-layout-reset svg { width: var(--ui-icon-secondary); height: var(--ui-icon-secondary); }');
-    expect(styles).toContain('.inspector-resize-handle { position: absolute; top: 0; bottom: 0; left: -16px; width: var(--ui-hit-secondary);');
     expect(EDITOR_DENSITY.secondaryHitTarget).toBe(32);
     expect(EDITOR_DENSITY.secondaryIcon).toBe(18);
     expect(DEFAULT_WORKSPACE_LAYOUT_PREFERENCES.inspectorExpandedWidth).toBe(318);

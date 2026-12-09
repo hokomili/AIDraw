@@ -10,7 +10,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   useLayoutEffect: (setup: () => void | (() => void), dependencies?: unknown[]) => { const index = hooks.cursor++, previous = hooks.values[index]; if (dependencies && previous?.dependencies?.length === dependencies.length && dependencies.every((value, i) => Object.is(value, previous.dependencies[i]))) return; previous?.cleanup?.(); const cleanup = setup(); hooks.values[index] = { dependencies, cleanup }; if (cleanup) hooks.cleanups.push(cleanup); },
 }));
 afterEach(() => { hooks.cleanups.forEach(cleanup => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.cleanups = []; hooks.writes = 0; });
-const parentSubject = process.env.AIDRAW_TILESET_BROWSER_KEYBOARD_FOCUS_SUBJECT === 'parent';
 const kinds = ['atlas', 'image-collection'] as const;
 const drafts = ['valid', 'invalid', 'expired source'] as const;
 const keys = ['Enter', 'Escape'] as const;
@@ -52,13 +51,13 @@ describe('tileset exact ID keyboard focus ownership', () => {
   for (const kind of kinds) for (const draft of drafts) for (const key of keys) {
     it.each(owners)('refuses late ' + kind + ' ' + draft + ' ' + key + ' with %s ownership', owner => {
       const f = fixture(kind, draft); if (owner === 'background document') { f.dom.activeElement = f.source; f.dom.hasFocus.mockReturnValue(false); } else f.dom.activeElement = owner === 'another control' ? f.other : f.body;
-      verify(f, key, parentSubject);
+      verify(f, key, false);
     });
     it('keeps current foreground ' + kind + ' ' + draft + ' ' + key, () => { const f = fixture(kind, draft); verify(f, key, true); });
   }
   for (const kind of kinds) it.each(ignored)('leaves current ' + kind + ' $label untouched', ({ key, flags }) => {
     const f = fixture(kind, 'valid'), writes = hooks.writes, data = structuredClone(f.data()), event = f.event(key, flags); f.dom.hasFocus.mockClear();
     expect(f.before.input.onKeyDown(event)).toBeUndefined(); expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled(); expect(f.onSelect).not.toHaveBeenCalled();
-    expect(hooks.writes).toBe(writes); expect(f.dom.hasFocus).toHaveBeenCalledTimes(key === 'Tab' && !parentSubject ? 1 : 0); expect(f.render().input.value).toBe(f.raw); expect(f.data()).toEqual(data);
+    expect(hooks.writes).toBe(writes); expect(f.dom.hasFocus).toHaveBeenCalledTimes((key === 'Tab') ? 1 : 0); expect(f.render().input.value).toBe(f.raw); expect(f.data()).toEqual(data);
   });
 });

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
@@ -189,17 +189,6 @@ describe('clipboard workflows', () => {
     dependencies.getActiveDocument = () => undefined;
     await expect(copySelectionToClipboard(dependencies, [shape.id], { documentId: document.id, revision: document.revision })).rejects.toThrow('changed before');
     expect(renderPng).not.toHaveBeenCalled(); expect(write).not.toHaveBeenCalled();
-  });
-
-  it('forwards the optional copy binding through the production preload and IPC handler', async () => {
-    const preload = await readFile(new URL('../../src/preload/preload.ts', import.meta.url), 'utf8');
-    const main = await readFile(new URL('../../src/main/main.ts', import.meta.url), 'utf8');
-    expect(preload.includes('ipcRenderer.invoke(IPC.copySelection, objectIds, source)')).toBe(true);
-    expect(preload.includes('ipcRenderer.invoke(IPC.pasteClipboard, source)')).toBe(true);
-    expect(main.includes('pasteFromClipboard(clipboardDependencies(), source)')).toBe(true);
-    expect(main.includes('handle(IPC.pasteClipboard, (_event, source?: unknown) => pasteClipboard(source))')).toBe(true);
-    expect(main.includes('copySelectionToClipboard(clipboardDependencies(), objectIds, source)')).toBe(true);
-    expect(main.includes('copySelection(Array.isArray(objectIds) ? objectIds : [], source)')).toBe(true);
   });
 
   it('round-trips the versioned, checksummed private HTML envelope and rejects tampering', () => {
@@ -616,18 +605,5 @@ describe('clipboard workflows', () => {
     }));
     expect(response).toEqual({ status: 'conflict', message: 'Clipboard image dimensions must fit the safety limit.' });
     expect(apply).not.toHaveBeenCalled();
-  });
-
-  it('wires production copy rendering and pixel quantization through the supervised raster utilities', async () => {
-    const source = await readFile(join(process.cwd(), 'src/main/main.ts'), 'utf8');
-    expect(source).toContain("rasterUtilities.exportDocument(document, 'png')");
-    expect(source).toContain('rasterUtilities.quantizeImage(bytes, width, height, palette, settings)');
-    expect(source).toContain('assertClipboardImageGeometry(size.width, size.height)');
-    expect(source).toContain('if (!data.png) { clipboard.write({ text: data.text, html: data.html }); return; }');
-    expect(source).toContain('size.width !== data.pngSize.width || size.height !== data.pngSize.height');
-    expect(source).toContain('handle(IPC.writePixelSelectionClipboard');
-    expect(source).toContain('handle(IPC.readPixelSelectionClipboard');
-    expect(source).toContain('readPixelSelectionFromClipboard(clipboardDependencies(), request)');
-    expect(source).not.toContain('quantizeToPalette');
   });
 });

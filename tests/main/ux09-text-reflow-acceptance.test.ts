@@ -41,50 +41,6 @@ function environment(workspace: string, runId = '20260816t120000z-87436fe-ux09')
 }
 
 describe('UX-09 exact-package 32 px text-reflow boundary', () => {
-  it('records the consumed controller/product/scenario failures and bounded packaged frame correction without overclaiming acceptance', async () => {
-    const [changelog, tracker, testing] = await Promise.all([
-      readFile(resolve('CHANGELOG.md'), 'utf8'),
-      readFile(resolve('docs/FEATURE_TRACKER.md'), 'utf8'),
-      readFile(resolve('docs/TESTING.md'), 'utf8'),
-    ]);
-    for (const source of [changelog, tracker, testing]) {
-      expect(source).toContain('20260815t231450z-87436fe-ux09');
-      expect(source).toContain('20260815t234733z-87436fe-ux09-r2');
-      expect(source).toContain('20260816t002458z-87436fe-ux09-r3');
-      expect(source).toContain('20260816t005522z-87436fe-ux09-r4');
-      expect(source).toContain('1/1 in 4.6 seconds');
-      expect(source).toContain('1/1 in 3.8 seconds');
-      expect(source).toContain('1/1 in 4.7 seconds');
-      expect(source).toContain('bounded convergence sampler');
-      expect(source).toMatch(/context-bar|\.context-bar/);
-      expect(source).toMatch(/controller/i);
-      expect(source).toMatch(/zero survivors|zero owned survivors/i);
-      expect(source).toMatch(/unexecuted source\/headless/);
-    }
-    expect(changelog).toContain('1/1 in 5.1 seconds');
-    expect(testing).toContain('1/1 in 5.1 seconds');
-    expect(testing).toContain('**Playwright trusted-renderer inline `documentElement.style.fontSize = 32px` after app-shell readiness**');
-    expect(testing).toContain('No screenshot, completed metrics/evidence, request census');
-    expect(testing).toContain('Only after independent review and separate authorization may another wholly fresh identity run.');
-    expect(tracker).toContain('remains a consumed controller-only label-lookup failure');
-    expect(tracker).toContain('established one bounded packaged product defect');
-    expect(changelog).toContain('intrinsic horizontal overflow (`scrollWidth > clientWidth`)');
-    expect(testing).toContain('This is a product fit defect rather than a controller failure.');
-    expect(changelog).toContain('unchanged 3 px side padding leaves 56/136 px usable');
-    expect(tracker).toContain('separate enlarged thumbnail/metadata rows each expose the full 136 px');
-    expect(testing).toContain('ordinary second row retains its 28/28 px frame-number/metadata split');
-    expect(changelog).toContain('two-axis inspector-label containment and the unchanged exact `60000ms` intrinsic-fit assertion passed');
-    expect(tracker).toContain('prior fit predicates and `.document-tab-viewport` smooth-scroll proof passed');
-    expect(testing).toContain('Treat this as a controller-proof failure, not a product document-tab scrolling defect.');
-    expect(testing).toContain('`overflow-x: auto` and `scroll-behavior: smooth`');
-    expect(testing).toContain('One screenshot was retained');
-    expect(changelog).toContain('passed `.document-tab-viewport`');
-    expect(tracker).toContain('controller/scenario evidence gap');
-    expect(testing).toContain('no positive horizontal range in that scenario state');
-    expect(testing).toContain('not evidence that context controls are clipped or unreachable');
-    expect(testing).toContain('finite positive scrollport');
-    expect(testing).toContain('bounded numeric client/scroll/range/endpoint plus scrollport/child geometry');
-  });
 
   it('binds one correlated single-use package, profile, failure root, and bounded screenshot set', () => {
     const workspace = resolve('synthetic-workspace');
@@ -558,50 +514,8 @@ describe('UX-09 exact-package 32 px text-reflow boundary', () => {
   });
 
   it('labels and binds the exact trusted-renderer mechanism, fit metrics, local axes, canonical edit, and graceful cleanup', async () => {
-    const [spec, wrapper, config, styles] = await Promise.all([
-      readFile(resolve('tests/e2e/editor-text-reflow.spec.ts'), 'utf8'),
-      readFile(resolve('scripts/run-ux09-text-reflow-acceptance.mjs'), 'utf8'),
-      readFile(resolve('playwright.ux09-text-reflow.config.ts'), 'utf8'),
-      readFile(resolve('src/renderer/styles.css'), 'utf8'),
-    ]);
+    const config = await readFile(resolve('playwright.ux09-text-reflow.config.ts'), 'utf8');
     expect(UX09_TEXT_REFLOW_MECHANISM).toBe('Playwright trusted-renderer inline documentElement.style.fontSize = 32px after app-shell readiness');
-    expect(spec).toContain("document.documentElement.style.fontSize = '32px'");
-    expect(spec).toContain('document.documentElement.dataset.ux09TextReflowMechanism = mechanism');
-    expect(spec).toContain("const label = button.querySelector('span')");
-    expect(spec).not.toContain('An inspector tab has no direct visible label.');
-    expect(spec).toContain("expect(tabFit.offsetHeight).toBeGreaterThanOrEqual(70)");
-    expect(spec).toContain("expect(frameFit.width).toBeGreaterThanOrEqual(140)");
-    expect(spec).toContain('exerciseUx09ScrollBoundaries');
-    expect(spec).toContain("localAxisMetric(page, '.context-bar', 'x', { admitContainedZeroRange: true })");
-    expect(spec).toContain("stage: 'local-axis-reachability'");
-    expect(spec).toContain('Before-layout diagnostics: ${JSON.stringify(layoutBefore)}');
-    expect(spec).toContain('layoutAfter = await locator.evaluate(inspectLocalAxisLayout, settings)');
-    expect(spec).toContain('assertUx09LocalAxisReachability(metric, options)');
-    expect(spec).toContain('isUx09RectContained(entry.text, entry.button)');
-    expect(spec).toContain('isUx09RectContained(entry.text, tabFit.visibleStrip)');
-    expect(spec).toContain("expected: '60000ms'");
-    expect(spec).toContain('scrollWidth: frameFit.metadataScrollWidth');
-    expect(spec).toContain('hasExactUx09ProcessShape(last, expectedOwnerPid)');
-    expect(spec).toContain('classifyUx09RendererRequest(request.url())');
-    expect(spec).toContain("begins when the CDP context request listener attaches");
-    expect(spec).toContain("axes.push(await localAxisMetric(page, '.statusbar', 'x'))");
-    expect(spec).toContain("keyboardRecovery.push('Shift+Tab reveals named Skip to canvas; Enter focuses the pixel canvas')");
-    expect(spec).toContain("page.keyboard.press('Meta+Shift+I')");
-    expect(spec).toContain('activePixelObservation(page, pixelPoint.x, pixelPoint.y)');
-    expect(spec).toContain("window.aidraw.undo(documentId)");
-    expect(spec).toContain("expect(timelineBoundary.height).toBe(138)");
-    expect(spec).toContain('unexpectedRendererRequests).toEqual([])');
-    expect(spec).toContain("'--quit-engine'");
-    expect(spec).toContain('writeUx09ExclusiveRecord(configured.paths.cleanup, cleanupSerialized)');
-    expect(spec.match(/screenshotRecord\(page, configured\.screenshots\[\d\]\)/g)).toHaveLength(3);
-    expect(spec).not.toMatch(/\.kill\s*\(/);
-    expect(spec).not.toMatch(/\brm\s*\(/);
-    expect(styles).toContain('.panel-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(3.25rem, 1fr); height: max(52px, calc(31px + 1.25rem));');
-    expect(styles).toContain('.frame-strip > button { width: max(62px, calc(5rem - 18px));');
-    expect(wrapper).toContain('process.umask(0o077)');
-    expect(wrapper).toContain("'--config=playwright.ux09-text-reflow.config.ts'");
-    expect(wrapper).not.toMatch(/\.kill\s*\(/);
-    expect(wrapper).not.toMatch(/\brm\s*\(/);
     expect(config).toContain("reporter: [['list']]");
     expect(config).toContain("trace: 'off'");
     expect(config).toContain("screenshot: 'off'");

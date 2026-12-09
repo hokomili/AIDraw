@@ -9,7 +9,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
 }));
 afterEach(() => { hooks.values.forEach(value => value?.cleanup?.()); hooks.values = []; hooks.cursor = 0; hooks.effects = []; });
 const elements = (value: any): ReactElement<any>[] => Array.isArray(value) ? value.flatMap(elements) : value?.props ? [value, ...elements(value.props.children)] : [];
-const parentSubject = process.env.AIDRAW_WANG_KEYBOARD_SUBJECT === 'parent';
 
 function fixture() {
   const onSelect = vi.fn(), sets = ['Brick', 'Berry', 'Sand'].map(name => ({ id: name.toLowerCase(), name, type: 'mixed' as const, colors: [], tiles: [] }));
@@ -38,17 +37,17 @@ describe('Wang set keyboard focus ownership', () => {
     if (reason === 'hidden list ancestor') f.hide();
     if (reason === 'foreign list document') f.list.ownerDocument = {};
     const event = f.deliver(f.rows, 0, key, extra), destination = key === 'End' ? 2 : 1;
-    expect(event.preventDefault.mock.calls.length).toBe(parentSubject ? 1 : 0);
-    expect(event.stopPropagation.mock.calls.length).toBe(parentSubject ? 1 : 0);
-    expect(f.sources[destination].focus.mock.calls.length).toBe(parentSubject ? 1 : 0);
+    expect(event.preventDefault.mock.calls.length).toBe(0);
+    expect(event.stopPropagation.mock.calls.length).toBe(0);
+    expect(f.sources[destination].focus.mock.calls.length).toBe(0);
     expect(f.onSelect).not.toHaveBeenCalled(); expect(f.props.sets).toEqual(before);
   });
   it.each(['End', 's'])('refuses the foreign-document destination for %s', key => {
     const f = fixture(); f.sources[2].ownerDocument = {};
     const event = f.deliver(f.rows, 0, key);
-    expect(event.preventDefault.mock.calls.length).toBe(parentSubject ? 1 : 0);
-    expect(event.stopPropagation.mock.calls.length).toBe(parentSubject ? 1 : 0);
-    expect(f.sources[2].focus.mock.calls.length).toBe(parentSubject ? 1 : 0);
+    expect(event.preventDefault.mock.calls.length).toBe(0);
+    expect(event.stopPropagation.mock.calls.length).toBe(0);
+    expect(f.sources[2].focus.mock.calls.length).toBe(0);
     expect(f.onSelect).not.toHaveBeenCalled();
   });
   it.each(['background window', 'focus outside the list', 'hidden list ancestor'])('preserves a live typeahead prefix while rejecting %s', reason => {
@@ -63,7 +62,7 @@ describe('Wang set keyboard focus ownership', () => {
     const next = f.deliver(f.rows, 0, 'r', { timeStamp: 1100 });
     expect(next.preventDefault).toHaveBeenCalledOnce();
     expect(f.sources[0].focus.mock.calls.length).toBe(0);
-    expect(f.sources[1].focus.mock.calls.length).toBe(parentSubject ? 1 : 0);
+    expect(f.sources[1].focus.mock.calls.length).toBe(0);
     expect(f.onSelect).not.toHaveBeenCalled();
   });
   it.each(['ArrowDown', 'End', 'b', 'z'])('admits focused current %s without selecting', key => {

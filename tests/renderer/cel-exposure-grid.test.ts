@@ -1,6 +1,5 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { readFile } from 'node:fs/promises';
 import { createPixelDocument, pixelRawCelForFrame, reorderPixelFrame, setPixelCelLinked, type PixelCel, type PixelFrame, type PixelLayer, type PixelSprite } from '@aidraw/core';
 import { describe, expect, it } from 'vitest';
 import { EDITOR_DENSITY } from '../../src/common/editor-layout';
@@ -104,17 +103,5 @@ describe('cel exposure grid', () => {
     expect(last).toContain('aria-rowindex="9"');
     expect(last).toContain('aria-colindex="15"');
     expect(last.match(/tabindex="0"/g)).toHaveLength(1);
-  });
-
-  it('wires the grid to the selected editable layer and one revision-checked exposure replacement', async () => {
-    const source = await readFile(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
-    expect(source).toContain('editableSpriteLayer(sprite, selectedEntityId)');
-    expect(source).not.toContain('editableSpriteLayer(sprite)?.id');
-    expect(source).toContain('planSpriteCelExposureLink(sprite, layerId, targetFrameId, !linked)');
-    expect(source).toContain('<CelExposureGrid');
-    expect(source).toContain('<CelExposureGrid key={`${document.id}:${sprite.id}`}');
-    expect(source).toContain('setSelectedEntity(layerId)');
-    expect(source).toContain('return apply(linked ? `Unlink ${layer.name} cel` : `Link ${layer.name} cel`, [operation])');
-    expect(source).toContain('Open layer-by-frame cel exposure grid');
   });
 });

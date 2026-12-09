@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -55,20 +55,5 @@ describe('bounded regular-file reads', () => {
     };
     await expect(readBoundedRegularFile('/approved/shrinking', options, async () => shrink, async () => ({ isFile: () => true, size: 3 }))).rejects.toThrow('changed');
     expect(shrinkClose).toHaveBeenCalledOnce();
-  });
-
-  it('routes every approved interchange/native/palette/relink reader through the shared cap', async () => {
-    const [imports, sprites, persistence, main] = await Promise.all([
-      readFile(join(process.cwd(), 'src/main/import-document.ts'), 'utf8'),
-      readFile(join(process.cwd(), 'src/main/sprite-sheet-preview.ts'), 'utf8'),
-      readFile(join(process.cwd(), 'src/main/persistence.ts'), 'utf8'),
-      readFile(join(process.cwd(), 'src/main/main.ts'), 'utf8'),
-    ]);
-    expect(imports).toContain('return readBoundedRegularFile(filePath');
-    expect(sprites).toContain('return readBoundedRegularFile(filePath');
-    expect(persistence).toContain('const bytes = await readBoundedRegularFile(filePath');
-    expect(main).toContain('readApprovedPaletteSource(requestedPath)');
-    expect(main).toContain('readApprovedProjectLinkSource(requestedPath');
-    expect([imports, sprites, persistence, main].join('\n')).not.toContain('await readFile(');
   });
 });

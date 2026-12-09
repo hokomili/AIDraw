@@ -10,7 +10,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   useLayoutEffect: (setup: () => void | (() => void), dependencies?: unknown[]) => { const index = hooks.cursor++, previous = hooks.values[index]; if (dependencies && previous?.dependencies?.length === dependencies.length && dependencies.every((value, i) => Object.is(value, previous.dependencies[i]))) return; hooks.effects.push(() => { previous?.cleanup?.(); hooks.values[index] = { dependencies, cleanup: setup() }; }); },
 }));
 afterEach(() => { hooks.values.forEach(value => value?.cleanup?.()); hooks.values = []; hooks.cursor = 0; hooks.effects = []; vi.unstubAllGlobals(); });
-const parentSubject = process.env.AIDRAW_TAG_NATIVE_FOCUS_SUBJECT === 'parent';
 const sizes = [{ label: 'small', count: 3 }, { label: 'two page', count: 66 }, { label: 'three page', count: 130 }] as const;
 const routes = ['selected sibling', 'surviving memory', 'empty recovery'] as const;
 const owners = ['source', 'another control', 'document body'] as const;
@@ -67,9 +66,9 @@ describe('animation tag background focus memory', () => {
       const f = fixture(size.count, route), before = structuredClone(f.data()), document = structuredClone(f.document);
       f.dom.hasFocus.mockReturnValue(false); f.dom.activeElement = owner === 'source' ? f.source : owner === 'another control' ? f.other : f.body;
       const active = f.dom.activeElement; expect(f.focus()).toBeUndefined(); expect(f.dom.activeElement).toBe(active); expect(f.data()).toEqual(before);
-      expect(f.remembers(f.source)).toBe(parentSubject); expect(f.rovingId()).toBe(parentSubject ? f.sourceId : f.targetId);
-      if (route === 'surviving memory') expect(f.remembers(f.target)).toBe(!parentSubject);
-      expect(f.document).toEqual(document); verify(f, parentSubject, f.retire()); expect(f.document).toEqual(document);
+      expect(f.remembers(f.source)).toBe(false); expect(f.rovingId()).toBe(f.targetId);
+      if (route === 'surviving memory') expect(f.remembers(f.target)).toBe(true);
+      expect(f.document).toEqual(document); verify(f, false, f.retire()); expect(f.document).toEqual(document);
     });
     it('keeps foreground ' + size.label + ' ' + route + ' focus memory', () => {
       const f = fixture(size.count, route), before = structuredClone(f.data()), document = structuredClone(f.document); f.dom.activeElement = f.source;

@@ -4,8 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { assignWangTile } from '../../src/common/wang-authoring';
 import { WangSignatureFields } from '../../src/renderer/components/WangSignatureEditor';
 import { WANG_SIGNATURE_SLOTS, withWangSignatureSlot, type WangSignatureSlotIndex } from '../../src/renderer/wang-signature';
-
-const parentSubject = process.env.AIDRAW_WANG_SIGNATURE_SOURCE_SUBJECT === 'parent';
 const elements = (value: any): ReactElement<any>[] => Array.isArray(value) ? value.flatMap(elements) : value?.props ? [value, ...elements(value.props.children)] : [];
 type Source = { isConnected: boolean; disabled: boolean; value: string };
 function fixture(selectedSlot: WangSignatureSlotIndex, core = false, register = true) {
@@ -75,8 +73,8 @@ describe('Wang signature source ownership', () => {
       else if (retirement === 'callback refresh') f.render();
       else if (retirement === 'pending publication') { f.props.pending = true; f.render(); }
       const before = structuredClone(f.document()); expect(old.change(12, false, source)).toBeUndefined();
-      expect(f.deliveries).toEqual(parentSubject ? [{ setId: 'land', tileId: 0, render: 1, slot: slot.index, colorId: 12 }] : []);
-      expect(f.reads.filter(read => read === 'value')).toEqual(parentSubject ? ['value'] : []); expect(f.document()).toEqual(before);
+      expect(f.deliveries).toEqual([]);
+      expect(f.reads.filter(read => read === 'value')).toEqual([]); expect(f.document()).toEqual(before);
     });
     it(`retains earlier cancellation before any source access at slot ${slot.index + 1}`, () => {
       const f = fixture(slot.index), view = f.render(); expect(view.change(12, true)).toBeUndefined(); expect(f.deliveries).toEqual([]); expect(f.reads).toEqual([]);

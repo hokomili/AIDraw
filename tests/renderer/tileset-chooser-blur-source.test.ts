@@ -8,7 +8,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   useLayoutEffect: (effect: () => void) => { hooks.effects.push(effect); },
 }));
 afterEach(() => { hooks.values = []; hooks.cursor = 0; hooks.effects = []; vi.unstubAllGlobals(); });
-const parentSubject = process.env.AIDRAW_TILESET_CHOOSER_BLUR_SOURCE_SUBJECT === 'parent';
 const kinds = ['atlas', 'image-collection'] as const;
 const routes = ['grid', 'empty'] as const;
 const contexts = ['kind', 'projection', 'selection', 'callback'] as const;
@@ -68,10 +67,10 @@ describe('tileset chooser blur source ownership', () => {
     const expected = structuredClone(f.data()), callback = f.props.onSelect;
     expect(hooks.values[2].current).toBe(f.source);
     f.old.onBlur({ target: f.source });
-    expect(hooks.values[2].current).toBe(parentSubject ? null : f.source);
+    expect(hooks.values[2].current).toBe(f.source);
     expect(f.dom.activeElement).toBe(f.source); expect(f.data()).toEqual(expected); expect(f.props.onSelect).toBe(callback);
     f.allNodes.forEach(node => { expect(node.focus).not.toHaveBeenCalled(); expect(node.scrollIntoView).not.toHaveBeenCalled(); });
-    verifyRecovery(f, !parentSubject);
+    verifyRecovery(f, true);
   });
 
   it.each(combinations.flatMap(value => (['current', 'none'] as const).map(delivery => ({ ...value, delivery }))))('keeps $delivery $kind $route blur behavior after $context renewal', ({ kind, route, context, delivery }) => {
@@ -87,9 +86,8 @@ describe('tileset chooser blur source ownership', () => {
     const f = fixture(kind, route); f.renew(context);
     const expected = structuredClone(f.data()), target = vi.fn(() => { throw new Error('retired blur target read'); }), event = Object.defineProperty({}, 'target', { get: target });
     expect(hooks.values[2].current).toBe(f.source);
-    if (parentSubject) expect(() => f.old.onBlur(event)).toThrow('retired blur target read');
-    else expect(() => f.old.onBlur(event)).not.toThrow();
-    expect(target).toHaveBeenCalledTimes(parentSubject ? 1 : 0);
+    expect(() => f.old.onBlur(event)).not.toThrow();
+    expect(target).toHaveBeenCalledTimes(0);
     expect(hooks.values[2].current).toBe(f.source);
     expect(f.dom.activeElement).toBe(f.source); expect(f.data()).toEqual(expected);
     verifyRecovery(f, true);

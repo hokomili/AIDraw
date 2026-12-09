@@ -3,9 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useMapObjectCreationFocus } from '../../src/renderer/use-map-object-creation-focus';
 import { useMapObjectDeletionFocus } from '../../src/renderer/use-map-object-deletion-focus';
 
-const subject = process.env.AIDRAW_MAP_OBJECT_SELECTION_SUBJECT;
-if (subject !== 'parent' && subject !== 'final') throw new Error('An admitted map-object focus subject is required.');
-const finalSubject = subject === 'final';
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, effects: [] as (() => void)[] }));
 const editor = vi.hoisted(() => ({ state: undefined as any, listeners: new Set<() => void>() }));
 vi.mock('../../src/renderer/store', () => ({ useEditorStore: { getState: () => editor.state, subscribe: (listener: () => void) => { editor.listeners.add(listener); return () => editor.listeners.delete(listener); } } }));
@@ -68,8 +65,8 @@ function fixture(kind: 'creation' | 'deletion') {
 describe('map-object focus follows an exact selection visit', () => {
   it.each((['creation', 'deletion'] as const).flatMap(kind => (['unchanged', 'other-layer', 'same-owner-new-visit', 'cleared'] as const).map(change => [kind, change] as const)))('%s completion handles %s ownership', (kind, change) => {
     const f = fixture(kind); f.finish(change);
-    expect(f.target.focus).toHaveBeenCalledTimes(change === 'unchanged' || !finalSubject ? 1 : 0);
-    expect(f.target.scrollIntoView).toHaveBeenCalledTimes(change === 'unchanged' || !finalSubject ? 1 : 0);
+    expect(f.target.focus).toHaveBeenCalledTimes((change === 'unchanged') ? 1 : 0);
+    expect(f.target.scrollIntoView).toHaveBeenCalledTimes((change === 'unchanged') ? 1 : 0);
     f.completion.dispose();
   });
 });

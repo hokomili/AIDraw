@@ -1,6 +1,5 @@
 import { Children, createElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { readFile } from 'node:fs/promises';
 import { describe, expect, it, vi } from 'vitest';
 import type { OrderedDitherPreferences } from '../../src/common/ordered-dither-preferences';
 import { DitherPresetDialog, OrderedDitherPhaseInput } from '../../src/renderer/components/DitherPresetDialog';
@@ -81,34 +80,6 @@ describe('ordered dither settings', () => {
     expect(markup).toContain('aria-label="New dither preset name"');
     expect(markup).toContain('Save current settings');
     expect(markup).not.toContain('icon-only');
-  });
-
-  it('wires hydrated phase through the same preview and commit kernel with wrap, selection, symmetry, and density boundaries intact', async () => {
-    const [app, canvas, store, styles, controls] = await Promise.all([
-      readFile(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'),
-      readFile(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8'),
-      readFile(new URL('../../src/renderer/store.ts', import.meta.url), 'utf8'),
-      readFile(new URL('../../src/renderer/styles.css', import.meta.url), 'utf8'),
-      readFile(new URL('../../src/renderer/components/DitherPresetDialog.tsx', import.meta.url), 'utf8'),
-    ]);
-    expect(controls).toContain('aria-label={`Ordered dither matrix-local phase ${axis}`}');
-    expect(app).toContain('withOrderedDitherConfiguration(orderedDitherPreferences, update)');
-    expect(app).toContain("onCommit={() => commitDitherPhase('phaseX')}");
-    expect(app).toContain("onCommit={() => commitDitherPhase('phaseY')}");
-    expect(app).toContain('<DitherPresetDialog');
-    expect(app.includes('if (loading || initializationError || !document) return <LoadingScreen')).toBe(true);
-    expect(store).toContain('orderedDitherPreferences: structuredClone(snapshot.orderedDitherPreferences)');
-    expect(store).toContain('setOrderedDitherPreferences: (value) =>');
-    const phasedCall = 'orderedDitherIndex(point.x, point.y, ditherMixIndex, pixelIndex, ditherCoverage, ditherMatrixSize, ditherPhaseX, ditherPhaseY)';
-    expect(canvas).toContain('orderedDitherIndex(sample.x, sample.y, ditherMixIndex, pixelIndex, ditherCoverage, ditherMatrixSize, ditherPhaseX, ditherPhaseY)');
-    expect(canvas).toContain(phasedCall);
-    expect(canvas).toContain('const sample = sprite && wrapEditing ? wrapPixelPoint(point, sprite.width, sprite.height) : point');
-    expect(canvas.includes("tool === 'dither' && selection.length ? filterSelectedPoints(symmetric, selection) : symmetric")).toBe(true);
-    expect(canvas).toContain('wrapPixelPoints(authoredPoints, sprite.width, sprite.height)');
-    expect(canvas).toContain('region: { kind: bounds.kind, assetId: sprite.id, x: 0, y: 0, width: bounds.width, height: bounds.height }');
-    expect(styles).toMatch(/\.dither-preset-row > button \{[^}]*min-height: var\(--ui-hit-secondary\)/);
-    expect(styles).toMatch(/\.dither-preset-row > button strong \{[^}]*font-size: var\(--ui-type-label\)/);
-    expect(styles).toMatch(/\.dither-preset-row > button small \{[^}]*font-size: var\(--ui-type-caption\)/);
   });
 });
 

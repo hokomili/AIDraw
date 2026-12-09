@@ -10,7 +10,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   useLayoutEffect: (effect: () => void) => { hooks.effects.push(effect); },
 }));
 afterEach(() => { hooks.values = []; hooks.cursor = 0; hooks.effects = []; vi.unstubAllGlobals(); vi.restoreAllMocks(); });
-const parentSubject = process.env.AIDRAW_ASSET_CHOOSER_FOCUS_SUBJECT === 'parent';
 const keys = ['ArrowUp', 'ArrowDown', 'Home', 'End', 'b', 'B', 'z'] as const;
 const destinations = { ArrowUp: 0, ArrowDown: 2, Home: 0, End: 3, b: 2, B: 2, z: undefined } as const;
 const owners = ['background document', 'another control', 'document body'] as const;
@@ -43,8 +42,8 @@ function fixture() {
 describe('project asset keyboard focus ownership', () => {
   for (const key of keys) {
     it.each(owners)(`refuses ${key} after %s takes focus ownership`, owner => {
-      const f = fixture(), next = destinations[key]; f.loseFocus(owner); const active = f.dom.activeElement, event = f.dispatch(1, key), moves = parentSubject && next !== undefined;
-      expect(event.preventDefault.mock.calls).toHaveLength(parentSubject ? 1 : 0); expect(event.stopPropagation.mock.calls).toHaveLength(parentSubject ? 1 : 0); expect(event.defaultPrevented).toBe(parentSubject);
+      const f = fixture(), next = destinations[key]; f.loseFocus(owner); const active = f.dom.activeElement, event = f.dispatch(1, key), moves = false;
+      expect(event.preventDefault.mock.calls).toHaveLength(0); expect(event.stopPropagation.mock.calls).toHaveLength(0); expect(event.defaultPrevented).toBe(false);
       expect(f.dom.activeElement).toBe(moves ? f.buttons[next!] : active); expect(f.positions()).toEqual([0, 1, 2, 3].map(index => index === (moves ? next : 1) ? 0 : -1));
       f.buttons.forEach((node, index) => { expect(node.focus.mock.calls).toEqual(moves && index === next ? [[{ preventScroll: true }]] : []); expect(node.scrollIntoView.mock.calls).toEqual(moves && index === next ? [[{ block: 'nearest', inline: 'nearest' }]] : []); });
       expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.assets).toEqual(f.before); expect(f.props.activeAssetId).toBe(f.before[0].id);
@@ -61,11 +60,11 @@ describe('project asset keyboard focus ownership', () => {
     it.each(owners)(`retains the prior name prefix after non-owning ${discardedKey} from %s`, owner => {
       const f = fixture(); f.dom.activeElement = f.buttons[0]; f.dispatch(0, 'b', 1000); f.clear(); f.loseFocus(owner);
       const rejected = f.dispatch(1, discardedKey, 1100);
-      expect(rejected.preventDefault.mock.calls).toHaveLength(parentSubject ? 1 : 0); expect(rejected.stopPropagation.mock.calls).toHaveLength(parentSubject ? 1 : 0);
+      expect(rejected.preventDefault.mock.calls).toHaveLength(0); expect(rejected.stopPropagation.mock.calls).toHaveLength(0);
       f.dom.hasFocus.mockReturnValue(true); f.buttons[1].focus(); f.clear(); const current = f.dispatch(1, 'r', 1200);
-      expect(current.preventDefault).toHaveBeenCalledOnce(); expect(current.stopPropagation).toHaveBeenCalledOnce(); expect(f.dom.activeElement).toBe(f.buttons[parentSubject ? 1 : 0]);
-      f.buttons.forEach((node, index) => { expect(node.focus.mock.calls).toEqual(!parentSubject && index === 0 ? [[{ preventScroll: true }]] : []); expect(node.scrollIntoView.mock.calls).toEqual(!parentSubject && index === 0 ? [[{ block: 'nearest', inline: 'nearest' }]] : []); });
-      expect(f.positions()).toEqual([0, 1, 2, 3].map(index => index === (parentSubject ? 1 : 0) ? 0 : -1));
+      expect(current.preventDefault).toHaveBeenCalledOnce(); expect(current.stopPropagation).toHaveBeenCalledOnce(); expect(f.dom.activeElement).toBe(f.buttons[(0)]);
+      f.buttons.forEach((node, index) => { expect(node.focus.mock.calls).toEqual((index === 0) ? [[{ preventScroll: true }]] : []); expect(node.scrollIntoView.mock.calls).toEqual((index === 0) ? [[{ block: 'nearest', inline: 'nearest' }]] : []); });
+      expect(f.positions()).toEqual([0, 1, 2, 3].map(index => index === 0 ? 0 : -1));
       expect(f.props.onSelect).not.toHaveBeenCalled(); expect(f.props.assets).toEqual(f.before); expect(f.props.activeAssetId).toBe(f.before[0].id);
     });
   }

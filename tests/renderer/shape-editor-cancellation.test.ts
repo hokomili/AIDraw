@@ -4,9 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CollisionPointEditor } from '../../src/renderer/components/CollisionPointEditor';
 import { MapObjectTypeSelect } from '../../src/renderer/components/MapObjectTypeSelect';
 
-const subject = process.env.AIDRAW_SHAPE_EDITOR_CANCELLATION_SUBJECT;
-if (subject !== 'parent' && subject !== 'final') throw new Error('An admitted shape-editor cancellation subject is required.');
-const finalSubject = subject === 'final';
 const hooks = vi.hoisted(() => ({ values: [] as any[], cursor: 0, cleanups: [] as (() => void)[] }));
 vi.mock('react', async original => ({ ...await original<typeof import('react')>(),
   useCallback: (callback: unknown) => callback,
@@ -53,7 +50,7 @@ describe('shared shape editor native-event cancellation', () => {
       if (route === 'Previous') { view.number.onCommit(2); view = f.render(); }
       if (route === 'Apply coordinates' || route === 'Reset coordinates') { view.inputs[0].onChange(eventProbe(false, '03.7500').event); view = f.render(); }
       const indexBefore = view.number.value, rawBefore = view.inputs.map(input => input.value), e = eventProbe(cancelled, '03.7500');
-      const accepted = !cancelled || !finalSubject;
+      const accepted = (!cancelled);
       if (route === 'X' || route === 'Y') view.inputs[route === 'X' ? 0 : 1].onChange(e.event);
       else view.button(route).onClick(e.event);
       await settle();
@@ -94,7 +91,7 @@ describe('shared shape editor native-event cancellation', () => {
       const object: CollisionShape = { id: 'constructor', type: conversion.from, x: -2.5, y: 3, width: 16, height: 8, ...(conversion.from === 'polygon' ? { points: [{ x: 0, y: 0 }, { x: 16, y: 0 }, { x: 8, y: 8 }] } : {}), properties: JSON.parse('{"numericText":"0012","solid":true,"__proto__":"own"}') };
       const before = structuredClone(object), onChange = vi.fn(), onInvalid = vi.fn();
       hooks.cursor = 0; const view = MapObjectTypeSelect({ object, label: 'Map object type', disabled: false, creationAction: '+ Object', onChange, onInvalid }).props;
-      const e = eventProbe(cancelled, conversion.to), accepted = !cancelled || !finalSubject;
+      const e = eventProbe(cancelled, conversion.to), accepted = (!cancelled);
       view.onChange(e.event);
       expect(e.reads).toEqual(accepted ? { target: 1, currentTarget: 0, value: 1 } : { target: 0, currentTarget: 0, value: 0 });
       expect(onChange).toHaveBeenCalledTimes(accepted && conversion.valid ? 1 : 0); expect(onInvalid).toHaveBeenCalledTimes(accepted && !conversion.valid ? 1 : 0);

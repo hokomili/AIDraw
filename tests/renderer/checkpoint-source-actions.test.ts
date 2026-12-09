@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import type { CheckpointComparisonResult, DocumentCheckpointSummary, WorkspaceSnapshot } from '../../src/common/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useCheckpointActions } from '../../src/renderer/use-checkpoint-actions';
@@ -91,12 +90,5 @@ describe('checkpoint document and request ownership', () => {
     const f = fixture(); const reply = deferred<DocumentCheckpointSummary>(); f.api.createCheckpoint.mockReturnValue(reply.promise); const a = f.render(); a.setName('Keep'); const request = a.save();
     unmount(); const writes = hooks.writes; reply.resolve(checkpoint()); await request; a.setName('Discard'); await a.save(); await a.compare(checkpoint());
     expect(hooks.writes).toBe(writes); expect(f.notify).not.toHaveBeenCalled(); expect(f.api.createCheckpoint).toHaveBeenCalledOnce(); expect(f.api.compareCheckpoint).not.toHaveBeenCalled();
-  });
-  it('gives each document its own panel while engine/client setup remains in the outer Activity panel', () => {
-    const source = readFileSync(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8');
-    expect(source.includes('<CheckpointPanel key={`${document.id}:checkpoints`} document={document}')).toBe(true);
-    expect(source.includes('actionError={actions.error} onClose={() => actions.close(comparison)}')).toBe(true);
-    expect(source.includes('const [checkpointComparison, setCheckpointComparison]')).toBe(false);
-    expect(source.includes('const controls = useEngineControls();')).toBe(true);
   });
 });

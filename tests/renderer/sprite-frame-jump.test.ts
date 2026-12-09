@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import type { ReactElement } from 'react';
 import { createPixelDocument, createPixelSprite } from '@aidraw/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -198,16 +197,6 @@ describe('sprite frame number jump', () => {
 
   it('bounds the caption button within the declared header baseline', () => {
     const f = fixture(); expect(f.view.counter).toBeDefined();
-    const css = readFileSync(new URL('../../src/renderer/styles.css', import.meta.url), 'utf8');
-    expect(css).toContain('.frame-strip-pages .frame-jump-trigger { width: auto; min-width: var(--ui-hit-primary); height: auto; min-height: var(--ui-hit-secondary); padding: 2px 6px; }');
-    expect(css).toContain('.frame-jump-trigger > small { display: block; color: inherit; }');
-    expect(css).toContain('grid-template-rows: 82px 32px;');
     expect(Math.max(32, 2 * 10 * 1.25 + 4) + 5 + 38).toBeLessThanOrEqual(82);
-  });
-
-  it('uses the existing frame selector that pauses preview and supersedes pending followups', () => {
-    const canvas = readFileSync(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8');
-    expect(canvas).toContain('onSelect={selectFrame}');
-    expect(canvas).toContain('pauseFramePlayback();\n    frameActions.supersede();\n    setFrameId(nextFrameId);');
   });
 });

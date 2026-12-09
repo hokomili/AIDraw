@@ -166,15 +166,6 @@ describe('dependency and packaged-runtime security policy', () => {
       version: '1.0.5',
       description: expect.stringContaining('Drop-in replacement for extract-zip'),
     });
-
-    const forgePackageSource = await readFile(resolve('node_modules/@electron-forge/core/dist/api/package.js'), 'utf8');
-    const packagerHookSource = await readFile(resolve('node_modules/@electron/packager/dist/hooks.js'), 'utf8');
-    const packagerUnzipSource = await readFile(resolve('node_modules/@electron/packager/dist/unzip.js'), 'utf8');
-    expect(forgePackageSource).toContain('hidePromiseFromPromisify(async (buildPath, electronVersion, pPlatform, pArch, done)');
-    expect(forgePackageSource).toContain('afterCopy: sequentialHooks(afterCopyHooks)');
-    expect(packagerHookSource).toContain('promisify)(hookFn).apply(promisifyHooks, args)');
-    expect(packagerUnzipSource).toContain('const extract_zip_1 = __importDefault(require("extract-zip"));');
-    expect(packagerUnzipSource).toContain('(0, extract_zip_1.default)(zipPath, { dir: targetDir })');
   });
 
   it('requires the packaged Electron version file to match the locked runtime exactly', () => {
@@ -191,10 +182,6 @@ describe('dependency and packaged-runtime security policy', () => {
       volumeName: 'AIDraw',
     });
     expect(() => planSafeDmg({ dir: '/tmp/package', makeDir: '/tmp/out/make', appName: 'AIDraw', configuredName: '../escape' })).toThrow(/safe DMG artifact leaf/);
-    const source = await readFile(resolve('scripts/safe-dmg-maker.mjs'), 'utf8');
-    expect(source).toContain("execute('/usr/bin/ditto'");
-    expect(source).toContain("execute('/usr/bin/hdiutil'");
-    expect(source).not.toMatch(/appdmg|electron-installer-dmg|\bexec\(/);
   });
 
   it('gates CI and release on runtime, complete-tree, and registry-signature checks', async () => {

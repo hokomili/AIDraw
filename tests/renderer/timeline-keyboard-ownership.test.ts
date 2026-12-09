@@ -27,6 +27,8 @@ function key(key: string, overrides: Record<string, unknown> = {}) {
 function bindSource(button: ReactElement<Record<string, any>>): ReactElement<Record<string, any>> {
   const props = button.props;
   let source: any = { isConnected: true, focus: vi.fn(), scrollIntoView: vi.fn() };
+  // The strip only acts on keys from the focused button in a focused document.
+  source.ownerDocument = { hasFocus: () => true, get activeElement() { return source; } };
   props.ref?.(source);
   return { ...button, props: { ...props,
     ref: (node: any) => { source = node; props.ref?.(node); },
@@ -72,7 +74,8 @@ describe('timeline keyboard event ownership', () => {
     expect(f.onSelect).not.toHaveBeenCalled(); expect(f.onEdit).not.toHaveBeenCalled();
   });
   it('consumes ordinary tag navigation/edit without selecting during focus-only movement', () => {
-    const f = fixture(); const focus = vi.fn(); f.tags[1].props.ref({ focus, scrollIntoView: vi.fn(), isConnected: true });
+    const f = fixture(); const focus = vi.fn(); const next: any = { focus, scrollIntoView: vi.fn(), isConnected: true };
+    next.ownerDocument = { hasFocus: () => true, get activeElement() { return next; } }; f.tags[1].props.ref(next);
     const move = key('ArrowRight'); f.tags[0].props.onKeyDown(move);
     expect(focus).toHaveBeenCalledOnce(); expect(f.onSelect).not.toHaveBeenCalled();
     expect(move.preventDefault).toHaveBeenCalledOnce(); expect(move.stopPropagation).toHaveBeenCalledOnce();

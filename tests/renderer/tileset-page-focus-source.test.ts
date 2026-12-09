@@ -10,7 +10,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   useLayoutEffect: (setup: () => void | (() => void), dependencies?: unknown[]) => { const index = hooks.cursor++, previous = hooks.values[index]; if (dependencies && previous?.dependencies?.length === dependencies.length && dependencies.every((value, i) => Object.is(value, previous.dependencies[i]))) return; previous?.cleanup?.(); const cleanup = setup(); hooks.values[index] = { dependencies, cleanup }; if (cleanup) hooks.cleanups.push(cleanup); },
 }));
 afterEach(() => { hooks.cleanups.forEach(cleanup => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.cleanups = []; hooks.writes = 0; });
-const parentSubject = process.env.AIDRAW_TILESET_BROWSER_PAGE_FOCUS_SUBJECT === 'parent';
 const kinds = ['atlas', 'image-collection'] as const;
 const directions = ['Previous tiles', 'Next tiles'] as const;
 const profiles = ['canceled', 'disconnected', 'background document', 'other active element'] as const;
@@ -31,9 +30,9 @@ function delivery(f: ReturnType<typeof fixture>, profile: typeof profiles[number
   if (profile === 'background document') f.dom.hasFocus.mockReturnValue(false);
   if (profile === 'other active element') f.dom.activeElement = {};
   f.dom.hasFocus.mockClear();
-  const event = { currentTarget: f.pageSource, defaultPrevented: profile === 'canceled', preventDefault: vi.fn(), stopPropagation: vi.fn() }, accepted = parentSubject || profile === 'foreground';
+  const event = { currentTarget: f.pageSource, defaultPrevented: profile === 'canceled', preventDefault: vi.fn(), stopPropagation: vi.fn() }, accepted = (profile === 'foreground');
   expect(f.button.onFocus(event)).toBeUndefined(); expect(hooks.writes - writes).toBe(accepted ? 1 : 0); expect(f.onSelect).not.toHaveBeenCalled();
-  expect(f.dom.hasFocus.mock.calls.length).toBe(parentSubject || profile === 'canceled' || profile === 'disconnected' ? 0 : 1);
+  expect(f.dom.hasFocus.mock.calls.length).toBe((profile === 'canceled') || profile === 'disconnected' ? 0 : 1);
   expect(f.render()).toMatchObject({ value: before.value, error: before.error, expired: before.expired }); expect(f.data()).toEqual(priorData); expect(f.inputSource.value).toBe(nativeValue);
   expect(event.preventDefault).not.toHaveBeenCalled(); expect(event.stopPropagation).not.toHaveBeenCalled();
   const settledWrites = hooks.writes, shrunk = f.shrink(); expect(shrunk.pages).toHaveLength(f.retained || accepted ? 2 : 0); expect(hooks.writes).toBe(settledWrites);

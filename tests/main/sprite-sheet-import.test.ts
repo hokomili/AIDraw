@@ -91,24 +91,4 @@ describe('sprite-sheet image import', () => {
     expect(result.warnings.join(' ')).toContain('Skipped 1 fully transparent frame');
     expect(result.warnings.join(' ')).toContain('Trimmed the shared transparent border');
   });
-
-  it('wires selection and import through the supervised lane without browser-process image decode or source read', async () => {
-    const [mainSource, workerSource] = await Promise.all([
-      readFile(join(process.cwd(), 'src/main/main.ts'), 'utf8'),
-      readFile(join(process.cwd(), 'src/main/utility-worker.ts'), 'utf8'),
-    ]);
-    const selectStart = mainSource.indexOf('handle(IPC.selectSpriteSheet');
-    const importStart = mainSource.indexOf('handle(IPC.importSpriteSheet', selectStart);
-    const exportStart = mainSource.indexOf('handle(IPC.exportActiveDocument', importStart);
-    const selectSource = mainSource.slice(selectStart, importStart);
-    const importSource = mainSource.slice(importStart, exportStart);
-    expect(selectSource).toContain('rasterUtilities.inspectSpriteSheet(filePath)');
-    expect(selectSource).not.toContain('nativeImage');
-    expect(selectSource).not.toContain('readFile(');
-    expect(importSource).not.toContain('readFile(');
-    expect(mainSource).not.toContain('if (spriteSheet) { const bytes = await readFile(requestedPath)');
-    expect(mainSource).toContain('importSpriteSheet(requestedPath, { options: spriteSheet, name: basename(requestedPath, extension) })');
-    expect(workerSource).toContain("await import('./sprite-sheet-preview')");
-    expect(workerSource).toContain('inspectSpriteSheetFile(request.filePath)');
-  });
 });

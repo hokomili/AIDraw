@@ -6,6 +6,7 @@ const { effects } = vi.hoisted(() => ({ effects: [] as Array<() => void | (() =>
 vi.mock('react', async (original) => ({
   ...await original<typeof import('react')>(),
   useState: (initialize: () => unknown) => [initialize()],
+  useRef: <T>(current: T) => ({ current }),
   useCallback: <T>(callback: T) => callback,
   useLayoutEffect: (effect: () => void | (() => void)) => { effects.push(effect); },
 }));

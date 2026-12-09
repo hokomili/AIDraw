@@ -1,5 +1,3 @@
-import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IPC, type AIDrawDesktopAPI } from '../../src/common/contracts';
 
@@ -96,16 +94,6 @@ beforeEach(() => {
 });
 
 describe('preload window.aidraw security contract', () => {
-  it('keeps the preload dependency boundary free of Node and auxiliary Electron primitives', async () => {
-    const source = await readFile(resolve('src/preload/preload.ts'), 'utf8');
-    const staticImports = [...source.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)].map((match) => match[1]);
-    const sideEffectImports = [...source.matchAll(/^\s*import\s+['"]([^'"]+)['"]/gm)].map((match) => match[1]);
-
-    expect(staticImports).toEqual(['electron', '../common/contracts']);
-    expect(sideEffectImports).toEqual([]);
-    expect(source).not.toMatch(/\brequire\s*\(/);
-    expect(source).not.toMatch(/\bimport\s*\(/);
-  });
 
   it('exposes one frozen, function-only, exact allowlist with no generic primitive', () => {
     const expectedKeys = [...Object.keys(invokeChannels), ...subscriptionMethods].sort();

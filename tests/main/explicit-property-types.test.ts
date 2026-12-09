@@ -7,6 +7,7 @@ import { replaceCustomProperty, setCustomProperty } from '../../src/renderer/cus
 import { exportDocument } from '../../src/main/export-document';
 import { importDocument } from '../../src/main/import-document';
 import { readNativeDocument, writeNativeDocument } from '../../src/main/persistence';
+import { TILED_PALETTE_CONVERSION_WARNING } from '../../src/common/import-warnings';
 
 function fixture() {
   const document = createPixelDocument('project'); const sprite = createPixelSprite('Property pixels', 1, 1);
@@ -56,7 +57,7 @@ describe('explicit authored property persistence and interchange', () => {
       const artifact = await exportDocument(f.document, format); expect(artifact.report.warnings).toEqual([]);
       const target = join(root, format === 'tiled-json' ? 'exact-properties.tmj' : 'exact-properties.tmx'); await writeFile(target, artifact.data);
       for (const companion of artifact.companions ?? []) await writeFile(join(root, companion.name), companion.data);
-      const imported = await importDocument(target, true); expect(imported.warnings).toEqual([]); expect(observed(imported.documents[0] as PixelDocument)).toEqual(expected);
+      const imported = await importDocument(target, true); expect(imported.warnings.filter((warning) => warning !== TILED_PALETTE_CONVERSION_WARNING)).toEqual([]); expect(observed(imported.documents[0] as PixelDocument)).toEqual(expected);
     } finally { await rm(root, { recursive: true, force: true }); }
   });
   it.each(['tiled-json', 'tiled-xml'] as const)('preserves authored types on maps, tiles and collisions through Undo/Redo, native save and %s round trip', async (format) => {
@@ -79,7 +80,7 @@ describe('explicit authored property persistence and interchange', () => {
       const target = join(root, format === 'tiled-json' ? 'properties.tmj' : 'properties.tmx');
       await writeFile(target, artifact.data);
       for (const companion of artifact.companions ?? []) await writeFile(join(root, companion.name), companion.data);
-      const imported = await importDocument(target, true); expect(imported.warnings).toEqual([]);
+      const imported = await importDocument(target, true); expect(imported.warnings.filter((warning) => warning !== TILED_PALETTE_CONVERSION_WARNING)).toEqual([]);
       expect(observed(imported.documents[0] as PixelDocument)).toEqual(expected);
     } finally { await rm(root, { recursive: true, force: true }); }
   });

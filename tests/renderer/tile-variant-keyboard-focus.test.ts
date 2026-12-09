@@ -11,7 +11,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   useLayoutEffect: (setup: () => void | (() => void), dependencies?: unknown[]) => { const index = hooks.cursor++, previous = hooks.values[index]; if (dependencies && previous?.dependencies?.length === dependencies.length && dependencies.every((value, i) => Object.is(value, previous.dependencies[i]))) return; previous?.cleanup?.(); const cleanup = setup(); hooks.values[index] = { dependencies, cleanup }; if (cleanup) hooks.cleanups.push(cleanup); },
 }));
 afterEach(() => { hooks.cleanups.forEach(cleanup => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.cleanups = []; hooks.writes = 0; });
-const parentSubject = process.env.AIDRAW_VARIANT_FOCUS_SUBJECT === 'parent';
 const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'] as const;
 const destinations = { ArrowLeft: 2, ArrowRight: 4, ArrowUp: 1, ArrowDown: 4, Home: 0, End: 4 } as const;
 const ids = [2, 10, 47, 1022, 4095];
@@ -41,12 +40,12 @@ function fixture() {
 describe('weighted variant keyboard focus ownership', () => {
   for (const key of keys) {
     it.each(['background document', 'another control', 'document body'] as const)(`refuses ${key} after %s takes focus ownership`, owner => {
-      const f = fixture(), next = destinations[key], before = structuredClone(f.props.document), candidates = structuredClone(f.props.candidates), writes = hooks.writes;
+      const f = fixture(), before = structuredClone(f.props.document), candidates = structuredClone(f.props.candidates), writes = hooks.writes;
       if (owner === 'background document') f.dom.hasFocus.mockReturnValue(false); else f.dom.activeElement = owner === 'another control' ? f.other : f.dom.body;
       const active = f.dom.activeElement, event = f.event(key); expect(f.buttons[3].props.onKeyDown(event)).toBeUndefined();
-      expect(hooks.writes).toBe(writes + (parentSubject ? 1 : 0)); expect(event.preventDefault.mock.calls).toHaveLength(parentSubject ? 1 : 0); expect(event.stopPropagation.mock.calls).toHaveLength(parentSubject ? 1 : 0); expect(event.defaultPrevented).toBe(parentSubject); expect(f.dom.activeElement).toBe(parentSubject ? f.buttons[next] : active);
-      f.buttons.forEach((node, index) => { expect(node.focus.mock.calls).toEqual(parentSubject && index === next ? [[{ preventScroll: true }]] : []); expect(node.scrollIntoView.mock.calls).toEqual(parentSubject && index === next ? [[{ block: 'nearest', inline: 'nearest' }]] : []); });
-      const current = f.render(); expect(current.map(node => node.props.tabIndex)).toEqual(ids.map((_, index) => index === (parentSubject ? next : 3) ? 0 : -1)); expect(current.map(node => node.props['aria-pressed'])).toEqual([false, true, false, false, false]);
+      expect(hooks.writes).toBe(writes + 0); expect(event.preventDefault.mock.calls).toHaveLength(0); expect(event.stopPropagation.mock.calls).toHaveLength(0); expect(event.defaultPrevented).toBe(false); expect(f.dom.activeElement).toBe(active);
+      f.buttons.forEach((node) => { expect(node.focus.mock.calls).toEqual([]); expect(node.scrollIntoView.mock.calls).toEqual([]); });
+      const current = f.render(); expect(current.map(node => node.props.tabIndex)).toEqual(ids.map((_, index) => index === 3 ? 0 : -1)); expect(current.map(node => node.props['aria-pressed'])).toEqual([false, true, false, false, false]);
       expect(f.onSelect).not.toHaveBeenCalled(); expect(f.props.selectedTileId).toBe(10); expect(f.props.candidates).toEqual(candidates); expect(f.props.document).toEqual(before);
     });
     it(`keeps foreground focused ${key} browsing and sparse tile IDs exact`, () => {

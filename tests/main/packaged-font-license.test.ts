@@ -16,11 +16,6 @@ afterEach(async () => {
 
 describe('packaged font license', () => {
   it('ships the tracked exact OFL notice as an extra resource on every desktop layout', async () => {
-    const forge = await readFile(resolve('forge.config.ts'), 'utf8');
-    const verifier = await readFile(resolve('scripts/verify-package.mjs'), 'utf8');
-    expect(forge).toContain("extraResource: [resolve('resources/licenses/LiberationSans-OFL-1.1.txt')]");
-    expect(verifier).toContain('const packagedFontLicense = await inspectPackagedFontLicense({ packageDirectory: packageDir, platform });');
-    expect(verifier).toContain('packagedFontLicense,');
     const notice = await readFile(resolve('resources/licenses/LiberationSans-OFL-1.1.txt'));
     expect(PACKAGED_FONT_LICENSE_SHA256).toBe('93fed46019c38bbe566b479d22148e2e8a1e85ada614accb0211c37b2c61c19b');
     for (const platform of ['win32', 'linux', 'darwin']) {

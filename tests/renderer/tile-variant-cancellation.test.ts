@@ -50,8 +50,6 @@ function fixture(selectedTileId = 10, count = 5) {
   const replace = (id: number) => { const source = { id, isConnected: true, ownerDocument: dom, focus: vi.fn(), scrollIntoView: vi.fn() }; sources.set(id, source); return source; };
   return { props, onSelect, observed, reads, dom, render, key, click, focus, blur, unmount, replace, event };
 }
-
-const parentSubject = process.env.AIDRAW_VARIANT_CANCEL_SUBJECT === 'parent';
 const modes = ['initial control', 'weight refresh', 'candidate reorder', 'selection refresh', 'callback refresh', 'older null cleanup'] as const;
 function prepared(mode: typeof modes[number]) {
   const f = fixture(), original = f.render(), source = original.buttons[2], action = source.props.onClick;
@@ -69,7 +67,7 @@ function prepared(mode: typeof modes[number]) {
 describe('weighted variant activation cancellation', () => {
   it.each(modes)('refuses earlier-canceled activation through %s', mode => {
     const { f, view, action, currentCallback, event } = prepared(mode), delivery = event(true), before = { ...f.observed }, document = structuredClone(f.props.document), candidates = structuredClone(f.props.candidates), selected = f.props.selectedTileId, writes = hooks.writes;
-    expect(action(delivery)).toBeUndefined(); expect(currentCallback.mock.calls).toEqual(parentSubject ? [[47]] : []); expect(f.observed).toEqual(parentSubject ? { tileId: 47 } : before); expect(f.reads).toEqual(parentSubject ? ['currentTarget', 'isConnected'] : []);
+    expect(action(delivery)).toBeUndefined(); expect(currentCallback.mock.calls).toEqual([]); expect(f.observed).toEqual(before); expect(f.reads).toEqual([]);
     if (mode === 'callback refresh') expect(f.onSelect).not.toHaveBeenCalled();
     expect(hooks.writes).toBe(writes); expect(f.props.document).toEqual(document); expect(f.props.candidates).toEqual(candidates); expect(f.props.selectedTileId).toBe(selected); expect(view.buttons.every(button => button.source.focus.mock.calls.length === 0 && button.source.scrollIntoView.mock.calls.length === 0)).toBe(true);
     expect(delivery.preventDefault).not.toHaveBeenCalled(); expect(delivery.stopPropagation).not.toHaveBeenCalled();
@@ -89,8 +87,8 @@ describe('weighted variant activation cancellation', () => {
       const source = { get isConnected() { reads.push('isConnected'); throw new Error('Canceled variant connectivity accessed'); } };
       const delivery = { defaultPrevented: true, get currentTarget() { reads.push('currentTarget'); if (sourceRead === 'currentTarget') throw new Error('Canceled variant source accessed'); return source; } };
       const invoke = () => action(delivery);
-      if (parentSubject) expect(invoke).toThrow(sourceRead === 'currentTarget' ? 'Canceled variant source accessed' : 'Canceled variant connectivity accessed'); else expect(invoke).not.toThrow();
-      expect(reads).toEqual(parentSubject ? sourceRead === 'currentTarget' ? ['currentTarget'] : ['currentTarget', 'isConnected'] : []); expect(f.onSelect).not.toHaveBeenCalled(); expect(f.observed).toEqual(before); expect(f.reads).toEqual([]);
+      expect(invoke).not.toThrow();
+      expect(reads).toEqual([]); expect(f.onSelect).not.toHaveBeenCalled(); expect(f.observed).toEqual(before); expect(f.reads).toEqual([]);
     });
   }
 });

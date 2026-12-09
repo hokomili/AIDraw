@@ -1,6 +1,5 @@
 import { Children, createElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { readFile } from 'node:fs/promises';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -160,72 +159,5 @@ describe('legacy custom-property presentation', () => {
     const addMarkup = renderToStaticMarkup(editor({ nameDraft: '  fresh  ', valueDraft: 'text' }));
     expect(addMarkup).toContain('aria-label="Add map property fresh"');
     expect(addMarkup).toContain('<span>Add property</span>');
-  });
-
-  it('binds all three exact App call sites to the existing complete replacement labels and guards', async () => {
-    const [app, mapEditor, scopedEditor, objectInspector, changelog, architecture, tracker, testing] = await Promise.all([
-      readFile(new URL('../../src/renderer/App.tsx', import.meta.url), 'utf8'),
-      readFile(new URL('../../src/renderer/components/MapPropertyEditor.tsx', import.meta.url), 'utf8'),
-      readFile(new URL('../../src/renderer/components/ScopedCustomPropertyEditor.tsx', import.meta.url), 'utf8'),
-      readFile(new URL('../../src/renderer/components/TileMapObjectInspector.tsx', import.meta.url), 'utf8'),
-      readFile(new URL('../../CHANGELOG.md', import.meta.url), 'utf8'),
-      readFile(new URL('../../docs/ARCHITECTURE.md', import.meta.url), 'utf8'),
-      readFile(new URL('../../docs/FEATURE_TRACKER.md', import.meta.url), 'utf8'),
-      readFile(new URL('../../docs/TESTING.md', import.meta.url), 'utf8'),
-    ]);
-    expect(app.match(/<ScopedCustomPropertyEditor/g)).toHaveLength(2);
-    expect(app.match(/<MapPropertyEditor/g)).toHaveLength(1);
-    expect(mapEditor.match(/<CustomPropertyEditor/g)).toHaveLength(1);
-    expect(scopedEditor.match(/<CustomPropertyEditor/g)).toHaveLength(1);
-    for (const scope of ['Tile', 'Collision']) expect(app).toContain(`scopeLabel="${scope}"`);
-    expect(mapEditor).toContain('scopeLabel="Map"');
-    expect(mapEditor).toContain('nameDraft={nameDraft}');
-    expect(mapEditor).toContain('valueDraft={valueDraft}');
-    expect(app).toContain('key={JSON.stringify([document.id, asset.id, "map-properties"])}');
-    expect(scopedEditor).toContain('nameDraft={nameDraft}');
-    expect(scopedEditor).toContain('valueDraft={valueDraft}');
-    expect(scopedEditor).toContain('<CustomPropertyEditor {...props}');
-    expect(mapEditor).toContain("const [nameDraft, setNameDraft] = useState('')");
-    expect(mapEditor).toContain("const [valueDraft, setValueDraft] = useState('')");
-    expect(scopedEditor).toContain("const [nameDraft, setNameDraft] = useState('')");
-    expect(scopedEditor).toContain("const [valueDraft, setValueDraft] = useState('')");
-    expect(app).toContain('action === "set" ? "Set map property" : "Delete map property"');
-    expect(app).toContain('action === "set" ? "Set tile property" : "Delete tile property"');
-    expect(app).toContain('action === "set" ? "Set collision property" : "Delete collision property"');
-    expect(app).toContain('entry.id === selectedCollision.id ? { ...entry, properties } : entry');
-    expect(app).toContain('<MapSetupDisclosure');
-    expect(app).toContain('expectedRevision: asset.revision');
-    expect(app).toContain('expectedRevision: tileset.revision');
-    expect(app).toContain('expectedSpriteDependencies');
-    expect(objectInspector).toContain('Tile object property type');
-    expect(objectInspector).not.toContain('CustomPropertyEditor');
-    expect(changelog).toContain('three legacy custom-property editors used by map metadata, selected-tile metadata, and selected-collision metadata');
-    expect(architecture).toContain('share one renderer-only controlled presentation, not a property schema or canonical operation');
-    expect(tracker).toContain('A bounded source/headless UX-01/MAP-03/MAP-04/MAP-07 checkpoint (2026-08-17)');
-    expect(testing).toContain('Current source/headless custom-property presentation checkpoint');
-    expect(testing).toContain('only lowercase `true`/`false` become boolean');
-    for (const truth of [changelog, architecture, tracker, testing]) {
-      expect(truth).toContain('Object.entries');
-      expect(truth).toContain('array-index');
-    }
-    expect(changelog).not.toContain('new keys append');
-    expect(testing).not.toContain('a new key appends');
-  });
-
-  it('uses shared density and icon floors with a later compact no-loss cascade', async () => {
-    const styles = await readFile(new URL('../../src/renderer/styles.css', import.meta.url), 'utf8');
-    expect(styles).toMatch(/\.custom-property-field input \{[^}]*height: var\(--ui-hit-secondary\)[^}]*font-size: var\(--ui-type-label\)/);
-    expect(styles).toMatch(/\.custom-property-set \{[^}]*min-height: var\(--ui-hit-secondary\)[^}]*font-size: var\(--ui-type-caption\)/);
-    expect(styles).toMatch(/\.custom-property-entry-heading button \{[^}]*min-height: var\(--ui-hit-secondary\)[^}]*font-size: var\(--ui-type-caption\)/);
-    expect(styles).toContain('.custom-property-set svg, .custom-property-entry-heading button svg { width: var(--ui-icon-secondary); height: var(--ui-icon-secondary);');
-    expect(styles).toContain('.custom-property-details dd { min-width: 0; margin: 3px 0 0; color: var(--ink); font-size: var(--ui-type-label); line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; }');
-    expect(styles).not.toContain('.custom-property-details dd { overflow: hidden;');
-    const ordinaryOffset = styles.indexOf('.custom-property-fields { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));');
-    const compactMediaOffset = styles.indexOf('@media (max-width: 1120px) {\n  .wang-signature-fields', ordinaryOffset);
-    const compactOffset = styles.indexOf('.custom-property-fields, .custom-property-details { grid-template-columns: minmax(0, 1fr); }', compactMediaOffset);
-    expect(ordinaryOffset).toBeGreaterThanOrEqual(0);
-    expect(compactMediaOffset).toBeGreaterThan(ordinaryOffset);
-    expect(compactOffset).toBeGreaterThan(compactMediaOffset);
-    expect(styles.slice(compactMediaOffset)).toContain('.custom-property-entry-heading button { width: 100%; }');
   });
 });

@@ -10,7 +10,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   useLayoutEffect: (setup: () => void | (() => void), dependencies?: unknown[]) => { const index = hooks.cursor++, previous = hooks.values[index]; if (dependencies && previous?.dependencies?.length === dependencies.length && dependencies.every((value, i) => Object.is(value, previous.dependencies[i]))) return; previous?.cleanup?.(); const cleanup = setup(); hooks.values[index] = { dependencies, cleanup }; if (cleanup) hooks.cleanups.push(cleanup); },
 }));
 afterEach(() => { hooks.cleanups.forEach(cleanup => cleanup()); hooks.values = []; hooks.cursor = 0; hooks.cleanups = []; hooks.writes = 0; });
-const parentSubject = process.env.AIDRAW_TILESET_BROWSER_CHOOSE_CANCELLATION_SUBJECT === 'parent';
 const kinds = ['atlas', 'image-collection'] as const;
 const drafts = ['clean', 'valid', 'invalid', 'expired source'] as const;
 const elements = (value: any): ReactElement<any>[] => Array.isArray(value) ? value.flatMap(elements) : value?.props ? [value, ...elements(value.props.children)] : [];
@@ -28,7 +27,7 @@ function delivery(f: ReturnType<typeof fixture>, canceled: boolean) {
   const before = f.state(), data = structuredClone(f.data()), writes = hooks.writes, nativeValue = f.source.value;
   const event = { defaultPrevented: canceled, currentTarget: { isConnected: true }, preventDefault: vi.fn(), stopPropagation: vi.fn() };
   expect(f.before.choose.onClick(event)).toBeUndefined();
-  const accepted = !canceled || parentSubject, dirty = before.value !== '0', valid = dirty && !before.expired && before.value !== '600' && before.value !== '4';
+  const accepted = (!canceled), dirty = before.value !== '0', valid = dirty && !before.expired && before.value !== '600' && before.value !== '4';
   expect(f.onSelect.mock.calls).toEqual(accepted && valid ? [[Number(before.value)]] : []);
   expect(hooks.writes - writes).toBe(accepted && dirty ? valid ? 2 : 1 : 0);
   const next = f.state();

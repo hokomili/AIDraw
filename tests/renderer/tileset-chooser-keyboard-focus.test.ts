@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { TilesetTileChooser, type TilesetTileChooserProps } from '../../src/renderer/components/TilesetTileChooser';
 
 vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useRef: (value: unknown) => ({ current: value }), useLayoutEffect: () => undefined }));
-const parentSubject = process.env.AIDRAW_TILE_CHOOSER_FOCUS_SUBJECT === 'parent';
 const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'] as const;
 const destinations = { ArrowLeft: 2, ArrowRight: 4, ArrowUp: 0, ArrowDown: 6, Home: 0, End: 6 } as const;
 const elements = (value: any): ReactElement<any>[] => Array.isArray(value) ? value.flatMap(elements) : value?.props ? [value, ...elements(value.props.children)] : [];
@@ -25,13 +24,13 @@ function fixture(sourceKind: TilesetTileChooserProps['sourceKind']) {
 describe('tileset chooser keyboard focus ownership', () => {
   for (const sourceKind of ['atlas', 'image-collection'] as const) for (const key of keys) {
     it.each(['background document', 'another control', 'document body'] as const)(`refuses ${sourceKind} ${key} after %s takes focus ownership`, owner => {
-      const f = fixture(sourceKind), event = f.event(key), next = destinations[key], before = { ...f.selected };
+      const f = fixture(sourceKind), event = f.event(key), before = { ...f.selected };
       if (owner === 'background document') f.dom.hasFocus.mockReturnValue(false); else f.dom.activeElement = owner === 'another control' ? f.otherControl : f.dom.body;
       const active = f.dom.activeElement; expect(f.nodes[3].props.onKeyDown(event)).toBeUndefined();
-      expect(f.onSelect.mock.calls).toEqual(parentSubject ? [[f.props.tileIds[next]]] : []); expect(f.selected).toEqual(parentSubject ? { tileId: f.props.tileIds[next] } : before);
-      expect(event.preventDefault.mock.calls).toHaveLength(parentSubject ? 1 : 0); expect(event.stopPropagation.mock.calls).toHaveLength(parentSubject ? 1 : 0); expect(event.defaultPrevented).toBe(parentSubject);
-      expect(f.dom.activeElement).toBe(parentSubject ? f.nodes[next] : active);
-      f.nodes.forEach((node, index) => { expect(node.focus.mock.calls).toEqual(parentSubject && index === next ? [[{ preventScroll: true }]] : []); expect(node.scrollIntoView.mock.calls).toEqual(parentSubject && index === next ? [[{ block: 'nearest', inline: 'nearest' }]] : []); });
+      expect(f.onSelect.mock.calls).toEqual([]); expect(f.selected).toEqual(before);
+      expect(event.preventDefault.mock.calls).toHaveLength(0); expect(event.stopPropagation.mock.calls).toHaveLength(0); expect(event.defaultPrevented).toBe(false);
+      expect(f.dom.activeElement).toBe(active);
+      f.nodes.forEach((node) => { expect(node.focus.mock.calls).toEqual([]); expect(node.scrollIntoView.mock.calls).toEqual([]); });
       expect(f.props.selectedTileId).toBe(f.props.tileIds[3]);
     });
     it(`keeps foreground focused ${sourceKind} ${key} navigation exact`, () => {

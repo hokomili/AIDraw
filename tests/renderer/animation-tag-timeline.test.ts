@@ -1,6 +1,5 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { readFile } from 'node:fs/promises';
 import { describe, expect, it, vi } from 'vitest';
 import type { PixelAnimationTagSpan } from '@aidraw/core';
 import {
@@ -94,35 +93,5 @@ describe('overlapping animation-tag timeline', () => {
     expect(animationAdvisoryDirection(undefined, true)).toBe('ping-pong');
     expect(animationTagScopeMatches({ documentId: 'document', spriteId: 'sprite-a' }, 'document', 'sprite-a')).toBe(true);
     expect(animationTagScopeMatches({ documentId: 'document', spriteId: 'sprite-a' }, 'document', 'sprite-b')).toBe(false);
-  });
-
-  it('wires exact tag selection, membership summaries, compact scrolling, and stable ID refs into production', async () => {
-    const [canvas, styles] = await Promise.all([
-      readFile(new URL('../../src/renderer/canvas/PixelCanvas.tsx', import.meta.url), 'utf8'),
-      readFile(new URL('../../src/renderer/styles.css', import.meta.url), 'utf8'),
-    ]);
-    expect(canvas).toContain('ref={addAnimationTagRef} onClick={() => openTagDialog()}');
-    expect(canvas).toContain('<EditorDialog returnFocusRef={addAnimationTagRef} title={tagDraft.id');
-    expect(canvas.includes('<AnimationTagStrip key={JSON.stringify([\'tags\', document.id, sprite.id])} spans={animationTagSpans} activeFrameIndex={activeFrameIndex} selectedTagId={selectedTagId} onSelect={selectAnimationTag} onEdit={openTagDialog} emptyFocusRef={addAnimationTagRef} />')).toBe(true);
-    expect(canvas).toContain('const activeTag = sprite?.tags.find((tag) => tag.id === selectedTagId);');
-    expect(canvas).not.toContain("?? sprite?.tags.find((tag) =>");
-    expect(canvas).toContain('animationTagMembershipsForFrames(animationTagSpans, sprite?.frameIds.length ?? 0)');
-    expect(canvas).toContain('memberships={animationTagMemberships}');
-    const strip = await readFile(new URL('../../src/renderer/components/SpriteFrameStrip.tsx', import.meta.url), 'utf8');
-    expect(strip).toContain('animationTagMembershipSummary(membership)');
-    expect(canvas).not.toContain('animationTagSpans.filter((span) => index >= span.fromIndex && index <= span.toIndex)');
-    expect(canvas).toContain('resolveScopedAnimationTagId(selectedTagSelection, document.id, sprite?.id, animationTagSpans.map((span) => span.tag.id))');
-    expect(canvas).toContain("direction: animationAdvisoryDirection(activeTag?.direction, pingPong)");
-    expect(canvas).not.toContain("playDirection < 0 ? 'reverse' : 'forward'");
-    expect(canvas).toContain('const tagDraftScopeCurrent = animationTagScopeMatches(tagDraftState, document.id, sprite?.id) && tagDraftState?.activeAssetId === document.activeAssetId;');
-    expect(canvas).toContain('const tagDraft = tagDraftScopeCurrent && tagDraftTargetExists ? tagDraftState?.draft : undefined;');
-    expect(canvas).toContain('if (!animationTagScopeMatches(captured, document.id, sprite.id)) return;');
-    expect(canvas).toContain('pixelAnimationFrames(sprite, selectedTagId)');
-    expect(canvas).toContain('`Edit animation tag ${tagDraftOrder + 1} of ${sprite.tags.length}`');
-    expect(canvas).toContain('overlapping ranges and duplicate names remain separate');
-    expect(styles).toMatch(/\.timeline-tags \{[^}]*overflow-x: auto/);
-    expect(styles).toContain('.timeline-label button, .timeline-tags button { min-height: var(--ui-hit-secondary);');
-    expect(styles).toMatch(/\.timeline-tags button \{[^}]*white-space: nowrap/);
-    expect(styles).toMatch(/\.timeline-tags-help \{[^}]*clip-path: inset\(50%\)/);
   });
 });

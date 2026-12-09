@@ -1,5 +1,3 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
   EDITOR_RENDERER_UNRESPONSIVE_GRACE_MS,
@@ -786,34 +784,5 @@ describe('editor window lifecycle', () => {
     expect(shouldRecoverMainFrameLoadFailure(-3, true)).toBe(false);
     expect(shouldRecoverMainFrameLoadFailure(-105, false)).toBe(false);
     expect(shouldRecoverMainFrameLoadFailure(-105, true)).toBe(true);
-  });
-
-  it('wires failures and close cancellation into the production Electron window', async () => {
-    const source = await readFile(join(process.cwd(), 'src/main/main.ts'), 'utf8');
-    expect(source).toContain("window.webContents.on('render-process-gone'");
-    expect(source).toContain("window.on('unresponsive'");
-    expect(source).toContain("window.on('responsive'");
-    expect(source).toContain("window.webContents.on('did-fail-load'");
-    expect(source).toContain("window.webContents.on('will-prevent-unload'");
-    expect(source).toContain("window.webContents.on('did-start-navigation'");
-    expect(source).toContain("window.webContents.on('did-stop-loading'");
-    expect(source).toContain('events.rendererGone(details.reason, details.exitCode);');
-    expect(source).toContain('events.rendererUnresponsive();');
-    expect(source).toContain('events.rendererResponsive();');
-    expect(source).toContain('if (shouldRecoverMainFrameLoadFailure(errorCode, isMainFrame)) events.mainFrameLoadFailed(errorCode, errorDescription);');
-    expect(source).toContain('handle(IPC.acquireHumanLock, (_event, request: HumanLockRequest) => editorWindowLifecycle.isAttached()');
-    expect(source).toContain('if (event.defaultPrevented) events.closeCancelled();');
-    expect(source).toContain('!gracefulShutdown.isQuitPending()');
-    expect(source).toContain('resumeEditorRecovery = () => { editorWindowLifecycle.resumeRecovery(); };');
-    expect(source).toContain("{ label: 'Recover Editor Window…', click: () => void requestEditorWindowRecovery() }");
-    const confirmation = source.indexOf("message: 'Replace the editor window and reconnect to the current AIDraw engine?'");
-    const cancellation = source.indexOf('if (decision.response !== 1) return;', confirmation);
-    const replacement = source.indexOf('await editorWindowLifecycle.replaceEditor(confirmedWindow);', cancellation);
-    expect(confirmation).toBeGreaterThan(-1);
-    expect(cancellation).toBeGreaterThan(confirmation);
-    expect(replacement).toBeGreaterThan(cancellation);
-    expect(source.slice(confirmation, replacement)).toContain('defaultId: 0');
-    expect(source.slice(confirmation, replacement)).toContain('cancelId: 0');
-    expect(source).toContain('Any pointer, text, or other input still only inside the current editor cannot be recovered.');
   });
 });

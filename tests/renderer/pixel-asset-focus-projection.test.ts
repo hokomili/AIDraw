@@ -10,7 +10,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   useLayoutEffect: (effect: () => void) => { hooks.effects.push(effect); },
 }));
 afterEach(() => { hooks.values = []; hooks.cursor = 0; hooks.effects = []; hooks.writes = 0; vi.unstubAllGlobals(); vi.restoreAllMocks(); });
-const parentSubject = process.env.AIDRAW_ASSET_FOCUS_PROJECTION_SUBJECT === 'parent';
 const contexts = ['projection', 'order', 'selection', 'callback'] as const;
 const deliveries = ['retired', 'current', 'none'] as const;
 const elements = (value: any): ReactElement<any>[] => Array.isArray(value) ? value.flatMap(elements) : value?.props ? [value, ...elements(value.props.children)] : [];
@@ -65,8 +64,8 @@ describe('project asset focus projection ownership', () => {
     f.dom.activeElement = f.target; const event = {}, getter = vi.fn(() => { throw new Error('retired '+property+' read'); });
     if (property === 'currentTarget') Object.defineProperty(event, property, { get: getter });
     else { Object.defineProperty(f.target, property, { get: getter, configurable: true }); Object.defineProperty(event, 'currentTarget', { value: f.target }); }
-    if (parentSubject) expect(() => f.retired(event)).toThrow('retired '+property+' read'); else expect(() => f.retired(event)).not.toThrow();
-    expect(getter).toHaveBeenCalledTimes(parentSubject ? 1 : 0); expect(hooks.writes).toBe(writes); expect(hooks.values[2].current).toBe(f.berryNode);
+    expect(() => f.retired(event)).not.toThrow();
+    expect(getter).toHaveBeenCalledTimes(0); expect(hooks.writes).toBe(writes); expect(hooks.values[2].current).toBe(f.berryNode);
     if (property === 'isConnected') Object.defineProperty(f.target, property, { value: true, writable: true, configurable: true });
     f.render();
     expect([...f.nodes.values()].filter(node => node.props.tabIndex === 0).map(node => node.id)).toEqual([f.berry.id]);

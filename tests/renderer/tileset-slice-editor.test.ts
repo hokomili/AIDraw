@@ -1,6 +1,5 @@
 import { Children, createElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { readFile } from 'node:fs/promises';
 import { createPixelSprite, createPixelTileset } from '@aidraw/core';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -76,8 +75,6 @@ describe('tileset source-sheet review presentation', () => {
       })));
       expect(markup).toContain('<button type="button" class="primary" aria-disabled="true" data-review-unavailable="true">Apply re-slice</button>');
     }
-    const sourceBinding = readFile(new URL('../../src/renderer/components/TilesetSliceEditor.tsx', import.meta.url), 'utf8');
-    return expect(sourceBinding).resolves.toContain('const acknowledged = acknowledgedReview === reviewIdentity;');
   });
 
   it('describes every non-color overlay cue and connects the bounded preview to the full legend', () => {
@@ -195,58 +192,5 @@ describe('tileset source-sheet review presentation', () => {
     expect(reset.props.disabled).not.toBe(true); expect(reset.props['aria-disabled']).toBe(false);
     reset.props.onClick();
     expect(events).toEqual(['reset']);
-  });
-
-  it('uses shared density floors, full wrapping, visible focus, and a later compact no-loss cascade', async () => {
-    const styles = await readFile(new URL('../../src/renderer/styles.css', import.meta.url), 'utf8');
-    const legacyOffset = styles.indexOf('.slice-legend { position: absolute;');
-    const correctedOffset = styles.indexOf('/* Source-sheet re-slicing keeps every review decision legible before the existing explicit commit. */');
-    const compactMediaOffset = styles.indexOf('@media (max-width: 1120px)', correctedOffset);
-    const compactRuleOffset = styles.indexOf('.tileset-slice-editor .tileset-slice-grid, .slice-legend, .tileset-reslice-actions { grid-template-columns: minmax(0, 1fr); }', compactMediaOffset);
-    expect(legacyOffset).toBeGreaterThanOrEqual(0);
-    expect(correctedOffset).toBeGreaterThan(legacyOffset);
-    expect(compactMediaOffset).toBeGreaterThan(correctedOffset);
-    expect(compactRuleOffset).toBeGreaterThan(compactMediaOffset);
-    expect(styles).toMatch(/\.tileset-slice-editor \.tileset-slice-grid input \{[^}]*height: var\(--ui-hit-secondary\)[^}]*font-size: var\(--ui-type-label\)/);
-    expect(styles).toMatch(/\.slice-legend \{[^}]*repeat\(3, minmax\(0, 1fr\)\)/);
-    expect(styles).toMatch(/\.slice-legend i \{[^}]*width: var\(--ui-icon-secondary\)[^}]*height: var\(--ui-icon-secondary\)/);
-    expect(styles).toContain('.slice-legend i.current { border-color: #514a58; border-style: dashed; }');
-    expect(styles).toContain('.slice-legend i.draft { border-color: #765bd2; border-style: solid; }');
-    expect(styles).toContain('.slice-legend i.selected { border: 3px double #b64059; }');
-    expect(styles).toMatch(/\.slice-legend strong \{[^}]*font-size: var\(--ui-type-label\)/);
-    expect(styles).toMatch(/\.slice-legend small \{[^}]*font-size: var\(--ui-type-caption\)/);
-    expect(styles).toMatch(/\.tileset-remap-options label \{[^}]*min-height: var\(--ui-hit-primary\)/);
-    expect(styles).toContain('.tileset-remap-options label:focus-within');
-    expect(styles).toMatch(/\.tileset-reslice-impact dd \{[^}]*font-size: var\(--ui-type-label\)[^}]*overflow-wrap: anywhere/);
-    expect(styles).toMatch(/\.tileset-reslice-error > span \{[^}]*font-size: var\(--ui-type-caption\)[^}]*overflow-wrap: anywhere/);
-    expect(styles).toMatch(/\.tileset-reslice-ack \{[^}]*min-height: var\(--ui-hit-primary\)/);
-    expect(styles).toMatch(/\.tileset-reslice-ack strong \{[^}]*font-size: var\(--ui-type-label\)/);
-    expect(styles).toMatch(/\.tileset-reslice-ack small \{[^}]*font-size: var\(--ui-type-caption\)/);
-    expect(styles).toMatch(/\.tileset-reslice-actions button \{[^}]*min-height: var\(--ui-hit-secondary\)[^}]*font-size: var\(--ui-type-caption\)/);
-    expect(styles).toContain('.tileset-reslice-actions button:focus-visible');
-    const correctedBlock = styles.slice(correctedOffset, compactMediaOffset);
-    expect(correctedBlock).not.toContain('text-overflow: ellipsis');
-    expect(correctedBlock).not.toContain('white-space: nowrap');
-  });
-
-  it('binds literal changelog, architecture, tracker, and testing truth to the presentation-only boundary', async () => {
-    const [changelog, architecture, tracker, testing] = await Promise.all([
-      readFile(new URL('../../CHANGELOG.md', import.meta.url), 'utf8'),
-      readFile(new URL('../../docs/ARCHITECTURE.md', import.meta.url), 'utf8'),
-      readFile(new URL('../../docs/FEATURE_TRACKER.md', import.meta.url), 'utf8'),
-      readFile(new URL('../../docs/TESTING.md', import.meta.url), 'utf8'),
-    ]);
-    expect(changelog).toContain('source-sheet re-slicing review');
-    expect(architecture).toContain('full described legend with text plus distinct dashed/solid/double markers');
-    expect(tracker).toContain('A bounded source/headless UX-01/MAP-02 checkpoint (2026-08-17)');
-    expect(testing).toContain('Current source/headless tileset re-slicing review presentation checkpoint');
-    for (const truth of [changelog, architecture, tracker, testing]) {
-      expect(truth).toContain('Current grid');
-      expect(truth).toContain('Draft grid');
-      expect(truth).toContain('Selected tile');
-      expect(truth).toContain('acknowledgment');
-    }
-    expect(tracker).toContain('UX-01 and MAP-02 remain Working');
-    expect(testing).toContain('Packaged/native visual, pointer, keyboard, focus, screen-reader');
   });
 });

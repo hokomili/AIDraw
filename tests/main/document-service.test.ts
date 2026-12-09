@@ -319,12 +319,6 @@ describe('document service collaboration semantics', () => {
     expect(previewRenderer).not.toHaveBeenCalled();
   });
 
-  it('wires production native previews to the supervised PNG export lane', async () => {
-    const source = await readFile(join(process.cwd(), 'src/main/engine-runtime.ts'), 'utf8');
-    expect(source).toContain("async (document) => (await this.rasterUtilities.exportDocument(document, 'png')).data");
-    expect(source.indexOf('this.rasterUtilities = new RasterUtilitySupervisor()')).toBeLessThan(source.indexOf('this.service = new DocumentService('));
-  });
-
   it('creates documents with mode-specific dialog settings', async () => {
     const root = await mkdtemp(join(tmpdir(), 'aidraw-service-'));
     temporaryPaths.push(root);

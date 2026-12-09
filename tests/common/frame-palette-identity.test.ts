@@ -53,7 +53,7 @@ describe('frame palettes use exact authored keys', () => {
     const f = fixture('constructor'); const apply = vi.fn(async () => true);
     const input = ForegroundColorInput({ document: f.document, primaryColor: '#000000', pixelIndex: 4, animation: { activeAssetId: f.sprite.id, activeFrameId: f.frameId }, apply, setColor: vi.fn() });
     expect(input.props.value).toBe('#ff6b7a'); expect(input.props.disabled).toBe(false);
-    input.props.onChange({ target: { value: '#123456' } });
+    const element = { isConnected: true, value: '#123456' }; input.props.onChange({ currentTarget: element, target: element });
     expect(apply).toHaveBeenCalledWith('Update foreground palette color', [expect.objectContaining({ kind: 'pixel.palette.replace' })], f.document.id, f.document.revision);
   });
 

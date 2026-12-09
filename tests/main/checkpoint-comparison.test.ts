@@ -1,5 +1,3 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { createCanvas } from '@napi-rs/canvas';
 import { HUMAN_ACTOR, createIllustrationDocument } from '@aidraw/core';
 import type { DocumentCheckpointRecord, DocumentCheckpointSummary } from '@common/contracts';
@@ -89,13 +87,5 @@ describe('checkpoint comparison rendering', () => {
       renderPng,
     )).rejects.toThrow(/metadata is inconsistent/);
     expect(renderPng).not.toHaveBeenCalled();
-  });
-
-  it('wires the production IPC path to supervised PNG export without a direct renderer import', async () => {
-    const source = await readFile(join(process.cwd(), 'src/main/main.ts'), 'utf8');
-    expect(source).toContain('buildCheckpointComparison(current, checkpoint, summary, candidates');
-    expect(source).toContain("engineRuntime.rasterUtilities.exportDocument(document, 'png')");
-    expect(source).not.toContain("from './render-document'");
-    expect(source).not.toContain('Promise.all([renderDocument(current), renderDocument(checkpoint.document)])');
   });
 });

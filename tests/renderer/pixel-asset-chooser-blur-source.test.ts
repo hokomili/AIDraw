@@ -10,7 +10,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   useLayoutEffect: (effect: () => void) => { hooks.effects.push(effect); },
 }));
 afterEach(() => { hooks.values = []; hooks.cursor = 0; hooks.effects = []; vi.unstubAllGlobals(); });
-const parentSubject = process.env.AIDRAW_ASSET_CHOOSER_BLUR_SOURCE_SUBJECT === 'parent';
 const contexts = ['projection', 'selection', 'callback'] as const;
 const deliveries = ['retired', 'current', 'none'] as const;
 const elements = (value: any): ReactElement<any>[] => Array.isArray(value) ? value.flatMap(elements) : value?.props ? [value, ...elements(value.props.children)] : [];
@@ -53,7 +52,7 @@ describe('project asset blur source ownership', () => {
   it.each(cases)('keeps $delivery focus-memory behavior after $context renewal', ({ context, delivery }) => {
     const f = fixture(), current = f.renew(context), before = structuredClone(f.data()), callback = f.props.onSelect;
     expect(hooks.values[2].current).toBe(f.source); f.deliver(current, delivery);
-    const retain = delivery === 'none' || (delivery === 'retired' && !parentSubject);
+    const retain = delivery === 'none' || (delivery === 'retired');
     expect(hooks.values[2].current).toBe(retain ? f.source : null);
     expect(f.dom.activeElement).toBe(f.source); expect(f.data()).toEqual(before); expect(f.props.onSelect).toBe(callback); callbacksRemainUncalled(f);
     f.nodes.forEach(node => { expect(node.focus).not.toHaveBeenCalled(); expect(node.scrollIntoView).not.toHaveBeenCalled(); });
@@ -68,7 +67,7 @@ describe('project asset blur source ownership', () => {
 
   it.each(cases)('keeps $delivery name-prefix behavior after $context renewal', ({ context, delivery }) => {
     const f = fixture(), current = f.renew(context), before = structuredClone(f.data()); f.deliver(current, delivery);
-    const retain = delivery === 'none' || (delivery === 'retired' && !parentSubject), target = f.nodes.get(retain ? f.brick.id : f.river.id);
+    const retain = delivery === 'none' || (delivery === 'retired'), target = f.nodes.get(retain ? f.brick.id : f.river.id);
     const event = f.key(f.source, 'r', 1100), buttons = [...f.nodes.values()].filter(node => f.props.assets.some(asset => asset.id === node.id));
     expect(f.dom.activeElement).toBe(target); expect(buttons.filter(node => node.props.tabIndex === 0).map(node => node.id)).toEqual([target.id]);
     expect(target.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true }); expect(target.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' });
@@ -79,10 +78,10 @@ describe('project asset blur source ownership', () => {
   it.each(contexts.flatMap(context => (['currentTarget', 'relatedTarget', 'target'] as const).map(property => ({ context, property }))))('declines retired $context blur $property reads', ({ context, property }) => {
     const f = fixture(); f.renew(context); const before = structuredClone(f.data()), getters = new Map<string, ReturnType<typeof vi.fn>>(), event = {};
     for (const name of ['currentTarget', 'relatedTarget', 'target']) { const getter = vi.fn(() => { if (name === property) throw new Error('retired '+property+' read'); return name === 'currentTarget' ? f.list : name === 'target' ? f.source : {}; }); getters.set(name, getter); Object.defineProperty(event, name, { get: getter }); }
-    if (parentSubject) expect(() => f.old.onBlur(event)).toThrow('retired '+property+' read'); else expect(() => f.old.onBlur(event)).not.toThrow();
-    expect(getters.get(property)).toHaveBeenCalledTimes(parentSubject ? 1 : 0);
-    if (!parentSubject) expect([...getters.values()].every(getter => getter.mock.calls.length === 0)).toBe(true);
-    expect(hooks.values[2].current).toBe(f.source); expect(hooks.values[3].current.query).toBe(parentSubject && property === 'target' ? '' : 'b');
+    expect(() => f.old.onBlur(event)).not.toThrow();
+    expect(getters.get(property)).toHaveBeenCalledTimes(0);
+    expect([...getters.values()].every(getter => getter.mock.calls.length === 0)).toBe(true);
+    expect(hooks.values[2].current).toBe(f.source); expect(hooks.values[3].current.query).toBe('b');
     expect(f.dom.activeElement).toBe(f.source); expect(f.data()).toEqual(before); callbacksRemainUncalled(f);
     f.nodes.forEach(node => { expect(node.focus).not.toHaveBeenCalled(); expect(node.scrollIntoView).not.toHaveBeenCalled(); });
   });

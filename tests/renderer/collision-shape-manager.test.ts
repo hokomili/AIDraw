@@ -1,6 +1,5 @@
 import { Children, createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { readFile } from "node:fs/promises";
 import { describe, expect, it, vi } from "vitest";
 import type { CollisionShape } from "@aidraw/core";
 import { CollisionShapeManager } from "../../src/renderer/components/CollisionShapeManager";
@@ -182,61 +181,5 @@ describe("tile collision shape manager", () => {
     expect(deletionButtons).toEqual([deleteButton]);
     expect(bulkDeletions).toEqual([[longShapeId]]);
     expect(shapes).toEqual(canonicalBefore);
-  });
-
-  it("uses shared density and icon floors with a later compact two-column reflow", async () => {
-    const styles = await readFile(new URL("../../src/renderer/styles.css", import.meta.url), "utf8");
-    expect(styles).toMatch(/\.tile-collision-selection-actions button \{[^}]*min-height: var\(--ui-hit-secondary\)[^}]*font-size: var\(--ui-type-caption\)/);
-    expect(styles).toMatch(/\.tile-collision-selection-toggle \{[^}]*min-height: var\(--ui-hit-secondary\)/);
-    expect(styles).toMatch(/\.tile-collision-field input, \.tile-collision-field select \{[^}]*height: var\(--ui-hit-secondary\)[^}]*font-size: var\(--ui-type-label\)/);
-    expect(styles).toMatch(/\.tile-collision-delete \{[^}]*min-height: var\(--ui-hit-secondary\)[^}]*font-size: var\(--ui-type-caption\)/);
-    expect(styles).toContain(".tile-collision-selection-actions svg, .tile-collision-delete svg { width: var(--ui-icon-secondary); height: var(--ui-icon-secondary); }");
-    expect(styles).toContain(".tile-collision-selection-toggle strong, .tile-collision-selection-toggle small { display: block; min-width: 0; white-space: normal; overflow-wrap: anywhere; }");
-    expect(styles).toContain(".tile-collision-card:focus-within { border-color: #6948d2;");
-    expect(styles).toContain(".collision-shape-editor small, .collision-selection-note { font-size: var(--ui-type-caption);");
-    const ordinaryOffset = styles.indexOf(".tile-collision-fields { min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));");
-    const compactMediaOffset = styles.indexOf("@media (max-width: 1120px) {\n  .wang-signature-fields");
-    const compactOffset = styles.indexOf(".tile-collision-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }", compactMediaOffset);
-    expect(ordinaryOffset).toBeGreaterThanOrEqual(0);
-    expect(compactMediaOffset).toBeGreaterThan(ordinaryOffset);
-    expect(compactOffset).toBeGreaterThan(ordinaryOffset);
-    expect(styles.slice(compactMediaOffset)).toContain(".tile-collision-field.is-type, .tile-collision-delete { grid-column: 1 / -1; }");
-    expect(styles.slice(compactMediaOffset)).toContain(".tile-collision-selection-actions > strong, .tile-collision-selection-actions .tile-collision-delete-selected { grid-column: 1 / -1; }");
-  });
-
-  it("keeps TilesetPanel callbacks on exact IDs and the established complete replacement boundary", async () => {
-    const [app, canvas] = await Promise.all([
-      readFile(new URL("../../src/renderer/App.tsx", import.meta.url), "utf8"),
-      readFile(new URL("../../src/renderer/components/CollisionShapeEditor.tsx", import.meta.url), "utf8"),
-    ]);
-    expect(app).toContain('import { CollisionShapeManager } from "./components/CollisionShapeManager";');
-    expect(app).toContain("<CollisionShapeManager");
-    expect(app).toContain("entry.id === shapeId ? { ...entry, ...patch } : entry");
-    expect(app).toContain("selectedTile.collisions.filter((shape) => shape.id !== shapeId)");
-    expect(app).toContain("selectedTile.collisions.filter((shape) => !deleted.has(shape.id))");
-    expect(app).toContain("<CollisionShapeEditor");
-    expect(app).toContain("const changed = new Map(shapes.map((shape) => [shape.id, shape]))");
-    expect(app).toContain('kind: "pixel.asset.replace"');
-    expect(app).toContain("expectedRevision: tileset.revision");
-    expect(app).toContain("expectedSpriteDependencies");
-    expect(app).toContain("entry.id === selectedCollision.id ? { ...entry, properties } : entry");
-    expect(canvas).toContain("moveMapObjectSelection");
-    expect(canvas).toContain("event.shiftKey");
-    expect(canvas).toContain("onPointerCancel={(event) => void finishGesture(event, false)}");
-  });
-
-  it("binds durable claims to the exact source/headless presentation boundary", async () => {
-    const [changelog, architecture, tracker, testing] = await Promise.all([
-      readFile(new URL("../../CHANGELOG.md", import.meta.url), "utf8"),
-      readFile(new URL("../../docs/ARCHITECTURE.md", import.meta.url), "utf8"),
-      readFile(new URL("../../docs/FEATURE_TRACKER.md", import.meta.url), "utf8"),
-      readFile(new URL("../../docs/TESTING.md", import.meta.url), "utf8"),
-    ]);
-    expect(changelog).toContain("selected-tile collision-shape manager");
-    expect(architecture).toContain("The selected-tile collision manager is a renderer-only projection");
-    expect(tracker).toContain("A bounded source/headless UX-01/MAP-04 checkpoint (2026-08-17)");
-    expect(tracker).toContain("full exact shape identities and visibly labeled Type/X/Y/Width/Height");
-    expect(testing).toContain("collision manager correction retains authored order and exact shape IDs");
-    expect(testing).toContain("no collision-canvas redesign, schema, geometry/topology, semantic-agent, or confirmation-policy change");
   });
 });

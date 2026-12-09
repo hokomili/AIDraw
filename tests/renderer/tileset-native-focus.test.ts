@@ -9,7 +9,6 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   useLayoutEffect: (effect: () => void) => { hooks.effects.push(effect); },
 }));
 afterEach(() => { hooks.values = []; hooks.cursor = 0; hooks.effects = []; vi.unstubAllGlobals(); });
-const parentSubject = process.env.AIDRAW_TILESET_NATIVE_FOCUS_SUBJECT === 'parent';
 const kinds = ['atlas', 'image-collection'] as const;
 const routes = ['grid to grid', 'grid to grid with surviving memory', 'grid to empty', 'empty to grid'] as const;
 const owners = ['background document', 'another control', 'document body'] as const;
@@ -56,7 +55,7 @@ describe('tileset native focus memory ownership', () => {
       const f = fixture(kind, route), before = structuredClone(f.data()), document = structuredClone(f.document);
       if (owner === 'background document') { f.dom.activeElement = f.source; f.dom.hasFocus.mockReturnValue(false); } else f.dom.activeElement = owner === 'another control' ? f.other : f.body;
       const active = f.dom.activeElement; expect(f.focus()).toBeUndefined(); expect(f.dom.activeElement).toBe(active); expect(f.data()).toEqual(before); expect(f.document).toEqual(document);
-      verify(f, parentSubject && owner === 'background document', f.retire()); expect(f.document).toEqual(document);
+      verify(f, false, f.retire()); expect(f.document).toEqual(document);
     });
     it('keeps current foreground ' + kind + ' ' + route + ' focus', () => {
       const f = fixture(kind, route), before = structuredClone(f.data()), document = structuredClone(f.document); f.dom.activeElement = f.source;
