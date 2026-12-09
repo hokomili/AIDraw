@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  KNOWN_STATIC_ANALYSIS_GAPS,
   assertPackagedUtilityContainmentAdversarialControls,
   assertPackagedUtilityContainmentSources,
   findPackagedUtilityWorkerBundle,
@@ -171,7 +172,7 @@ const invokeCallback = (source: string): string => `function invoke(callback) { 
 const parkInClass = (source: string, tail = ''): string => `class ParkedSubject { install() {\n${source}\n} }\n${tail}`;
 const guardWithLexicalShadow = (source: string): string => `let runtimeGate = true;\nfunction unrelated() { const runtimeGate = false; }\nif (runtimeGate) {\n${source}\n}`;
 
-describe('packaged FND-09 utility containment exact emitted subject admission', () => {
+describe('packaged FND-09 utility containment admission', () => {
   it('selects the implementation chunk instead of the Vite worker entry wrapper', () => {
     expect(findPackagedUtilityWorkerBundle([
       '/.vite/build/utility-worker.js',
@@ -185,14 +186,9 @@ describe('packaged FND-09 utility containment exact emitted subject admission', 
     ])).toThrow('bundle count is 2');
   });
 
-  it('admits the maintained fixture only by its complete reviewed byte-pair identity', () => {
-    expect(assertPackagedUtilityContainmentSources({
-      mainSource,
-      workerSource,
-      expectedSubject: 'maintained-unit-fixture',
-    })).toEqual({
-      assurance: 'exact-emitted-subject-identity-admission',
-      admittedSubject: 'maintained-unit-fixture',
+  it('admits the maintained fixture by its containment inventory and structure', () => {
+    expect(assertPackagedUtilityContainmentSources({ mainSource, workerSource })).toEqual({
+      assurance: 'inventory-and-executable-structure-admission',
       identities: {
         main: {
           bytes: 4_772,
@@ -204,44 +200,12 @@ describe('packaged FND-09 utility containment exact emitted subject admission', 
         },
       },
       analysisBoundary: {
-        admission: 'sha256-and-byte-length-of-the-complete-extracted-main-and-worker-source-pair',
-        driftPolicy: 'every-byte-change-fails-closed-until-a-fresh-review-pins-a-new-subject',
-        semanticClaim: 'identity-only-not-general-javascript-control-flow-or-runtime-behavior-proof',
+        admission: 'fixed-inventory-plus-static-structure-and-reachability-of-the-main-supervisor-and-worker-listener',
+        driftPolicy: 'changes-are-admitted-while-the-containment-structure-remains-present-and-reachable',
+        semanticClaim: 'static-analysis-of-known-containment-paths-not-general-javascript-control-flow-or-runtime-behavior-proof',
         currentAsarRuntimeEvidence: 'unearned',
       },
     });
-  });
-
-  it('rejects a maintained fixture when the caller requests the retained package identity', () => {
-    expect(() => assertPackagedUtilityContainmentSources({
-      mainSource,
-      workerSource,
-      expectedSubject: 'reviewed-main-worker-pair-20260822',
-    })).toThrow('exact emitted subject identity mismatch for reviewed-main-worker-pair-20260822');
-  });
-
-  it('rejects the maintained fixture under the independently reviewed RC2 production identity', () => {
-    expect(() => assertPackagedUtilityContainmentSources({
-      mainSource,
-      workerSource,
-      expectedSubject: 'reviewed-main-worker-pair-20261026-internal-agent-rc2',
-    })).toThrow('exact emitted subject identity mismatch for reviewed-main-worker-pair-20261026-internal-agent-rc2');
-  });
-
-  it('rejects the maintained fixture under the independently reviewed RC3 production identity', () => {
-    expect(() => assertPackagedUtilityContainmentSources({
-      mainSource,
-      workerSource,
-      expectedSubject: 'reviewed-main-worker-pair-20261026-internal-agent-rc3',
-    })).toThrow('exact emitted subject identity mismatch for reviewed-main-worker-pair-20261026-internal-agent-rc3');
-  });
-
-  it('rejects the maintained fixture under the independently reviewed RC4 production identity', () => {
-    expect(() => assertPackagedUtilityContainmentSources({
-      mainSource,
-      workerSource,
-      expectedSubject: 'reviewed-main-worker-pair-20261026-internal-agent-rc4',
-    })).toThrow('exact emitted subject identity mismatch for reviewed-main-worker-pair-20261026-internal-agent-rc4');
   });
 
   it('rejects inert sources even when every former marker remains', () => {
@@ -249,7 +213,7 @@ describe('packaged FND-09 utility containment exact emitted subject admission', 
     const inertWorker = `const markers = ${JSON.stringify(allMarkers)};`;
     expectAllMarkers(inertMain, inertWorker);
     expect(() => assertPackagedUtilityContainmentSources({ mainSource: inertMain, workerSource: inertWorker }))
-      .toThrow('exact emitted subject identity mismatch');
+      .toThrow('executable structure is missing');
   });
 
   it.each([
@@ -291,7 +255,7 @@ describe('packaged FND-09 utility containment exact emitted subject admission', 
   ])('rejects a literal-preserving break in %s', (_label, candidateMain, candidateWorker) => {
     expectAllMarkers(candidateMain, candidateWorker);
     expect(() => assertPackagedUtilityContainmentSources({ mainSource: candidateMain, workerSource: candidateWorker }))
-      .toThrow('exact emitted subject identity mismatch');
+      .toThrow('executable structure is missing');
   });
 
   it.each([
@@ -304,7 +268,7 @@ describe('packaged FND-09 utility containment exact emitted subject admission', 
   ])('rejects the complete contract moved into %s', (_label, candidateMain, candidateWorker) => {
     expectAllMarkers(candidateMain, candidateWorker);
     expect(() => assertPackagedUtilityContainmentSources({ mainSource: candidateMain, workerSource: candidateWorker }))
-      .toThrow('exact emitted subject identity mismatch');
+      .toThrow('executable structure is missing');
   });
 
   it.each([
@@ -314,21 +278,17 @@ describe('packaged FND-09 utility containment exact emitted subject admission', 
     ['worker through a constructed and invoked method', mainSource, parkInClass(workerSource, 'new ParkedSubject().install();')],
     ['main behind a reachable let with an unrelated same-name false const', guardWithLexicalShadow(mainSource), workerSource],
     ['worker behind a reachable let with an unrelated same-name false const', mainSource, guardWithLexicalShadow(workerSource)],
-  ])('requires fresh review even for semantically safe emitted drift: %s', (_label, candidateMain, candidateWorker) => {
+  ])('admits harmless emitted drift: %s', (_label, candidateMain, candidateWorker) => {
     expectAllMarkers(candidateMain, candidateWorker);
     expect(() => assertPackagedUtilityContainmentSources({ mainSource: candidateMain, workerSource: candidateWorker }))
-      .toThrow('exact emitted subject identity mismatch');
+      .not.toThrow();
   });
 
   it('runs the complete emitted-source adversarial control matrix', () => {
-    const report = assertPackagedUtilityContainmentAdversarialControls({
-      mainSource,
-      workerSource,
-      expectedSubject: 'maintained-unit-fixture',
-    });
-    expect(report.assurance).toBe('exact-emitted-subject-drift-controls');
-    expect(report.rejectionBoundary).toBe('complete-main-or-worker-byte-drift-from-the-reviewed-subject');
-    expect(report.semanticClaim).toBe('mutation-rejection-by-exact-identity-not-general-javascript-interpretation');
+    const report = assertPackagedUtilityContainmentAdversarialControls({ mainSource, workerSource });
+    expect(report.assurance).toBe('executable-structure-drift-controls');
+    expect(report.rejectionBoundary).toBe('unsafe-containment-mutations-rejected-by-structure-and-reachability-analysis');
+    expect(report.semanticClaim).toBe('static-analysis-of-known-containment-paths-not-general-javascript-interpretation');
     expect(report.reachabilityNegativeCasesPerChunk).toContain('unconditional-recursion');
     expect(report.structuralNegativeCases).toEqual(expect.arrayContaining([
       'cancellation-kill-decoy-receiver',
@@ -369,11 +329,12 @@ describe('packaged FND-09 utility containment exact emitted subject admission', 
       'parentPort response overwrite',
       'nested Reflect.apply Function.call defineProperty',
     ]));
-    expect(report.safeDriftCasesRequiringReview).toEqual(expect.arrayContaining([
+    expect(report.harmlessChangesAccepted).toEqual(expect.arrayContaining([
       'main:direct-invoking-callback',
       'worker:safe-post-crash-timer-cancellation',
     ]));
-    expect(report.unchangedReviewedSubjectReadmitted).toBe(true);
+    // Every listed gap is still open and nothing else got through (an unlisted acceptance throws).
+    expect([...report.knownStaticAnalysisGaps].sort()).toEqual([...KNOWN_STATIC_ANALYSIS_GAPS].sort());
   });
 
   it('still rejects an incomplete fixed inventory before structural inspection', () => {

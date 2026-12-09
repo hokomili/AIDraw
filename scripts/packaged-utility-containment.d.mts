@@ -1,36 +1,39 @@
 export interface PackagedUtilityContainmentSources {
   mainSource: string;
   workerSource: string;
-  expectedSubject?: 'reviewed-main-worker-pair-20261026-internal-agent-rc4' | 'reviewed-main-worker-pair-20261026-internal-agent-rc3' | 'reviewed-main-worker-pair-20261026-internal-agent-rc2' | 'reviewed-main-worker-pair-20260910-rc1-native-open-privacy' | 'reviewed-main-worker-pair-20260910-rc1-svg-direction' | 'reviewed-main-worker-pair-20260910-rc1-checkpoint-pdf' | 'reviewed-main-worker-pair-20260910-rc1-clipboard-text' | 'reviewed-main-worker-pair-20260910-rc1-grouped-frames' | 'reviewed-main-worker-pair-20260910-rc1-native-editing' | 'reviewed-main-worker-pair-20260909-rc1-native-painting' | 'reviewed-main-worker-pair-20260909-rc1-native-corrections' | 'reviewed-main-worker-pair-20260906-rendering-semantic-discovery' | 'reviewed-main-worker-pair-20260903-macos-background-lifecycle' | 'reviewed-main-worker-pair-20260825-published-pixel-tile-contract' | 'reviewed-main-worker-pair-20260825-authoring-contract' | 'reviewed-main-worker-pair-20260822' | 'maintained-unit-fixture';
 }
 
 export interface PackagedUtilityContainmentReport {
-  assurance: 'exact-emitted-subject-identity-admission';
-  admittedSubject: 'reviewed-main-worker-pair-20261026-internal-agent-rc4' | 'reviewed-main-worker-pair-20261026-internal-agent-rc3' | 'reviewed-main-worker-pair-20261026-internal-agent-rc2' | 'reviewed-main-worker-pair-20260910-rc1-native-open-privacy' | 'reviewed-main-worker-pair-20260910-rc1-svg-direction' | 'reviewed-main-worker-pair-20260910-rc1-checkpoint-pdf' | 'reviewed-main-worker-pair-20260910-rc1-clipboard-text' | 'reviewed-main-worker-pair-20260910-rc1-grouped-frames' | 'reviewed-main-worker-pair-20260910-rc1-native-editing' | 'reviewed-main-worker-pair-20260909-rc1-native-painting' | 'reviewed-main-worker-pair-20260909-rc1-native-corrections' | 'reviewed-main-worker-pair-20260906-rendering-semantic-discovery' | 'reviewed-main-worker-pair-20260903-macos-background-lifecycle' | 'reviewed-main-worker-pair-20260825-published-pixel-tile-contract' | 'reviewed-main-worker-pair-20260825-authoring-contract' | 'reviewed-main-worker-pair-20260822' | 'maintained-unit-fixture';
+  assurance: 'inventory-and-executable-structure-admission';
+  /** Recorded for reference only; admission does not depend on exact bytes. */
   identities: {
     main: { bytes: number; sha256: string };
     worker: { bytes: number; sha256: string };
   };
   analysisBoundary: {
-    admission: 'sha256-and-byte-length-of-the-complete-extracted-main-and-worker-source-pair';
-    driftPolicy: 'every-byte-change-fails-closed-until-a-fresh-review-pins-a-new-subject';
-    semanticClaim: 'identity-only-not-general-javascript-control-flow-or-runtime-behavior-proof';
+    admission: 'fixed-inventory-plus-static-structure-and-reachability-of-the-main-supervisor-and-worker-listener';
+    driftPolicy: 'changes-are-admitted-while-the-containment-structure-remains-present-and-reachable';
+    semanticClaim: 'static-analysis-of-known-containment-paths-not-general-javascript-control-flow-or-runtime-behavior-proof';
     currentAsarRuntimeEvidence: 'unearned';
   };
 }
 
 export interface PackagedUtilityContainmentAdversarialReport {
-  assurance: 'exact-emitted-subject-drift-controls';
-  rejectionBoundary: 'complete-main-or-worker-byte-drift-from-the-reviewed-subject';
-  semanticClaim: 'mutation-rejection-by-exact-identity-not-general-javascript-interpretation';
+  assurance: 'executable-structure-drift-controls';
+  rejectionBoundary: 'unsafe-containment-mutations-rejected-by-structure-and-reachability-analysis';
+  semanticClaim: 'static-analysis-of-known-containment-paths-not-general-javascript-interpretation';
   reachabilityNegativeCasesPerChunk: readonly string[];
   reachabilityNegativeMainCases: readonly string[];
   reachabilityNegativeWorkerCases: readonly string[];
   reachabilityChunks: readonly ['main', 'worker'];
   structuralNegativeCases: readonly string[];
-  safeDriftCasesRequiringReview: readonly string[];
-  unchangedReviewedSubjectReadmitted: true;
+  harmlessChangesAccepted: readonly string[];
+  /** Harmful controls the static analysis accepted; always a subset of KNOWN_STATIC_ANALYSIS_GAPS. */
+  knownStaticAnalysisGaps: readonly string[];
 }
+
+/** Harmful edits the static analysis is known not to detect. */
+export const KNOWN_STATIC_ANALYSIS_GAPS: readonly string[];
 
 export function findPackagedUtilityWorkerBundle(archiveFiles: string[]): string;
 

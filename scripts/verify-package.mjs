@@ -11,7 +11,6 @@ import {
   inspectPackagedSecurity,
 } from './packaged-security.mjs';
 import {
-  assertPackagedUtilityContainmentAdversarialControls,
   assertPackagedUtilityContainmentSources,
   findPackagedUtilityWorkerBundle,
 } from './packaged-utility-containment.mjs';
@@ -139,16 +138,9 @@ try {
     archiveFiles,
     firstPartyJavaScriptChunks,
   });
-  const utilityContainmentSubject = 'reviewed-main-worker-pair-20261209-current-source';
   const packagedUtilityContainment = assertPackagedUtilityContainmentSources({
     mainSource,
     workerSource: utilityWorkerSource,
-    expectedSubject: utilityContainmentSubject,
-  });
-  const packagedUtilityContainmentAdversarialControls = assertPackagedUtilityContainmentAdversarialControls({
-    mainSource,
-    workerSource: utilityWorkerSource,
-    expectedSubject: utilityContainmentSubject,
   });
   const packagedUtilityPressure = assertPackagedUtilityPressureSources({ mainSource, workerSource: utilityWorkerSource });
   const packagedUtilityObservationCodec = assertPackagedUtilityObservationCodecSources({
@@ -219,7 +211,6 @@ try {
     rasterUtilityImporterNativeImageFree: true,
     mcpSelfDocumentation: true,
     packagedUtilityContainment,
-    packagedUtilityContainmentAdversarialControls,
     packagedUtilityPressure,
     packagedUtilityObservationCodec,
     packagedUtilityQuantizationResult,

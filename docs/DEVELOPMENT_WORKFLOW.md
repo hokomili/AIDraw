@@ -39,6 +39,7 @@ TMPDIR="<a folder on the same drive, outside the checkout>/" npm run package
 - The runner refuses to replace a build that is running or a folder it doesn't own. It also refuses a slot that holds `out/.aidraw-preserve-package`; removing that marker needs the user's OK. (RC4 held it until 2026-12-09, when the user agreed to replace it.)
 - Quit any copy of the development build before rebuilding. If the user has it open, ask them.
 - The runner keeps small JSON records of earlier builds under `test-results/development-packages/`.
+- After packaging, `scripts/verify-package.mjs` checks the packaged app, including that the image worker's containment code is present and reachable (`scripts/packaged-utility-containment.mjs`). It doesn't pin exact code bytes, so ordinary code changes pass. Its adversarial self-test, including the list of sabotage-style edits it can't see, runs in `tests/main/packaged-utility-containment.test.ts`.
 
 ## Try it in the app
 
