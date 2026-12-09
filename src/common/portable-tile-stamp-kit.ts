@@ -101,6 +101,17 @@ function validateAsset(value: unknown): PixelSprite | PixelTileset {
   return structuredClone(result.data.asset);
 }
 
+// Kit assets are parsed (which fills schema defaults) before planning, while document assets keep the
+// shape they were stored with. Compare both in the same parsed form so an identical dependency is reused
+// instead of duplicated.
+function sameCanonicalAsset(source: PixelSprite | PixelTileset, target: unknown): boolean {
+  try {
+    return jsonEqual(source, validateAsset(target));
+  } catch {
+    return false;
+  }
+}
+
 function sourceIdsForTileset(tileset: PixelTileset): string[] {
   if (tileset.spriteAssetId) return [tileset.spriteAssetId];
   return [...new Set(Object.values(tileset.tiles).map((tile) => tile.imageAssetId).filter((id): id is string => Boolean(id)))];
@@ -474,7 +485,7 @@ export function preparePortableTileStampKitImport(
   let reusedSpriteCount = 0;
   for (const source of sourceSprites) {
     const target = document.pixelAssets[source.id];
-    if (wholePaletteEqual && target?.type === 'sprite' && jsonEqual(source, target)) {
+    if (wholePaletteEqual && target?.type === 'sprite' && sameCanonicalAsset(source, target)) {
       spriteTargetIds.set(source.id, source.id);
       reusedSpriteCount += 1;
       sourcePreviews.push({ sourceAssetId: source.id, sourceAssetName: source.name, targetAssetId: source.id, disposition: 'reused' });
@@ -510,7 +521,7 @@ export function preparePortableTileStampKitImport(
     const sourcesReused = sourceIdsForTileset(source).every((sourceId) => spriteTargetIds.get(sourceId) === sourceId);
     let resolved: PixelTileset;
     let disposition: 'reused' | 'copied';
-    if (map.tilesetIds.includes(source.id) && sourcesReused && target?.type === 'tileset' && jsonEqual(source, target)) {
+    if (map.tilesetIds.includes(source.id) && sourcesReused && target?.type === 'tileset' && sameCanonicalAsset(source, target)) {
       resolved = target;
       disposition = 'reused';
       reusedTilesetCount += 1;
