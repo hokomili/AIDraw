@@ -139,7 +139,7 @@ try {
     archiveFiles,
     firstPartyJavaScriptChunks,
   });
-  const utilityContainmentSubject = 'reviewed-main-worker-pair-20261026-internal-agent-rc4';
+  const utilityContainmentSubject = 'reviewed-main-worker-pair-20261209-current-source';
   const packagedUtilityContainment = assertPackagedUtilityContainmentSources({
     mainSource,
     workerSource: utilityWorkerSource,

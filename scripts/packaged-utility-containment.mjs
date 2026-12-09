@@ -30,6 +30,19 @@ const UNINITIALIZED_VALUE = Object.freeze({ kind: 'uninitialized' });
 // The fixture identity keeps source tests portable and is never selected by
 // scripts/verify-package.mjs.
 const EXACT_EMITTED_SUBJECTS = Object.freeze({
+  // Owner review, 2026-12-09: the worker is byte-identical to rc4. The main bundle differs from rc4 only by
+  // the Wang terrain planner and portable stamp-kit comparison fixes, neither of which touches utility
+  // containment (`git diff cf81e865 98b14153 -- src/main src/common src/preload packages/core/src`).
+  'reviewed-main-worker-pair-20261209-current-source': Object.freeze({
+    main: Object.freeze({
+      bytes: 2_921_017,
+      sha256: '4c47a4ce3248998a93f7ff30fe573c786bd656808f4f97ebc79d2759fd25fbd5',
+    }),
+    worker: Object.freeze({
+      bytes: 257_350,
+      sha256: 'a42dc09456a68866531a33b698fec51bb3d17eeddc545026fe7f11b34fddad38',
+    }),
+  }),
   // Independent complete-pair review: docs/internal-agent-rc/emitted-pair-review-rc4.json.
   'reviewed-main-worker-pair-20261026-internal-agent-rc4': Object.freeze({
     main: Object.freeze({
