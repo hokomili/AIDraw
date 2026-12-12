@@ -502,14 +502,27 @@ test.describe('smoke', () => {
     await water.click();
     await expect(water).toHaveAttribute('aria-pressed', 'true');
     const canvas = page.getByRole('application', { name: /Pixel-art canvas/ });
-    const centerTile = async () => {
+    const activeMap = async () => {
       const doc = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument);
       if (doc?.kind !== 'pixel') throw new Error('Expected the new map document.');
       const map = doc.pixelAssets[doc.activeAssetId];
       if (map.type !== 'tilemap') throw new Error('Starter tiles must preserve the active map.');
-      return readTileAt(map.layers[map.layerIds[0]].chunks ?? {}, Math.floor(map.width / 2), Math.floor(map.height / 2));
+      return map;
     };
-    await canvas.click();
+    // For an even grid the canvas midpoint is a corner shared by four cells.
+    const { width, height } = await activeMap();
+    const x = Math.floor(width / 2), y = Math.floor(height / 2);
+    const centerTile = async () => {
+      const map = await activeMap();
+      return readTileAt(map.layers[map.layerIds[0]].chunks ?? {}, x, y);
+    };
+    const box = await canvas.boundingBox();
+    if (!box) throw new Error('The new map canvas is not on screen.');
+    const scale = Math.max(1, Math.floor(Math.min((box.width - 120) / width, (box.height - 100) / height)));
+    await canvas.click({ position: {
+      x: Math.round((box.width - width * scale) / 2) + (x + 0.5) * scale,
+      y: Math.round((box.height - height * scale) / 2) + (y + 0.5) * scale,
+    } });
     await expect.poll(centerTile).toBe(2);
     await undo(page);
     await expect.poll(centerTile).toBe(0);
