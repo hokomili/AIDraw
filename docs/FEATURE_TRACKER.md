@@ -1,6 +1,6 @@
 # AIDraw capabilities
 
-Use this as a reference when changing a feature. The user's active request sets priorities. The [workflow](DEVELOPMENT_WORKFLOW.md) defines when to stop. The December 9 [design](DESIGN.md) offers ideas for future improvements.
+Start with the version table below. Use the matching [MCP guide](MCP.md) for agent calls and [file format reference](FILE_FORMAT.md) for saved documents. Links into source and development history in the inventory apply to the Git checkout.
 
 ## Development focus
 
@@ -10,7 +10,7 @@ Use this as a reference when changing a feature. The user's active request sets 
 | Automate | Find an action by task, supply the art or change, inspect the result and export it. |
 | Collaborate | Keep human gestures, approval requests, revision conflicts and undo understandable. |
 
-## Current development build
+## AIDraw Studio · 0.1.0-rc.6
 
 | Area | Available now | Scope |
 | --- | --- | --- |
@@ -18,9 +18,9 @@ Use this as a reference when changing a feature. The user's active request sets 
 | Map creation | Use the same editable starter tiles from the editor, `map_create` and `paint_rows`. | The atlas and its map attachment are one undoable transaction. |
 | Agent authoring | [Studio](MCP.md) offers four task tools, compact summaries, image previews and searchable schemas for all public operations. | The stdio bridge defaults to Studio. Original HTTP clients keep their protocol. |
 | Edit feedback | Compare a stroke, skip rendering or continue with the returned target. Look up an interrupted edit by operation ID. | The most recent transaction can supply both images. Live operation receipts expire and do not survive reopening. |
-| Collaboration | Creation preserves the attached editor's active tab. Job summaries read nested Tiled conversion warnings. | File approval, locks and per-actor history still apply. |
+| Collaboration | Creating a document in Studio preserves the attached editor's active tab. Job summaries read nested Tiled conversion warnings. | File approval, locks and per-actor history still apply. |
 
-These changes are in development. Locked game builds are unchanged.
+Earlier builds retain their own controls and agent protocols. Use the documentation beside the app you run.
 
 ## Feature inventory
 

@@ -4,7 +4,9 @@
 
 The desktop app's stdio bridge uses Studio by default. In **Agents → Activity**, select your client and **Show setup** for the per-profile launcher. Connect once and start a task. The agent receives an identity automatically. Use `session_manage` only when you want to name the session or inspect presence and occupancy.
 
-Use a tool name and its arguments directly. These examples create new documents and return an ID, a revision, a summary and a preview when rendering succeeds. An attached artist stays on their current tab.
+Use a tool name and its arguments directly. These examples create new documents and return an ID, a revision, a summary and a preview when rendering succeeds. An attached artist stays on their current tab when Studio creates a document. Opening, importing or explicitly activating a document can switch tabs. With no editor attached, a new document becomes active. Always pass the returned document ID on later calls.
+
+Check `tools/list` when connecting to an unfamiliar build. Studio has 13 tools, including `draw`, `map_create`, `sprite_create` and `paint_rows`. Read the JSON in the first text block and any PNGs in the following image blocks. If the server lists nine tools, follow [the original protocol](#compatibility).
 
 ### Make a two-frame sprite
 
@@ -175,7 +177,7 @@ For explicit QA or automation provisioning, a launcher may additionally use `--w
 
 ## Discovery and cold start
 
-The initialize result carries compact cross-tool instructions, but clients are not required to display them. Correct use therefore remains learnable from the reliable exact ordered nine-tool `tools/list` plus `tools/call` surface: call `aidraw_help` with `topic: "quickstart"`, join or inspect the session, list documents, observe canonical state, and only then apply a revision-aware transaction. `aidraw_help` is progressive (`quickstart`, `documents`, `canvas`, `jobs`, `history`, `files`, `operations`, or `safety`) and returns structured content plus safe examples and the optional guide URI. A direct HTTP client must call `session_manage` with `action: "join"` for each new transport if it wants stable presence and transaction attribution; a descriptive initialize name is not a durable actor identity. The supported product bridge instead remembers only a successful join's exact name/color/document/model/reasoning/task arguments and restores them on its replacement internal transport without external client action.
+For the original nine-tool protocol, call `aidraw_help` with `topic: "quickstart"`, join or inspect the session, list documents, observe canonical state, and only then apply a revision-aware transaction. `aidraw_help` is progressive (`quickstart`, `documents`, `canvas`, `jobs`, `history`, `files`, `operations`, or `safety`) and returns structured content plus safe examples and the optional guide URI. A direct HTTP client must call `session_manage` with `action: "join"` for each new transport if it wants stable presence and transaction attribution; a descriptive initialize name is not a durable actor identity. The supported product bridge instead remembers only a successful join's exact name/color/document/model/reasoning/task arguments and restores them on its replacement internal transport without external client action.
 
 The endpoint uses the installed SDK's stateful legacy initialize/session profile. It retains a requested supported legacy version, including `2025-03-26` and `2025-11-25`; an unsupported or modern-only initialize receives the SDK's legacy fallback `2025-11-25`. AIDraw captures that actual successful initialize response and binds every subsequent HTTP request, lifetime stream and cleanup to the exact negotiated value in `MCP-Protocol-Version`. A missing, invalid or mismatched value is rejected with HTTP 400. Transport session IDs live only for the owning AIDraw process. After HTTP 404 `unknown_session`, discard the stale ID, initialize a fresh transport and join again. This does not advertise the distinct modern `server/discover` profile.
 
@@ -224,6 +226,8 @@ The same launcher may repeat `--trust-folder=<absolute-folder-path>` to grant pr
 Clients that negotiate subscriptions receive resource-updated notifications after revisions change. The `aidraw://documents` catalog also notifies its subscribers when its open-document membership or displayed metadata changes, including rename and close. Each session may retain at most 128 distinct resource subscriptions. Re-subscribing to an existing URI is idempotent and does not consume another slot; `resources/unsubscribe` frees that URI's slot.
 
 ## Tools
+
+This section covers the original nine tools. For the default stdio connection see [Studio quickstart](#studio-quickstart).
 
 `document_manage` native-file open jobs fail when the requested archive cannot be opened; successful opens may retain advisory trace warnings, and activating an already-open valid path succeeds. Failure messages omit the submitted path. The workspace returned by `new` and `activate` uses the authenticated actor and the same owner-only job summaries as `job_manage`; raw file requests, approval details and outputs remain server-internal. Native human workspace snapshots retain the full approval data.
 

@@ -35,7 +35,7 @@ Keep operation ID de-duplication, revisions, locks and per-actor history intact.
 | `src/common/`, `src/types/` | Shared types and helpers |
 | `tests/` | Vitest unit and integration tests; `tests/e2e/` drives a packaged app with Playwright |
 | `scripts/` | Build runner, package verification, QA helpers |
-| `docs/` | Current product and API references. [DESIGN.md](docs/DESIGN.md) and `design/` are optional proposals from December 9. |
+| `docs/` | Current product and API references. The December 9 design proposals in `docs/DESIGN.md` and `docs/design/` are optional local drafts. |
 
 ## Git
 
