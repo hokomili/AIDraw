@@ -297,7 +297,11 @@ async function verifyImportWarnings(artwork: boolean): Promise<void> {
     await writeFile(path, JSON.stringify({ type: 'map', orientation: 'orthogonal', width: 1, height: 1, tilewidth: 1, tileheight: 1,
       tilesets: [tileset], layers: [{ id: 1, type: 'tilelayer', name: 'Ground', width: 1, height: 1, data: [1] }] }), { flag: 'wx' });
     const started = await owner.call('asset_import', { path });
-    expect(started.status).toBe('queued'); expect(typeof started.jobId).toBe('string');
+    // Studio waits for a fast job. Both the initial response and later queries must be owner-scoped.
+    expect(started.status).toBe('completed'); expect(typeof started.jobId).toBe('string');
+    expect(started.warnings).toEqual(artwork ? [WARNING] : []);
+    expect(JSON.stringify(started)).not.toContain(path);
+    expect(started).not.toHaveProperty('result'); expect(started).not.toHaveProperty('reportId');
     const jobId = String(started.jobId);
     const terminal = await owner.call('job_manage', { action: 'wait', jobId, timeoutMs: 5_000 });
     expect(terminal.status).toBe('completed'); expect(terminal.warnings).toEqual(artwork ? [WARNING] : []);

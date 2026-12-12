@@ -46,7 +46,7 @@ describe('workspace layout preference contract', () => {
   });
 
   it('clamps only effective compact presentation while retaining the wider saved preference', () => {
-    expect(MINIMUM_EDITOR_CANVAS_WIDTH).toBe(632);
+    expect(MINIMUM_EDITOR_CANVAS_WIDTH).toBe(610);
     expect(effectiveInspectorWidth(EDITOR_DENSITY.sidebarWidth, EDITOR_CONTENT_VIEWPORT.defaultWidth)).toBe(318);
     expect(effectiveInspectorWidth(EDITOR_DENSITY.sidebarWidth, EDITOR_CONTENT_VIEWPORT.compactBreakpointWidth)).toBe(286);
     expect(effectiveInspectorWidth(EDITOR_DENSITY.sidebarWidth, EDITOR_CONTENT_VIEWPORT.minimumWidth)).toBe(286);

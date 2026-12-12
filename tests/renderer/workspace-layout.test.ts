@@ -32,7 +32,7 @@ describe('customizable inspector workspace and context disclosure', () => {
     expect(markup).toContain('aria-valuenow="286"');
     expect(markup).toContain('aria-valuetext="286 pixels shown; 472 pixels saved"');
     expect(markup).toContain('End uses the current 286 pixel viewport maximum. 472 pixels remain saved until a visible resize is committed.');
-    expect(markup).toContain('286px shown · 472px saved');
+    expect(markup).toContain('286px · saved 472px');
     expect(markup).toContain('aria-label="Reset inspector layout to default"');
     expect(markup).toContain('<span>Reset</span>');
   });

@@ -117,12 +117,17 @@ describe('keyboard shortcut reference', () => {
     const pixel = renderToStaticMarkup(createElement(ToolRail, {
       document: createPixelDocument('sprite', 'Shortcut rail'),
     }));
+    const map = renderToStaticMarkup(createElement(ToolRail, {
+      document: createPixelDocument('tilemap', 'Shortcut map'),
+    }));
     expect((illustration.match(/aria-keyshortcuts=/gu) ?? [])).toHaveLength(19);
-    expect((pixel.match(/aria-keyshortcuts=/gu) ?? [])).toHaveLength(20);
+    expect((pixel.match(/aria-keyshortcuts=/gu) ?? [])).toHaveLength(18);
+    expect((map.match(/aria-keyshortcuts=/gu) ?? [])).toHaveLength(12);
     expect(illustration).toContain('title="Node editor (D)"');
     expect(illustration).toContain('title="Image crop (C)"');
     expect(pixel).toContain('title="Replace color (C)"');
-    expect(pixel).toContain('title="Tile object (Y)"');
+    expect(pixel).not.toContain('title="Tile object (Y)"');
+    expect(map).toContain('title="Tile object (Y)"');
     expect(pixel).toContain('title="Bitmap text (X)"');
   });
 });

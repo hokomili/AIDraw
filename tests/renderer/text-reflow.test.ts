@@ -15,9 +15,9 @@ describe('primary pixel workspace 200%-text contract', () => {
       enlargedRootFontSize: 32,
       scale: 2,
       typeRem: {
-        body: 0.75,
-        label: 0.6875,
-        caption: 0.625,
+        body: 0.8125,
+        label: 0.75,
+        caption: 0.6875,
       },
     });
     expect(editorTypeTiersAtRoot(EDITOR_TEXT_REFLOW.baseRootFontSize)).toEqual({
@@ -26,9 +26,9 @@ describe('primary pixel workspace 200%-text contract', () => {
       caption: EDITOR_DENSITY.captionType,
     });
     expect(editorTypeTiersAtRoot(EDITOR_TEXT_REFLOW.enlargedRootFontSize)).toEqual({
-      body: 24,
-      label: 22,
-      caption: 20,
+      body: 26,
+      label: 24,
+      caption: 22,
     });
     expect(() => editorTypeTiersAtRoot(0)).toThrow(/positive finite/);
     expect(() => editorTypeTiersAtRoot(Number.NaN)).toThrow(/positive finite/);
@@ -70,7 +70,7 @@ describe('primary pixel workspace 200%-text contract', () => {
     const tabContentHeight = 19 + 4 + enlargedCaption * 1.2;
     expect(enlarged.inspectorTabsHeight - 16).toBeGreaterThanOrEqual(tabContentHeight);
     const maximumDurationMetadataWidth = '60000ms'.length * enlargedCaption * 0.75;
-    expect(maximumDurationMetadataWidth).toBe(105);
+    expect(maximumDurationMetadataWidth).toBe(115.5);
     expect(enlarged.timelineFrameMetadataWidth).toBeGreaterThanOrEqual(maximumDurationMetadataWidth);
     expect(enlarged.timelineFrameNumberWidth).toBe(enlarged.timelineFrameUsableWidth);
     expect(editorTextReflowFitAtRoot(24)).toMatchObject({

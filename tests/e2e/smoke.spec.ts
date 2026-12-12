@@ -405,7 +405,7 @@ test.describe('smoke', () => {
     await page.getByRole('tab', { name: 'Layers', exact: true }).click();
     const panelActions = page.locator('.illustration-layer-add-actions');
     const initial = await art.snapshot();
-    for (const label of ['+ Vector layer', '+ Paint layer', '+ Group']) {
+    for (const label of ['Add vector layer', 'Add paint layer', '+ Group']) {
       const count = (await art.snapshot()).layerIds.length;
       await panelActions.getByRole('button', { name: label, exact: true }).click();
       await expect.poll(async () => (await art.snapshot()).layerIds.length).toBe(count + 1);
@@ -415,7 +415,7 @@ test.describe('smoke', () => {
 
     await page.locator('.layer-row').filter({ hasText: 'Paint 1' }).locator('.layer-main').click();
     await page.getByRole('button', { name: 'Rectangle', exact: true }).click();
-    await expect(page.getByText('Drawing needs a visible, unlocked vector layer')).toBeVisible();
+    await expect(page.getByText('Choose or add an unlocked vector layer.')).toBeVisible();
     await drag(page, await art.point(60, 50), await art.point(200, 150));
     await expect(page.getByText('Select a visible, unlocked vector layer in Layers')).toBeVisible();
     expect(shapes(await art.snapshot())).toHaveLength(0);
@@ -478,6 +478,44 @@ test.describe('smoke', () => {
     await page.getByLabel(/^Palette index 2\b/).first().click();
     await page.getByLabel(/^Edit selected palette color for index 2\b/).fill('#2a9d8f');
     await expect.poll(async () => (await activeSprite(page)).document.palette[2]?.color.toLowerCase().slice(0, 7)).toBe('#2a9d8f');
+  });
+
+  test('find a command, create a map, paint a starter tile and undo both edits', async () => {
+    const page = await launch();
+    const command = async (name: string) => {
+      await page.getByRole('button', { name: 'Find a command' }).waitFor();
+      await page.keyboard.press('ControlOrMeta+k');
+      const field = page.getByRole('combobox', { name: 'Search tools and commands' });
+      await field.fill(name);
+      await field.press('Enter');
+      await expect(field).toBeHidden();
+    };
+    await command('Dark theme');
+    await expect.poll(() => page.evaluate(() => document.documentElement.style.colorScheme)).toBe('dark');
+    await command('New Pixel Tilemap');
+    await page.getByRole('button', { name: 'Create Pixel Tilemap' }).click();
+    const add = page.getByRole('button', { name: 'Add starter tiles' });
+    await add.click();
+    const samples = page.getByRole('group', { name: 'Tile samples' });
+    await expect(samples.getByRole('button')).toHaveCount(4);
+    const water = samples.getByRole('button', { name: 'Use tile 1', exact: true });
+    await water.click();
+    await expect(water).toHaveAttribute('aria-pressed', 'true');
+    const canvas = page.getByRole('application', { name: /Pixel-art canvas/ });
+    const centerTile = async () => {
+      const doc = await page.evaluate(async () => (await window.aidraw.bootstrap()).activeDocument);
+      if (doc?.kind !== 'pixel') throw new Error('Expected the new map document.');
+      const map = doc.pixelAssets[doc.activeAssetId];
+      if (map.type !== 'tilemap') throw new Error('Starter tiles must preserve the active map.');
+      return readTileAt(map.layers[map.layerIds[0]].chunks ?? {}, Math.floor(map.width / 2), Math.floor(map.height / 2));
+    };
+    await canvas.click();
+    await expect.poll(centerTile).toBe(2);
+    await undo(page);
+    await expect.poll(centerTile).toBe(0);
+    await undo(page);
+    await expect(add).toBeVisible();
+    await expect(samples).toHaveCount(0);
   });
 
   test('tile map: paint a tile with the pencil and paint Wang terrain', async () => {

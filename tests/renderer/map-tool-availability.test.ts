@@ -26,19 +26,15 @@ describe('tilemap tool availability', () => {
     expect(isMapCanvasTool('unrecognized')).toBe(false);
   });
 
-  it('renders sprite tools disabled on maps with an explanation and no advertised shortcut', () => {
+  it('omits sprite-only tools and their shortcuts from maps', () => {
     const map = createPixelDocument('tilemap', 'Map controls');
     const markup = renderToStaticMarkup(createElement(ToolRail, { document: map }));
     for (const label of spriteLabels) {
-      const control = button(markup, label);
-      expect(control).toContain('disabled=""');
-      expect(control).toContain('sprite only');
-      expect(control).toContain('aria-description="Available when editing a sprite."');
-      expect(control).toContain('tabindex="-1"');
-      expect(control).not.toContain('aria-keyshortcuts');
+      expect(markup).not.toContain(`aria-label="${label}"`);
     }
     for (const label of ['Pixel-perfect pencil', 'Eraser', 'Wang terrain', 'Tile object', 'Select', 'Lasso']) {
       expect(button(markup, label)).not.toContain('disabled');
+      expect(button(markup, label)).toContain('aria-keyshortcuts');
     }
     expect((markup.match(/tabindex="0"/gu) ?? []).length).toBe(1);
   });
