@@ -1,3 +1,7 @@
+import { DrawingColors } from './components/DrawingColors';
+import { CommandMenu, type StudioCommand } from './components/CommandMenu';
+import { OptionsStrip, ToolOptionsProvider, ToolOptionsSlot } from './components/ToolOptions';
+import { Frame, Maximize, PanelRight, Pen, Scan, VectorSquare } from 'lucide-react';
 import { mapObjectSelectionLayer, resolveMapObjectSelection, mapObjectSelectionRemovedByDeletion } from '../common/map-object-selection';
 import { planPaletteCycleEdit, type PaletteCycleEditSource } from "../common/palette-cycle-edit";
 import { createPaletteCycleDraft, reviewPaletteCycleDraft, type PaletteCycleDraft } from "./palette-cycle-draft";
@@ -304,10 +308,10 @@ const TOOL_ICONS: Record<EditorTool, Icon> = {
   lasso: Lasso,
   hand: Hand,
   zoom: ZoomIn,
-  pen: PenTool,
+  pen: Pen,
   pencil: Pencil,
   bezier: PenTool,
-  node: MousePointer2,
+  node: VectorSquare,
   brush: Brush,
   eraser: Eraser,
   line: Minus,
@@ -341,6 +345,12 @@ function toolDefinitions(mode: "illustration" | "pixel"): ToolDefinition[] {
 const COMMON_TOOL_COUNT = 4;
 const illustrationTools = toolDefinitions("illustration");
 const pixelTools = toolDefinitions("pixel");
+const spriteTools = pixelTools.filter(tool => tool.id !== "terrain" && tool.id !== "tile-object");
+const mapTools = pixelTools.filter(tool => isMapCanvasTool(tool.id));
+function toolsFor(document: AIDrawDocument) {
+  if (document.kind === "illustration") return illustrationTools;
+  return document.pixelAssets[document.activeAssetId]?.type === "tilemap" ? mapTools : spriteTools;
+}
 
 function ModalShell({
   title,
@@ -686,7 +696,7 @@ function NewDocumentDialog({
   return (
     <ModalShell
       title="New document"
-      description="Choose a workspace, then configure its canvas before creating it."
+      description="Choose a workspace and canvas size."
       onClose={close}
       className="new-document-dialog"
     >
@@ -727,7 +737,7 @@ function NewDocumentDialog({
           <div className="new-document-configuration">
             <div className="configuration-heading">
               <span>
-                <strong>Configure {definition.label}</strong>
+                <strong>{definition.label}</strong>
                 <small>All dimensions use integer coordinates.</small>
               </span>
               <span className={`configuration-mode ${definition.tone}`}>
@@ -1059,14 +1069,16 @@ function DocumentActivityBadge({ document }: { document: DocumentTab }) {
   );
 }
 
-function DocumentTabs() {
+function DocumentTabs({ creating, setCreating }: {
+  creating?: NewDocumentKind;
+  setCreating: (kind?: NewDocumentKind) => void;
+}) {
   const snapshot = useEditorStore((state) => state.snapshot);
   const activate = useEditorStore((state) => state.activate);
   const notify = useEditorStore((state) => state.notify);
   const fileActionPendingRef = useRef(false);
   const fileActionsMountedRef = useRef(true);
   const [fileActionPending, setFileActionPending] = useState(false);
-  const [creating, setCreating] = useState<NewDocumentKind>();
   const [showAll, setShowAll] = useState(false);
   const [batchExporting, setBatchExporting] = useState(false);
   const [batchReport, setBatchReport] = useState<{ title: string; result: BatchDocumentResult }>();
@@ -1097,7 +1109,7 @@ function DocumentTabs() {
         setShowAll(false);
         setCreating(kind ?? "illustration");
       }),
-    [],
+    [setCreating],
   );
 
   useEffect(() => {
@@ -1113,7 +1125,7 @@ function DocumentTabs() {
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, []);
+  }, [setCreating]);
 
   useEffect(() => {
     const viewport = viewportRef.current;
@@ -1466,6 +1478,7 @@ function DocumentTabs() {
       <div className="new-document-wrap">
         <button
           className="icon-button new-tab"
+          aria-label="New document"
           title="New document"
           onClick={(event) => {
             if (event?.defaultPrevented) return;
@@ -1563,6 +1576,7 @@ function TopBar({
   const notify = useEditorStore((state) => state.notify);
   const shortcutPreferences = useEditorStore((state) => state.shortcutPreferences);
   const inspectorShortcut = shortcutChordForAction(shortcutPreferences, "toggle-inspector");
+  const [creating, setCreating] = useState<NewDocumentKind>();
   const [exportOpening, setExportOpening, exportOpeningRef] = usePointerState<{ documentId: string; revision: number } | undefined>(undefined);
   const exporting = Boolean(exportOpening);
   const [exportPending, setExportPending, exportPendingRef] = usePointerState(false);
@@ -1686,14 +1700,58 @@ function TopBar({
     };
   }, [exportOpening, exportOpeningRef, setExportOpening]);
 
+  const waiting = snapshot?.jobs.filter(job => job.status === "waiting-for-user").length ?? 0;
+  const agents = snapshot?.mcp.sessions.length ?? 0;
+  const agentLabel = waiting ? `Review ${waiting} request${waiting === 1 ? "" : "s"}` : agents ? `${agents} agent${agents === 1 ? "" : "s"}` : "Agents";
+  const commands: StudioCommand[] = [
+    ...newDocumentDefinitions.map(entry => ({ label: "New " + entry.label, group: "File", icon: entry.icon, run: () => setCreating(entry.kind) })),
+    { label: "Open document", group: "File", icon: FolderOpen, run: () => void open() },
+    { label: "Import artwork", group: "File", icon: Upload, run: () => void chooseImport("artwork") },
+    { label: "Slice a sprite sheet", group: "File", icon: Grid3X3, run: () => void chooseImport("sprite-sheet") },
+    { label: "Save", group: "File", icon: Save, run: () => void save() },
+    { label: "Save as…", group: "File", icon: Save, run: () => void save(true) },
+    { label: "Export…", group: "File", icon: Download, keywords: "png svg gif jpg webp jpeg pdf sprite sheet apng tiled psd", run: toggleExport },
+    { label: "Fit canvas", group: "View", icon: Maximize, keywords: "zoom center", run: () => useEditorStore.getState().canvasView?.center(false) },
+    { label: "Actual size", group: "View", icon: Scan, keywords: "zoom 100% 1:1", run: () => useEditorStore.getState().canvasView?.center(true) },
+    { label: "Toggle inspector", group: "View", icon: PanelRight, run: onToggleInspector },
+    { label: "Light theme", group: "Appearance", icon: SunMedium, run: () => { globalThis.document.documentElement.style.colorScheme = "light"; } },
+    { label: "Dark theme", group: "Appearance", icon: Moon, run: () => { globalThis.document.documentElement.style.colorScheme = "dark"; } },
+    { label: "Follow system theme", group: "Appearance", icon: PanelRight, run: () => { globalThis.document.documentElement.style.colorScheme = ""; } },
+    { label: "Keyboard shortcuts", group: "View", icon: Keyboard, keys: "F1", run: onOpenShortcuts },
+    { label: "Agent activity and setup", group: "View", icon: Bot, keywords: "connect mcp approvals history checkpoints", run: onOpenAgentActivity },
+  ];
+  if (canUndo) commands.push({ label: "Undo", group: "Edit", icon: Undo2, run: () => void undo() });
+  if (canRedo) commands.push({ label: "Redo", group: "Edit", icon: Redo2, run: () => void redo() });
+  if (document) {
+    for (const tool of toolsFor(document)) {
+      const chord = shortcutChordForAction(shortcutPreferences, shortcutActionIdForTool(document.kind, tool.id));
+      commands.push({ group: "Tool", label: tool.label, icon: tool.icon, keys: shortcutChordLabel(chord), keywords: tool.id, run: () => {
+        const state = useEditorStore.getState();
+        if (state.snapshot?.activeDocumentId !== document.id) return;
+        state.setTool(tool.id);
+        globalThis.document.getElementById("aidraw-canvas")?.focus();
+      } });
+    }
+    for (const panel of ["layers", "assets", "animation"] as const) {
+      if (panel === "animation" && document.kind !== "illustration") continue;
+      commands.push({ group: "View", label: "Show " + panel, icon: Layers3, run: () => {
+        const state = useEditorStore.getState();
+        state.setWorkspaceLayoutPreferences({ ...state.workspaceLayoutPreferences, inspectorPanel: panel, inspectorCollapsed: false });
+        focusActiveInspectorTab();
+      } });
+    }
+    for (const tab of snapshot?.documents ?? []) {
+      commands.push({ group: "Document", label: tab.name, icon: Frame, run: () => void useEditorStore.getState().activate(tab.id) });
+    }
+  }
+
   return (
     <header className="topbar">
       <div className="brand" aria-label="AIDraw">
-        <span className="brand-mark">
-          <span />
-          <span />
-          <span />
-        </span>
+        <svg className="studio-mark" viewBox="0 0 30 30" fill="none" aria-hidden="true">
+          <path fill="#74d9ff" d="M3 25 13 4h6l-9 21z"/><path fill="#7394ff" d="M16 11 19 4l9 21h-7z"/>
+          <path fill="white" d="m12 21 3-6 3 6z"/>
+        </svg>
         <span className="brand-name">AIDraw</span>
       </div>
       <div className="file-actions">
@@ -1726,6 +1784,64 @@ function TopBar({
         >
           <Save size={17} />
         </button>
+        <span className="toolbar-separator" />
+        <button
+          className="icon-button"
+          disabled={!canUndo}
+          title="Undo my action (Ctrl+Z)"
+          aria-label="Undo my action"
+          aria-keyshortcuts="Control+Z"
+          onClick={() => void undo()}
+        >
+          <Undo2 size={17} />
+        </button>
+        <button
+          className="icon-button"
+          disabled={!canRedo}
+          title="Redo my action (Ctrl+Y)"
+          aria-label="Redo my action"
+          aria-keyshortcuts="Control+Y"
+          onClick={() => void redo()}
+        >
+          <Redo2 size={17} />
+        </button>
+      </div>
+      {spriteSheetSelection && <SpriteSheetImportDialog key={spriteSheetSelection.id} selection={spriteSheetSelection} onClose={() => setSpriteSheetSelection((current) => current === spriteSheetSelection ? undefined : current)} />}
+      <DocumentTabs creating={creating} setCreating={setCreating} />
+      <div className="topbar-right">
+        <CommandMenu key={document?.id} commands={commands} />
+        <button
+          id="inspector-toggle-button"
+          type="button"
+          className="icon-button"
+          title={`${inspectorCollapsed ? "Open" : "Collapse"} inspector (${shortcutChordLabel(inspectorShortcut)})`}
+          aria-label={`${inspectorCollapsed ? "Open" : "Collapse"} inspector sidebar`}
+          aria-keyshortcuts={shortcutAriaKeyShortcuts(inspectorShortcut)}
+          aria-controls="inspector-sidebar"
+          aria-expanded={!inspectorCollapsed}
+          onClick={onToggleInspector}
+        >
+          <PanelRight size={16} />
+        </button>
+        <button
+          type="button"
+          className="icon-button"
+          title="Keyboard shortcuts (F1 or ?)"
+          aria-label="Keyboard shortcuts"
+          aria-keyshortcuts="F1 ?"
+          onClick={onOpenShortcuts}
+        >
+          <Keyboard size={16} />
+        </button>
+        <button
+          className={waiting ? "agent-pill needs-review" : "agent-pill"}
+          aria-label={waiting ? agentLabel : "Open agent activity"}
+          title={waiting ? agentLabel : "Agent activity and setup"}
+          onClick={onOpenAgentActivity}
+        >
+          <Bot size={15} />
+          <span aria-live="polite">{agentLabel}</span>
+        </button>
         <div className="export-menu-wrap" ref={exportWrapRef} onBlur={(event) => {
           if (canEditExport() && !event.currentTarget.contains(event.relatedTarget)) setExportOpening(undefined);
         }}>
@@ -1742,7 +1858,7 @@ function TopBar({
             aria-busy={exportPending}
             onClick={toggleExport}
           >
-            <Download size={16} />
+            <Download size={16} /><span>Export</span>
           </button>
           {exporting && (
             <div
@@ -1796,66 +1912,6 @@ function TopBar({
             </div>
           )}
         </div>
-        <span className="toolbar-separator" />
-        <button
-          className="icon-button"
-          disabled={!canUndo}
-          title="Undo my action (Ctrl+Z)"
-          aria-label="Undo my action"
-          aria-keyshortcuts="Control+Z"
-          onClick={() => void undo()}
-        >
-          <Undo2 size={17} />
-        </button>
-        <button
-          className="icon-button"
-          disabled={!canRedo}
-          title="Redo my action (Ctrl+Y)"
-          aria-label="Redo my action"
-          aria-keyshortcuts="Control+Y"
-          onClick={() => void redo()}
-        >
-          <Redo2 size={17} />
-        </button>
-      </div>
-      {spriteSheetSelection && <SpriteSheetImportDialog key={spriteSheetSelection.id} selection={spriteSheetSelection} onClose={() => setSpriteSheetSelection((current) => current === spriteSheetSelection ? undefined : current)} />}
-      <DocumentTabs />
-      <div className="topbar-right">
-        <button
-          id="inspector-toggle-button"
-          type="button"
-          className="icon-button"
-          title={`${inspectorCollapsed ? "Open" : "Collapse"} inspector (${shortcutChordLabel(inspectorShortcut)})`}
-          aria-label={`${inspectorCollapsed ? "Open" : "Collapse"} inspector sidebar`}
-          aria-keyshortcuts={shortcutAriaKeyShortcuts(inspectorShortcut)}
-          aria-controls="inspector-sidebar"
-          aria-expanded={!inspectorCollapsed}
-          onClick={onToggleInspector}
-        >
-          {inspectorCollapsed ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
-        </button>
-        <button
-          type="button"
-          className="icon-button"
-          title="Keyboard shortcuts (F1 or ?)"
-          aria-label="Keyboard shortcuts"
-          aria-keyshortcuts="F1 ?"
-          onClick={onOpenShortcuts}
-        >
-          <Keyboard size={16} />
-        </button>
-        <button
-          className="agent-pill"
-          aria-label="Open agent activity"
-          title="Open agent activity"
-          onClick={onOpenAgentActivity}
-        >
-          <Bot size={15} />
-          <span>
-            {useEditorStore.getState().snapshot?.mcp.sessions.length ?? 0}{" "}
-            agents
-          </span>
-        </button>
       </div>
     </header>
   );
@@ -1866,9 +1922,7 @@ export function ToolRail({ document }: { document: AIDrawDocument }) {
   const setTool = useEditorStore((state) => state.setTool);
   const shortcutPreferences = useEditorStore((state) => state.shortcutPreferences);
   const mode = document.kind;
-  const tools = document.kind === "pixel" ? pixelTools : illustrationTools;
-  const mapMode = document.kind === "pixel" && document.pixelAssets[document.activeAssetId]?.type === "tilemap";
-  const enabledTools = useMemo(() => tools.filter((tool) => !mapMode || isMapCanvasTool(tool.id)), [mapMode, tools]);
+  const enabledTools = toolsFor(document);
   const [focusedToolId, setFocusedToolId] = useState<EditorTool>(selectedTool);
   const rovingToolId = enabledTools.some((tool) => tool.id === focusedToolId)
     ? focusedToolId
@@ -1919,9 +1973,8 @@ export function ToolRail({ document }: { document: AIDrawDocument }) {
 
   return (
     <aside className="tool-rail" role="toolbar" aria-orientation="vertical" aria-label={`${document.kind} tools`} onKeyDown={handleToolRailKeys}>
-      {tools.map((tool, index) => {
+      {enabledTools.map((tool, index) => {
         const IconComponent = tool.icon;
-        const unavailable = mapMode && !isMapCanvasTool(tool.id);
         const shortcutActionId = shortcutActionIdForTool(mode, tool.id);
         const shortcutChord = shortcutChordForAction(shortcutPreferences, shortcutActionId);
         const divider =
@@ -1932,11 +1985,9 @@ export function ToolRail({ document }: { document: AIDrawDocument }) {
             <button
               className={`tool-button ${selectedTool === tool.id ? "is-active" : ""}`}
               onClick={() => setTool(tool.id)}
-              disabled={unavailable}
-              title={`${tool.label} (${shortcutChordLabel(shortcutChord)})${unavailable ? " — sprite only" : ""}`}
+              title={`${tool.label} (${shortcutChordLabel(shortcutChord)})`}
               aria-label={tool.label}
-              aria-description={unavailable ? "Available when editing a sprite." : undefined}
-              aria-keyshortcuts={unavailable ? undefined : shortcutAriaKeyShortcuts(shortcutChord)}
+              aria-keyshortcuts={shortcutAriaKeyShortcuts(shortcutChord)}
               aria-pressed={selectedTool === tool.id}
               tabIndex={rovingToolId === tool.id ? 0 : -1}
               onFocus={() => setFocusedToolId(tool.id)}
@@ -2041,8 +2092,9 @@ function BrushPresetDialog({
   );
 }
 
-function ContextBar({ document }: { document: AIDrawDocument }) {
+function ContextBar({ document, compact }: { document: AIDrawDocument; compact: boolean }) {
   const tool = useEditorStore((state) => state.selectedTool);
+  const selected = useEditorStore((state) => state.selectedEntityIds.length);
   const size = useEditorStore((state) => state.brushSize);
   const setSize = useEditorStore((state) => state.setBrushSize);
   const brushPreset = useEditorStore((state) => state.brushPreset);
@@ -2086,6 +2138,7 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
     return () => { brushEditorRef.current = undefined; brushLibraryOpenRef.current = undefined; };
   }, [document.id, document.kind, brushEditorRef, setBrushEditor, brushLibraryOpenRef, setBrushLibraryOpen]);
   const [ditherPresetsOpen, setDitherPresetsOpen] = useState(false);
+  const currentAsset = document.kind === "pixel" ? document.pixelAssets[document.activeAssetId] : undefined;
   const isBrush = [
     "pen",
     "pencil",
@@ -2195,8 +2248,9 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
   return (
     <>
     <section className="context-bar" aria-label="Active tool settings">
+      <OptionsStrip label="tool settings">
       <span className="context-tool-name">
-        {(document.kind === "pixel" ? pixelTools : illustrationTools).find(
+        {currentAsset?.type === "tilemap" && tool === "pencil" ? "Tile pencil" : toolsFor(document).find(
           (entry) => entry.id === tool,
         )?.label ?? tool}
       </span>
@@ -2253,7 +2307,7 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
               <output>{Math.round(opacity * 100)}%</output>
             </label>
           )}
-          <div className="color-pair" title="Foreground and background colors">
+          {currentAsset?.type !== "tilemap" && <div className="color-pair" title="Foreground and background colors">
             <ForegroundColorInput document={document} primaryColor={primary} pixelIndex={currentPixelIndex} animation={canvasAnimation} inputRef={foregroundInputRef} focusHandlers={foregroundFocusHandlers} setColor={setColor} apply={apply} />
             <input
               aria-label="Background color"
@@ -2261,7 +2315,7 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
               value={secondary.slice(0, 7)}
               onChange={(event) => setSecondary(event.target.value)}
             />
-          </div>
+          </div>}
           {document.kind === "pixel" && tool === "dither" && <>
             <label className="compact-field"><span>Matrix</span><select aria-label="Ordered dither matrix" value={ditherMatrixSize} onChange={(event) => updateDitherConfiguration({ matrixSize: Number(event.target.value) as 2 | 4 | 8 })}><option value={2}>2×2</option><option value={4}>4×4</option><option value={8}>8×8</option></select></label>
             <label className="range-field"><span>Mix</span><input aria-label="Ordered dither coverage" type="range" min="0" max="100" value={Math.round(ditherCoverage * 100)} onChange={(event) => updateDitherConfiguration({ coverage: Number(event.target.value) / 100 })} /><output>{Math.round(ditherCoverage * 100)}%</output></label>
@@ -2273,11 +2327,13 @@ function ContextBar({ document }: { document: AIDrawDocument }) {
           </>}
         </>
       )}
-      {document.kind === "pixel" && (
-        <span className="mode-chip">
-          <Grid3X3 size={13} /> Pixel rules on
-        </span>
-      )}
+      {!compact && currentAsset?.type === "tilemap" && tool === "pencil" && <span className="selection-hint">
+        {currentAsset.tilesetIds.length ? "Choose a tile below and drag to paint" : "Add tiles below to start painting"}
+      </span>}
+      {document.kind === "illustration" && tool === "select" && !selected &&
+        <span className="selection-hint">Click to select · Shift-click to add to your selection</span>}
+      {(document.kind === "illustration" || compact) && <ToolOptionsSlot />}
+      </OptionsStrip>
     </section>
     {ditherPresetsOpen && document.kind === "pixel" && <DitherPresetDialog
       preferences={orderedDitherPreferences}
@@ -2990,9 +3046,9 @@ function IllustrationLayers({ document }: { document: IllustrationDocument }) {
                     <small>
                       {layer.type}
                       {layer.type === "vector"
-                        ? ` · ${layer.objectIds.length} objects`
+                        ? ` · ${layer.objectIds.length} ${layer.objectIds.length === 1 ? "object" : "objects"}`
                         : layer.type === "paint"
-                          ? ` · ${layer.strokes.length} strokes`
+                          ? ` · ${layer.strokes.length} ${layer.strokes.length === 1 ? "stroke" : "strokes"}`
                           : ""}
                     </small>
                   </span>
@@ -4818,6 +4874,8 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
         </span>
       </div>
       {asset.type === "sprite" && (
+        <details className="studio-section" key={asset.id}>
+          <summary>Resize canvas <small>{asset.width} × {asset.height} px</small></summary>
         <PixelCanvasSizeEditor
           key={JSON.stringify([document.id, pixelCanvasSizeEditorKey(asset)])}
           sprite={asset}
@@ -4832,6 +4890,7 @@ export function PixelLayers({ document, layerButtonRefs }: { document: PixelDocu
             } finally { focus?.dispose(); }
           }}
         />
+        </details>
       )}
       {asset.type === "tilemap" && <MapSetupDisclosure
         expanded={mapSetupExpanded}
@@ -6851,24 +6910,25 @@ function ActivityPanel() {
   if (!document) return null;
   return (
     <div className="activity-panel">
+      {(snapshot?.jobs ?? []).filter((job) => job.status === "waiting-for-user").map((job) => <JobApprovalCard key={job.id} job={job} />)}
       <div className="agent-status-card">
         <div className="agent-status-icon">
           <Bot size={19} />
         </div>
         <div>
-          <strong>Headless agent engine</strong>
+          <strong>Agent connection</strong>
           <small>
             {snapshot?.mcp.running
-              ? `Listening at ${snapshot.mcp.url}`
-              : "Starting local MCP…"}
+              ? `Ready for local clients`
+              : "Starting the local engine…"}
           </small>
         </div>
       </div>
       <div className="engine-policy" aria-busy={Boolean(controls.enginePending)}>
         <span>
-          <strong>Editor-independent</strong>
+          <strong>Background editing</strong>
           <small>
-            Closing this window keeps documents, MCP, and traces running.
+            Agents can keep working when you close this window.
           </small>
         </span>
         <button
@@ -6889,7 +6949,6 @@ function ActivityPanel() {
         </button>
       </div>
       {controls.setupError && <p className="checkpoint-action-error" role="alert">{controls.setupError}</p>}
-      {(snapshot?.jobs ?? []).filter((job) => job.status === "waiting-for-user").map((job) => <JobApprovalCard key={job.id} job={job} />)}
       {sessions.map((session) => (
         <div className="presence-row" key={session.actor.id}>
           <span
@@ -7286,21 +7345,21 @@ function RightSidebar({
           <>
             <div className="panel-title">
               <span>
-                {document.kind === "pixel" ? "Layers & cels" : "Layers"}
+                {document.kind === "pixel" && document.pixelAssets[document.activeAssetId]?.type === "sprite" ? "Layers & cels" : "Layers"}
               </span>
               {document.kind === "illustration" ? (
                 <span className="layer-add-actions illustration-layer-add-actions">
                   <button
-                    title="Add vector layer"
+                    title="Add vector layer" aria-label="Add vector layer"
                     onClick={(event) => { if (event?.defaultPrevented) return; return addIllustrationLayer("vector"); }}
                   >
-                    + Vector layer
+                    + Vector
                   </button>
                   <button
-                    title="Add paint layer"
+                    title="Add paint layer" aria-label="Add paint layer"
                     onClick={(event) => { if (event?.defaultPrevented) return; return addIllustrationLayer("paint"); }}
                   >
-                    + Paint layer
+                    + Paint
                   </button>
                   <button
                     title="Add group layer"
@@ -7318,7 +7377,7 @@ function RightSidebar({
                       aria-disabled={pixelLayerCreationPending}
                       onClick={(event) => { if (event?.defaultPrevented) return; void addPixelLayer("pixel", event.currentTarget); }}
                     >
-                      +P
+                      + Pixels
                     </button>
                   )}
                   {document.pixelAssets[document.activeAssetId]?.type ===
@@ -7329,14 +7388,14 @@ function RightSidebar({
                         aria-disabled={pixelLayerCreationPending}
                         onClick={(event) => { if (event?.defaultPrevented) return; void addPixelLayer("tile", event.currentTarget); }}
                       >
-                        +T
+                        + Tile
                       </button>
                       <button
                         title="Add object layer"
                         aria-disabled={pixelLayerCreationPending}
                         onClick={(event) => { if (event?.defaultPrevented) return; void addPixelLayer("object", event.currentTarget); }}
                       >
-                        +O
+                        + Object
                       </button>
                     </>
                   )}
@@ -7349,21 +7408,30 @@ function RightSidebar({
                     aria-disabled={pixelLayerCreationPending}
                     onClick={(event) => { if (event?.defaultPrevented) return; void addPixelLayer("group", event.currentTarget); }}
                   >
-                    +G
+                    + Group
                   </button>
                 </span>
               )}
             </div>
             {document.kind === "illustration" ? (
               <>
-                <ArtboardInspector key={`${document.id}:artboard`} document={document} />
                 <IllustrationLayers document={document} />
                 <ObjectInspector document={document} />
+                <DrawingColors />
+                <details className="studio-section" key={document.id}>
+                  <summary>Artboard &amp; guides <small>{document.artboard.width} × {document.artboard.height} px</small></summary>
+                  <ArtboardInspector document={document} />
+                </details>
               </>
             ) : (
               <PixelLayers document={document} layerButtonRefs={pixelLayerButtons} />
             )}
-            {document.kind === "pixel" && <PalettePanel key={document.id} document={document} />}
+            {document.kind === "pixel" && (document.pixelAssets[document.activeAssetId]?.type === "tilemap"
+              ? <details className="studio-section" key={document.id}>
+                  <summary>Tile artwork colors <small>{document.palette.length} colors</small></summary>
+                  <PalettePanel document={document} />
+                </details>
+              : <PalettePanel key={document.id} document={document} />)}
           </>
         )}
         {visiblePanel === "assets" && <AssetsPanel key={document.id} document={document} />}
@@ -7376,6 +7444,11 @@ function RightSidebar({
 
 function StatusBar({ document }: { document: AIDrawDocument }) {
   const zoom = useEditorStore((state) => state.zoom);
+  const canvasView = useEditorStore(state => state.canvasView);
+  const minZoom = Math.log2(canvasView?.minZoom ?? 0.05);
+  const maxZoom = Math.log2(canvasView?.maxZoom ?? 64);
+  const actualPercent = (canvasView?.scale ?? zoom) * 100;
+  const zoomLabel = (actualPercent < 1 ? actualPercent.toFixed(2) : Math.round(actualPercent)) + "%";
   const setZoom = useEditorStore((state) => state.setZoom);
   const agents = useEditorStore((state) => state.snapshot?.mcp.sessions ?? []);
   const zoomSources = useRef<Partial<Record<'out' | 'in' | 'range', { source: HTMLElement; lease: object }>>>({});
@@ -7414,9 +7487,11 @@ function StatusBar({ document }: { document: AIDrawDocument }) {
       {document.kind === "pixel" && (
         <>
           <span className="status-divider" />
-          <span>Nearest · Integer coordinates</span>
+          <span>Indexed color</span>
         </>
       )}
+      <span className="status-divider" />
+      <span className="save-state">{document.dirty ? "Unsaved changes" : document.filePath ? "Saved" : "New document"}</span>
       <div className="status-spacer" />
       {agents.length > 0 && (
         <div className="status-agents">
@@ -7443,6 +7518,8 @@ function StatusBar({ document }: { document: AIDrawDocument }) {
         <OctagonX size={14} /> Stop All Agents
       </button>
       <div className="zoom-control">
+        <button type="button" className="view-size" title="Fit and center the canvas" onClick={() => canvasView?.center(false)}><Maximize size={13}/> Fit</button>
+        <button type="button" className="view-size" title="Actual size" onClick={() => canvasView?.center(true)}>1:1</button>
         <button
           aria-label="Zoom out"
           ref={bindZoomSource('out')}
@@ -7452,16 +7529,17 @@ function StatusBar({ document }: { document: AIDrawDocument }) {
         </button>
         <input
           aria-label="Canvas zoom"
+          aria-valuetext={zoomLabel}
           ref={bindZoomSource('range')}
           type="range"
-          min={5}
-          max={6400}
-          value={Math.round(zoom * 100)}
+          min={0}
+          max={1000}
+          value={Math.round((Math.log2(zoom) - minZoom) * 1000 / (maxZoom - minZoom))}
           onChange={(event) => {
             if (readZoomSource('range', event.currentTarget, event.defaultPrevented) === undefined || !event.currentTarget.value.trim()) return;
-            const percent = Number(event.currentTarget.value);
-            if (!Number.isFinite(percent) || percent < 5 || percent > 6400) return;
-            setZoom(percent / 100);
+            const position = Number(event.currentTarget.value);
+            if (!Number.isFinite(position) || position < 0 || position > 1000) return;
+            setZoom(2 ** (minZoom + position / 1000 * (maxZoom - minZoom)));
           }}
         />
         <button
@@ -7471,7 +7549,7 @@ function StatusBar({ document }: { document: AIDrawDocument }) {
         >
           +
         </button>
-        <output aria-live="polite">{Math.round(zoom * 100)}%</output>
+        <output aria-live="polite">{zoomLabel}</output>
       </div>
     </footer>
   );
@@ -7528,6 +7606,7 @@ export function App() {
   const setShortcutPreferences = useEditorStore((state) => state.setShortcutPreferences);
   const [shortcutReferenceOpen, setShortcutReferenceOpen] = useState(false);
   const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
+  const [compactControls, setCompactControls] = useState(() => window.innerHeight < 680);
   const [inspectorResizePreview, setInspectorResizePreview] = useState<number>();
   const cancelInspectorResize = useCallback(() => setInspectorResizePreview(undefined), []);
   const document = snapshot?.activeDocument;
@@ -7538,7 +7617,10 @@ export function App() {
   }, [initialize]);
 
   useEffect(() => {
-    const measure = () => setViewportWidth(window.innerWidth);
+    const measure = () => {
+      setViewportWidth(window.innerWidth);
+      setCompactControls(window.innerHeight < 680);
+    };
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
   }, []);
@@ -7711,6 +7793,7 @@ export function App() {
     "--shell-sidebar-effective-width": `${shownInspectorWidth}px`,
   } as CSSProperties;
   return (
+    <ToolOptionsProvider>
     <div className={`app-shell${workspaceLayoutPreferences.inspectorCollapsed ? " is-inspector-collapsed" : ""}`} style={shellStyle}>
       <button type="button" className="skip-to-canvas" onClick={() => globalThis.document.getElementById("aidraw-canvas")?.focus()}>Skip to canvas</button>
       <span id="aidraw-canvas-keyboard-help" className="visually-hidden">Press F1 for keyboard shortcuts. Use the focus-visible Skip to canvas control to return directly to this drawing surface.{document.kind === "pixel" && " With a pixel or tile selection, arrow keys move its contents one cell; hold Shift for ten cells. Escape cancels a pending move. Moves beyond finite canvas edges are clipped and can be undone."}{document.kind === "illustration" && " With Select active, arrow keys move selected objects one artboard unit; hold Shift for ten. Pause animation first; at a paused timeline time, a move creates or updates keyframes."}</span>
@@ -7731,9 +7814,10 @@ export function App() {
           }
         }}
       />
-      <ContextBar document={document} />
+      <ContextBar document={document} compact={compactControls} />
       <ToolRail document={document} />
       <main className="canvas-workspace">
+        {document.kind === "pixel" && !compactControls && <OptionsStrip label="pixel commands"><ToolOptionsSlot /></OptionsStrip>}
         {canvasDocument?.kind === "illustration" ? (
           <IllustrationCanvas key={canvasDocument.id} document={canvasDocument} />
         ) : (
@@ -7774,5 +7858,6 @@ export function App() {
         </div>
       )}
     </div>
+    </ToolOptionsProvider>
   );
 }

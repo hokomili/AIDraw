@@ -93,6 +93,7 @@ import { captureObservation, MAX_OBSERVATION_PIXELS, type CaptureObservation } f
 import { projectLinkFileExtension, verifiedPixelLinkCache } from './pixel-link-files';
 import { AIDRAW_GUIDE_URI, AIDRAW_HELP_TOPICS, AIDRAW_MCP_GUIDE, AIDRAW_SERVER_INSTRUCTIONS, aidrawHelp } from './mcp-guide';
 import { MCP_BRIDGE_PROVISIONAL_HEADER, MCP_BRIDGE_PROVISIONAL_ID_PATTERN } from './mcp-authority';
+import { studioRegistry, STUDIO_INSTRUCTIONS } from './studio-tools';
 import { TILED_PALETTE_CONVERSION_WARNING } from '../common/import-warnings';
 
 const PORT_START = 48200;
@@ -831,8 +832,9 @@ function canvasRetryNextStep(status: string, documentId: string, conflict?: { re
 
 function agentJobSummary(job: AsyncJob): Record<string, unknown> {
   // Forward only the fixed path-free disclosure, never arbitrary report strings.
-  const rawWarnings = job.result && typeof job.result === 'object' && 'warnings' in job.result
-    ? job.result.warnings : undefined;
+  const result = job.result;
+  const output = result && typeof result === 'object' && 'output' in result ? result.output : result;
+  const rawWarnings = output && typeof output === 'object' && 'warnings' in output ? output.warnings : undefined;
   const warnings = job.kind === 'import' && job.status === 'completed'
     ? Array.isArray(rawWarnings) && rawWarnings.includes(TILED_PALETTE_CONVERSION_WARNING)
       ? [TILED_PALETTE_CONVERSION_WARNING] : []
@@ -1386,7 +1388,7 @@ async function expandAgentCanvasOperation(
   return [CanvasOperationSchema.parse(value)];
 }
 
-function jsonText(value: unknown) {
+function legacyJsonText(value: unknown) {
   return { content: [{ type: 'text' as const, text: JSON.stringify(value, null, 2) }], structuredContent: value as Record<string, unknown> };
 }
 
@@ -1640,7 +1642,7 @@ export class McpHost {
 
   private async handleRequest(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const url = new URL(request.url ?? '/', `http://127.0.0.1:${this.port ?? PORT_START}`);
-    if (url.pathname !== '/mcp' && url.pathname !== '/mcp/identity' && url.pathname !== '/health') {
+    if (url.pathname !== '/mcp' && url.pathname !== '/mcp/v2' && url.pathname !== '/mcp/identity' && url.pathname !== '/health') {
       response.writeHead(404, { 'content-type': 'application/json' }); response.end('{"error":"not_found"}'); return;
     }
     const authorization = request.headers.authorization ?? '';
@@ -1731,7 +1733,8 @@ export class McpHost {
       this.initializingSessions += 1;
       let retained = false;
       try {
-        session = await this.createSession(body && typeof body === 'object' && 'id' in body ? body.id : undefined);
+        session = await this.createSession(body && typeof body === 'object' && 'id' in body ? body.id : undefined,
+          url.pathname === '/mcp/v2' || request.headers['x-aidraw-surface'] === 'studio');
         await session.transport.handleRequest(request, response, body);
         const assignedId = session.transport.sessionId;
         const cancelled = provisionalId ? this.consumeProvisionalCancellation(provisionalId) : false;
@@ -1859,7 +1862,7 @@ export class McpHost {
     this.cancelledProvisionalSessions.clear();
   }
 
-  private async createSession(initializationRequestId: unknown): Promise<McpSession> {
+  private async createSession(initializationRequestId: unknown, studio: boolean): Promise<McpSession> {
     const sessionNumber = ++this.sessionSequence;
     const actorIndex = (sessionNumber - 1) % AGENT_COLORS.length;
     const state: McpSession = {
@@ -1880,7 +1883,7 @@ export class McpHost {
       }
       return send(message, options);
     };
-    state.mcp = this.buildServer(state);
+    state.mcp = this.buildServer(state, studio);
     await state.mcp.connect(state.transport);
     const protocolClose = state.transport.onclose;
     state.transport.onclose = () => { protocolClose?.(); this.retireSession(state); };
@@ -1913,10 +1916,14 @@ export class McpHost {
     return false;
   }
 
-  private buildServer(session: McpSession): McpServer {
+  private buildServer(session: McpSession, studio: boolean): McpServer {
+    // Studio formats the final projection once, after extracting PNGs and paging records.
+    const jsonText = studio
+      ? (value: unknown) => ({ content: [], structuredContent: value as Record<string, unknown> })
+      : legacyJsonText;
     const server = new McpServer({ name: 'aidraw', version: this.appVersion }, {
       capabilities: { resources: { subscribe: true, listChanged: true }, tools: { listChanged: true } },
-      instructions: AIDRAW_SERVER_INSTRUCTIONS,
+      instructions: studio ? STUDIO_INSTRUCTIONS : AIDRAW_SERVER_INSTRUCTIONS,
     });
     const agentWorkspace = (snapshot: ReturnType<DocumentService['snapshot']>) => ({
       ...snapshot, jobs: snapshot.jobs.filter((job) => job.actor.id === session.actor.id).map(agentJobSummary),
@@ -1954,7 +1961,7 @@ export class McpHost {
 
     server.registerResource('AIDraw agent protocol guide', AIDRAW_GUIDE_URI, {
       title: 'AIDraw agent protocol guide', mimeType: 'text/markdown', description: 'Complete optional MCP workflow and safety reference for clients that support resources.',
-    }, async (uri) => ({ contents: [{ uri: uri.href, mimeType: 'text/markdown', text: AIDRAW_MCP_GUIDE }] }));
+    }, async (uri) => ({ contents: [{ uri: uri.href, mimeType: 'text/markdown', text: studio ? STUDIO_INSTRUCTIONS + '\n\nUse aidraw_help with topic documents, canvas, jobs, history, files, operations or safety for details.' : AIDRAW_MCP_GUIDE }] }));
 
     server.registerResource('Open AIDraw documents', 'aidraw://documents', {
       title: 'Open AIDraw documents', mimeType: 'application/json', description: 'Open documents and current revisions.',
@@ -1984,7 +1991,9 @@ export class McpHost {
       return { contents: [{ uri: uri.href, mimeType: 'application/x-ndjson', text: entries.map((entry) => JSON.stringify(entry)).join('\n') }] };
     });
 
-    server.registerTool('aidraw_help', {
+    const { register, finish } = studioRegistry(server, studio, this.documents, session.actor,
+      this.captureCanvasObservation, PublicOperationKinds, operationInputJsonSchema);
+    register('aidraw_help', {
       title: 'Learn the AIDraw MCP workflow',
       description: 'Return concise model-callable guidance for one workflow topic. Start with quickstart; use the optional aidraw://guide resource for the complete reference.',
       inputSchema: HelpInputSchema,
@@ -2004,7 +2013,7 @@ export class McpHost {
       ...(topic === 'operations' ? { operationKinds: PublicOperationKinds } : {}),
     }));
 
-    server.registerTool('session_manage', {
+    register('session_manage', {
       title: 'Manage AIDraw agent session',
       description: 'Join, identify, inspect, or leave the live AIDraw workspace. Discovery uses one flat action-enum object for client compatibility; the server strictly validates action-specific fields. See aidraw_help topic=quickstart.',
       inputSchema: SessionManageInputSchema,
@@ -2038,7 +2047,7 @@ export class McpHost {
       });
     });
 
-    server.registerTool('canvas_observe', {
+    register('canvas_observe', {
       title: 'Observe AIDraw canvas',
       description: 'Read canonical state before mutation: a full snapshot or sinceRevision diff, with optional bounded visual/fragment/path evidence. Explicit documentId is safest for multi-document work; see aidraw_help topic=canvas.',
       inputSchema: z.object({
@@ -2114,7 +2123,7 @@ export class McpHost {
       });
     });
 
-    server.registerTool('canvas_apply', {
+    register('canvas_apply', {
       title: 'Apply visible AIDraw transaction',
       description: 'Submit up to 256 idempotent canvas operations. Observe first, carry expected revisions inside operations, respect human locks, and use a stable clientOperationId only to retry the same logical transaction. See aidraw_help topic=operations.',
       inputSchema: z.object({
@@ -2127,7 +2136,7 @@ export class McpHost {
       }).strict(),
       outputSchema: CanvasApplyOutputSchema,
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
-    }, async ({ documentId, clientOperationId, label, operations, playback, batch }) => {
+    }, async ({ documentId, clientOperationId, label, operations, playback, batch }, revision) => {
       const admission = this.scheduler.reservePublicMutation(session.actor.id, documentId, operations);
       if (!admission.accepted) return jsonText({ ...admission.response, next: canvasRetryNextStep(admission.response.status, documentId) });
       const { reservation } = admission;
@@ -2149,7 +2158,11 @@ export class McpHost {
       }
       // Exact-intent validation may walk bounded reference input, so it runs
       // only after the public aggregate lease and full semantic reservation.
-      const expectedDocumentRevision = exactIntentDocumentRevision(operations);
+      const exactRevision = exactIntentDocumentRevision(operations);
+      if (revision !== undefined && exactRevision !== undefined && revision !== exactRevision) {
+        return jsonText({ status: 'conflict', message: 'Operation and document revisions disagree.' });
+      }
+      const expectedDocumentRevision = revision ?? exactRevision;
       if (!batch) {
         const duplicate = this.documents.getCommittedOperationResult(documentId, clientOperationId);
         if (duplicate) {
@@ -2257,7 +2270,7 @@ export class McpHost {
       }
     });
 
-    server.registerTool('history_manage', {
+    register('history_manage', {
       title: 'Manage this agent’s AIDraw history',
       description: 'Undo or redo only this actor’s transactions, replay a durable trace, or manage named checkpoints. Discovery is flat; the server strictly validates the selected action’s required and forbidden fields. See aidraw_help topic=history.',
       inputSchema: HistoryManageInputSchema,
@@ -2287,7 +2300,7 @@ export class McpHost {
       return jsonText({ ...this.scheduler.replay(trace.transaction), documentId: id, transactionId: request.transactionId });
     });
 
-    server.registerTool('document_manage', {
+    register('document_manage', {
       title: 'Manage AIDraw documents',
       description: 'List, create, activate, open, save, save-as, or close documents. Discovery is flat; the server strictly validates the selected action’s required and forbidden fields. File reads, new paths, and overwrites become human-visible approval jobs. See aidraw_help topic=documents or files.',
       inputSchema: DocumentManageInputSchema,
@@ -2300,6 +2313,7 @@ export class McpHost {
       }
       if (request.action === 'new') {
         const options = NewDocumentOptionsSchema.parse({ kind: request.kind, name: request.name, width: request.width, height: request.height, background: request.background, orientation: request.orientation, infinite: request.infinite, tileWidth: request.tileWidth, tileHeight: request.tileHeight });
+        if (studio) return jsonText({ activeDocument: this.documents.createAgentDocument(options) });
         return jsonText(agentWorkspace(this.documents.create(options, session.actor.id)));
       }
       if (request.action === 'activate') {
@@ -2315,7 +2329,7 @@ export class McpHost {
       return jsonText(await this.documents.close(request.documentId, false));
     });
 
-    server.registerTool('asset_import', {
+    register('asset_import', {
       title: 'Import asset', description: 'Request a read of one exact path after human review. Optional sprite-sheet, indexed-palette, and project-relink modes are mutually exclusive and retain the same file authority; see aidraw_help topic=files. This tool never enumerates or deletes files.',
       inputSchema: z.object({
         documentId: DocumentIdInputSchema.optional().describe('Target document; required for palette import and project relink, optional for ordinary raster/native import.'),
@@ -2344,7 +2358,7 @@ export class McpHost {
       return approvalJob('import', spriteSheet ? 'Slice sprite sheet' : paletteMode ? 'Import indexed palette' : 'Import asset', 'Review the requested path, target document, and import settings before AIDraw reads it.', documentId, { action: 'import', path, pixelMode: spriteSheet ? true : pixelMode, spriteSheet, paletteMode });
     });
 
-    server.registerTool('document_export', {
+    register('document_export', {
       title: 'Export document', description: 'Request one exact no-overwrite export target after human review, including companion paths and an optional exact tag or palette-cycle schedule. Supply format for document export, or projectLinkId alone for cached-link extraction; see aidraw_help topic=files.',
       inputSchema: z.object({
         documentId: DocumentIdInputSchema,
@@ -2405,7 +2419,7 @@ export class McpHost {
       return approvalJob('export', 'Export document', 'Review format, scale, derived animation schedule, destination, and overwrite impact before AIDraw writes it.', documentId, { action: 'export', path, format, scale, animationTagId, paletteCycleId, paletteCycleFrameId });
     });
 
-    server.registerTool('job_manage', {
+    register('job_manage', {
       title: 'Inspect or cancel AIDraw jobs',
       description: 'List owner-private redacted jobs, inspect/wait/cancel one, report a human approval dependency, or start/resume a durable transaction batch. Discovery is flat; the server strictly validates the selected action’s required and forbidden fields. See aidraw_help topic=jobs.',
       inputSchema: JobManageInputSchema,
@@ -2454,6 +2468,7 @@ export class McpHost {
       }
       return jsonText(agentJobSummary(job));
     });
+    finish();
     const subscribable = (uri: string) => uri === 'aidraw://documents' || /^aidraw:\/\/documents\/[^/]+\/(?:manifest|snapshot|trace|changes\/\d+)$/.test(uri);
     server.server.setRequestHandler('resources/subscribe', async (request) => {
       const uri = request.params.uri; if (!subscribable(uri)) throw new Error('Only AIDraw document resources can be subscribed.');

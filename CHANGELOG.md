@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0-rc.6 · 2026-12-12
+
+- Use the editor's starter tiles from MCP and continue from the returned layer, frame and revision. Choose before/after images, one preview or no rendering. Interrupted strokes report what actually committed. Agents can check a missing response by operation ID.
+- Find tools and documents with ⌘K or Ctrl+K. Adjust colors and layers alongside the canvas, switch appearance, and use Fit or 1:1.
+- Add editable starter tiles to a new map and paint from visual tile samples.
+- Create sprites, maps and illustrations directly from an agent. Studio returns previews as images and loads detailed operation schemas on demand. Existing direct clients retain their original protocol.
+- Keep the artist on their current tab during agent creation. Show the Tiled palette conversion warning in import job summaries.
+
+## Earlier changes
+
 The Wang terrain brush and agents' terrain strokes now paint with corner and edge terrain sets, as in Tiled. Before, only mixed sets whose tiles filled all eight positions could paint.
 
 Pasting a portable tile-stamp kit into a map that already holds the same tileset and sprite now reuses them instead of adding copies.

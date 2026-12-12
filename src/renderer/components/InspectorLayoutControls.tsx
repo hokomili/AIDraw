@@ -115,7 +115,7 @@ export function InspectorLayoutControls({
   const atDefault = savedWidth === DEFAULT_WORKSPACE_LAYOUT_PREFERENCES.inspectorExpandedWidth;
 
   return (
-    <div className="inspector-layout-controls">
+    <div className="inspector-layout-controls" data-default={atDefault}>
       <div
         className="inspector-resize-handle"
         role="separator"
@@ -157,8 +157,8 @@ export function InspectorLayoutControls({
         {clamped ? ` ${savedWidth} pixels remain saved until a visible resize is committed.` : ''}
       </span>
       <span className="inspector-layout-summary">
-        <strong>Inspector</strong>
-        <small>{clamped ? `${effectiveWidth}px shown · ${savedWidth}px saved` : `${effectiveWidth}px wide`}</small>
+        <strong>Width</strong>
+        <small>{clamped ? `${effectiveWidth}px · saved ${savedWidth}px` : `${effectiveWidth}px wide`}</small>
       </span>
       <button
         type="button"

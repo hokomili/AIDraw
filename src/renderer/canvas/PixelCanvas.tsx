@@ -1,3 +1,6 @@
+import { starterLegend, starterTiles } from '../../common/starter-tiles';
+import { ToolOptions } from '../components/ToolOptions';
+import { useCanvasView } from './use-canvas-view';
 import { resolveMapObjectSelection } from '../../common/map-object-selection';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { usePointerState } from './use-pointer-state';
@@ -978,9 +981,9 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
     return { width: 1, height: 1, gridWidth: 1, gridHeight: 1, unitX: 1, unitY: 1 };
   }, [sprite, tilemap]);
 
+  const rawFit = Math.min(Math.max(1, size.width - 120) / logical.width, Math.max(1, size.height - 100) / logical.height);
+  const fit = sprite && rawFit < 1 ? rawFit : Math.max(1, Math.floor(rawFit));
   const view: PixelView = useMemo(() => {
-    const rawFit = Math.min(Math.max(1, size.width - 120) / logical.width, Math.max(1, size.height - 100) / logical.height);
-    const fit = sprite && rawFit < 1 ? rawFit : Math.max(1, Math.floor(rawFit));
     const requested = fit * zoom;
     const scale = sprite && requested < 1 ? requested : Math.max(1, Math.round(requested));
     return {
@@ -990,7 +993,8 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       logicalWidth: logical.width,
       logicalHeight: logical.height,
     };
-  }, [logical, pan, size, sprite, zoom]);
+  }, [fit, logical, pan, size, sprite, zoom]);
+  useCanvasView(view.scale / logical.unitX, fit / logical.unitX, setPan);
 
   const coordinateNavigationPose = useMemo<CanvasCoordinateNavigationPose | undefined>(() => {
     const source = sprite ?? tilemap;
@@ -3714,7 +3718,21 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
       />
       <PlaybackLanes playbacks={playbacks} />
       {tileset && <div className="tileset-canvas-label"><Grid3X3 size={14} /><span><strong>Tileset source</strong><small>{tileset.tileWidth} × {tileset.tileHeight}px cells · metadata in Layers</small></span></div>}
-      <div className="pixel-floating-controls">
+      <ToolOptions><div className="pixel-floating-controls">
+        {tilemap && !tilemap.tilesetIds.length && <button type="button" className="add-starter-tiles"
+          title={tilemap.tileWidth * tilemap.tileHeight > 65536 ? 'Create one editable grass tile' : 'Add editable tiles. ' + starterLegend} onClick={async event => {
+            if (!event.currentTarget.isConnected || event.defaultPrevented) return;
+            try {
+              if (!await apply('Add starter tiles', starterTiles(document, tilemap), document.revision)) return;
+              const state = useEditorStore.getState();
+              const active = state.snapshot?.activeDocument;
+              if (active?.kind !== 'pixel' || active.id !== document.id || active.activeAssetId !== tilemap.id) return;
+              setCurrentMapTileChoice(undefined);
+              setCurrentMapTileDraft(undefined);
+              state.setPixelIndex(1);
+              state.setTool('pencil');
+            } catch (error) { notify(error instanceof Error ? error.message : 'Could not add starter tiles.', 'warning'); }
+          }}>+ Add starter tiles</button>}
         <button className={fontLibraryOpen ? 'is-active' : ''} aria-expanded={Boolean(fontLibraryOpen)} onClick={(event) => { if (event?.defaultPrevented) return; setFontLibraryOpen(createId('font-dialog')); setGlyphMapperOpen(undefined); setGlyphSheetMapperOpen(undefined); setBitmapTextPoint(undefined); }} title="Manage document-owned bitmap fonts and mapped glyphs"><CaseUpper size={EDITOR_DENSITY.secondaryIcon} /> Fonts</button>
         {(sprite || tilemap) && tool === 'hand' && <button ref={bindCanvasCenterSource} type="button" onClick={centerCanvas} title="Return this sprite or map to the centered view without changing zoom">Center canvas</button>}
         {(sprite || tilemap) && tool === 'hand' && <button ref={bindCoordinateNavigationSource} type="button" aria-expanded={Boolean(coordinateNavigationOpen)} aria-disabled={Boolean(coordinateNavigationOpen) || undefined} onClick={openCoordinateNavigation} title="Center this view on typed pixel or global tile coordinates">Go to coordinates</button>}
@@ -3736,7 +3754,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         {sprite && <button className={paletteCycling ? 'is-active' : ''} aria-pressed={paletteCycling} onClick={togglePaletteCycling} title="Palette cycling preview"><Repeat2 size={14} /> Cycle</button>}
         {paletteCycling && document.paletteCycles.length > 0 && <select aria-label="Active palette cycle" value={activePaletteCycle?.id} onChange={(event) => { if (event.defaultPrevented) return; selectPaletteCycle(event.target.value); }} title="Named palette cycle">{document.paletteCycles.map((cycle) => <option key={cycle.id} value={cycle.id}>{cycle.name}</option>)}</select>}
         {tool === 'terrain' && <><select key={JSON.stringify([document.id, tilemap?.id])} aria-label="Wang terrain tileset" value={terrainTileset?.id ?? ''} ref={bindTerrainChoice('tileset')} onChange={(event) => { if (event.defaultPrevented) return; if (!ownsTerrainChoice('tileset', event.currentTarget) || !tilemap) return; setTerrainTilesetChoice({ documentId: document.id, mapId: tilemap.id, tilesetId: event.currentTarget.value }); setTerrainSetId(undefined); setTerrainColorId(undefined); }}><option value="" disabled>Terrain tileset</option>{wangTerrainTilesets.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select>{terrainTileset?.type === 'tileset' && <><select key={JSON.stringify([document.id, tilemap?.id, terrainTileset.id])} aria-label="Active Wang set" value={terrainSet?.id ?? ''} ref={bindTerrainChoice('set')} onChange={(event) => { if (event.defaultPrevented) return; if (ownsTerrainChoice('set', event.currentTarget)) { setTerrainSetId(event.currentTarget.value); setTerrainColorId(undefined); } }}><option value="" disabled>Wang set</option>{terrainTileset.wangSets.map((set) => <option key={set.id} value={set.id}>{set.name}</option>)}</select><select key={JSON.stringify([document.id, tilemap?.id, terrainTileset.id, terrainSet?.id])} aria-label="Active Wang color" value={terrainColor?.id ?? ''} ref={bindTerrainChoice('color')} onChange={(event) => { if (event.defaultPrevented) return; if (ownsTerrainChoice('color', event.currentTarget)) setTerrainColorId(Number(event.currentTarget.value)); }}><option value="" disabled>Terrain color</option>{terrainSet?.colors.map((color) => <option key={color.id} value={color.id}>{color.name}</option>)}</select><button className={terrainErase ? 'is-active' : ''} onClick={(event) => { if (event.defaultPrevented) return; setTerrainErase((value) => !value); }} title="Toggle terrain erase and neighbor repair"><Eraser size={13} /> {terrainErase ? 'Erase' : 'Paint'}</button></>}</>}
-        {tilemap && tool !== 'terrain' && tool !== 'tile-object' && <CurrentMapTileControl
+        {tilemap && tilemap.tilesetIds.length > 0 && tool !== 'terrain' && tool !== 'tile-object' && <CurrentMapTileControl
           document={document}
           map={tilemap}
           tilesets={authorableMapTileTilesets}
@@ -3803,7 +3821,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
         </>}
         {clipboardAvailable && <button onClick={(event) => { if (event?.defaultPrevented) return; void runSelectionCommand(() => pasteLocalSelection()); }} title={tilemap ? 'Paste the project-local tile selection at the cursor (Ctrl+V)' : 'Paste the private indexed selection or standard PNG at the cursor (Ctrl+V)'}><ClipboardPaste size={13} /> Paste</button>}
         <span>{cursor ? `${cursor.x}, ${cursor.y}` : '—, —'}</span>
-      </div>
+      </div></ToolOptions>
       {tileTransformPickerVisible && tilemap && terrainTileset?.type === 'tileset' && validAuthoringTileId !== undefined && <TileTransformPicker
         document={document}
         sprite={terrainSourceSprite}
@@ -3837,7 +3855,7 @@ export function PixelCanvas({ document }: { document: PixelDocument }) {
             <button aria-label="Toggle ping-pong playback" aria-pressed={pingPong} className={pingPong ? 'is-active' : ''} title="Ping-pong playback" onClick={togglePingPongPlayback}><Repeat2 size={14} /></button>
           </div>
           <button ref={frameTimingButtonRef} className="timeline-range-timing" aria-label="Set frame range timing" aria-disabled={frameEditPending || undefined} title="Set a duration for a frame range or the whole animation" onClick={openFrameRangeTiming}>Timing</button>
-          <div className="timeline-label"><strong>Animation</strong><small>{sprite.frameIds.length} frames · {sprite.tags.length} tags</small><button ref={addAnimationTagRef} onClick={(event) => { if (!event.defaultPrevented) openTagDialog(); }}>+ Tag</button></div>
+          <div className="timeline-label"><strong>Animation</strong><small>{sprite.frameIds.length} {sprite.frameIds.length === 1 ? 'frame' : 'frames'} · {sprite.tags.length} tags</small><button ref={addAnimationTagRef} onClick={(event) => { if (!event.defaultPrevented) openTagDialog(); }}>+ Tag</button></div>
           <div className="timeline-frame-actions" aria-busy={frameEditPending || undefined}>
             <button key={JSON.stringify([document.id, sprite.id, 'move-left'])} aria-label="Move active frame left" aria-disabled={frameEditPending || sprite.frameIds.indexOf(activeFrameId ?? '') <= 0} onClick={(event) => { if (!event.defaultPrevented) void moveFrame(-1); }} title="Move active frame left"><ArrowLeft size={12} /></button>
             <button key={JSON.stringify([document.id, sprite.id, 'move-right'])} aria-label="Move active frame right" aria-disabled={frameEditPending || sprite.frameIds.indexOf(activeFrameId ?? '') >= sprite.frameIds.length - 1} onClick={(event) => { if (!event.defaultPrevented) void moveFrame(1); }} title="Move active frame right"><ArrowRight size={12} /></button>

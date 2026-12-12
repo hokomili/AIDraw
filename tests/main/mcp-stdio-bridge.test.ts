@@ -318,10 +318,11 @@ describe('stable MCP stdio bridge lifecycle', { timeout: process.platform === 'w
     const toolNames = 'result' in firstTools && firstTools.result && typeof firstTools.result === 'object' && 'tools' in firstTools.result
       ? (firstTools.result.tools as Array<{ name: string }>).map((tool) => tool.name)
       : [];
-    expect(toolNames).toEqual([
+    expect(toolNames.sort()).toEqual([
       'aidraw_help', 'session_manage', 'canvas_observe', 'canvas_apply', 'history_manage',
       'document_manage', 'asset_import', 'document_export', 'job_manage',
-    ]);
+      'draw', 'sprite_create', 'map_create', 'paint_rows',
+    ].sort());
 
     const firstState = await readCurrentMcpEngineRunState(userDataPath);
     expect(firstState).toBeTruthy();

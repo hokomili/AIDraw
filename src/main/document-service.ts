@@ -118,7 +118,7 @@ const renderNativeDocumentPreviewDirect: NativeDocumentPreviewRenderer = async (
 export class DocumentService extends EventEmitter {
   private readonly documents = new Map<Id, AIDrawDocument>();
   private readonly histories = new Map<Id, Map<Id, HistoryState>>();
-  private readonly operationIds = new Map<Id, Map<string, { revision: number; transactionId: Id }>>();
+  private readonly operationIds = new Map<Id, Map<string, { revision: number; transactionId: Id; partial?: boolean }>>();
   private readonly changes = new Map<Id, Array<{ revision: number; transaction: CanvasTransaction }>>();
   private readonly comparisons = new Map<Id, { transactionId: Id; before: AIDrawDocument; afterRevision: number }>();
   private readonly checkpoints = new Map<Id, Map<Id, DocumentCheckpointRecord>>();
@@ -238,10 +238,20 @@ export class DocumentService extends EventEmitter {
     return document ? structuredClone(document) : undefined;
   }
 
+  getDocumentRevision(documentId: Id): number | undefined {
+    return this.documents.get(documentId)?.revision;
+  }
+
   /** A committed operation belongs to the current document incarnation's bounded dedupe window. */
   getCommittedOperationResult(documentId: Id, clientOperationId: string): ApplyTransactionResponse | undefined {
     const prior = this.operationIds.get(documentId)?.get(clientOperationId);
     return prior === undefined ? undefined : { status: 'duplicate', revision: prior.revision, transactionId: prior.transactionId };
+  }
+
+  /** Same bounded, incarnation-local window as exact retries. Absence is inconclusive. */
+  getEditReceipt(documentId: Id, clientOperationId: string) {
+    const entry = this.operationIds.get(documentId)?.get(clientOperationId);
+    return entry && { revision: entry.revision, transactionId: entry.transactionId, outcome: entry.partial ? 'partial' : 'committed' };
   }
 
   /** Internal durable identity for one live/recoverable document incarnation. */
@@ -354,6 +364,14 @@ export class DocumentService extends EventEmitter {
   }
 
   create(options: NewDocumentOptions, snapshotActorId = HUMAN_ACTOR.id): WorkspaceSnapshot {
+    const document = this.blankDocument(options);
+    this.installAddedDocument(document);
+    this.setActiveDocument(document.id);
+    this.publish();
+    return this.snapshot(snapshotActorId);
+  }
+
+  private blankDocument(options: NewDocumentOptions): AIDrawDocument {
     const parsed = NewDocumentOptionsSchema.parse(options);
     const document = createDocument(parsed.kind);
     if (parsed.name?.trim()) document.name = parsed.name.trim();
@@ -375,19 +393,21 @@ export class DocumentService extends EventEmitter {
         if (parsed.tileHeight) asset.tileHeight = parsed.tileHeight;
       }
     }
-    this.documents.set(document.id, document);
-    const incarnationId = randomUUID();
-    this.documentIncarnations.set(document.id, incarnationId);
-    this.histories.set(document.id, new Map());
-    this.operationIds.set(document.id, new Map());
-    this.changes.set(document.id, []);
-    this.checkpoints.set(document.id, new Map());
-    this.comparisons.delete(document.id);
-    this.acknowledgedAgentActivityCounts.set(document.id, agentActivityEntries(document).length);
-    void this.compactDocumentRecovery(document, incarnationId).catch((error) => this.emitAdvisory('recovery-error', error));
-    this.setActiveDocument(document.id);
+    return document;
+  }
+
+  createAgentDocument(options: NewDocumentOptions): AIDrawDocument {
+    const document = this.blankDocument(options);
+    this.addAgentDocument(document);
+    return document;
+  }
+
+  /** Keep an attached artist on their current tab during agent authoring. */
+  addAgentDocument(document: AIDrawDocument): void {
+    this.assertDocumentIdentityAvailable(document.id);
+    this.installAddedDocument(structuredClone(document));
+    if (!this.activeDocumentId || !this.editorAdvisory.attached) this.setActiveDocument(document.id);
     this.publish();
-    return this.snapshot(snapshotActorId);
   }
 
   addDocument(document: AIDrawDocument): WorkspaceSnapshot {
@@ -459,7 +479,7 @@ export class DocumentService extends EventEmitter {
       return { status: 'conflict', message: 'Document is no longer open.' };
     }
 
-    const dedupe = this.operationIds.get(current.id) ?? new Map<string, { revision: number; transactionId: Id }>();
+    const dedupe = this.operationIds.get(current.id) ?? new Map<string, { revision: number; transactionId: Id; partial?: boolean }>();
     this.operationIds.set(current.id, dedupe);
     const duplicate = this.getCommittedOperationResult(current.id, transaction.clientOperationId);
     if (duplicate) return duplicate;
@@ -490,7 +510,9 @@ export class DocumentService extends EventEmitter {
       const historyTargets = committedHistoryTargets(current, transaction, result.document, result.inverse);
       this.comparisons.set(current.id, { transactionId: transaction.id, before: structuredClone(current), afterRevision: result.document.revision });
       this.documents.set(current.id, result.document);
-      dedupe.set(transaction.clientOperationId, { revision: result.document.revision, transactionId: transaction.id });
+      dedupe.set(transaction.clientOperationId, {
+        revision: result.document.revision, transactionId: transaction.id, partial: options.activityStatus === 'partial',
+      });
       if (dedupe.size > 10_000) dedupe.delete(dedupe.keys().next().value as string);
 
       this.invalidateConflictingHistories(current.id, transaction.actor, transaction.id, mutationHistoryTargets(historyTargets), options.recordHistory === false);

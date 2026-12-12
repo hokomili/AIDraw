@@ -15,23 +15,14 @@ The rules before 2026-12-09 are at `git show bf2dae31:AGENTS.md`. They are histo
 - **Honest interchange.** When an import or export loses something, the person sees a warning and so does the agent.
 - **Engine lifecycle.** The headless engine stays windowless until shown, survives editor close and renderer crashes, and leaves no processes behind on quit.
 
-## When you change code
+## Deliver a usable change
 
-- New or changed mutation: add or update its reducer inverse (undo) test.
-- Persisted shape or schema change: add a migration and a migration test first.
-- Keep client operation ID de-duplication, expected revisions, human locks and per-actor history working.
-- UI change: try it in a built app, not only in unit tests. See "Try it in the app" in the workflow doc.
-- Never log secrets, source images or needlessly full local paths.
-- Fix the shared cause rather than adding a guard per panel.
+1. Name the action that should be easier and the outcome the user or agent should see. Check for existing work before editing.
+2. Build the whole path through the shared engine. For a new feature, decide how a person finds it, how an agent discovers its inputs and how either recovers from a mistake.
+3. Follow [the development workflow](docs/DEVELOPMENT_WORKFLOW.md). Check the affected behavior once, fix any real issue and stop when the outcome works. Only repeat a check after a relevant change or an inconclusive result.
+4. Update the affected user or API reference in place. Report what works and any gap. Old checklists, design proposals and past test findings never assign work.
 
-## How to test
-
-- **Test through real code:** import the module and call it, render the component, or drive the built app (`tests/e2e/`). Never read a `src/` file as text and run pieces of it (`node:vm`, `transpileModule`, `new Function`), and never assert on source text or on sentences in documents. Those tests break when code moves and can't see real failures. The 2026-12-09 pruning removed about 14,600 tests, most of them of this kind.
-- **If logic is hard to reach from a test,** move it out of the component into a module and test the module.
-- **One test per behaviour a person or agent would notice.** Don't generate hundreds of near-identical cases for one guard.
-- **No old-versus-new comparison switches.** Tests describe the current behaviour.
-- **Keep the whole suite green.** Run all of it (`npm test`) before a build goes to the user, not just hand-picked files.
-- **Smoke check in the built app.** `tests/e2e/smoke.spec.ts` drives the app in `out/` through the smoke check: `AIDRAW_E2E_LAUNCH_CONTEXT=unsandboxed-gui npm run test:smoke`. Run it before a build goes to the user. Some older, longer specs in `tests/e2e/editor.spec.ts` have drifted from the interface; repair one when you touch its area.
+Keep operation ID de-duplication, revisions, locks and per-actor history intact. Cover undo for a changed mutation and migration for a changed stored shape. Never log secrets, images or unnecessary paths. See [testing](docs/TESTING.md) for how to choose a check.
 
 ## Layout
 
@@ -44,12 +35,7 @@ The rules before 2026-12-09 are at `git show bf2dae31:AGENTS.md`. They are histo
 | `src/common/`, `src/types/` | Shared types and helpers |
 | `tests/` | Vitest unit and integration tests; `tests/e2e/` drives a packaged app with Playwright |
 | `scripts/` | Build runner, package verification, QA helpers |
-| `docs/` | Specs: `MCP.md`, `FILE_FORMAT.md`, `ARCHITECTURE.md`, `FEATURE_TRACKER.md` (the table starts at "## 1."), `TESTING.md` |
-
-## Docs
-
-- Specs describe the product as it is. Don't append a paragraph per change. Change a tracker row when a feature's status changes, and add one line to `CHANGELOG.md` for each user-visible change.
-- No test reads the docs any more, so the old increment logs in `TESTING.md`, `FEATURE_TRACKER.md`, `ARCHITECTURE.md`, `CHANGELOG.md` and `RELEASE_CHECKLIST.md` can be moved out or trimmed freely.
+| `docs/` | Current product and API references. [DESIGN.md](docs/DESIGN.md) and `design/` are optional proposals from December 9. |
 
 ## Git
 

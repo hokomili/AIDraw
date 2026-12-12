@@ -28,6 +28,7 @@ interface EditorState {
   brushPreset: string;
   opacity: number;
   zoom: number;
+  canvasView?: { scale: number; minZoom: number; maxZoom: number; center(actualSize: boolean): void };
   pixelIndex: number;
   orderedDitherPreferences: OrderedDitherPreferences;
   ditherMixIndex: number;
@@ -211,7 +212,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   setBrushSize: (brushSize) => set({ brushSize: Math.max(1, Math.min(500, brushSize)) }),
   setBrushPreset: (brushPreset) => set({ brushPreset }),
   setOpacity: (opacity) => set({ opacity: Math.max(0.01, Math.min(1, opacity)) }),
-  setZoom: (zoom) => set({ zoom: Math.max(0.05, Math.min(64, zoom)) }),
+  setZoom: (zoom) => set(({ canvasView }) => ({
+    zoom: Math.max(canvasView?.minZoom ?? 0.05, Math.min(canvasView?.maxZoom ?? 64, zoom)),
+  })),
   setPixelIndex: (pixelIndex) => set({ pixelIndex }),
   setOrderedDitherPreferences: (value) => {
     const orderedDitherPreferences = parseOrderedDitherPreferences(value);

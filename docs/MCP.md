@@ -1,5 +1,136 @@
 # AIDraw MCP contract
 
+## Studio quickstart
+
+The desktop app's stdio bridge uses Studio by default. In **Agents → Activity**, select your client and **Show setup** for the per-profile launcher. Connect once and start a task. The agent receives an identity automatically. Use `session_manage` only when you want to name the session or inspect presence and occupancy.
+
+Use a tool name and its arguments directly. These examples create new documents and return an ID, a revision, a summary and a preview when rendering succeeds. An attached artist stays on their current tab.
+
+### Make a two-frame sprite
+
+`sprite_create` accepts a color dictionary and equal-width text rows. The first frame comes from `rows`. Each entry in `frames` adds another frame. A dot is transparent. The optional tag covers the entire animation.
+
+```json
+{
+  "name": "Spark",
+  "colors": { "x": "#f77730" },
+  "rows": [".x.", "xxx"],
+  "frames": [{ "rows": ["xxx", ".x."], "durationMs": 80 }],
+  "tag": "Flash"
+}
+```
+
+### Build a map and its artwork
+
+`map_create` takes pixel rows for each tile and tile symbols for the layout. The tiles must share dimensions. Dots clear cells. Keep the returned `gids` dictionary for further painting.
+
+```json
+{
+  "name": "Garden",
+  "colors": { "x": "#11aa22" },
+  "tiles": { "a": ["xx", "x."], "b": ["..", "xx"] },
+  "rows": ["ab", ".a"]
+}
+```
+
+For both tools use one printable ASCII character per symbol and six or eight hexadecimal digits after the color's hash sign. Sprite creation accepts up to 64 frames and 262,144 pixels total. Maps accept up to 262,144 cells and 262,144 atlas pixels. Split complex edits into regions or import an existing sheet.
+
+### Paint a map in two calls
+
+Call `map_create` with these arguments. Omitting both `tiles` and `colors` uses the same editable atlas as **Add starter tiles** in the editor. G is grass, W is water, S is sand, R is rock and a dot clears a cell.
+
+```json
+{
+  "name": "Causeway",
+  "rows": [
+    "RRRGGGGSSWWWWWWSSGGG",
+    "RRGGGGSSWWWWWWSSGGGG",
+    "RGGGGGSSWWWWWWSSGGGG",
+    "GGGGGSSWWWWWWSSGGGGR",
+    "GGGGGSSWWWWWWSSGGGGR",
+    "GGGGSSWWWWWWSSGGGGRR",
+    "GGGSSWWWWWWSSGGGGRRR"
+  ],
+  "preview": "none"
+}
+```
+
+Keep the parsed text result as `map`. Call `paint_rows` with these arguments to build a crossing. This JavaScript example uses the returned IDs directly.
+
+```js
+const crossing = {
+  ...map.target,
+  x: 6, y: 3,
+  rows: ["SRRRRRRS"],
+  legend: map.gids,
+  clientOperationId: "causeway-crossing-1",
+  preview: "compare"
+}
+```
+
+For an existing map without a tileset, pass `legend: "starter"` to `paint_rows` once. It attaches the artwork and paints the rows in one undo step. Use its returned `gids` as the legend for subsequent strokes. Tile areas over 65,536 pixels use only the grass tile. Existing indexed colors are preserved, so custom palettes can change the appearance.
+
+
+### Draw an editable icon
+
+Use `draw` with `newDocument` for a transparent illustration. You can also specify a background color. For existing artwork, replace `newDocument` with `documentId` and `revision`. Choose an optional unlocked vector `layerId` or let the tool find one. All shapes in a call belong to one undo step.
+
+```json
+{
+  "newDocument": { "name": "Coin", "width": 48, "height": 48 },
+  "shapes": [
+    { "type": "ellipse", "x": 4, "y": 4, "width": 40, "height": 40, "fill": "#ffbf44" }
+  ]
+}
+```
+
+Rectangles and ellipses take width and height. A path takes one editable SVG contour in `path`. A text object takes a string in `text`. Use `canvas_apply` for further styling and transformations.
+
+## Work on existing art
+
+| Goal | Call |
+| --- | --- |
+| Locate a document | `document_manage` with `{"action":"list"}`. Keep the explicit ID throughout the task. |
+| See the art | `canvas_observe` with `documentId`. Add `assetId`, `frameId`, `layerId` or a rectangular `region` to narrow the preview. |
+| Read a record | Add `entityId` for one layer, object, pixel asset, frame or cel. Use `detail: "full"` for complete state, `sinceRevision` for changes or `includePng: false` for data alone. |
+| Paint a region | `paint_rows` takes `documentId`, `revision`, optional `x` and `y`, `rows` and a numeric `legend`. Map each symbol to a palette index or an attached tile GID. Choose an asset, layer and sprite frame as needed. Defaults are the active asset, first layer and first frame. |
+| Find a feature | `aidraw_help` with `{"query":"terrain"}` or `{"query":"sprite sheet"}` finds matching tools and operations. Use `{"topic":"operations"}` for all public operation names. |
+| Learn its exact inputs | `aidraw_help` with `{"operation":"pixel.wang-terrain.stroke"}` returns the input schema and preconditions. |
+| Make a precise change | `canvas_apply` with `documentId`, the observed `revision` and one to 256 `operations`. Keep any mandatory per-entity revisions. Use a stable `clientOperationId` for exact retries and a fresh ID for each new intent. |
+| Recover | `history_manage` with `action: "undo"` and the document ID undoes your own change. Use checkpoints before exploratory work. |
+| Load or save | `asset_import` loads artwork. `document_manage` opens native files and handles `save-as`. `document_export` needs a document ID, format and exact absolute path. |
+
+### Continue from an edit
+
+Choose `preview` on creation, painting, drawing, advanced edits and history actions. The default `"after"` returns a PNG when available. `"none"` skips rendering. `"compare"` returns two image blocks in before/after order, pinned to the same transaction and crop. Row edits show nearby context and enlarge small images without smoothing. The previews create no assets or history entries.
+
+Use the first text block for the write result. `status` describes the request and `outcome` describes the change. A duplicate identifies an earlier commit. A cancelled animation may have committed only part of the requested artwork.
+
+| Result | Safe next action |
+| --- | --- |
+| `outcome: "committed"` with `target` | Copy `target` into the next `paint_rows` or `draw` call. Add the fields named by `next.requires` and a new operation ID. |
+| `outcome: "partial"` | Inspect the actual stroke with `canvas_observe`. Submit only the remaining work with a fresh ID and current revisions. |
+| `outcome: "not_applied"` | Check the error and follow `next`. Respect human locks and rebuild stale inputs from current state. |
+| Missing reply, `outcome: "unknown"` or no current target | Observe the explicit document before deciding whether to edit. Never automatically repeat an uncertain write. |
+
+`revision` belongs to the committed edit. `currentRevision` identifies the live state observed while preparing feedback. A later edit or tab closure can invalidate a target. Always retain the revision guard. For a single painting target, `affected` describes the bounding rectangle of the written pixels or tile cells, including cells repainted the same color. Illustration adds report approximate object bounds. Other operations can affect multiple targets or have no spatial extent. Use `references` for layer, frame and cel revisions or the first 16 object IDs and revisions. Large scene summaries point to `canvas_observe` for individual records.
+
+If you lose an edit response, call `canvas_observe` with `documentId`, the original `clientOperationId` and `includePng: false`. The `receipt` reports the original revision, transaction and outcome when retained. The lookup shares the live document’s bounded retry window. A missing receipt after reopening, recovery or eviction is inconclusive. For new documents, use `document_manage` with `action: "list"` to locate the work first.
+
+Preview errors never reverse a commit. Request a smaller region with `canvas_observe` if rendering exceeds the image budget. Only the latest retained transaction can supply a before/after comparison.
+
+Large JSON results use `part` and `nextOffset`. For a read, repeat the same call with `offset` set to `nextOffset`, concatenate the parts and parse the resulting JSON. Read against the same revision. Restart if it changes. For a write, keep the returned ID and inspect the document separately. Never replay a write to retrieve a page. Observe after a conflict or uncertain result. Honor human locks and check the current revision before continuing.
+
+### Files and jobs
+
+File actions require approval or explicit folder trust. Overwrites always require human review. Studio waits up to five seconds for immediately queued jobs. On a pending result, follow `next` or call `job_manage` with `action: "wait"` and `jobId`. Only the owning session may inspect a job. Successful opens and imports can return document IDs. Check `warnings` and `warningCount` and consult the Activity report for detail.
+
+### Compatibility
+
+Direct authenticated clients select Studio with `/mcp/v2` or the `x-aidraw-surface: studio` header at initialization. The session retains that selection. The original `/mcp` endpoint still serves nine tools with inline schemas and structured responses. Set `AIDRAW_MCP_SURFACE=legacy` in the bridge environment for that contract. The following detailed reference describes the original wire format. The operation validators, transport lifetime, file permissions, lock rules and transaction semantics are shared.
+
+## Shared operation constraints
+
 Existing `pixel.tileset-collision.upsert|delete` requests require observed atlas `tilesetId`, in-range `tileId`, the strict shape or existing `shapeId`, and caller `expectedRevision`. Existing restorable tile definitions lower to `pixel.tileset.tile.metadata.replace` with `collisions` only, preserving exact shape order/properties through Undo/Redo without resending unrelated atlas metadata. Implicit/non-restorable definitions retain full replacement and image collections retain their unsupported atlas-slice boundary. The shared semantic shape scalar dictionary preserves exact own keys, including `__proto__`, and string/finite-number/boolean values for collision and map-shape requests. Prior/resulting atlas limits, human locks, asset-wide history and original semantic preparation budgets remain; over-budget semantic mixtures retain their preparation-limit conflict, while canonical guarded metadata mixtures remain available. No new tool, operation kind or native schema is introduced.
 
 `pixel.tileset.wang.replace` requires an owned atlas `tilesetId`, complete ordered `wangSets` array and observed tileset `expectedRevision`. It reuses strict Wang grammar: up to 1,024 sets, 255 local colors per set, exact eight-slot signatures, finite nonnegative probabilities and established complete prior/resulting atlas reference/aggregate limits, including 1,048,576 mapped tiles across sets. Supplied names retain existing trimming; prior set/color names must be exactly restorable. Only Wang metadata and tileset revision/timestamp change, with a Wang-only rebased inverse. Human tileset object/region locks and asset-wide actor history remain. Native callbacks and the five existing atlas semantic Wang requests use this compact path when restorable; non-restorable atlases and document/dependency-bound image collections retain existing paths. Canonical guarded mixtures and existing atlas semantic mixtures remain available without changing semantic preparation budgets. Addressed Wang payloads and inverse traces retain their limits. Tile animation/properties/collisions, crop/source artwork, attached maps, public tool names and native schema two are unchanged.

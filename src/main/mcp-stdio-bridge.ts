@@ -640,7 +640,10 @@ export class McpBridgeSession {
       if (externalDispatch) this.markCurrentMessageDispatched();
       response = await this.fetch(state.url, {
         method: 'POST',
-        headers: this.headers(state, undefined, provisionalId),
+        headers: {
+          ...this.headers(state, undefined, provisionalId),
+          ...(process.env.AIDRAW_MCP_SURFACE === 'legacy' ? {} : { 'x-aidraw-surface': 'studio' }),
+        },
         body: JSON.stringify(request),
         cache: 'no-store',
         ...(continuation ? { signal: continuation.signal } : {}),

@@ -19,17 +19,17 @@ export function editorOuterMinimumSize(outerSize: EditorSize, contentSize: Edito
 }
 
 export const EDITOR_DENSITY = {
-  bodyType: 12,
-  labelType: 11,
-  captionType: 10,
+  bodyType: 13,
+  labelType: 12,
+  captionType: 11,
   secondaryIcon: 18,
   primaryHitTarget: 38,
   secondaryHitTarget: 32,
   topbarHeight: 56,
-  contextHeight: 48,
+  contextHeight: 46,
   statusHeight: 38,
   timelineHeight: 138,
-  toolRailWidth: 62,
+  toolRailWidth: 84,
   sidebarWidth: 318,
   compactSidebarWidth: 286,
 } as const;

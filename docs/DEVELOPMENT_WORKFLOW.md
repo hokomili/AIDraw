@@ -1,6 +1,6 @@
 # Development workflow
 
-Updated 2026-12-09. How to set up, check, build and try AIDraw on the user's Mac. Who owns the work and what needs the user's approval are covered in the project guide, `../AGENTS.md`. Code rules are in [AGENTS.md](../AGENTS.md). The previous version of this file is at `git show bf2dae31:docs/DEVELOPMENT_WORKFLOW.md`; it is history.
+Updated 2026-12-12. How to set up, check, build and try AIDraw on the user's Mac. Who owns the work and what needs the user's approval are covered in the project guide, `../AGENTS.md`. Code rules are in [AGENTS.md](../AGENTS.md). The previous version of this file is at `git show bf2dae31:docs/DEVELOPMENT_WORKFLOW.md`; it is history.
 
 ## Toolchain
 
@@ -15,18 +15,16 @@ The old workers used Codex's private runtime, `~/.cache/codex-runtimes/codex-pri
 
 `node_modules/` is installed. Reinstall only after a lockfile change: `npm ci --cache .npm-cache`.
 
-## Everyday checks
+## Everyday work
 
-```bash
-npm run typecheck
-npm run lint
-npm test -- tests/renderer/illustration-drawing-workflow.test.ts
-npm test
-```
+- **Choose one outcome.** Start with what someone wants to make, change or export. Describe the result in one sentence. Trace the shortest path through the editor or MCP to the shared document. Reuse an existing report if it already explains the problem.
+- **Implement it end to end.** Keep the happy path short and give failures a recovery action. Keep the other surface compatible. A sketch, a backlog, more coverage or a test count alone cannot finish a product request.
+- **Check what changed.** Pick the closest [behavior check](TESTING.md). For example, run `npm run focus -- tests/mcp/studio.test.ts` for the compact agent workflow. Check the UI at the size a person will use. Typecheck shared interfaces with `npm run typecheck` and lint the changed files when applicable. If a check fails, fix its cause and rerun only what the fix affected.
+- **Finish.** Show the outcome, the checks you used and any real limit. Leave unrelated issues in the tracker if useful. A passing check is a stop condition for that question. There is no periodic review, mandatory stage sequence or requirement to repackage between changes.
 
-- `npm test -- <file or folder>` runs only those tests. Use it while working.
-- `npm test` runs the whole suite. Run it before a build goes to the user.
-- `npm run verify` runs the portability check, typecheck, lint and the whole suite together.
+## When a build is requested
+
+A build for distribution has its own [release checklist](RELEASE_CHECKLIST.md). Package only for a requested build or when a specific question depends on the native package. A normal source change can finish without replacing the development app. Keep an open development app, personal documents, profiles and evidence undisturbed.
 
 ## Build the development app
 
@@ -52,12 +50,12 @@ P="$(mktemp -d)/profile"
 
 Ways to exercise a workflow:
 
-- **The smoke check.** `AIDRAW_E2E_LAUNCH_CONTEXT=unsandboxed-gui npm run test:smoke` drives the app in `out/` through the ten smoke-check steps (`tests/e2e/smoke.spec.ts`, under a minute). Run it before a build goes to the user. Each test saves a screenshot of where it ended (`test-results/playwright/*/final-state.png`); look at a few.
+- **The smoke check.** `AIDRAW_E2E_LAUNCH_CONTEXT=unsandboxed-gui npm run test:smoke` drives the app in `out/` through the drawing, persistence and agent workflows (`tests/e2e/smoke.spec.ts`, under a minute). Reserve this for delivery. Each test saves a screenshot of where it ended (`test-results/playwright/*/final-state.png`); look at a few.
 - **Playwright, against the packaged app.** `AIDRAW_E2E_LAUNCH_CONTEXT=unsandboxed-gui npm run test:e2e:only` runs `tests/e2e/*.spec.ts` against the app in `out/`; set `AIDRAW_E2E_EXECUTABLE` to test another app. Run it from an unsandboxed shell. Add a spec for the workflow you changed. Some older specs in `editor.spec.ts` have drifted from the interface (the QA-06 Wang lifecycle fails on map-setup fields that moved); repair them as you touch them.
 - **The agent route (MCP).** See `docs/MCP.md`, "Discovery and cold start". For a scripted session, start the app with `--headless --write-mcp-connection=<file.json>`.
 - **Looking at the window.** Take screenshots and inspect them. Controlling the screen needs the user's OK.
 
-Before a build goes to the user or the games, run the smoke check in the project guide.
+Use a fresh output folder for each authorized app run. Preserve existing evidence.
 
 ## Locked build for the games
 

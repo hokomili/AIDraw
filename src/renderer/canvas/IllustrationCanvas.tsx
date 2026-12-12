@@ -1,3 +1,6 @@
+import { CanvasRulers } from '../components/CanvasRulers';
+import { ToolOptions } from '../components/ToolOptions';
+import { useCanvasView } from './use-canvas-view';
 import { animationTimeLabel } from '../../common/animation-time-label';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import {
@@ -301,7 +304,7 @@ function drawObject(context: CanvasRenderingContext2D, object: IllustrationObjec
     context.globalAlpha = 1;
     context.setLineDash([6, 4]);
     context.lineWidth = 1.5;
-    context.strokeStyle = '#7454d8';
+    context.strokeStyle = '#3867db';
     context.strokeRect(bounds.x - 5, bounds.y - 5, bounds.width + 10, bounds.height + 10);
     context.setLineDash([]);
   }
@@ -346,7 +349,7 @@ function drawSelectionControls(context: CanvasRenderingContext2D, bounds: WorldB
   context.save();
   context.globalAlpha = 1;
   context.filter = 'none';
-  context.strokeStyle = '#7454d8';
+  context.strokeStyle = '#3867db';
   context.fillStyle = '#fff';
   context.lineWidth = lineWidth;
   context.setLineDash([6 / viewScale, 4 / viewScale]);
@@ -386,7 +389,7 @@ function safePathNodes(pathData: string) { try { return inspectPathNodes(pathDat
 
 function drawPathControls(context: CanvasRenderingContext2D, pathData: string, scale: number): void {
   context.save();
-  context.fillStyle = '#fff'; context.strokeStyle = '#7454d8'; context.lineWidth = 1.5 / scale;
+  context.fillStyle = '#fff'; context.strokeStyle = '#3867db'; context.lineWidth = 1.5 / scale;
   for (const node of safePathNodes(pathData)) {
     for (const handle of [{ present: node.hasHandleIn, point: node.handleIn }, { present: node.hasHandleOut, point: node.handleOut }]) {
       if (!handle.present) continue;
@@ -509,15 +512,16 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     editor?.setSelectionRange(0, editor.value.length);
   }, [textEditOpeningId]);
 
+  const fit = Math.min(Math.max(1, size.width - 128) / document.artboard.width, Math.max(1, size.height - 112) / document.artboard.height);
   const view = useMemo<ViewTransform>(() => {
-    const fit = Math.min((size.width - 128) / document.artboard.width, (size.height - 112) / document.artboard.height);
     const scale = Math.max(0.01, fit * zoom);
     return {
       scale,
       offsetX: (size.width - document.artboard.width * scale) / 2 + pan.x,
       offsetY: (size.height - document.artboard.height * scale) / 2 + pan.y,
     };
-  }, [document.artboard.height, document.artboard.width, pan.x, pan.y, size.height, size.width, zoom]);
+  }, [document.artboard.height, document.artboard.width, fit, pan.x, pan.y, size.height, size.width, zoom]);
+  useCanvasView(view.scale, fit, setPan);
   const textEditStyle = useMemo(
     () => textEditObject ? illustrationTextEditorStyle(document, textEditObject, view) : undefined,
     [document, textEditObject, view],
@@ -576,8 +580,8 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     context.translate(view.offsetX, view.offsetY);
     context.scale(view.scale, view.scale);
     context.shadowColor = 'rgba(53, 43, 68, .16)';
-    context.shadowBlur = 28 / view.scale;
-    context.shadowOffsetY = 9 / view.scale;
+    context.shadowBlur = 12;
+    context.shadowOffsetY = 4;
     context.fillStyle = document.artboard.background ?? '#ffffff00';
     context.fillRect(0, 0, document.artboard.width, document.artboard.height);
     context.shadowColor = 'transparent';
@@ -735,7 +739,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         }
       }
       } else if (gesture.kind === 'lasso') {
-        const polygon = [...gesture.points, gesture.end]; context.fillStyle = 'rgba(130, 104, 221, .08)'; context.strokeStyle = '#7454d8'; context.lineWidth = 1.5 / view.scale; context.setLineDash([6 / view.scale, 4 / view.scale]); context.beginPath(); polygon.forEach((point, index) => index ? context.lineTo(point.x, point.y) : context.moveTo(point.x, point.y)); if (polygon.length > 2) context.closePath(); context.fill(); context.stroke(); context.setLineDash([]);
+        const polygon = [...gesture.points, gesture.end]; context.fillStyle = 'rgba(130, 104, 221, .08)'; context.strokeStyle = '#3867db'; context.lineWidth = 1.5 / view.scale; context.setLineDash([6 / view.scale, 4 / view.scale]); context.beginPath(); polygon.forEach((point, index) => index ? context.lineTo(point.x, point.y) : context.moveTo(point.x, point.y)); if (polygon.length > 2) context.closePath(); context.fill(); context.stroke(); context.setLineDash([]);
       } else if (gesture.kind === 'gradient') {
         if (gesture.transformEditSource && currentTransformEditDocument(gesture.transformEditSource)) {
         context.strokeStyle = '#8268dd'; context.lineWidth = 2 / view.scale; context.beginPath(); context.moveTo(gesture.start.x, gesture.start.y); context.lineTo(gesture.end.x, gesture.end.y); context.stroke(); context.fillStyle = '#fff';
@@ -753,7 +757,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
           if (start && end) {
             const rect = normalizedDisplayCrop(object, start, end, gesture.constrain ? object.width / object.height : undefined);
             const matrix = frame?.matrix ?? objectMatrix(object);
-          context.save(); context.transform(matrix.a!, matrix.b!, matrix.c!, matrix.d!, matrix.e!, matrix.f!); const shade = new Path2D(); shade.rect(0, 0, object.width, object.height); shade.rect(rect.x, rect.y, rect.width, rect.height); context.fillStyle = 'rgba(0,0,0,.32)'; context.fill(shade, 'evenodd'); context.strokeStyle = '#fff'; context.lineWidth = 1.5 / view.scale; context.setLineDash([6 / view.scale, 4 / view.scale]); context.strokeRect(rect.x, rect.y, rect.width, rect.height); context.setLineDash([]); for (const point of [{ x: rect.x, y: rect.y }, { x: rect.x + rect.width, y: rect.y }, { x: rect.x + rect.width, y: rect.y + rect.height }, { x: rect.x, y: rect.y + rect.height }]) { context.fillStyle = '#fff'; context.fillRect(point.x - 4 / view.scale, point.y - 4 / view.scale, 8 / view.scale, 8 / view.scale); context.strokeStyle = '#7454d8'; context.strokeRect(point.x - 4 / view.scale, point.y - 4 / view.scale, 8 / view.scale, 8 / view.scale); } context.restore();
+          context.save(); context.transform(matrix.a!, matrix.b!, matrix.c!, matrix.d!, matrix.e!, matrix.f!); const shade = new Path2D(); shade.rect(0, 0, object.width, object.height); shade.rect(rect.x, rect.y, rect.width, rect.height); context.fillStyle = 'rgba(0,0,0,.32)'; context.fill(shade, 'evenodd'); context.strokeStyle = '#fff'; context.lineWidth = 1.5 / view.scale; context.setLineDash([6 / view.scale, 4 / view.scale]); context.strokeRect(rect.x, rect.y, rect.width, rect.height); context.setLineDash([]); for (const point of [{ x: rect.x, y: rect.y }, { x: rect.x + rect.width, y: rect.y }, { x: rect.x + rect.width, y: rect.y + rect.height }, { x: rect.x, y: rect.y + rect.height }]) { context.fillStyle = '#fff'; context.fillRect(point.x - 4 / view.scale, point.y - 4 / view.scale, 8 / view.scale, 8 / view.scale); context.strokeStyle = '#3867db'; context.strokeRect(point.x - 4 / view.scale, point.y - 4 / view.scale, 8 / view.scale, 8 / view.scale); } context.restore();
           }
         }
       } else if (gesture.kind === 'node' && gesture.pathObject && gesture.pathNodeIndex !== undefined && gesture.pathPointKind) {
@@ -789,7 +793,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
     if (tool === 'crop' && !gesture) {
       const frames = nodeRenderTimeMs === undefined ? createIllustrationObjectWorldFrames(document) : undefined;
       for (const id of selectedIds) {
-        const object = document.objects[id]; if (object?.type !== 'image') continue; const matrix = frames ? frames(object)?.matrix : objectMatrix(object); if (!matrix) continue; context.save(); context.transform(matrix.a!, matrix.b!, matrix.c!, matrix.d!, matrix.e!, matrix.f!); context.strokeStyle = '#7454d8'; context.lineWidth = 1.5 / view.scale; context.setLineDash([7 / view.scale, 4 / view.scale]); context.strokeRect(0, 0, object.width, object.height); context.setLineDash([]); for (const point of [{ x: 0, y: 0 }, { x: object.width, y: 0 }, { x: object.width, y: object.height }, { x: 0, y: object.height }]) { context.fillStyle = '#fff'; context.fillRect(point.x - 4 / view.scale, point.y - 4 / view.scale, 8 / view.scale, 8 / view.scale); context.strokeStyle = '#7454d8'; context.strokeRect(point.x - 4 / view.scale, point.y - 4 / view.scale, 8 / view.scale, 8 / view.scale); } context.restore();
+        const object = document.objects[id]; if (object?.type !== 'image') continue; const matrix = frames ? frames(object)?.matrix : objectMatrix(object); if (!matrix) continue; context.save(); context.transform(matrix.a!, matrix.b!, matrix.c!, matrix.d!, matrix.e!, matrix.f!); context.strokeStyle = '#3867db'; context.lineWidth = 1.5 / view.scale; context.setLineDash([7 / view.scale, 4 / view.scale]); context.strokeRect(0, 0, object.width, object.height); context.setLineDash([]); for (const point of [{ x: 0, y: 0 }, { x: object.width, y: 0 }, { x: object.width, y: object.height }, { x: 0, y: object.height }]) { context.fillStyle = '#fff'; context.fillRect(point.x - 4 / view.scale, point.y - 4 / view.scale, 8 / view.scale, 8 / view.scale); context.strokeStyle = '#3867db'; context.strokeRect(point.x - 4 / view.scale, point.y - 4 / view.scale, 8 / view.scale, 8 / view.scale); } context.restore();
       }
     }
     if (tool === 'select') {
@@ -1827,6 +1831,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         onKeyDownCapture={onCanvasNudgeKeyDownCapture}
         onKeyDown={onCanvasKeyDown}
       />
+      <ToolOptions>
       {vectorTool && <div className="illustration-workflow-controls" aria-label="Vector drawing">
         <label>Draw on
           <select aria-label="Drawing vector layer" value={drawingLayer?.id ?? ''}
@@ -1845,10 +1850,10 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         <button type="button" disabled={Boolean(vectorLayerCreating || gesture || pathPoints.length || shapePlacementOpen || textDialogPoint)}
           onClick={(event) => { if (!event.defaultPrevented && event.currentTarget.isConnected) void addVectorDrawingLayer(); }}>Add vector layer</button>
         <small role={!drawingLayer ? 'status' : undefined}>{!drawingLayer
-          ? 'Drawing needs a visible, unlocked vector layer. Choose one above, unlock/show it in Layers, or add a new layer.'
-          : tool === 'bezier' ? 'Click to place curve anchors. Handles are fitted automatically; finish the path to drag them.'
+          ? 'Choose or add an unlocked vector layer.'
+          : tool === 'bezier' ? 'Click to add anchors. Enter finishes.'
           : tool === 'text' ? 'Click the canvas to add editable text.'
-          : 'Drag to draw. Release to select the object and show its move, resize and rotate handles.'}</small>
+          : 'Drag on the artboard to draw.'}</small>
         {tool === 'bezier' && <div className="illustration-path-completion">
           <span>{pathPoints.length} anchors</span>
           <button type="button" disabled={pathPoints.length < 2 || pathCommitting} onClick={(event) => { if (!event.defaultPrevented && event.currentTarget.isConnected) void finishPath(); }}>Finish path</button>
@@ -1865,10 +1870,11 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         {editablePath && <button type="button" aria-pressed={tool === 'node'} disabled={!safePathNodes(editablePath.pathData).length}
           title={safePathNodes(editablePath.pathData).length ? 'Drag square anchors or round curve handles on the canvas' : 'Convert arcs to editable curves in the inspector first'}
           onClick={(event) => { if (!event.defaultPrevented && event.currentTarget.isConnected) editSelectionOnCanvas('node'); }}>Edit anchors &amp; handles</button>}
-        <small>{tool === 'node' ? 'Drag square anchors or round handles. Alt-click a curve to add an anchor; Ctrl/Cmd-click an anchor to delete. Undo restores the edit.'
-          : editablePath ? 'Drag corner squares to resize; use the round handle above to rotate. Double-click the path to edit its anchors.'
-          : 'Drag the object to move; use corner squares to resize and the round handle above to rotate. Curve anchors belong to Bézier paths; object and style values are in the inspector.'}</small>
+        <small>{tool === 'node' ? 'Alt-click to add an anchor. Ctrl/Cmd-click to delete.'
+          : editablePath ? 'Double-click the path to edit its anchors.'
+          : 'Drag a corner to resize or the round handle to rotate.'}</small>
       </div>}
+      </ToolOptions>
       {textEdit && <textarea
         ref={textEditorRef}
         className="illustration-text-editor"
@@ -1933,7 +1939,7 @@ export function IllustrationCanvas({ document }: { document: IllustrationDocumen
         onClose={() => closeShapePlacement(shapePlacementOpen)}
       />}
       <PlaybackLanes playbacks={playbacks} />
-      <div className="canvas-ruler horizontal" /><div className="canvas-ruler vertical" />
+      <CanvasRulers view={view} size={size} />
       {useEditorStore.getState().snapshot?.mcp.sessions.filter((entry) => entry.documentId === document.id && entry.cursor).map((entry) => {
         const cursor = entry.cursor!;
         return <div key={entry.actor.id} className="agent-cursor" style={{ left: view.offsetX + cursor.x * view.scale, top: view.offsetY + cursor.y * view.scale, '--actor': entry.actor.color } as React.CSSProperties}><span>{entry.actor.name}</span></div>;

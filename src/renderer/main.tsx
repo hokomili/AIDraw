@@ -4,6 +4,7 @@ import { App } from './App';
 import { RendererErrorBoundary } from './RendererErrorBoundary';
 import { ensureBundledBrowserCanvasFonts } from './canvas-fonts';
 import './styles.css';
+import './studio.css';
 
 const nativeTitlebar = new URL(window.location.href).searchParams.get('native-titlebar');
 if (nativeTitlebar === 'hidden-inset') document.documentElement.dataset.nativeTitlebar = nativeTitlebar;

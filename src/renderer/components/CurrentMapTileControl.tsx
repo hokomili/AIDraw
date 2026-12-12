@@ -7,6 +7,7 @@ import {
 } from '@aidraw/core';
 import { useRef } from 'react';
 import { imageCollectionAuthoringTileIds } from '../../common/map-tile-authoring';
+import { MapTileStrip } from './MapTileStrip';
 import { CollectionTileChoice } from './CollectionTileChoice';
 
 export interface CurrentMapTileControlProps {
@@ -62,6 +63,7 @@ export function CurrentMapTileControl({
       : 'No attached tileset is available for the Current tile choice.';
 
   return <div className="current-map-tile-control" key={JSON.stringify([document.id, map.id])} role="group" aria-label="Current map tile">
+    {tileset && <MapTileStrip document={document} tileset={tileset} collectionIds={collectionIds} current={parsedTileId} select={onTileIdDraftChange} />}
     <select
       ref={bindTilesetSource}
       aria-label="Current tile tileset"

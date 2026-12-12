@@ -243,26 +243,6 @@ export function PaletteControls({
 
   return (
     <>
-      <div className="palette-file-actions" role="group" aria-label="Palette file actions" aria-busy={filePending}>
-        <label className="palette-import-mode">
-          <span>Import behavior</span>
-          <select
-            aria-label="Palette import behavior"
-            value={importMode}
-            disabled={filePending}
-            onChange={(event) => onImportModeChange(event.target.value as PaletteImportMode)}
-            title="How imported palette colors affect existing indexed artwork"
-          >
-            <option value="replace-slots">Replace colors by index</option>
-            <option value="append-unique">Append unique colors</option>
-          </select>
-        </label>
-        <button type="button" aria-disabled={filePending || actionPending} onClick={importCurrentPalette} title="Import AIDraw JSON or GIMP GPL palette" aria-label="Import AIDraw JSON or GIMP GPL palette"><Upload /><span>Import</span></button>
-        <button type="button" aria-disabled={filePending} onClick={(event?: MouseEvent<HTMLButtonElement>) => { if (!event?.defaultPrevented) onExportJson(); }} title="Export portable AIDraw palette JSON; preserves RGB and alpha" aria-label="Export portable AIDraw palette JSON" aria-description="Preserves RGB and alpha for every palette entry."><Download /><span>JSON</span></button>
-        <button type="button" aria-disabled={filePending} onClick={(event?: MouseEvent<HTMLButtonElement>) => { if (!event?.defaultPrevented) onExportGpl(); }} title="Export GIMP palette; RGB only, transparent index 0 is omitted" aria-label="Export GIMP GPL palette; transparent index 0 is omitted" aria-description="Exports RGB only; nonzero slots become opaque. Transparent index 0 is omitted."><Download /><span>GPL</span></button>
-        <small className="palette-export-note">JSON keeps RGB and alpha. GPL stores RGB only and omits transparent index 0.</small>
-      </div>
-
       <div ref={gridRef} className="palette-grid" role="group" aria-label="Indexed palette colors" aria-description="Use arrow keys to choose a color. Home and End choose the first and last colors."
         onFocus={(event) => { if (!isCurrentBlurSource()) return; rememberFocus(event.target, Array.from(gridRef.current?.querySelectorAll<HTMLElement>('button[data-palette-index]') ?? []).includes(event.target)); }}
         onBlur={(event) => { if (!isCurrentBlurSource()) return; if (focusedPaletteControl.current === event.target && (event.target as HTMLElement).isConnected) focusedPaletteControl.current = null; }}>
@@ -327,7 +307,31 @@ export function PaletteControls({
         </div>
       </div>
 
+      <details className="studio-section">
+        <summary>Import or export palette</summary>
+      <div className="palette-file-actions" role="group" aria-label="Palette file actions" aria-busy={filePending}>
+        <label className="palette-import-mode">
+          <span>Import behavior</span>
+          <select
+            aria-label="Palette import behavior"
+            value={importMode}
+            disabled={filePending}
+            onChange={(event) => onImportModeChange(event.target.value as PaletteImportMode)}
+            title="How imported palette colors affect existing indexed artwork"
+          >
+            <option value="replace-slots">Replace colors by index</option>
+            <option value="append-unique">Append unique colors</option>
+          </select>
+        </label>
+        <button type="button" aria-disabled={filePending || actionPending} onClick={importCurrentPalette} title="Import AIDraw JSON or GIMP GPL palette" aria-label="Import AIDraw JSON or GIMP GPL palette"><Upload /><span>Import</span></button>
+        <button type="button" aria-disabled={filePending} onClick={(event?: MouseEvent<HTMLButtonElement>) => { if (!event?.defaultPrevented) onExportJson(); }} title="Export portable AIDraw palette JSON; preserves RGB and alpha" aria-label="Export portable AIDraw palette JSON" aria-description="Preserves RGB and alpha for every palette entry."><Download /><span>JSON</span></button>
+        <button type="button" aria-disabled={filePending} onClick={(event?: MouseEvent<HTMLButtonElement>) => { if (!event?.defaultPrevented) onExportGpl(); }} title="Export GIMP palette; RGB only, transparent index 0 is omitted" aria-label="Export GIMP GPL palette; transparent index 0 is omitted" aria-description="Exports RGB only; nonzero slots become opaque. Transparent index 0 is omitted."><Download /><span>GPL</span></button>
+        <small className="palette-export-note">JSON keeps RGB and alpha. GPL stores RGB only and omits transparent index 0.</small>
+      </div>
+
+      </details>
       {selectedIndex > 0 && palette.length > 1 && replacement && (
+        <details className="studio-section"><summary>Replace and delete a color</summary>
         <section className="palette-remap-row" aria-label={`Replace and delete palette index ${selectedIndex}`}>
           <div className="palette-remap-heading">
             <strong>Replace &amp; delete</strong>
@@ -369,7 +373,7 @@ export function PaletteControls({
             <Trash2 />
             <span>Replace &amp; delete</span>
           </button>
-        </section>
+        </section></details>
       )}
     </>
   );

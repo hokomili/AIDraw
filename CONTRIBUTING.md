@@ -8,11 +8,10 @@ Use Node 24 (see `.nvmrc`). macOS on Apple Silicon is the main development platf
 
 ```bash
 npm ci --cache .npm-cache
-npm run verify
 npm start
 ```
 
-`npm run verify` runs the portability check, typecheck, lint and the full test suite. `npm start` runs the editor from source. Setup notes for macOS are in [docs/MACOS_DEVELOPMENT.md](docs/MACOS_DEVELOPMENT.md).
+`npm run verify` runs the portability check, typecheck, lint and the full test suite. `npm start` runs the editor from source. See the [development workflow](docs/DEVELOPMENT_WORKFLOW.md) for setup and everyday checks.
 
 ## Change expectations
 
@@ -23,7 +22,7 @@ npm start
 - Keep Electron renderers sandboxed. Do not expose Node primitives or generic IPC through preload.
 - Never log secrets, API keys, bearer tokens, source images, or needlessly full local paths.
 - When interchange loses information, show a warning and keep a faithful fallback. The warning must reach agents as well as people.
-- Try user-facing changes in a built app, not only in unit tests.
+- Check the changed workflow using the [smallest relevant check](docs/TESTING.md).
 
 ## Pull requests
 

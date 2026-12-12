@@ -1,14 +1,18 @@
 # AIDraw release checklist
 
-## Current release path (2026-12-09)
+## Handing out a build
+
+Only for an actual delivery. Run `npm run verify`, package the single development slot and run `AIDRAW_E2E_LAUNCH_CONTEXT=unsandboxed-gui npm run test:smoke` against that build with isolated state when authorized. Check the changed workflow and screen where relevant. Reuse matching results. Independent acceptance and Computer Use remain separate.
+
+## Game promotion
 
 For now, "release" means **a new locked build for the user's game projects**. The steps and approvals are in the project guide (`../AGENTS.md` on the user's Mac). In short:
 
-1. The candidate passes the full test suite, the smoke check in the project guide, and the agent recipe the games use (game-workflow skill, `GAME_TOOLS.md` §4).
+1. The candidate passes the full test suite, the smoke check above, and the agent recipe the games use (game-workflow skill, `GAME_TOOLS.md` §4).
 2. With the user's yes, it is copied to a new `locked/<version>/` folder and recorded in [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md#locked-build-for-the-games).
 3. Central, which maintains the game-workflow skill, is told. Game projects switch when they are ready.
 
-**Known bug to fix before the next candidate** (found by the formal RC4 test, 28 October 2026): after a Tiled atlas import that converts colours, the app's saved report shows a conversion warning, but the summary an agent receives for that import job lists no warnings.
+When delivering a candidate, confirm the Tiled palette-conversion warning appears in both the report and the owner's import summary. The development host now reads the nested import output. The original RC4 result applies to that build.
 
 ## Public release gates (deferred)
 
