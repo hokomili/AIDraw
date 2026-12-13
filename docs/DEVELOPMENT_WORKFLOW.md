@@ -17,7 +17,7 @@ The old workers used Codex's private runtime, `~/.cache/codex-runtimes/codex-pri
 
 ## Everyday work
 
-- **Choose one outcome.** Start with what someone wants to make, change or export. Describe the result in one sentence. Trace the shortest path through the editor or MCP to the shared document. Reuse an existing report if it already explains the problem.
+- **Choose one outcome.** Start with what someone wants to make, change or export. Describe the result in one sentence. Trace the shortest path through the editor, CLI or MCP to the shared document. Reuse an existing report if it already explains the problem.
 - **Implement it end to end.** Keep the happy path short and give failures a recovery action. Keep the other surface compatible. A sketch, a backlog, more coverage or a test count alone cannot finish a product request.
 - **Check what changed.** Pick the closest [behavior check](TESTING.md). For example, run `npm run focus -- tests/mcp/studio.test.ts` for the compact agent workflow. Check the UI at the size a person will use. Typecheck shared interfaces with `npm run typecheck` and lint the changed files when applicable. If a check fails, fix its cause and rerun only what the fix affected.
 - **Finish.** Show the outcome, the checks you used and any real limit. Leave unrelated issues in the tracker if useful. A passing check is a stop condition for that question. There is no periodic review, mandatory stage sequence or requirement to repackage between changes.
@@ -52,6 +52,7 @@ Ways to exercise a workflow:
 
 - **The smoke check.** `AIDRAW_E2E_LAUNCH_CONTEXT=unsandboxed-gui npm run test:smoke` drives the app in `out/` through the drawing, persistence and agent workflows (`tests/e2e/smoke.spec.ts`, under a minute). Reserve this for delivery. Each test saves a screenshot of where it ended (`test-results/playwright/*/final-state.png`); look at a few.
 - **Playwright, against the packaged app.** `AIDRAW_E2E_LAUNCH_CONTEXT=unsandboxed-gui npm run test:e2e:only` runs `tests/e2e/*.spec.ts` against the app in `out/`; set `AIDRAW_E2E_EXECUTABLE` to test another app. Run it from an unsandboxed shell. Add a spec for the workflow you changed. Some older specs in `editor.spec.ts` have drifted from the interface (the QA-06 Wang lifecycle fails on map-setup fields that moved); repair them as you touch them.
+- **The CLI.** Use the [sprite recipe](CLI.md#make-edit-save-and-export-a-sprite) with a fresh profile and output folder. Verify the saved native file and exported pixels.
 - **The agent route (MCP).** See `docs/MCP.md`, "Discovery and cold start". For a scripted session, start the app with `--headless --write-mcp-connection=<file.json>`.
 - **Looking at the window.** Take screenshots and inspect them. Controlling the screen needs the user's OK.
 
@@ -59,50 +60,35 @@ Use a fresh output folder for each authorized app run. Preserve existing evidenc
 
 ## Windows x64 check
 
-On 2026-12-13 the native Windows worker tested Studio RC6 with an isolated profile on a local drive. The original package from `5b365e12` passed drawing, animation, maps, undo and direct HTTP editing. Relaunching with the same profile failed, and the generated `.cmd` launcher closed its input before the first request.
+The Windows worker built Studio RC7 on a local drive from the same source tree as the Mac package. The worker verified the inputs against Git before running the packaged CLI from isolated profiles. The CLI discovered all 13 Studio tools, read JSON on stdin, created a sprite, rejected a stale revision, and performed undo and redo in one session. The saved native file and PNG matched the expected pixels. Both same-profile recovery and opening the file in a fresh profile succeeded.
 
-The corrected package used the same inputs except for `src/main/main.ts` and `src/main/windows-private-directory.ts`, matching commit `efdf8c434fe249381bf1e806021598437094e210`. Package verification passed. The editor saved, exported and reopened both frames in the same profile. Through the generated launcher, Studio created a two-frame sprite, edited it at the expected revision, rejected a stale edit, saved and exported. All stored indices and PNG pixels matched. All test processes exited. Six calls on an open connection took 2.78–3.88 seconds each, with a median of 2.95 seconds.
-
-| Windows x64 artifact | SHA-256 |
-| --- | --- |
-| `AIDraw.exe` | `7438dc452260f3bba04e7a0eb4820b70ab115e7f349a1cbabd95a6e84d2853ba` |
-| `resources/app.asar` | `681172630428c031eed1447cc6f760b9b545773d874cd4c1bb23ed8efd47fc56` |
-
-The original source run had 9,103 passes, 18 failures and three skips. Every failure passed a focused follow-up. The final eight used the Windows bridge timing allowances and real directory junctions where Windows denied symlink creation. File symlinks were exercised on Mac. The complete Windows suite was run once. The last focused results are in `C:\ad6win\focused-eight\RESULTS.md`.
-
-The worker promoted the corrected unpacked package. All 77 deployed files matched the tested inventory. The worker verified the build inputs against `efdf8c43` and the accompanying guides against `30b0b589`. The promotion record is `C:\ad6win\promotion\RESULTS.md`. See `C:\ad6win\combined\RESULTS.md` on the Windows host for the package checks. Installation and personal client configuration are outside this release.
+A live CLI stream connected over a Windows named pipe to an engine launched with `--headless --no-mcp`. The agent received a subscription event and committed an edit. A competing standalone launch returned `workspace_busy` and exit code 2. The 77-file package inventory was unchanged when the processes exited. See `C:\ad7win\ev\RESULTS.md` on the Windows host for the native check. The Windows scope was CLI and package verification.
 
 ## Locked build for the games
 
-**AIDraw Studio 0.1.0-rc.6 is the sole internal release for new work across projects from 2026-12-13.** Start the matching executable with an isolated project profile. Keep the installed files in place and each project's documents separate. The two platforms have different binaries and source revisions.
+**Studio 0.1.0-rc.7 is the shared internal release for new work as of 2026-12-13.** Read `version` and `executable` from the selected host's `current.json`. Run the shared executable in place with a separate profile and output directory for each project. Windows profiles belong on a private local drive.
 
 | Project host | Executable | Project selection |
 | --- | --- | --- |
-| Apple Silicon | `/Volumes/Viper Vp4300L/AIDraw/locked/0.1.0-rc.6/AIDraw.app/Contents/MacOS/AIDraw` | `/Volumes/Viper Vp4300L/AIDraw/locked/current.json` |
-| Windows x64 | `%LOCALAPPDATA%\AIDraw\locked\0.1.0-rc.6\AIDraw-win32-x64\AIDraw.exe` | `%LOCALAPPDATA%\AIDraw\locked\current.json` |
+| Apple Silicon | `/Volumes/Viper Vp4300L/AIDraw/locked/0.1.0-rc.7/AIDraw.app/Contents/MacOS/AIDraw` | `/Volumes/Viper Vp4300L/AIDraw/locked/current.json` |
+| Windows x64 | `%LOCALAPPDATA%\AIDraw\locked\0.1.0-rc.7\AIDraw-win32-x64\AIDraw.exe` | `%LOCALAPPDATA%\AIDraw\locked\current.json` |
 
-Read the host’s `current.json` for the exact `version`, `executable`, `runtimeCommit`, `inventory` and SHA-256 values. Require the named version before launching. Use a private project profile on local C: for Windows. The older personal Windows HTTP session is separate.
+Use [direct CLI commands](CLI.md) without any client setup. `--cli run` accepts JSON recipes. Use `--cli stream` when undo, receipts and job ownership must stay with one agent. `--cli --live stream` connects to an existing owner of the same profile. For existing [MCP clients](MCP.md), the profile launcher uses Studio and direct `/mcp` retains the original nine tools.
 
-Each version directory holds `LOCK.md` and matching `docs/`. See the [Windows package checks](#windows-x64-check) for the Windows source and hashes. Use the project launcher for Studio. Keep historical tool identities with the work they produced.
+### Package identities
 
-### Apple Silicon package · 2026-12-12
+Both packages and their bundled guides use [commit `95d0eae2`](https://github.com/hokomili/AIDraw/commit/95d0eae226086a10414ea1542cf5dd7d4f4776f0). Each build's 392 recorded inputs matched the Git tree. The platform's `LOCK.md`, inventory, build input receipt and `docs/` sit beside its application.
 
-| Field | Apple Silicon build |
-| --- | --- |
-| App | `/Volumes/Viper Vp4300L/AIDraw/locked/0.1.0-rc.6/AIDraw.app` |
-| Source commit | `54fa659689be398257e6f575c4008022f97ef992` |
-| Executable SHA-256 | `f8d39a9c8ffa1caf5a7f232eeede6c86107c4d44f18b916fb74bf3f433b6d912` |
-| ASAR SHA-256 | `57c0511cd9f65117dfe6ce995311c9ab48e83f513fee9cdc20080ec4ab66e7e1` |
+| SHA-256 | Apple Silicon | Windows x64 |
+| --- | --- | --- |
+| Executable | `bbd89b8e226d7aa007eed8c463b99bb72c990fa7a4c5f5cc73dd3d2fcbe9f445` | `800e7e5a61232facaa4ca9d28d320c42b0544c2386a9b886ca9b4dd43227d71e` |
+| `app.asar` | `09a45315d99eaf160a06459d37d48768bfb161ce882377313a3c1fd63ed911b1` | `a0fbdaf461d5ffed4ef27b62f9ce58e6e79bb7538e874a3c402cf2be8c5aa17c` |
 
-The Mac release includes `.aidraw-package-build-input.json` alongside the app. Its 388 entries match the build commit. The original nine-tool protocol remains available through direct `/mcp`.
-
-The Mac source suite, package verification and editor smoke checks passed. The starter map case passed after the test clicked the middle of the chosen cell. Both the direct connection and profile launcher created artwork, saved a native document and exported a PNG with the expected pixels. Studio also returned paired previews, rejected a stale edit and matched the saved Tiled warning in the owner's import summary. The locked app matched the tested bundle, including every file and symlink.
-
-This internal build has an ad hoc signature and no notarization. The checks above cover the Mac package. Installed client acceptance remains separate. The [Windows check](#windows-x64-check) used its own builds.
+Mac verification passed portability, type checks, lint, the source suite with one skip, package verification and all editor smoke checks. The [documented CLI recipe](CLI.md#make-edit-save-and-export-a-sprite) reproduced the expected pixels and reopened with the original ID and revision. Both MCP routes created, saved and exported editable artwork. The Studio route verified the starter map, revision checks and Tiled conversion warning. The promoted app matched all 269 files and 14 symlinks of the tested Mac bundle. The Mac app is ad hoc signed. This internal release does not include public installers or notarization.
 
 ### Superseded releases
 
-RC5 and September P1 were retired from project use on 2026-12-13. The standalone RC5 folder went to Trash. P1 is part of the retained historical archive. Neither is a fallback. For the original identities, see `git show 30b0b589:docs/DEVELOPMENT_WORKFLOW.md`.
+RC7 supersedes RC6 for active projects and personal use. Keep historical artwork, studies and test records associated with their original versions. See `git show 576f1943:docs/DEVELOPMENT_WORKFLOW.md` for the RC6 package identities and prior release history.
 
 ## Storage
 

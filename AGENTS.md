@@ -8,7 +8,7 @@ The rules before 2026-12-09 are at `git show bf2dae31:AGENTS.md`. They are histo
 
 - **One edit path.** Every document change, human or agent, goes through the canonical transaction reducer in `packages/core`, so validation, attribution, undo/redo, human locks and expected revisions apply the same way to both.
 - **Human input stays local and responsive.** Agent activity must not make drawing lag or stall.
-- **Agents see what they can do.** Everything an agent can do is described by the served MCP tool contracts (`docs/MCP.md`). There are no hidden fields. An automatic MCP connection grants no file access; files need a human approval or explicit folder trust.
+- **Agents see what they can do.** The [CLI](docs/CLI.md) and [MCP](docs/MCP.md) share the same tool registry. Expose every supported field in the served contract. Keep schemas, direct commands and live connections in sync. Connecting grants no file access. Files need human approval or explicit folder trust.
 - **No built-in generators.** No generative providers, provider keys or OS secret storage. Old provider fields are read-only for old documents.
 - **Sandboxed renderer.** Preload exposes no Node primitives and no generic IPC.
 - **Hostile input.** Images, archives, PSD, PDF, SVG, Tiled files, provider leftovers and MCP request bodies can be malformed or malicious. Refuse cleanly; never crash or hang.

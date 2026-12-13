@@ -21,7 +21,7 @@ Save an editable **.aidraw** copy to keep layers and history. **Export** creates
 
 ## Use an agent from the shell
 
-Studio RC7 includes the [agent CLI](docs/CLI.md). All Studio commands run without MCP setup or a window. An agent can use single commands, run a JSON recipe, or keep an interactive stream open for undo and jobs.
+[Studio RC7](docs/DEVELOPMENT_WORKFLOW.md#locked-build-for-the-games) includes the [agent CLI](docs/CLI.md). All Studio commands run without MCP setup or a window. An agent can use single commands, run a JSON recipe, or keep an interactive stream open for undo and jobs.
 
 ```sh
 AIDraw --cli tools
