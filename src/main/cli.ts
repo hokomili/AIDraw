@@ -125,6 +125,8 @@ export function parseCliArguments(arguments_: string[]): CliCommand | undefined 
 export function cliHelp(executable = 'AIDraw.exe'): string {
   return [
     'AIDraw command line',
+    '  --cli help           Create, inspect, edit, save, export and automate without MCP',
+    '  --headless --no-mcp  Run a background engine for --cli --live',
     '',
     `Usage: ${executable} --batch <input.aidraw> --save-as <output> [options]`,
     '',

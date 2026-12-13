@@ -778,6 +778,10 @@ export class DocumentService extends EventEmitter {
     return { status: 'committed', revision: restored.revision, transactionId };
   }
 
+  getDocumentIdByPath(filePath: string): string | undefined {
+    return [...this.documents.values()].find(entry => entry.filePath === filePath)?.id;
+  }
+
   async openForFileJob(filePath: string): Promise<{ opened: string[]; warnings: string[] }> {
     const result = await this.open([filePath]);
     // An existing valid path activates without adding a document. Advisory warnings
@@ -796,9 +800,9 @@ export class DocumentService extends EventEmitter {
     for (const filePath of filePaths) {
       try {
         const loaded = await readNativeDocument(filePath, this.imageDecoder);
-        const existing = [...this.documents.values()].find((entry) => entry.filePath === filePath);
+        const existing = this.getDocumentIdByPath(filePath);
         if (existing) {
-          this.activeDocumentId = existing.id;
+          this.activeDocumentId = existing;
           continue;
         }
         this.assertDocumentIdentityAvailable(loaded.document.id);

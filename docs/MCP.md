@@ -1,5 +1,7 @@
 # AIDraw MCP contract
 
+For shell access from RC7 onward, use the [agent CLI](CLI.md). The same tool names and argument objects work directly with `AIDraw --cli`. Use `--live` for open documents or run a standalone command without starting MCP.
+
 ## Studio quickstart
 
 The desktop app's stdio bridge uses Studio by default. In **Agents → Activity**, select your client and **Show setup** for the per-profile launcher. Connect once and start a task. The agent receives an identity automatically. Use `session_manage` only when you want to name the session or inspect presence and occupancy.

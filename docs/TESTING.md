@@ -5,6 +5,7 @@ Start from the mistake someone would notice. Prefer a short check that would cat
 | What changed | Useful evidence |
 | --- | --- |
 | A command, formula or reducer | Exercise the public function with realistic input. For a mutation, include undo. |
+| The [agent CLI](CLI.md) | Use `tests/main/agent-cli.test.ts` for standalone and live calls. `tests/mcp/studio.test.ts` compares tool fields and resource discovery on both surfaces. For packaged argument or pipe changes, run the affected command in an isolated profile. |
 | An MCP tool | Use an authenticated local client. Read the result the client sees and check the resulting document or refusal. |
 | A panel or shortcut | Render the real component, perform the action and inspect the layout. Use an isolated profile. |
 | A saved shape | Open a prior fixture through the migration and check the saved result. |

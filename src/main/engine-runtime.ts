@@ -81,7 +81,7 @@ export class EngineRuntime {
     );
   }
 
-  async start(): Promise<void> {
+  async start(options: { mcp?: boolean } = {}): Promise<void> {
     if (this.started) return;
     this.started = true;
     await this.service.recover();
@@ -95,6 +95,7 @@ export class EngineRuntime {
     ]);
     this.recoveryTimer = setInterval(() => void this.service.compactRecovery(), 60_000);
     this.recoveryTimer.unref();
+    if (options.mcp === false) return this.mcpHost.initializeWorkspace();
     const instanceId = randomUUID();
     try {
       const token = createEphemeralMcpAuthority();

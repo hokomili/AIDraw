@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import type { McpServer, ToolAnnotations, CallToolResult } from '@modelcontextprotocol/server';
+import { AgentTools } from './agent-tools';
+import type { ToolAnnotations, CallToolResult } from '@modelcontextprotocol/server';
 import { CanvasOperationSchema, createIllustrationDocument, createId, type AIDrawDocument, type Actor, type AsyncJob } from '@aidraw/core';
 import type { DocumentService } from './document-service';
 import { starterGids } from '../common/starter-tiles';
@@ -120,7 +121,7 @@ const compactApply = z.strictObject({
 
 // Both surfaces share the exact validators, authenticated actor and mutation scheduler.
 // Only the compact surface changes discovery, result presentation and task shortcuts.
-export function studioRegistry(server: McpServer, studio: boolean, documents: DocumentService, actor: Actor,
+export function studioRegistry(server: AgentTools, studio: boolean, documents: DocumentService, actor: Actor,
   capture: CaptureObservation, kinds: string[], schemaFor: (kind: string) => unknown) {
   const calls = new Map<string, Invoke>();
   const invoke = (name: string, input: Data, revision?: number) => calls.get(name)!(input, revision);

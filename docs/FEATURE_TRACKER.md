@@ -10,6 +10,10 @@ Start with the version table below. Use the matching [MCP guide](MCP.md) for age
 | Automate | Find an action by task, supply the art or change, inspect the result and export it. |
 | Collaborate | Keep human gestures, approval requests, revision conflicts and undo understandable. |
 
+## AIDraw Studio · 0.1.0-rc.7
+
+The [agent CLI](CLI.md) exposes the 13 Studio tools, the nine legacy tools and document resources. Single commands, recipes and JSON Lines streams run locally without an MCP service. A live agent can attach to the same workspace as the editor. Use a stream for same-agent undo, jobs and change notifications. The earlier batch export command remains available.
+
 ## AIDraw Studio · 0.1.0-rc.6
 
 | Area | Available now | Scope |

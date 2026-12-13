@@ -1,7 +1,7 @@
 {
   "name": "aidraw",
   "productName": "AIDraw",
-  "version": "0.1.0-rc.6",
+  "version": "0.1.0-rc.7",
   "description": "Agent-native mixed-media and pixel-art studio",
   "license": "MIT",
   "author": "AIDraw contributors",
@@ -87,7 +87,7 @@
     "zustand": "5.0.14"
   },
   "devDependencies": {
-    "@aidraw/core": "0.1.0-rc.6",
+    "@aidraw/core": "0.1.0-rc.7",
     "@electron-forge/cli": "7.11.2",
     "@electron-forge/maker-base": "7.11.2",
     "@electron-forge/maker-deb": "7.11.2",

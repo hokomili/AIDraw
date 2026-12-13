@@ -111,7 +111,7 @@ function runStatePlatform(security: McpRunStateSecurity): NodeJS.Platform {
   return security.platform ?? process.platform;
 }
 
-async function validateRunStateDirectory(directory: string, security: McpRunStateSecurity): Promise<void> {
+export async function validateRunStateDirectory(directory: string, security: McpRunStateSecurity): Promise<void> {
   const details = await lstat(directory);
   if (!details.isDirectory() || details.isSymbolicLink()) throw new Error('AIDraw MCP runtime state root is not a plain directory.');
   if (runStatePlatform(security) === 'win32') {
@@ -126,7 +126,7 @@ async function assertPlainRunStateDirectory(directory: string): Promise<void> {
   if (!details.isDirectory() || details.isSymbolicLink()) throw new Error('AIDraw MCP runtime state root is not a plain directory.');
 }
 
-async function readPrivateJson(filePath: string, platform: NodeJS.Platform): Promise<unknown> {
+export async function readPrivateJson(filePath: string, platform: NodeJS.Platform): Promise<unknown> {
   const noFollow = typeof constants.O_NOFOLLOW === 'number' ? constants.O_NOFOLLOW : 0;
   const handle = await open(filePath, constants.O_RDONLY | constants.O_NONBLOCK | noFollow);
   try {
@@ -159,6 +159,17 @@ async function readPointer(filePath: string, security: McpRunStateSecurity): Pro
   }
 }
 
+export async function preparePrivateRuntimeDirectory(directory: string, security: McpRunStateSecurity = {}) {
+  await mkdir(directory, { recursive: true, mode: 0o700 });
+  await assertPlainRunStateDirectory(directory);
+  if (runStatePlatform(security) === 'win32') {
+    await (security.ensureWindowsDirectory ?? ((path) => ensureWindowsPrivateDirectory(path)))(directory);
+  } else {
+    await chmod(directory, 0o700);
+  }
+  await validateRunStateDirectory(directory, security);
+}
+
 export async function publishMcpEngineRunState(
   userDataPath: string,
   state: McpEngineRunState,
@@ -167,14 +178,7 @@ export async function publishMcpEngineRunState(
   const parsed = parseMcpEngineRunState(state);
   if (!parsed) throw new Error('AIDraw refused to publish invalid MCP engine run state.');
   const paths = mcpRunStatePaths(userDataPath);
-  await mkdir(paths.directory, { recursive: true, mode: 0o700 });
-  await assertPlainRunStateDirectory(paths.directory);
-  if (runStatePlatform(security) === 'win32') {
-    await (security.ensureWindowsDirectory ?? ((path) => ensureWindowsPrivateDirectory(path)))(paths.directory);
-  } else {
-    await chmod(paths.directory, 0o700);
-  }
-  await validateRunStateDirectory(paths.directory, security);
+  await preparePrivateRuntimeDirectory(paths.directory, security);
   const prior = await readPointer(paths.current, security);
   const instancePath = paths.instance(parsed.instanceId);
   try {

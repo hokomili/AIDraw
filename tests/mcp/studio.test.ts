@@ -52,6 +52,24 @@ async function connect(surface: 'v2' | 'studio' | 'legacy' = 'v2', capture?: Cap
 }
 
 describe('Studio MCP', () => {
+  it.each(['v2', 'legacy'] as const)('exposes every %s tool and schema directly to local agents', async surface => {
+    const { request } = await connect(surface);
+    const { tools } = await request('tools/list', {});
+    const local = host.createLocalSession(surface === 'v2');
+    try {
+      expect(local.tools.list().map(t => t.name).sort()).toEqual(tools.map((t: { name: string }) => t.name).sort());
+      const listed = await request('resources/list', {});
+      const templates = await request('resources/templates/list', {});
+      expect(listed.resources).toMatchObject(local.resources);
+      expect(templates.resourceTemplates).toMatchObject(local.resourceTemplates);
+      for (const tool of tools) {
+        const schema = local.tools.schema(tool.name).inputSchema;
+        expect(Object.keys(schema.properties ?? {}).sort()).toEqual(Object.keys(tool.inputSchema.properties).sort());
+        expect(schema.required ?? []).toEqual(tool.inputSchema.required ?? []);
+      }
+    } finally { local.close(); }
+  });
+
   it('preserves the original protocol for unversioned clients', async () => {
     const { request } = await connect('legacy');
     const { tools } = await request('tools/list', {});

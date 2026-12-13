@@ -2,6 +2,14 @@
 
 Start with the workflow that owns the state. The renderer owns gestures and view preferences. The engine owns documents, file authority and history. MCP and the editor submit changes to the same reducer. The earlier change-by-change record is available with `git show 64784db1:docs/ARCHITECTURE.md`.
 
+## CLI and MCP
+
+`AgentTools` holds per-actor schemas and handlers. `McpHost` builds those definitions once per session. MCP installs them on the SDK server. A [CLI session](CLI.md) validates requests and invokes the handlers directly. The same resource catalog, revision checks, scheduler, per-actor jobs, trust rules and file workers serve both. Opening a native file returns its canonical document ID to agents, even if it reuses a tab.
+
+Standalone CLI commands that access documents take the profile lock and start `EngineRuntime` with MCP disabled. Discovery needs no workspace recovery. Recipes and streams retain one actor. Process exit drains approved file work and compacts recovery. Neither an actor's undo stack nor an in-memory edit receipt is a cross-process credential.
+
+Persistent engines also accept `--live` through an OS-local Unix socket or Windows named pipe. The owner writes a private, per-launch `runtime/cli.json` and removes it at shutdown. The client and engine verify separate HMAC proofs over fresh challenges before transferring commands or documents. Each connection has its own agent and subscriptions. The pipe accepts no trust grants or actor selection. `--no-mcp` skips MCP launch, run state and bridge publication. These changes require no file-format migration.
+
 ## Process ownership
 
 `EngineRuntime` is the canonical, BrowserWindow-independent owner of open documents, active-document identity, the transaction reducer, per-actor histories, locks, jobs, persistence, recovery, durable traces, supervised raster workers, one engine-lifetime MCP authority/instance, its private bridge run state, and the localhost MCP endpoint. It runs in the Electron browser process but does not require a renderer. The React editor is an attachable client that receives immutable, monotonically ordered workspace snapshots through a narrow preload facade and keeps only optimistic pointer previews and UI state. It subscribes before bootstrap hydration and rejects an older reply/event, so an asynchronous tab response cannot replace newer canonical state. It cannot access Node or Electron directly.

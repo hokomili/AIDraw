@@ -1,5 +1,11 @@
 # Changelog
 
+## Studio 0.1.0-rc.7 · 2026-12-13
+
+- Work from a shell without MCP. The [CLI](docs/CLI.md) exposes all 13 Studio tools, the nine legacy tools, schemas and document resources. Run one command, chain steps in a JSON recipe, or keep an agent connected with a JSON Lines stream.
+- Use `--live` to work alongside an artist or `--headless --no-mcp` for a shared CLI-only engine. File approval, revision checks and per-agent undo still apply.
+- Opening a native file returns its document ID even when the tab is already open. A standalone command targeting an occupied workspace reports how to connect.
+
 ## Studio 0.1.0-rc.6 project release · 2026-12-13
 
 - All projects now use the [locked Apple Silicon and Windows x64 packages](docs/DEVELOPMENT_WORKFLOW.md#locked-build-for-the-games). This replaces RC5 and September P1.

@@ -1,6 +1,6 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, net, protocol, session, shell, type IpcMainInvokeEvent, type MessageBoxOptions } from 'electron';
 import { createHash } from 'node:crypto';
-import { createReadStream } from 'node:fs';
+import { createReadStream, writeSync } from 'node:fs';
 import { join } from 'node:path';
 import { link, mkdir, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, relative, resolve } from 'node:path';
@@ -13,6 +13,9 @@ import type { DocumentService } from './document-service';
 import type { McpHost } from './mcp-host';
 import { EngineRuntime } from './engine-runtime';
 import type { ExportFormat } from './export-document';
+import { agentHelp, parseAgentCommand, runAgentCommand, type AgentCommand } from './agent-cli';
+import { connectCli, listenForCli } from './cli-channel';
+import { createCliSession, refusal, type CliSession, type Data } from './cli-session';
 import { parseCliArguments, runCliInvocation, selectCliArguments, selectStartupCommand, type CliCommand } from './cli';
 import { validateSpriteSheetSliceOptions, type SpriteSheetSliceOptions } from '../common/sprite-sheet';
 import { buildRendererDiagnostics, type RendererFailureDetail } from './renderer-diagnostics';
@@ -62,6 +65,8 @@ let mainWindow: BrowserWindow | undefined;
 let engineRuntime: EngineRuntime;
 let service: DocumentService;
 let mcpHost: McpHost;
+let stopCli: (() => Promise<void>) | undefined;
+const fileTasks = new Set<Promise<void>>();
 let batchDocumentWorkflows: BatchDocumentWorkflows;
 let engineQuitPending = false;
 let engineReadyPromise: Promise<void> | undefined;
@@ -72,7 +77,7 @@ function reportGracefulShutdownFailure(error: unknown): void {
   resumeEditorRecovery();
 }
 const gracefulShutdown = new GracefulShutdownCoordinator({
-  stopEngine: async () => { await engineRuntime?.stop(); },
+  stopEngine: async () => { await stopCli?.(); await Promise.all(fileTasks); await engineRuntime?.stop(); },
   quitApplication: () => { app.quit(); },
   reportFailure: reportGracefulShutdownFailure,
 });
@@ -83,13 +88,16 @@ async function recordInterchangeReport(input: InterchangeReportInput) {
   return report;
 }
 
+let agentCommand: AgentCommand | undefined;
 let cliCommand: CliCommand | undefined; let cliParseError: Error | undefined;
 try {
-  cliCommand = parseCliArguments(selectCliArguments(process.argv.slice(app.isPackaged ? 1 : 2)));
+  const args = selectCliArguments(process.argv.slice(app.isPackaged ? 1 : 2));
+  agentCommand = parseAgentCommand(args);
+  if (!agentCommand) cliCommand = parseCliArguments(args);
 } catch (error) {
   cliParseError = error instanceof Error ? error : new Error(String(error));
 }
-const cliInvocation = Boolean(cliCommand || cliParseError);
+const cliInvocation = Boolean(agentCommand || cliCommand || cliParseError);
 const bridgeInvocation = process.argv.includes('--mcp-bridge');
 const startupCommand = selectStartupCommand(process.argv, cliInvocation, Boolean(cliParseError));
 // AIDraw's background engine can later show an editor. Chromium's headless
@@ -120,7 +128,8 @@ if (explicitUserData) {
   app.setName(`AIDraw-${createHash('sha256').update(isolatedPath.toLowerCase()).digest('hex').slice(0, 12)}`);
 }
 const singleInstanceTarget = persistentEngineTarget(app.getPath('userData'));
-const hasSingleInstanceLock = bridgeInvocation || cliInvocation || app.requestSingleInstanceLock({
+const ownsWorkspace = agentCommand && !agentCommand.live && !agentCommand.discovery;
+const hasSingleInstanceLock = bridgeInvocation || (cliInvocation && !ownsWorkspace) || app.requestSingleInstanceLock({
   command: startupCommand,
   target: singleInstanceTarget,
 });
@@ -334,7 +343,14 @@ async function runApprovedFileJob(job: AsyncJob): Promise<void> {
     const action = String(request.action ?? ''); const requestedPath = typeof request.path === 'string' ? resolve(request.path) : undefined;
     const approvedOverwrites = approvedOverwritePaths(request);
     let output: unknown;
-    if (job.kind === 'import' && action === 'open' && requestedPath) output = await service.openForFileJob(requestedPath);
+    if (job.kind === 'import' && action === 'open' && requestedPath) {
+      const { warnings } = await service.openForFileJob(requestedPath);
+      // Native open returns paths (or none for an already open tab). An
+      // agent needs the canonical ID, including when a tab was reused.
+      const id = service.getDocumentIdByPath(requestedPath);
+      if (!id) throw new Error('The requested document is no longer open.');
+      output = { opened: [id], warnings };
+    }
     else if (job.kind === 'import' && action === 'project-link-relink' && requestedPath && result?.documentId && typeof request.projectLinkId === 'string') {
       const document = service.getDocument(result.documentId); if (!document || document.kind !== 'pixel') throw new Error('Project-link relink requires an open pixel document.');
       const incarnation = service.getDocumentIncarnation(document.id); if (!incarnation) throw new Error('The project is no longer open.');
@@ -539,7 +555,7 @@ function registerIpc(): void {
   handle(IPC.engineStartAtLogin, (_event, enabled: boolean) => setEngineStartAtLogin(enabled === true));
   handle(IPC.resolveJob, (_event, jobId: string, decision: 'allow-once' | 'allow-session' | 'allow-always' | 'deny') => {
     const job = service.resolveJob(jobId, decision);
-    if (job?.status === 'queued' && ['import', 'export', 'save'].includes(job.kind)) void runApprovedFileJob(job);
+    if (job?.status === 'queued' && ['import', 'export', 'save'].includes(job.kind)) startFileJob(job);
     return job;
   });
   handle(IPC.rendererRecoveryTestEvent, () => {
@@ -1068,6 +1084,65 @@ app.on('web-contents-created', (_event, contents) => {
   contents.setWindowOpenHandler(() => ({ action: 'deny' }));
 });
 
+function startFileJob(job: AsyncJob) {
+  const task = runApprovedFileJob(job).finally(() => fileTasks.delete(task));
+  fileTasks.add(task);
+}
+
+function createRuntime() {
+  engineRuntime = new EngineRuntime({
+    userDataPath: app.getPath('userData'),
+    appVersion: app.getVersion(),
+    runApprovedFileJob: (job) => { if (['import', 'export', 'save'].includes(job.kind)) startFileJob(job); },
+  });
+  service = engineRuntime.service;
+  mcpHost = engineRuntime.mcpHost;
+  mcpHost.scheduler.setVisualPlaybackEnabled(false);
+}
+
+function writeCliLine(value: Data | string) {
+  const text = typeof value === 'string' ? value : JSON.stringify(value);
+  return new Promise<void>((resolve, reject) => process.stdout.write(text + '\n', error => error ? reject(error) : resolve()));
+}
+
+async function runAgent(command: AgentCommand): Promise<number> {
+  if (command.verb === 'help') { await writeCliLine(agentHelp); return 0; }
+  if (explicitTrustedFolders.length && (!ownsWorkspace || explicitTrustedFolders.some(folder => !isAbsolute(folder)))) {
+    await writeCliLine({ error: 'invalid_trust', message: 'Only the workspace owner can grant --trust-folder=<absolute path>.' });
+    return 2;
+  }
+  const notify = (uri: string) => {
+    if (command.verb === 'stream') void writeCliLine({ event: 'updated', uri }).catch(() => undefined);
+  };
+  let client: CliSession | undefined;
+  const pipe = process.platform === 'win32' && (command.verb === 'stream' || command.args.includes('-'))
+    ? createReadStream('', { fd: 0, autoClose: false }) : undefined;
+  try {
+    if (command.live) {
+      try { client = await connectCli(app.getPath('userData'), command.studio, notify); }
+      catch {
+        await writeCliLine({ error: 'engine_unavailable', message: 'Start AIDraw in the selected profile, optionally with --headless --no-mcp, or omit --live.' });
+        return 1;
+      }
+    } else {
+      createRuntime();
+      if (ownsWorkspace) {
+        await engineRuntime.start({ mcp: false });
+        await mcpHost.grantLaunchFolderTrust(explicitTrustedFolders);
+      }
+      client = createCliSession(mcpHost, command.studio, notify, true);
+    }
+    return await runAgentCommand(command, client, pipe ?? process.stdin, writeCliLine);
+  } finally {
+    pipe?.destroy();
+    client?.close();
+    if (ownsWorkspace) {
+      await Promise.all(fileTasks);
+      await engineRuntime.stop();
+    }
+  }
+}
+
 async function initializeApplication(): Promise<void> {
   if (startupCommand === 'mcp-bridge') {
     const termination = new AbortController();
@@ -1093,6 +1168,18 @@ async function initializeApplication(): Promise<void> {
     app.quit();
     return;
   }
+  if (agentCommand || (cliParseError && process.argv.includes('--cli'))) {
+    let code = 1;
+    try {
+      if (agentCommand) code = await runAgent(agentCommand);
+      else { await writeCliLine(refusal(cliParseError).data); code = 2; }
+    } catch (error) {
+      await writeCliLine({ error: 'cli_failed', message: error instanceof Error ? error.message : String(error) });
+    }
+    gracefulShutdown.markComplete();
+    app.exit(code);
+    return;
+  }
   if (cliInvocation) {
     const exitCode = await runCliInvocation({
       command: cliCommand,
@@ -1109,17 +1196,13 @@ async function initializeApplication(): Promise<void> {
     app.quit();
     return;
   }
-  await publishProductMcpBridgeLauncher(productMcpBridgeLauncherOptions());
+  const disableMcp = process.argv.includes('--no-mcp');
+  if (disableMcp && explicitMcpConnectionFile) throw new Error('--no-mcp is incompatible with --write-mcp-connection.');
+  if (!disableMcp) await publishProductMcpBridgeLauncher(productMcpBridgeLauncherOptions());
   session.defaultSession.setPermissionCheckHandler(() => false);
   session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
   if (!MAIN_WINDOW_VITE_DEV_SERVER_URL) await registerRendererProtocol();
-  engineRuntime = new EngineRuntime({
-    userDataPath: app.getPath('userData'),
-    appVersion: app.getVersion(),
-    runApprovedFileJob: (job) => { if (['import', 'export', 'save'].includes(job.kind)) void runApprovedFileJob(job); },
-  });
-  service = engineRuntime.service;
-  mcpHost = engineRuntime.mcpHost;
+  createRuntime();
   batchDocumentWorkflows = new BatchDocumentWorkflows({
     documents: {
       listTabs: () => service.snapshot().documents,
@@ -1157,13 +1240,17 @@ async function initializeApplication(): Promise<void> {
     companionBytes,
     recordInterchangeReport,
   });
-  mcpHost.scheduler.setVisualPlaybackEnabled(false);
-  await engineRuntime.start();
+  await engineRuntime.start({ mcp: !disableMcp });
   let launchTrustedFolders: string[] = [];
   if (explicitTrustedFolders.length > 0) {
-    if (startupCommand !== 'headless' || !explicitMcpConnectionFile) throw new Error('--trust-folder requires --headless and --write-mcp-connection.');
+    if (startupCommand !== 'headless' || (!disableMcp && !explicitMcpConnectionFile)) throw new Error('--trust-folder requires --headless with --no-mcp or --write-mcp-connection.');
     if (explicitTrustedFolders.some((folder) => !folder || !isAbsolute(folder))) throw new Error('--trust-folder values must be non-empty absolute paths.');
     launchTrustedFolders = await mcpHost.grantLaunchFolderTrust(explicitTrustedFolders.map((folder) => resolve(folder)));
+  }
+  try { stopCli = await listenForCli(app.getPath('userData'), mcpHost); }
+  catch (error) {
+    if (disableMcp && startupCommand === 'headless') throw error;
+    process.stderr.write('AIDraw live CLI unavailable for this workspace.\n');
   }
   if (explicitMcpConnectionFile) {
     const connectionPath = explicitMcpConnectionFile;
@@ -1211,7 +1298,12 @@ async function initializeApplication(): Promise<void> {
 }
 
 if (!hasSingleInstanceLock) {
-  app.quit();
+  if (agentCommand) {
+    // Electron can skip ready entirely after it hands off a second instance.
+    const reply = { error: 'workspace_busy', message: 'Use --live to work with the running engine, or --user-data-dir=<other profile>.' };
+    writeSync(1, JSON.stringify(reply) + '\n');
+    app.exit(2);
+  } else app.quit();
 } else if (cliInvocation || bridgeInvocation) {
   engineReadyPromise = app.whenReady().then(initializeApplication);
 } else {

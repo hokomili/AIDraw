@@ -93,11 +93,23 @@ import { captureObservation, MAX_OBSERVATION_PIXELS, type CaptureObservation } f
 import { projectLinkFileExtension, verifiedPixelLinkCache } from './pixel-link-files';
 import { AIDRAW_GUIDE_URI, AIDRAW_HELP_TOPICS, AIDRAW_MCP_GUIDE, AIDRAW_SERVER_INSTRUCTIONS, aidrawHelp } from './mcp-guide';
 import { MCP_BRIDGE_PROVISIONAL_HEADER, MCP_BRIDGE_PROVISIONAL_ID_PATTERN } from './mcp-authority';
+import { AgentTools } from './agent-tools';
 import { studioRegistry, STUDIO_INSTRUCTIONS } from './studio-tools';
 import { TILED_PALETTE_CONVERSION_WARNING } from '../common/import-warnings';
 
 const PORT_START = 48200;
 const PORT_END = 48231;
+const resources = [
+  { uri: AIDRAW_GUIDE_URI, name: 'AIDraw agent protocol guide', title: 'AIDraw agent protocol guide', mimeType: 'text/markdown', description: 'Complete optional MCP workflow and safety reference for clients that support resources.' },
+  { uri: 'aidraw://documents', name: 'Open AIDraw documents', title: 'Open AIDraw documents', mimeType: 'application/json', description: 'Open documents and current revisions.' },
+];
+const resourceTemplates = [
+  { uriTemplate: 'aidraw://documents/{id}/manifest', name: 'AIDraw document manifest', title: 'Document manifest', mimeType: 'application/json' },
+  { uriTemplate: 'aidraw://documents/{id}/snapshot', name: 'AIDraw document snapshot', title: 'Document snapshot', mimeType: 'application/json' },
+  { uriTemplate: 'aidraw://documents/{id}/changes/{revision}', name: 'AIDraw document changes', title: 'Document changes', mimeType: 'application/json' },
+  { uriTemplate: 'aidraw://documents/{id}/trace', name: 'AIDraw document trace', title: 'Durable transaction trace', mimeType: 'application/x-ndjson' },
+];
+
 const MAX_HTTP_BODY = 2 * 1024 * 1024;
 const MAX_MCP_SESSIONS = 32;
 const MAX_MCP_RESOURCE_SUBSCRIPTIONS = 128;
@@ -1526,14 +1538,15 @@ export class McpHost {
       const documentList = JSON.stringify(event.snapshot.documents);
       if (documentList !== this.lastDocumentList) {
         this.lastDocumentList = documentList;
-        for (const session of this.sessions.values()) {
-          if (session.subscriptions.has('aidraw://documents')) {
-            void session.mcp.server.sendResourceUpdated({ uri: 'aidraw://documents' }).catch(() => undefined);
-          }
-        }
+        this.notifyResource('aidraw://documents');
       }
     });
     this.documents.on('approval-resolved', (job: AsyncJob, decision: ApprovalDecision) => { void this.rememberTrust(job, decision); });
+  }
+
+  async initializeWorkspace(): Promise<void> {
+    await this.batches.initialize();
+    await this.readFolderTrust();
   }
 
   async start(token: string, instanceId = randomUUID()): Promise<{ port: number; url: string; tokenHint: string }> {
@@ -1544,8 +1557,7 @@ export class McpHost {
     this.port = undefined;
     this.token = '';
     this.instanceId = '';
-    await this.batches.initialize();
-    await this.readFolderTrust();
+    await this.initializeWorkspace();
     const preferred = await this.readPreferredPort();
     const candidates = [preferred, ...Array.from({ length: PORT_END - PORT_START + 1 }, (_, index) => PORT_START + index)]
       .filter((value, index, values) => value >= PORT_START && value <= PORT_END && values.indexOf(value) === index);
@@ -1897,10 +1909,7 @@ export class McpHost {
       session.closed = true;
       for (const [id, active] of this.sessions) if (active === session) this.sessions.delete(id);
     }
-    this.documents.removePresence(session.actor.id);
-    this.scheduler.stopActor(session.actor.id);
-    this.sessionTrustedFolders.delete(session.actor.id);
-    session.subscriptions.clear();
+    this.releaseActor(session.actor, session.subscriptions);
   }
 
   private async closeAuthenticatedSessions(): Promise<number> {
@@ -1912,19 +1921,17 @@ export class McpHost {
   }
 
   private hasActiveSession(actorId: string): boolean {
+    if (this.localSessions.has(actorId)) return true;
     for (const session of this.sessions.values()) if (!session.closed && session.actor.id === actorId) return true;
     return false;
   }
 
-  private buildServer(session: McpSession, studio: boolean): McpServer {
+  private buildTools(session: { actor: Actor }, studio: boolean) {
+    const tools = new AgentTools();
     // Studio formats the final projection once, after extracting PNGs and paging records.
     const jsonText = studio
       ? (value: unknown) => ({ content: [], structuredContent: value as Record<string, unknown> })
       : legacyJsonText;
-    const server = new McpServer({ name: 'aidraw', version: this.appVersion }, {
-      capabilities: { resources: { subscribe: true, listChanged: true }, tools: { listChanged: true } },
-      instructions: studio ? STUDIO_INSTRUCTIONS : AIDRAW_SERVER_INSTRUCTIONS,
-    });
     const agentWorkspace = (snapshot: ReturnType<DocumentService['snapshot']>) => ({
       ...snapshot, jobs: snapshot.jobs.filter((job) => job.actor.id === session.actor.id).map(agentJobSummary),
     });
@@ -1959,39 +1966,7 @@ export class McpHost {
       return jsonText({ jobId: job.id, status: job.status, expiresAt: job.approval?.expiresAt, next: jobNextStep(job) });
     };
 
-    server.registerResource('AIDraw agent protocol guide', AIDRAW_GUIDE_URI, {
-      title: 'AIDraw agent protocol guide', mimeType: 'text/markdown', description: 'Complete optional MCP workflow and safety reference for clients that support resources.',
-    }, async (uri) => ({ contents: [{ uri: uri.href, mimeType: 'text/markdown', text: studio ? STUDIO_INSTRUCTIONS + '\n\nUse aidraw_help with topic documents, canvas, jobs, history, files, operations or safety for details.' : AIDRAW_MCP_GUIDE }] }));
-
-    server.registerResource('Open AIDraw documents', 'aidraw://documents', {
-      title: 'Open AIDraw documents', mimeType: 'application/json', description: 'Open documents and current revisions.',
-    }, async (uri) => ({ contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(this.documents.snapshot(session.actor.id).documents) }] }));
-
-    const manifestTemplate = new ResourceTemplate('aidraw://documents/{id}/manifest', { list: undefined });
-    server.registerResource('AIDraw document manifest', manifestTemplate, { title: 'Document manifest', mimeType: 'application/json' }, async (uri, variables) => {
-      const document = this.documents.getDocument(String(variables.id));
-      if (!document) throw new Error('Document is not open.');
-      const manifest = { schemaVersion: document.schemaVersion, id: document.id, revision: document.revision, kind: document.kind, name: document.name, dirty: document.dirty, updatedAt: document.updatedAt, assetCount: Object.keys(document.assets).length };
-      return { contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(manifest) }] };
-    });
-    const snapshotTemplate = new ResourceTemplate('aidraw://documents/{id}/snapshot', { list: undefined });
-    server.registerResource('AIDraw document snapshot', snapshotTemplate, { title: 'Document snapshot', mimeType: 'application/json' }, async (uri, variables) => {
-      const document = this.documents.getDocument(String(variables.id));
-      if (!document) throw new Error('Document is not open.');
-      return { contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(document) }] };
-    });
-    const changesTemplate = new ResourceTemplate('aidraw://documents/{id}/changes/{revision}', { list: undefined });
-    server.registerResource('AIDraw document changes', changesTemplate, { title: 'Document changes', mimeType: 'application/json' }, async (uri, variables) => {
-      const changes = this.documents.getChanges(String(variables.id), Number(variables.revision));
-      return { contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(changes) }] };
-    });
-    const traceTemplate = new ResourceTemplate('aidraw://documents/{id}/trace', { list: undefined });
-    server.registerResource('AIDraw transaction trace', traceTemplate, { title: 'Durable transaction trace', mimeType: 'application/x-ndjson' }, async (uri, variables) => {
-      const entries = await this.documents.listTrace(String(variables.id));
-      return { contents: [{ uri: uri.href, mimeType: 'application/x-ndjson', text: entries.map((entry) => JSON.stringify(entry)).join('\n') }] };
-    });
-
-    const { register, finish } = studioRegistry(server, studio, this.documents, session.actor,
+    const { register, finish } = studioRegistry(tools, studio, this.documents, session.actor,
       this.captureCanvasObservation, PublicOperationKinds, operationInputJsonSchema);
     register('aidraw_help', {
       title: 'Learn the AIDraw MCP workflow',
@@ -2469,21 +2444,89 @@ export class McpHost {
       return jsonText(agentJobSummary(job));
     });
     finish();
+    return tools;
+  }
+
+  private readonly localSessions = new Map<string, { subscriptions: Set<string>; notify: (uri: string) => void }>();
+
+  createLocalSession(studio = true, notify: (uri: string) => void = () => undefined) {
+    const index = this.sessionSequence++;
+    const actor: Actor = { id: createId('agent'), kind: 'agent', name: `CLI ${index + 1}`, color: AGENT_COLORS[index % AGENT_COLORS.length] };
+    const tools = this.buildTools({ actor }, studio);
+    const subscriptions = new Set<string>();
+    this.localSessions.set(actor.id, { subscriptions, notify });
+    return {
+      tools, resources, resourceTemplates,
+      read: (uri: string) => this.readResource(uri, actor.id, studio),
+      subscribe: (uri: string) => this.subscribe(subscriptions, uri),
+      unsubscribe: (uri: string) => subscriptions.delete(uri),
+      close: () => {
+        this.localSessions.delete(actor.id);
+        this.releaseActor(actor, subscriptions);
+      },
+    };
+  }
+
+  private releaseActor(actor: Actor, subscriptions: Set<string>) {
+    this.documents.removePresence(actor.id);
+    this.scheduler.stopActor(actor.id);
+    this.sessionTrustedFolders.delete(actor.id);
+    subscriptions.clear();
+  }
+
+  private async readResource(uri: string, actorId: string, studio: boolean) {
+    if (uri === AIDRAW_GUIDE_URI) return { uri, mimeType: 'text/markdown', text: studio ? STUDIO_INSTRUCTIONS + '\n\nUse aidraw_help with topic documents, canvas, jobs, history, files, operations or safety for details.' : AIDRAW_MCP_GUIDE };
+    const json = (data: unknown) => ({ uri, mimeType: 'application/json', text: JSON.stringify(data) });
+    if (uri === 'aidraw://documents') return json(this.documents.snapshot(actorId).documents);
+    const match = /^aidraw:\/\/documents\/([^/]+)\/(manifest|snapshot|trace|changes\/(\d+))$/.exec(uri);
+    if (!match) throw new Error('Unknown AIDraw resource.');
+    const [, encodedId, kind, revision] = match;
+    const id = decodeURIComponent(encodedId);
+    if (revision !== undefined) return json(this.documents.getChanges(id, Number(revision)));
+    if (kind === 'trace') {
+      const entries = await this.documents.listTrace(id);
+      return { uri, mimeType: 'application/x-ndjson', text: entries.map(entry => JSON.stringify(entry)).join('\n') };
+    }
+    const document = this.documents.getDocument(id);
+    if (!document) throw new Error('Document is not open.');
+    if (kind === 'snapshot') return json(document);
+    return json({ schemaVersion: document.schemaVersion, id: document.id, revision: document.revision, kind: document.kind, name: document.name, dirty: document.dirty, updatedAt: document.updatedAt, assetCount: Object.keys(document.assets).length });
+  }
+
+  private subscribe(subscriptions: Set<string>, uri: string) {
     const subscribable = (uri: string) => uri === 'aidraw://documents' || /^aidraw:\/\/documents\/[^/]+\/(?:manifest|snapshot|trace|changes\/\d+)$/.test(uri);
-    server.server.setRequestHandler('resources/subscribe', async (request) => {
-      const uri = request.params.uri; if (!subscribable(uri)) throw new Error('Only AIDraw document resources can be subscribed.');
-      if (!session.subscriptions.has(uri) && session.subscriptions.size >= MAX_MCP_RESOURCE_SUBSCRIPTIONS) throw new Error(`A session may subscribe to at most ${MAX_MCP_RESOURCE_SUBSCRIPTIONS} AIDraw resources.`);
-      session.subscriptions.add(uri); return {};
+    if (!subscribable(uri)) throw new Error('Only AIDraw document resources can be subscribed.');
+    if (!subscriptions.has(uri) && subscriptions.size >= MAX_MCP_RESOURCE_SUBSCRIPTIONS) throw new Error(`A session may subscribe to at most ${MAX_MCP_RESOURCE_SUBSCRIPTIONS} AIDraw resources.`);
+    subscriptions.add(uri);
+  }
+
+  private buildServer(session: McpSession, studio: boolean): McpServer {
+    const server = new McpServer({ name: 'aidraw', version: this.appVersion }, {
+      capabilities: { resources: { subscribe: true, listChanged: true }, tools: { listChanged: true } },
+      instructions: studio ? STUDIO_INSTRUCTIONS : AIDRAW_SERVER_INSTRUCTIONS,
     });
-    server.server.setRequestHandler('resources/unsubscribe', async (request) => { session.subscriptions.delete(request.params.uri); return {}; });
+    const read = async (uri: URL) => ({ contents: [await this.readResource(uri.href, session.actor.id, studio)] });
+    for (const { name, uri, ...metadata } of resources) server.registerResource(name, uri, metadata, read);
+    for (const { name, uriTemplate, ...metadata } of resourceTemplates) {
+      server.registerResource(name, new ResourceTemplate(uriTemplate, { list: undefined }), metadata, read);
+    }
+    this.buildTools(session, studio).install(server);
+    server.server.setRequestHandler('resources/subscribe', async request => { this.subscribe(session.subscriptions, request.params.uri); return {}; });
+    server.server.setRequestHandler('resources/unsubscribe', async request => { session.subscriptions.delete(request.params.uri); return {}; });
     return server;
   }
 
-  private async notifyDocumentUpdated(documentId: string, revision: number): Promise<void> {
+  private notifyResource(uri: string) {
     for (const session of this.sessions.values()) {
-      const uris = [`aidraw://documents/${documentId}/manifest`, `aidraw://documents/${documentId}/snapshot`, `aidraw://documents/${documentId}/changes/${revision - 1}`, `aidraw://documents/${documentId}/trace`].filter((uri) => session.subscriptions.has(uri));
-      await Promise.allSettled(uris.map((uri) => session.mcp.server.sendResourceUpdated({ uri })));
+      if (session.subscriptions.has(uri)) void session.mcp.server.sendResourceUpdated({ uri }).catch(() => undefined);
     }
+    for (const session of this.localSessions.values()) {
+      if (session.subscriptions.has(uri)) session.notify(uri);
+    }
+  }
+
+  private notifyDocumentUpdated(documentId: string, revision: number) {
+    for (const kind of ['manifest', 'snapshot', 'trace', `changes/${revision - 1}`]) this.notifyResource(`aidraw://documents/${documentId}/${kind}`);
   }
 
   private trustSettingsPath(): string { return join(dirname(this.preferredPortPath), 'trusted-folders.json'); }

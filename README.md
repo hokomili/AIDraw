@@ -19,7 +19,20 @@ Press **⌘K** on Mac or **Ctrl+K** elsewhere to find a drawing tool, open a pan
 
 Save an editable **.aidraw** copy to keep layers and history. **Export** creates an interchange file. **Agents** opens Activity for file approvals, checkpoints, session details and import or export reports.
 
-## Connect an agent
+## Use an agent from the shell
+
+Studio RC7 includes the [agent CLI](docs/CLI.md). All Studio commands run without MCP setup or a window. An agent can use single commands, run a JSON recipe, or keep an interactive stream open for undo and jobs.
+
+```sh
+AIDraw --cli tools
+AIDraw create sprite --width 32 --height 32 --name Hero
+AIDraw --cli aidraw_help --query terrain
+AIDraw --cli stream
+```
+
+Use `--live` to work in the selected profile's running editor or background engine. Start a shared engine with `AIDraw --headless --no-mcp` for CLI access alone. The [sprite recipe](docs/CLI.md#make-edit-save-and-export-a-sprite) creates, paints, saves and exports an editable sprite.
+
+## Connect an MCP client
 
 Open **Activity**, choose your client and select **Show setup**. Add the displayed launcher to the client once. Start AIDraw normally or with `--headless`. A connection can edit open documents. File access still requires approval or explicit folder trust. Overwrites require approval.
 
