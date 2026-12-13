@@ -1,5 +1,6 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, net, protocol, session, shell, type IpcMainInvokeEvent, type MessageBoxOptions } from 'electron';
 import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
 import { join } from 'node:path';
 import { link, mkdir, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, relative, resolve } from 'node:path';
@@ -1073,13 +1074,18 @@ async function initializeApplication(): Promise<void> {
     const requestTermination = (): void => { termination.abort(); };
     process.once('SIGINT', requestTermination);
     process.once('SIGTERM', requestTermination);
+    // Electron supplies an already-ended process.stdin on Windows. The client's
+    // inherited pipe is still available on descriptor 0, owned by the process.
+    const pipe = process.platform === 'win32' ? createReadStream('', { fd: 0, autoClose: false }) : undefined;
     try {
       await runMcpStdioBridge({
+        input: pipe,
         userDataPath: app.getPath('userData'),
         terminationSignal: termination.signal,
         reportError: (error) => process.stderr.write(`AIDraw MCP bridge: ${error.message}\n`),
       });
     } finally {
+      pipe?.destroy();
       process.removeListener('SIGINT', requestTermination);
       process.removeListener('SIGTERM', requestTermination);
     }

@@ -116,13 +116,13 @@ function Assert-AIDrawSafeAncestors([object[]]$components) {
   }
 }
 
-function Assert-AIDrawExactLeaf([string]$candidate) {
+function Test-AIDrawExactLeaf([string]$candidate) {
   $acl = Get-Acl -LiteralPath $candidate
   if ($acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $current.Value -or -not $acl.AreAccessRulesProtected) {
-    throw 'AIDraw runtime directory is not owned and protected for the current Windows user.'
+    return $false
   }
   $rules = @($acl.Access)
-  if ($rules.Count -ne 2) { throw 'AIDraw runtime directory has an unexpected Windows ACL rule count.' }
+  if ($rules.Count -ne 2) { return $false }
   $seen = @{}
   foreach ($rule in $rules) {
     $sid = $rule.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value
@@ -132,19 +132,20 @@ function Assert-AIDrawExactLeaf([string]$candidate) {
       $rule.IsInherited -or
       [int]$rule.InheritanceFlags -ne ([int][Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [int][Security.AccessControl.InheritanceFlags]::ObjectInherit) -or
       $rule.PropagationFlags -ne [Security.AccessControl.PropagationFlags]::None) {
-      throw 'AIDraw runtime directory has an unsafe Windows ACL rule.'
+      return $false
     }
     $seen[$sid] = $true
   }
-  if (-not $seen.ContainsKey($current.Value) -or -not $seen.ContainsKey($system.Value)) {
-    throw 'AIDraw runtime directory lacks a required Windows ACL principal.'
-  }
+  return ($seen.ContainsKey($current.Value) -and $seen.ContainsKey($system.Value))
 }
 
 $volume = Assert-AIDrawFixedLocalVolume $path
 $initialComponents = Get-AIDrawPathComponents $path
 Assert-AIDrawSafeAncestors $initialComponents
-if ($mode -eq 'ensure') {
+if ($mode -notin @('ensure', 'validate')) { throw 'Unknown AIDraw ACL operation.' }
+# Relaunch must not rewrite permissions on an already private directory.
+# Always repeat the volume, ancestor and leaf checks below, even on reuse.
+if ($mode -eq 'ensure' -and -not (Test-AIDrawExactLeaf $path)) {
   $acl = New-Object Security.AccessControl.DirectorySecurity
   $acl.SetOwner($current)
   $acl.SetAccessRuleProtection($true, $false)
@@ -154,8 +155,6 @@ if ($mode -eq 'ensure') {
   $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($current, [Security.AccessControl.FileSystemRights]::FullControl, $inheritance, $propagation, $allow)))
   $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($system, [Security.AccessControl.FileSystemRights]::FullControl, $inheritance, $propagation, $allow)))
   Set-Acl -LiteralPath $path -AclObject $acl
-} elseif ($mode -ne 'validate') {
-  throw 'Unknown AIDraw ACL operation.'
 }
 $verifiedVolume = Assert-AIDrawFixedLocalVolume $path
 if ($volume.volumeIdentity -cne $verifiedVolume.volumeIdentity) {
@@ -163,7 +162,9 @@ if ($volume.volumeIdentity -cne $verifiedVolume.volumeIdentity) {
 }
 $components = Get-AIDrawPathComponents $path
 Assert-AIDrawSafeAncestors $components
-Assert-AIDrawExactLeaf $path
+if (-not (Test-AIDrawExactLeaf $path)) {
+  throw 'AIDraw runtime directory lacks the exact private Windows ACL.'
+}
 [ordered]@{
   currentSid = $current.Value
   driveType = $verifiedVolume.driveType
