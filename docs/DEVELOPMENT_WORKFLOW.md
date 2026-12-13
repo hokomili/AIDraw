@@ -63,20 +63,29 @@ On 2026-12-13 the native Windows worker tested Studio RC6 with an isolated profi
 
 The corrected package used the same inputs except for `src/main/main.ts` and `src/main/windows-private-directory.ts`, matching commit `efdf8c434fe249381bf1e806021598437094e210`. Package verification passed. The editor saved, exported and reopened both frames in the same profile. Through the generated launcher, Studio created a two-frame sprite, edited it at the expected revision, rejected a stale edit, saved and exported. All stored indices and PNG pixels matched. All test processes exited. Six calls on an open connection took 2.78–3.88 seconds each, with a median of 2.95 seconds.
 
-| Windows test artifact | SHA-256 |
+| Windows x64 artifact | SHA-256 |
 | --- | --- |
 | `AIDraw.exe` | `7438dc452260f3bba04e7a0eb4820b70ab115e7f349a1cbabd95a6e84d2853ba` |
 | `resources/app.asar` | `681172630428c031eed1447cc6f760b9b545773d874cd4c1bb23ed8efd47fc56` |
 
 The original source run had 9,103 passes, 18 failures and three skips. Every failure passed a focused follow-up. The final eight used the Windows bridge timing allowances and real directory junctions where Windows denied symlink creation. File symlinks were exercised on Mac. The complete Windows suite was run once. The last focused results are in `C:\ad6win\focused-eight\RESULTS.md`.
 
-The worker retained both packages. See `C:\ad6win\combined\RESULTS.md` on the Windows host for the package checks. This check covers an unpacked test build. It does not cover installation, third-party client setup or a game release.
+The worker promoted the corrected unpacked package. All 77 deployed files matched the tested inventory. The worker verified the build inputs against `efdf8c43` and the accompanying guides against `30b0b589`. The promotion record is `C:\ad6win\promotion\RESULTS.md`. See `C:\ad6win\combined\RESULTS.md` on the Windows host for the package checks. Installation and personal client configuration are outside this release.
 
 ## Locked build for the games
 
-Game projects use a locked build and never a development build. Don't rebuild, move or modify a locked build.
+**AIDraw Studio 0.1.0-rc.6 is the sole internal release for new work across projects from 2026-12-13.** Start the matching executable with an isolated project profile. Keep the installed files in place and each project's documents separate. The two platforms have different binaries and source revisions.
 
-### AIDraw Studio 0.1.0-rc.6 · 2026-12-12
+| Project host | Executable | Project selection |
+| --- | --- | --- |
+| Apple Silicon | `/Volumes/Viper Vp4300L/AIDraw/locked/0.1.0-rc.6/AIDraw.app/Contents/MacOS/AIDraw` | `/Volumes/Viper Vp4300L/AIDraw/locked/current.json` |
+| Windows x64 | `%LOCALAPPDATA%\AIDraw\locked\0.1.0-rc.6\AIDraw-win32-x64\AIDraw.exe` | `%LOCALAPPDATA%\AIDraw\locked\current.json` |
+
+Read the host’s `current.json` for the exact `version`, `executable`, `runtimeCommit`, `inventory` and SHA-256 values. Require the named version before launching. Use a private project profile on local C: for Windows. The older personal Windows HTTP session is separate.
+
+Each version directory holds `LOCK.md` and matching `docs/`. See the [Windows package checks](#windows-x64-check) for the Windows source and hashes. Use the project launcher for Studio. Keep historical tool identities with the work they produced.
+
+### Apple Silicon package · 2026-12-12
 
 | Field | Apple Silicon build |
 | --- | --- |
@@ -85,26 +94,15 @@ Game projects use a locked build and never a development build. Don't rebuild, m
 | Executable SHA-256 | `f8d39a9c8ffa1caf5a7f232eeede6c86107c4d44f18b916fb74bf3f433b6d912` |
 | ASAR SHA-256 | `57c0511cd9f65117dfe6ce995311c9ab48e83f513fee9cdc20080ec4ab66e7e1` |
 
-Use the matching `docs/` and `LOCK.md` next to the app. Games choose when to switch. The profile launcher now serves Studio. Existing direct connections keep the original protocol.
+The Mac release includes `.aidraw-package-build-input.json` alongside the app. Its 388 entries match the build commit. The original nine-tool protocol remains available through direct `/mcp`.
 
 The Mac source suite, package verification and editor smoke checks passed. The starter map case passed after the test clicked the middle of the chosen cell. Both the direct connection and profile launcher created artwork, saved a native document and exported a PNG with the expected pixels. Studio also returned paired previews, rejected a stale edit and matched the saved Tiled warning in the owner's import summary. The locked app matched the tested bundle, including every file and symlink.
 
 This internal build has an ad hoc signature and no notarization. The checks above cover the Mac package. Installed client acceptance remains separate. The [Windows check](#windows-x64-check) used its own builds.
 
-### Earlier locks
+### Superseded releases
 
-| | RC5 (offered 2026-12-09) | September P1 |
-| --- | --- | --- |
-| Name | `0.1.0-rc.5` | `final-findings-20260911-p1` (11 September 2026). The app reports 0.1.0-rc.1 |
-| Path | `/Volumes/Viper Vp4300L/AIDraw/locked/0.1.0-rc.5/AIDraw.app`, with matching `docs/` and `LOCK.md` beside it | `/Users/hokomili/AIDraw/test-results/rc1-20260911/final-findings-correction-worktree/test-results/prepared-packages/final-findings-20260911-p1/AIDraw-darwin-arm64/AIDraw.app` |
-| Source | commit `c2936c019d1ebda6318afc29d3f43d1a98b9401d` | runtime commit `1ada7560e20077d837296cb55c02da95c94e31d6`, cumulative source `4d7020677b42ef46d17fc8b226abaa2b8957aa3e` |
-| Executable SHA-256 | `43e053d0ca5b8f9d1f6bb5bea703010d6fd5190ff64762db40f1e82f731ff39d` | `cbff19929b490f56eff81235715ea56e27cf195c42ef577f121c83fd75059625` |
-| ASAR SHA-256 | `4051c87745c72570dd9fe875094750cac77257c2f0551612c31c6f4caa1a04bc` | `e16c0e43a45ac0c852d96a77df46e1c9625d27189d194c243cf136496f981316` |
-| Users recorded on 2026-12-09 | Offered through Central | The Engineer Was Replaced and Stitch-Bound |
-
-Before it was locked, `0.1.0-rc.5` passed the full suite, the smoke check, and the game-workflow agent recipe on the locked copy itself, over both the scripted route and the per-profile launcher. Copies of the games' four existing documents opened and exported in it.
-
-`/Users/hokomili/AIDraw` has been a link to `/Volumes/Viper Vp4300L/Retained Internal Projects/2026-12-07/AIDraw` since 7 December, so the path above still works. The steps for promoting a new locked build are in the project guide. Record new locks above the earlier releases.
+RC5 and September P1 were retired from project use on 2026-12-13. The standalone RC5 folder went to Trash. P1 is part of the retained historical archive. Neither is a fallback. For the original identities, see `git show 30b0b589:docs/DEVELOPMENT_WORKFLOW.md`.
 
 ## Storage
 

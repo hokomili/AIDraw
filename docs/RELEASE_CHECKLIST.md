@@ -10,7 +10,7 @@ For now, "release" means **a new locked build for the user's game projects**. Th
 
 1. The candidate passes the full test suite, the smoke check above, and the agent recipe the games use (game-workflow skill, `GAME_TOOLS.md` §4).
 2. With the user's yes, it is copied to a new `locked/<version>/` folder and recorded in [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md#locked-build-for-the-games).
-3. Central, which maintains the game-workflow skill, is told. Game projects switch when they are ready.
+3. Notify Central, which maintains the game-workflow skill. Apply the user’s project selection to active defaults and verify that each points to the tested package. Keep past evidence and project data separate from the current release.
 
 When delivering a candidate, confirm the Tiled palette-conversion warning appears in both the report and the owner's import summary. The development host now reads the nested import output. The original RC4 result applies to that build.
 
@@ -20,7 +20,7 @@ Everything below is for a public release: a GitHub release, signing and notariza
 
 **October 25 internal-agent candidate preparation (history).** Use the [frozen scope](INTERNAL_AGENT_RC_SCOPE.md) and [finite readiness table](INTERNAL_AGENT_RC_CHECKLIST.md) for this local preparation assignment. Stop before independent/formal RC testing. The prerelease/stable gates below remain open and unchanged; source checks or one local candidate do not satisfy them.
 
-September 28 policy: keep consumers on P1 and use one Mac development slot. Defer Computer Use to the next pre-RC gate with independent GPT-6 Sol and no new reasoning override. Historical evidence remains unchanged. See [development workflow](DEVELOPMENT_WORKFLOW.md).
+The [current internal release](DEVELOPMENT_WORKFLOW.md#locked-build-for-the-games) supersedes the September P1 selection. Keep one Mac development slot. Defer Computer Use to the next pre-RC gate with independent GPT-6 Sol and no new reasoning override. Historical evidence remains unchanged. See [development workflow](DEVELOPMENT_WORKFLOW.md).
 
 This checklist complements `FEATURE_TRACKER.md`; it cannot override a missing or partial release gate.
 

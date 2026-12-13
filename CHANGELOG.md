@@ -1,7 +1,8 @@
 # Changelog
 
-## Windows follow-up · 2026-12-13
+## Studio 0.1.0-rc.6 project release · 2026-12-13
 
+- All projects now use the [locked Apple Silicon and Windows x64 packages](docs/DEVELOPMENT_WORKFLOW.md#locked-build-for-the-games). This replaces RC5 and September P1.
 - Reopen a saved document using the same Windows profile. AIDraw rechecks private folder permissions and leaves an already correct folder unchanged.
 - Connect a Studio agent through the generated Windows `.cmd` launcher. The bridge now reads requests from the client's pipe throughout the session.
 
