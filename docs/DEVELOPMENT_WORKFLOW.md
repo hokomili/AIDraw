@@ -1,6 +1,6 @@
 # Development workflow
 
-Updated 2026-12-12. How to set up, check, build and try AIDraw on the user's Mac. Who owns the work and what needs the user's approval are covered in the project guide, `../AGENTS.md`. Code rules are in [AGENTS.md](../AGENTS.md). The previous version of this file is at `git show bf2dae31:docs/DEVELOPMENT_WORKFLOW.md`; it is history.
+Updated 2026-12-13. How to set up, check, build and try AIDraw on the user's Mac, with results from the native Windows check. Who owns the work and what needs the user's approval are covered in the project guide, `../AGENTS.md`. Code rules are in [AGENTS.md](../AGENTS.md). The previous version of this file is at `git show bf2dae31:docs/DEVELOPMENT_WORKFLOW.md`; it is history.
 
 ## Toolchain
 
@@ -57,6 +57,21 @@ Ways to exercise a workflow:
 
 Use a fresh output folder for each authorized app run. Preserve existing evidence.
 
+## Windows x64 check
+
+On 2026-12-13 the native Windows worker tested Studio RC6 with an isolated profile on a local drive. The original package from `5b365e12` passed drawing, animation, maps, undo and direct HTTP editing. Relaunching with the same profile failed, and the generated `.cmd` launcher closed its input before the first request.
+
+The corrected package used the same inputs except for `src/main/main.ts` and `src/main/windows-private-directory.ts`, matching commit `efdf8c434fe249381bf1e806021598437094e210`. Package verification passed. The editor saved, exported and reopened both frames in the same profile. Through the generated launcher, Studio created a two-frame sprite, edited it at the expected revision, rejected a stale edit, saved and exported. All stored indices and PNG pixels matched. All test processes exited. Six calls on an open connection took 2.78–3.88 seconds each, with a median of 2.95 seconds.
+
+| Windows test artifact | SHA-256 |
+| --- | --- |
+| `AIDraw.exe` | `7438dc452260f3bba04e7a0eb4820b70ab115e7f349a1cbabd95a6e84d2853ba` |
+| `resources/app.asar` | `681172630428c031eed1447cc6f760b9b545773d874cd4c1bb23ed8efd47fc56` |
+
+The original source run had 9,103 passes, 18 failures and three skips. Every failure passed a focused follow-up. The final eight used the Windows bridge timing allowances and real directory junctions where Windows denied symlink creation. File symlinks were exercised on Mac. The complete Windows suite was run once. The last focused results are in `C:\ad6win\focused-eight\RESULTS.md`.
+
+The worker retained both packages. See `C:\ad6win\combined\RESULTS.md` on the Windows host for the package checks. This check covers an unpacked test build. It does not cover installation, third-party client setup or a game release.
+
 ## Locked build for the games
 
 Game projects use a locked build and never a development build. Don't rebuild, move or modify a locked build.
@@ -74,7 +89,7 @@ Use the matching `docs/` and `LOCK.md` next to the app. Games choose when to swi
 
 The Mac source suite, package verification and editor smoke checks passed. The starter map case passed after the test clicked the middle of the chosen cell. Both the direct connection and profile launcher created artwork, saved a native document and exported a PNG with the expected pixels. Studio also returned paired previews, rejected a stale edit and matched the saved Tiled warning in the owner's import summary. The locked app matched the tested bundle, including every file and symlink.
 
-This internal build has an ad hoc signature and no notarization. The checks cover the Mac package. Installed client acceptance and Windows testing remain separate.
+This internal build has an ad hoc signature and no notarization. The checks above cover the Mac package. Installed client acceptance remains separate. The [Windows check](#windows-x64-check) used its own builds.
 
 ### Earlier locks
 

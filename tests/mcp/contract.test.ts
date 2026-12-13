@@ -3173,10 +3173,20 @@ describe('authenticated stateful MCP contract', () => {
       request: { path: aliasedInput, overwritePaths: [] }, approvalDecision: 'trusted-folder',
     });
 
-    const outsideInput = join(root, 'outside-input.png');
-    const escapedInput = join(realFolder, 'escaped-input.png');
+    const outsideFolder = join(root, 'outside');
+    await mkdir(outsideFolder);
+    const outsideInput = join(outsideFolder, 'outside-input.png');
     await writeFile(outsideInput, trustedInputCanvas.toBuffer('image/png'));
-    await symlink(outsideInput, escapedInput, 'file');
+    let escapedInput = join(realFolder, 'escaped-input.png');
+    try {
+      await symlink(outsideInput, escapedInput, 'file');
+    } catch (error) {
+      // Exercise a real escape from the trusted folder even without file symlink privileges.
+      if (process.platform !== 'win32' || (error as NodeJS.ErrnoException).code !== 'EPERM') throw error;
+      const escapeFolder = join(realFolder, 'escape');
+      await symlink(outsideFolder, escapeFolder, 'junction');
+      escapedInput = join(escapeFolder, 'outside-input.png');
+    }
     const importThroughEscape = await call(33, 'asset_import', { path: escapedInput });
     expect(importThroughEscape).toMatchObject({ status: 'waiting-for-user' });
     expect(documents.getJob(String(importThroughEscape.jobId))?.approval?.review?.target).toBe(outsideInput);

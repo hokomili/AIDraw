@@ -15,6 +15,13 @@ import { EngineRuntime } from '@main/engine-runtime';
 import { importDocument } from '@main/import-document';
 import { runMcpStdioBridge } from '@main/mcp-stdio-bridge';
 
+// Windows validates the profile before and after reading the engine connection.
+// Match the bridge lifecycle fixture. A join also waits for the queued initialized
+// notification, and the two-owner import case makes over 15 sequential calls.
+const windows = process.platform === 'win32';
+const discoveryTimeoutMs = windows ? 30_000 : 2_000;
+const responseTimeoutMs = windows ? 10_000 : 5_000;
+
 const WARNING = 'Tiled tileset artwork was mapped to the imported indexed palette; colors may change. Original source images remain embedded for reproducibility.';
 const directories: string[] = [], runtimes: EngineRuntime[] = [];
 interface Rpc { id?: number | string; result?: Record<string, unknown>; error?: unknown }
@@ -53,7 +60,7 @@ async function connect(root: string, requested = LATEST_PROTOCOL_VERSION, expect
       if (line) messages.push(JSON.parse(line) as Rpc);
     }
   });
-  const running = runMcpStdioBridge({ input, output, userDataPath: root, readyTimeoutMs: 2_000, pollIntervalMs: 10,
+  const running = runMcpStdioBridge({ input, output, userDataPath: root, readyTimeoutMs: discoveryTimeoutMs, pollIntervalMs: 10,
     fetch: async (url, init) => {
       const h = new Headers(init?.headers);
       headers.push({ method: init?.method ?? 'GET', session: h.get('mcp-session-id'), version: h.get('mcp-protocol-version') });
@@ -61,7 +68,7 @@ async function connect(root: string, requested = LATEST_PROTOCOL_VERSION, expect
     } });
   const request = async (method: string, params: Record<string, unknown> = {}): Promise<Record<string, unknown>> => {
     const id = ++sequence; input.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
-    await expect.poll(() => messages.some(message => message.id === id), { timeout: 5_000, interval: 5 }).toBe(true);
+    await expect.poll(() => messages.some(message => message.id === id), { timeout: responseTimeoutMs, interval: 5 }).toBe(true);
     const response = messages.find(message => message.id === id)!;
     expect(response.error).toBeUndefined(); expect(response.result).toBeTruthy();
     return response.result!;
@@ -121,7 +128,7 @@ function objectOrder(document: IllustrationDocument, id: string): string[] {
   return layer.objectIds;
 }
 
-describe('RC4 formal findings repairs', () => {
+describe('RC4 formal findings repairs', { timeout: windows ? 120_000 : 30_000 }, () => {
   it('R401 refuses occupied MCP reorder atomically and preserves retry, duplicate and actor history semantics', async () => {
     const { runtime, root } = await start(), wire = await connect(root), document = fixture();
     runtime.service.addDocument(document);

@@ -47,11 +47,20 @@ describe('single Mac development package slot', () => {
     if (state === 'changed-generation') await writeFile(join(f.output, '.aidraw-package-generation.json'), '{}');
     if (state === 'unexpected-file') await writeFile(join(f.output, 'user.aidraw'), 'user source');
     if (state === 'linked-manifest') {
-      await rm(join(f.output, '.aidraw-package-build-input.json'));
-      await writeFile(join(f.root, 'private'), 'private file');
-      await symlink(join(f.root, 'private'), join(f.output, '.aidraw-package-build-input.json'));
+      const manifest = join(f.output, '.aidraw-package-build-input.json');
+      const target = join(f.root, 'private');
+      await rm(manifest);
+      await mkdir(target);
+      await writeFile(join(target, 'input.json'), 'private file');
+      try {
+        await symlink(join(target, 'input.json'), manifest, 'file');
+      } catch (error) {
+        // Non-elevated Windows can still put a real junction at the manifest path.
+        if (process.platform !== 'win32' || (error as NodeJS.ErrnoException).code !== 'EPERM') throw error;
+        await symlink(target, manifest, 'junction');
+      }
     }
-    await expect(retireDevelopmentSlot(f.options)).rejects.toThrow();
+    await expect(retireDevelopmentSlot(f.options)).rejects.toThrow(state === 'linked-manifest' ? 'manifest must be a regular file' : undefined);
     await expect(readFile(join(f.output, 'AIDraw-darwin-arm64', 'AIDraw.app', 'generated'), 'utf8')).resolves.toBe('old package');
   });
 
@@ -60,7 +69,7 @@ describe('single Mac development package slot', () => {
     await rm(f.output, { recursive: true });
     await mkdir(join(f.root, 'locked'));
     await writeFile(join(f.root, 'locked', 'sentinel'), 'consumer');
-    await symlink(join(f.root, 'locked'), f.output, 'dir');
+    await symlink(join(f.root, 'locked'), f.output, process.platform === 'win32' ? 'junction' : 'dir');
     await expect(retireDevelopmentSlot(f.options)).rejects.toThrow('plain directory');
     await expect(readFile(join(f.root, 'locked', 'sentinel'), 'utf8')).resolves.toBe('consumer');
   });

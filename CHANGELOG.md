@@ -1,5 +1,10 @@
 # Changelog
 
+## Windows follow-up · 2026-12-13
+
+- Reopen a saved document using the same Windows profile. AIDraw rechecks private folder permissions and leaves an already correct folder unchanged.
+- Connect a Studio agent through the generated Windows `.cmd` launcher. The bridge now reads requests from the client's pipe throughout the session.
+
 ## 0.1.0-rc.6 · 2026-12-12
 
 - Use the editor's starter tiles from MCP and continue from the returned layer, frame and revision. Choose before/after images, one preview or no rendering. Interrupted strokes report what actually committed. Agents can check a missing response by operation ID.
